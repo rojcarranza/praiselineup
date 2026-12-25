@@ -1,0 +1,14 @@
+Source buttons under the search of a song picker: one tap shows only the group's songs, only Mine or only the Songbook.
+- Status: built in the app (issue #1260). `source-filter.card.html` draws it.
+- Where: every sheet that picks a song from more than one library. That is Add from library on a date's setlist, the First song and Second song sheets of Combine songs, and the Setlist sheet of someone who plays alone. The Library tab stays as it is: its first screen already opens one library at a time.
+- Order from the top: the sheet's title and close button, the search field (Title, artist or key), the source buttons, the tags, the songs.
+- The buttons: All, then the date's own group, Mine, the Catalog (only for a church that has it) and the Songbook, each by its library's name. One is always picked, and All is picked first. On a date of another group, that group's button stands in the first one's place. A group's songs are never offered for another group's date.
+- A button is a `GroupChips` capsule with a mark: 32 points tall with a 44-point touch area, 6 points apart. The mark is the library's own tile from the Library tab, 18 points, 6 points before the name. All has no mark. Picked: `accent-fill` with `text-on-accent`, semibold. Not picked: `surface-card` with a `border-strong` line. The mark keeps its colours when its button is picked. In dark mode a green group's mark is the same lime as the picked button, so there its icon shows alone.
+- A library with no song to offer gets no button. With one library left, neither the buttons nor the tiles show.
+- The songs: under All, each row ends with its library's tile, 22 points, after the key. It takes the place of the Songbook badge. With one source picked the rows carry no tile, as every song is from there.
+- Order of the songs under All: the group's own first, then Mine, the Catalog and the Songbook, each A to Z.
+- Source, search and tags narrow the list together. The tags shown are those on the songs of the picked source; a picked tag that the new source does not have is let go. The search text stays when the source changes.
+- Nothing found: the line names the source, No New Life songs match “fathers”., and Search every source under it picks All and keeps the search. Under All the line is No songs match “fathers”., with no button.
+- The picked source stays while the person plans that setlist, though the sheet closes after each song. Another date starts on All.
+- Narrow phones: the row scrolls sideways when its buttons do not fit, and the picked one is scrolled into view. Accessibility text sizes: the buttons go onto as few lines as keep each name whole, from the left, and nothing scrolls sideways. The marks grow with the text.
+- VoiceOver: the row is a group named Source. Each button reads its library's name and, when picked, Selected. The tile at a row's end reads the library's name after the key.

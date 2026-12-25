@@ -146,6 +146,7 @@ struct SetlistEditorSheet: View {
     var onLibrary: () -> Void = {}
     @Environment(Store.self) private var store
     @State private var draft = PersonalSetlist()
+    @State private var source: String?
     @State private var pickingSongbook = false
 
     var body: some View {
@@ -188,16 +189,16 @@ struct SetlistEditorSheet: View {
         VStack(alignment: .leading, spacing: PLSpace.s6) {
             PLTextField(label: "Name", placeholder: "Open mic, Friday", text: $draft.name).autocorrectionDisabled().submitLabel(.done).accessibilityIdentifier(
                 "setlist-name")
-            PLList(header: "Songs", footer: "Songs play in the order you tap them.", inset: false, items: store.songs) { song in
+            SongPickerList(scope: .listed(), source: $source, header: "Songs", footer: "Songs play in the order you tap them.") { song, library in
                 let place = draft.songIDs.firstIndex(of: song.id)
-                PLListRow(
-                    title: song.title, subtitle: place.map { String(localized: "Song \($0 + 1)") } ?? song.artist, accessory: place == nil ? .none : .check
-                ) {
+                PLListRow(title: song.title, subtitle: place.map { String(localized: "Song \($0 + 1)") } ?? song.artist) {
                     if let place { draft.songIDs.remove(at: place) } else { draft.songIDs.append(song.id) }
+                } trailing: {
+                    // The check stands before the tile, so the tiles stay in line whichever songs are picked.
+                    if place != nil { PLIcon(name: "check", size: 20, color: PLColor.accent) }
+                    if let library { PLScaledLibraryTile(mark: library, size: 22) }
                 }
                 .accessibilityIdentifier("setlist-pick-\(song.id)")
-            } empty: {
-                EmptyView()
             }
         }
     }

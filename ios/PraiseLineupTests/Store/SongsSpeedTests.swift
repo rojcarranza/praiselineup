@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// The speed of every list of songs at 5,000 songs, as the work a screen does on the main thread (PLS-1237, from the speed budgets of
@@ -9,7 +10,8 @@ import XCTest
 /// saves twice), and it is not the read model's. Medians over several runs of the main thread's processor time, so the Mac's other work does not fail them.
 /// On the commit before the songs read model (`SongsReadModel`) the same calls cost, on this simulator: a letter in Add from library 55 to 63 ms,
 /// a song write and the redraw right after it 160 ms (about 80 ms with the model, of which the build of the rows is 60), and 5,000 chart reads after the first 571 ms; a letter in Library was already 4 to 5 ms there.
-/// Each screen's call is the one the screen makes: `LibraryListView` and `AddToLineupSheet` ask `songs(in:query:tags:)` and `tags(in:)`.
+/// Each screen's call is the one the screen makes: `LibraryListView` asks `songs(in:query:tags:)` and `tags(in:)`, and `SongPickerList`, which
+/// Add from library draws, `sources(in:)` too.
 @MainActor
 final class SongsSpeedTests: XCTestCase {
     private var store: Store!
@@ -56,8 +58,10 @@ final class SongsSpeedTests: XCTestCase {
         let times = Self.letters.map { query in
             ms {
                 let model = store.library
-                let found = model.songs(in: .setlist(besides: besides), query: query, tags: [])
-                _ = model.tags(in: .setlist(besides: besides))
+                let offered = SongScope.setlist(besides: besides)
+                XCTAssertGreaterThan(model.sources(in: offered).count, 1, "the sheet shows its source buttons")
+                let found = model.songs(in: offered, query: query, tags: [], order: .source)
+                _ = model.tags(in: offered)
                 if query == "g" { XCTAssertGreaterThan(found.count, 0, "the letter finds songs, so the measured work was a search") }
             }
         }

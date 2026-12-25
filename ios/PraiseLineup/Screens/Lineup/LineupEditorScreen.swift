@@ -18,6 +18,8 @@ struct LineupEditorScreen: View {
     @State private var showAdd = false
     /// The set a song picked from the library goes into.
     @State private var addToSet = 0
+    /// The library Add from library shows, kept while this setlist is planned: the sheet closes after each song (issue #1260).
+    @State private var addFrom: String?
     @State private var editing: LineupEntry?
 
     /// What the page finds for the date it was opened with. Only a page opened without a date reads This Sunday: a date that is gone
@@ -96,7 +98,9 @@ struct LineupEditorScreen: View {
         .navigationTitle("Setlist editor")
         .navigationBarTitleDisplayMode(.inline)
         .plSheet(isPresented: $showAdd, detent: .large, takesTyping: true) {
-            AddToLineupSheet(besides: Set(lineup.songIDs), lastUsed: store.lastUsed(before: service), onClose: { showAdd = false }) { song in
+            AddToLineupSheet(
+                besides: Set(lineup.songIDs), lastUsed: store.lastUsed(before: service), source: $addFrom, onClose: { showAdd = false }
+            ) { song in
                 showAdd = false
                 // A song of the leader's own goes in as the group's copy, and theirs stays theirs (PRD L, PLS-517).
                 guard let id = store.setlistSongID(for: song.id) else { return }
@@ -441,45 +445,27 @@ struct LineupEditorScreen: View {
     }
 }
 
-/// Add from library: every song not yet in the lineup, searchable and shown by tag (PLS-330, such as Communion when planning one); a tap
-/// adds it at the end. A song of the leader's own is listed until the group has its copy, which is then listed in its place (PLS-517).
+/// Add from library: every song not yet in the lineup, searchable and shown by library and by tag (PLS-330, such as Communion when planning one);
+/// a tap adds it at the end. A song of the leader's own is listed until the group has its copy, which is then listed in its place (PLS-517).
 private struct AddToLineupSheet: View {
     /// The ids already in the setlist, which it does not offer again.
     let besides: Set<String>
     var lastUsed: [String: LastUsed] = [:]
+    @Binding var source: String?
     var onClose: () -> Void
     var onPick: (Song) -> Void
-    @Environment(Store.self) private var store
-    @State private var query = ""
-    @State private var pickedTags: Set<String> = []
 
     var body: some View {
-        // Every letter asks the read model, which holds the songs' search text and tags, and not each song.
-        let model = store.library
-        let scope = SongScope.setlist(besides: besides)
-        let tags = model.tags(in: scope)
-        let picked = SongTagFilter.active(pickedTags, among: tags)
-        let found = model.songs(in: scope, query: query, tags: picked)
         PLSheetContent(title: "Add from library", onClose: onClose) {
-            VStack(spacing: PLSpace.s4) {
-                PLSearchField(text: $query.timedSearch("AddSearch"), placeholder: "Title, artist or key")
-                if !tags.isEmpty { SongTagFilter(tags: tags, picked: $pickedTags) }
-                PLList(inset: false, items: found.rows) { entry in
-                    let song = entry.song
-                    PLSongRow(
-                        title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
-                        starter: song.starter, combined: song.combined,
-                        lastUsed: lastUsed[song.id].map(LastUsedText.badge), lastUsedRecent: lastUsed[song.id]?.recent ?? false
-                    ) { onPick(song) }
-                    .accessibilityIdentifier("add-\(song.id)")
-                } empty: {
-                    Text(
-                        model.rows(in: scope, query: "", limit: 0).count == 0
-                            ? "Every song in the library is already in the setlist."
-                            : !query.isEmpty ? "No songs match “\(query)”." : "No songs have every tag you picked."
-                    )
-                    .plText(.body, color: PLColor.textSecondary).padding(PLSpace.s6).frame(maxWidth: .infinity, alignment: .leading)
-                }
+            SongPickerList(
+                scope: .setlist(besides: besides), source: $source, signpost: "AddSearch",
+                nothingToOffer: "Every song in the library is already in the setlist."
+            ) { song, library in
+                PLSongRow(
+                    title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time, combined: song.combined,
+                    lastUsed: lastUsed[song.id].map(LastUsedText.badge), lastUsedRecent: lastUsed[song.id]?.recent ?? false, library: library
+                ) { onPick(song) }
+                .accessibilityIdentifier("add-\(song.id)")
             }
         }
         .onAppear { SheetTiming.drawn("AddFromLibraryOpen") }

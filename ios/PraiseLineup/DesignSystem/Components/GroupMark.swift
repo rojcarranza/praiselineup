@@ -71,3 +71,45 @@ struct PLGroupTag: View {
         .accessibilityLabel(spoken ?? name)
     }
 }
+
+/// What a library's tile shows: its group's own mark, or an icon on a tile for Mine, the catalog and the Songbook.
+struct PLLibraryMark: Hashable {
+    enum Drawing: Hashable {
+        case group(GroupLook)
+        case icon(String, PLRowTile)
+    }
+    /// The library's name, which reads the tile aloud.
+    let name: String
+    let drawing: Drawing
+}
+
+struct PLLibraryTile: View {
+    let mark: PLLibraryMark
+    var size: CGFloat = 30
+
+    var body: some View {
+        Group {
+            switch mark.drawing {
+            case .group(let look): PLGroupMark(look: look, size: size)
+            case .icon(let name, let tile):
+                PLIcon(name: name, size: (size * 0.57).rounded(), color: tile.glyphColor).frame(width: size, height: size)
+                    .background(tile.color, in: RoundedRectangle(cornerRadius: size * 0.27, style: .continuous))
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: mark.name))
+    }
+}
+
+/// A library's tile beside text, which grows with the text: `size` at the default text size.
+struct PLScaledLibraryTile: View {
+    let mark: PLLibraryMark
+    @ScaledMetric private var size: CGFloat
+
+    init(mark: PLLibraryMark, size: CGFloat) {
+        self.mark = mark
+        _size = ScaledMetric(wrappedValue: size, relativeTo: .subheadline)
+    }
+
+    var body: some View { PLLibraryTile(mark: mark, size: size.rounded()) }
+}

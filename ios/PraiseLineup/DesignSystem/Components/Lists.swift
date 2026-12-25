@@ -334,6 +334,8 @@ struct PLSongRow: View {
     var keyLabel: String?
     /// The person's own progress mark on the song (PLS-975), shown under its line; nil shows nothing.
     var progress: PLProgressLabel?
+    /// The library the song is from, whose tile ends the row in a list that mixes libraries (issue #1260).
+    var library: PLLibraryMark?
     var action: (() -> Void)?
 
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -351,7 +353,8 @@ struct PLSongRow: View {
     }
     var body: some View {
         // At the largest text size the key and ready mark go under the song, which then has the row's width and shows its words whole (PREB-44).
-        let large = typeSize >= .accessibility5
+        // A library's tile beside the key takes that width two sizes sooner.
+        let large = typeSize >= (library == nil ? .accessibility5 : .accessibility3)
         let parts = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: PLSpace.s3)) : AnyLayout(HStackLayout(spacing: PLSpace.s5))
         let row = HStack(alignment: large ? .firstTextBaseline : .center, spacing: PLSpace.s5) {
             // Secondary rather than the bundle's tertiary: tertiary text is 3.1:1 on a card, under WCAG AA for a row number.
@@ -417,6 +420,7 @@ struct PLSongRow: View {
                         .frame(width: 22, height: 22)
                         .accessibilityLabel(ready ? "Ready" : "Not ready")
                     }
+                    if let library { PLScaledLibraryTile(mark: library, size: 22) }
                 }
             }
         }

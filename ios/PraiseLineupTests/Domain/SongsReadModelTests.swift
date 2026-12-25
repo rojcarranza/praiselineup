@@ -144,19 +144,21 @@ final class SongsReadModelTests: XCTestCase {
         XCTAssertTrue(store.add(Song(id: "added-late", title: "Grace anew", artist: "Trad", key: "G", time: "4/4", bpm: 80, chordPro: "[G]La")))
         let besides = Set(store.songs.prefix(5).map(\.id))
         func scopes(_ model: SongsReadModel) -> [SongScope] {
-            model.chips.map { SongScope.library($0) } + [.listed(), .listed(besides: besides), .setlist(besides: besides)]
+            let sheets: [SongScope] = [.listed(), .listed(besides: besides), .setlist(besides: besides)]
+            return model.chips.map { SongScope.library($0) } + sheets + sheets.flatMap { sheet in model.sources(in: sheet).map { .source($0, of: sheet) } }
         }
         func check(_ model: SongsReadModel, _ label: String) {
             let fresh = SongsReadModel(SongsModelBuild.parts(store.libraryInputs()))
             for scope in scopes(fresh) {
                 for query in ["", "grace", "G", "d♯", "zebra", "no such song"] {
-                    for order in [SongSort.scope, .alphabetical, .recent] {
+                    for order in [SongSort.scope, .alphabetical, .recent, .source] {
                         XCTAssertEqual(
                             model.rows(in: scope, query: query, order: order), fresh.rows(in: scope, query: query, order: order),
                             "\(label) \(scope) \(query) \(order)")
                     }
                 }
                 XCTAssertEqual(model.tags(in: scope), fresh.tags(in: scope), "\(label) \(scope) tags")
+                XCTAssertEqual(model.sources(in: scope), fresh.sources(in: scope), "\(label) \(scope) sources")
                 if case .library(let chip) = scope {
                     XCTAssertEqual(
                         model.sections(in: chip, tags: []).map { [$0.letter] + $0.songs.map(\.id) },

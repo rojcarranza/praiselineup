@@ -146,8 +146,9 @@ final class LineupServerGroupUITests: UITestCase {
         return app
     }
 
-    private func add(_ id: String, _ app: XCUIApplication) {
+    private func add(_ id: String, titled title: String, _ app: XCUIApplication) {
         app.buttons["Add from library"].tap()
+        app.searchSongSheet(title)
         let row = element(app, id)
         wait(row, 15, "the library offers \(id)")
         row.tap()
@@ -246,7 +247,7 @@ final class LineupServerGroupUITests: UITestCase {
         let session = token(id, name: "Anna Visser")
 
         // Add a starter hymn: its row shows at once, under its bundled id.
-        add("add-all-hail", app)
+        add("add-all-hail", titled: "All Hail the Power", app)
         wait(app.staticTexts["Songs · 1"], 10, "the song is counted")
         shoot("1-just-added")
 
@@ -278,7 +279,7 @@ final class LineupServerGroupUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["92 BPM"].exists, "the tempo went away after the sync")
 
         // A second starter hymn into a Sunday the server already knows, moved above the first.
-        add("add-mighty-fortress", app)
+        add("add-mighty-fortress", titled: "A Mighty Fortress", app)
         wait(app.staticTexts["Songs · 2"], 10, "the second song is counted")
         waitForServer(session, "both songs") { $0.lineup.count == 2 }
         // Both rows now carry their church songs' ids, not the bundled lineup-mighty-fortress and lineup-all-hail.
@@ -358,7 +359,7 @@ final class LineupServerGroupUITests: UITestCase {
         let app = leaderOnTheEditor(id)
         let session = token(id, name: "Anna Visser")
         try hold("\(Self.firstSave) until-released")
-        add("add-all-hail", app)
+        add("add-all-hail", titled: "All Hail the Power", app)
         let row = element(app, "lineup-all-hail")
         wait(row, 10, "the row is there before the sync")
         try waitUntilHeld(Self.firstSave, "the hymn's first save")
@@ -392,11 +393,11 @@ final class LineupServerGroupUITests: UITestCase {
         let session = token(id, name: "Anna Visser")
         let lineupSave = "PUT /churches/[^/]+/sundays/[^/]+/songs$"
         try hold("\(lineupSave) until-released")
-        add("add-all-hail", app)
+        add("add-all-hail", titled: "All Hail the Power", app)
         wait(app.staticTexts["Songs · 1"], 10, "the song is counted")
         // The hymn has become a church song, so the lineup's save, with it alone, is on its way and held until this test lets it go.
         try waitUntilHeld(lineupSave, "the lineup's save")
-        add("add-mighty-fortress", app)
+        add("add-mighty-fortress", titled: "A Mighty Fortress", app)
         wait(app.staticTexts["Songs · 2"], 10, "the second song is counted")
         XCTAssertTrue(remote(session).lineup.isEmpty, "the second hymn went in before the first save reached the server")
         shoot("add-1-second-hymn-during-save")
@@ -482,9 +483,9 @@ final class LineupServerGroupUITests: UITestCase {
         deleteAccount(id)
         let app = leaderOnTheEditor(id)
         let session = token(id, name: "Anna Visser")
-        add("add-all-hail", app)
+        add("add-all-hail", titled: "All Hail the Power", app)
         wait(app.staticTexts["Songs · 1"], 10, "the first song is counted")
-        add("add-mighty-fortress", app)
+        add("add-mighty-fortress", titled: "A Mighty Fortress", app)
         wait(app.staticTexts["Songs · 2"], 10, "the second song is counted")
         waitForServer(session, "both songs") { $0.lineup.count == 2 }
         let publish = app.buttons["Publish and notify the team"]
@@ -545,7 +546,7 @@ final class LineupServerGroupUITests: UITestCase {
         let app = leaderOnTheEditor(id)
         let session = token(id, name: "Anna Visser")
         try hold(Self.pastTheTimeout)
-        add("add-all-hail", app)
+        add("add-all-hail", titled: "All Hail the Power", app)
         wait(app.staticTexts["Songs · 1"], 10, "the song is counted")
         waitForServer(session, "the hymn's first save", timeout: 60) { $0.songs.values.contains("All Hail the Power of Jesus' Name") }
         XCTAssertTrue(remote(session).lineup.isEmpty, "the phone already has the answer to its first save")
@@ -629,7 +630,7 @@ final class LineupServerGroupUITests: UITestCase {
         let app = leaderOnTheEditor(id)
         let session = token(id, name: "Anna Visser")
         try hold(Self.sundayPastTheTimeout)
-        add("add-all-hail", app)
+        add("add-all-hail", titled: "All Hail the Power", app)
         wait(app.staticTexts["Songs · 1"], 10, "the song is counted")
         waitForServer(session, "the Sunday's first save", timeout: 60) { !$0.sundays.isEmpty }
         XCTAssertEqual(remote(session).sundays.map(\.songs), [0], "the phone already has the answer to its first save")
@@ -666,7 +667,7 @@ final class LineupServerGroupUITests: UITestCase {
         let app = leaderOnTheEditor(id)
         let session = token(id, name: "Anna Visser")
         try hold(Self.sundayPastTheTimeout)
-        add("add-all-hail", app)
+        add("add-all-hail", titled: "All Hail the Power", app)
         wait(app.staticTexts["Songs · 1"], 10, "the song is counted")
         waitForServer(session, "the Sunday's first save", timeout: 60) { !$0.sundays.isEmpty }
         XCTAssertEqual(remote(session).sundays.map(\.scriptNote), [""], "the first save went before the note")
@@ -783,7 +784,7 @@ final class LineupServerGroupUITests: UITestCase {
         let app = leaderOnTheEditor(id)
         let session = token(id, name: "Anna Visser")
         try hold("\(Self.firstSave) until-released")
-        add("add-all-hail", app)
+        add("add-all-hail", titled: "All Hail the Power", app)
         wait(app.staticTexts["Songs · 1"], 10, "the song is counted")
         try waitUntilHeld(Self.firstSave, "the hymn's first save")
         app.navigationBars.buttons.firstMatch.tap()

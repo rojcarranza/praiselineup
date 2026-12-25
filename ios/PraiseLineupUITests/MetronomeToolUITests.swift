@@ -101,7 +101,7 @@ final class MetronomeToolUITests: UITestCase {
         app.buttons["build-setlist"].tap()
         app.textFields["setlist-name"].tap()
         app.textFields["setlist-name"].typeText("Open mic, Friday\n")
-        for id in ["mighty-fortress", "all-hail"] { app.buttons["setlist-pick-\(id)"].tap() }
+        for (id, title) in [("mighty-fortress", "A Mighty Fortress"), ("all-hail", "All Hail the Power")] { app.pickForSetlist(id, titled: title) }
         app.buttons["save-setlist"].tap()
         XCTAssertTrue(app.staticTexts["Open mic, Friday"].waitForExistence(timeout: 5))
         app.section("Tools").tap()
@@ -137,7 +137,7 @@ final class MetronomeToolUITests: UITestCase {
         app.buttons["build-setlist"].tap()
         app.textFields["setlist-name"].tap()
         app.textFields["setlist-name"].typeText("Hymns\n")
-        app.buttons["setlist-pick-mighty-fortress"].tap()
+        app.pickForSetlist("mighty-fortress", titled: "A Mighty Fortress")
         app.buttons["save-setlist"].tap()
         XCTAssertTrue(app.staticTexts["Hymns"].waitForExistence(timeout: 5))
         app.section("Tools").tap()

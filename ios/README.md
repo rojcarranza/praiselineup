@@ -282,6 +282,7 @@ The UI test classes in `ios/PraiseLineupUITests`:
 - `SongOrderUITests`
 - `SongProgressUITests`
 - `SongTagsUITests`
+- `SourceFilterUITests`
 - `SpotifyAttributionUITests`
 - `StageModeUITests`
 - `StarterSongsUITests`

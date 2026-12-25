@@ -1,0 +1,118 @@
+<!-- @dsCard group="Lists" viewport="860x3130" name="Source buttons" subtitle="Pick one library in a song picker: All, the group, Mine or the Songbook" -->
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css"><style>
+.sf{padding:20px;background:var(--bg-app);font-family:var(--font-sans);color:var(--text-primary)}
+.sf button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;text-align:left}
+.sf button:focus-visible,.sf label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.sf svg{display:block;flex:none}
+.sf .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(377px,100%),1fr));gap:26px 14px;align-items:start}
+.sf .lbl{font:600 11px/1.3 var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--text-secondary);margin:0 0 8px}
+.sf .note{margin:8px 0 0;max-width:402px;font:400 13px/1.4 var(--font-sans);color:var(--text-secondary)}
+.sf .wide{grid-column:1/-1}.sf .wide .note{max-width:760px}
+/* The app's default light theme, Volt by day (tokens/themes.css). A person can pick another; the buttons follow it. */
+.sf .volt{--bg-app:#f6f9ec;--surface-sunken:#ebf0dc;--accent:#05722f;--accent-fill:#c8f542;--text-on-accent:#0a1f12;--accent-soft:#ebfbc8;--accent-soft-text:#174527;--text-secondary:#666960}
+.sf .phone{--mine:var(--text-secondary);--mine-glyph:#fff;position:relative;width:100%;max-width:402px;height:640px;overflow:hidden;border:1px solid var(--border-strong);border-radius:28px;background:var(--bg-app);color:var(--text-primary)}
+.sf .phone[data-theme="dark"]{--accent-fill:var(--accent);--mine-glyph:#0b120e}
+.sf .phone::before{content:"";position:absolute;inset:0;background:var(--overlay-scrim)}
+.sf .sheet{position:absolute;inset:26px 0 0;display:flex;flex-direction:column;gap:8px;padding:0 16px;background:var(--surface-raised);border-radius:var(--radius-sheet) var(--radius-sheet) 0 0}
+.sf .sheet>*{flex:none}
+.sf .grab{width:36px;height:5px;border-radius:3px;background:var(--border-strong);margin:6px auto -4px}
+.sf .head{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.sf .head b{font:600 20px/25px var(--font-sans)}
+.sf .x{width:32px;height:32px;border-radius:50%;background:var(--surface-sunken);display:grid;place-items:center;color:var(--text-secondary)}
+.sf .find{display:flex;align-items:center;gap:6px;height:36px;padding:0 10px;border-radius:10px;background:var(--surface-sunken);color:var(--text-secondary);font:400 17px/22px var(--font-sans)}
+.sf .find input{flex:1;min-width:0;border:0;outline:0;background:none;padding:0;font:inherit;color:var(--text-primary)}
+.sf .find input::placeholder{color:var(--text-secondary);opacity:1}
+/* The row runs to the sheet's edges, so a button that does not fit is cut by the edge and shows there is more. */
+.sf .chips{display:flex;gap:6px;margin:0 -16px;padding:2px 16px;overflow-x:auto;scrollbar-width:none}
+.sf .chips::-webkit-scrollbar{display:none}
+.sf .chip{position:relative;flex:none;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px 0 7px;border-radius:999px;background:var(--surface-card);box-shadow:inset 0 0 0 1px var(--border-strong);font:500 14px/1 var(--font-sans);white-space:nowrap}
+.sf button.chip{padding:0 11px 0 7px;font:500 14px/1 var(--font-sans);background:var(--surface-card);color:var(--text-primary)}
+.sf .chip.all,.sf button.chip.all{padding:0 12px}
+.sf .chip::after{content:"";position:absolute;inset:-6px 0}
+.sf .chip[aria-checked="true"],.sf .chip[aria-pressed="true"]{background:var(--accent-fill);color:var(--text-on-accent);box-shadow:none;font-weight:600}
+.sf button.tag{background:var(--surface-sunken);box-shadow:none;font-weight:600;font-size:13px;padding:0 12px;gap:4px}
+.sf button.tag svg{color:var(--text-secondary)}.sf button.tag[aria-pressed="true"] svg{color:inherit}
+.sf .tile{flex:none;display:inline-grid;place-items:center}
+.sf .res{flex:1 1 0;min-height:0;overflow:auto;margin:2px -16px 0;padding:0 16px 24px;scrollbar-width:none}
+.sf .res::-webkit-scrollbar{display:none}
+.sf .list{background:var(--surface-card);border-radius:var(--radius-card);box-shadow:inset 0 0 0 1px var(--border-subtle);overflow:hidden}
+.sf .row,.sf button.row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 14px}
+.sf .row+.row{box-shadow:inset 0 1px 0 var(--separator)}
+.sf .row .t{flex:1;min-width:0}
+.sf .row b{display:block;font:600 17px/22px var(--font-sans)}
+.sf .row small{display:block;margin-top:3px;font:400 15px/20px var(--font-sans);color:var(--text-secondary)}
+.sf .key{flex:none;min-width:34px;height:28px;padding:0 8px;border-radius:8px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-soft-text);font:700 15px/1 var(--font-sans)}
+.sf .none{padding:16px;font:400 17px/22px var(--font-sans);color:var(--text-secondary)}
+.sf .none button{display:flex;align-items:center;min-height:44px;margin-top:4px;font:600 15px/1 var(--font-sans);color:var(--accent)}
+/* Accessibility size 1 (body 28 points): the buttons wrap onto as few lines as keep each name whole. */
+.sf .big .head b{font-size:31px;line-height:38px}.sf .big .x{width:40px;height:40px}
+.sf .big .find{height:50px;border-radius:12px;font-size:28px;line-height:34px}.sf .big .find input{text-overflow:ellipsis}
+.sf .big .chips{flex-wrap:wrap;gap:8px 6px;overflow:visible}
+.sf .big .chip,.sf .big button.chip{height:48px;padding:0 15px 0 10px;font-size:23px;gap:8px}.sf .big button.chip.all{padding:0 18px}
+.sf .big .chip::after{inset:0}
+.sf .big .row b{font-size:28px;line-height:34px}.sf .big .row small{font-size:25px;line-height:31px}
+.sf .big .key{height:42px;min-width:48px;font-size:25px}
+.sf .pad{max-width:760px;height:560px}
+.sf .pad .sheet{left:50%;right:auto;width:min(620px,100%);transform:translateX(-50%);inset-block:24px 0}
+.sf .parts{display:flex;flex-wrap:wrap;gap:22px 34px;padding:20px;border-radius:var(--radius-card);border:1px solid var(--border-strong);max-width:760px;color:var(--text-primary)}
+.sf .parts.volt{background:#fff}.sf .parts figure{margin:0;display:flex;flex-direction:column;gap:9px;align-items:flex-start}
+.sf .parts figcaption{font:400 13px/1.35 var(--font-sans);color:var(--text-secondary);max-width:190px}
+.sf .parts{--mine:var(--text-secondary);--mine-glyph:#fff}
+</style></head><body style="margin:0">
+<div class="sf"><div class="grid" id="sf"></div></div>
+<script>
+(function(){
+var P={search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',check:'<path d="M20 6 9 17l-5-5"/>',
+tag:'<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r=".5"/>',
+user:'<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+book:'<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+file:'<path d="M10.5 22H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v10.4"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 20v-7l3 1.25"/><circle cx="6" cy="20" r="2"/>',
+church:'<path d="M10 9h4"/><path d="M12 7v5"/><path d="M14 22v-4a2 2 0 0 0-4 0v4"/><path d="M18 22V5.618a1 1 0 0 0-.553-.894l-4.553-2.277a2 2 0 0 0-1.788 0L6.553 4.724A1 1 0 0 0 6 5.618V22"/><path d="m18 7 3.447 1.724a1 1 0 0 1 .553.894V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9.618a1 1 0 0 1 .553-.894L6 7"/>'};
+function ic(n,s){return '<svg aria-hidden="true" width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+P[n]+'</svg>';}
+/* Name, icon, tile and glyph: a group's own look; Mine on the secondary text colour; the Catalog on night-500; the Songbook on the light sky in both modes. */
+var L={nl:['New Life','church','var(--look-green-solid)','var(--look-green-glyph)'],pr:['Praise','music','var(--look-violet-solid)','var(--look-violet-glyph)'],me:['Mine','user','var(--mine)','var(--mine-glyph)'],ca:['Catalog','book','#2f4136','#fff'],sb:['Songbook','file','#2f6e98','#fff']};
+function tile(l,s,named){return '<span class="tile"'+(named?' role="img" aria-label="'+L[l][0]+'"':' aria-hidden="true"')+' style="width:'+s+'px;height:'+s+'px;border-radius:'+(s*.27).toFixed(1)+'px;background:'+L[l][2]+';color:'+L[l][3]+'">'+ic(L[l][1],Math.round(s*.6))+'</span>';}
+var SONGS=[['Be Thou My Vision','Traditional Irish · 3/4 · 84 BPM','D','nl',''],['Crown Him with Many Crowns','Matthew Bridges · 4/4 · 88 BPM','D','nl',''],['It Is Well with My Soul','Horatio Spafford · 4/4 · 76 BPM','C','nl',''],['O Come, All Ye Faithful','John Francis Wade · 4/4 · 100 BPM','G','nl','Christmas'],
+['Blessed Assurance','Fanny Crosby · 9/8 · 72 BPM','D','pr',''],['How Firm a Foundation','John Rippon · 4/4 · 104 BPM','G','pr',''],['Joy to the World','Isaac Watts · 2/4 · 116 BPM','D','pr','Christmas'],
+['Abide with Me','Henry Francis Lyte · 4/4 · 70 BPM','E♭','me',''],['Amazing Grace','John Newton · 3/4 · 72 BPM','G','me',''],['Just As I Am','Charlotte Elliott · 3/4 · 78 BPM','D','me','Communion'],
+['Holy, Holy, Holy','Reginald Heber · 4/4 · 92 BPM','D','ca',''],
+['All Creatures of Our God and King','Francis of Assisi · 3/2 · 108 BPM','D','sb',''],['Come Thou Fount','Robert Robinson · 3/4 · 90 BPM','D','sb',''],['Doxology','Thomas Ken · 4/4 · 80 BPM','G','sb',''],['Faith of Our Fathers','Frederick Faber · 3/4 · 100 BPM','G','sb','']];
+function esc(s){return s.replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function inSource(p){return SONGS.filter(function(s){return p.src==='all'?p.libs.indexOf(s[3])>=0:s[3]===p.src;}).sort(function(a,b){return p.libs.indexOf(a[3])-p.libs.indexOf(b[3]);});}
+function tags(p){var t=[];inSource(p).forEach(function(s){if(s[4]&&t.indexOf(s[4])<0)t.push(s[4]);});return t.sort();}
+function chip(l,on,z){return '<button type="button" class="chip'+(l==='all'?' all':'')+'" role="radio" aria-checked="'+on+'" data-src="'+l+'">'+(l==='all'?'All':tile(l,z)+L[l][0])+'</button>';}
+function results(p){
+ var q=p.q.trim().toLowerCase(),f=inSource(p).filter(function(s){return (!p.tag||s[4]===p.tag)&&(!q||(s[0]+' '+s[1].split('\u00a0·')[0]).toLowerCase().indexOf(q)>=0||s[2].toLowerCase()===q);});
+ if(!f.length)return '<div class="list"><div class="none">No '+(p.src==='all'?'':L[p.src][0]+' ')+'songs match “'+esc(p.q.trim())+'”.'+(p.src==='all'?'':'<button type="button" data-src="all">Search every source</button>')+'</div></div>';
+ return '<div class="list">'+f.map(function(s){return '<div class="row"><span class="t"><b>'+s[0]+'</b><small>'+s[1]+'</small></span><span class="key">'+s[2]+'</span>'+(p.src==='all'&&p.libs.length>1?tile(s[3],p.big?36:22,true):'')+'</div>';}).join('')+'</div>';
+}
+function sheet(p){
+ var t=p.big?[]:tags(p),z=p.big?30:18;
+ return '<div class="sheet"><div class="grab"></div><div class="head"><b>'+(p.title||'Add from library')+'</b><span class="x" role="img" aria-label="Close">'+ic('x',p.big?20:16)+'</span></div><label class="find">'+ic('search',p.big?26:17)+'<input type="text" autocomplete="off" spellcheck="false" aria-label="Search songs" placeholder="Title, artist or key" value="'+esc(p.q)+'"></label>'+(p.libs.length<2?'':'<div class="chips src" role="radiogroup" aria-label="Source">'+['all'].concat(p.libs).map(function(l){return chip(l,p.src===l,z);}).join('')+'</div>')+(t.length?'<div class="chips" role="group" aria-label="Tags">'+t.map(function(g){var on=p.tag===g;return '<button type="button" class="chip tag" aria-pressed="'+on+'" data-tag="'+g+'">'+ic(on?'check':'tag',13)+g+'</button>';}).join('')+'</div>':'')+'<div class="res">'+results(p)+'</div></div>';
+}
+var V=[
+{label:'Add from library, all sources',libs:['nl','me','sb'],src:'all',note:'A New Life date. The buttons sit under the search, above the tags. Every row ends with its library’s tile, and New Life’s own songs come first. Every sheet on this page works: pick a source or a tag, or search.'},
+{label:'One source picked',libs:['nl','me','sb'],src:'nl',note:'Only New Life’s songs, so the rows carry no tile. The tags are those of New Life’s songs. The pick stays for the next song of this setlist.'},
+{label:'Nothing found in the source',libs:['nl','me','sb'],src:'nl',q:'fathers',note:'The line names the source. Search every source picks All and keeps the search, which finds Faith of Our Fathers in the Songbook.'},
+{label:'A date of another group, dark',libs:['pr','me','sb'],src:'all',dark:1,note:'A Praise date offers Praise where a New Life date offers New Life. One group’s songs are never offered for another group’s date.'},
+{label:'With the Catalog: the row scrolls',libs:['nl','me','ca','sb'],src:'all',note:'A church with the licensed Catalog has five buttons. They do not all fit on an iPhone, so the row runs under the sheet’s edge and scrolls sideways.'},
+{label:'Accessibility text size 1',libs:['nl','me','sb'],src:'all',big:1,note:'The buttons go onto as few lines as keep each name whole, and nothing scrolls sideways. At larger sizes they take three or four lines.'},
+{label:'Combine songs, the first song',libs:['nl','me','sb'],src:'me',title:'First song',note:'The same row in the song sheets of Combine songs, and in the Setlist sheet of someone who plays alone.'},
+{label:'A source and a tag together',libs:['nl','me','sb'],src:'me',tag:'Communion',note:'Mine and Communion picked: only the songs that are both. Picking New Life lets Communion go, as none of its songs has that tag.'},
+{label:'One library left',libs:['nl'],src:'all',note:'Only New Life has songs to offer, so there are no buttons and no tiles.'},
+{label:'iPad',libs:['nl','me','sb'],src:'all',pad:1,note:'The same sheet at iPad width: all the buttons fit on one line.'}];
+var root=document.getElementById('sf');
+root.innerHTML=V.map(function(p,i){p.q=p.q||'';p.tag=p.tag||'';return '<div'+(p.pad?' class="wide"':'')+'><p class="lbl">'+p.label+'</p><div class="phone'+(p.dark?'':' volt')+(p.big?' big':'')+(p.pad?' pad':'')+'"'+' data-theme="'+(p.dark?'dark':'light')+'"'+' data-i="'+i+'">'+sheet(p)+'</div><p class="note">'+p.note+'</p></div>';}).join('')+
+'<div class="wide"><p class="lbl">The button and the marks</p><div class="parts volt" data-theme="light"><figure><span class="chip">'+tile('nl',18)+'New Life</span><figcaption>Not picked: surface-card, border-strong line, medium</figcaption></figure><figure><span class="chip" aria-checked="true">'+tile('nl',18)+'New Life</span><figcaption>Picked: accent-fill, text-on-accent, semibold; the mark keeps its colours</figcaption></figure><figure><span style="display:flex;gap:10px">'+['nl','pr','me','ca','sb'].map(function(l){return tile(l,30,true);}).join('')+'</span><figcaption>The Library tab’s tiles: two groups’ own looks, Mine, the Catalog, the Songbook</figcaption></figure></div><p class="note">32 points tall with a 44-point touch area, 6 points apart. The mark is 18 points on a button and 22 at the end of a row.</p></div>';
+root.addEventListener('click',function(e){
+ var b=e.target.closest('button'),el=b&&b.closest('.phone');if(!el)return;var p=V[+el.dataset.i],sel;
+ if(b.dataset.src){p.src=b.dataset.src;if(tags(p).indexOf(p.tag)<0)p.tag='';sel='.src [data-src="'+p.src+'"]';}
+ else{p.tag=p.tag===b.dataset.tag?'':b.dataset.tag;sel='[data-tag="'+b.dataset.tag+'"]';}
+ var o=el.querySelector('.src'),x=o?o.scrollLeft:0;el.innerHTML=sheet(p);if(o)el.querySelector('.src').scrollLeft=x;
+ var f=el.querySelector(sel);if(f){f.focus({preventScroll:true});var r=f.parentNode,a=f.getBoundingClientRect(),c=r.getBoundingClientRect();if(a.right>c.right-16)r.scrollLeft+=a.right-c.right+16;else if(a.left<c.left+16)r.scrollLeft+=a.left-c.left-16;}
+});
+root.addEventListener('input',function(e){var el=e.target.closest('.phone');if(!el)return;var p=V[+el.dataset.i];p.q=e.target.value;el.querySelector('.res').innerHTML=results(p);});
+})();
+</script>
+</body></html>

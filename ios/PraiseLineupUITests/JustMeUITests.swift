@@ -57,7 +57,9 @@ final class JustMeUITests: UITestCase {
         app.buttons["build-setlist"].tap()
         app.textFields["setlist-name"].tap()
         app.textFields["setlist-name"].typeText("Open mic, Friday\n")
-        for id in ["mighty-fortress", "all-hail", "praise-to-the-lord"] { app.buttons["setlist-pick-\(id)"].tap() }
+        for (id, title) in [("mighty-fortress", "A Mighty Fortress"), ("all-hail", "All Hail the Power"), ("praise-to-the-lord", "Praise to the Lord")] {
+            app.pickForSetlist(id, titled: title)
+        }
         shoot(app, "4-setlist-editor")
         app.buttons["save-setlist"].tap()
         XCTAssertTrue(app.staticTexts["Open mic, Friday"].waitForExistence(timeout: 5))
@@ -392,7 +394,7 @@ final class JustMeUITests: UITestCase {
         shoot(app, "12-where-things-are")
         app.buttons["Close"].tap()
         app.buttons["guide-buildSetlist"].tap()
-        app.buttons["setlist-pick-mighty-fortress"].tap()
+        app.pickForSetlist("mighty-fortress", titled: "A Mighty Fortress")
         app.buttons["save-setlist"].tap()
         XCTAssertTrue(app.staticTexts["guide-count"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["guide-count"].label, "2 of 4 done", "the setlist step ticked itself")

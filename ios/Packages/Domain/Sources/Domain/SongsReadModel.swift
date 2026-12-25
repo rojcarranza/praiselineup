@@ -10,10 +10,13 @@ public enum SongScope: Hashable, Sendable {
     /// Add from library: the listed songs not named (the ones already in the setlist), and not an own song whose group's copy stands for it
     /// (PLS-517).
     case setlist(besides: Set<String>)
+    /// The songs of another scope that one library holds, by its chip: a song sheet with that source button picked (issue #1260).
+    indirect case source(String, of: SongScope)
 }
 
-/// How a query orders what it finds: the scope's own order, A to Z by `LibraryHome.alphabeticalOrder`, or newest added first.
-public enum SongSort: Hashable, Sendable { case scope, alphabetical, recent }
+/// How a query orders what it finds: the scope's own order, A to Z by `LibraryHome.alphabeticalOrder`, newest added first, or each library's
+/// songs together, the libraries as `SongsReadModel.sources(in:)` orders them and A to Z in each.
+public enum SongSort: Hashable, Sendable { case scope, alphabetical, recent, source }
 
 /// What a query found: the ids of the first `limit` songs (all of them with no limit), in order, and how many songs matched in all.
 public struct SongRows: Equatable, Sendable {
@@ -36,8 +39,10 @@ public struct SongsParts: Sendable {
     public var hasOwnSongs: Bool
 
     /// `holds` says which tab holds a song. `listed` is the store's listed songs, which parts built from library rows alone take from them.
+    /// `openGroup` is the group whose songs `listed` has. A Songbook song edited offline keeps its id, so a row of another group can share its id
+    /// with a listed song: the id is then the listed song's, or the song sheets of one group's date would offer the other group's song.
     public init(
-        songs: [LibrarySong], chips: [String], listed: [Song]? = nil, removable: Set<String> = [], copied: Set<String> = [],
+        songs: [LibrarySong], chips: [String], listed: [Song]? = nil, removable: Set<String> = [], copied: Set<String> = [], openGroup: UUID? = nil,
         holds: (String, LibrarySong) -> Bool
     ) {
         self.songs = songs
@@ -48,7 +53,8 @@ public struct SongsParts: Sendable {
         var byChip: [String: [Int]] = [:]
         for chip in chips { byChip[chip] = songs.indices.filter { holds(chip, songs[$0]) } }
         rowsByChip = byChip
-        let byID = Dictionary(songs.indices.map { (songs[$0].song.id, $0) }) { first, _ in first }
+        let elsewhere = { (row: Int) in songs[row].groupID != nil && songs[row].groupID != openGroup }
+        let byID = Dictionary(songs.indices.map { (songs[$0].song.id, $0) }) { elsewhere($0) && !elsewhere($1) ? $1 : $0 }
         indexByID = byID
         let listedSongs = listed ?? songs.map(\.song)
         self.listed = listedSongs
@@ -86,13 +92,21 @@ public final class SongsReadModel {
     /// The own songs a group's copy stands in for, which a setlist does not offer.
     private let copied: Set<String>
     private var tagsByScope: [SongScope: [String]] = [:]
+    private var sourcesByScope: [SongScope: [String]] = [:]
+    /// The libraries' chips in the order a song sheet's source buttons stand (issue #1260): the groups, Mine, Catalog, Starter.
+    private let libraries: [String]
+    /// Where each song's library stands in `libraries`; a song no library holds comes after them all.
+    private lazy var libraryOf: [Int] = {
+        var found = [Int](repeating: libraries.count, count: all.count)
+        for (place, chip) in libraries.enumerated().reversed() { for i in rowsByChip[chip] ?? [] { found[i] = place } }
+        return found
+    }()
     /// What the A-to-Z lists and a search read, each built on first use or ahead of it by `warm()`: every song's place A to Z, each tab's songs in
     /// that order, and the UTF-8 of every song's folded text (searched by bytes: `String.contains` took 10 µs a song, 54 ms a letter at 5,000
     /// songs). Building them costs about 10 µs a song in all, which the first letter after a store write paid at 5,000 songs (PLS-1192).
     private var rank: [Int]?
     private var alphabeticalByChip: [String: [Int]] = [:]
     private var alphabeticalListed: [Int]?
-    private var recentByScope: [SongScope: [Int]] = [:]
     private var searchBytes: [[UInt8]]?
     /// The letter each song sits under in A to Z (`LibraryHome.letter(of:)`), and a library's songs under their letters for the tags picked.
     private var letters: [String]?
@@ -216,6 +230,8 @@ public final class SongsReadModel {
         carry = earlier?.carrying()
         all = parts.songs
         chips = parts.chips
+        let own = ["Mine", "Catalog", "Starter"]
+        libraries = parts.chips.filter { $0 != "All" && !own.contains($0) } + own.filter(parts.chips.contains)
         removable = parts.removable
         copied = parts.copied
         until = parts.until
@@ -252,9 +268,19 @@ public final class SongsReadModel {
     /// Every tag on the songs of the scope once, in alphabetical order, spelled as the first song that has it spells it.
     public func tags(in scope: SongScope) -> [String] {
         if let known = tagsByScope[scope] { return known }
-        let tags = SongTags.all(tagsOf: positions(in: scope).lazy.map { self.all[$0].song.tags })
+        let tags = SongTags.all(tagsOf: ordered(scope, by: .scope).lazy.map { self.all[$0].song.tags })
         tagsByScope[scope] = tags
         return tags
+    }
+
+    /// The libraries with a song in the scope, by chip, in the order a song sheet's source buttons stand: the group, Mine, the Catalog, the
+    /// Songbook.
+    public func sources(in scope: SongScope) -> [String] {
+        if let known = sourcesByScope[scope] { return known }
+        let held = Set(ordered(scope, by: .scope).map { libraryOf[$0] })
+        let found = libraries.indices.filter(held.contains).map { libraries[$0] }
+        sourcesByScope[scope] = found
+        return found
     }
 
     /// The one question every list asks: the songs of `scope` that match the search and have every picked tag (picked by `SongTags.key`), in
@@ -325,63 +351,61 @@ public final class SongsReadModel {
         return text.withUnsafeBufferPointer { t in needle.withUnsafeBufferPointer { n in memmem(t.baseAddress, t.count, n.baseAddress, n.count) != nil } }
     }
 
-    /// Whether the listed song at position `i` is one `scope` holds beyond the tab's own rows (`.listed` and `.setlist`).
+    /// Whether the song at position `i`, one of `whole(of: scope)`, is in the scope.
     private func holds(_ i: Int, in scope: SongScope) -> Bool {
         switch scope {
         case .library: true
         case .listed(let besides): !besides.contains(all[i].song.id)
         case .setlist(let besides): !besides.contains(all[i].song.id) && !copied.contains(all[i].song.id)
+        case .source(let chip, let scope): libraryOf[i] < libraries.count && libraries[libraryOf[i]] == chip && holds(i, in: scope)
         }
     }
 
-    /// The last answer for a scope that leaves songs out, in the order asked, kept because Add from library asks the same scope on every letter.
-    private var scopedMemo: (scope: SongScope, order: SongSort, indices: [Int])?
-
-    /// The positions in `all` the scope holds, in its own order.
-    private func positions(in scope: SongScope) -> [Int] {
+    /// The scope that leaves nothing out which this one narrows: a tab, or every listed song.
+    private func whole(of scope: SongScope) -> SongScope {
         switch scope {
-        case .library(let chip): rowsByChip[chip] ?? []
-        case .listed(let besides): besides.isEmpty ? listedIndices : listedIndices.filter { !besides.contains(all[$0].song.id) }
-        case .setlist(let besides):
-            listedIndices.filter { !besides.contains(all[$0].song.id) && !copied.contains(all[$0].song.id) }
+        case .library: scope
+        case .listed, .setlist: .listed()
+        case .source(_, let scope): whole(of: scope)
         }
     }
 
+    /// What each scope holds in each order asked, kept because a list asks the same few on every letter typed: a song sheet the songs it may offer
+    /// and those of the picked source.
+    private var orderedByScope: [OrderedScope: [Int]] = [:]
+    private struct OrderedScope: Hashable {
+        let scope: SongScope
+        let order: SongSort
+    }
+
+    /// The positions in `all` the scope holds, in that order. Every order places two songs by the songs alone, so a narrowed scope keeps the
+    /// order of the whole one and is never sorted itself.
     private func ordered(_ scope: SongScope, by order: SongSort) -> [Int] {
+        let key = OrderedScope(scope: scope, order: order)
+        if let known = orderedByScope[key] { return known }
+        let whole = whole(of: scope)
+        let found = scope == whole ? sorted(whole, by: order) : ordered(whole, by: order).filter { holds($0, in: scope) }
+        if orderedByScope.count >= 16 { orderedByScope.removeAll() }
+        orderedByScope[key] = found
+        return found
+    }
+
+    /// `ordered` for a tab or every listed song.
+    private func sorted(_ whole: SongScope, by order: SongSort) -> [Int] {
+        let chip: String? = if case .library(let chip) = whole { chip } else { nil }
+        let rows = chip.map { rowsByChip[$0] ?? [] } ?? listedIndices
         switch order {
-        case .scope:
-            guard case .library = scope else {
-                if case .listed(let besides) = scope, besides.isEmpty { return listedIndices }
-                if let known = scopedMemo, known.scope == scope, known.order == order { return known.indices }
-                let found = positions(in: scope)
-                scopedMemo = (scope, order, found)
-                return found
-            }
-            return positions(in: scope)
+        case .scope: return rows
         case .alphabetical:
-            switch scope {
-            case .library(let chip):
-                if let known = alphabeticalByChip[chip] { return known }
-                let sorted = positions(in: scope).sorted { alphabeticalRank[$0] < alphabeticalRank[$1] }
-                alphabeticalByChip[chip] = sorted
-                return sorted
-            case .listed(let besides) where besides.isEmpty:
-                if let known = alphabeticalListed { return known }
-                let sorted = listedIndices.sorted { alphabeticalRank[$0] < alphabeticalRank[$1] }
-                alphabeticalListed = sorted
-                return sorted
-            default:
-                if let known = scopedMemo, known.scope == scope, known.order == order { return known.indices }
-                let sorted = ordered(.listed(besides: []), by: .alphabetical).filter { holds($0, in: scope) }
-                scopedMemo = (scope, order, sorted)
-                return sorted
-            }
-        case .recent:
-            if let known = recentByScope[scope] { return known }
-            let positions = positions(in: scope)
-            let sorted = LibraryHome.recentOrder(positions.map { all[$0].song.addedAt }).map { positions[$0] }
-            recentByScope[scope] = sorted
+            if let known = chip.map({ alphabeticalByChip[$0] }) ?? alphabeticalListed { return known }
+            let sorted = rows.sorted { alphabeticalRank[$0] < alphabeticalRank[$1] }
+            if let chip { alphabeticalByChip[chip] = sorted } else { alphabeticalListed = sorted }
             return sorted
+        case .recent: return LibraryHome.recentOrder(rows.map { all[$0].song.addedAt }).map { rows[$0] }
+        case .source:
+            var byLibrary = [[Int]](repeating: [], count: libraries.count + 1)
+            for i in ordered(whole, by: .alphabetical) { byLibrary[libraryOf[i]].append(i) }
+            return byLibrary.flatMap { $0 }
         }
     }
 }

@@ -3876,6 +3876,46 @@
         }
       }
     },
+    "Source": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bron"
+          }
+        }
+      }
+    },
+    "No %@ songs match “%@”.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen nummers uit %1$@ gevonden voor “%2$@”."
+          }
+        }
+      }
+    },
+    "No %@ songs have every tag you picked.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen nummer uit %@ heeft alle tags die je koos."
+          }
+        }
+      }
+    },
+    "Search every source": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoek in alle bronnen"
+          }
+        }
+      }
+    },
     "No songs on This Sunday yet. Free plays any tempo.": {
       "localizations": {
         "nl": {

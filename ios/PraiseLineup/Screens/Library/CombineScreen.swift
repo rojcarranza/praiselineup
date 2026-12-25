@@ -282,29 +282,21 @@ struct CombineScreen: View {
     }
 }
 
-/// Which song a Combine slot takes: every listed song A to Z, found by one search and drawn lazily, since a church can list thousands and a menu
-/// would build a button for each.
+/// Which song a Combine slot takes: every listed song, each library's together, drawn lazily, since a church can list thousands and a menu would
+/// build a button for each.
 private struct CombineSongSheet: View {
     let title: String
     var onPick: (String) -> Void
     var onClose: () -> Void
-    @Environment(Store.self) private var store
-    @State private var query = ""
+    @State private var source: String?
 
     var body: some View {
-        let found = store.library.songs(in: .listed(), query: query, order: .alphabetical)
         PLSheetContent(title: title, onClose: onClose) {
-            VStack(spacing: PLSpace.s4) {
-                PLSearchField(text: $query, placeholder: "Title, artist or key")
-                PLList(inset: false, items: found.rows) { entry in
-                    PLSongRow(title: entry.song.title, artist: entry.song.artist, keyName: entry.song.key, tempo: entry.song.bpm, time: entry.song.time) {
-                        onPick(entry.song.id)
-                    }
-                    .accessibilityIdentifier("combine-pick-\(entry.song.id)")
-                } empty: {
-                    Text("No songs match “\(query)”.").plText(.body, color: PLColor.textSecondary)
-                        .padding(PLSpace.s6).frame(maxWidth: .infinity, alignment: .leading)
+            SongPickerList(scope: .listed(), source: $source) { song, library in
+                PLSongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time, library: library) {
+                    onPick(song.id)
                 }
+                .accessibilityIdentifier("combine-pick-\(song.id)")
             }
         }
     }
