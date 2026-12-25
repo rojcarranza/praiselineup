@@ -218,47 +218,51 @@ final class EditorUITests: UITestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "the box did not take the keyboard")
         let bar = app.navigationBars["Song editor"]
         let box = element(app, "chart-box")
-        // The suggestion bar is the keyboard's top edge, which the keyboard's own frame leaves out, and all that stays of it once a Command key
-        // folds an iPad's keys away.
-        let keysTop = app.otherElements["SystemInputAssistantView"]
-        func assertWholeBoxShows(_ after: String, clear: CGFloat) {
-            XCTAssertEqual(box.frame.height, 316, accuracy: 1, "the box is not its 300 points of chart with 8 points above and below")
+        // The suggestion bar is the keyboard's top edge; the keyboard's own frame leaves it out.
+        let suggestions = app.otherElements["SystemInputAssistantView"]
+        // An iPad Pro 11 on its side leaves 320 points between the top bar and the keyboard, 4 more than the box: 2 at each end.
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        let clear: CGFloat = isPad ? 2 : 8
+        func assertTopBorderShows(_ after: String) {
             XCTAssertGreaterThanOrEqual(
                 box.frame.minY, bar.frame.maxY + clear - 0.5, "after \(after) the box's top border is not \(clear) points below the top bar")
+        }
+        func assertWholeBorderShows(_ after: String) {
+            XCTAssertEqual(box.frame.height, 316, accuracy: 1, "the box is not its 300 points of chart with 8 points above and below")
+            assertTopBorderShows(after)
             XCTAssertLessThanOrEqual(
-                box.frame.maxY, keysTop.frame.minY - clear + 0.5, "after \(after) the box's bottom border is not \(clear) points above the keyboard")
+                box.frame.maxY, suggestions.frame.minY - clear + 0.5, "after \(after) the box's bottom border is not \(clear) points above the keyboard")
         }
         // A simulator drops the first Command key sent to it, and an iPad can spend the next one on folding the keys away: the end is asked for twice.
         editor.typeKey(.rightArrow, modifierFlags: .command)
         editor.typeKey(.downArrow, modifierFlags: .command)
         editor.typeKey(.downArrow, modifierFlags: .command)
-        shoot("box-after-command-down", app)
-        assertWholeBoxShows("Command-Down", clear: 8)
+        // Folded keys have no suggestion bar to measure from, but the text's frame reads cut wherever keys cover it.
+        assertTopBorderShows("Command-Down")
+        XCTAssertEqual(editor.frame.height, 300, accuracy: 1, "after Command-Down the box's end is behind the keyboard")
         editor.typeText("Zz")
         XCTAssertEqual((editor.value as? String)?.hasSuffix("Zz"), true, "Command-Down did not take the caret to the chart's end")
         shoot("box-after-end-typed", app)
-        // An iPad Pro 11 on its side leaves 320 points between the top bar and the keyboard, 4 more than the box: 2 at each end.
-        let isPad = UIDevice.current.userInterfaceIdiom == .pad
-        let clear: CGFloat = isPad ? 2 : 8
-        assertWholeBoxShows("typing at the end", clear: clear)
+        assertWholeBorderShows("typing at the end")
+        let keysTop = suggestions.frame.minY
 
-        // Dragged in the page's margin beside the box.
-        func dragPage(by points: CGFloat) {
-            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: editor.frame.minX - 8, dy: bar.frame.maxY + 150))
+        // Dragged in the page's margin beside the box, and never onto the keys, which a drag takes down.
+        func dragPage(from y: CGFloat, by points: CGFloat) {
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: editor.frame.minX - 8, dy: bar.frame.maxY + y))
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: points)), withVelocity: .slow, thenHoldForDuration: 0.2)
         }
-        dragPage(by: -200)
+        dragPage(from: 250, by: -200)
         XCTAssertLessThan(box.frame.minY, bar.frame.maxY, "the drag did not take the box's top behind the top bar")
         editor.typeText("Q")
         shoot("box-after-drag-up-typed", app)
-        assertWholeBoxShows("a key typed with the page dragged up", clear: clear)
+        assertWholeBorderShows("a key typed with the page dragged up")
         // An iPhone's page is at its top with the whole box still above the keyboard, so only an iPad's drag down can hide the box's end.
         if isPad {
-            dragPage(by: 200)
-            XCTAssertGreaterThan(box.frame.maxY, keysTop.frame.minY, "the drag did not take the box's end behind the keyboard")
+            dragPage(from: 100, by: 200)
+            XCTAssertGreaterThan(box.frame.maxY, keysTop, "the drag did not take the box's end behind the keyboard")
             editor.typeText("R")
             shoot("box-after-drag-down-typed", app)
-            assertWholeBoxShows("a key typed with the page dragged down", clear: clear)
+            assertWholeBorderShows("a key typed with the page dragged down")
         }
         app.terminate()
     }
