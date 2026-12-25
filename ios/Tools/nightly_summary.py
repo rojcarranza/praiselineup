@@ -17,6 +17,9 @@ import os
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sanitizer_crash import FOUND as SANITIZER_CRASH  # noqa: E402
+
 STATUS_CONTEXT = "nightly/full-run"
 
 
@@ -79,9 +82,12 @@ def script_row(name, log, status, path=None):
     When the script ran xcodebuild with a result bundle (the app's run), the counts and the failed tests come from the bundle. The log's
     "Executed N tests" line covers only the last test process: a test whose process a race report ended starts a new one ("Restarting
     after unexpected exit, crash, or test timeout"), and the tests of every earlier process, the ended one included, are not in it.
-    On 20 November 2026 the log read 1098 passed and 0 failed where the bundle read 1103 passed and 2 failed, both crashed."""
+    On 20 November 2026 the log read 1098 passed and 0 failed where the bundle read 1103 passed and 2 failed, both crashed.
+
+    A run tsan_unit_tests.sh repeated because the sanitizer itself crashed ends with sanitizer_crash.py's line, so the result is read from
+    what follows the last one, as the bundle is the last run's. The detail says so on a pass too."""
     import re
-    text = open(log, errors="replace").read() if log else ""
+    *crashed, text = (open(log, errors="replace").read() if log else "").split(SANITIZER_CRASH)
     passed = 0
     xc = re.findall(r"Executed (\d+) tests?, with (?:(\d+) tests? skipped and )?(\d+) failures?", text)
     skipped = int(xc[-1][1] or 0) if xc else 0
@@ -106,6 +112,8 @@ def script_row(name, log, status, path=None):
         if "stopped after" in text:
             bad.insert(0, "the stage hit its time limit and was stopped")
         detail = (" | ".join(bad) or f"exit {status}, {passed} passed")[:500]
+    if crashed:
+        detail = f"Runs repeated: {len(crashed)}. {SANITIZER_CRASH}" + (f" | {detail}" if detail else "")
     return [name, "passed" if ok else "failed", passed, failed, skipped, detail]
 
 
@@ -202,7 +210,8 @@ def report(rows, commit, stamp, run, failures=None, range_text="", mac=""):
              "| Stage | Result | Passed | Failed | Skipped |", "| --- | --- | --- | --- | --- |"]
     lines += [f"| {r[0]} | {r[1]} | {r[2]} | {r[3]} | {r[4]} |" for r in rows]
     for r in rows:
-        if r[1] != "passed" or r[0].startswith("Speed:"):   # a passing speed stage still shows its numbers
+        # A passing speed stage still shows its numbers, and a passing Thread Sanitizer stage that it ran again.
+        if r[1] != "passed" or r[0].startswith("Speed:") or SANITIZER_CRASH in r[5]:
             lines += ["", f"**{r[0]}**: {r[5]}"]
     listed = read_failures(failures)
     if listed:
@@ -211,7 +220,9 @@ def report(rows, commit, stamp, run, failures=None, range_text="", mac=""):
     if bad and range_text:
         lines += ["", range_text]
     skipped = sum(int(r[4]) for r in rows)
-    lines += ["", f"Skipped tests are not passes: {skipped} skipped. No test was retried.", f"Logs and result bundles{f' on {mac}' if mac else ''}: {run}"]
+    repeated = [r[0] for r in rows if SANITIZER_CRASH in r[5]]
+    retried = f"Only this stage ran its tests again: {repeated[0]}." if repeated else "No test was retried."
+    lines += ["", f"Skipped tests are not passes: {skipped} skipped. {retried}", f"Logs and result bundles{f' on {mac}' if mac else ''}: {run}"]
     return "\n".join(lines)
 
 

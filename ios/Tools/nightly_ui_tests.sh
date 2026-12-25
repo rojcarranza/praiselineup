@@ -39,7 +39,8 @@
 # Stages 1, 2 and 7 run against a server of this run's own (ios/Tools/with_local_server.sh: the backend on a free local
 # port, a throwaway database), never the shared test server; the UI suites' FirstRunUITests, LineupServerGroupUITests, OwnerAdminUITests
 # and LicensedCatalogUITests take its address. When both UI stages run, the iPad's has a second server of its own (see use_ipad_server).
-# Nothing is retried: a test that fails once is a failure in the result, and the run never passes -retry-tests-on-failure.
+# Nothing is retried: a test that fails once is a failure in the result, and the run never passes -retry-tests-on-failure. The one
+# exception is stage 5, which tsan_unit_tests.sh runs again whole after a crash of Xcode's sanitizer itself; the summary then says so.
 # A skipped test is counted and shown, never counted as a pass; the journey phases count only when their one test passed.
 #
 # It tests origin/main in a checkout of its own (--ref picks another ref, --here the working copy this script is in), so the
