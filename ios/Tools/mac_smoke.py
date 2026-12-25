@@ -146,19 +146,29 @@ def signing():
     """(certificate hash, profile path, profile) for a development profile that covers any app id of the team."""
     folder = os.path.expanduser("~/Library/Developer/Xcode/UserData/Provisioning Profiles")
     identities = set(re.findall(r"\b([0-9A-F]{40}) \"Apple Development", run("security", "find-identity", "-v", "-p", "codesigning")))
+    profiles = []
     for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
         path = os.path.join(folder, name)
         done = subprocess.run(["openssl", "smime", "-inform", "der", "-verify", "-noverify", "-in", path], capture_output=True)
-        if done.returncode != 0:
-            continue
-        profile = plistlib.loads(done.stdout)
-        app_id = profile.get("Entitlements", {}).get("application-identifier", "")
-        if not app_id.endswith(".*") or not profile.get("ProvisionedDevices") or profile["ExpirationDate"] < datetime.datetime.now():
-            continue
+        if done.returncode == 0:
+            profiles.append((path, plistlib.loads(done.stdout)))
+    # One requirement after another, so the reason names the first that no profile meets: each asks for a different set-up step.
+    if not profiles:
+        raise NotRun("this Mac has no provisioning profile")
+    profiles = [p for p in profiles if p[1].get("Entitlements", {}).get("application-identifier", "").endswith(".*")]
+    if not profiles:
+        raise NotRun("no provisioning profile is a wildcard one: each names one app id")
+    profiles = [p for p in profiles if p[1].get("ProvisionedDevices")]
+    if not profiles:
+        raise NotRun("no wildcard provisioning profile lists a device, as a development profile does")
+    profiles = [p for p in profiles if p[1]["ExpirationDate"] >= datetime.datetime.now()]
+    if not profiles:
+        raise NotRun("every wildcard development profile has expired")
+    for path, profile in profiles:
         for certificate in profile.get("DeveloperCertificates", []):
             if hashlib.sha1(certificate).hexdigest().upper() in identities:
                 return hashlib.sha1(certificate).hexdigest().upper(), path, profile
-    raise NotRun("no wildcard development profile matches an Apple Development certificate in the keychain")
+    raise NotRun("no Apple Development certificate in the keychain is one a wildcard development profile lists")
 
 
 def build(folder):
