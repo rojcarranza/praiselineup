@@ -41,7 +41,7 @@
 # port, a throwaway database), never the shared test server; the UI suites' FirstRunUITests, LineupServerGroupUITests, OwnerAdminUITests
 # and LicensedCatalogUITests take its address. When both UI stages run, the iPad's has a second server of its own (see use_ipad_server).
 # Nothing is retried: a test that fails once is a failure in the result, and the run never passes -retry-tests-on-failure. The one
-# exception is stage 5, which tsan_unit_tests.sh runs again whole after a crash of Xcode's sanitizer itself; the summary then says so.
+# exception is stage 5's sanitized run, which tsan_unit_tests.sh runs again whole after a crash of Xcode's sanitizer itself; the summary then says so.
 # A skipped test is counted and shown, never counted as a pass; the journey phases count only when their one test passed.
 #
 # It tests origin/main in a checkout of its own (--ref picks another ref, --here the working copy this script is in), so the
@@ -822,7 +822,7 @@ if wanted mac; then
   fi
 fi
 
-# --- The Thread Sanitizer runs: the app's unit tests, then the server's tests ---
+# --- The Thread Sanitizer runs, the app's unit tests and then the server's, with the chart fit on every song between them ---
 if wanted tsan; then
   log "app unit tests under the Thread Sanitizer"
   # The counts come from the result bundle: the log's own totals leave out every test of a test process a race report ended.
@@ -859,7 +859,7 @@ if wanted tsan; then
   fi
 fi
 
-# --- The UI suites on an iPhone and then an iPad (side by side with PL_NIGHTLY_UI_LANES=together); the Thread Sanitizer runs above need no build, these do ---
+# --- The UI suites on an iPhone and then an iPad (side by side with PL_NIGHTLY_UI_LANES=together) ---
 # The two xcodebuild runs each take derived data of their own, so they could run at once: the iPad's is a copy of the build's, an APFS clone where it can be.
 if [ $built -eq 0 ] && { wanted phones || wanted ipad; }; then
   if wanted phones; then
