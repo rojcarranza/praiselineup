@@ -15,7 +15,7 @@ python3 ios/Tools/check_specs.py SongSync   # one spec
 ```
 
 It needs Java 11 or later, and downloads the version of TLC it pins once.
-Every run together takes about 12 minutes, nearly all of it two large runs of `AddSongIntake`; any other spec takes under a minute.
+Every run together takes about 15 minutes, most of it two large runs of `AddSongIntake`; `TaskSimulators` takes about four, and any other spec under a minute.
 Each `<Spec>-<run>.cfg` is one run, and its first line says what the run must answer; the script fails on any other answer and on no answer.
 
 | The run's name starts with | What it shows |
@@ -74,6 +74,8 @@ The names are the ones in the map files (`ios/PraiseLineup/.architecture.json` a
 | `FollowTheLeader` | follow the leader |
 | `SoundSession` | audio session, audio run, tuner microphone, click owner |
 | `AddSongIntake` | import run, picture check walk |
+
+`TaskSimulators` covers no machine of the app: it is the sharing of simulators between tasks on one Mac, in `ios/Tools/task_simulator.sh`.
 
 The others have none, and unit tests pin their moves:
 

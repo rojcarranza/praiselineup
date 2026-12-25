@@ -77,7 +77,7 @@ A plan that needs a whole stage before merge says why and how many hours it take
 The full run does the Mac smoke check, `python3 ios/Tools/mac_smoke.py`, on an Apple silicon Mac.
 A change to the check itself, or a task chasing a failed Mac row of the full run, runs it by hand: it signs with the Mac's development certificate, so ask the owner first (`ios/README.md`, "The Mac smoke check").
 
-A heavy run that waits in the Mac's line (`infinitary-load-axi run`) declares its size from this table:
+A heavy run that waits in the Mac's line declares its size from this table, with `infinitary-load-axi run`, or with the same two options of `task_simulator.sh run` when it runs on a simulator ("Simulators per task"):
 
 | Run | `--processors` | `--memory-mib` |
 | --- | --- | --- |
@@ -100,19 +100,20 @@ A heavy run that waits in the Mac's line (`infinitary-load-axi run`) declares it
 ## Simulators per task
 
 Each task runs on its own simulator, named `PL-<task id> <device>`, so parallel runs never share one.
-It is booted only while a build or test runs on it, since every booted simulator holds gigabytes of the Mac's memory.
-At most two task simulators run at once on a Mac: a third `run` or `up` waits in line and boots when one shuts down.
+It stays booted after a run, since a boot costs several cores for most of a minute and a booted simulator that waits costs almost no processor time, though it holds its memory.
+The next `run` or `up` of any task, or the full run's speed stage before it measures, shuts down a simulator that has waited 10 minutes.
+At most two task simulators run at once on a Mac: a third `run` or `up` shuts down the one that has waited longest, or, when none waits, waits in line.
 `ios/Tools/task_simulator.sh` does the work:
 
 1. Run each build or test through `sh ios/Tools/task_simulator.sh run -- <command>`, writing `{udid}` where the command takes the simulator's id, as in `-destination 'platform=iOS Simulator,id={udid}'`.
-   It creates the simulator the first time, boots it, removes the app an earlier run left, runs the command, shuts the simulator down when the command ends or is stopped, and exits with the command's status.
+   It creates the simulator the first time, as a copy of this Mac's settled `PL-base <runtime> <device>` simulator (made once, never used for tests), boots it unless it is still booted, removes the app an earlier run left, runs the command, leaves the simulator booted when the command ends or is stopped, and exits with the command's status.
    For an iPad run, add `--device "iPad Pro 11-inch (M5)"` before the `--`.
    Steps that need the simulator together, such as a build and then its tests, go in one `run`: `run -- sh -c '<steps using "$1">' sh {udid}`.
-2. A run that waits in a line for the Mac's processors and memory puts `task_simulator.sh run` inside the line's command, after its `--`, so the simulator boots only once the line lets the run start: `infinitary-load-axi run --processors <n> --memory-mib <n> -- sh ios/Tools/task_simulator.sh run -- xcodebuild ...`.
-   Count the simulator's memory in the declaration.
-   Never boot the simulator before a run that waits.
-3. Leave the simulator when the task finishes; a later task deletes it.
-   The script never shuts down or deletes a simulator a build or test is using.
+2. A run that needs the Mac's processors and memory line gives `run` its sizes, and is never put inside `infinitary-load-axi run` itself: `sh ios/Tools/task_simulator.sh run --processors <n> --memory-mib <n> -- xcodebuild ...`.
+   The script waits for a simulator place first and only then in the line, so it holds no memory there while another task has the place.
+   The sizes are those of the table in "Build and test", which count the simulator.
+3. Leave the simulator when the task finishes; it goes once it has waited 10 minutes and another run starts or the full run measures a speed, and a later task deletes it.
+   The script never shuts down or deletes a simulator a build or test is using, and never shuts down one `up` booted to make room: run `down` when the work by hand is done.
    Never shut down, delete or run tests on `PL-gate iPhone 18 Pro` or the stock simulators.
 
 ## Hot reload
@@ -148,7 +149,7 @@ Hot session: ran[, in the background] | skipped (<reason>). Start <s> s, waited 
 
 `totals` gives the rest: start is the first start's seconds (the cold one), looks are the reloads with their median, and restarts are the other starts with their seconds.
 Waited is how long the task sat idle waiting for the first start, 0 when it was ready before the first edit.
-The rebuild loop is the time one look takes without stoke as this file runs it, booting the simulator each time: the booting figure `ios/README.md` gives (about 27 s), never its kept-on one.
+The rebuild loop is the time one look takes without stoke as this file runs it, on the simulator the last run left booted: the kept-on figure `ios/README.md` gives (11 to 13 s), never its booting one.
 Saved is looks x (rebuild loop - median reload) - (waited + restarts), in minutes, and may be negative.
 
 Reloads: bodies of computed properties and functions on non-generic top-level types, `private` ones included, so values, colors and text in a view, added and removed modifiers, conditions and view model logic.
