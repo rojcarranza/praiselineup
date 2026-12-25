@@ -77,11 +77,13 @@ class Repo:
 
 class ReleaseCase(unittest.TestCase):
     def setUp(self):
-        # Settings a shell hands git this way, such as an address rewrite (url.<base>.insteadOf), change what git says origin is.
-        environment = mock.patch.dict(os.environ)
+        # A shell's own git settings, such as an address rewrite (url.<base>.insteadOf), change what git says origin is,
+        # and they come from its config files as well as its environment.
+        environment = mock.patch.dict(os.environ, {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"})
         environment.start()
         self.addCleanup(environment.stop)
-        os.environ.pop("GIT_CONFIG_PARAMETERS", None)
+        for handed in ("GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT"):
+            os.environ.pop(handed, None)
         self.repo = Repo()
         self.addCleanup(self.repo.tmp.cleanup)
         # Its own temporary folder, so an upload's key cleanup never reaches a real upload's folder or another test run's.

@@ -525,6 +525,19 @@ class ReleaseTests(ReleaseCase):
             self.assertEqual(release.github_pages(self.root), "https://github.com/rojcarranza/praiselineup")
             self.repo.git("remote", "remove", "origin")
 
+    def test_a_shells_git_address_rewrite_does_not_reach_these_tests(self):
+        rewrite = "url.http://127.0.0.1:9/gh/.insteadOf"
+        config = os.path.join(self.scratch, "rewrite.gitconfig")
+        subprocess.run(["git", "config", "--file", config, rewrite, "https://github.com/"], check=True)
+        shells = {"global config file": {"GIT_CONFIG_GLOBAL": config},
+                  "system config file": {"GIT_CONFIG_SYSTEM": config, "GIT_CONFIG_NOSYSTEM": "0"},
+                  "GIT_CONFIG_COUNT": {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": rewrite, "GIT_CONFIG_VALUE_0": "https://github.com/"},
+                  "GIT_CONFIG_PARAMETERS": {"GIT_CONFIG_PARAMETERS": f"'{rewrite}=https://github.com/'"}}
+        for name, shell in shells.items():
+            with self.subTest(name), mock.patch.dict(os.environ, shell):
+                result = ReleaseTests("test_github_pages_read_ssh_and_https_origins").run()
+                self.assertTrue(result.wasSuccessful(), result.errors + result.failures)
+
     def test_upload_does_not_need_a_change_log_section(self):
         self.ready_repo()
         self.assertFalse(os.path.exists(os.path.join(self.root, release.CHANGELOG)))
