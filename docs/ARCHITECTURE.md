@@ -121,6 +121,7 @@ The app's state machines (one thing with a few named states, such as first run, 
 A change that adds or moves a machine updates that list.
 The picture sheet's row walk (`Import/PictureSheet.swift`) is left out on purpose: it is a layout reader with no states a person would talk about.
 The four rules every machine follows, and the plan that fixes the machines not yet built, are in [state-machines/build-plan.md](state-machines/build-plan.md) (details in [build-plan-details.md](state-machines/build-plan-details.md)).
+The parts where people, phones, late answers or a restart can come between two moves are also written as TLA+ specs, which `ios/Tools/check_specs.py` checks: [state-machines/specs.md](state-machines/specs.md) says what each may never do, the faults they found and which machines have one.
 
 ## Data on the phone
 
