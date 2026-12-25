@@ -164,9 +164,10 @@ class GateUnitTests(GateFixture):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(self.devices(), ["PL-gate iPhone 18 Pro"])
 
-    def test_a_failed_app_run_fails_the_script(self):
+    def test_a_failed_app_run_fails_the_script_with_xcodebuilds_status(self):
+        """tsan_unit_tests.sh runs again only a run where nothing but the app's tests failed, which this status tells it (issue #1318)."""
         done = self.run_script(["sh", "ios/Tools/gate_unit_tests.sh"], FAKE_XCODEBUILD_STATUS="65")
-        self.assertEqual(done.returncode, 1)
+        self.assertEqual(done.returncode, 65)
         self.assertEqual(self.devices(), ["PL-gate iPhone 18 Pro"])
 
 

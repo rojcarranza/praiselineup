@@ -19,7 +19,8 @@
 # argument that names a package's test target, such as -only-testing:DomainTests/PadTests, goes there instead of to xcodebuild, and a run
 # whose arguments name only packages copies no simulator and builds no app. A run with no -only-testing argument runs every package's
 # tests and then the whole PraiseLineupTests target. Under -enableThreadSanitizer YES the packages build with --sanitize thread too.
-# The exit status is 0 only when both the packages' run and the app's passed.
+# The exit status is 0 only when both the packages' run and the app's passed, xcodebuild's own (65 for a failed test) when only the
+# app's failed, and otherwise 1: tsan_unit_tests.sh reads from it that nothing but the app's tests failed.
 #
 # Each test may run PL_TEST_TIME_ALLOWANCE seconds, 60 by default: a unit test stays in memory, so one that takes longer hangs.
 # xcodebuild rounds the allowance up to whole minutes; package_tests.py holds a package's test to the seconds as given. 0 sets no limit,
@@ -82,5 +83,7 @@ target=
 [ -n "$everything" ] && target=-only-testing:PraiseLineupTests
 destination="platform=iOS Simulator,id=$udid"
 set -- ${limit:+-test-timeouts-enabled YES -default-test-execution-time-allowance "$limit"} ${target:+"$target"} "$@"
-xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup -destination "$destination" "$@" test || status=1
+xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup -destination "$destination" "$@" test
+app_status=$?
+[ "$status" -eq 0 ] && status=$app_status
 exit "$status"
