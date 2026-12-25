@@ -55,9 +55,10 @@ extension AccessibilityAuditTests {
         }
 
         // Half a screen at a time, in the margin beside the rows, until the note and the song's title have been in the open.
+        // The left margin: on an iPad the right one lies beside the split view's divider, which on iOS 27.3 takes a drag that starts within 9 points of it, so the page stays where it is.
         let top = app.coordinate(withNormalizedOffset: .zero)
-        let start = top.withOffset(CGVector(dx: page.maxX + 8, dy: app.frame.height * 0.7))
-        let end = top.withOffset(CGVector(dx: page.maxX + 8, dy: app.frame.height * 0.25))
+        let start = top.withOffset(CGVector(dx: page.minX - 8, dy: app.frame.height * 0.7))
+        let end = top.withOffset(CGVector(dx: page.minX - 8, dy: app.frame.height * 0.25))
         var shown = ""
         for _ in 0..<16 where !shown.contains("Creation") {
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
