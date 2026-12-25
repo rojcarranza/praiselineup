@@ -70,6 +70,7 @@ A speed journey in `PerformanceUITests` is not repeated this way.
 While building, a change runs only the UI tests it adds or edits and its own screen's suite, on the iPhone 18 Pro and the iPad Pro 11: `sh ios/Tools/task_simulator.sh run --device "iPad Pro 11-inch (M5)" -- xcodebuild -jobs 4 ... -only-testing:PraiseLineupUITests/<Suite> test`.
 The rest of its list runs once on each device after the code review passes and before it merges, and after a later fix only the tests that fix can reach run again, by name.
 A change to a page's layout, navigation, the stage view, Edit chart, a sign-in or onboarding flow, or accessibility needs its UI tests and pictures from them as evidence; the skill names them, and for accessibility they are tests by name, never the whole class.
+A change to how a chart is drawn or fitted also passes the approved-picture check before it merges, on the branch brought up to date with `main` (the `ios-tests` skill, "The approved pictures").
 A task's check runs the UI suites and tests the `ios-tests` skill names for what it changed, never whole stages of the full run (`nightly_ui_tests.sh --only phones` or `--only ipad`).
 The full run runs every stage, started by hand before a TestFlight upload; nothing schedules it.
 A plan that needs a whole stage before merge says why and how many hours it takes.

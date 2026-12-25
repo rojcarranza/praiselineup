@@ -79,6 +79,26 @@ A suite that `ios/README.md` or its own file's top comment says runs only on an 
 Before each TestFlight build, run the stage mode test with networking off and the onboarding test with an invite code (`docs/TECH-SPEC.md` section 16).
 A change that only touches the domain or import logic needs unit tests alone.
 
+## The approved pictures
+
+`ios/ShotBaselines` holds pictures of the app's screens, among them the chart, the stage view and the editors, and the full run compares the app with them.
+A change that moves what they show fails that run, and so blocks an upload, until the pictures are recorded again.
+Unit tests and the screen's own UI suite do not compare them.
+
+A change to how a chart is drawn or fitted runs the check before it merges: the song page, the stage view, the chart editor, `ChordChart` and its layouts, `ChartFit`, chord diagrams, and the fonts, tokens and ChordKit parsing they draw with.
+Run it after the code review passes, with the branch brought up to date with `main`, and again after a rebase that brings in another such change: two changes can each pass alone and fail together.
+
+```sh
+sh ios/Tools/task_simulator.sh run -- env PL_SHOTS_DIR=<evidence folder> sh ios/Tools/compare_screenshots.sh check {udid} ChartStateScreenshots EditorScreenshots SundayStageScreenshots
+```
+
+It takes about 40 minutes.
+A change meant to move the layout looks at each failed picture in `<evidence folder>/failed`, records the states that moved (`PL_SHOTS_ONLY=<name>,<name>` with `record` in place of `check`), looks at the new pictures and commits them with the change.
+
+The pictures are for the iOS version `ios/ShotBaselines/ios-version` names, and the check refuses a simulator on another one.
+A Mac that also has an older runtime makes its simulators on that older one, so set `PL_SIM_RUNTIME` there.
+Moving the pictures to another iOS version changes that file and records all of them again.
+
 ## A hot reload session
 
 A change to how a screen looks starts its session as its first build and checks every look in it before the final UI suite (AGENTS.md, "Hot reload"); the session is never evidence.
