@@ -579,7 +579,11 @@ extension SavedState {
     // MARK: Pulling
 
     /// Merges one `/changes` answer. Anything this device still has queued wins over the server's copy of the same thing.
-    mutating func applyChanges(_ c: ChangesDTO) {
+    /// Answers whether a date was left out for that reason: the queued change may touch only part of the date (a ready mark), and the
+    /// server sends the rest once, so the next pull has to ask from before this answer again.
+    @discardableResult
+    mutating func applyChanges(_ c: ChangesDTO) -> Bool {
+        var leftOutDate = false
         applyPeople(c.people ?? [])
         applyEvents(c.events ?? [])
         for dto in c.songs where !dto.starter && !hasPending(.song(dto.id.uuidString)) && !hasPending(.removeSong(dto.id.uuidString)) {
@@ -605,7 +609,9 @@ extension SavedState {
                 lineupsNow[id] = nil
                 sync?.cantMake.remove(id)
                 sync?.unavailable[id] = nil
-            } else if !hasPendingSunday(id) {
+            } else if hasPendingSunday(id) {
+                leftOutDate = true
+            } else {
                 let (service, lineup) = apply(d, from: all.first { $0.id == id }?.lineup ?? .none)
                 if let i = all.firstIndex(where: { $0.id == id }) { all[i] = service } else { all.append(service) }
                 lineupsNow[id] = lineup
@@ -616,6 +622,7 @@ extension SavedState {
         for m in c.readyMarks { sync?.readyMarks[m.lineupSongID.uuidString, default: [:]][m.userID.uuidString] = m.ready }
         for n in c.notes ?? [] { applyNote(n) }
         refreshMyReady()
+        return leftOutDate
     }
 
     /// The group's whole date list from the server, read once: every date this phone does not hold is kept with its setlist and parts. A date

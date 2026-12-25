@@ -654,13 +654,13 @@ final class SyncEngine {
     // MARK: Fetching
 
     /// Asks for what changed in the round's group. The answer is written to that group's rows wherever the group is by then (the open one,
-    /// or parked if the person opened another meanwhile), and `since` moves only for a group whose answer was taken: a group opened
-    /// meanwhile never takes another group's `since` and skips its own changes.
+    /// or parked if the person opened another meanwhile), and `since` moves only for a group whose whole answer was taken: a group opened
+    /// meanwhile never takes another group's `since` and skips its own changes, and an answer with a date left out is asked for again.
     private func pull(_ g: GroupScope, full: Bool) async throws {
         var path = "\(g.path)/changes"
         if let since = g.on({ $0.since }) ?? nil { path += "?since=\(APIClient.iso(since))" }
         let changes: ChangesDTO = try await api.value(.get, path)
-        guard g.on({ $0.applyChanges(changes) }) != nil else { return }
+        guard let leftOutDate = g.on({ $0.applyChanges(changes) }) else { return }
         // Once per group: a phone that dropped its past dates before they were kept reads them back, so Lineup can show them.
         if full, g.on({ $0.state.sync?.pastDatesRead == false }) == true, let sundays: [DateDTO] = try? await api.value(.get, "\(g.path)/sundays") {
             g.on { $0.applyDateHistory(sundays) }
@@ -686,7 +686,7 @@ final class SyncEngine {
             await pullReports(g)
             await pullAway(g)
         }
-        g.on { $0.recordSync(at: .now, since: changes.serverTime) }
+        g.on { $0.recordSync(at: .now, since: leftOutDate ? nil : changes.serverTime) }
     }
 }
 
