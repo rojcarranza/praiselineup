@@ -28,7 +28,7 @@ struct SongEditorChartField: View, Equatable {
         SongEditorChartTextView(text: text, shown: shown, reveal: reveal)
             .focused(focus)
             .frame(height: height)
-            .padding(.horizontal, 10).padding(.vertical, 8)
+            .padding(.horizontal, 10).padding(.vertical, SongEditorChartTextView.boxPadding)
             .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -42,6 +42,8 @@ struct SongEditorChartField: View, Equatable {
                         .accessibilityHidden(true)
                 }
             }
+            // `.contain` keeps the text view's own identifier; this one is the whole bordered box, which `EditorUITests` measures.
+            .accessibilityElement(children: .contain).accessibilityIdentifier("chart-box")
     }
 }
 

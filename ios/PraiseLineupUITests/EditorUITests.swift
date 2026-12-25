@@ -2,7 +2,7 @@
 // Read this page, or kept in the box with a line when the page does not load; a new song set to E minor
 // from the Key menu and its recording key to F♯ minor from the Original key menu, both kept on the chart's Key sheet;
 // a long chart in its box of 300 points, where added sections and a second paste show, ready to type, with Paste level with the section
-// chips, and the whole box staying above the keyboard; only Back leaving once a field has the keyboard;
+// chips, and the box's whole border staying between the top bar and the keyboard; only Back leaving once a field has the keyboard;
 // a picture sheet with no writers or copyright line renamed and saved, and saved from its check page's Edit, over the
 // Not SongSelect folder read in place)
 
@@ -202,8 +202,10 @@ final class EditorUITests: UITestCase {
         app.terminate()
     }
 
-    /// Intent (PLS-1183's approved plan): the page moves only when needed, and never past the chart box. A caret sent to the end of a long
-    /// chart, and a key typed after the page was dragged, both leave the whole box between the top bar and the keyboard.
+    /// Intent (PLS-1183's approved plan, and issue #1305: "its whole border shows wherever the whole box fits: the bottom 8 points above the
+    /// keyboard, and the top 8 points below the top bar when the page moves back down"): the page moves only when needed, and never past the
+    /// chart box. A caret sent to the end of a long chart, and a key typed after the page was dragged either way, leave the whole bordered box
+    /// between the top bar and the keyboard.
     func testTheWholeChartBoxStaysAboveTheKeyboard() {
         let app = launch(route: Self.longSong, state: "groups=2,large=200")
         let editor = app.textViews["chart-editor"]
@@ -213,30 +215,83 @@ final class EditorUITests: UITestCase {
             XCUIDevice.shared.orientation = .landscapeLeft
         }
         editor.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.3)).tap()
-        let keyboard = app.keyboards.firstMatch
-        XCTAssertTrue(keyboard.waitForExistence(timeout: 10), "the box did not take the keyboard")
-        let bar = app.navigationBars["Song editor"]
-        func assertWholeBoxShows(_ after: String) {
-            XCTAssertGreaterThanOrEqual(editor.frame.minY, bar.frame.maxY - 1, "after \(after) the box's top is behind the top bar")
-            // The frame reads cut where the keyboard covers the box, so its end shows as height missing.
-            XCTAssertEqual(editor.frame.height, 300, accuracy: 1, "after \(after) the box's end is behind the keyboard")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "the box did not take the keyboard")
+        // Read once: a bar the simulator leaves out of the page for a moment measures as zero, and a box behind it would then pass.
+        let barEnd = app.navigationBars["Song editor"].frame.maxY
+        let box = element(app, "chart-box")
+        // The suggestion bar is the keyboard's top edge; the keyboard's own frame leaves it out. The system names it one way when the keys first
+        // come up and the other once a Command key has folded them away and back.
+        let suggestions = app.otherElements.matching(NSPredicate(format: "identifier IN %@", ["SystemInputAssistantView", "inputAssistantView"])).firstMatch
+        let keysTop = suggestions.frame.minY
+        // An iPad Pro 11 on its side leaves 320 points between the top bar and the keyboard, 4 more than the box: 2 at each end.
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        let clear: CGFloat = isPad ? 2 : 8
+        func assertWholeBorderShows(_ after: String) {
+            let keysAreUp = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in suggestions.exists && suggestions.frame.minY == keysTop }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [keysAreUp], timeout: 20), .completed, "after \(after) the keys did not come back")
+            // The page moves once the keys have stopped, a few looks after they stand in place.
+            let placed = XCTNSPredicateExpectation(
+                predicate: NSPredicate { _, _ in
+                    box.frame.minY >= barEnd + clear - 0.5 && box.frame.maxY <= keysTop - clear + 0.5
+                }, object: nil)
+            XCTAssertEqual(
+                XCTWaiter.wait(for: [placed], timeout: 10), .completed,
+                "after \(after) the box's border, \(box.frame.minY) to \(box.frame.maxY), is not \(clear) points inside \(barEnd) to \(keysTop)")
+            XCTAssertEqual(box.frame.height, 316, accuracy: 1, "the box is not its 300 points of chart with 8 points above and below")
         }
-        // A simulator already driven by one test drops the first Command key sent to it.
-        editor.typeKey(.rightArrow, modifierFlags: .command)
-        editor.typeKey(.downArrow, modifierFlags: .command)
-        assertWholeBoxShows("Command-Down")
-        editor.typeText("Zz")
-        shoot("box-after-command-down", app)
-        assertWholeBoxShows("typing at the end")
+        // A simulator loses a Command key now and then, and an iPad folds its keys away on one and brings them back: pressed twice a round, until
+        // what is typed next lands at the chart's end.
+        func typedAtTheEnd() -> Bool { (editor.value as? String)?.hasSuffix("Zz") == true }
+        var rounds = 0
+        repeat {
+            rounds += 1
+            editor.typeKey(.downArrow, modifierFlags: .command)
+            editor.typeKey(.downArrow, modifierFlags: .command)
+            assertWholeBorderShows("Command-Down")
+            editor.typeText("Zz")
+        } while !typedAtTheEnd() && rounds < 5
+        XCTAssertTrue(typedAtTheEnd(), "Command-Down did not take the caret to the chart's end")
+        shoot("box-after-end-typed", app)
+        assertWholeBorderShows("typing at the end")
 
-        // Dragged in the page's margin beside the box, so that only the box's lower part shows.
-        let margin = CGVector(dx: editor.frame.minX - 8, dy: editor.frame.midY)
-        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(margin)
-        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -200)), withVelocity: .slow, thenHoldForDuration: 0.2)
-        XCTAssertLessThan(editor.frame.minY, bar.frame.maxY, "the drag did not take the box's top behind the top bar")
+        // Dragged in the page's margin beside the box, and never onto the keys, which a drag takes down.
+        func dragPage(from y: CGFloat, by points: CGFloat) {
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: editor.frame.minX - 8, dy: barEnd + y))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: points)), withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        dragPage(from: 250, by: -200)
+        XCTAssertLessThan(box.frame.minY, barEnd, "the drag did not take the box's top behind the top bar")
         editor.typeText("Q")
-        shoot("box-after-drag-typed", app)
-        assertWholeBoxShows("a key typed with the page dragged")
+        shoot("box-after-drag-up-typed", app)
+        assertWholeBorderShows("a key typed with the page dragged up")
+        // An iPhone's page is at its top with the whole box still above the keyboard, so only an iPad's drag down can hide the box's end.
+        if isPad {
+            dragPage(from: 100, by: 200)
+            XCTAssertGreaterThan(box.frame.maxY, keysTop, "the drag did not take the box's end behind the keyboard")
+            editor.typeText("R")
+            shoot("box-after-drag-down-typed", app)
+            assertWholeBorderShows("a key typed with the page dragged down")
+        }
+        app.terminate()
+    }
+
+    /// Intent (the design page's Chart field, issue #1305): where the box is taller than the room, as on an iPhone at the largest text size, as
+    /// much of it as fits shows: all of its text, with one edge of the border.
+    func testAtTheLargestTextSizeTheChartsTextStaysWholeAboveTheKeyboard() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "an upright iPad has room for the whole box at every text size")
+        let app = launch(
+            route: Self.longSong, state: "groups=2,large=200",
+            extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let editor = app.textViews["chart-editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 60), "the song editor did not open")
+        app.revealBelowTheBar(editor, bar: app.navigationBars.firstMatch)
+        editor.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.1)).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "the box did not take the keyboard")
+        editor.typeText("Zz")
+        shoot("box-largest-typed", app)
+        let bar = app.navigationBars["Song editor"]
+        XCTAssertGreaterThanOrEqual(editor.frame.minY, bar.frame.maxY - 1, "the chart's text starts behind the top bar")
+        XCTAssertEqual(editor.frame.height, 420, accuracy: 1, "the chart's text ends behind the keyboard")
         app.terminate()
     }
 
@@ -537,7 +592,8 @@ final class EditorUITests: UITestCase {
     /// With PL_SHOTS_DIR set (TEST_RUNNER_PL_SHOTS_DIR to xcodebuild), a journey's pictures are kept there; without it nothing is written.
     private func shoot(_ name: String, _ app: XCUIApplication) {
         guard let folder = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"], !folder.isEmpty else { return }
-        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
+        // The screen, not the app: the app's own picture comes out cut on an iPad on its side.
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
     }
 
     private func revealed(_ app: XCUIApplication, _ text: String) -> Bool {
