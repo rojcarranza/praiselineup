@@ -87,6 +87,7 @@ Tests of the scripts:
 - `python3 ios/Tools/test_hot_reload.py`
 - `python3 ios/Tools/test_gate_unit_tests.py`
 - `python3 ios/Tools/test_sanitizer_crash.py`
+- `python3 ios/Tools/test_nightly_uncounted_crash.py`
 - `python3 ios/Tools/test_build_in_checkout.py`
 - `python3 ios/Tools/test_mac_smoke.py`
 - `python3 ios/Tools/test_check_doc_facts.py`

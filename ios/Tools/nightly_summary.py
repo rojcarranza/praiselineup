@@ -11,6 +11,7 @@
 
 A row is: name, status (passed, failed, not run), passed, failed, skipped, detail. A stage passes only when xcodebuild exited 0, no
 test failed, at least one test passed and, where a count is expected (a journey phase), exactly that many passed and none was skipped.
+No stage that runs xcodebuild passes when its log shows a test process that died (crashed_uncounted), whatever xcodebuild exited with.
 """
 import json
 import os
@@ -18,9 +19,26 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sanitizer_crash import FOUND as SANITIZER_CRASH  # noqa: E402
+from sanitizer_crash import FOUND as SANITIZER_CRASH, RESTART  # noqa: E402
 
 STATUS_CONTEXT = "nightly/full-run"
+UNCOUNTED_CRASH = ("A test process, the app's or the UI test runner's, ended in a crash that xcodebuild counted as no failed test; "
+                   "the log has the crash above \"Restarting after unexpected exit\".")
+
+
+def crashed_uncounted(*logs):
+    """Whether xcodebuild started a test process again in any of these logs. It does that by itself after one dies, and when the death
+    came before it had heard which test had started, it fails no test and exits 0 once the next try passes (Xcode 27.3: a unit test
+    or a UI test that crashes in its class setUp). Every other death it records as a failed test, so with none recorded this is the
+    only trace of the crash."""
+    for log in logs:
+        try:
+            with open(log, errors="replace") as f:
+                if RESTART in f.read():
+                    return True
+        except OSError:
+            pass
+    return False
 
 
 def summary(path):
@@ -67,11 +85,14 @@ def row(name, path, log, status, expected):
     failures = failure_lines(s)
     record_failures(name, s)
     # expected: 0 any number passed, -1 all that ran must run (none skipped), N exactly N passed and none skipped
-    ok = status == 0 and failed == 0 and passed > 0 and (expected == 0 or skipped == 0 and (expected == -1 or passed == expected))
+    crashed = crashed_uncounted(log)
+    ok = status == 0 and not crashed and failed == 0 and passed > 0 and (expected == 0 or skipped == 0 and (expected == -1 or passed == expected))
     detail = " | ".join(failures[:8])
     if len(failures) > 8:
         detail += f" | and {len(failures) - 8} more"
-    if not ok and not detail:
+    if not detail and crashed:
+        detail = f"{UNCOUNTED_CRASH} See {os.path.basename(log)}."
+    elif not ok and not detail:
         detail = f"xcodebuild exit {status}, {passed} passed of {expected or 'any'} expected"
     return [name, "passed" if ok else "failed", passed, failed, skipped, detail]
 
