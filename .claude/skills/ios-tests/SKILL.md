@@ -12,7 +12,10 @@ What each test suite checks is in the comment at the top of its file in `ios/Pra
 ## Running UI tests
 
 Every UI test starts the app through `UITestCase.launch(LaunchScenario(...))`, never `XCUIApplication().launch()`: each test gets its own data root (UserDefaults suite and folder, `-plDataRoot`), a dead stand-in server unless the scenario names one, and the pinned date; a relaunch in the same test keeps the root, and `freshRoot: true` starts a new one.
-Wait with `app.waitUntilIdle()` or `app.waitForSyncRound()` (the Debug-only `pl-idle` element), never a fixed sleep over 10 seconds (`check_ui_waits.py` fails it).
+Wait with `app.waitUntilIdle()` or `app.waitForSyncRound()` (the `pl-idle` element of Debug and Speed builds), never a fixed sleep over 10 seconds (`check_ui_waits.py` fails it).
+Every launch reads the test's data root back from `pl-idle` and fails at once when the app runs without it, as when a Live Activity an earlier run left opened it; `task_simulator.sh run` removes the app before its program starts, which ends one.
+So a run through it starts from a simulator without the app, and a program that needs the app installs it, as `xcodebuild` does.
+Press a key with `press(_:modifiers:until:reached:)` (`KeyPresses.swift`), never `typeKey` (`check_ui_waits.py` fails it).
 The system's own state, such as the app icon, is not in the root: a test that picks an icon puts it back.
 
 UI tests use the unit test command with `-only-testing:PraiseLineupUITests`, or one suite such as `-only-testing:PraiseLineupUITests/SettingsRowsUITests`, on an iPhone 18 Pro.

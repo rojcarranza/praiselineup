@@ -105,7 +105,7 @@ At most two task simulators run at once on a Mac: a third `run` or `up` waits in
 `ios/Tools/task_simulator.sh` does the work:
 
 1. Run each build or test through `sh ios/Tools/task_simulator.sh run -- <command>`, writing `{udid}` where the command takes the simulator's id, as in `-destination 'platform=iOS Simulator,id={udid}'`.
-   It creates the simulator the first time, boots it, runs the command, shuts the simulator down when the command ends or is stopped, and exits with the command's status.
+   It creates the simulator the first time, boots it, removes the app an earlier run left, runs the command, shuts the simulator down when the command ends or is stopped, and exits with the command's status.
    For an iPad run, add `--device "iPad Pro 11-inch (M5)"` before the `--`.
    Steps that need the simulator together, such as a build and then its tests, go in one `run`: `run -- sh -c '<steps using "$1">' sh {udid}`.
 2. A run that waits in a line for the Mac's processors and memory puts `task_simulator.sh run` inside the line's command, after its `--`, so the simulator boots only once the line lets the run start: `infinitary-load-axi run --processors <n> --memory-mib <n> -- sh ios/Tools/task_simulator.sh run -- xcodebuild ...`.

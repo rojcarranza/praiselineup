@@ -55,7 +55,7 @@ final class PerformanceUITests: UITestCase {
     /// From the tap on Start stage mode until the first song shows.
     func testStageOpening() {
         let app = app(route: "sunday", state: "offline=1")
-        app.launch()
+        start(app)
         let start = app.buttons["Start stage mode"]
         XCTAssertTrue(start.waitForExistence(timeout: 10), "This Sunday did not show")
         let hold = app.buttons["Hold to exit"]
@@ -77,7 +77,7 @@ final class PerformanceUITests: UITestCase {
     /// debug build is several times slower than what a person holds; `speed_baseline.py` holds each switch to a ceiling of 0.25 s.
     func testTabSwitches() {
         let app = app(route: "sunday", state: "groups=2,large=400")
-        app.launch()
+        start(app)
         let bar = app.tabBars.firstMatch
         XCTAssertTrue(bar.waitForExistence(timeout: 30), "the tab bar did not show")
         let metrics = ["ToLibrary", "ToTools", "ToLineup"].map {
@@ -161,7 +161,7 @@ final class PerformanceUITests: UITestCase {
     /// far below the chart, and a letter in each of five rounds. Speed build, with the other journeys.
     private func openLongSongInEditor() -> XCUIApplication {
         let app = app(route: "song-editor-C0C0C0C0-0000-4000-8000-000000000198", state: "groups=2,large=200")
-        app.launch()
+        start(app)
         let chart = app.textViews["chart-editor"]
         XCTAssertTrue(chart.waitForExistence(timeout: 60), "the song editor did not open")
         // The seed picks its charts by position among the starter songs, so a starter song added, removed or moved would open another

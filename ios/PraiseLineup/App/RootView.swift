@@ -125,7 +125,7 @@ struct RootView: View {
         }
         .background(PLColor.bgApp)
         .overlay { ImportRunOverlay() }
-        #if DEBUG
+        #if DEBUG || PL_SPEED
             .overlay(alignment: .topLeading) { IdleReadout() }
         #endif
         .overlay(alignment: .topLeading) {

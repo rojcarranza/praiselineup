@@ -21,6 +21,8 @@
 #
 # run and up first delete the simulators of closed tasks (prune_closed_tasks), and again while they wait in the line, so no
 # task has to clean up its own: a task's last simulator goes when the next task starts one on this Mac.
+# run removes the app before it starts the program (remove_app.sh): what an earlier run left of it, such as a stage mode Live Activity,
+# can make iOS open the app by itself in the place of a test's launch, without its arguments (issue #1297).
 # A simulator a build or test run is using is never shut down or deleted. See AGENTS.md, "Simulators per task", and .claude/skills/ios-tests/SKILL.md.
 # run boots the simulator only when it starts, so a run that first waits in a line for the Mac's processors and memory, as
 # infinitary-load-axi run ... -- sh ios/Tools/task_simulator.sh run -- xcodebuild ... does, keeps none booted while it waits.
@@ -338,6 +340,7 @@ cmd_run() {
   sh -c 'while kill -0 "$1" 2> /dev/null; do sleep 1; done' "task_simulator.sh run holds $udid" "$$" 8>&- &
   holder=$!
   boot_named
+  sh "$here/remove_app.sh" "$udid"
   echo "running on $name ($udid)" >&2
   # Replaces every {udid} in the program's arguments with the simulator's id; set -- keeps each argument whole.
   for arg in "$@"; do

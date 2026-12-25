@@ -44,8 +44,25 @@ extension UITestCase {
     /// Starts the app the way `scenario` says and returns it. The only place a test case starts the app.
     @discardableResult func launch(_ scenario: LaunchScenario) -> XCUIApplication {
         let app = prepared(scenario)
-        app.launch()
+        start(app)
         return app
+    }
+
+    /// Launches a prepared `app`, or launches it again, and ends the test at once when the app that came up runs without the launch's
+    /// settings: iOS can open the app by itself just before the test does, and every later step would then fail for a reason that names
+    /// nothing (issue #1297).
+    func start(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        app.launch()
+        guard let flag = app.launchArguments.firstIndex(of: "-plDataRoot") else { return }
+        let root = app.launchArguments[flag + 1]
+        let readout = app.descendants(matching: .any)["pl-idle"].firstMatch
+        let shown = readout.waitForExistence(timeout: 30) ? readout.label : nil
+        guard shown?.contains(" root=\(root) ") != true else { return }
+        continueAfterFailure = false
+        XCTFail(
+            "the app is running without this test's launch settings: pl-idle \(shown.map { "reads \"\($0)\"" } ?? "is not on the screen"), "
+                + "and the launch named root=\(root). Something else opened the app, such as a Live Activity an earlier run left.",
+            file: file, line: line)
     }
 
     /// The app with `scenario`'s arguments, not yet launched: for a test that measures its launch, or launches it again itself. Each
@@ -62,7 +79,7 @@ extension UITestCase {
     func launchOnFreshDataRoot(_ app: XCUIApplication) {
         startNewDataRoot()
         if let flag = app.launchArguments.firstIndex(of: "-plDataRoot") { app.launchArguments[flag + 1] = dataRoot }
-        app.launch()
+        start(app)
     }
 }
 

@@ -19,7 +19,7 @@ import tempfile
 import unittest
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
-SCRIPTS = ("build_in_checkout.sh", "gate_unit_tests.sh", "make_gate_simulator.sh", "task_simulator.sh", "close_pasteboard_link.sh",
+SCRIPTS = ("build_in_checkout.sh", "gate_unit_tests.sh", "make_gate_simulator.sh", "task_simulator.sh", "remove_app.sh", "close_pasteboard_link.sh",
            "keep_keys_on_screen.sh", "compare_screenshots.sh", "with_share_page.sh", "with_local_server.sh")
 UDID = "8103A495-CFBE-40FF-89D0-418FE5CE2685"
 

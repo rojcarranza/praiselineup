@@ -229,7 +229,7 @@ class ScratchSimulators(unittest.TestCase):
     def copy_scripts(self, tools):
         """Copies the script and the ones it runs to tools; returns the script's path there."""
         os.makedirs(tools)
-        for script in ("task_simulator.sh", "build_in_checkout.sh", "close_pasteboard_link.sh", "keep_keys_on_screen.sh"):
+        for script in ("task_simulator.sh", "build_in_checkout.sh", "close_pasteboard_link.sh", "keep_keys_on_screen.sh", "remove_app.sh"):
             shutil.copy(os.path.join(TOOLS, script), tools)
         return os.path.join(tools, "task_simulator.sh")
 
@@ -408,7 +408,8 @@ class RunsOnTheSimulator(TaskWorkingCopy):
                 self.assertIn(f"left running: a build or test run is using {udid}", text)
                 self.assertTrue(text.endswith(f"exit {code}\n"), text)
         self.assertEqual(self.changes().splitlines(),
-                         [f"simctl boot {udid}", f"simctl bootstatus {udid} -b", f"simctl shutdown {udid}"])
+                         [f"simctl boot {udid}", f"simctl bootstatus {udid} -b", f"simctl bootstatus {udid} -b",
+                          f"simctl uninstall {udid} com.rojcarranza.praiselineup", f"simctl shutdown {udid}"])
 
     def test_run_boots_the_simulator_runs_the_program_on_it_then_shuts_it_down(self):
         # xcodebuild's exit status when a test fails, which the run must keep.
@@ -422,6 +423,9 @@ class RunsOnTheSimulator(TaskWorkingCopy):
             [
                 f"simctl boot {UDID}",
                 f"simctl bootstatus {UDID} -b",
+                # Issue #1297: the app an earlier run left, with its Live Activities, is removed before the program starts.
+                f"simctl bootstatus {UDID} -b",
+                f"simctl uninstall {UDID} com.rojcarranza.praiselineup",
                 "xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup "
                 f"-destination platform=iOS Simulator,id={UDID} test",
                 f"simctl shutdown {UDID}",

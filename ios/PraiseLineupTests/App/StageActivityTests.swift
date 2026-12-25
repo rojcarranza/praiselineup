@@ -1,5 +1,6 @@
 // the Live Activity's now and next song and place in the setlist, and a launch asking Live Activities nothing unless
-// an earlier run started one and left it showing (`StageActivityTests`)
+// an earlier run started one and left it showing, and a data root
+// launch starting a stand-in (`StageActivityTests`)
 
 import XCTest
 
@@ -47,6 +48,16 @@ extension StageActivityTests {
     func testChangeBeyondTheNextSongChangesNothingShown() {
         let later = [songs[0], songs[1], (title: "Another", key: "E")]
         XCTAssertEqual(StageActivityAttributes.state(songs: songs, index: 0), StageActivityAttributes.state(songs: later, index: 0))
+    }
+}
+
+/// Intent (issue #1297): a UI test never leaves a Live Activity on the simulator for a later run to be launched by.
+extension StageActivityTests {
+    @MainActor
+    func testALaunchWithADataRootStartsAStandInNotARealActivity() throws {
+        let state = try XCTUnwrap(StageActivityAttributes.state(songs: songs, index: 0))
+        let activities = LiveActivities.forLaunch(hasDataRoot: true)
+        XCTAssertEqual(activities.start(StageActivityAttributes(groupName: "Band"), state), "stand-in")
     }
 }
 

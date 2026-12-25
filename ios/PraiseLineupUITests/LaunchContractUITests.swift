@@ -29,4 +29,23 @@ final class LaunchContractUITests: UITestCase {
         XCTAssertTrue(again.buttons["my-part-drums"].waitForExistence(timeout: 15), "Settings did not open")
         XCTAssertTrue(again.buttons["my-part-drums"].isSelected, "the relaunch lost My part")
     }
+
+    /// Intent (issue #1297): the app a test drives is the one it launched, with its settings, also when the run is the first on a simulator an
+    /// earlier run left a stage mode Live Activity on. `launch` ends the test when it is not; stage mode covers the page, so its launch is
+    /// checked too.
+    func testTheAppRunsWithThisTestsSettings() {
+        let settings = launch(LaunchScenario(route: "settings"))
+        XCTAssertTrue(settings.navigationBars["Settings"].waitForExistence(timeout: 15), "Settings did not open")
+        settings.terminate()
+
+        let stage = launch(LaunchScenario(route: "stage"))
+        XCTAssertTrue(stage.buttons["Hold to exit"].waitForExistence(timeout: 15), "stage mode did not open")
+    }
+
+    /// Stage mode left without being closed, as a run that is stopped leaves it: the app's next launch and the next run meet what that left.
+    func testAStoppedStageModeLeavesNothingBehind() {
+        let stage = launch(LaunchScenario(route: "stage"))
+        XCTAssertTrue(stage.buttons["Hold to exit"].waitForExistence(timeout: 15), "stage mode did not open")
+        stage.terminate()
+    }
 }
