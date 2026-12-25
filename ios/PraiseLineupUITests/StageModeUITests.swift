@@ -223,11 +223,7 @@ final class StageModeUITests: UITestCase {
         XCTAssertTrue(app.buttons["Hold to exit"].waitForExistence(timeout: 10), "stage mode did not open")
         XCTAssertTrue(position(app, 1).exists)
         func press(_ key: XCUIKeyboardKey, until k: Int) {
-            for _ in 0..<4 {
-                app.typeKey(key, modifierFlags: [])
-                if position(app, k).waitForExistence(timeout: 1) { return }
-            }
-            XCTFail("\(key.rawValue) did not reach song \(k)")
+            app.press(key, until: "song \(k) shows") { self.position(app, k).waitForExistence(timeout: 3) }
         }
         // The simulator never receives a page key from the test harness (no press arrives in the app), so the page keys are covered
         // by StageSessionTests at the mapping; the arrows and space go through the real responder here.
@@ -237,8 +233,7 @@ final class StageModeUITests: UITestCase {
         press(.leftArrow, until: 3)
         press(.upArrow, until: 2)
         press(.leftArrow, until: 1)
-        app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(app.buttons["Hold to exit"].exists, "a key left stage mode")
+        app.press(.escape, until: "stage mode is still open") { app.buttons["Hold to exit"].exists }
         app.terminate()
     }
 
@@ -497,12 +492,9 @@ final class StageModeUITests: UITestCase {
         let top = hold.frame.minY
         let chart = app.buttons["stage-next"]
         XCTAssertGreaterThan(chart.frame.minY, top, "the chart started at the top of the page")
-        app.typeKey(.rightArrow, modifierFlags: [])
-        XCTAssertTrue(settles { chart.frame.minY <= top + 12 + strip }, "the key did not bring the chart up; it is at \(chart.frame.minY)")
+        app.press(.rightArrow, until: "the chart comes up") { self.settles { chart.frame.minY <= top + 12 + strip } }
         XCTAssertTrue(page(app, 1).exists, "the key turned the page before the chart was on the screen")
-        app.typeKey(.rightArrow, modifierFlags: [])
-        XCTAssertTrue(page(app, 2).waitForExistence(timeout: 5), "the second key did not turn the page")
-        app.typeKey(.leftArrow, modifierFlags: [])
-        XCTAssertTrue(page(app, 1).waitForExistence(timeout: 5), "the back key did not turn the page back")
+        app.press(.rightArrow, until: "the second key turns the page") { self.page(app, 2).waitForExistence(timeout: 5) }
+        app.press(.leftArrow, until: "the back key turns the page back") { self.page(app, 1).waitForExistence(timeout: 5) }
     }
 }

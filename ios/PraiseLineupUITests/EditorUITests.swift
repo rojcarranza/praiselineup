@@ -195,10 +195,10 @@ final class EditorUITests: UITestCase {
         let beforeBridge = (editor.value as? String) ?? ""
         app.buttons["Add bridge"].tap()
         XCTAssertTrue(((editor.value as? String) ?? "").hasSuffix("{start_of_bridge: Bridge}\n\n{end_of_bridge}\n"))
-        // A simulator already driven by one test drops the first Command key sent to it: this one, on the empty line, changes nothing.
-        editor.typeKey(.rightArrow, modifierFlags: .command)
-        editor.typeKey("z", modifierFlags: .command)
-        XCTAssertEqual(editor.value as? String, beforeBridge, "Undo did not take out the added section and nothing else")
+        editor.press(XCUIKeyboardKey(rawValue: "z"), modifiers: .command, until: "Undo takes out the added section and nothing else") {
+            let undone = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in editor.value as? String == beforeBridge }, object: nil)
+            return XCTWaiter.wait(for: [undone], timeout: 3) == .completed
+        }
         app.terminate()
     }
 
@@ -239,18 +239,13 @@ final class EditorUITests: UITestCase {
                 "after \(after) the box's border, \(box.frame.minY) to \(box.frame.maxY), is not \(clear) points inside \(barEnd) to \(keysTop)")
             XCTAssertEqual(box.frame.height, 316, accuracy: 1, "the box is not its 300 points of chart with 8 points above and below")
         }
-        // A simulator loses a Command key now and then, and an iPad folds its keys away on one and brings them back: pressed twice a round, until
-        // what is typed next lands at the chart's end.
+        // An iPad folds its keys away on a Command key and brings them back. Where the caret went shows only in where what is typed next lands.
         func typedAtTheEnd() -> Bool { (editor.value as? String)?.hasSuffix("Zz") == true }
-        var rounds = 0
-        repeat {
-            rounds += 1
-            editor.typeKey(.downArrow, modifierFlags: .command)
-            editor.typeKey(.downArrow, modifierFlags: .command)
+        editor.press(.downArrow, modifiers: .command, until: "what is typed next lands at the chart's end", tries: 5) {
             assertWholeBorderShows("Command-Down")
             editor.typeText("Zz")
-        } while !typedAtTheEnd() && rounds < 5
-        XCTAssertTrue(typedAtTheEnd(), "Command-Down did not take the caret to the chart's end")
+            return typedAtTheEnd()
+        }
         shoot("box-after-end-typed", app)
         assertWholeBorderShows("typing at the end")
 

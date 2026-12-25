@@ -470,7 +470,11 @@ xcb() { # $1 xcresult, $2 log, $3 udid, rest: extra xcodebuild arguments; TEST_R
   bounded "$logfile" xcodebuild -project "$proj" -scheme "${scheme:-PraiseLineup}" -derivedDataPath "$dd" -destination "platform=iOS Simulator,id=$udid" \
     -resultBundlePath "$result" "$@"
 }
+# Removes the app from a clone before the first launch on it: what an earlier run left of it, such as a stage mode Live Activity its
+# base holds, can make iOS open the app in the place of a test's launch (issue #1297).
+remove_app() { sh "$here/remove_app.sh" "$1" >> "$run/remove-app.log" 2>&1 || log "the app could not be removed from $1; see remove-app.log"; }
 settled() { # $1 udid, $2 log name: boots the clone and waits until its own processes are quiet; the run's log gets the helper's last line
+  remove_app "$1"
   bounded "$run/$2-settle.log" python3 -I "$here/settle_simulator.py" "$1"
   log "$(tail -n 1 "$run/$2-settle.log")"
 }
@@ -658,6 +662,7 @@ if [ $built -eq 0 ]; then
     if [ -n "$server_url" ]; then
       log "live sync tests on an iPhone 18 Pro"
       live_sim=$(new_sim live "$phone_base" 'iPhone 18 Pro')
+      remove_app "$live_sim"
       xcb "$run/live-sync.xcresult" "$run/live-sync.log" "$live_sim" test-without-building -only-testing:PraiseLineupTests/SyncLiveTests
       record "Live sync tests, iPhone 18 Pro" "$run/live-sync.xcresult" "$run/live-sync.log" -1
       shut_down "$live_sim"
@@ -687,9 +692,11 @@ if [ $built -eq 0 ]; then
       TEST_RUNNER_PL_JOURNEY_PHASE=$1 xcb "$jdir/$1.xcresult" "$jdir/$1.log" "$2" $(phase_args "$1")
       record "Two-person phase $1, $3" "$jdir/$1.xcresult" "$jdir/$1.log" 1
     }
+    remove_app "$leader"
     phase A "$leader" "the leader creates a church and publishes"
     last=$(tail -n 1 "$rows" | cut -f2)
     if [ "$last" = passed ]; then
+      remove_app "$member"
       phase B "$member" "the member joins, marks ready and posts"
       last=$(tail -n 1 "$rows" | cut -f2)
     fi

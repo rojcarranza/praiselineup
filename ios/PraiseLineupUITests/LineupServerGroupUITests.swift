@@ -3,7 +3,8 @@ import XCTest
 /// Intent (task PREB-27's goal): "After a leader in a church on the server adds a starter hymn in the lineup editor, its row stays
 /// visible and editable once the sync has run." A real leader against a real server, named by PL_LINEUP_SERVER
 /// (TEST_RUNNER_PL_LINEUP_SERVER to xcodebuild); skipped without it, so it runs on request. The nine slow-connection tests also need
-/// ios/Tools/slow_proxy.py in front of that server and its rules file named by PL_SLOW_RULES. Each test makes one test account and
+/// ios/Tools/slow_proxy.py in front of that server and its rules file named by PL_SLOW_RULES, as with_local_server.sh sets up; with a
+/// server named and no rules file they fail. Each test makes one test account and
 /// deletes it again. The two under "A save the phone gave up on" own task PREB-32's goal: "A song save the phone repeats after its
 /// 20-second timeout leaves one church song on the server, not two." The two under "A new Sunday's save the phone gave up on" own task
 /// PREB-36's goal: "A new Sunday's save that the phone repeats after its 20-second timeout leaves one Sunday on the server, not several."
@@ -103,13 +104,19 @@ final class LineupServerGroupUITests: UITestCase {
         app.buttons["lineup-\(server.lineup.first { $0.title == title }?.songID.uppercased() ?? "missing from the server: \(title)")"]
     }
 
+    /// The slow proxy's rules file. A run that names a server has to name it too (`with_local_server.sh` does), so a slow-connection test
+    /// fails without it rather than skipping.
+    private func slowRules() throws -> String {
+        try XCTUnwrap(env["PL_SLOW_RULES"], "PL_SLOW_RULES is not set; run the server suites through ios/Tools/with_local_server.sh")
+    }
+
     /// Holds requests matching `rule` until the next call. A hold under the app's 20-second timeout slows the request; one past it ends
     /// the request on the phone while the proxy still lets it reach the server. A hold `until-released` keeps the request on its way
     /// until the next call takes the rule away, however long the steps in between take: the proxy keeps the phone waiting past its
     /// timeout, and sends the request on at that call. The proxy's list of held requests is emptied first, so it names only requests
     /// this rule holds.
     private func hold(_ rule: String) throws {
-        let file = try XCTUnwrap(env["PL_SLOW_RULES"])
+        let file = try slowRules()
         try "".write(toFile: file + ".held", atomically: true, encoding: .utf8)
         try rule.write(toFile: file, atomically: true, encoding: .utf8)
         addTeardownBlock { try? "".write(toFile: file, atomically: true, encoding: .utf8) }
@@ -117,7 +124,7 @@ final class LineupServerGroupUITests: UITestCase {
 
     /// Waits until the server has answered every request the proxy held, such as a try the phone gave up on.
     private func waitUntilHeldRequestsReachedTheServer(timeout: TimeInterval = 120, file: StaticString = #filePath, line: UInt = #line) throws {
-        let inFlight = try XCTUnwrap(env["PL_SLOW_RULES"]) + ".inflight"
+        let inFlight = try slowRules() + ".inflight"
         let landed = NSPredicate { _, _ in
             (Int((try? String(contentsOfFile: inFlight, encoding: .utf8)) ?? "0") ?? 0) == 0
         }
@@ -127,7 +134,7 @@ final class LineupServerGroupUITests: UITestCase {
 
     /// Waits until the proxy holds a request whose `METHOD path` matches `request`: it has left the phone and its hold has started.
     private func waitUntilHeld(_ request: String, _ what: String, timeout: TimeInterval = 30, file: StaticString = #filePath, line: UInt = #line) throws {
-        let list = try XCTUnwrap(env["PL_SLOW_RULES"]) + ".held"
+        let list = try slowRules() + ".held"
         let pattern = try Regex(request)
         let held = NSPredicate { _, _ in
             ((try? String(contentsOfFile: list, encoding: .utf8)) ?? "").split(separator: "\n").contains { $0.contains(pattern) }
@@ -295,7 +302,6 @@ final class LineupServerGroupUITests: UITestCase {
     /// A slow connection: the proxy holds the song's first save while the leader opens the row, so the sheet is open when the sync
     /// renames the hymn.
     func testTheSheetOpenWhenTheSyncRenamesTheHymnStaysEditable() throws {
-        try XCTSkipIf(env["PL_SLOW_RULES"] == nil, "needs the slow proxy")
         let id = "lineup-sheet-\(UUID().uuidString.prefix(8))"
         deleteAccount(id)
         let app = leaderOnTheEditor(id)
@@ -328,7 +334,6 @@ final class LineupServerGroupUITests: UITestCase {
 
     /// A slow connection: the proxy holds the lineup's save while the leader adds a second hymn. The row added during that save stays.
     func testAHymnAddedWhileTheLineupIsBeingSavedKeepsItsRow() throws {
-        try XCTSkipIf(env["PL_SLOW_RULES"] == nil, "needs the slow proxy")
         let id = "lineup-add-\(UUID().uuidString.prefix(8))"
         deleteAccount(id)
         let app = leaderOnTheEditor(id)
@@ -482,7 +487,6 @@ final class LineupServerGroupUITests: UITestCase {
     }
 
     func testASongSaveRepeatedAfterTheAppsTimeoutLeavesOneChurchSong() throws {
-        try XCTSkipIf(env["PL_SLOW_RULES"] == nil, "needs the slow proxy")
         let id = "lineup-repeat-\(UUID().uuidString.prefix(8))"
         deleteAccount(id)
         let app = leaderOnTheEditor(id)
@@ -512,7 +516,6 @@ final class LineupServerGroupUITests: UITestCase {
 
     /// The server answers a repeat with the copy it stored, which is older than an edit made after the phone gave up. That edit stays.
     func testAnEditMadeAfterTheAppsTimeoutReachesTheOneChurchSong() throws {
-        try XCTSkipIf(env["PL_SLOW_RULES"] == nil, "needs the slow proxy")
         let id = "lineup-edit-\(UUID().uuidString.prefix(8))"
         deleteAccount(id)
         let app = leaderOnTheEditor(id)
@@ -566,7 +569,6 @@ final class LineupServerGroupUITests: UITestCase {
     }
 
     func testASundaySaveRepeatedAfterTheAppsTimeoutLeavesOneSundayThatPublishingReaches() throws {
-        try XCTSkipIf(env["PL_SLOW_RULES"] == nil, "needs the slow proxy")
         let id = "lineup-sunday-\(UUID().uuidString.prefix(8))"
         deleteAccount(id)
         let app = leaderOnTheEditor(id)
@@ -603,7 +605,6 @@ final class LineupServerGroupUITests: UITestCase {
 
     /// The server answers a repeat with the copy it stored, which is older than a script note typed after the phone gave up. That note stays.
     func testAScriptNoteTypedAfterTheAppsTimeoutReachesTheOneSunday() throws {
-        try XCTSkipIf(env["PL_SLOW_RULES"] == nil, "needs the slow proxy")
         let id = "lineup-sunday-note-\(UUID().uuidString.prefix(8))"
         deleteAccount(id)
         let app = leaderOnTheEditor(id)
@@ -689,7 +690,6 @@ final class LineupServerGroupUITests: UITestCase {
     /// The leader opens Edit while the first save is on its way, so the answer renames the song under the open editor. Its Save changes
     /// that one song rather than making a new one.
     func testAnEditorOpenWhenTheFirstSaveAnswersChangesTheOneSong() throws {
-        try XCTSkipIf(env["PL_SLOW_RULES"] == nil, "needs the slow proxy")
         let id = "lineup-open-editor-\(UUID().uuidString.prefix(8))"
         deleteAccount(id)
         let app = leaderOnTheEditor(id)
@@ -721,7 +721,6 @@ final class LineupServerGroupUITests: UITestCase {
     /// A chart opened from This Sunday reads the lineup's version of the song: a starter hymn's chart, opened while the hymn's first
     /// save is on its way, stays after the answer gives the hymn the church song's id.
     func testAChartOpenedFromThisSundayKeepsShowingAfterTheHymnsFirstSave() throws {
-        try XCTSkipIf(env["PL_SLOW_RULES"] == nil, "needs the slow proxy")
         let id = "lineup-sunday-\(UUID().uuidString.prefix(8))"
         deleteAccount(id)
         let app = leaderOnTheEditor(id)
@@ -754,7 +753,6 @@ final class LineupServerGroupUITests: UITestCase {
     /// the refresh ends, with no empty band above its title." The sync the pull runs is held 4 seconds by the proxy; the Library shown is
     /// taller than the screen, as only such a list kept the band.
     func testTheLibraryComesBackToItsTopWhenASlowRefreshEnds() throws {
-        try XCTSkipIf(env["PL_SLOW_RULES"] == nil, "needs the slow proxy")
         let id = "lineup-pull-\(UUID().uuidString.prefix(8))"
         deleteAccount(id)
         let session = try token(id, name: "Anna Visser")

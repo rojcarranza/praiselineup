@@ -13,6 +13,9 @@
 # The server's log is written to the file PL_SERVER_LOG names, which stays. Without it the log is a temporary file, kept and named only
 # when the command fails: a server test's failure often cannot be explained without it.
 #
+# TEST_RUNNER_PL_LINEUP_SERVER is the address of slow_proxy.py in front of the server, and TEST_RUNNER_PL_SLOW_RULES its rules file, for
+# the slow-connection tests of LineupServerGroupUITests; with no rule the proxy forwards every request unchanged.
+#
 #   sh ios/Tools/with_local_server.sh xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup \
 #     -destination 'platform=iOS Simulator,id=<udid>' -only-testing:PraiseLineupTests/SyncLiveTests test
 #   sh ios/Tools/with_local_server.sh sh -c 'echo $TEST_RUNNER_PL_SYNC_SERVER'
@@ -84,8 +87,12 @@ fi
 db="pl_live_$$_$(date +%s)"
 log="${PL_SERVER_LOG:-$(mktemp -t pl-local-server)}"
 pid=""
+proxy_pid=""
+slow=""
 cleanup() {
   status=$?
+  [ -z "$proxy_pid" ] || { kill "$proxy_pid" 2> /dev/null; wait "$proxy_pid" 2> /dev/null; }
+  [ -z "$slow" ] || rm -rf "$slow"
   [ -z "$pid" ] || { kill "$pid" 2> /dev/null; wait "$pid" 2> /dev/null; }
   docker exec praiselineup-test-pg dropdb -U pl --if-exists "$db" > /dev/null 2>&1
   [ -z "${PL_SERVER_LOG:-}" ] || return 0
@@ -157,4 +164,17 @@ until curl -fsS --max-time 2 "$url/health" > /dev/null 2>&1; do
 done
 echo "Local server $url on database $db"
 
-TEST_RUNNER_PL_SYNC_SERVER="$url" TEST_RUNNER_PL_FIRSTRUN_SERVER="$url" TEST_RUNNER_PL_LINEUP_SERVER="$url" TEST_RUNNER_PL_JOURNEY_SERVER="$url" "$@"
+slow="$(mktemp -d -t pl-slow-proxy)" || exit 1
+: > "$slow/rules.txt"
+proxy_port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+python3 -I "$here/slow_proxy.py" "$proxy_port" "$port" "$slow/rules.txt" > /dev/null 2> "$slow/proxy.log" &
+proxy_pid=$!
+proxy="http://127.0.0.1:$proxy_port"
+tries=0
+until curl -fsS --max-time 2 "$proxy/health" > /dev/null 2>&1; do
+  tries=$((tries + 1))
+  if [ "$tries" -ge 60 ] || ! kill -0 "$proxy_pid" 2> /dev/null; then cat "$slow/proxy.log" >&2; echo "The slow proxy did not start." >&2; exit 1; fi
+  sleep 1
+done
+
+TEST_RUNNER_PL_SYNC_SERVER="$url" TEST_RUNNER_PL_FIRSTRUN_SERVER="$url" TEST_RUNNER_PL_LINEUP_SERVER="$proxy" TEST_RUNNER_PL_SLOW_RULES="$slow/rules.txt" TEST_RUNNER_PL_JOURNEY_SERVER="$url" "$@"

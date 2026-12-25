@@ -6,7 +6,7 @@ import Foundation
 /// needs no network, and does nothing when this person turned Live Activities off for the app, so stage mode never depends on it.
 @MainActor
 final class StageActivity {
-    static let shared = StageActivity(liveActivities: .system, marks: DataRoot.defaults)
+    static let shared = StageActivity(liveActivities: .forLaunch(hasDataRoot: DataRoot.current != nil), marks: DataRoot.defaults)
 
     /// Set from just before this app requests an activity until no activity it started can be left on the Lock Screen.
     private static let mayBeShowingKey = "stageActivityMayBeShowing"
@@ -92,6 +92,13 @@ struct LiveActivities: Sendable {
 }
 
 extension LiveActivities {
+    /// A launch with a data root (the UI tests) gets stand-ins. A real activity outlives its test, and iOS opens the app by itself to
+    /// tell it of one, which can take the place of the next run's launch and lose its arguments (issue #1297).
+    static func forLaunch(hasDataRoot: Bool) -> LiveActivities { hasDataRoot ? .standIn : .system }
+
+    static let standIn = LiveActivities(
+        enabled: { true }, start: { _, _ in "stand-in" }, update: { _, _ in }, end: { _ in }, endAll: { _ in })
+
     // An activity is looked up by id off the main actor, so no activity value crosses between actors.
     static let system = LiveActivities(
         enabled: { ActivityAuthorizationInfo().areActivitiesEnabled },

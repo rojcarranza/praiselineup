@@ -219,6 +219,7 @@ case $2 in
   boot) mkdir -p "$PL_DEVICES.booted"; touch "$PL_DEVICES.booted/$3" ;;
   bootstatus) [ "$4" = -b ] && { mkdir -p "$PL_DEVICES.booted"; touch "$PL_DEVICES.booted/$3"; } ;;
   shutdown) rm -f "$PL_DEVICES.booted/$3" ;;
+  uninstall) echo "removed the app from $(sed -n "s/^ *PL-nightly run [0-9]* \\([a-z]*\\) ($3) .*/\\1/p" "$PL_DEVICES")" >> "$PL_MARKS" ;;
   clone) id=$(uuidgen); echo "    $4 ($id) (Shutdown) " >> "$PL_DEVICES"; echo "$id" ;;
   delete)
     if [ -n "${PL_SLOW_DELETE:-}" ]; then echo "deleting $3" >> "$PL_MARKS"; sleep 2; fi
@@ -270,7 +271,7 @@ class ScratchCheckouts(unittest.TestCase):
                      "PL_SLOW_PKILL", "PL_SLOW_DELETE", "PL_UI_WORKS_FOR", "PL_NIGHTLY_UI_WORKERS", "PL_NIGHTLY_KEEP_DAYS", "PL_NIGHTLY_UPDATED"):
             self.env.pop(name, None)
         tools = {}
-        for n in ("nightly_ui_tests.sh", "nightly_summary.py", "mac_quiet.py", "sanitizer_crash.py", "make_gate_simulator.sh", "settle_simulator.py", "slow_proxy.py"):
+        for n in ("nightly_ui_tests.sh", "nightly_summary.py", "mac_quiet.py", "sanitizer_crash.py", "make_gate_simulator.sh", "settle_simulator.py", "slow_proxy.py", "remove_app.sh"):
             with open(os.path.join(TOOLS, n)) as f:
                 tools[f"ios/Tools/{n}"] = f.read()
         tools["ios/Tools/tsan_unit_tests.sh"] = APP_TSAN
@@ -930,7 +931,8 @@ class EachStageShutsItsClonesDown(ScratchCheckouts):
         booted = self.booted_at()
         # The journey keeps its two clones booted from phase to phase, A and C on the leader's, B and D on the member's; E is the leader's.
         # Each speed clone is booted, and settles, before its tests start, and the Release clone only once its build is done.
-        expected = {"build started": [], "live-sync started": [], "A started": [], "B started": ["leader"], "D started": ["leader", "member"],
+        # A clone whose app is removed before its first launch is booted for that, so it shows as booted when that launch starts.
+        expected = {"build started": [], "live-sync started": ["live"], "A started": ["leader"], "B started": ["leader", "member"], "D started": ["leader", "member"],
                     "C started": ["leader", "member"], "E started": ["leader"], "speed started": ["speed"], "speed-tabs-build started": [],
                     "speed-tabs started": ["speedtabs"], "tsan-app started": []}
         self.assertEqual({k: booted.get(k) for k in expected}, expected, out)
@@ -938,6 +940,19 @@ class EachStageShutsItsClonesDown(ScratchCheckouts):
             self.assertEqual(booted[start], ["ipad", "iphone"], f"at {start} an earlier stage's clone was booted, or a UI clone was not")
         self.assertEqual(booted["ui-ipad after the iPhone's stage ended"], ["ipad"],
                          "the iPhone's UI stage left its clone booted while the iPad's ran on")
+        self.assertEqual(status, 0, out)
+
+
+    def test_each_clone_has_the_app_removed_before_its_first_launch(self):
+        # Issue #1297: a leftover of an earlier run on a clone's base can make iOS open the app in the place of a test's launch.
+        status, out = self.finish(self.start(self.env), timeout=180)
+        marks = self.marks_seen()
+        first_launches = {"live": "live-sync", "leader": "A", "member": "B", "speed": "speed", "speedtabs": "speed-tabs",
+                          "iphone": "ui-iphone", "ipad": "ui-ipad"}
+        for clone, stage in first_launches.items():
+            with self.subTest(clone=clone):
+                started = next(i for i, mark in enumerate(marks) if mark.startswith(f"{stage} started"))
+                self.assertIn(f"removed the app from {clone}", marks[:started], out)
         self.assertEqual(status, 0, out)
 
 

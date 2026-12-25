@@ -1,7 +1,8 @@
+import Domain
 import SwiftUI
 
 /// What the app is still doing that a test must not act before: changes on their way to the server, a sync round, a song file being read.
-/// A Debug build shows it as the accessibility element `pl-idle` (`IdleReadout`), whose label reads "idle" or "busy" followed by what is
+/// A Debug or Speed build shows it as the accessibility element `pl-idle` (`IdleReadout`), whose label reads "idle" or "busy" followed by what is
 /// going, and a UI test waits on it (`XCUIApplication.waitUntilIdle`) instead of sleeping for the longest time the work could take.
 struct AppActivity: Equatable {
     /// Groups holding changes that are queued or on their way to the server.
@@ -12,12 +13,16 @@ struct AppActivity: Equatable {
     var importing = false
     /// Sync rounds that have ended since this launch: a test that needs "a later round" waits for this to move.
     var syncRounds = 0
+    /// The launch's data root (`-plDataRoot`), by which a UI test knows the app it drives got the test's launch arguments.
+    var dataRoot: String?
 
     var isIdle: Bool { groupsSaving == 0 && !syncing && !importing }
 
-    /// The label of `pl-idle`: "idle rounds=3", or "busy saves=1 sync rounds=3".
+    /// The label of `pl-idle`: "idle rounds=3", or "busy saves=1 sync rounds=3", with "root=<id>" after the first word in a launch with a
+    /// data root. The rounds stay last.
     var readout: String {
         var parts = [isIdle ? "idle" : "busy"]
+        if let dataRoot { parts.append("root=\(dataRoot)") }
         if groupsSaving > 0 { parts.append("saves=\(groupsSaving)") }
         if syncing { parts.append("sync") }
         if importing { parts.append("import") }
@@ -32,11 +37,12 @@ extension AppActivity {
         syncing = sync.status.isRunning || sync.isFlushPending
         if case .reading = imports.run.state { importing = true }
         syncRounds = sync.status.rounds
+        dataRoot = DataRoot.current?.id
     }
 }
 
-#if DEBUG
-    /// The Debug build's `pl-idle` element, a 2 point square in the top corner that draws nothing.
+#if DEBUG || PL_SPEED
+    /// The Debug and Speed builds' `pl-idle` element, a 2 point square in the top corner that draws nothing.
     struct IdleReadout: View {
         @Environment(Store.self) private var store
         @Environment(SyncEngine.self) private var sync

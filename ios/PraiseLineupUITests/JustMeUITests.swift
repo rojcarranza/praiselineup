@@ -315,7 +315,7 @@ final class JustMeUITests: UITestCase {
 
         // A new launch in the same data root reads what the device kept: nothing.
         app.terminate()
-        app.launch()
+        start(app)
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
         app.assertNewInstallChoices("on the next launch")
         app.assertClickSound("on the next launch")

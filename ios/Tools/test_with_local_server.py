@@ -189,6 +189,56 @@ class TheServersLog(unittest.TestCase):
                 self.assertIn("POST /songs -> 500", f.read())
 
 
+# The built server: answers /health on the --port it is given, with a body only it sends.
+SERVER = """#!/usr/bin/env python3
+import http.server, sys
+class Health(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Length", "14")
+        self.end_headers()
+        self.wfile.write(b"the run server")
+    def log_message(self, *args):
+        pass
+http.server.HTTPServer(("127.0.0.1", int(sys.argv[sys.argv.index("--port") + 1])), Health).serve_forever()
+"""
+# Prints what the command was given, and what the lineup server's address answers.
+ASKS = """echo "$TEST_RUNNER_PL_SYNC_SERVER"; echo "$TEST_RUNNER_PL_LINEUP_SERVER"; echo "$TEST_RUNNER_PL_SLOW_RULES"
+[ -f "$TEST_RUNNER_PL_SLOW_RULES" ] && echo rules-file
+curl -fsS --max-time 5 "$TEST_RUNNER_PL_LINEUP_SERVER/health"
+"""
+
+
+class TheSlowProxy(unittest.TestCase):
+    """Intent (issue #1297): the slow-connection tests failed for want of a set-up only the full run made, so every run with a local
+    server puts slow_proxy.py in front of it and names its rules file."""
+    def test_the_command_reaches_the_server_through_a_proxy_with_a_rules_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bins, backend, home, built = (os.path.join(tmp, d) for d in ("bin", "backend", "home", "built"))
+            for d in (bins, os.path.join(backend, "scripts"), home, built):
+                os.makedirs(d)
+            for path, body in ((os.path.join(bins, "docker"), DOCKER_UP), (os.path.join(bins, "swift"), SWIFT),
+                               (os.path.join(built, "Run"), SERVER)):
+                with open(path, "w") as f:
+                    f.write(body)
+                os.chmod(path, 0o755)
+            open(os.path.join(backend, "Package.swift"), "w").close()
+            with open(os.path.join(backend, "scripts", "test-db.sh"), "w") as f:
+                f.write("exit 0\n")
+            env = {k: v for k, v in os.environ.items() if not k.startswith("TEST_RUNNER_PL_")}
+            env.update(PATH=bins + ":" + env["PATH"], HOME=home, PL_BACKEND_DIR=backend, PL_BIN=built,
+                       PL_MARKS=os.path.join(tmp, "marks.txt"), PL_SERVER_SCRATCH=os.path.join(tmp, "scratch"))
+            proc = subprocess.run(["/bin/sh", SCRIPT, "sh", "-c", ASKS], env=env, capture_output=True, text=True, timeout=60)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            server, lineup, rules, found, answer = proc.stdout.strip().splitlines()[-5:]
+            self.assertNotEqual(lineup, server, "the lineup tests were given the server itself, not a proxy in front of it")
+            self.assertEqual(found, "rules-file")
+            self.assertEqual(answer, "the run server")
+            self.assertFalse(os.path.exists(rules), "the run left its rules file behind")
+            after = subprocess.run(["curl", "-fsS", "--max-time", "2", lineup + "/health"], capture_output=True)
+            self.assertNotEqual(after.returncode, 0, "the proxy outlived the run")
+
+
 class BackendCloneBehindItsOrigin(unittest.TestCase):
     """Intent (PLS-1219: a backend clone behind its origin lacked the licensed catalog's routes, so the app's catalog test failed for the
     clone, not the app): a run whose backend clone is on a branch behind its origin/main stops, naming the clone, before it uses Docker;
