@@ -19,6 +19,13 @@ struct FeatureSwitchDTO: Codable, Hashable {
     var key: String
     var enabled: Bool
     var minAppVersion: String?
+
+    /// Off when either version cannot be read: a feature nobody can tell this app supports stays off.
+    func isOffered(to version: AppVersion?) -> Bool {
+        guard let minAppVersion else { return true }
+        guard let version, let minimum = AppVersion(minAppVersion) else { return false }
+        return version >= minimum
+    }
 }
 
 /// The owner's own setting of one switch for one group; it beats the global switch.
@@ -89,6 +96,7 @@ final class AppStatusModel {
     private let account: AccountModel
     private let defaults: UserDefaults
     private let now: () -> Date
+    private let appVersion: AppVersion?
     /// Switches a test launch turns on whatever the server says (`AppDependencies` sets it at start-up).
     var forcedOn: Set<String> = []
 
@@ -110,10 +118,12 @@ final class AppStatusModel {
         var groupFlags: [GroupSwitchDTO]
     }
 
-    init(account: AccountModel, defaults: UserDefaults = DataRoot.defaults, now: @escaping () -> Date = Date.init) {
+    /// `appVersion` nil is this app's own version, the one every request names to the server.
+    init(account: AccountModel, defaults: UserDefaults = DataRoot.defaults, now: @escaping () -> Date = Date.init, appVersion: String? = nil) {
         self.account = account
         self.defaults = defaults
         self.now = now
+        self.appVersion = (appVersion ?? account.api.appVersion).flatMap(AppVersion.init)
         ownerID = defaults.string(forKey: Self.ownerKey).flatMap(UUID.init(uuidString:))
         dismissed = defaults.stringArray(forKey: Self.dismissedKey) ?? []
         if let data = defaults.data(forKey: Self.switchesKey), let kept = try? JSONDecoder().decode(KeptSwitches.self, from: data) {
@@ -143,11 +153,15 @@ final class AppStatusModel {
     /// (a switch the owner never made). Every new, large or risky feature reads its switch here with the default `fallback: false`,
     /// so it is off until the owner turns it on, for their own group first. The last values read are kept on the phone and used
     /// offline; a sign-in that has not read yet, a signed-out person and a server without the route all read off.
+    /// The minimum version comes before the group's setting: the owner turns a feature on for their own group first, where a phone with an
+    /// older app would otherwise show it unfinished. It is checked here, not when the answer is read, so an update takes effect offline.
     /// Stage mode's existing behaviour is never put behind a switch.
     func isEnabled(_ key: String, in groupID: UUID? = nil, fallback: Bool = false) -> Bool {
         if forcedOn.contains(key) { return true }
+        let global = flags.first { $0.key == key }
+        if let global, !global.isOffered(to: appVersion) { return false }
         if let groupID, let own = groupFlags.first(where: { $0.key == key && $0.churchID == groupID }) { return own.enabled }
-        return flags.first { $0.key == key }?.enabled ?? fallback
+        return global?.enabled ?? fallback
     }
 
     /// Whether the session that started a read still holds: the same person is signed in. When it does not, the answer is dropped

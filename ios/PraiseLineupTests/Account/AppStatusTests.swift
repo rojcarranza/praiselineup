@@ -1,8 +1,9 @@
 // the app's own announcements, maintenance messages and feature switches (`AppStatusTests`: the banner, the account
 // that is the owner by checking the server's `/admin/config` route, the switches' enable calls, and the last switch
-// values kept on the phone through an offline relaunch until a sign-out; empty and whitespace-only config values are
-// trimmed and sent as nil to clear them; a save after a failed config read sends nothing, the owner's page reads the
-// minimum the server applies again after a save, and a failed counts read says so)
+// values kept on the phone through an offline relaunch until a sign-out; a switch reads off in an app older than its
+// minimum version, for a group set apart too; empty and whitespace-only config values are trimmed and sent as nil to
+// clear them; a save after a failed config read sends nothing, the owner's page reads the minimum the server applies
+// again after a save, and a failed counts read says so)
 
 import XCTest
 
@@ -166,6 +167,39 @@ final class AppStatusTests: XCTestCase {
         account.signOut()
         await relaunched.refresh()
         XCTAssertFalse(AppStatusModel(account: account, defaults: defaults, now: { Self.clock }).isEnabled("new-feed", in: group))
+    }
+
+    /// `new-feed` is on for one group only and `backing-band` for everyone, both with the minimum version 1.4.
+    private var statusWithMinimums: String {
+        status()
+            .replacingOccurrences(of: #""key":"backing-band","enabled":true"#, with: #""key":"backing-band","enabled":true,"minAppVersion":"1.4""#)
+            .replacingOccurrences(of: #""key":"new-feed","enabled":false"#, with: #""key":"new-feed","enabled":false,"minAppVersion":"1.4""#)
+    }
+
+    /// Intent (issue #1272): "An app older than a switch's minimum version, set in Owner admin, reads that switch as off."
+    func testAnAppOlderThanASwitchsMinimumReadsItAsOff() async {
+        let (account, _) = await signedIn(owner: false, status: statusWithMinimums)
+        let group = UUID(uuidString: groupID)!
+        let older = AppStatusModel(account: account, defaults: defaults, now: { Self.clock }, appVersion: "1.3.9")
+        await older.refresh()
+        XCTAssertFalse(older.isEnabled("backing-band"), "on for everyone, from 1.4")
+        XCTAssertFalse(older.isEnabled("backing-band", fallback: true), "a fallback is for a switch the owner never made")
+        XCTAssertFalse(older.isEnabled("new-feed", in: group), "the minimum holds for a group the owner turned it on for too")
+        for version in ["1.4.0", "1.10"] {
+            let model = AppStatusModel(account: account, defaults: defaults, now: { Self.clock }, appVersion: version)
+            await model.refresh()
+            XCTAssertTrue(model.isEnabled("backing-band"), version)
+            XCTAssertTrue(model.isEnabled("new-feed", in: group), version)
+            XCTAssertFalse(model.isEnabled("new-feed"), "\(version): reaching the minimum turns nothing on")
+        }
+    }
+
+    func testAnUpdateToTheMinimumTurnsAKeptSwitchOnOffline() async {
+        let (account, _) = await signedIn(owner: false, status: statusWithMinimums)
+        await AppStatusModel(account: account, defaults: defaults, now: { Self.clock }, appVersion: "1.3.9").refresh()
+        StubServer.routes["GET app-status"] = (500, #"{"reason":"down"}"#)
+        XCTAssertFalse(AppStatusModel(account: account, defaults: defaults, now: { Self.clock }, appVersion: "1.3.9").isEnabled("backing-band"))
+        XCTAssertTrue(AppStatusModel(account: account, defaults: defaults, now: { Self.clock }, appVersion: "1.4.0").isEnabled("backing-band"))
     }
 
     /// Intent (PLS-610): a read that answers after the person signed out keeps nothing, whichever of its two reads was waiting.

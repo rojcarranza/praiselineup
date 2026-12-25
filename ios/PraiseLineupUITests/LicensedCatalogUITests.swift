@@ -1,8 +1,8 @@
 // the licensed catalog (the owner adds a song to it in Owner admin from a pasted chart, a church whose
 // `licensed-catalog` switch is on lists it under Catalog in Library with who licensed it and until when under the
 // chart, and ending its licence takes it out of Library; after the switch goes off for a church, a new phone still
-// plays a date's catalog song and its Library offers no catalog; run like `OwnerAdminUITests`, against a server that
-// has the catalog routes; `LicensedCatalogUITests`)
+// plays a date's catalog song and its Library offers no catalog; an app older than the switch's minimum version offers
+// no catalog either; run like `OwnerAdminUITests`, against a server that has the catalog routes; `LicensedCatalogUITests`)
 
 import XCTest
 
@@ -315,5 +315,37 @@ final class LicensedCatalogUITests: UITestCase {
         XCTAssertTrue(app.descendants(matching: .any)["library-Mine"].waitForExistence(timeout: 10), "Library's home lists the person's libraries")
         XCTAssertFalse(app.descendants(matching: .any)["library-Catalog"].exists, "and offers no catalog while the switch is off")
         shoot(app, "new-phone-library")
+    }
+
+    /// Intent (issue #1272): "An app older than a switch's minimum version, set in Owner admin, reads that switch as off", also for a church
+    /// the owner turned it on for.
+    func testAnAppOlderThanTheSwitchsMinimumOffersNoCatalog() throws {
+        let setup = try ownerChurchWithACatalogSong()
+        let app = launchSignedInAsTheOwner()
+        openLibrary(app)
+        XCTAssertTrue(app.openLibrary("Catalog", timeout: 60), "with no minimum the church's Library has a Catalog library")
+        app.buttons["library-back"].tap()
+        let mine = app.descendants(matching: .any)["library-Mine"].firstMatch
+        let catalog = app.descendants(matching: .any)["library-Catalog"].firstMatch
+        XCTAssertTrue(catalog.waitForExistence(timeout: 10))
+        shoot(app, "minimum-none")
+
+        // No element exists while refreshInFull has the app away, so the catalog's absence counts only beside Mine, which is always listed.
+        let withoutCatalog = NSPredicate { _, _ in mine.exists && !catalog.exists }
+        setMinimum("99.0", token: setup.owner)
+        refreshInFull(app)
+        let gone = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: withoutCatalog, object: nil)], timeout: 60)
+        shoot(app, "minimum-above-this-app")
+        XCTAssertEqual(gone, .completed, "an app older than the minimum offers no catalog")
+
+        setMinimum("0.1", token: setup.owner)
+        refreshInFull(app)
+        XCTAssertTrue(catalog.waitForExistence(timeout: 60), "an app the minimum allows offers it again")
+        shoot(app, "minimum-below-this-app")
+    }
+
+    private func setMinimum(_ version: String, token: String) {
+        let (status, _) = api("PUT", "admin/flags/licensed-catalog", token: token, body: ["enabled": false, "minAppVersion": version])
+        XCTAssertEqual(status, 200, "the owner sets the minimum version \(version)")
     }
 }
