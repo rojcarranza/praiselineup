@@ -64,9 +64,10 @@ Lint:
 - `python3 ios/Tools/doc_blocks.py`
 - `python3 ios/Tools/check_ui_waits.py`
 - `python3 ios/Tools/check_lazy_lists.py`
+- `python3 ios/Tools/check_settings_reads.py`
 
 The `shellcheck` and `biome` commands also report findings that were in the tree before this list; compare with `main`.
-The test actors, folder order and doc facts checks pass the findings in `ios/Tools/known_findings.tsv`.
+The test actors, folder order, doc facts and settings reads checks pass the findings in `ios/Tools/known_findings.tsv`.
 
 Tests of the scripts:
 
@@ -81,6 +82,7 @@ Tests of the scripts:
 - `python3 ios/Tools/test_check_ui_waits.py`
 - `python3 ios/Tools/test_slow_proxy.py`
 - `python3 ios/Tools/test_check_lazy_lists.py`
+- `python3 ios/Tools/test_check_settings_reads.py`
 - `python3 ios/Tools/test_release.py`
 - `python3 ios/Tools/test_release_changelog.py`
 - `python3 ios/Tools/test_release_login.py`

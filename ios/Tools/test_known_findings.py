@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Tests ios/Tools/known_findings.py, which check_doc_facts.py, check_folder_order.py and check_test_actors.py filter their findings through.
+"""Tests ios/Tools/known_findings.py, which check_doc_facts.py, check_folder_order.py, check_settings_reads.py and check_test_actors.py filter
+their findings through.
 
 Intent (the owner's ask to remove the baseline tool while the project's other checks keep working): a finding that was there when a check
 was added stays quiet, and one more in the same file, or one in an unlisted file, fails. Run with: python3 ios/Tools/test_known_findings.py

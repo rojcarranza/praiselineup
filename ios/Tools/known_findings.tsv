@@ -39,6 +39,16 @@ folder-order	ios/PraiseLineup/Store/Store+Team.swift	1
 folder-order	ios/PraiseLineup/Store/Store.swift	2
 folder-order	ios/PraiseLineup/Store/InkStore.swift	1
 folder-order	ios/PraiseLineup/Store/LineNotesStore.swift	1
+settings-reads	ios/Packages/PracticeAudio/Sources/PracticeAudio/PracticeDefaults.swift	1
+settings-reads	ios/PraiseLineup/Account/APIClient.swift	1
+settings-reads	ios/PraiseLineup/Analytics/Analytics.swift	1
+settings-reads	ios/PraiseLineup/App/AppDependencies.swift	1
+settings-reads	ios/PraiseLineup/App/KeepKeysOnScreen.swift	1
+settings-reads	ios/PraiseLineup/App/LaunchState.swift	11
+settings-reads	ios/PraiseLineup/App/RootView.swift	2
+settings-reads	ios/PraiseLineup/Screens/Library/DocumentScanner.swift	1
+settings-reads	ios/PraiseLineup/Screens/SettingsScreen.swift	1
+settings-reads	ios/PraiseLineup/Screens/Stage/StageView.swift	1
 test-actors	ios/PraiseLineupTests/Account/CongregationLinkTests.swift	1
 test-actors	ios/PraiseLineupTests/Analytics/AnalyticsTests.swift	1
 test-actors	ios/PraiseLineupTests/App/AppIconAndLogoTests.swift	1
