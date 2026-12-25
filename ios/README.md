@@ -294,6 +294,7 @@ The UI test classes in `ios/PraiseLineupUITests`:
 - `ShareFromSafariUITests`
 - `SheetPressUITests`
 - `ShotComparisonTests`
+- `ShotLaunchTests`
 - `SidebarSelectionUITests`
 - `SingerKeysUITests`
 - `SongChartUITests`
@@ -476,6 +477,7 @@ On the simulator the first GPU drawing of a run waits for a Metal pipeline the M
 In photography mode (`PL_SHOTS_DIR`, the old mode), `xcodebuild test ... -only-testing:PraiseLineupUITests/ChartStateScreenshots` photographs every chart state once into that folder on the chosen simulator; similarly for `SundayStageScreenshots` (This Sunday, Schedule and stage mode), `TeamToolsScreenshots` (Team, Tools, Settings, Welcome and Join) and `EditorScreenshots` (song editor, lineup editor and its sheets).
 In check mode (`PL_SHOTS_BASELINES=check`), each harness photographs every steady state in four looks (light and dark, default and largest text size) and compares each with the approved picture in `ios/ShotBaselines/<device>/` (e.g. `iphone-1206x2622` for iPhone 18 Pro); a difference fails the test and attaches the new picture and a difference picture.
 In record mode (`PL_SHOTS_BASELINES=record`), the harnesses write new approved pictures: run it only for a change meant to move the layout, then commit the new pictures.
+`ChartStateScreenshots` makes a launch that comes up on Welcome once more, keeping its screen and arguments with the result, and fails that picture if it comes up on Welcome again (`ShotLaunchTests`).
 Both modes need a simulator on the iOS version `ios/ShotBaselines/ios-version` names, and fail at once on another: iOS versions draw a symbol or place a line a fraction of a point apart.
 A change to how a chart is drawn or fitted runs the check before it merges (the `ios-tests` skill, "The approved pictures").
 The full run's iPhone UI stage sets `PL_SHOTS_BASELINES=check` for its pass, so a picture that no longer matches fails that stage's row and gets a fix task like any failed test; the iPad stage does not, because only the iPhone has approved pictures.
