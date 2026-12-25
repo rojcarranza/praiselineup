@@ -166,6 +166,7 @@ final class SongEditorTests: XCTestCase {
 
     func testEditingAnImportedSongSelectSongKeepsEveryChordWhereItWas() throws {
         let folder = SongImportTests.folder
+        try RealSheets.skipUnlessListable(folder)
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path), !names.isEmpty else {
             throw XCTSkip("The Worship Chords folder is not on this computer (\(folder.path))")
         }

@@ -15,33 +15,34 @@ import XCTest
 /// number; both footer languages read; the whole folder gives one song per CCLI number and importing again adds none; a file the
 /// app cannot read fully is named in the review list, never saved with chords missing; an imported ChordPro file keeps title,
 /// writers, copyright and CCLI number. The folder held 193 files when the import was built and the church keeps adding sheets to it,
-/// so the tests name the five files that are not complete SongSelect charts and hold every other file, however many, to the full rule.
+/// so the tests name the three files that are not complete SongSelect charts and hold every other file, however many, to the full rule.
 private typealias PlatformFontForTests = UIFont
 
 @MainActor
 final class SongImportTests: XCTestCase {
     static let folder = RealSheets.worshipChords
 
-    /// The folder's files without SongSelect's key line and footer: two other chord sheets with no CCLI number, and one that does
-    /// not read in full.
-    static let notSongSelectLayout = ["God So Loved-chords-D.pdf.pdf 2.pdf", "We+Worship+You A.pdf", "thank-you-for-loving-me-E.pdf"]
+    /// The folder's file without SongSelect's key line and footer, which does not read in full.
+    static let notSongSelectLayout = ["thank-you-for-loving-me-E.pdf"]
     /// SongSelect sheets with a picture for a body: no chart to read from the text.
     static let pictureBodies = ["I Thank God-chords-G.pdf", "Made For More chords.pdf"]
     /// The sheets with no CCLI footer or key line that read as any other chord sheet, each its own song.
-    static let otherChordSheets = ["God So Loved-chords-D.pdf.pdf 2.pdf", "We+Worship+You A.pdf"]
+    static let otherChordSheets: [String] = []
     /// Every file of the folder that is not a complete SongSelect chart.
     static var notCompleteSongSelect: [String] { (notSongSelectLayout + pictureBodies).sorted() }
 
     private func worshipChordsFiles() throws -> [URL] {
+        try RealSheets.skipUnlessListable(Self.folder)
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: Self.folder.path), !names.isEmpty else {
             throw XCTSkip("The Worship Chords folder is not on this computer (\(Self.folder.path))")
         }
         return names.filter { $0.lowercased().hasSuffix(".pdf") }.sorted().map { Self.folder.appendingPathComponent($0) }
     }
 
-    /// Every visible entry of the folder, as `SongImport.read` lists them: the PDFs and what else the church keeps there (its Not SongSelect
-    /// folder), each of which the review counts or names.
+    /// Every visible entry of the folder, as `SongImport.read` lists them: the PDFs and whatever else the church keeps there, each of
+    /// which the review counts or names.
     private func worshipChordsEntries() throws -> [String] {
+        try RealSheets.skipUnlessListable(Self.folder)
         let names =
             (try? FileManager.default.contentsOfDirectory(at: Self.folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]))?
             .map(\.lastPathComponent) ?? []
@@ -103,7 +104,7 @@ final class SongImportTests: XCTestCase {
         XCTAssertEqual(
             review.unreadable.map(\.fileName).sorted(),
             (Self.notCompleteSongSelect.filter { !Self.otherChordSheets.contains($0) } + entries.filter { !$0.lowercased().hasSuffix(".pdf") }).sorted(),
-            "named in the review list, never saved: the incomplete sheets and what is no PDF, the Not SongSelect folder among them")
+            "named in the review list, never saved: the incomplete sheets and what is no PDF")
         XCTAssertEqual(review.alreadyCount, 0)
         XCTAssertTrue(review.songs.contains { $0.otherKeys.count >= 1 && $0.files.count >= 2 }, "several keys of one song become one song")
         for song in review.newSongs where song.id.hasPrefix("ccli-") {
@@ -305,10 +306,11 @@ final class SongImportTests: XCTestCase {
     // MARK: No CCLI number, copyright line or key; pictures ("we should be able to import without ccli, also ... picture with chords and lyrics")
 
     /// The files PLSB-12 found the importer rejecting. Skipped where the folder is absent.
-    func testEverySheetInTheNotSongSelectFolderImportsWithoutCCLIOrCopyright() throws {
+    func testEverySheetInTheOtherSourcesFolderImportsWithoutCCLIOrCopyright() throws {
         let folder = RealSheets.notSongSelect
+        try RealSheets.skipUnlessListable(folder)
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path), !names.isEmpty else {
-            throw XCTSkip("The Not SongSelect folder is not on this computer (\(folder.path))")
+            throw XCTSkip("The Other Sources folder is not on this computer (\(folder.path))")
         }
         let files = names.filter { $0.lowercased().hasSuffix(".pdf") }.sorted()
         for name in files {
