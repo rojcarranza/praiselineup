@@ -29,6 +29,17 @@ final class SourceFilterUITests: UITestCase {
         return app
     }
 
+    /// Opens Practice of someone who plays alone, and its Setlist sheet.
+    private func openSetlistSheet(_ state: String, size: String? = nil) -> XCUIApplication {
+        let app = open("sunday", state, size: size)
+        let build = app.buttons["build-setlist"]
+        XCTAssertTrue(build.waitForExistence(timeout: 20), "Practice did not open")
+        for _ in 0..<14 where !build.isHittable { app.swipeUp() }
+        build.tap()
+        XCTAssertTrue(app.textFields["Title, artist or key"].waitForExistence(timeout: 10), "the Setlist sheet has no search")
+        return app
+    }
+
     /// Opens the setlist editor of the first date on Lineup whose row names `group`, and its Add from library.
     private func openAddFromLibrary(forADateOf group: String, in app: XCUIApplication) {
         let date = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-date-' AND label CONTAINS %@", group)).firstMatch
@@ -131,12 +142,7 @@ final class SourceFilterUITests: UITestCase {
     /// Someone who plays alone: their own songs and the Songbook, and no buttons before they have a song of their own.
     func testTheSetlistSheetOfSomeoneWhoPlaysAloneHasTheButtonsOnceTheyHaveASong() {
         for (state, names) in [("justMe=1,own=2", ["All", "Mine", "Songbook"]), ("justMe=1", [])] {
-            let app = open("sunday", state)
-            let build = app.buttons["build-setlist"]
-            XCTAssertTrue(build.waitForExistence(timeout: 20), "Practice did not open")
-            for _ in 0..<14 where !build.isHittable { app.swipeUp() }
-            build.tap()
-            XCTAssertTrue(app.textFields["Title, artist or key"].waitForExistence(timeout: 10), "the Setlist sheet has no search")
+            let app = openSetlistSheet(state)
             XCTAssertEqual(sources(in: app).names, names, state)
             let labels = rows("setlist-pick-", in: app)
             XCTAssertFalse(labels.isEmpty)
@@ -177,6 +183,12 @@ final class SourceFilterUITests: UITestCase {
                 "\(size ?? "default"): the picked button does not show whole: \(buttons[3].frame)")
             app.terminate()
         }
+    }
+
+    /// The buttons start at the sheet's left margin, also where one line holds them all and no tags stand under them.
+    func testTheButtonsStartAtTheLeftOfTheSheetAtAnAccessibilitySize() {
+        let app = openSetlistSheet("justMe=1,own=2", size: "AccessibilityM")
+        XCTAssertEqual(app.buttons["source-all"].frame.minX, app.textFields["setlist-name"].frame.minX, accuracy: 1)
     }
 
     /// The checks a page passes in AccessibilityAuditTests, on a sheet with source buttons and tiles. Left out are the text-clipped check, which

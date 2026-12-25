@@ -105,6 +105,7 @@ struct SourceFilter: View {
         Group {
             if typeSize.isAccessibilitySize {
                 PLFlowLayout(spacing: 6, lineSpacing: 8, centersItems: true) { buttons }.padding(.vertical, 6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 ScrollViewReader { line in
                     ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 6) { buttons } }

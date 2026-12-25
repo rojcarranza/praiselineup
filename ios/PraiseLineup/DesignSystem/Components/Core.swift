@@ -330,7 +330,8 @@ private struct WordLines: Layout {
         return subviews.dropFirst().map { subview in
             let natural = subview.sizeThatFits(.unspecified)
             let wordWidth = min(natural.width, width)
-            if x > 0, x + wordWidth > width {
+            // A stack hands back the width these words asked for less its other parts, a rounding error short of it; half a point covers that.
+            if x > 0, x + wordWidth > width + 0.5 {
                 y += lineHeight + lineSpacing
                 x = 0
                 lineHeight = 0
