@@ -10,6 +10,9 @@ import Foundation
 /// - sent: the server holds this token with these muted kinds.
 /// - failed: the last register did not get through; it goes again when the app comes back or something changes.
 /// - removing: a sign-out's unregister is on its way, or queued until the phone is online. It keeps the old session in memory only.
+///
+/// A register's answer counts only for the sign-in it was sent for. Every sign-out stays owed its unregister until one lands or a
+/// later register takes the token over, because a register that is slow or lost leaves the server's row with an earlier person.
 struct PushDevice: Equatable {
     enum Phase: Equatable { case noToken, unsent, sending, sent, failed, removing }
 
@@ -17,6 +20,8 @@ struct PushDevice: Equatable {
     struct Removal: Equatable {
         var token: String
         var session: String
+        /// Which sign-in on this phone it ends, counted as `signIns`.
+        var signIn: Int
         /// A request is on its way; false means it is queued for the next time the app is active or something changes.
         var inFlight: Bool
     }
@@ -46,7 +51,10 @@ struct PushDevice: Equatable {
     private(set) var token: String?
     private(set) var muted: [String]
     private(set) var signedIn = false
-    private(set) var removal: Removal?
+    private(set) var removals: [Removal] = []
+    private var signIns = 0
+    /// The sign-in the register on its way was sent for.
+    private var sendingFor = 0
 
     init(muted: [String] = []) { self.muted = muted }
 
@@ -69,11 +77,12 @@ struct PushDevice: Equatable {
         case .signedIn:
             guard !signedIn else { return [] }
             signedIn = true
+            signIns += 1
             return changed()
         case .signedOut(let session):
             let wasSignedIn = signedIn
             signedIn = false
-            if wasSignedIn, let token, let session { removal = Removal(token: token, session: session, inFlight: false) }
+            if wasSignedIn, let token, let session { removals.append(Removal(token: token, session: session, signIn: signIns, inFlight: false)) }
             return settle()
         case .sessionGone:
             signedIn = false
@@ -83,27 +92,32 @@ struct PushDevice: Equatable {
             return settle()
         case .putDone(let sentToken, let sentMuted):
             guard phase == .sending else { return [] }
-            phase = sentToken == token && sentMuted == muted ? .sent : .unsent
+            // The token's row is now that sign-in's person's, so nobody else's unregister is owed for it.
+            removals.removeAll { $0.token == sentToken && $0.signIn != sendingFor }
+            phase = isCurrent(sentToken, sentMuted) ? .sent : .unsent
             return settle()
         case .putFailed(let sentToken, let sentMuted):
             guard phase == .sending else { return [] }
-            phase = sentToken == token && sentMuted == muted ? .failed : .unsent
+            phase = isCurrent(sentToken, sentMuted) ? .failed : .unsent
             return settle()
         case .deleteDone:
-            guard removal?.inFlight == true else { return [] }
-            removal = nil
-            if phase == .removing { phase = .unsent }
+            guard let sent = removals.firstIndex(where: \.inFlight) else { return [] }
+            removals.remove(at: sent)
             return settle()
         case .deleteFailed(let retry):
-            guard removal?.inFlight == true else { return [] }
-            if retry, !signedIn {
-                removal?.inFlight = false
-                return []
+            guard let sent = removals.firstIndex(where: \.inFlight) else { return [] }
+            guard retry else {
+                removals.remove(at: sent)
+                return settle()
             }
-            removal = nil
-            if phase == .removing { phase = .unsent }
-            return settle()
+            removals[sent].inFlight = false
+            // Signed out, it waits for the app or a change; signed in, the register goes instead.
+            return signedIn ? settle() : []
         }
+    }
+
+    private func isCurrent(_ sentToken: String, _ sentMuted: [String]) -> Bool {
+        sentToken == token && sentMuted == muted && sendingFor == signIns
     }
 
     /// The token, the muted kinds or the sign-in changed: whatever the server holds is out of date.
@@ -115,25 +129,18 @@ struct PushDevice: Equatable {
     /// Decides the next call from the facts. Never starts a register beside another register or beside an unregister.
     private mutating func settle() -> [Call] {
         if phase == .sending { return [] }
-        if var pending = removal {
-            if signedIn {
-                // A new sign-in registers this token for the new person, which replaces the old row: a queued unregister is moot.
-                if pending.inFlight {
-                    phase = .removing
-                    return []
-                }
-                removal = nil
-                if phase == .removing { phase = .unsent }
-            } else if pending.inFlight {
-                phase = .removing
-                return []
-            } else {
-                pending.inFlight = true
-                removal = pending
-                phase = .removing
-                return [.delete(token: pending.token, session: pending.session)]
-            }
+        if removals.contains(where: \.inFlight) {
+            phase = .removing
+            return []
         }
+        // While somebody is signed in the register goes instead: it moves the token to them. The newest sign-out goes first,
+        // as its session is the one about to be ended.
+        if !signedIn, let next = removals.indices.last {
+            removals[next].inFlight = true
+            phase = .removing
+            return [.delete(token: removals[next].token, session: removals[next].session)]
+        }
+        if phase == .removing { phase = .unsent }
         guard let token else {
             phase = .noToken
             return []
@@ -144,6 +151,7 @@ struct PushDevice: Equatable {
         }
         if phase == .sent || phase == .failed { return [] }
         phase = .sending
+        sendingFor = signIns
         return [.put(token: token, muted: muted)]
     }
 }

@@ -561,7 +561,7 @@
     {
       "name": "push device",
       "in": "Notifications",
-      "about": "What the server knows of this phone's push registration. PushDevice.after is the one function every move goes through; PushModel holds the value and runs its calls one at a time. A sign-out's unregister keeps the old session in memory only and goes before the server is told to end that session.",
+      "about": "What the server knows of this phone's push registration. PushDevice.after is the one function every move goes through; PushModel holds the value and runs its calls one at a time. A register's answer counts only for the sign-in it was sent for. A sign-out's unregister keeps the old session in memory only and goes before the server is told to end that session; each stays owed until it lands or a later register takes the token over.",
       "states": ["no token", "unsent", "sending", "sent", "failed", "removing"],
       "moves": [
         { "from": "no token", "to": "unsent", "why": "Apple gives the phone a token, with nobody signed in", "by": "Notifications" },
@@ -569,13 +569,13 @@
         { "from": "unsent", "to": "sending", "why": "a person signs in, or the muted kinds change", "by": "App shell" },
         { "from": "sending", "to": "sent", "why": "the server took the token and the muted kinds", "by": "Notifications" },
         { "from": "sending", "to": "failed", "why": "the register did not get through", "by": "Notifications" },
-        { "from": "sending", "to": "sending", "why": "the token or muted kinds changed meanwhile: the next register goes after this one", "by": "Notifications" },
+        { "from": "sending", "to": "sending", "why": "the token, muted kinds or person changed meanwhile: the next register goes after this one", "by": "Notifications" },
         { "from": "sent", "to": "sending", "why": "the token or the muted kinds change", "by": "Notifications" },
         { "from": "failed", "to": "sending", "why": "the app comes back, or the token or muted kinds change", "by": "App shell" },
         { "from": "sent", "to": "removing", "why": "the person signs out with a live session: the unregister goes before the session ends", "by": "Account" },
         { "from": "sending", "to": "removing", "why": "the person signs out; the unregister goes once the register lands", "by": "Account" },
         { "from": "removing", "to": "removing", "why": "the unregister could not reach the server: it is queued until the app is active again", "by": "Notifications" },
-        { "from": "removing", "to": "unsent", "why": "the server took the unregister or refused it for good, or a new sign-in replaces it", "by": "Notifications" },
+        { "from": "removing", "to": "unsent", "why": "the unregister is taken or refused for good, or a sign-in registers instead", "by": "Notifications" },
         { "from": "sent", "to": "unsent", "why": "the server ended the session or the account was deleted: nothing can be unregistered", "by": "Account" }
       ]
     },

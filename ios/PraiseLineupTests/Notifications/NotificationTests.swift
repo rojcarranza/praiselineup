@@ -241,7 +241,7 @@ final class NotificationTests: XCTestCase {
         let registering = Task { await push.handle(.signedIn) }
         await StubServer.waitUntilHeld("PUT devices/\(device)")
         let signingOut = Task { await account.signOut(.keepSongs) }
-        while push.device.removal == nil { try await Task.sleep(for: .milliseconds(10)) }
+        while push.device.removals.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
         try await Task.sleep(for: .milliseconds(300))
         XCTAssertEqual(StubServer.log, ["PUT devices/\(device)"], "the session stays live while the register is on its way")
         StubServer.release("PUT devices/\(device)")

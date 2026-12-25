@@ -23,7 +23,9 @@
 (*                                                                         *)
 (* Left out: a session the server ended (the phone has nothing left to     *)
 (* unregister with); an app closed while an unregister waits, which is     *)
-(* kept in memory only, on purpose; a new token from Apple.                *)
+(* kept in memory only, on purpose; a new token from Apple.  The app       *)
+(* tells sign-ins apart, not people: the same person signing in again      *)
+(* registers again and may be owed one unregister per session.             *)
 (***************************************************************************)
 EXTENDS Naturals
 

@@ -51,12 +51,12 @@ final class PushDeviceTests: XCTestCase {
         let (done, none) = again.after(.deleteDone)
         XCTAssertEqual(done.phase, .unsent)
         XCTAssertEqual(none, [])
-        XCTAssertNil(done.removal)
+        XCTAssertEqual(done.removals, [])
     }
 
     func testARefusedUnregisterIsNotTriedAgain() {
         let (device, _) = run([.signedOut(session: "old"), .deleteFailed(retry: false)], from: sent())
-        XCTAssertNil(device.removal)
+        XCTAssertEqual(device.removals, [])
         XCTAssertEqual(device.phase, .unsent)
     }
 
@@ -75,11 +75,22 @@ final class PushDeviceTests: XCTestCase {
         XCTAssertEqual(device.phase, .sending)
     }
 
-    func testSigningInAgainDropsAnUnregisterQueuedOffline() {
+    func testARegisterThatLandsDropsAnUnregisterQueuedOffline() {
         let queued = run([.signedOut(session: "old"), .deleteFailed(retry: true)], from: sent()).0
-        let (device, calls) = queued.after(.signedIn)
+        let (device, calls) = run([.signedIn, .putDone(token: token, muted: [])], from: queued)
         XCTAssertEqual(calls, [.put(token: token, muted: [])], "the register moves the phone to the new person; the old unregister must not undo it")
-        XCTAssertNil(device.removal)
+        XCTAssertEqual(device.removals, [])
+    }
+
+    /// SignOutStops in `docs/state-machines/PushRegistration.tla` (issue #1352): a lost register takes nothing over.
+    func testAnUnregisterQueuedOfflineIsStillOwedWhenTheNextPersonsRegisterFails() {
+        let queued = run([.signedOut(session: "old"), .deleteFailed(retry: true)], from: sent()).0
+        let (_, calls) = run(
+            [
+                .signedIn, .putFailed(token: token, muted: []), .signedOut(session: "new"),
+                .deleteDone, .deleteDone,
+            ], from: queued)
+        XCTAssertEqual(calls, [.put(token: token, muted: []), .delete(token: token, session: "new"), .delete(token: token, session: "old")])
     }
 
     func testSigningOutWhileARegisterIsOnItsWayUnregistersAfterItLands() {
