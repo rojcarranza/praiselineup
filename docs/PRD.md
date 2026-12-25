@@ -232,8 +232,14 @@ Bands, Just me and several groups at once come in 6.2.
   Revision history with restore.
 - **Song tags** (PLS-330): the song editor gives a song tags such as Communion, Christmas or Fast.
   Each tag is a ChordPro `{tag: ...}` line in the song's chart, so it syncs, imports and exports with the chart and needs no server field.
-  Each library and the setlist editor's Add from library show one chip per tag; picked chips leave the songs that have every picked tag.
+  Each library and every sheet that picks a song from the library show one chip per tag; picked chips leave the songs that have every picked tag.
   Starter songs cannot be edited, so they carry no tags.
+- **Source buttons**: a sheet that picks a song from more than one library (the setlist editor's Add from library, Combine songs' two song sheets and the Setlist sheet of someone who plays alone) has a button for each library under its search: All, the date's own group, Mine, the Catalog where the church has it, and the Songbook.
+  One is always picked, All first; under All each song ends with its library's mark, and the group's songs come first, then Mine, the Catalog and the Songbook, each A to Z.
+  The search, the picked library and the tags narrow the songs together, and a search one library does not answer offers to search every one.
+  Add from library keeps the pick while one setlist is planned; another date starts on All, and a group's songs are never offered for another group's date.
+  A library with no song to offer has no button, and with one library left there are no buttons and no marks.
+  The rules are the design system's SourceFilter page (`design-system/delivered/components/lists/SourceFilter.prompt.md`).
 - Acceptance:
   - [ ] A leader adds a song by pasting ChordPro text and filling the credits in under 2 minutes.
   - [ ] An imported ChordPro file keeps its title, writers, copyright and CCLI lines as song details.

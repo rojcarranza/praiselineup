@@ -162,6 +162,8 @@ enum PLRadius {
 }
 
 enum PLLayout {
+    /// The space at a sheet's sides (`PLSheetContent`).
+    static let sheetMargin: CGFloat = 20
     static var screenMargin: CGFloat { DesignTokens.sizes["screen-margin"]! }
     static var screenMarginIPad: CGFloat { DesignTokens.sizes["screen-margin-ipad"]! }
     static var hitMin: CGFloat { DesignTokens.sizes["hit-min"]! }

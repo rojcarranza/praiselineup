@@ -7,29 +7,19 @@ struct LibraryTile: View {
     var size: CGFloat = 30
     @Environment(Store.self) private var store
 
-    private var plain: (icon: String, tile: PLRowTile) {
-        switch entry.kind {
-        case .mine: ("user", .secondary)
-        case .catalog: ("book-open", .night)
-        case .songbook: ("file-music", .sky)
-        case .group: ("church", .accent)
-        }
-    }
+    var body: some View { PLLibraryTile(mark: entry.mark(in: store), size: size) }
+}
 
-    var body: some View {
-        Group {
-            if let id = entry.groupID {
-                let look = store.look(of: id)
-                PLGroupGlyph(icon: look.icon, size: (size * 0.57).rounded(), color: look.color.glyph)
-                    .frame(width: size, height: size)
-                    .background(look.color.solid, in: RoundedRectangle(cornerRadius: size * 0.27, style: .continuous))
-            } else {
-                PLIcon(name: plain.icon, size: (size * 0.57).rounded(), color: plain.tile.glyphColor).frame(width: size, height: size)
-                    .background(plain.tile.color, in: RoundedRectangle(cornerRadius: size * 0.27, style: .continuous))
+extension LibraryEntry {
+    @MainActor func mark(in store: Store) -> PLLibraryMark {
+        let drawing: PLLibraryMark.Drawing =
+            switch kind {
+            case .group(let id): .group(store.look(of: id))
+            case .mine: .icon("user", .secondary)
+            case .catalog: .icon("book-open", .night)
+            case .songbook: .icon("file-music", .sky)
             }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: entry.name))
+        return PLLibraryMark(name: name, drawing: drawing)
     }
 }
 

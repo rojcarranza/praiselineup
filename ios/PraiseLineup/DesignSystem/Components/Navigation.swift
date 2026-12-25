@@ -136,13 +136,14 @@ struct PLSheetContent<Content: View, Footer: View>: View {
                 if footerInTitleRow { footer() }
                 if let onClose { PLIconButton(icon: "x", variant: .secondary, size: 32, label: "Close", action: onClose) }
             }
-            .padding(.leading, 20).padding(.trailing, PLSpace.s5).padding(.top, footerInTitleRow ? PLSpace.s5 : PLSpace.s8).padding(
+            .padding(.leading, PLLayout.sheetMargin).padding(.trailing, PLSpace.s5).padding(.top, footerInTitleRow ? PLSpace.s5 : PLSpace.s8).padding(
                 .bottom, footerInTitleRow ? PLSpace.s2 : PLSpace.s4)
             ScrollView {
-                content().padding(.horizontal, 20).padding(.top, PLSpace.s2).padding(.bottom, PLSpace.s4).frame(maxWidth: .infinity, alignment: .leading)
+                content().padding(.horizontal, PLLayout.sheetMargin).padding(.top, PLSpace.s2).padding(.bottom, PLSpace.s4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             let f = footer()
-            if Footer.self != EmptyView.self, !footerInTitleRow { f.padding(.horizontal, 20).padding(.top, PLSpace.s4) }
+            if Footer.self != EmptyView.self, !footerInTitleRow { f.padding(.horizontal, PLLayout.sheetMargin).padding(.top, PLSpace.s4) }
         }
         .padding(.bottom, footerInTitleRow ? 0 : PLSpace.s4)
         .background(PLColor.surfaceRaised)

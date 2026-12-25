@@ -558,9 +558,11 @@ final class EditorUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Draft"].exists, "an edit makes the lineup a draft")
         for _ in 0..<6 where !app.buttons["Add from library"].isHittable { app.swipeDown() }
         app.buttons["Add from library"].tap()
+        app.searchSongSheet("Amazing Grace")
+        XCTAssertTrue(app.staticTexts["No songs match “Amazing Grace”."].waitForExistence(timeout: 5), "the library sheet offers an old starter song")
+        app.searchSongSheet("A Mighty Fortress")
         let fortress = element(app, "add-mighty-fortress")
         XCTAssertTrue(fortress.waitForExistence(timeout: 5), "the library sheet did not show the starter hymn")
-        XCTAssertFalse(element(app, "add-grace").exists, "the library sheet offers an old starter song")
         fortress.tap()
         XCTAssertTrue(app.staticTexts["Songs · 5"].waitForExistence(timeout: 5))
         // Reorder: Come Thou Fount to the top.

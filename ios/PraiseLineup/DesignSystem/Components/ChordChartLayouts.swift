@@ -41,6 +41,8 @@ struct PLFlowLayout: Layout {
     var lineSpacing: CGFloat = 0
     /// Each line centred under the widest, rather than starting at the left edge.
     var centersLines = false
+    /// Each child centred on its line, rather than standing on the line's bottom edge.
+    var centersItems = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         arrange(width: proposal.width ?? .infinity, subviews: subviews).size
@@ -62,7 +64,7 @@ struct PLFlowLayout: Layout {
         var rowStart = 0
         var rows: [Range<Int>] = []
         func closeRow() {
-            for i in rowStart..<frames.count { frames[i].origin.y = y + rowH - frames[i].height }
+            for i in rowStart..<frames.count { frames[i].origin.y = y + (rowH - frames[i].height) * (centersItems ? 0.5 : 1) }
             y += rowH
             rows.append(rowStart..<frames.count)
             rowStart = frames.count

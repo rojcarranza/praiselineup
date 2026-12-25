@@ -40,7 +40,8 @@ enum SongsModelBuild {
         let catalog = songs.contains { $0.owner == .catalog } ? ["Catalog"] : []
         if inputs.several {
             return SongsParts(
-                songs: songs, chips: ["All"] + mine + inputs.groupIDs + catalog + ["Starter"], listed: listed, removable: removable, copied: copied
+                songs: songs, chips: ["All"] + mine + inputs.groupIDs + catalog + ["Starter"], listed: listed, removable: removable, copied: copied,
+                openGroup: state.account?.church?.id
             ) { chip, entry in
                 switch chip {
                 case "All": !browseOnly.contains(entry.song.id)
