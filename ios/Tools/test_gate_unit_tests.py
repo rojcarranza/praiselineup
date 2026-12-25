@@ -1,19 +1,15 @@
 #!/usr/bin/env python3
-"""Tests for gate_unit_tests.sh: the runs of one gate share one build and each tests on a fresh simulator copy, a run by hand builds as it tests.
+"""Tests for gate_unit_tests.sh: each run tests on a fresh simulator copy and deletes it.
 
-Why these tests exist: the test picker runs gate_unit_tests.sh once for each run it plans, up to one for each edited test file (164 for
-one wide change), and each run copied a simulator, booted it and built the app: about 53 of each run's 75 seconds. The captain asked
-that the script build once per gate (PLS-1165). A fresh simulator copy for each run stays, because it gives every run fresh app data, so a
+Why these tests exist: the unit tests run inside the app, so a fresh simulator copy for each run gives every run fresh app data, and a
 run alone still proves a test leans on no other test's setup. The runs below are the real script with stand-in xcrun, xcodebuild and
-caffeinate programs that log their arguments, and a stand-in `baseline` as the gate above the script.
+caffeinate programs that log their arguments.
 
 Issue #1262 ("Let logic tests run without the app on a simulator"): the local packages' tests run with `swift test` on the Mac. The
 GatePackages tests run the script with a stand-in `swift` too: an -only-testing argument naming a package's test target goes to swift
-test and copies no simulator, a full run tests every package and the app, and a package test that hangs is stopped at the allowance the
-gate gives a test (60 seconds, profile.json's unit_time_limit), as xcodebuild stops an app test. The issue's step 4 ("maps a changed file
-to its package's tests"): package_tests.py --changed, in the gate's extra_tests, runs the package of every changed file whole, unless the
-same gate's picker already did: measured on ten changes, four ran Domain's two minutes of tests twice, and the issue asks for a faster
-gate. The stand-in prints lines XCTest and Swift Testing printed in a real `swift test` run of the Domain package.
+test and copies no simulator, a full run tests every package and the app, and a package test that hangs is stopped at the 60 seconds the
+script allows a test, as xcodebuild stops an app test. package_tests.py --changed runs the package of every changed file whole. The
+stand-in prints lines XCTest and Swift Testing printed in a real `swift test` run of the Domain package.
 
 Run with: python3 ios/Tools/test_gate_unit_tests.py
 """
@@ -89,10 +85,6 @@ if [ -f "$FAKE/swift-output" ]; then
 fi
 exit ${FAKE_SWIFT_STATUS:-0}
 """
-# Two runs one after the other, as the picker plans for a change that edits two test files.
-BASELINE = '#!/bin/sh\nsh ios/Tools/gate_unit_tests.sh -only-testing:PraiseLineupTests/ASomeTests\nsh ios/Tools/gate_unit_tests.sh -only-testing:PraiseLineupTests/BSomeTests\n'
-
-
 class GateFixture(unittest.TestCase):
     def setUp(self):
         self.scratch = os.path.realpath(tempfile.mkdtemp(prefix="gate-unit-"))
@@ -131,7 +123,7 @@ class GateFixture(unittest.TestCase):
         return env
 
     def run_script(self, command, **extra):
-        return subprocess.run(command, cwd=self.repo, env=self.env(**extra), capture_output=True, text=True, timeout=120)  # baseline:allow-test-process: the script under test is a shell script
+        return subprocess.run(command, cwd=self.repo, env=self.env(**extra), capture_output=True, text=True, timeout=120)
 
     def log(self):
         with open(os.path.join(self.fake, "log")) as f:
@@ -144,87 +136,38 @@ class GateFixture(unittest.TestCase):
         with open(os.path.join(self.fake, "devices")) as f:
             return [line.split(" ", 1)[1].strip() for line in f]
 
-    def under_baseline(self, word, folder_name=None, **extra):
-        folder = os.path.join(self.scratch, folder_name or "gate-" + word)
-        os.makedirs(folder)
-        return self.run_script(["sh", self.program("baseline", BASELINE, folder), word], **extra)
-
 
 class GateUnitTests(GateFixture):
-    def test_runs_of_one_gate_build_once(self):
-        done = self.under_baseline("tests")
-        self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(len(self.calls("build-for-testing")), 1)
-        tests = self.calls("test-without-building")
-        self.assertEqual(len(tests), 2)
-        self.assertIn("-only-testing:PraiseLineupTests/ASomeTests", tests[0])
-        self.assertIn("-only-testing:PraiseLineupTests/BSomeTests", tests[1])
-        self.assertEqual(self.devices(), ["PL-gate iPhone 18 Pro"], "each run deletes its copy")
-
-    def test_a_gate_whose_program_path_has_a_space_is_still_found(self):
-        """The real run found no gate when the program sat under a folder named Application Support."""
-        done = self.under_baseline("tests", folder_name="Application Support")
-        self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(len(self.calls("build-for-testing")), 1)
-
-    def test_a_parent_that_only_names_baseline_and_tests_apart_is_no_gate(self):
-        """An agent's command line lists skills such as baseline and ios-tests; only `baseline tests` together is a gate."""
-        folder = os.path.join(self.scratch, "agent")
-        os.makedirs(folder)
-        agent = self.program("agent", BASELINE, folder)
-        done = self.run_script(["sh", agent, "--skills", "personal:baseline,project:ios-tests", "tests"])
-        self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(len(self.calls("build-for-testing")), 0)
-
-    def test_a_shell_whose_command_text_names_baseline_tests_is_no_gate(self):
-        """Claude Code runs a command as `zsh -c <text>`, and the text may be a commit message that says baseline tests."""
-        text = 'echo "fix(gate): match only baseline tests" > /dev/null; sh ios/Tools/gate_unit_tests.sh; true'
-        done = self.run_script(["sh", "-c", text])
-        self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(len(self.calls("build-for-testing")), 0)
-        self.assertEqual(self.devices(), ["PL-gate iPhone 18 Pro"])
-
-    def test_each_run_of_a_gate_tests_on_a_fresh_copy(self):
+    def test_each_run_tests_on_a_fresh_copy(self):
         """A fresh copy gives every run fresh app data, so a run alone still proves a test leans on no other test's setup."""
-        self.assertEqual(self.under_baseline("tests").returncode, 0)
+        for suite in ("ASomeTests", "BSomeTests"):
+            done = self.run_script(["sh", "ios/Tools/gate_unit_tests.sh", "-only-testing:PraiseLineupTests/" + suite])
+            self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(len([line for line in self.log() if line.startswith("xcrun simctl clone")]), 2)
-        ids = [line.split("id=")[1].split()[0] for line in self.calls("test-without-building")]
+        ids = [line.split("id=")[1].split()[0] for line in self.calls("test")]
         self.assertEqual(len(set(ids)), 2)
         self.assertFalse([line for line in self.log() if line.startswith("xcrun simctl erase")])
 
-    def test_baseline_gate_is_not_a_gate_of_runs_but_its_picker_is(self):
-        """baseline gate runs its own tests beside the picker's: a run started straight by it is a run by hand."""
-        done = self.under_baseline("gate")
-        self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(len(self.calls("build-for-testing")), 0)
-        self.assertEqual(len(self.calls("test")), 2)
-        self.assertEqual(self.devices(), ["PL-gate iPhone 18 Pro"])
-
-    def test_a_run_by_hand_is_its_own_gate_and_deletes_its_copy(self):
+    def test_a_run_builds_as_it_tests_and_deletes_its_copy(self):
         done = self.run_script(["sh", "ios/Tools/gate_unit_tests.sh"])
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(len(self.calls("build-for-testing")), 0)
-        runs = [line for line in self.log() if line.startswith("xcodebuild") and line.endswith(" test")]
+        runs = self.calls("test")
         self.assertEqual(len(runs), 1)
         self.assertIn("-only-testing:PraiseLineupTests", runs[0])
         self.assertEqual(self.devices(), ["PL-gate iPhone 18 Pro"])
 
-    def test_the_next_run_deletes_the_copy_of_a_gate_that_has_gone(self):
+    def test_the_next_run_deletes_the_copy_of_a_run_that_has_gone(self):
         with open(os.path.join(self.fake, "devices"), "a") as f:
             f.write("0000000A-0000-0000-0000-000000000000 PL-gate run 999999 iPhone 18 Pro\n")
-        os.makedirs(os.path.join(self.tmp, "PL-gate-build"))
-        with open(os.path.join(self.tmp, "PL-gate-build", "999999"), "w"):
-            pass
         done = self.run_script(["sh", "ios/Tools/gate_unit_tests.sh"])
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(self.devices(), ["PL-gate iPhone 18 Pro"])
-        self.assertFalse(os.path.exists(os.path.join(self.tmp, "PL-gate-build", "999999")))
 
-    def test_a_failed_build_leaves_no_built_marker(self):
-        done = self.under_baseline("tests", FAKE_XCODEBUILD_STATUS="65")
+    def test_a_failed_app_run_fails_the_script(self):
+        done = self.run_script(["sh", "ios/Tools/gate_unit_tests.sh"], FAKE_XCODEBUILD_STATUS="65")
         self.assertEqual(done.returncode, 1)
-        self.assertEqual(os.listdir(os.path.join(self.tmp, "PL-gate-build")), [])
-        self.assertEqual(len(self.calls("build-for-testing")), 2, "the next run builds again")
+        self.assertEqual(self.devices(), ["PL-gate iPhone 18 Pro"])
 
 
 class GatePackages(GateFixture):
@@ -278,7 +221,7 @@ class GatePackages(GateFixture):
     def change(self, *paths):
         """A branch off main that changes these files."""
         def git(*args):
-            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args], cwd=self.repo, env=self.env(),  # baseline:allow-test-process: the script under test reads a real repository
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args], cwd=self.repo, env=self.env(),
                            check=True, capture_output=True)
         git("init", "-q", "-b", "main")
         git("add", "-A")
@@ -309,42 +252,6 @@ class GatePackages(GateFixture):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertEqual(self.swift_calls(), [f"swift test --package-path {self.package('ChordKit')}",
                                               f"swift test --package-path {self.package('Domain')}"])
-
-    def gate(self, *commands, **extra):
-        """`baseline gate` running these commands in turn, as it runs the picker and then each of the extra_tests."""
-        folder = os.path.join(self.scratch, "gate-" + str(len(os.listdir(self.scratch))), "Application Support")
-        os.makedirs(folder)
-        return self.run_script(["sh", self.program("baseline", "#!/bin/sh\n" + "\n".join(commands) + "\n", folder), "gate", "."], **extra)
-
-    PICKER_RUNS_ALL = "sh ios/Tools/gate_unit_tests.sh"
-    CHANGED = "python3 ios/Tools/package_tests.py --changed"
-
-    def test_a_changed_package_the_same_gate_already_ran_whole_is_not_run_again(self):
-        self.change("ios/Packages/Domain/Sources/Domain/SavedField.swift")
-        done = self.gate(self.PICKER_RUNS_ALL, self.CHANGED)
-        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertEqual(self.swift_calls(), [f"swift test --package-path {self.package('ChordKit')}",
-                                              f"swift test --package-path {self.package('Domain')}"])
-        self.assertIn("already passed whole in this gate: Domain", done.stdout)
-
-    def test_a_changed_package_runs_whole_when_its_gate_ran_only_some_of_its_tests_or_they_failed(self):
-        self.change("ios/Packages/Domain/Sources/Domain/SavedField.swift")
-        whole = f"swift test --package-path {self.package('Domain')}"
-        self.gate(self.PICKER_RUNS_ALL + " -only-testing:DomainTests/PadTests", self.CHANGED)
-        self.assertEqual(self.swift_calls(), [whole + " --filter ^DomainTests\\.PadTests(/|$)", whole])
-        os.remove(os.path.join(self.fake, "log"))
-        self.assertEqual(self.gate(self.PICKER_RUNS_ALL, self.CHANGED, FAKE_SWIFT_STATUS="1").returncode, 1)
-        self.assertEqual(self.swift_calls().count(whole), 2)
-
-    def test_a_package_that_passed_whole_outside_this_gate_is_run_again(self):
-        self.change("ios/Packages/Domain/Sources/Domain/SavedField.swift")
-        whole = f"swift test --package-path {self.package('Domain')}"
-        self.gate(self.PICKER_RUNS_ALL)
-        self.gate(self.CHANGED)
-        self.assertEqual(self.swift_calls().count(whole), 2, "the second gate runs what the first gate ran")
-        # By hand comes after the gates and only once: under a real gate, a run by hand in this test belongs to that gate.
-        self.run_script(self.CHANGED.split())
-        self.assertEqual(self.swift_calls().count(whole), 3, "a run by hand runs what a gate ran")
 
     def test_the_package_tests_are_told_when_the_macs_audio_output_takes_nothing(self):
         """The captain's choice on PLS-826: "the real-player check while the Mac's sound works". That check moved to the Domain package, where
@@ -410,7 +317,7 @@ class GateSimulatorRuntime(unittest.TestCase):
         with open(os.path.join(self.fake, "placed"), "w") as f:
             f.write(placed)
         env = dict(os.environ, PL_SIM_RUNTIME="", PATH=bin_dir + ":" + os.environ["PATH"], FAKE=self.fake)
-        return subprocess.run(["sh", os.path.join(TOOLS, "make_gate_simulator.sh")], env=env, capture_output=True, text=True, timeout=60)  # baseline:allow-test-process: the script under test is a shell script
+        return subprocess.run(["sh", os.path.join(TOOLS, "make_gate_simulator.sh")], env=env, capture_output=True, text=True, timeout=60)
 
     def placed(self):
         with open(os.path.join(self.fake, "placed")) as f:

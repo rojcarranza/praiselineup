@@ -74,7 +74,7 @@ No shared state machine library.
   Known pins: `AccountTests` 294-311 (Welcome after Sign out, keep songs, for a group member), `LeaderFollowTests` 156 and 161-165
   (who leads and stepping out), `FirstRunFlowTests` 71-73 (signedOut resets the page), `GroupsTests` 365-373 (must keep passing).
 - Deleting a test still needs the owner's approval.
-- Each change opens from a GitHub issue, starts its pull request description with `Closes #N`, and goes through `baseline gate` before its push, as its own pull request.
+- Each change opens from a GitHub issue, starts its pull request description with `Closes #N`, and has the checks it reaches run by hand before its push, as its own pull request.
 - Changes to audio include a run of a phone call on a real phone, before and after.
 - Secrets come from Infisical; never commit one or put one on a command line.
 - Read `VISION.md` before judging or building, and keep the technical documents current, as the project's AGENTS.md says.

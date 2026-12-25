@@ -260,7 +260,7 @@ class Build(Fixture):
 
 # Stand-ins shaped like a Universal Auth client id and secret and the access token Infisical gives for them, signed by no one.
 CLIENT_ID = "7c3e1a52-9b0d-4f6e-8a21-3d5c7b9e0f14"
-CLIENT_SECRET = "5f0c2e9a7b1d4c3e8f6a0b2d9c7e5a1f3b8d6c4e2a0f9b7d5c3e1a8f6b4d2c0e"  # secret-scan:allow; baseline:allow-secret
+CLIENT_SECRET = "5f0c2e9a7b1d4c3e8f6a0b2d9c7e5a1f3b8d6c4e2a0f9b7d5c3e1a8f6b4d2c0e"  # secret-scan:allow
 TOKEN = ("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZGVudGl0eUlkIjoic3RhbmQtaW4iLCJhdXRoVG9rZW5UeXBlIjoiYWNjZXNzVG9rZW4ifQ"  # secret-scan:allow
          ".c2lnbmVkIGJ5IG5vIG9uZSwgYSBzdGFuZC1pbg")
 # Infisical CLI 0.45.15's own answers on stderr, read on a Mac on 29 November 2026 (colour codes and its menu left out): a machine login

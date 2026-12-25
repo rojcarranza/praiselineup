@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Tests ios/Tools/check_test_actors.py, the lint step behind the test-writing rule (TECH-SPEC section 16, item 9 of PLS-1091).
+"""Tests ios/Tools/check_test_actors.py, the check behind the test-writing rule (TECH-SPEC section 16, item 9 of PLS-1091).
 
 Intent: a new unit test file that uses XCTest with no main-actor test fails the lint; main-actor XCTest, Swift Testing files and
-today's files (listed in .baseline-lint-known) pass. Run with: python3 ios/Tools/test_check_test_actors.py
+today's files (listed in ios/Tools/known_findings.tsv) pass. Run with: python3 ios/Tools/test_check_test_actors.py
 """
 
 import contextlib

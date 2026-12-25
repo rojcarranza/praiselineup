@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lint step run by `baseline lint .`: a ForEach over a collection the store keeps goes through PLList, never through a view that builds every row.
+"""Check run by hand (docs/CI-CD.md): a ForEach over a collection the store keeps goes through PLList, never through a view that builds every row.
 
 Why it exists: a ForEach in a plain stack or a PLListGroup builds and lays out every row it is given. The store's collections (every
 listed song, every date, every church event) grow with the church, and each screen that looped over one with a bare ForEach was slow at
@@ -9,7 +9,7 @@ such as a library's tabs, a group's parts or a sheet's options, is not checked: 
 
 A finding is a `ForEach(` whose first argument, with comments and strings blanked, names a store collection as `store.<name>`,
 `library.<name>` or `model.<name>`, or names a local `let` or `var` of the same file that was set from one (`let months = Self.months(store.earlierDates())`,
-then `ForEach(months)`). PLList's own file is skipped. Stdlib only, so the gate needs nothing installed.
+then `ForEach(months)`). PLList's own file is skipped. Stdlib only, so it needs nothing installed.
 
   check_lazy_lists.py     list the findings of the working copy
 """

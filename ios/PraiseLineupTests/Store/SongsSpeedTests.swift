@@ -26,7 +26,7 @@ final class SongsSpeedTests: XCTestCase {
         store = nil
     }
 
-    /// Milliseconds of processor time the main thread spends in `body`: time the Mac gives to other work meanwhile (the gate runs every test
+    /// Milliseconds of processor time the main thread spends in `body`: time the Mac gives to other work meanwhile (a full unit run runs every test
     /// target together, beside other tasks' builds) is not counted, which wall-clock time would count.
     private func ms(_ body: () -> Void) -> Double {
         let start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)

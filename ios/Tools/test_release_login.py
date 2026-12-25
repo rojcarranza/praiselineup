@@ -23,9 +23,9 @@ import release
 import release_login
 from release_fixture import FAKE_IDS, TOOLS, ReleaseCase
 
-TOKEN = "stand-in-access-token"  # baseline:allow-secret: a made-up stand-in for this test
+TOKEN = "stand-in-access-token"  # secret-scan:allow: a made-up stand-in for this test
 CLIENT_ID, CLIENT_SECRET, PROJECT = "stand-in-client-id", "stand-in-client-secret", "00000000-0000-4000-8000-000000000001"
-P8 = "-----BEGIN PRIVATE KEY-----\nMIGTAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBHkwdwIBAQQg\n-----END PRIVATE KEY-----"  # secret-scan:allow stand-in key text; baseline:allow-secret
+P8 = "-----BEGIN PRIVATE KEY-----\nMIGTAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBHkwdwIBAQQg\n-----END PRIVATE KEY-----"  # secret-scan:allow stand-in key text
 ASC = {"ASC_API_KEY_P8": P8, "ASC_API_KEY_ID": "ABCDE12345", "ASC_API_ISSUER_ID": "11111111-2222-4333-8444-555555555555"}
 LOGIN = ({"INFISICAL_UNIVERSAL_AUTH_CLIENT_ID": CLIENT_ID, "INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET": CLIENT_SECRET}, PROJECT)
 
@@ -302,7 +302,7 @@ exit 1
                    PL_NIGHTLY_REMOTES="ci@build-mac", **{release_login.ASC_PROJECT_VAR: PROJECT})
         command = [sys.executable, os.path.join(TOOLS, "release.py"), "upload", "--commit", self.passed, "--confirm", self.expected()]
         # What is under test is the environment a started run gets, which only a started run shows.
-        done = subprocess.run(command, cwd=self.root, stdin=subprocess.DEVNULL, capture_output=True, text=True, env=env)  # baseline:allow-test-process
+        done = subprocess.run(command, cwd=self.root, stdin=subprocess.DEVNULL, capture_output=True, text=True, env=env)
         return done, os.path.exists(os.path.join(folder, "archived"))
 
     def test_a_tap_run_reads_the_nightly_mac_with_the_agent_launchd_keeps(self):

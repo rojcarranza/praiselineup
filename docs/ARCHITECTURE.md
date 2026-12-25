@@ -93,7 +93,7 @@ Spotify's SDK is the only remote Swift package.
 ## Folder order
 
 Each folder of the app target uses only folders below it in this list, lowest first, and the packages below them (item 5 of PLS-1091, steps one and two, and issue #1262).
-The app is one Swift module, so the compiler does not enforce the order of its folders: `ios/Tools/check_folder_order.py`, a lint step of `baseline lint .`, fails a new reference to a name declared in a folder above (`--report` counts them for each pair of folders).
+The app is one Swift module, so the compiler does not enforce the order of its folders: `ios/Tools/check_folder_order.py`, run by hand, fails a new reference to a name declared in a folder above (`--report` counts them for each pair of folders).
 
 1. `Import/` - song readers.
 2. `Account/` - sign-in, the session and the server client.
@@ -112,7 +112,7 @@ The app is one Swift module, so the compiler does not enforce the order of its f
 Below all of them are four local Swift packages in `ios/Packages/` (step two and issue #1262): `Domain` (the models and rules; uses ChordKit and PracticeAudio), `ChordKit` (ChordPro, chords, timing, song tags and the anchors of a chart), `ChordDiagrams` (guitar, ukulele and piano shapes; uses ChordKit) and `PracticeAudio` (click, pad, tuner and the backing band; uses ChordKit).
 Each is built in Swift 6 language mode for iOS 27 and macOS 27 and uses nothing of the app, which the compiler enforces; what the app reads from a package is `public`.
 `Domain`'s parts that needed a UI framework sit in the folder that draws them: `holdsUnsavedWork` (`Screens/HoldsUnsavedWork.swift`), the ink's PencilKit drawing (`Screens/Song/InkDrawing.swift`), the profile photo crop (`Account/ProfilePhotoCrop.swift`) and the launch's data root, which reads the app's build settings (`Account/LaunchDataRoot.swift`).
-Middle folders still hold upward references from before the check existed (for example `Store/` reading Sync's types, and `Screens/` reading `App/`'s); `.baseline-lint-known` lists them per file, and a count may shrink but never grow.
+Middle folders still hold upward references from before the check existed (for example `Store/` reading Sync's types, and `Screens/` reading `App/`'s); `ios/Tools/known_findings.tsv` lists them per file, and a count may shrink but never grow.
 To move a type down, move the declaration to the lowest folder that uses it, or split the part that needs a higher folder into an extension in that folder.
 
 ## State machines
@@ -232,7 +232,7 @@ The model holds the listed rows, a lookup by id, each library's rows, the A-to-Z
 A model carries what the one before it worked out (folded search text, letters, A-to-Z place) for each song whose title and writers did not change (`SongsReadModel.Carry`), so a read that comes before that build finishes builds the rows on the main thread but folds and sorts only the songs that changed.
 A model built either way answers alike (`SongsReadModelTests`).
 `Song.chart` parses the chart once and keeps it with the song (`ParsedChart`, not saved: `church.json` is unchanged) and `Store.songs` reads the model's rows, so neither parses a chart or filters the songs on a read (the first read after a write builds the model's rows, as above).
-`PLList` (`DesignSystem/Components/Lists.swift`) draws every list that grows with the church, always lazily, from items; `ios/Tools/check_lazy_lists.py` (a lint step) fails a `ForEach` over a store collection, or over a local set from one, anywhere else.
+`PLList` (`DesignSystem/Components/Lists.swift`) draws every list that grows with the church, always lazily, from items; `ios/Tools/check_lazy_lists.py` (run by hand) fails a `ForEach` over a store collection, or over a local set from one, anywhere else.
 The store's two dates a group (`earlierDates(perGroup:)`) is not such a collection.
 `SongsSpeedTests` holds a letter in Library, a letter in Add from library, a letter right after a write, one song write with the redraw that follows it and a second read of every chart at 5,000 songs to budgets written in the test (a Debug simulator build runs several times slower than the 0.15 s a letter that `docs/TECH-SPEC.md` section 16 sets for Release).
 

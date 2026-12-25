@@ -18,7 +18,7 @@ import XCTest
 final class GoogleSignInTests: XCTestCase {
     private let clientID = "1234567890-abcdefghijklmnopqrstuvwxyz012345.apps.googleusercontent.com"
     private let idToken =
-        "eyJhbGciOiJSUzI1NiIsImtpZCI6IjFlNTJhNDJiIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20ifQ.c2ln"  // baseline:allow-secret
+        "eyJhbGciOiJSUzI1NiIsImtpZCI6IjFlNTJhNDJiIiwidHlwIjoiSldUIn0.eyJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20ifQ.c2ln"  // secret-scan:allow
 
     private func query(_ url: URL) -> [String: String] {
         Dictionary(uniqueKeysWithValues: (URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []).map { ($0.name, $0.value ?? "") })
@@ -41,7 +41,7 @@ final class GoogleSignInTests: XCTestCase {
     /// Google's token answer to the code: an access token the app does not use, and the ID token it sends on.
     private var granted: Data {
         let body =
-            #"{"access_token":"ya29.a0AeDClZ-example","expires_in":3599,"#  // baseline:allow-secret
+            #"{"access_token":"ya29.a0AeDClZ-example","expires_in":3599,"#  // secret-scan:allow
             + #""scope":"openid https://www.googleapis.com/auth/userinfo.profile","token_type":"Bearer","id_token":"\#(idToken)"}"#
         return Data(body.utf8)
     }

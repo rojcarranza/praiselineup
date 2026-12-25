@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lint step run by `baseline lint .`: a folder of the app references only folders below it (docs/ARCHITECTURE.md, "Folder order").
+"""Check run by hand (docs/CI-CD.md): a folder of the app references only folders below it (docs/ARCHITECTURE.md, "Folder order").
 
 Why it exists: the app is one Swift module, so the compiler allows any folder to use any type. Without a check, the folders that hold the
 rules grow references to the folders that hold screens and services, and they cannot be moved into a package of their own (item 5 of PLS-1091).
@@ -9,11 +9,11 @@ reference from them to the app. ORDER below is the order of the folders left in 
 A reference is a name declared at the top of a file in another folder (a struct, class, enum, protocol, actor, typealias, function,
 constant or variable that is not private) and written in code, not in a comment or a string, in a file of a folder below it. Each file
 and name is one finding. A name declared in two folders is skipped, since the module cannot tell which one a file means.
-Findings the project had when this check was added are listed in .baseline-lint-known, per file, and may shrink but not grow.
+Findings the project had when this check was added are listed in ios/Tools/known_findings.tsv, per file, and may shrink but not grow.
 
   check_folder_order.py            list the findings of the working copy
   check_folder_order.py --report   the same findings counted for each pair of folders, most first
-Stdlib only, so the gate needs nothing installed.
+Stdlib only, so it needs nothing installed.
 """
 
 import collections
@@ -21,6 +21,9 @@ import os
 import re
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from known_findings import new_findings  # noqa: E402
 
 ROOT = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True,
                       cwd=os.path.dirname(os.path.abspath(__file__))).stdout.strip()
@@ -102,6 +105,7 @@ def main(root=ROOT, args=()):
     if "--report" in args:
         print("\n".join(report(bad)))
         return 0
+    bad = new_findings(root, "folder-order", bad)
     print("\n".join(bad))
     return 1 if bad else 0
 

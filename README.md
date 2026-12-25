@@ -67,7 +67,7 @@ ios/                 the iOS app, its extensions, tests and build and release sc
 design-system/       the design system export from Claude Design
 docs/                the technical and product documents, linked above
 scripts/             the push hook's tests
-.githooks/           git hooks (the push guard that asks for a `baseline gate` record)
+.githooks/           git hooks (the push guard for `main` and `release/*`)
 .github/workflows/   the workflow that closes the issues of changes merged through a batch pull request
 ```
 

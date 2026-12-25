@@ -2,7 +2,7 @@
 """Secret scan: fail a push that adds a key, token or password.
 
 Why it exists: a test server password was printed once already (PLS-56), and a pushed secret
-stays in GitHub's history after it is deleted. `baseline lint .` runs this. The same file lives in praiselineup and praiselineup-backend; keep them equal.
+stays in GitHub's history after it is deleted. Run it by hand before a push. The same file lives in praiselineup and praiselineup-backend; keep them equal.
 
 What it reads: the lines each commit of the push adds (default branch..HEAD, commit by commit, so a
 secret added in one commit and removed in the next is still found), and the names of added files.
@@ -15,7 +15,7 @@ It never prints a secret: a finding shows the file, the line, the rule and the f
 Accepting a finding that is not a secret: put `secret-scan:allow` on the same line, or add the
 rule and the first 12 hex characters of the finding's fingerprint to ALLOWLIST_FILE
 (`.secret-scan-allow`, one `rule fingerprint` per line, `#` for comments). Both show in review.
-Stdlib only, so the gate needs nothing installed.
+Stdlib only, so it needs nothing installed.
 """
 
 import argparse

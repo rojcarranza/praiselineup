@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lint step run by `baseline lint .`: a document names only things the tree has (PLS-1234, repeat-patch area 6).
+"""Check run by hand (docs/CI-CD.md): a document names only things the tree has (PLS-1234, repeat-patch area 6).
 
 Why it exists: 21 commits in one week only corrected documents, because the README files, AGENTS.md, the skills and docs/*.md restate paths,
 test names, launch arguments and PL_ settings that the code owns, and a move or a rename leaves the sentence behind.
@@ -14,10 +14,10 @@ A fact is a word of a code span (between backticks, or in a fenced block with no
   setting       a PL_ build or environment setting: it must be written in a file that is not a document.
 A word with <, {, $, ~ or ... in it is a placeholder and is skipped. A document is every tracked Markdown file outside docs/PRD.md (a history of
 intent) and design-system/ (doc_blocks.py reads the same set). Only files that are not documents count as the tree, so one document never vouches for another.
-Findings the project had when this check was added are listed in .baseline-lint-known, per file, and may shrink but not grow.
+Findings the project had when this check was added are listed in ios/Tools/known_findings.tsv, per file, and may shrink but not grow.
 
   check_doc_facts.py   list the stale facts of the working copy
-Stdlib only, so the gate needs nothing installed.
+Stdlib only, so it needs nothing installed.
 """
 
 import fnmatch
@@ -26,6 +26,9 @@ import os
 import re
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from known_findings import new_findings  # noqa: E402
 
 ROOT = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True,
                       cwd=os.path.dirname(os.path.abspath(__file__))).stdout.strip()
@@ -221,7 +224,7 @@ def findings(root):
 
 
 def main(root=ROOT, args=()):
-    bad = findings(root)
+    bad = new_findings(root, "doc-facts", findings(root))
     if bad:
         print("\n".join(bad))
     return 1 if bad else 0

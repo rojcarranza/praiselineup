@@ -397,7 +397,7 @@ final class SessionTests: XCTestCase {
     /// Fault 6 of PLS-399: a token the Keychain kept across a reinstall counted as signed in for diagnostics and analytics.
     func testAKeptTokenWithNoPersonOnThePhoneIsNotSignedIn() async {
         stubServer()
-        let (account, store, storage) = model(token: "kept-across-a-reinstall")  // baseline:allow-secret
+        let (account, store, storage) = model(token: "kept-across-a-reinstall")  // secret-scan:allow
         XCTAssertEqual(store.state.session, .signedOut)
         XCTAssertFalse(account.isSignedIn, "a token alone is not a session")
         await account.restore()

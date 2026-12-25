@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests ios/Tools/check_folder_order.py, the lint step behind the folder order (docs/ARCHITECTURE.md, "Folder order"; item 5 of PLS-1091).
+"""Tests ios/Tools/check_folder_order.py, the check behind the folder order (docs/ARCHITECTURE.md, "Folder order"; item 5 of PLS-1091).
 
 Intent: a new reference from a folder to a folder above it fails the lint; a reference downward, a name in a comment or a string, a private
 name and a name two folders declare pass; the document lists the folders in the order the script checks. Run with: python3 ios/Tools/test_check_folder_order.py

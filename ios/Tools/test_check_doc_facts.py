@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests ios/Tools/check_doc_facts.py, the lint step that fails a document naming something the tree does not have (PLS-1234, area 6).
+"""Tests ios/Tools/check_doc_facts.py, the check that fails a document naming something the tree does not have (PLS-1234, area 6).
 
 Intent: a code span in a document that names a repository path, a test class or method, a -pl launch argument or a PL_ setting that the tree
 lacks fails the lint, one finding each; the same words when the tree has them pass, also when a path is written from the app folder or a package; a placeholder, a URL, a glob that matches, a git-ignored
@@ -29,7 +29,7 @@ SOURCES = {
 
 def tree(files, documents):
     root = tempfile.mkdtemp()
-    subprocess.run(["git", "init", "-q"], cwd=root, check=True)  # baseline:allow-test-process the lint reads the tree through git
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
     for path, text in {".gitignore": "ios/Config/*.local.xcconfig\n", **SOURCES, **files, **documents}.items():
         full = os.path.join(root, path)
         os.makedirs(os.path.dirname(full), exist_ok=True)
