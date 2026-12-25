@@ -98,7 +98,7 @@ exit 1
         calls, runner = self.fake_xcodebuild()
         with self.assertRaises(release.ReleaseError) as raised:
             self.upload(False, None, runner, dry_run=True)
-        self.assertIn("no passing nightly full run", str(raised.exception))
+        self.assertIn("no passing full run", str(raised.exception))
 
     def test_the_exact_confirmation_uploads_with_the_key_and_leaves_no_key_behind(self):
         self.ready_repo()
@@ -311,7 +311,7 @@ exit 1
         ssh_log = self.fake_ssh(f"passed {self.passed}\n", agent=agent)
         self.fake_launchctl(agent)
         done, archived = self.tap_run()
-        self.assertNotIn("no passing nightly full run", done.stderr)
+        self.assertNotIn("no passing full run", done.stderr)
         self.assertIn("the archive failed (exit 65)", done.stderr)
         self.assertTrue(archived)
         self.assertIn("ci@build-mac", ssh_log())
@@ -324,7 +324,7 @@ exit 1
         self.assertEqual(done.returncode, 1)
         self.assertIn("Permission denied (publickey).", done.stderr)
         self.assertIn("This run has no ssh agent", done.stderr)
-        self.assertIn(f"no passing nightly full run covers {self.passed[:8]}", done.stderr)
+        self.assertIn(f"no passing full run covers {self.passed[:8]}", done.stderr)
         self.assertFalse(archived)
         self.assertEqual(self.repo.git("tag"), "")
 

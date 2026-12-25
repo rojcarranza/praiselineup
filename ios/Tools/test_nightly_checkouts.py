@@ -54,7 +54,7 @@ class KilledRunsCheckouts(ScratchCheckouts):
     def test_the_next_run_removes_the_checkouts_of_a_run_killed_mid_stage(self):
         killed = self.start(dict(self.env, PL_HANG="1"))
         wait_for_mark(self, self.marks, "tsan started", killed)
-        os.killpg(killed.pid, signal.SIGKILL)    # as launchd ends a job still running at the end of its exit timeout
+        os.killpg(killed.pid, signal.SIGKILL)    # nothing of the run gets to clean up
         killed.communicate()
         self.assertEqual([n.split("-")[0] for n in self.checkouts()], ["backend", "src"], "the kill left no checkouts to remove")
         self.assertEqual([len(self.registered(c)) for c in (self.app, self.backend)], [1, 1])

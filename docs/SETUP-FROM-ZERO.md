@@ -131,7 +131,7 @@ Payment work is on hold, see [SERVICES.md](SERVICES.md), StoreKit.
 4. Check that the capabilities listed in step 2 appear.
    Xcode adds the App Group and the associated domains from the entitlements files.
 5. For the Mac smoke check (`python3 ios/Tools/mac_smoke.py`, `ios/README.md`), use an Apple silicon Mac registered as a device of the team, with an Apple Development certificate in its login keychain and a wildcard development profile (Xcode makes both when it signs a test app for that Mac).
-   To let the nightly run do it there, create the empty file `mac-smoke-signing` in `~/Library/Application Support/PraiseLineup/nightly`.
+   To let the full run do it there, create the empty file `mac-smoke-signing` in `~/Library/Application Support/PraiseLineup/nightly`.
 
 ## 10. Run the app on a simulator
 
@@ -177,7 +177,7 @@ Each should answer its health route.
 Follow [iphone-and-testflight.md](iphone-and-testflight.md), part 2, and [RELEASE.md](RELEASE.md):
 
 1. Set up an internal group with automatic distribution, and add yourself.
-2. Make sure the What's New text for the version the project file holds is merged to `main` ([RELEASING.md](RELEASING.md)) and that a nightly run passed the commit to ship: Xcode no longer numbers the build and no release commit is merged.
+2. Make sure the What's New text for the version the project file holds is merged to `main` ([RELEASING.md](RELEASING.md)) and that a full run passed the commit to ship: Xcode no longer numbers the build and no release commit is merged.
    Every upload needs a version above the last uploaded one: run `python3 ios/Tools/release.py status`, merge `release.py bump` through a pull request when it proposes a higher version, and merge the version's What's New text.
    Then, after the captain's yes, run `python3 ios/Tools/release.py upload` (the newest passed commit on `origin/main`, or `--commit <that commit>`): it makes a clean clone of the commit, stamps the version and the next build number there, writes the Google and Spotify client ids and the TelemetryDeck app id from Infisical into the clone (sign in with `infisical login` first), archives the clone, refuses the archive if any of them is empty in it, uploads with `ios/ExportOptions.plist` and, only after Xcode reports `Upload succeeded`, creates the build's `v*` tags and pushes them to `origin`.
    (If the upload step fails after the archive, distribute from the Organizer the archive `upload` already made (kept in `~/Library/Developer/Xcode/Archives/<date>/`, with **Manage Version and Build Number** off), then tag the passed commit with `git tag -a <tag> <commit>` and push `refs/tags/<tag>` to `origin`.
@@ -195,25 +195,20 @@ Run the checks in `docs/CI-CD.md`, "Checks run by hand", from the repository roo
 Run the checks your change reaches, commit, then push with `git push origin <branch>`; `.githooks/pre-push` refuses `main`, `release/*` and every other ref but a branch or a new `v*` tag.
 Open the pull request yourself with `Closes #<issue number>` in its text.
 
-## 15. Run the nightly full run on a Mac (optional)
+## 15. Run the full run on a Mac
 
-The full run (`ios/Tools/nightly_ui_tests.sh`, see `ios/README.md`) needs a Mac with Xcode, the iOS simulator runtime, Docker with Postgres for the backend's tests, `gh` signed in to GitHub and `gh-axi` installed (the nightly post uses it, and it runs `gh` underneath), a clone of the backend at `~/Dev/github.com/rojcarranza/praiselineup-backend` (or `PL_BACKEND_DIR`), and about 24 GB of memory for the two simulators it uses at most at once.
-Keep this clone clean and on `main`: the job fast-forwards it before each check and runs the scripts in it.
+The full run (`ios/Tools/nightly_ui_tests.sh`, see `ios/README.md`) needs a Mac with Xcode, the iOS simulator runtime, Docker with Postgres for the backend's tests, `gh` signed in to GitHub and `gh-axi` installed (the run's post to GitHub uses it, and it runs `gh` underneath), a clone of the backend at `~/Dev/github.com/rojcarranza/praiselineup-backend` (or `PL_BACKEND_DIR`), and about 24 GB of memory for the two simulators it uses at most at once.
+Keep this clone clean and on `main`: the script fast-forwards it before a full run and runs the scripts in it.
 Its release archive stage writes the Google, Spotify and TelemetryDeck ids from Infisical, so the Mac also needs the `infisical` command and the nightly's own Infisical login ([SECRETS.md](SECRETS.md), "The nightly's own Infisical login"); without them every run's `Release archive, unsigned` row fails.
 
-The nights can be shared by more than one Mac: do these steps on each.
-Each Mac's job claims the newest `main` on GitHub before it runs, as a commit status, so a night runs once, on the first Mac that is free (`ios/README.md`); the `gh` sign-in on each must be able to put commit statuses on the repository.
+Nothing schedules the run: start it by hand before a TestFlight upload, on the Mac the release is cut from.
 
-1. In the clone, run `sh ios/Tools/nightly_install.sh install` from a shell where `gh-axi`, `infinitary-axi` and `infisical` work: the job finds `gh-axi`, `gh`, `infinitary-axi` (the command that notes a failed full run in Infinitary's inbox) and `infisical` in the folders this shell finds them in.
-   It warns when this shell finds no `infisical`.
-   While the job is running a night it refuses and changes nothing, since reloading the job would stop that run: run it again once `status` shows the job not running.
-   It loads a launchd job that starts a run once a night at 1:00 AM when `origin/main` has a commit with no result and no other Mac has claimed it.
-   `status` shows it, what its newest start decided and the newest run's result; `uninstall` removes it.
-   A job installed before the nights could be shared starts without `--scheduled` and claims the night busy or not: run `install` again.
+1. Check that `gh-axi`, `infinitary-axi` (the command that notes a failed full run in Infinitary's inbox) and `infisical` work in the shell you start it from.
 2. Make the nightly's own Infisical login and write its client id and client secret into `~/Library/Application Support/PraiseLineup/nightly/infisical-identity`, as [SECRETS.md](SECRETS.md) shows.
-3. Keep the Mac awake (the job does not run while it sleeps) and signed in to its user account.
-4. Record the speed baseline on this Mac before relying on its speed stage (with two Macs there is still one baseline file, which every night is compared against): `sh ios/Tools/nightly_ui_tests.sh --here --save-speed-baseline` on a quiet Mac, then commit `ios/Tools/speed_baseline.json`.
-5. On the Mac you cut releases on, `release.py upload` reads this Mac's results over ssh: put its ssh destination in `~/Library/Application Support/PraiseLineup/nightly/remotes` (or `PL_NIGHTLY_REMOTES`), with an ssh key that logs in to this Mac without a prompt: one the releasing Mac's ssh agent holds (`ssh-add -l` there lists it), which a one-tap upload reaches through launchd, or one with no passphrase (`docs/RELEASING.md`, step 3a).
+3. Keep the Mac awake and signed in to its user account while a run is going, about 8 hours.
+4. Record the speed baseline on this Mac before relying on its speed stage (there is one baseline file, which every run is compared against): `sh ios/Tools/nightly_ui_tests.sh --here --save-speed-baseline` on a quiet Mac, then commit `ios/Tools/speed_baseline.json`.
+5. Start the run with `sh ios/Tools/nightly_ui_tests.sh`.
+   If it ran on another Mac than the one you cut releases on, `release.py upload` reads that Mac's results over ssh: put its ssh destination in `~/Library/Application Support/PraiseLineup/nightly/remotes` (or `PL_NIGHTLY_REMOTES`), with an ssh key that logs in to this Mac without a prompt: one the releasing Mac's ssh agent holds (`ssh-add -l` there lists it), which a one-tap upload reaches through launchd, or one with no passphrase (`docs/RELEASING.md`, step 3a).
 
 ## When a step fails
 
@@ -227,7 +222,7 @@ Each Mac's job claims the newest `main` on GitHub before it runs, as a commit st
   Add a new client secret to the identity and put it in the file ([SECRETS.md](SECRETS.md)).
   When the row says the Mac has no `infisical-identity`, make the login (step 2 of section 15).
 - **The phone does not show up:** [iphone-and-testflight.md](iphone-and-testflight.md) lists the fixes in order.
-- **A nightly summary does not reach the results issue:** `sh ios/Tools/nightly_install.sh status` prints why under the newest run's result.
-  When `gh-axi` is not on PATH, run `install` again from a shell where `gh-axi` works; when gh's sign-in no longer works, run `gh auth login` on that Mac (the one plain `gh` command).
+- **A run's summary does not reach the results issue:** `not-posted` in the run's folder says why.
+  When `gh-axi` is not on PATH, start the run from a shell where `gh-axi` works; when gh's sign-in no longer works, run `gh auth login` on that Mac (the one plain `gh` command).
 - **A check fails:** read which one.
   A secret in a file triggers the secret scan, see [SECRETS.md](SECRETS.md).

@@ -9,7 +9,7 @@ stage: it writes the ids from Infisical into the checkout (release.write_ids, th
 own Infisical login when the nightly folder holds one (identity_env), makes the unsigned Release archive
 (CODE_SIGNING_ALLOWED=NO, so it needs no certificate), then runs the first on it; every line it prints starts with `problem:`. The full run (nightly_ui_tests.sh) builds an
 unsigned Release archive of each tested commit and runs this on it, so a build that would ship without its ids, its live server address,
-its privacy manifest, the chord shapes or an extension, or with a test seed or stand-in compiled in (PLS-1091 item 8), shows up the night it came in, not on upload day (0.2.1 and 0.2.2 shipped without the Google, Spotify
+its privacy manifest, the chord shapes or an extension, or with a test seed or stand-in compiled in (PLS-1091 item 8), fails the full run, before upload builds anything (0.2.1 and 0.2.2 shipped without the Google, Spotify
 and TelemetryDeck ids). release.py upload runs the id check on its own archive too, through release.empty_ids.
 
 An unsigned archive carries no entitlements, so the live address is read from two places: the app's binary, and the Release entitlements

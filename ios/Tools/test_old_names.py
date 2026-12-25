@@ -3,7 +3,7 @@
 
 Intent (the captain's words: "we're going to change the app name again into praise lineup ... change all the repos,
 infras, chords"): the Xcode project, module and targets are PraiseLineup, the code prefix is PL, the lower-case helpers
-are pl, settings are PL_, simulators are PL-, and the nightly job is com.rojcarranza.praiselineup.nightly. A slip back
+are pl, settings are PL_ and simulators are PL-. A slip back
 to any earlier name (Praise Everywhere, praise-everywhere, Play Skillfully, Jubal, JB, the lower-case pe helpers and pe- names) fails here.
 PLS-247 piece 2 widened it and dropped the exemptions for the docs, which are now swept.
 Run with: python3 ios/Tools/test_old_names.py
@@ -64,11 +64,6 @@ class OldNames(unittest.TestCase):
             self.assertRegex(proj, r"name = %s;" % name)
         self.assertTrue(os.path.exists(os.path.join(
             ROOT, "ios/PraiseLineup.xcodeproj/xcshareddata/xcschemes/PraiseLineup.xcscheme")))
-
-    def test_nightly_job_has_the_praiselineup_label_and_no_old_one(self):
-        text = read("ios/Tools/nightly_install.sh")
-        self.assertIn("label=com.rojcarranza.praiselineup.nightly", text)
-        self.assertNotIn("retire_old_label", text)
 
 
 if __name__ == "__main__":

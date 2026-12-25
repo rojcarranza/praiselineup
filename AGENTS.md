@@ -65,11 +65,11 @@ A speed journey in `PerformanceUITests` is not repeated this way.
 While building, a change runs only the UI tests it adds or edits and its own screen's suite, on the iPhone 18 Pro and the iPad Pro 11: `sh ios/Tools/task_simulator.sh run --device "iPad Pro 11-inch (M5)" -- xcodebuild -jobs 4 ... -only-testing:PraiseLineupUITests/<Suite> test`.
 The rest of its list runs once on each device after the code review passes and before it merges, and after a later fix only the tests that fix can reach run again, by name.
 A change to a page's layout, navigation, the stage view, Edit chart, a sign-in or onboarding flow, or accessibility needs its UI tests and pictures from them as evidence; the skill names them, and for accessibility they are tests by name, never the whole class.
-A task's check runs the UI suites and tests the `ios-tests` skill names for what it changed, never whole nightly stages (`nightly_ui_tests.sh --only phones` or `--only ipad`).
-The nightly runs every stage after merge.
+A task's check runs the UI suites and tests the `ios-tests` skill names for what it changed, never whole stages of the full run (`nightly_ui_tests.sh --only phones` or `--only ipad`).
+The full run runs every stage, started by hand before a TestFlight upload; nothing schedules it.
 A plan that needs a whole stage before merge says why and how many hours it takes.
-The nightly run does the Mac smoke check, `python3 ios/Tools/mac_smoke.py`, on an Apple silicon Mac.
-A change to the check itself, or a task chasing a failed Mac row of the nightly, runs it by hand: it signs with the Mac's development certificate, so ask the owner first (`ios/README.md`, "The Mac smoke check").
+The full run does the Mac smoke check, `python3 ios/Tools/mac_smoke.py`, on an Apple silicon Mac.
+A change to the check itself, or a task chasing a failed Mac row of the full run, runs it by hand: it signs with the Mac's development certificate, so ask the owner first (`ios/README.md`, "The Mac smoke check").
 
 A heavy run that waits in the Mac's line (`infinitary-load-axi run`) declares its size from this table:
 

@@ -165,7 +165,7 @@ class ReleaseTests(ReleaseCase):
         for overrides in ({}, {"override": "hotfix"}):  # no run, no override typed: nothing is built
             with self.assertRaises(release.ReleaseError, msg=overrides) as raised:
                 self.upload(False, lambda v, b, c: True, runner, **overrides)
-            self.assertIn("nightly" if not overrides else "override", str(raised.exception))
+            self.assertIn("full run" if not overrides else "override", str(raised.exception))
         self.assert_nothing_built(calls)
         self.pass_nightly()
         self.repo.write("docs/release-notes/0.2.0/en.txt", "New, edited.\n")

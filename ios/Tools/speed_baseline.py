@@ -12,7 +12,7 @@ fails when its median is more than that much above the baseline, or above its ce
 than a quarter of a second, whatever the baseline says); faster is never a failure. A measurement missing from the result, or
 from the baseline, fails too, so a renamed test cannot go quiet. Only the first run of the saved baseline needs a person: `save`.
 
-<busy> is why the Mac was still busy when a measurement started (nightly_pick.py quiet): the row's detail opens with it, so a slower
+<busy> is why the Mac was still busy when a measurement started (mac_quiet.py): the row's detail opens with it, so a slower
 reading on a loaded Mac reads as the load it may be. It changes no limit and no verdict.
 """
 import json

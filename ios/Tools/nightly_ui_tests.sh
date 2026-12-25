@@ -1,16 +1,10 @@
 #!/bin/sh
-# The nightly run: nightly_ui_tests.sh [--here | --ref <git ref>] [--only phones|ipad|live|journey|tsan|speed|archive|mac]... [--save-speed-baseline] [--no-post] [--again] [--scheduled]
+# The full run: nightly_ui_tests.sh [--here | --ref <git ref>] [--only phones|ipad|live|journey|tsan|speed|archive|mac]... [--save-speed-baseline] [--no-post] [--again]
+#
+# Run by hand, before a TestFlight upload, on the Mac the release is cut from; nothing schedules it.
 #
 # A full run of origin/main stops at once, writing nothing, when that commit already has a result file (passed or failed) in runs/*/result:
 # the version was tested. --again runs it anyway (a hand-run option; --here, --ref and --only trials never skip).
-#
-# More than one Mac may run the nightly job (PLS-993): each starts it at 1:00 AM, and the newest main gets one full run, on a Mac that
-# is free. Before a full run of origin/main that posts its result, this Mac claims the commit on GitHub, in its commit status
-# nightly/full-run, and stands down when a run on another Mac has claimed or finished it there (ios/Tools/nightly_pick.py says how
-# two claims in the same seconds agree on one). --scheduled, the launchd job's start, first waits while this Mac is busy (simulators
-# booted, a build running, little CPU or memory left), looking again every PL_NIGHTLY_BUSY_POLL seconds (300), so a free Mac claims it
-# first; after PL_NIGHTLY_BUSY_WAIT seconds (7200) it claims the commit busy or not, so the night still gets its run. A Mac that cannot
-# reach GitHub does not start. A run started by hand never waits. Each start's decision is in last-start in the nightly folder.
 #
 # Builds the app and its UI tests once while it starts a local server, then runs, each on its own clone of a simulator, which the stage
 # shuts down when it ends, so only the clones of the stages running are booted (two at most with the default PL_NIGHTLY_UI_WORKERS: the journey's, or the UI stages' when PL_NIGHTLY_UI_LANES=together):
@@ -20,14 +14,14 @@
 #   3. the speed stage (PLS-125, item 13): PerformanceUITests measure launch time, peak memory in stage mode and stage opening on an
 #      iPhone clone, and the three tab switches in a large church on the optimized Speed build (PLS-567), Library's first open and a letter of search at 2,000 and 5,000 songs (PLS-743), Add from library and Build a setlist with the Songbook on (PLS-1116), and a key typed into the song editor's title and chart on a long song (issue #1209), and ios/Tools/speed_baseline.py fails the stage when one is slower than ios/Tools/speed_baseline.json allows.
 #      Each of its two clones measures only once its own processes are quiet after its first boot (ios/Tools/settle_simulator.py), and
-#      once the Mac is free of other work, waiting up to PL_NIGHTLY_QUIET_WAIT seconds (900) for it (nightly_pick.py quiet); a Mac
+#      once the Mac is free of other work, waiting up to PL_NIGHTLY_QUIET_WAIT seconds (900) for it (mac_quiet.py); a Mac
 #      still busy then is measured anyway, and the stage's row says why it was busy.
 #      --save-speed-baseline runs only this stage and writes that file from the result (commit it), after a change that moves a speed on
-#      purpose. On the Mac that runs the nightly job record it from several runs under its ordinary load instead (ios/README.md, issue #740),
+#      purpose. On the Mac that runs the full run record it from several runs under its ordinary load instead (ios/README.md, issue #740),
 #   4. the release archive (PLS-813, part 3): ios/Tools/check_archive.py build writes the Google, Spotify and TelemetryDeck ids from Infisical into
 #      the checkout (through the nightly's own Infisical login, infisical-identity in PL_NIGHTLY_HOME, when it is there; docs/SECRETS.md), makes an unsigned Release archive of it (CODE_SIGNING_ALLOWED=NO, no certificate) and checks it: the ids are not empty, the
 #      live server address, the privacy manifest, the three extensions, Payments.releaseEnabled is false, and no test seed or stand-in (seedTwoGroups, FakeStorefront, ...) is in the binary or its dSYM.
-#      It stops the night a commit would reach TestFlight without them, not on upload day (0.2.1 and 0.2.2 shipped without the ids).
+#      It fails the run, so upload refuses a commit that would ship without them (0.2.1 and 0.2.2 shipped without the ids).
 #      After it, on a Mac that holds the file mac-smoke-signing in PL_NIGHTLY_HOME, the Mac smoke check (ios/Tools/mac_smoke.py):
 #      the app as a Mac runs it, every page and panel, failing on a crash no simulator shows. It signs with that Mac's development
 #      certificate, so the file is its owner's yes to that; a Mac without it has no such row. --only mac runs it without the file.
@@ -38,7 +32,7 @@
 #      Each stage is one simulator (PL_NIGHTLY_UI_WORKERS, default 1). The iPad's clone is booted and settled (settle_simulator.py) only
 #      when its stage starts. PL_NIGHTLY_UI_LANES=together runs them at the same time instead, two simulators in use at once, with both
 #      clones booted and settled one after the other before either stage starts its tests: four did not fit a 24 GB Mac (issue #716).
-# The two UI stages take about 3 hours each on the December 2026 nights, so they go last: a slow night cuts them short, never the short stages,
+# The two UI stages take about 3 hours each on the December 2026 nights, so they go last: a slow run cuts them short, never the short stages,
 # which before ran behind them and on 19 November 2026 never ran at all (issue #596).
 # They ran side by side until PLS-1154: on a Mac still loaded from the Thread Sanitizer stages, single accessibility snapshots stalled
 # 37 to 40 s and ended two iPad tests in "Timed out while evaluating UI query", though both passed alone.
@@ -51,8 +45,8 @@
 # It tests origin/main in a checkout of its own (--ref picks another ref, --here the working copy this script is in), so the
 # captain's work in progress is never in the run; the backend is tested from its own origin/main checkout the same way (PL_BACKEND_DIR is
 # the backend clone to take it from, default ~/Dev/github.com/rojcarranza/praiselineup-backend, which a --here run tests as it is; with_local_server.sh stops when that clone is behind its origin/main unless PL_ALLOW_STALE_BACKEND=1). The result goes to the run's folder (summary.md, the logs and the .xcresult
-# bundles), to a macOS notification, and, when PL_NIGHTLY_ISSUE names a GitHub issue number in this repository, to a comment
-# on that issue; a comment that fails says why (post_summary). A run deletes its DerivedData folders and checkouts when it ends, and the next run what a killed one left; see "Holding the lock" and cleanup below for what the folders keep. Exit status is 0 only when every stage passed, or when the run skipped a version that already has a result. ios/Tools/nightly_install.sh starts it once a night with launchd.
+# bundles), to a macOS notification, and to a comment on a GitHub issue of this repository: the one PL_NIGHTLY_ISSUE names (empty: none),
+# or else, for a run that writes a result, issue 690; a comment that fails says why (post_summary). A run deletes its DerivedData folders and checkouts when it ends, and the next run what a killed one left; see "Holding the lock" and cleanup below for what the folders keep. Exit status is 0 only when every stage passed, or when the run skipped a version that already has a result.
 #
 # Folders: PL_NIGHTLY_HOME (default ~/Library/Application Support/PraiseLineup/nightly). Limit for one xcodebuild run in
 # seconds: PL_NIGHTLY_STAGE_LIMIT (default 9000; ios/README.md says why), and for the whole run PL_NIGHTLY_TOTAL_LIMIT (default 32400, 9 hours: the UI stages take about 3 hours each in December 2026 and run one after the other, PLS-1154).
@@ -67,8 +61,6 @@ repo=$(cd "$here/../.." && pwd)
 home_dir=${PL_NIGHTLY_HOME:-$HOME/Library/Application Support/PraiseLineup/nightly}
 limit=${PL_NIGHTLY_STAGE_LIMIT:-9000}
 total=${PL_NIGHTLY_TOTAL_LIMIT:-32400}
-busy_wait=${PL_NIGHTLY_BUSY_WAIT:-7200}
-busy_poll=${PL_NIGHTLY_BUSY_POLL:-300}
 quiet_wait=${PL_NIGHTLY_QUIET_WAIT:-900}
 mac=$(scutil --get LocalHostName 2> /dev/null || hostname -s)
 ui_selection=${PL_NIGHTLY_UI_SELECTION:-PraiseLineupUITests}   # a narrower selection is for trying the script itself
@@ -83,12 +75,12 @@ case $ui_lanes in one-by-one|together) ;; *) echo "PL_NIGHTLY_UI_LANES must be o
 case $ui_workers in ''|*[!0-9]*|0) echo "PL_NIGHTLY_UI_WORKERS must be a whole number of 1 or more" >&2; exit 2 ;; esac
 server_skips=""
 [ "$ui_selection" = PraiseLineupUITests ] && [ "$ui_workers" -gt 1 ] && server_skips="-skip-testing:PraiseLineupUITests/FirstRunUITests -skip-testing:PraiseLineupUITests/LineupServerGroupUITests -skip-testing:PraiseLineupUITests/OwnerAdminUITests -skip-testing:PraiseLineupUITests/LicensedCatalogUITests"
-# The scheduled job tests origin/main with the scripts of this clone, so the clone follows main: before each check, when it is a clean
+# A full run tests origin/main with the scripts of this clone, so the clone follows main: before it, when this is a clean
 # clone on main and no run holds the lock, it is fast-forwarded to origin/main, and when that changed the tools the script starts again
 # from the new files. A trial (--here, --ref, --only) never moves it.
-scheduled=1
-for a in "$@"; do case $a in --no-post|--again|--scheduled) ;; *) scheduled="" ;; esac; done
-if [ -n "$scheduled" ] && [ -z "${PL_NIGHTLY_UPDATED:-}" ]; then
+full=1
+for a in "$@"; do case $a in --no-post|--again) ;; *) full="" ;; esac; done
+if [ -n "$full" ] && [ -z "${PL_NIGHTLY_UPDATED:-}" ]; then
   if git -C "$repo" fetch --quiet origin main 2> /dev/null \
     && [ "$(git -C "$repo" symbolic-ref --short -q HEAD)" = main ] \
     && [ -z "$(git -C "$repo" status --porcelain 2> /dev/null)" ]; then
@@ -107,7 +99,6 @@ only=""
 post=1
 save_baseline=
 again=
-at_start=
 while [ $# -gt 0 ]; do
   case $1 in
     --here) mode=here; shift ;;
@@ -116,14 +107,13 @@ while [ $# -gt 0 ]; do
     --save-speed-baseline) save_baseline=1; only=" speed"; shift ;;
     --no-post) post=0; shift ;;
     --again) again=1; shift ;;
-    --scheduled) at_start=1; shift ;;
-    *) echo "usage: nightly_ui_tests.sh [--here | --ref <ref>] [--only phones|ipad|live|journey|tsan|speed|archive|mac]... [--save-speed-baseline] [--no-post] [--again] [--scheduled]" >&2; exit 2 ;;
+    *) echo "usage: nightly_ui_tests.sh [--here | --ref <ref>] [--only phones|ipad|live|journey|tsan|speed|archive|mac]... [--save-speed-baseline] [--no-post] [--again]" >&2; exit 2 ;;
   esac
 done
 wanted() { [ -z "$only" ] || case " $only " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
 # A version that already has a result is not tested again, unless --again says so. This stops before the run's folder, lock or
-# simulators exist, so a skipped check writes no result and the scheduled job can start often.
+# simulators exist, so a skipped run writes no result.
 newest=""
 if [ $mode = main ] && [ -z "$only" ]; then
   git -C "$repo" fetch --quiet origin main 2> /dev/null
@@ -135,7 +125,7 @@ if [ $mode = main ] && [ -z "$only" ]; then
 fi
 
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}
-# One nightly run at a time; a lock whose run has gone is taken over.
+# One full run at a time; a lock whose run has gone is taken over.
 lock="$home_dir/lock"
 mkdir -p "$home_dir" || exit 1
 if ! mkdir "$lock" 2> /dev/null; then
@@ -151,33 +141,8 @@ notify() {
     -e 'end run' "$1" "$2" "$3" > /dev/null 2>&1 || true
 }
 
-# Keep the Mac awake while the start waits and the run goes, at most that long (see gate_unit_tests.sh for why -s and -i).
-( caffeinate -i -s -t $((busy_wait + total)) -w $$ < /dev/null > /dev/null 2>&1 & )
-
-# --- Which Mac runs it: a claim on GitHub, held until the run puts its result there (nightly_pick.py) ---
-# Only a full run of origin/main that posts its result claims: a trial tests something no other Mac would, and --no-post tells nobody.
-claimed=""
-slug=""
-results_url=""
-[ -n "$newest" ] && [ $post = 1 ] && slug=$(python3 -I "$here/nightly_summary.py" slug "$(git -C "$repo" config --get remote.origin.url)")
-if [ -n "$slug" ]; then
-  results_url="https://github.com/$slug/issues/${PL_NIGHTLY_ISSUE:-690}"
-  decision=$(python3 -I "$here/nightly_pick.py" turn "$slug" "$newest" "$results_url" "$mac" --claim-life $((total + 1800)) \
-    ${at_start:+--wait $busy_wait --poll $busy_poll} ${again:+--again})
-  turned=$?
-  echo "$(date '+%Y-%m-%d %H:%M:%S') $decision" > "$home_dir/last-start"
-  echo "$decision" >&2
-  case $turned in
-    0) claimed=1 ref=$newest ;;
-    3) rm -rf "$lock"; exit 0 ;;
-    *) if [ -n "$at_start" ]; then
-         notify "PraiseLineup nightly: not started" "$mac" "$decision"
-         rm -rf "$lock"
-         exit 1
-       fi
-       echo "running unclaimed: this run was asked for by hand" >&2 ;;
-  esac
-fi
+# Keep the Mac awake while the run goes, at most that long (see gate_unit_tests.sh for why -s and -i).
+( caffeinate -i -s -t "$total" -w $$ < /dev/null > /dev/null 2>&1 & )
 
 # Holding the lock, no other run is using any run folder or checkout. A run keeps 2.5 to 3.6 GB of derived data, which its own exit deletes (cleanup
 # below); a run that was killed without an exit leaves its derived data, so every earlier run's goes now, and a run older than
@@ -248,8 +213,8 @@ stop_server() {
 sims="$run/simulators"     # ids of the clones this run made, one a line; clone_of runs in a subshell, so a file keeps them
 : > "$sims"
 # Comments the summary on the results issue. The fleet hears of a run only from that issue, so a comment that fails says why in the
-# run log, in a notification and in not-posted, which nightly_install.sh status shows: on 24 November 2026 the job could not find gh,
-# and the missing comment left only a line without its reason in the job's error log.
+# run log, in a notification and in not-posted: on 24 November 2026 a run could not find gh,
+# and the missing comment left only a line without its reason in its error log.
 # The comment goes through gh-axi, never plain gh (the project's rule). gh-axi prints its errors as `error:` and `code:` lines on
 # stdout, not stderr, and exits 1 (2 for a flag it refuses), so both streams are read.
 post_summary() {
@@ -258,7 +223,7 @@ post_summary() {
       --body-file "$run/summary.md" 2>&1)
     axi_status=$?
     [ $axi_status = 0 ] && { log "commented the summary on issue $PL_NIGHTLY_ISSUE"; return 0; }
-    # gh-axi's error lines (what failed, often a code, sometimes what to try) as one line for the log, the notification and status.
+    # gh-axi's error lines (what failed, often a code, sometimes what to try) as one line for the log, the notification and not-posted.
     not_posted=$(printf '%s\n' "$axi_out" | sed '/^[[:space:]]*$/d' | tr '\n' ' ' | sed 's/[[:space:]][[:space:]]*/ /g; s/ $//')
     [ -n "$not_posted" ] || not_posted="gh-axi exited with status $axi_status and said nothing"
   else
@@ -311,7 +276,7 @@ commit_range() {
   echo
   git -C "$src" log --oneline --max-count=20 "$last_passed..$full_commit" | sed 's/^/- /'
 }
-# Called at the end and, when the whole run is stopped (the total limit, a signal), from the exit trap, so a night always leaves a result.
+# Called at the end and, when the whole run is stopped (the total limit, a signal), from the exit trap, so a stopped run still leaves a result.
 finish() {
   [ -e "$run/summary.md" ] && return 0
   python3 -I "$here/nightly_summary.py" failures "$rows" "$PL_NIGHTLY_FAILURES"
@@ -325,23 +290,20 @@ finish() {
   log "result: $overall (summary: $run/summary.md)"
   if [ $post = 1 ]; then
     notify "PraiseLineup nightly: $overall" "$commit" "$(head -n 3 "$run/summary.md" | tail -n 1)"
+    # A run that upload can read reports on issue 690 unless told otherwise. A trial, or a clone whose origin is not on GitHub, has
+    # no such default.
+    if [ -z "${PL_NIGHTLY_ISSUE+set}" ] && [ -e "$run/result" ] \
+      && [ -n "$(python3 -I "$here/nightly_summary.py" slug "$(git -C "$repo" config --get remote.origin.url)")" ]; then
+      PL_NIGHTLY_ISSUE=690
+    fi
     [ -n "${PL_NIGHTLY_ISSUE:-}" ] && post_summary
     [ -e "$run/result" ] && post_status
     [ "$overall" = failed ] && [ -e "$run/result" ] && note_inbox
   fi
-  # A claim this run cannot show a result for, such as a checkout that failed, is released so the next start tests the commit.
-  [ -n "$claimed" ] && [ ! -e "$run/result" ] && release_claim
   return 0
 }
-release_claim() {
-  if release_out=$(python3 -I "$here/nightly_pick.py" release "$slug" "$newest" "$results_url" "$mac"); then
-    log "released the claim on $newest: the run ended without a result"
-  else
-    log "could not release the claim on $newest: $release_out"
-  fi
-}
 cleanup() {
-  # A signal from here on (the total limit firing late, launchd stopping the job, a second Ctrl-C) no longer ends the run: the stop
+  # A signal from here on (the total limit firing late, a second Ctrl-C) no longer ends the run: the stop
   # trap's exit inside this exit trap would skip the rest and leave the clones, checkouts and lock behind (issue #180). The status stays.
   trap : HUP INT TERM
   [ -n "$limit_pid" ] && { pkill -P "$limit_pid" 2> /dev/null; kill "$limit_pid" 2> /dev/null; }
@@ -380,9 +342,9 @@ trap cleanup EXIT
 limit_pid=$!
 # Every stage ends by this time, so the summary and the cleanup still fit inside the total limit (bounded below).
 deadline=$(($(date +%s) + total - ${PL_NIGHTLY_END_RESERVE:-600}))
-# A signal (timeout, launchd stopping the job, the total limit's kill) ends the run: the stage it cut short becomes a failed row naming
+# A signal (timeout, Ctrl-C, the total limit's kill) ends the run: the stage it cut short becomes a failed row naming
 # the signal, and that stage's xcodebuild is stopped with it, and cleanup its watchdog and phase D's run, so the summary says what
-# happened and nothing runs on after the night.
+# happened and nothing runs on after the run.
 running=""
 xpid=""
 stopped() { # $1 the signal's name
@@ -514,7 +476,7 @@ settled() { # $1 udid, $2 log name: boots the clone and waits until its own proc
 # quiet <log name>: waits while other work keeps the Mac busy, up to $quiet_wait seconds, before a speed measurement; the run's own
 # clones do not count. When the Mac is still busy, busy gets why, which the speed row opens with.
 quiet() {
-  bounded "$run/$1-quiet.log" python3 -I "$here/nightly_pick.py" quiet --wait "$quiet_wait" --own "PL-nightly run $$ "
+  bounded "$run/$1-quiet.log" python3 -I "$here/mac_quiet.py" --wait "$quiet_wait" --own "PL-nightly run $$ "
   found=$(tail -n 1 "$run/$1-quiet.log")
   log "$found"
   [ $status_of_last -eq 0 ] || busy="${busy:+$busy; }$1: $found"
@@ -858,7 +820,7 @@ if wanted tsan; then
   record_script "App unit tests, Thread Sanitizer" "$run/tsan-app.log" "$run/tsan-app.xcresult"
   if [ -f "$backend_src/scripts/test-tsan.sh" ]; then
     log "server tests under the Thread Sanitizer"
-    # The run's backend checkout is new each night and its own .build empty, so a build there fetched every package from GitHub again.
+    # The run's backend checkout is new each run and its own .build empty, so a build there fetched every package from GitHub again.
     # PL_TEST_SCRATCH (the backend's scripts/run-tests.sh, which builds in its tsan/ subfolder) keeps the build in a folder that outlives
     # the checkout, so with an unchanged Package.resolved nothing is fetched. The folder sits beside with_local_server.sh's server-build,
     # not inside it, since that one is a SwiftPM build folder of its own.

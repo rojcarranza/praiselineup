@@ -16,7 +16,7 @@ AGENTS.md, "Pushing", holds the push command.
 - `origin` accepts two kinds of push (`.githooks/pre-push`): a branch other than `main` and `release/*`, and new `refs/tags/v*` tags, which `ios/Tools/release.py upload` makes after a successful upload.
   It refuses `main`, any `release/*` branch, a delete, any other ref and any other remote.
 - A fix to a released build goes to `main` first, then onto `release/X.Y` (a branch `release.py fix-branch X.Y` makes on GitHub after the captain's yes on a card, never pushed), then `git push origin <branch>`.
-  `release.py` builds only from `main` or `release/*`, and `release.py upload` only from a commit the nightly full run passed unless the captain types an override (`docs/RELEASING.md`, "A fix to a released build").
+  `release.py` builds only from `main` or `release/*`, and `release.py upload` only from a commit the full run passed unless the captain types an override (`docs/RELEASING.md`, "A fix to a released build").
 - When the branch conflicts with `main`, bring it up to date in your own clone.
 - To check the hook, run `python3 scripts/test_pre_push_hook.py`, or run the hook directly and read its exit code.
   Never push to see whether a hook stops you.

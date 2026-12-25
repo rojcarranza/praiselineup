@@ -42,7 +42,7 @@ The full release runbook (TestFlight to App Store) is [RELEASE.md](RELEASE.md).
   A release does not commit a build number: `release.py upload` stamps the build number (and the version) into a clean clone of the commit it builds, so the `CURRENT_PROJECT_VERSION` checked in on `main` stays where it was and only counts as a floor for the next build number.
   Never type either by hand.
 - **Tags**: `v1.0.0-b9` for the upload of build 9 of 1.0.0, and `v1.0.0` on the build that goes to the App Store.
-  Both name the commit the nightly run passed, which is the commit that was built.
+  Both name the commit the full run passed, which is the commit that was built.
   A version closes with its first upload, so `--release` works only on that upload; when the App Store build is chosen later from TestFlight, put `vX.Y.Z` on it by hand: `git tag -a vX.Y.Z vX.Y.Z-bN^{commit}`, then `git push origin refs/tags/vX.Y.Z`.
   `release.py upload` creates and pushes them after Apple accepts the build.
 - **Two terms (PLS-822).**
@@ -68,7 +68,7 @@ Commands run from the repository root; the working copy may be on any branch and
    `upload` reads them from the newest `origin/main` (or `origin/release/X.Y`), not from the commit it builds, so notes merged after the last passing run need no new run.
    `upload` refuses when they are missing.
 3. **Upload.**
-   Check `latest/summary.md` in the nightly folder (see below) says `Nightly passed`.
+   Check `latest/summary.md` in the nightly folder (see below) says `Nightly passed`; the full run is started by hand before the upload.
    `python3 ios/Tools/release.py upload` (add `--release` when this build goes to the App Store; `--commit <sha>` for a passed commit other than the default, the newest passed commit on `origin/main`) is the one upload step.
    It refuses a commit that is not passed, not on `origin/main` (or the matching `origin/release/X.Y`), without notes, or with a version at or below a tag or below the proposal, and a tag that already holds the build number.
    It makes a clean clone of the commit in a temporary folder, stamps the version and the next build number into the clone, and writes the Google and Spotify client ids and the TelemetryDeck app id from Infisical into the clone's git-ignored `ios/Config/Google.local.xcconfig`, `ios/Config/Spotify.local.xcconfig` and `ios/Config/TelemetryDeck.local.xcconfig` (the `ios/Tools/write_*_config.sh` writers), and stops, building nothing, if Infisical cannot give any one of them: sign in with `infisical login` if it is signed out, or set the key in Infisical if it is empty there ([SECRETS.md](SECRETS.md)), then run it again.
@@ -84,14 +84,14 @@ With the login in its environment `upload` reads the three ids and the App Store
 A wrong `--confirm`, or none, is refused before the clone and before any Infisical call, so it builds nothing and reads no key; the dry run also prints the feature switches, which the tap card's reason names, and with `--override "reason"` the line ends in ` override: <reason>` and that text is the override's confirmation; `--confirm` without the login is refused.
 Without the login a run is a hand run: the person's `infisical login`, Xcode's Apple Account and the typed yes.
 A hand run still types `override` at a second prompt.
-Choosing the version, uploading a commit whose nightly failed, submitting to the App Store or to outside testers, and the device check stay the captain's.
+Choosing the version, uploading a commit whose full run failed, submitting to the App Store or to outside testers, and the device check stay the captain's.
 The first run with a new key makes the "Created via API" development certificate in the Mac's login Keychain; the captain says yes to that once.
    **What the tap run's environment holds (PLS-953).**
    Infinitary starts the run with only the variables it keeps from its own environment (`PATH`, `HOME`, `USER`, `LOGNAME`, `LANG`, `LC_ALL`, `LC_CTYPE`, `LC_MESSAGES`, `TZ`, `TMPDIR` and `TERM`) and the three it injects: no `SSH_AUTH_SOCK` and no `DEVELOPER_DIR`.
-   `upload` needs from them a `PATH` that reaches `python3`, `git`, `ssh`, `infisical` and `xcodebuild` (Infinitary's is the person's login-shell search path), `HOME` (the nightly folder and its `remotes` file, `~/.ssh` and Xcode's Archives folder), the full Xcode through `xcode-select -p` or a `DEVELOPER_DIR` the command sets, and an ssh agent that holds a key the nightly Mac takes.
-   With no `SSH_AUTH_SOCK`, `upload` uses the agent launchd keeps for the Mac's login session (`launchctl getenv SSH_AUTH_SOCK`) to read the nightly Mac's results and to push the tags, and says so in one line, so the injected command adds nothing for ssh.
-   When launchd names no agent either, the nightly Mac's refusal is followed by `This run has no ssh agent`, and `upload` refuses as for a commit with no passing run.
-   When the agent holds no key the nightly Mac takes, the refusal is ssh's own `Permission denied (publickey)`: add the key to the agent with `ssh-add` and ask again.
+   `upload` needs from them a `PATH` that reaches `python3`, `git`, `ssh`, `infisical` and `xcodebuild` (Infinitary's is the person's login-shell search path), `HOME` (the nightly folder and its `remotes` file, `~/.ssh` and Xcode's Archives folder), the full Xcode through `xcode-select -p` or a `DEVELOPER_DIR` the command sets, and an ssh agent that holds a key each Mac in `remotes` takes.
+   With no `SSH_AUTH_SOCK`, `upload` uses the agent launchd keeps for the Mac's login session (`launchctl getenv SSH_AUTH_SOCK`) to read the other Macs' results and to push the tags, and says so in one line, so the injected command adds nothing for ssh.
+   When launchd names no agent either, the other Mac's refusal is followed by `This run has no ssh agent`, and `upload` refuses as for a commit with no passing run.
+   When the agent holds no key the other Mac takes, the refusal is ssh's own `Permission denied (publickey)`: add the key to the agent with `ssh-add` and ask again.
 4. **Draft the change log after the upload.** `python3 ios/Tools/release.py changelog 1.0.0` drafts the `1.0.0` section of `CHANGELOG.md` from the `feat`, `fix`, `perf` and breaking (`!`) commit subjects between the newest tag of a lower version (an upload tag counts, so the draft starts where the testers' last build ended) and the uploaded build's tag, so a commit merged after the passed commit stays out.
    Chores, docs, tests, refactors and build-only scopes (`gate`, `ci`, `e2e`, `install`, `nightly`, `release`) stay out.
    The scope `tools` names both the developer tools in `ios/Tools` and the app's Tools tab (the metronome), so a `tools` commit counts only when it changes a file the app is built from (`ios/PraiseLineup`, `ios/PraiseLineupWidget`, `ios/PraiseLineupNotifications`, `ios/PraiseLineupShare` or `ios/Shared`); one that changes only the developer tools, documents or build settings stays out.
@@ -102,29 +102,28 @@ The first run with a new key makes the "Created via API" development certificate
 `ios/ExportOptions.plist` sets `manageAppVersionAndBuildNumber` to false, so Xcode keeps the number the clone holds; when you distribute from the Organizer, leave **Manage Version and Build Number** off.
 Tests: `python3 ios/Tools/test_release.py`, `python3 ios/Tools/test_release_changelog.py` (the commits the change log draft and the proposed version read) and `python3 ios/Tools/test_release_login.py` (the release login); `PL_REAL_CLONE_ARCHIVE=1 python3 ios/Tools/test_release.py RealCloneArchiveTests` also archives a clean clone of this repository with the real Xcode (unsigned, no Apple services, a few minutes) and runs when `upload`'s clone path changes.
 
-## Build only from a passed nightly run
+## Build only from a passed full run
 
-`release.py upload` refuses a commit that the nightly full run has not passed itself (PLS-565 option B, piece 4; PLS-813 part 2).
-The nightly run (`ios/Tools/nightly_ui_tests.sh`) writes a `result` file, `passed <commit>` or `failed <commit>`, in its folder under `~/Library/Application Support/PraiseLineup/nightly/runs` for every full run of `origin/main` or of a `--ref`; a `--here` or `--only` trial writes none.
+`release.py upload` refuses a commit that the full run has not passed itself (PLS-565 option B, piece 4; PLS-813 part 2).
+The full run (`ios/Tools/nightly_ui_tests.sh`), started by hand before an upload and never on a schedule, writes a `result` file, `passed <commit>` or `failed <commit>`, in its folder under `~/Library/Application Support/PraiseLineup/nightly/runs` for every full run of `origin/main` or of a `--ref`; a `--here` or `--only` trial writes none.
 `upload` accepts only a commit with a `passed` result of its own: a commit on top of a passed one is not covered, release files only or not.
 A failed run and a missing run refuse before anything is built.
-The scheduled run skips a commit that already has a `result`, so to test a failed commit again run `nightly_ui_tests.sh --again` (`ios/README.md`).
+A commit that already has a `result` is not run again, so to test a failed commit again run `nightly_ui_tests.sh --again` (`ios/README.md`).
 
-- **A nightly run on another Mac.** `PL_NIGHTLY_REMOTES` (space-separated ssh destinations, such as `ci@build-mac`) names Macs whose nightly `result` files `upload` also reads, over `ssh` with keys only (`BatchMode`) through the ssh agent (the one launchd keeps when the run has no `SSH_AUTH_SOCK`, step 3a), in the same folder (`~/Library/Application Support/PraiseLineup/nightly/runs/*/result`).
+- **A full run on another Mac.** `PL_NIGHTLY_REMOTES` (space-separated ssh destinations, such as `ci@build-mac`) names Macs whose `result` files `upload` also reads, over `ssh` with keys only (`BatchMode`) through the ssh agent (the one launchd keeps when the run has no `SSH_AUTH_SOCK`, step 3a), in the same folder (`~/Library/Application Support/PraiseLineup/nightly/runs/*/result`).
   Only a line `passed <full 40-character commit>` counts; a Mac that cannot be reached, a failed run or any other text covers nothing (`upload` prints why ssh failed, and the refusal names the Macs it read), and the usual refusal and override apply.
   When `PL_NIGHTLY_REMOTES` is not set, `release.py` reads the same destinations from the file `remotes` in the nightly folder (`~/Library/Application Support/PraiseLineup/nightly/remotes`, one or more destinations on a line, `#` comments and blank lines ignored), so the Mac you cut releases on keeps the other Mac's address without an exported variable and no computer name goes into the repository; a set `PL_NIGHTLY_REMOTES`, even empty, wins over the file.
   With neither, nothing is run over ssh.
-  A nightly run's folder keeps only its `result` and `summary.md` once it is 14 days old (derived data goes when the run ends), which still counts for an upload.
-  A trial nightly on the other Mac must have passed before the nightly moves there.
+  A run's folder keeps only its `result` and `summary.md` once it is 14 days old (derived data goes when the run ends), which still counts for an upload.
 - **Override.** `release.py upload --override "reason"` builds anyway, only after the captain types `override` at a second prompt (before the usual `Type yes`), or, in a login run, when `--confirm` names it exactly (3a).
-  The tag's message then reads `override by the captain, no passing nightly full run on <commit>: <reason>`; a covered build's message names the passed commit instead.
+  The tag's message then reads `override by the captain, no passing full run on <commit>: <reason>`; a covered build's message names the passed commit instead.
   Read it with `git tag -n1 vX.Y.Z-bN`.
 - **A fix branch** (`release/X.Y`) is tested by `nightly_ui_tests.sh --ref origin/release/X.Y`, which leaves the same `result` for the branch's newest commit; without it the upload needs the override.
 - **Rhythm.**
   Releases and uploads can happen on any day, with no weekday limit, and merging never pauses.
   When a passed commit is the one to ship, run `release.py upload`.
-  The nightly full run starts once a night at 1:00 AM and tests the newest `main` (PLS-994) on one of the Macs that have the job, the first to be free (PLS-993), so a release ships the newest passed commit, usually last night's; its `result` is on the Mac that ran it, which is why the Mac you cut releases on names the other in `remotes`.
-  When a fix's commit has no passed run yet, start a run on request: `sh ios/Tools/nightly_ui_tests.sh` on a nightly Mac, about 7.5 to 8 hours by the December 2026 stage times (the UI stages run one after the other; the run stops at 9), or use the override.
+  When the commit to ship has no passed run yet, start the full run on the Mac the release is cut from: `sh ios/Tools/nightly_ui_tests.sh`, about 7.5 to 8 hours by the December 2026 stage times (the UI stages run one after the other; the run stops at 9), or use the override.
+  It tests the newest `main`; start it only once the fixes the upload is waiting for are merged.
 
 ## Switch to a shipped build
 
@@ -152,7 +151,7 @@ Cut a fix branch only when a released build needs a fix that cannot wait, becaus
    `.githooks/pre-push` refuses a push of any `release/*` branch to `origin`, so the branch is made on GitHub rather than pushed, and the guard stays as it is.
 3. Copy only the fix onto a task branch cut from `release/X.Y` (`git cherry-pick`), together with `release.py bump` to a version above the newest version of the line that has any tag, App Store or TestFlight (0.2.5 when 0.2.3 is on the App Store and `main` uploaded 0.2.4 to TestFlight, not 0.2.4; a build testers received closes its version, so a fix is the next patch version; `release.py bump` and `upload` refuse a version at or below a tag of the line that the branch does not hold; `upload` first fetches `origin`'s tags, so it sees a TestFlight upload `main` tagged from another clone, and refuses when it cannot fetch them) and the What's New text, then run `baseline gate` on the branch and push it with `git push origin <branch>`.
    Open the pull request against `release/X.Y` instead of `main`, with `Closes #<issue number>` for the fix's issue in its text.
-4. Run the nightly full run on the branch's new commit once it merges: `nightly_ui_tests.sh --ref origin/release/X.Y` (`ios/README.md`).
+4. Run the full run on the branch's new commit once it merges: `nightly_ui_tests.sh --ref origin/release/X.Y` (`ios/README.md`).
    When it passes, `release.py upload --commit <that commit>` builds it and tags `vX.Y.Z-bN`, where `X.Y.Z` is the version step 3 bumped to.
    There is no release commit.
 5. No features on the branch, only fixes already on `main`.
