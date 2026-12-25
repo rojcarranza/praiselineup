@@ -121,13 +121,13 @@ final class SyncEngine {
         await round.value
     }
 
-    /// The round keeps the group that was open when it started: what it sends, asks for and writes belongs to that group, whichever group is
-    /// open when the server answers. After it, every other group's waiting changes go too, so a change made in a group and left by opening
-    /// another still reaches its team.
     private func scope(_ id: UUID, in round: Round) -> GroupScope {
         GroupScope(store: store, id: id) { [api] in api.token() == round.signIn }
     }
 
+    /// The round keeps the group that was open when it started: what it sends, asks for and writes belongs to that group, whichever group is
+    /// open when the server answers. After it, every other group's waiting changes go too, so a change made in a group and left by opening
+    /// another still reaches its team.
     private func round(_ round: Round) async {
         status.after(.roundStarted)
         refusedInRound = false
