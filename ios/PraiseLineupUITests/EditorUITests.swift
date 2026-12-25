@@ -218,33 +218,35 @@ final class EditorUITests: UITestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "the box did not take the keyboard")
         let bar = app.navigationBars["Song editor"]
         let box = element(app, "chart-box")
-        // The suggestion bar is the keyboard's top edge; the keyboard's own frame leaves it out.
-        let suggestions = app.otherElements["SystemInputAssistantView"]
+        // The suggestion bar is the keyboard's top edge; the keyboard's own frame leaves it out. The system names it one way when the keys first
+        // come up and the other once a Command key has folded them away and back.
+        let suggestions = app.otherElements.matching(NSPredicate(format: "identifier IN %@", ["SystemInputAssistantView", "inputAssistantView"])).firstMatch
+        let keysTop = suggestions.frame.minY
         // An iPad Pro 11 on its side leaves 320 points between the top bar and the keyboard, 4 more than the box: 2 at each end.
         let isPad = UIDevice.current.userInterfaceIdiom == .pad
         let clear: CGFloat = isPad ? 2 : 8
-        func assertTopBorderShows(_ after: String) {
-            XCTAssertGreaterThanOrEqual(
-                box.frame.minY, bar.frame.maxY + clear - 0.5, "after \(after) the box's top border is not \(clear) points below the top bar")
-        }
         func assertWholeBorderShows(_ after: String) {
+            let keysAreUp = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in suggestions.exists && suggestions.frame.minY == keysTop }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [keysAreUp], timeout: 20), .completed, "after \(after) the keys did not come back")
+            // The page moves once the keys have stopped, a few looks after they stand in place.
+            let placed = XCTNSPredicateExpectation(
+                predicate: NSPredicate { _, _ in
+                    box.frame.minY >= bar.frame.maxY + clear - 0.5 && box.frame.maxY <= keysTop - clear + 0.5
+                }, object: nil)
+            XCTAssertEqual(
+                XCTWaiter.wait(for: [placed], timeout: 10), .completed,
+                "after \(after) the box's border, \(box.frame.minY) to \(box.frame.maxY), is not \(clear) points inside \(bar.frame.maxY) to \(keysTop)")
             XCTAssertEqual(box.frame.height, 316, accuracy: 1, "the box is not its 300 points of chart with 8 points above and below")
-            assertTopBorderShows(after)
-            XCTAssertLessThanOrEqual(
-                box.frame.maxY, suggestions.frame.minY - clear + 0.5, "after \(after) the box's bottom border is not \(clear) points above the keyboard")
         }
-        // A simulator drops the first Command key sent to it, and an iPad can spend the next one on folding the keys away: the end is asked for twice.
+        // A simulator drops the first Command key sent to it, and an iPad folds its keys away on one and brings them back: the end is asked for twice.
         editor.typeKey(.rightArrow, modifierFlags: .command)
         editor.typeKey(.downArrow, modifierFlags: .command)
         editor.typeKey(.downArrow, modifierFlags: .command)
-        // Folded keys have no suggestion bar to measure from, but the text's frame reads cut wherever keys cover it.
-        assertTopBorderShows("Command-Down")
-        XCTAssertEqual(editor.frame.height, 300, accuracy: 1, "after Command-Down the box's end is behind the keyboard")
+        assertWholeBorderShows("Command-Down")
         editor.typeText("Zz")
         XCTAssertEqual((editor.value as? String)?.hasSuffix("Zz"), true, "Command-Down did not take the caret to the chart's end")
         shoot("box-after-end-typed", app)
         assertWholeBorderShows("typing at the end")
-        let keysTop = suggestions.frame.minY
 
         // Dragged in the page's margin beside the box, and never onto the keys, which a drag takes down.
         func dragPage(from y: CGFloat, by points: CGFloat) {
