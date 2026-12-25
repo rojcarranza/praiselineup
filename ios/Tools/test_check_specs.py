@@ -2,7 +2,7 @@
 """Tests ios/Tools/check_specs.py, which reruns the TLA+ specs in docs/state-machines.
 
 Intent (issue #1267, "the invariants are written and checked"): a spec whose run answers anything but what its settings file says fails the
-check, and so does a run with no answer to read, so a green check always means every rule was looked at. The outputs below are lines TLC 1.8.0
+check, and so does a run with no answer to read, so a green check always means every rule was looked at. The outputs below are lines TLC 1.7.4
 printed for these specs. Run with: python3 ios/Tools/test_check_specs.py (no Java needed)
 """
 
@@ -15,27 +15,27 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check_specs  # noqa: E402
 
-HOLDS = """Finished computing initial states: 1 distinct state generated at 2026-12-25 19:10:44.
+HOLDS = """Finished computing initial states: 1 distinct state generated at 2026-12-25 20:39:25.
 Model checking completed. No error has been found.
-136803 states generated, 56678 distinct states found, 0 states left on queue.
+117941 states generated, 48070 distinct states found, 0 states left on queue.
 The depth of the complete state graph search is 31.
 """
 BREAKS_A_RULE = """Error: Invariant LastWordsStay is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
-2103 states generated, 1204 distinct states found, 322 states left on queue.
+870 states generated, 410 distinct states found, 203 states left on queue.
 """
-NEVER_SETTLES = """Error: Temporal property EditsSettle was violated.
+NEVER_SETTLES = """Error: Temporal properties were violated.
 
 Error: The following behavior constitutes a counter-example:
-Finished checking temporal properties in 00s at 2026-12-25 19:10:47
-102929 states generated, 44112 distinct states found, 3947 states left on queue.
+Finished checking temporal properties in 00s at 2026-12-25 20:39:25
+109176 states generated, 45019 distinct states found, 1226 states left on queue.
 """
-STOPPED_HALFWAY = """Finished computing initial states: 1 distinct state generated at 2026-12-25 19:10:44.
-Progress(12) at 2026-12-25 19:10:47: 959 states generated, 408 distinct states found, 61 states left on queue.
+STOPPED_HALFWAY = """Finished computing initial states: 1 distinct state generated at 2026-12-25 20:34:48.
+Progress(9) at 2026-12-25 20:34:51: 179,890 states generated (179,890 s/min), 75,052 distinct states found (75,052 ds/min), 54,138 states left on queue.
 """
 DOES_NOT_PARSE = """***Parse Error***
-Was expecting "==== or more Module body"
+Encountered "====" at line 4, column 1 and token "="
 Error: Parsing or semantic analysis failed.
 """
 
@@ -49,8 +49,8 @@ class SpecChecks(unittest.TestCase):
                 fh.write(text)
         return path
 
-    def check(self, first_line, status, output):
-        folder = self.folder({"SongSync-planned.cfg": first_line + "\nSPECIFICATION Spec\n"})
+    def check(self, first_line, status, output, rules="PROPERTIES\n    EditsSettle\n"):
+        folder = self.folder({"SongSync-planned.cfg": first_line + "\nSPECIFICATION Spec\n" + rules})
         return check_specs.check("SongSync-planned", lambda name: (status, output), folder)
 
     def test_a_run_that_answers_what_its_file_says_passes(self):
@@ -77,6 +77,14 @@ class SpecChecks(unittest.TestCase):
                 passed, said = self.check(line, status, output)
                 self.assertFalse(passed, said)
                 self.assertIn("no answer", said)
+
+    def test_a_broken_temporal_rule_is_named_only_when_the_file_lists_one(self):
+        line = r"\* expect: violates EditsSettle"
+        for rules in ("PROPERTIES\n    EditsSettle\n    PhonesAgree\n", "PROPERTY EditsSettle\nPROPERTY PhonesAgree\n", ""):
+            passed, said = self.check(line, 13, NEVER_SETTLES, rules)
+            self.assertFalse(passed, said)
+            self.assertIn("no answer", said)
+        self.assertTrue(self.check(line, 13, NEVER_SETTLES, "PROPERTY EditsSettle\nINVARIANT PhonesAgree\n")[0])
 
     def test_a_file_that_does_not_say_what_to_expect_fails(self):
         for line in ("SPECIFICATION Spec", r"\* expect: violates", r"\* expects: holds", r"\* expect: holds maybe"):
