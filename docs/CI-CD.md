@@ -55,7 +55,7 @@ Lint:
 
 - `xcrun swift-format lint --strict --parallel --recursive ios`
 - `git ls-files -z -- '*.sh' | xargs -0 shellcheck --format=gcc`
-- `npx --yes @biomejs/biome@2.6.8 lint --max-diagnostics=500 ios/PraiseLineupShare/SharePage.js docs/prototype/screens.js docs/prototype/flows.js`
+- `npx --yes @biomejs/biome@2.6.8 lint --error-on-warnings --diagnostic-level=warn --max-diagnostics=500 ios/PraiseLineupShare/SharePage.js docs/prototype/screens.js docs/prototype/flows.js`
 - `python3 ios/Tools/secret_scan.py`
 - `python3 ios/Tools/check_presentations.py`
 - `python3 ios/Tools/check_test_actors.py`
@@ -66,7 +66,9 @@ Lint:
 - `python3 ios/Tools/check_lazy_lists.py`
 - `python3 ios/Tools/check_settings_reads.py`
 
-The `shellcheck` and `biome` commands also report findings that were in the tree before this list; compare with `main`.
+The `shellcheck` command also reports findings that were in the tree before this list; compare with `main`.
+The `biome` command lints the hand-written JavaScript and fails on any error or warning; it hides Biome's style suggestions, which the frozen prototype has many of.
+The design tool's export in `design-system/delivered` is generated and not linted.
 The test actors, folder order, doc facts and settings reads checks pass the findings in `ios/Tools/known_findings.tsv`.
 
 Tests of the scripts:

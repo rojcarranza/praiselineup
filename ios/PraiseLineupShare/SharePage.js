@@ -2,11 +2,12 @@
 // (NSExtensionJavaScriptPreprocessingFile) and hands the answer to the share panel. Chrome hands over only the page's link, so the panel
 // loads that page in a hidden web view and runs this same file there (SharePage.swift calls `collect`).
 // It only collects; `SharedPage.swift` decides which block is the song, what the title is and which key the page states.
+// biome-ignore lint/correctness/noUnusedVariables: Safari looks for the object by this name
 var ExtensionPreprocessingJS = {
     maxBlocks: 60,
     maxLength: 60000,
 
-    schema: function () {
+    schema: () => {
         var found = {};
         var scripts = document.querySelectorAll('script[type="application/ld+json"]');
         function names(value) {
@@ -25,8 +26,8 @@ var ExtensionPreprocessingJS = {
             }
             if (node["@graph"]) visit(node["@graph"]);
         }
-        for (var i = 0; i < scripts.length; i++) {
-            try { visit(JSON.parse(scripts[i].textContent)); } catch (e) { }
+        for (let i = 0; i < scripts.length; i++) {
+            try { visit(JSON.parse(scripts[i].textContent)); } catch { }
         }
         return found;
     },
@@ -34,17 +35,19 @@ var ExtensionPreprocessingJS = {
     blocks: function () {
         var out = [];
         var elements = document.querySelectorAll("pre, textarea");
-        for (var i = 0; i < elements.length && out.length < this.maxBlocks; i++) {
-            var element = elements[i];
-            var text = (element.tagName === "TEXTAREA" ? element.value : (element.innerText || element.textContent)) || "";
+        for (let i = 0; i < elements.length && out.length < this.maxBlocks; i++) {
+            const element = elements[i];
+            // biome-ignore lint/performance/useDomNodeTextContent: textContent drops the line breaks a <br> shows, joining the chart's lines
+            const text = (element.tagName === "TEXTAREA" ? element.value : (element.innerText || element.textContent)) || "";
             if (text.trim().length === 0) continue;
-            var holder = element.closest("[data-key]");
+            const holder = element.closest("[data-key]");
             out.push({ text: text.slice(0, this.maxLength), key: holder ? holder.getAttribute("data-key") : "" });
         }
         return out;
     },
 
     collect: function () {
+        // biome-ignore lint/performance/useDomNodeTextContent: textContent also returns scripts and hidden text
         var body = document.body ? (document.body.innerText || "") : "";
         return {
             title: document.title || "",
@@ -57,5 +60,5 @@ var ExtensionPreprocessingJS = {
     },
 
     run: function (args) { args.completionFunction(this.collect()); },
-    finalize: function (args) { }
+    finalize: () => { }
 };

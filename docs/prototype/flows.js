@@ -3,6 +3,7 @@
    when "Skip step" should do something other than the action itself.
    The control to tap gets a dashed outline and a "tap" tag. */
 const lastPage = () => S.v === 'stage' && S.st === 4 && S.pg === SONGS[S.ord[4]].pages - 1;
+// biome-ignore lint/correctness/noUnusedVariables: index.html reads it
 const FLOWS = [
   { id: 1, name: "A leader's first Sunday", role: 'leader', dev: 'phone', screens: [1, 2, 3, 5, 10, 12, 6, 8, 7],
     start: () => resetState({ role: 'leader', dev: 'phone', v: 'welcome', church: false, sv: { sunday: 'none' } }),

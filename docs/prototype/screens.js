@@ -54,9 +54,10 @@ const initial = () => ({
   wfs: 0, txt: 0, admin: [true, false, true], adminV: 1, chordFrom: null,
 });
 const S = initial();
+// biome-ignore lint/correctness/noUnusedVariables: flows.js and index.html call it
 function resetState(over) {
   const keep = {}; TOP_KEYS.forEach(k => { keep[k] = S[k]; });
-  Object.keys(S).forEach(k => delete S[k]);
+  Object.keys(S).forEach(k => { delete S[k]; });
   Object.assign(S, initial(), keep, over || {});
 }
 const L = () => S.role !== 'member';
@@ -481,6 +482,7 @@ V.c8 = () => cpage(8, 'My practice tempo and the team tempo', 'PRD 6.1 C', `${cb
 /* ---------- screen registry: number, name, PRD reference, purpose, states, notes ---------- */
 const svs = (id, list) => list.map(([st, l]) => ({ l, a: `sv:${id}:${st}`, on: () => (S.sv[id] || 'normal') === st }));
 const NET = { l: 'No network (the Network switch)', a: 'net:toggle', on: () => S.off };
+// biome-ignore lint/correctness/noUnusedVariables: index.html reads it
 const SCREENS = [
   { id: 'welcome', n: 1, name: 'Welcome', tab: 'First run', purpose: ['The promise in one line and a picture of a lineup.', 'Action: Sign in with Apple.'], states: [NET], c: [5],
     note: 'Sign in goes to Create or join. The invite link opens Join a church directly, as a tapped link would.' },
@@ -539,8 +541,10 @@ const SCREENS = [
   { id: 'admin', n: 23, name: 'Owner admin (owner only)', tab: 'Settings', purpose: ['Announcements, maintenance message, minimum app version, feature switches, blocked churches, usage counts.'], states: [], c: [1],
     note: 'Only the owner reaches this screen. Switch Role to Owner · Roj.' },
 ];
+// biome-ignore lint/correctness/noUnusedVariables: index.html reads it
 const CONCEPTS = [
   { id: 'c1', n: 1, name: 'Same screens, two roles' }, { id: 'c2', n: 2, name: 'Team key and my key' }, { id: 'c3', n: 3, name: 'Capo shapes' }, { id: 'c4', n: 4, name: 'The whole song on one screen' },
   { id: 'c5', n: 5, name: 'Offline is normal' }, { id: 'c6', n: 6, name: 'Ready marks, never scores' }, { id: 'c7', n: 7, name: 'Three library layers' }, { id: 'c8', n: 8, name: 'My practice tempo and the team tempo' },
 ];
+// biome-ignore lint/correctness/noUnusedVariables: index.html reads it
 const PRD_REF = { welcome: '7.3 screen 1', choose: '7.3 screen 2', create: '7.3 screen 3', join: '7.3 screen 4', invite: '7.3 screen 5', sunday: '7.3 screen 6', lineup: '7.3 screen 7', editor: '7.3 screen 8', stage: '7.3 screen 9', songs: '7.3 screen 10', chart: '7.3 screen 11', songedit: '7.3 screen 12', plist: '7.3 screen 13', practice: '7.3 screen 14', audio: '7.3 screen 15', tuner: '7.3 screen 16', metro: '7.3 screen 17', feed: '7.3 screen 18', newpost: '7.3 screen 19', rota: '7.3 screen 20', members: '7.3 screen 21', settings: '7.3 screen 22', admin: '7.3 screen 23' };
