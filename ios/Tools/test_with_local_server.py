@@ -9,10 +9,11 @@ goes on once Docker answers; when Docker answers, it opens nothing.
 
 Stand-ins for docker and open on PATH, and a backend folder whose test-db.sh does nothing; HOME is a scratch folder, so the script's
 $HOME/.rd/bin adds no real docker. The stand-in's createdb fails, so each run ends right after the Docker wait, before any server is
-built. Run with: python3 ios/Tools/test_with_local_server.py
+built. The server's log tests use stand-ins for the server too. Run with: python3 ios/Tools/test_with_local_server.py
 """
 
 import os
+import re
 import subprocess
 import tempfile
 import time
@@ -141,6 +142,51 @@ class TheServerBuild(unittest.TestCase):
             pid = int(f.read())
         with self.assertRaises(ProcessLookupError):
             os.kill(pid, 0)
+
+
+class TheServersLog(unittest.TestCase):
+    """Intent (issue #1328): the local server's log is kept beside a failed run's results."""
+    setUp_build = TheServerBuild.setUp
+
+    def setUp(self):
+        self.setUp_build()
+        bins = self.env["PATH"].split(":")[0]
+        os.makedirs(self.env["PL_BIN"])
+        for path, body in ((os.path.join(bins, "curl"), "#!/bin/sh\nexit 0\n"),
+                           (os.path.join(self.env["PL_BIN"], "Run"), "#!/bin/sh\necho 'POST /songs -> 500'\nexec sleep 300\n")):
+            with open(path, "w") as f:
+                f.write(body)
+            os.chmod(path, 0o755)
+
+    def run_command(self, status, **env):
+        # The wait gives the stand-in server time to write its line.
+        return subprocess.run(["/bin/sh", SCRIPT, "sh", "-c", f"sleep 1; exit {status}"], env=dict(self.env, **env),
+                              capture_output=True, text=True, timeout=60)
+
+    def kept(self, proc):
+        named = re.search(r"The server's log is kept in (.+)", proc.stderr)
+        if named:
+            self.addCleanup(os.remove, named.group(1))
+            with open(named.group(1)) as f:
+                return f.read()
+
+    def test_a_failed_command_keeps_the_log_and_names_it(self):
+        proc = self.run_command(3)
+        self.assertEqual(proc.returncode, 3, proc.stderr)
+        self.assertIn("POST /songs -> 500", self.kept(proc) or "")
+
+    def test_a_command_that_passes_keeps_nothing(self):
+        proc = self.run_command(0)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertNotIn("log is kept", proc.stderr)
+
+    def test_a_named_log_stays_whatever_the_command_did(self):
+        for status in (0, 3):
+            log = os.path.join(self.scratch, f"server-{status}.log")
+            proc = self.run_command(status, PL_SERVER_LOG=log)
+            self.assertEqual(proc.returncode, status, proc.stderr)
+            with open(log) as f:
+                self.assertIn("POST /songs -> 500", f.read())
 
 
 class BackendCloneBehindItsOrigin(unittest.TestCase):
