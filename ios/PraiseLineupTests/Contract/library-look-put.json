@@ -1,0 +1,21 @@
+{
+  "ageConfirmed16" : true,
+  "displayName" : "alice",
+  "id" : "00000000-0000-4000-8000-000000000003",
+  "libraryLooks" : [
+    {
+      "color" : "gray",
+      "icon" : "person",
+      "library" : "mine"
+    },
+    {
+      "color" : "#3a7bd5",
+      "icon" : "openbook",
+      "library" : "songbook"
+    }
+  ],
+  "showStarterSongs" : true,
+  "signIns" : [
+    "apple"
+  ]
+}
