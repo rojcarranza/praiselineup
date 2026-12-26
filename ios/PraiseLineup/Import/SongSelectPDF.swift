@@ -109,6 +109,8 @@ enum SongSelectPDF {
         var maxX: CGFloat
         /// The first glyph of a run: a syllable the sheet drew on its own under a chord starts one.
         var startsRun = false
+        /// Set by the picture reader for a letter it is not sure of; a PDF's own text is never unsure.
+        var isUnsure = false
         var isWhitespace: Bool { text.allSatisfy(\.isWhitespace) }
         /// A glyph the PDF left without letters, usually a "fi" or "fl" ligature in Helvetica.
         var isUnknownLigature: Bool { text == "\0" }
@@ -122,8 +124,6 @@ enum SongSelectPDF {
         var minY: CGFloat
         var fontName: String
         var size: CGFloat
-        /// Set by the picture reader for text it is not sure of; a PDF's own text is never unsure.
-        var isUnsure = false
         var bold: Bool { fontName.lowercased().contains("bold") }
     }
 
@@ -443,6 +443,8 @@ enum SongSelectPDF {
     struct ChordToken: Equatable {
         var text: String
         var x: CGFloat
+        /// True when any of its letters is unsure.
+        var isUnsure = false
     }
 
     static let sectionWords: Set<String> = [
@@ -472,26 +474,26 @@ enum SongSelectPDF {
     static func tokens(of line: [Run]) -> [ChordToken] {
         var tokens: [ChordToken] = []
         for run in line {
-            var current = ""
-            var x: CGFloat = run.minX
+            var current: ChordToken?
             for glyph in run.glyphs {
                 if glyph.isWhitespace {
-                    if !current.isEmpty {
-                        tokens.append(ChordToken(text: current, x: x))
-                        current = ""
-                    }
+                    if let current { tokens.append(current) }
+                    current = nil
                 } else {
-                    if current.isEmpty { x = glyph.minX }
-                    current += glyph.text
+                    var token = current ?? ChordToken(text: "", x: glyph.minX)
+                    token.text += glyph.text
+                    token.isUnsure = token.isUnsure || glyph.isUnsure
+                    current = token
                 }
             }
-            if !current.isEmpty { tokens.append(ChordToken(text: current, x: x)) }
+            if let current { tokens.append(current) }
         }
         var grouped: [ChordToken] = []
         var open: ChordToken?
         for token in tokens {
             if var group = open {
                 group.text += " " + token.text
+                group.isUnsure = group.isUnsure || token.isUnsure
                 if token.text.hasSuffix(")") {
                     grouped.append(group)
                     open = nil
@@ -574,7 +576,7 @@ enum SongSelectPDF {
         private(set) var guessedLigatures = 0
         /// Chords the chart keeps, counted in the order they are written; a dash or bar mark among a row's tokens is not one.
         private(set) var chordsKept = 0
-        /// The places in that order of the chords the picture reader was unsure of, set by `chords(_:size:y:unsure:)`.
+        /// The places in that order of the chords the picture reader was unsure of.
         private(set) var unsureKept: Set<Int> = []
 
         mutating func label(_ label: String) {
@@ -585,14 +587,14 @@ enum SongSelectPDF {
             current = ChartSectionModel(label: label)
         }
 
-        mutating func chords(_ tokens: [ChordToken], size: CGFloat, y: CGFloat, unsure: Bool = false) {
+        mutating func chords(_ tokens: [ChordToken], size: CGFloat, y: CGFloat) {
             flush()
             chordLines += 1
             // A bar row writes only its chords; any other row keeps every token but its dashes.
             let isBarRow = tokens.contains(where: { SongSelectPDF.isBarMark($0.text) })
             let kept = isBarRow ? tokens.filter { SongSelectPDF.isChord($0.text) } : tokens.filter { !["-", "–", "—"].contains($0.text) }
-            for _ in kept {
-                if unsure { unsureKept.insert(chordsKept) }
+            for token in kept {
+                if token.isUnsure { unsureKept.insert(chordsKept) }
                 chordsKept += 1
             }
             if isBarRow {

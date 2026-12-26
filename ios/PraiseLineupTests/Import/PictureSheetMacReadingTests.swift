@@ -30,19 +30,17 @@ final class PictureSheetMacReadingTests: XCTestCase {
         let boxes = words ?? spread
         precondition(boxes.count == tokens.count, "one box per word of \(text)")
         var letters: [PictureSheet.Letter] = []
-        var placed: [(text: String, rect: CGRect)] = []
+        var placed: [PictureSheet.Word] = []
         for (k, (token, box)) in zip(tokens, boxes).enumerated() {
             if k > 0 { letters.append(.init(char: " ", minX: -1, maxX: -1)) }
             let rect = CGRect(x: box.0, y: y + (h - box.2) / 2, width: box.1 - box.0, height: box.2)
-            placed.append((token, rect))
+            placed.append(.init(text: token, rect: rect, reread: reread))
             let width = rect.width / CGFloat(token.count)
             for (i, char) in token.enumerated() {
-                letters.append(.init(char: char, minX: rect.minX + width * CGFloat(i), maxX: rect.minX + width * CGFloat(i + 1)))
+                letters.append(.init(char: char, minX: rect.minX + width * CGFloat(i), maxX: rect.minX + width * CGFloat(i + 1), reread: reread))
             }
         }
-        var line = PictureSheet.Line(text: text, letters: letters, minX: minX, maxX: maxX, minY: y, maxY: y + h, confidence: 1, words: placed)
-        line.reread = reread
-        return line
+        return PictureSheet.Line(text: text, letters: letters, minX: minX, maxX: maxX, minY: y, maxY: y + h, confidence: 1, words: placed)
     }
 
     /// The drawn Amazing Grace sheet from the Mac check (A4, Courier), as PictureSheet.readLines returned it on a Mac: the whole-page
@@ -225,7 +223,7 @@ final class PictureSheetMacReadingTests: XCTestCase {
             pixels.minY *= k
             pixels.maxY *= k
             pixels.letters = line.letters.map { .init(char: $0.char, minX: $0.minX < 0 ? -1 : $0.minX * k, maxX: $0.maxX < 0 ? -1 : $0.maxX * k) }
-            pixels.words = line.words.map { ($0.text, CGRect(x: $0.rect.minX * k, y: $0.rect.minY * k, width: $0.rect.width * k, height: $0.rect.height * k)) }
+            pixels.words = line.words.map { .init(text: $0.text, rect: $0.rect.applying(.init(scaleX: k, y: k))) }
             return pixels
         }
         let lines = PictureSheet.readLines(image, firstLook: firstLook)

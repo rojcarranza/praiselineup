@@ -1,5 +1,6 @@
 // Handwritten chords on a picture of a chord sheet (issue #1266): what one misread mark stands for, when three copies of a mark agree,
-// and a whole page with handwritten chords, slash chords, dash runs, bar lines, raised figures and repeat notes.
+// a whole page with handwritten chords, slash chords, dash runs, bar lines, raised figures and repeat notes, and which of its chords are
+// marked as unsure when the first look misses some (issue #1429).
 // The misread marks are what the text reader answered for the handwriting on five real sheets; the page is drawn here, with words of 1739.
 
 import Foundation
@@ -62,26 +63,27 @@ import UIKit
     }
 
     /// A chord sheet as a leader marks one: printed words with handwritten chords over them, a row of bars and a run of chords with dashes.
+    private static let printed = [
+        Writing(text: "Intro", x: 60, y: 110), Writing(text: "Verse 1", x: 60, y: 170), Writing(text: "Hark! the herald angels sing,", x: 60, y: 208),
+        Writing(text: "Glory to the newborn King!", x: 60, y: 248), Writing(text: "Peace on earth, and mercy mild,", x: 60, y: 288),
+        Writing(text: "God and sinners reconciled!", x: 60, y: 328), Writing(text: "Chorus", x: 60, y: 366),
+        Writing(text: "Joyful, all ye nations rise,", x: 60, y: 404), Writing(text: "Join the triumph of the skies;", x: 60, y: 444),
+        Writing(text: "With th'angelic host proclaim,", x: 60, y: 484), Writing(text: "Turnaround", x: 60, y: 522),
+    ]
+    private static let written = [
+        Writing(text: "D", x: 62, y: 134), Writing(text: "C - G", x: 100, y: 134), Writing(text: "2x", x: 172, y: 134),
+        Writing(text: "D", x: 62, y: 192), Writing(text: "A", x: 178, y: 192), Writing(text: "D", x: 236, y: 192),
+        Writing(text: "D", x: 62, y: 232), Writing(text: "G", x: 112, y: 232), Writing(text: "D/F#", x: 142, y: 232),
+        Writing(text: "A", x: 208, y: 232, raised: "7"),
+        Writing(text: "D", x: 62, y: 272), Writing(text: "Bm", x: 132, y: 272, raised: "7"), Writing(text: "E/G#", x: 178, y: 272),
+        Writing(text: "A", x: 232, y: 272),
+        Writing(text: "A/C#", x: 62, y: 312), Writing(text: "Em", x: 136, y: 312, raised: "7"), Writing(text: "A", x: 214, y: 312),
+        Writing(text: "D", x: 62, y: 388), Writing(text: "G", x: 62, y: 428),
+        Writing(text: "C", x: 62, y: 468, raised: "2"), Writing(text: "G/B", x: 130, y: 468), Writing(text: "A", x: 200, y: 468),
+        Writing(text: "D - Em - D/F# - A/C#", x: 62, y: 548),
+    ]
+
     private static func page(hand: String) -> CGImage? {
-        let printed = [
-            Writing(text: "Intro", x: 60, y: 110), Writing(text: "Verse 1", x: 60, y: 170), Writing(text: "Hark! the herald angels sing,", x: 60, y: 208),
-            Writing(text: "Glory to the newborn King!", x: 60, y: 248), Writing(text: "Peace on earth, and mercy mild,", x: 60, y: 288),
-            Writing(text: "God and sinners reconciled!", x: 60, y: 328), Writing(text: "Chorus", x: 60, y: 366),
-            Writing(text: "Joyful, all ye nations rise,", x: 60, y: 404), Writing(text: "Join the triumph of the skies;", x: 60, y: 444),
-            Writing(text: "With th'angelic host proclaim,", x: 60, y: 484), Writing(text: "Turnaround", x: 60, y: 522),
-        ]
-        let written = [
-            Writing(text: "D", x: 62, y: 134), Writing(text: "C - G", x: 100, y: 134), Writing(text: "2x", x: 172, y: 134),
-            Writing(text: "D", x: 62, y: 192), Writing(text: "A", x: 178, y: 192), Writing(text: "D", x: 236, y: 192),
-            Writing(text: "D", x: 62, y: 232), Writing(text: "G", x: 112, y: 232), Writing(text: "D/F#", x: 142, y: 232),
-            Writing(text: "A", x: 208, y: 232, raised: "7"),
-            Writing(text: "D", x: 62, y: 272), Writing(text: "Bm", x: 132, y: 272, raised: "7"), Writing(text: "E/G#", x: 178, y: 272),
-            Writing(text: "A", x: 232, y: 272),
-            Writing(text: "A/C#", x: 62, y: 312), Writing(text: "Em", x: 136, y: 312, raised: "7"), Writing(text: "A", x: 214, y: 312),
-            Writing(text: "D", x: 62, y: 388), Writing(text: "G", x: 62, y: 428),
-            Writing(text: "C", x: 62, y: 468, raised: "2"), Writing(text: "G/B", x: 130, y: 468), Writing(text: "A", x: 200, y: 468),
-            Writing(text: "D - Em - D/F# - A/C#", x: 62, y: 548),
-        ]
         let format = UIGraphicsImageRendererFormat()
         format.scale = 4  // a letter page at about 300 dots an inch
         format.opaque = true
@@ -127,5 +129,56 @@ import UIKit
             ])
         #expect(reading.title == "Hark! The Herald Angels Sing")
         #expect(reading.sections.first?.lines.first?.lyrics.contains("2x") == true)
+    }
+
+    /// What the reader's first look can return for that page, in its pixels: a line for each row, no raised figure in the text though the
+    /// word's box covers it, and the row of bars run together as one word whose bar lines are letters, as it came back for a real sheet.
+    private static func firstLook(hand: String) throws -> [PictureSheet.Line] {
+        func ink(_ text: String, _ font: UIFont, x: CGFloat, y: CGFloat) -> CGRect {
+            let box = CTLineGetBoundsWithOptions(
+                CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: font])), .useGlyphPathBounds)
+            return CGRect(x: x + box.minX, y: y - box.maxY, width: box.width, height: box.height)
+        }
+        func words(_ writing: Writing, _ name: String, _ size: CGFloat) throws -> [PictureSheet.Word] {
+            let font = try #require(UIFont(name: name, size: size))
+            var x = writing.x
+            return writing.text.split(separator: " ").map(String.init).map { text in
+                let width = NSAttributedString(string: text, attributes: [.font: font]).size().width
+                defer { x += NSAttributedString(string: text + " ", attributes: [.font: font]).size().width }
+                var box = ink(text, font, x: x, y: writing.y)
+                if !writing.raised.isEmpty {
+                    box = box.union(ink(writing.raised, font.withSize(size * 0.6), x: x + width, y: writing.y - size * 0.42))
+                }
+                return .init(text: text, rect: box.applying(.init(scaleX: 4, y: 4)))
+            }
+        }
+        func line(_ words: [PictureSheet.Word]) -> PictureSheet.Line {
+            let box = words.map(\.rect).reduce(CGRect.null) { $0.union($1) }
+            return .init(words, of: .init(text: "", letters: [], minX: box.minX, maxX: box.maxX, minY: box.minY, maxY: box.maxY, confidence: 1))
+        }
+        let title = line(try words(Writing(text: "Hark! The Herald Angels Sing", x: 60, y: 60), "Helvetica-Bold", 20))
+        let rows = try Dictionary(grouping: written, by: \.y).map { y, row in
+            let words = try row.flatMap { try words($0, hand, 16) }
+            return line(y == 134 ? [.init(text: "DIC-GH2X", rect: words.map(\.rect).reduce(CGRect.null) { $0.union($1) })] : words)
+        }
+        return [title] + (try printed.map { line(try words($0, "Helvetica", 13)) }) + rows
+    }
+
+    /// Intent (issue #1429): only the chords that were read again are marked for the check page. The second look adds the raised figure to
+    /// four chords and sets the bars apart; the chords beside them were read at the first look and stay unmarked, as do those between the bars.
+    /// Only that look runs. The looks before it add words by the reader's own boxes, which in the simulator lie beside the ink that these typed
+    /// boxes hug, so the last row would be read twice.
+    @Test func onlyTheChordsTheSecondLookChangedAreMarked() async throws {
+        let hand = "ChalkboardSE-Regular"
+        let page = try #require(Self.page(hand: hand))
+        let lines = await PictureSheet.lookedAgain(try Self.firstLook(hand: hand), in: page, ink: .init(page))
+        let reading = try #require(PictureSheet.chart(pages: [(lines, CGSize(width: page.width, height: page.height))], previews: []))
+        let chords = reading.sections.flatMap { $0.lines.flatMap { $0.segments.compactMap(\.chord) } }
+        #expect(
+            chords == [
+                "D", "C", "G", "D", "A", "D", "D", "G", "D/F#", "A7", "D", "Bm7", "E/G#", "A", "A/C#", "Em7", "A", "D", "G", "C2", "G/B", "A", "D", "Em",
+                "D/F#", "A/C#",
+            ])
+        #expect(reading.unsureChords.sorted() == [9, 11, 15, 19], "A7, Bm7, Em7 and C2")
     }
 }

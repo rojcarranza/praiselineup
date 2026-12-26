@@ -156,7 +156,7 @@ extension PictureSheet {
     // MARK: A line
 
     /// Chord rows read by eye wobble a little: a bar for a slash, a joined pair of chords, a "b" or "#" kept apart.
-    /// Only a token that is no chord yet and becomes one (or two) is changed, and the line is marked unsure.
+    /// Only a token that is no chord yet and becomes one (or two) is changed, and those chords are marked unsure.
     static func repaired(_ line: Line) -> Line {
         let tokens = line.text.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
         guard tokens.count >= 1, tokens.count <= 20 else { return line }
@@ -182,7 +182,7 @@ extension PictureSheet {
     private static func rebuilt(_ line: Line, pieces: [[String]]) -> Line {
         var out = line
         // The words keep their boxes when the count holds; a split word shares its old box between its chords.
-        var boxes: [(CGFloat, CGFloat)] = []
+        var boxes: [(lo: CGFloat, hi: CGFloat, reread: Bool)] = []
         var start = line.letters.startIndex
         while start < line.letters.endIndex {
             if line.letters[start].char == " " {
@@ -191,29 +191,36 @@ extension PictureSheet {
             }
             var end = start
             while end < line.letters.endIndex, line.letters[end].char != " " { end += 1 }
-            boxes.append((line.letters[start].minX, line.letters[end - 1].maxX))
+            boxes.append((line.letters[start].minX, line.letters[end - 1].maxX, line.letters[start].reread))
             start = end
         }
         guard boxes.count == pieces.count else { return line }
         var letters: [Letter] = []
-        for (pieces, (lo, hi)) in zip(pieces, boxes) {
+        for ((word, pieces), box) in zip(zip(line.text.split(separator: " "), pieces), boxes) {
             let total = pieces.reduce(0) { $0 + $1.count }
-            var at = lo
-            for piece in pieces {
+            var at = box.lo
+            for (piece, isRepaired) in zip(pieces, areRepaired(pieces, from: String(word))) {
                 if !letters.isEmpty { letters.append(Letter(char: " ", minX: -1, maxX: -1)) }
-                let share = (hi - lo) * CGFloat(piece.count) / CGFloat(max(1, total))
+                let share = (box.hi - box.lo) * CGFloat(piece.count) / CGFloat(max(1, total))
                 let step = share / CGFloat(piece.count)
-                for (k, char) in piece.enumerated() { letters.append(Letter(char: char, minX: at + step * CGFloat(k), maxX: at + step * CGFloat(k + 1))) }
+                for (k, char) in piece.enumerated() {
+                    letters.append(Letter(char: char, minX: at + step * CGFloat(k), maxX: at + step * CGFloat(k + 1), reread: box.reread || isRepaired))
+                }
                 at += share
             }
         }
         out.letters = letters
         out.text = pieces.flatMap { $0 }.joined(separator: " ")
-        // Dashes and bar lines set apart change no chord, so they leave no doubt behind.
-        let changed = zip(line.text.split(separator: " "), pieces).contains { word, pieces in
-            pieces.count > 1 && !pieces.contains { $0 == "-" || SongSelectPDF.isBarMark($0) } || pieces.joined() != word
-        }
-        out.reread = line.reread || changed
         return out
+    }
+
+    /// Which pieces of a word say something else than the word does at their place, "D/A" of "Em-DIA" and not its "Em". Dashes and bar lines
+    /// set apart change no chord, so they leave no doubt behind.
+    static func areRepaired(_ pieces: [String], from word: String) -> [Bool] {
+        let isChord = { (piece: String) in piece != "-" && !SongSelectPDF.isBarMark(piece) }
+        var written = word.split(whereSeparator: { "-–—|¦".contains($0) }).map(String.init)[...]
+        // Another count means the word was cut where it holds no dash or bar line, "CD", so no piece has a place of its own in it.
+        guard pieces.filter(isChord).count == written.count else { return pieces.map(isChord) }
+        return pieces.map { isChord($0) && written.removeFirst() != $0 }
     }
 }

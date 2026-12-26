@@ -26,11 +26,12 @@ import Testing
     private func line(_ row: Substring) throws -> PictureSheet.Line {
         let fields = row.split(separator: " ")
         let box = fields.prefix(6).compactMap { Double($0) }
-        let words = fields.dropFirst(6).compactMap { field -> (text: String, rect: CGRect)? in
+        let words = fields.dropFirst(6).compactMap { field -> PictureSheet.Word? in
             guard let at = field.lastIndex(of: "@") else { return nil }
             let edges = field[field.index(after: at)...].split(separator: ",").compactMap { Double($0) }
             guard edges.count == 4 else { return nil }
-            return (String(field[..<at]), CGRect(x: edges[0], y: edges[1], width: edges[2], height: edges[3]))
+            return .init(
+                text: String(field[..<at]), rect: CGRect(x: edges[0], y: edges[1], width: edges[2], height: edges[3]), reread: box.last == 1)
         }
         guard box.count == 6, !words.isEmpty, words.count == fields.count - 6 else { throw BadReading(line: row) }
         var letters: [PictureSheet.Letter] = []
@@ -38,12 +39,13 @@ import Testing
             if !letters.isEmpty { letters.append(.init(char: " ", minX: -1, maxX: -1)) }
             let step = word.rect.width / CGFloat(word.text.count)
             for (k, char) in word.text.enumerated() {
-                letters.append(.init(char: char, minX: word.rect.minX + step * CGFloat(k), maxX: word.rect.minX + step * CGFloat(k + 1)))
+                letters.append(
+                    .init(char: char, minX: word.rect.minX + step * CGFloat(k), maxX: word.rect.minX + step * CGFloat(k + 1), reread: word.reread))
             }
         }
         return PictureSheet.Line(
             text: words.map(\.text).joined(separator: " "), letters: letters, minX: box[0], maxX: box[1], minY: box[2], maxY: box[3],
-            confidence: Float(box[4]), words: words, reread: box[5] == 1)
+            confidence: Float(box[4]), words: words)
     }
 
     private func chords(_ reading: PictureSheet.Reading) -> [String] {
