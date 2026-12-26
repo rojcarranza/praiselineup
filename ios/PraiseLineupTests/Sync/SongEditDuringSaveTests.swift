@@ -5,8 +5,9 @@ import XCTest
 
 /// A leader's song save that is still on its way, or whose answer was lost. Saving again meanwhile, neither answer of the first save may
 /// put its words back (issue #1345: an accepted save) or offer them as the leader's version (issue #1346: a refused one). After a lost
-/// answer, the server's refusal of the repeat never makes the app ask the leader about their own edit (issue #1348). The rules are
-/// SongSync's LastWordsStay, AskHoldsLastWords and AsksAboutOthers (docs/state-machines/SongSync.tla).
+/// answer, the server's refusal of the repeat never makes the app ask the leader about their own edit (issue #1348), and a song the leader
+/// then removes leaves the team's library. The rules are SongSync's LastWordsStay, AskHoldsLastWords, AsksAboutOthers and RemovedSongLeaves
+/// (docs/state-machines/SongSync.tla).
 @MainActor
 final class SongEditDuringSaveTests: SyncTestCase {
     /// The server's one song, as the backend's `updateSong` answers: a save on an older version is a 409 with the stored song.
@@ -18,6 +19,8 @@ final class SongEditDuringSaveTests: SyncTestCase {
         var sundays = "[]"
         /// The version each save it was sent is a change on.
         var saves: [Int] = []
+        /// Whether the answer to the save that takes the song out of the library is lost, once.
+        var losesTheArchivesAnswer = false
     }
 
     private func song(_ server: SongServer) -> String {
@@ -47,6 +50,10 @@ final class SongEditDuringSaveTests: SyncTestCase {
                 server.version += 1
                 server.words = self.words(json["chordpro"] as? String)!
                 server.archived = json["archived"] as? Bool ?? false
+                if server.archived, server.losesTheArchivesAnswer {
+                    server.losesTheArchivesAnswer = false
+                    SyncStub.lostAnswers = ["PUT churches/\(self.church)/songs/\(self.song)"]
+                }
             }
             let answer = self.song(server)
             if server.saves.count == 1 { duringFirstSave(store) }
@@ -151,5 +158,71 @@ final class SongEditDuringSaveTests: SyncTestCase {
         XCTAssertTrue(store.conflicts.isEmpty, "nobody else changed the song")
         XCTAssertTrue(server.archived, "the removal reaches the team, though the words are the ones the server already has")
         XCTAssertEqual(store.song(song)?.archived, true)
+    }
+
+    // MARK: A removal after a lost answer
+
+    /// The server lists a date that plays the song and that this phone has not read, so it refuses the delete.
+    private func addDateThePhoneHasNotRead(_ server: SongServer) {
+        server.sundays = "[\(sundayJSON())]"
+        SyncStub.routes["DELETE churches/\(church)/songs/\(song)"] = { _ in (409, #"{"message":"A lineup uses this song"}"#) }
+    }
+
+    func testASongRemovedAfterALostAnswerLeavesTheTeamsLibraryWhenADateThePhoneHasNotReadPlaysIt() async {
+        let server = SongServer()
+        let (store, engine) = await leader(server)
+        await saveWithALostAnswer("[D]Holy mine", store, engine)
+        addDateThePhoneHasNotRead(server)
+        XCTAssertEqual(store.removeSong(song), false, "the phone knows no date that plays it")
+        await engine.syncNow()
+        XCTAssertTrue(server.archived, "the song leaves the team's library")
+        XCTAssertEqual(server.words, "[D]Holy mine", "and the date plays the leader's last words")
+        XCTAssertNotEqual(store.song(song)?.archived, false, "it does not come back on the leader's phone")
+        XCTAssertFalse(store.librarySongs.contains { $0.id == song }, "and the leader's library does not list it")
+        XCTAssertTrue(store.conflicts.isEmpty, "nobody else changed the song")
+        XCTAssertEqual(store.outbox, [], "nothing is left to send")
+    }
+
+    func testARemovalAfterALostAnswerCarriesTheEditMadeSinceWhenItsOwnAnswerIsLostToo() async {
+        let server = SongServer()
+        let (closed, engine) = await leader(server)
+        await saveWithALostAnswer("[D]Holy first", closed, engine)
+        edit(closed, "[D]Holy second")
+        addDateThePhoneHasNotRead(server)
+        closed.removeSong(song)
+        server.losesTheArchivesAnswer = true
+        await engine.syncNow()
+        XCTAssertEqual(engine.status.outcome, .offline, "the server archived the song and its answer never came")
+        let (store, _, reopened) = await device(at: dir)
+        await reopened.syncNow()
+        XCTAssertTrue(server.archived)
+        XCTAssertEqual(server.words, "[D]Holy second", "the date plays the last words the leader saved")
+        XCTAssertFalse(store.librarySongs.contains { $0.id == song }, "and the leader's library does not list it")
+        XCTAssertEqual(store.outbox, [])
+    }
+
+    func testARemovalAfterALostAnswerNeverReplacesATeammatesEdit() async {
+        let server = SongServer()
+        let (store, engine) = await leader(server)
+        await saveWithALostAnswer("[D]Holy mine", store, engine)
+        server.version = 3
+        server.words = "[D]Holy theirs"
+        addDateThePhoneHasNotRead(server)
+        store.removeSong(song)
+        await engine.syncNow()
+        XCTAssertEqual(server.words, "[D]Holy theirs", "the date plays the teammate's words")
+        XCTAssertEqual(server.saves, [1, 1], "nothing is sent over their version")
+    }
+
+    func testASongRemovedWhileTheSaveThatLosesItsAnswerIsOnItsWayLeavesTheTeamsLibrary() async {
+        let server = SongServer()
+        let (store, engine) = await leader(server) { $0.removeSong(self.song) }
+        addDateThePhoneHasNotRead(server)
+        await saveWithALostAnswer("[D]Holy mine", store, engine)
+        await engine.syncNow()
+        XCTAssertTrue(server.archived, "the removal goes after the save")
+        XCTAssertEqual(server.words, "[D]Holy mine")
+        XCTAssertTrue(store.conflicts.isEmpty, "nobody else changed the song")
+        XCTAssertEqual(store.outbox, [])
     }
 }
