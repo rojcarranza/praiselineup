@@ -3,7 +3,7 @@
 
 Why it exists: `DispatchQueue.concurrentPerform` starts one worker per core at the caller's priority, which is the highest under a test
 run. The chart fit test did that for about 150 seconds a pass and stopped the Mac's other simulators meanwhile, which is most likely why
-two UI tests failed now and then and passed alone (issue #1263): starved for as long, both fail there too. `BoundedParallel`
+two UI tests failed now and then and passed alone (issue #1263): starved for as long, each can fail there too. `BoundedParallel`
 (ios/PraiseLineupTests/Support/BoundedParallel.swift) runs at utility priority and leaves two cores free. A `concurrentPerform` in any
 other test file fails here; the app's own code is not read, since a person starts its import and it caps its readers.
 
