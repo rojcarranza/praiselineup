@@ -85,6 +85,7 @@
       "chordpro" : "[A]New",
       "copyright" : "Public domain",
       "countIn" : true,
+      "createdAt" : "2026-01-01T00:00:00Z",
       "feel" : "Waltz",
       "id" : "00000000-0000-4000-8000-000000000010",
       "key" : "G",
@@ -140,7 +141,7 @@
   ],
   "sundays" : [
     {
-      "cantMake" : false,
+      "cantMake" : true,
       "firstPublishedAt" : "2026-01-01T00:00:00Z",
       "id" : "00000000-0000-4000-8000-000000000011",
       "kind" : "service",
@@ -169,7 +170,7 @@
             "C"
           ],
           "id" : "00000000-0000-4000-8000-000000000012",
-          "key" : "A",
+          "key" : "Bb",
           "links" : [
             "https://example.org/a"
           ],
