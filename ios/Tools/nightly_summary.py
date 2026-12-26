@@ -190,8 +190,9 @@ def read_failures(path):
 def status_fields(rows):
     """The commit status for a run: state (success or failure) and a description, at most 140 characters as GitHub allows."""
     bad = [r for r in rows if r[1] != "passed"]
+    rerun = os.environ.get("PL_NIGHTLY_RERUN")
     if overall(rows) == "passed":
-        return "success", f"All {len(rows)} stages passed"
+        return "success", (f"Passed by {rerun}" if rerun else f"All {len(rows)} stages passed")[:140]
     return "failure", (f"{len(bad)} of {len(rows)} stages failed" if rows else "No stage finished")[:140]
 
 
@@ -228,6 +229,8 @@ def report(rows, commit, stamp, run, failures=None, range_text="", mac=""):
     bad = [r for r in rows if r[1] != "passed"]
     lines = [f"Nightly {overall(rows)}: {commit}, {stamp}",
              "", verdict(rows, bad), "",
+             *([f"This is {os.environ['PL_NIGHTLY_RERUN']}: the failed commit's app code with the fix's test files and approved pictures.", ""]
+               if os.environ.get("PL_NIGHTLY_RERUN") else []),
              "| Stage | Result | Passed | Failed | Skipped |", "| --- | --- | --- | --- | --- |"]
     lines += [f"| {r[0]} | {r[1]} | {r[2]} | {r[3]} | {r[4]} |" for r in rows]
     for r in rows:

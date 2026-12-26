@@ -1,5 +1,10 @@
 #!/bin/sh
 # The full run: nightly_ui_tests.sh [--here | --ref <git ref>] [--only phones|ipad|live|journey|tsan|speed|archive|mac]... [--save-speed-baseline] [--no-post] [--again]
+# The rerun:    nightly_ui_tests.sh --rerun <failed commit> --fix <commit on main> [--fix <commit>]... [--no-post]
+#
+# The rerun (nightly_rerun.py; docs/RELEASING.md, "Rerun what failed") builds the failed commit with only the test files and approved
+# pictures the fixes change, runs every test the full run failed and every test in a changed test file, and, when all pass, writes
+# `passed <commit> rerun <full run> <rerun>`. It refuses, before anything is built, whatever it cannot stand for.
 #
 # Run by hand, before a TestFlight upload, on the Mac the release is cut from; nothing schedules it.
 #
@@ -81,7 +86,7 @@ server_skips=""
 # clone on main and no run holds the lock, it is fast-forwarded to origin/main, and when that changed the tools the script starts again
 # from the new files. A trial (--here, --ref, --only) never moves it.
 full=1
-for a in "$@"; do case $a in --no-post|--again) ;; *) full="" ;; esac; done
+for a in "$@"; do case $a in --no-post|--again|--rerun|--fix) ;; --*) full="" ;; esac; done
 if [ -n "$full" ] && [ -z "${PL_NIGHTLY_UPDATED:-}" ]; then
   if git -C "$repo" fetch --quiet origin main 2> /dev/null \
     && [ "$(git -C "$repo" symbolic-ref --short -q HEAD)" = main ] \
@@ -101,6 +106,9 @@ only=""
 post=1
 save_baseline=
 again=
+rerun=
+fixes=""
+usage="usage: nightly_ui_tests.sh [--here | --ref <ref>] [--only phones|ipad|live|journey|tsan|speed|archive|mac]... [--save-speed-baseline] [--no-post] [--again], or --rerun <failed commit> --fix <commit on main>... [--no-post]"
 while [ $# -gt 0 ]; do
   case $1 in
     --here) mode=here; shift ;;
@@ -109,9 +117,17 @@ while [ $# -gt 0 ]; do
     --save-speed-baseline) save_baseline=1; only=" speed"; shift ;;
     --no-post) post=0; shift ;;
     --again) again=1; shift ;;
-    *) echo "usage: nightly_ui_tests.sh [--here | --ref <ref>] [--only phones|ipad|live|journey|tsan|speed|archive|mac]... [--save-speed-baseline] [--no-post] [--again]" >&2; exit 2 ;;
+    --rerun) rerun=${2:?"$usage"}; shift 2 ;;
+    --fix) fixes="$fixes ${2:?"$usage"}"; shift 2 ;;
+    *) echo "$usage" >&2; exit 2 ;;
   esac
 done
+if [ -n "$rerun$fixes" ]; then
+  [ -n "$rerun" ] && [ $mode = main ] && [ -z "$only$again" ] || { echo "$usage" >&2; exit 2; }
+  mode=rerun
+  # Its tests are the plan's, one worker at a time: the split for the local server suites is the whole bundle's.
+  ui_workers=1 server_skips=""
+fi
 wanted() { [ -z "$only" ] || case " $only " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
 # A version that already has a result is not tested again, unless --again says so. This stops before the run's folder, lock or
@@ -120,7 +136,7 @@ newest=""
 if [ $mode = main ] && [ -z "$only" ]; then
   git -C "$repo" fetch --quiet origin main 2> /dev/null
   newest=$(git -C "$repo" rev-parse "$ref" 2> /dev/null)
-  if [ -z "$again" ] && [ -n "$newest" ] && cat "$home_dir"/runs/*/result 2> /dev/null | grep -q " $newest\$"; then
+  if [ -z "$again" ] && [ -n "$newest" ] && cat "$home_dir"/runs/*/result 2> /dev/null | grep -Eq " $newest( |\$)"; then
     echo "$ref ($newest) already has a nightly result; nothing to do (--again runs it anyway)" >&2
     exit 0
   fi
@@ -174,6 +190,24 @@ stamp=$(date +%Y-%m-%d-%H%M%S)
 run="$home_dir/runs/$stamp"
 mkdir -p "$run" || exit 1
 rows="$run/stages.tsv"
+first=
+built=
+pinned_backend=
+if [ $mode = rerun ]; then
+  git -C "$repo" fetch --quiet origin main || echo "could not fetch origin; the fix is looked for on the last fetched main" >&2
+  # shellcheck disable=SC2086 # split on purpose: one word for each fix
+  planned=$(python3 -I "$here/nightly_rerun.py" plan "$home_dir" "$repo" "$rerun" "$run" $fixes) || { status=$?; rm -rf "$run" "$lock"; exit "$status"; }
+  planned_value() { printf '%s\n' "$planned" | sed -n "s/^$1=//p"; }
+  first=$(planned_value first)
+  built=$(planned_value built)
+  pinned_backend=$(planned_value backend)
+  rerun=$(planned_value commit)
+  only=" $(python3 -I "$here/nightly_rerun.py" stages "$run/rerun.json")"
+  # nightly_summary.py names both runs in the summary and the commit status with this.
+  export PL_NIGHTLY_RERUN="rerun $stamp of full run $first"
+fi
+# rerun_ids <stage>: that stage's -only-testing arguments.
+rerun_ids() { python3 -I "$here/nightly_rerun.py" select "$run/rerun.json" "$1"; }
 # failures.tsv: stage, test id, message - one line a failing test, or `-` for the id of a failed stage that named none. The first mate
 # starts one fix task per line the comment lists, so the file is written beside the rows (nightly_summary.py appends to it).
 export PL_NIGHTLY_FAILURES="$run/failures.tsv"
@@ -282,19 +316,26 @@ commit_range() {
 finish() {
   [ -e "$run/summary.md" ] && return 0
   python3 -I "$here/nightly_summary.py" failures "$rows" "$PL_NIGHTLY_FAILURES"
-  python3 -I "$here/nightly_summary.py" report "$rows" "$commit" "$stamp" "$run" "$PL_NIGHTLY_FAILURES" "$(commit_range)" "$mac" > "$run/summary.md"
+  range=""
+  [ $mode = rerun ] || range=$(commit_range)
+  python3 -I "$here/nightly_summary.py" report "$rows" "$commit" "$stamp" "$run" "$PL_NIGHTLY_FAILURES" "$range" "$mac" > "$run/summary.md"
   # latest is the last full run of origin/main; a --here, --ref or --only trial leaves it where it was.
   [ $mode = main ] && [ -z "$only" ] && ln -sfn "$run" "$home_dir/latest"
   overall=$(python3 -I "$here/nightly_summary.py" overall "$rows")
   # result is what release.py upload reads: "passed <full commit>" or "failed <full commit>", for a full run of a checkout (main or --ref),
-  # never a --here or --only trial, which tests something other than a commit or only part of the run.
-  [ $mode != here ] && [ -z "$only" ] && [ -n "$full_commit" ] && echo "$overall $full_commit" > "$run/result"
+  # never a --here or --only trial or a narrowed UI selection, which test something other than a commit or only part of the run.
+  # A rerun writes only a pass, which names both runs; a failed one leaves the full run's "failed" as the commit's result.
+  if [ $mode = rerun ]; then
+    [ "$overall" = passed ] && [ -e "$run/rerun-ended" ] && [ ! -e "$run/cut-short" ] && echo "passed $full_commit rerun $first $stamp" > "$run/result"
+  elif [ $mode != here ] && [ -z "$only" ] && [ -n "$full_commit" ] && [ "$ui_selection" = PraiseLineupUITests ]; then
+    echo "$overall $full_commit" > "$run/result"
+  fi
   log "result: $overall (summary: $run/summary.md)"
   if [ $post = 1 ]; then
     notify "PraiseLineup nightly: $overall" "$commit" "$(head -n 3 "$run/summary.md" | tail -n 1)"
     # A run that upload can read reports on issue 690 unless told otherwise. A trial, or a clone whose origin is not on GitHub, has
     # no such default.
-    if [ -z "${PL_NIGHTLY_ISSUE+set}" ] && [ -e "$run/result" ] \
+    if [ -z "${PL_NIGHTLY_ISSUE+set}" ] && { [ -e "$run/result" ] || [ $mode = rerun ]; } \
       && [ -n "$(python3 -I "$here/nightly_summary.py" slug "$(git -C "$repo" config --get remote.origin.url)")" ]; then
       PL_NIGHTLY_ISSUE=690
     fi
@@ -369,6 +410,7 @@ if [ $mode = here ]; then
   src=$repo
 else
   work="$home_dir/src-$stamp"
+  [ $mode != rerun ] || ref=$built
   git -C "$repo" fetch --quiet origin main || log "could not fetch origin; testing the last fetched $ref"
   git -C "$repo" worktree add --detach --quiet "$work" "$ref" || { log "no checkout of $ref"; exit 1; }
   src=$work
@@ -378,15 +420,25 @@ if [ $mode = here ]; then
 elif [ -f "$backend_repo/Package.swift" ]; then
   backend_work="$home_dir/backend-$stamp"
   git -C "$backend_repo" fetch --quiet origin main || log "could not fetch the backend's origin"
-  git -C "$backend_repo" worktree add --detach --quiet "$backend_work" origin/main || { log "no checkout of the backend's origin/main"; backend_work=""; }
+  git -C "$backend_repo" worktree add --detach --quiet "$backend_work" "${pinned_backend:-origin/main}" || { log "no checkout of the backend's ${pinned_backend:-origin/main}"; backend_work=""; }
   backend_src=${backend_work:-$backend_repo}
 else
   backend_src=$backend_repo
 fi
+# A rerun tests against the backend its full run did, or not at all.
+[ $mode != rerun ] || [ -n "$backend_work" ] || { log "no checkout of the full run's backend $pinned_backend"; exit 1; }
+git -C "$backend_src" rev-parse HEAD > "$run/backend" 2> /dev/null
 export PL_BACKEND_DIR=$backend_src
-commit=$(git -C "$src" rev-parse --short HEAD)
-full_commit=$(git -C "$src" rev-parse HEAD)
-log "testing $commit ($mode)"
+if [ $mode = rerun ]; then
+  # The checkout is the failed commit with the fixes' test files; the result, the status and the summary are the failed commit's.
+  full_commit=$rerun
+  commit=$(git -C "$src" rev-parse --short "$full_commit")
+  log "rerun of full run $first on $commit, built as $built with the fixes$fixes; stages:$only"
+else
+  commit=$(git -C "$src" rev-parse --short HEAD)
+  full_commit=$(git -C "$src" rev-parse HEAD)
+  log "testing $commit ($mode)"
+fi
 dd="$run/DerivedData"
 proj="$src/ios/PraiseLineup.xcodeproj"
 
@@ -438,6 +490,7 @@ bounded() {
   why=", the time that was left before the run's total limit"
   [ -n "$limit" ] && [ $stage_limit -ge "$limit" ] && stage_limit=$limit why=""
   if [ $stage_limit -le 0 ]; then
+    : > "$run/cut-short"
     echo "stopped after 0 seconds: no time was left before the run's total limit" > "$logfile"
     status_of_last=1
     return 0
@@ -459,6 +512,7 @@ bounded() {
   wait "$wd" 2> /dev/null
   wd=""
   if [ -e "$logfile.stopped" ]; then
+    : > "$run/cut-short"
     cat "$logfile.stopped" >> "$logfile"
     rm -f "$logfile.stopped"
   fi
@@ -488,11 +542,13 @@ quiet() {
   [ $status_of_last -eq 0 ] || busy="${busy:+$busy; }$1: $found"
 }
 record() { # $1 name, $2 xcresult, $3 log, $4 expected passed count or 0
+  printf '%s\t%s\n' "$1" "$status_of_last" >> "$run/exits.tsv"
   python3 -I "$here/nightly_summary.py" row "$1" "$2" "$3" "$status_of_last" "$4" >> "$rows"
   tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
 }
 
 record_script() { # $1 name, $2 log, $3 the result bundle when the script's xcodebuild wrote one: for a script that runs the tests itself
+  printf '%s\t%s\n' "$1" "$status_of_last" >> "$run/exits.tsv"
   python3 -I "$here/nightly_summary.py" script "$1" "$2" "$status_of_last" ${3:+"$3"} >> "$rows"
   tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
 }
@@ -559,8 +615,13 @@ ui_lane() { # $1 iphone or ipad, $2 udid, $3 derived data, $4 pid to wait for
     # approved picture in ios/ShotBaselines. Nothing else ran the comparison, so 53 commits over 12 days left most pictures
     # failing unseen (PLS-1233). The iPad has no approved pictures, and the local server pass holds no harness.
     [ "$1" = iphone ] && export TEST_RUNNER_PL_SHOTS_BASELINES=check
-    xcb "$run/ui-$1.xcresult" "$run/ui-$1.log" "$2" test-without-building $parallel \
-      -only-testing:"$ui_selection" "-skip-testing:PraiseLineupUITests/PerformanceUITests" $server_skips
+    if [ $mode = rerun ]; then
+      selected=$(rerun_ids "$1")
+    else
+      selected="-only-testing:$ui_selection -skip-testing:PraiseLineupUITests/PerformanceUITests $server_skips"
+    fi
+    # shellcheck disable=SC2086 # split on purpose: one word for each argument
+    xcb "$run/ui-$1.xcresult" "$run/ui-$1.log" "$2" test-without-building $parallel $selected
     unset TEST_RUNNER_PL_SHOTS_BASELINES
     record "$(lane_name "$1")" "$run/ui-$1.xcresult" "$run/ui-$1.log" 0
     if [ -n "$server_skips" ]; then
@@ -664,7 +725,10 @@ if [ $built -eq 0 ]; then
       log "live sync tests on an iPhone 18 Pro"
       live_sim=$(new_sim live "$phone_base" 'iPhone 18 Pro')
       remove_app "$live_sim"
-      xcb "$run/live-sync.xcresult" "$run/live-sync.log" "$live_sim" test-without-building -only-testing:PraiseLineupTests/SyncLiveTests
+      selected=-only-testing:PraiseLineupTests/SyncLiveTests
+      [ $mode != rerun ] || selected=$(rerun_ids live)
+      # shellcheck disable=SC2086 # split on purpose: one word for each argument
+      xcb "$run/live-sync.xcresult" "$run/live-sync.log" "$live_sim" test-without-building $selected
       record "Live sync tests, iPhone 18 Pro" "$run/live-sync.xcresult" "$run/live-sync.log" -1
       shut_down "$live_sim"
     else
@@ -826,7 +890,10 @@ fi
 if wanted tsan; then
   log "app unit tests under the Thread Sanitizer"
   # The counts come from the result bundle: the log's own totals leave out every test of a test process a race report ended.
-  bounded "$run/tsan-app.log" sh "$src/ios/Tools/tsan_unit_tests.sh" -resultBundlePath "$run/tsan-app.xcresult"
+  selected=""
+  [ $mode != rerun ] || selected=$(rerun_ids tsan)
+  # shellcheck disable=SC2086 # split on purpose: one word for each argument
+  bounded "$run/tsan-app.log" sh "$src/ios/Tools/tsan_unit_tests.sh" -resultBundlePath "$run/tsan-app.xcresult" $selected
   record_script "App unit tests, Thread Sanitizer" "$run/tsan-app.log" "$run/tsan-app.xcresult"
   # Under the sanitizer ChartFitTests' fit on every measured screen takes a sample of the songs, so it runs once more here, on every
   # song, from the run's own build.
@@ -845,7 +912,9 @@ if wanted tsan; then
   else
     printf '%s\tnot run\t0\t0\t0\tthe app or its tests did not build\n' "$chart_row" >> "$rows"
   fi
-  if [ -f "$backend_src/scripts/test-tsan.sh" ]; then
+  if [ $mode = rerun ]; then
+    :   # no fix changes the server
+  elif [ -f "$backend_src/scripts/test-tsan.sh" ]; then
     log "server tests under the Thread Sanitizer"
     # The run's backend checkout is new each run and its own .build empty, so a build there fetched every package from GitHub again.
     # PL_TEST_SCRATCH (the backend's scripts/run-tests.sh, which builds in its tsan/ subfolder) keeps the build in a folder that outlives
@@ -893,6 +962,16 @@ if [ $built -eq 0 ] && { wanted phones || wanted ipad; }; then
   lane_rows "it ended without a result"
 fi
 stop_server
+# Only ui_lane's own subshell changes rows.
+# shellcheck disable=SC2031
+if [ $mode = rerun ]; then
+  python3 -I "$here/nightly_rerun.py" judge "$run/rerun.json" "$run" >> "$rows"
+  tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
+  : > "$run/rerun-ended"
+elif [ -z "$only" ] && [ $mode != here ] && [ "$ui_selection" = PraiseLineupUITests ] && [ ! -e "$run/cut-short" ]; then
+  # Only a full run that reached its end, with no stage cut short, can be rerun.
+  : > "$run/complete"
+fi
 finish
 overall=$(python3 -I "$here/nightly_summary.py" overall "$rows")
 [ "$overall" = passed ]

@@ -98,6 +98,8 @@ Tests of the scripts:
 - `python3 ios/Tools/test_sanitizer_crash.py`
 - `python3 ios/Tools/test_nightly_uncounted_crash.py`
 - `python3 ios/Tools/test_nightly_chart_fit.py`
+- `python3 ios/Tools/test_nightly_rerun.py`
+- `python3 ios/Tools/test_nightly_rerun_run.py`
 - `python3 ios/Tools/test_build_in_checkout.py`
 - `python3 ios/Tools/test_mac_smoke.py`
 - `python3 ios/Tools/test_check_doc_facts.py`
@@ -186,6 +188,9 @@ flowchart TD
   Merges made during a run are not in it.
   (Fact: the script, `test_nightly_stop.py`.)
 - The stages are listed in `docs/TECH-SPEC.md` section 16 ("Full run" and the other rows): the live sync tests, the two-person journey, the speed stage, the unsigned release archive (`ios/Tools/check_archive.py build`: the upload's id writers, then checks that the three ids are not empty, the live server address, the privacy manifest, that the ChordDiagrams resource bundle holds both chord shape files and their licence and the StarterSongs bundle the starter songs, the three extensions, that `Payments.releaseEnabled` is false, and that neither the binary nor its dSYM holds the name of a test seed or stand-in such as `seedTwoGroups` or `FakeStorefront`; PLS-813, part 3), the Mac smoke check (`ios/Tools/mac_smoke.py`, on a Mac whose nightly folder holds `mac-smoke-signing`), both Thread Sanitizer stages, the chart fit on every song without the sanitizer (the one test that takes a sample of them under it), and every UI suite on an iPhone 18 Pro and an iPad Pro 11-inch, one simulator each by default (`PL_NIGHTLY_UI_WORKERS`).
+- A finished full run that failed only in tests can be rerun on the same app code with test-only fixes from `main` (`--rerun <commit> --fix <commit>`): only the failed and changed tests run, and when all pass the failed commit is passed by both runs.
+  What refuses it is in `docs/RELEASING.md`, "Rerun what failed".
+  (Fact: `nightly_rerun.py`, `test_nightly_rerun.py`, `test_nightly_rerun_run.py`.)
 - The run writes `result` (`passed <commit>` or `failed <commit>`) and `summary.md` in its folder under `~/Library/Application Support/PraiseLineup/nightly/runs`.
   It posts the summary to GitHub issue #690 (`PL_NIGHTLY_ISSUE`, default 690) and shows a macOS notification.
   (Fact: `nightly_ui_tests.sh`, `docs/RELEASING.md`.)
@@ -239,8 +244,8 @@ flowchart TD
 - `upload` refuses unless the newest `origin/main` (or release branch) holds the notes, the version is above the newest version a tag the commit holds names and above every tag of its `X.Y` line that the commit does not hold, such as an older commit or a fix on `release/X.Y` beside a TestFlight upload of `main` (a build testers have received closes its version) and is not below the version `status` proposes, and no tag holds the build number, and takes the version from the commit's project file.
   It makes a clean clone of the commit, stamps the version and the next build number into it, writes the Google and Spotify client ids and the TelemetryDeck app id from Infisical into the clone and stops if it cannot, asks `Type yes`, archives the clone, refuses an archive whose app has an empty `PLGoogleClientID`, `PLSpotifyClientID` or `PLTelemetryDeckAppID`, uploads, and only after `Upload succeeded` tags the passed commit and pushes just those tags.
   (Fact: `docs/RELEASE.md` step 5, `docs/RELEASING.md`.)
-- `upload` builds only a commit that a passed full run tested itself.
-  A commit on top of a passed one is not covered, release files only or not; a failed run and a missing run refuse.
+- `upload` builds only a commit that a passed full run tested itself, or a failed one whose rerun passed.
+  A commit on top of a passed one is not covered, release files only or not; a failed run with no passing rerun and a missing run refuse.
   (Fact: `docs/RELEASING.md`.)
 - The override is typed at a second prompt, before `Type yes` (a login run names it in `--confirm` instead), and the tag's message records it.
   (Fact: `docs/RELEASING.md`.)

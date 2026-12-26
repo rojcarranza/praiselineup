@@ -16,7 +16,7 @@ Apple's pages win where they disagree with this file; the step-by-step for archi
 | Server | The backend repository (`praiselineup-backend`) | Deployed and rolled back from the owner's Mac with scripts in that repository (backend PR #100) |
 
 There is no hosted CI for releases.
-Changes reach `main` only as a pull request (see `AGENTS.md`); a release is cut from a `main` the full run passed.
+Changes reach `main` only as a pull request (see `AGENTS.md`); a release is cut from a `main` the full run passed (or one a rerun passed, `docs/RELEASING.md`, "Rerun what failed").
 
 ## Versions, change log and What's New
 
