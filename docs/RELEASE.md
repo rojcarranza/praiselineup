@@ -37,7 +37,7 @@ Changes reach `main` only as a pull request (see `AGENTS.md`); a release is cut 
 
 ## Before any build goes out
 
-1. Pick a commit on `origin/main` that the full run passed (`latest/summary.md`); start it by hand when none has.
+1. Pick a commit on `origin/main` that the full run passed (`latest/summary.md`), or that a rerun of it passed (the rerun's own `summary.md` in `runs/`); start the full run by hand when none has.
    `main` may move on: the passed commit itself is built, in a clean clone.
 2. The unit tests pass (`ios/Tools/gate_unit_tests.sh`).
 3. Run the two tests `docs/TECH-SPEC.md` section 16 requires before each TestFlight build: the stage mode UI test with networking off, and the onboarding UI test with an invite code.

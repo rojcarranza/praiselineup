@@ -39,7 +39,10 @@ if name.startswith("ui-"):
              "SetlistOrderUITests/testRemovingASongKeepsTheOrder()"]
 if name == "tsan-app":
     tests = ["SongImportTests/testAChordSheetKeepsItsChorus()", "SongEditorTests/testSavingKeepsTheTitle()"]
-failed = [w.split(":", 1)[1] for w in os.environ.get("PL_FAILS", "").split() if w.split(":", 1)[0] == name]
+def named(variable):
+    return [w.split(":", 1)[1] for w in os.environ.get(variable, "").split() if w.split(":", 1)[0] == name]
+# A test inside XCTExpectFailure fails without failing the run, and the bundle says so.
+failed, expected = named("PL_FAILS"), named("PL_EXPECTS")
 if tests:
     only = [a.split("/", 1)[1] for a in args if a.startswith("-only-testing:") and "/" in a]
     if only:
@@ -49,7 +52,8 @@ if tests:
         if name in os.environ.get("PL_UNREADABLE", "").split():
             f.write("xcresulttool was cut off")    # the judge stops on it with an error of its own, not a refusal
         else:
-            json.dump({"testNodes": [{"nodeType": "Test Case", "nodeIdentifier": t, "result": "Failed" if t in failed else "Passed"}
+            json.dump({"testNodes": [{"nodeType": "Test Case", "nodeIdentifier": t, 
+                                   "result": "Failed" if t in failed else "Expected Failure" if t in expected else "Passed"}
                                  for t in tests]}, f)
     with open(os.path.join(bundle, "summary.json"), "w") as f:
         json.dump({"result": "Failed" if failed else "Passed", "failedTests": len(failed), "passedTests": len(tests) - len(failed),
@@ -173,6 +177,19 @@ class RerunRuns(stop.ScratchCheckouts):
         self.assertIn("Rerun: every failed and changed test\tfailed", self.read(rerun, "stages.tsv"))
         self.assertEqual(release_nightly.all_passed_commits(self.home), {})
         # The same fix again would be a retry.
+        status, out = self.script("--rerun", commit, "--fix", fix)
+        self.assertEqual(status, 4, out)
+        self.assertIn("nothing is retried", out)
+
+    def test_a_failure_the_fix_only_expects_is_not_run_again_with_the_same_fix(self):
+        commit, first = self.failed_full_run()
+        fix = self.push_fix(tree.SETLIST, tree.setlist(body="2"))
+        # The full run did not see this test fail as expected, so the judge does not excuse it.
+        self.env["PL_EXPECTS"] = f"ui-ipad:{SETLIST_ID}"
+        status, out = self.script("--rerun", commit, "--fix", fix)
+        self.assertNotEqual(status, 0, out)
+        self.assertEqual(release_nightly.all_passed_commits(self.home), {})
+        del self.env["PL_EXPECTS"]
         status, out = self.script("--rerun", commit, "--fix", fix)
         self.assertEqual(status, 4, out)
         self.assertIn("nothing is retried", out)

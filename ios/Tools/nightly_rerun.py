@@ -130,6 +130,25 @@ def normalized(text):
     return "".join(parts).strip()
 
 
+def interpolated(string):
+    """The code a string literal interpolates."""
+    opening = "\\" + "#" * (len(string) - len(string.lstrip("#"))) + "("
+    start = string.find(opening)
+    while start >= 0:
+        end, depth = start + len(opening), 1
+        while end < len(string) and depth:
+            depth += {"(": 1, ")": -1}.get(string[end], 0)
+            end += 1
+        yield string[start + len(opening):end - 1]
+        start = string.find(opening, end)
+
+
+def names_used(text):
+    """The names a file's code writes, those inside a string's interpolation too."""
+    inside = [code for kind, piece in swift_pieces(text) if kind == "string" for code in interpolated(piece)]
+    return set(re.findall(r"[A-Za-z_]\w*", " ".join([masked(text), *inside])))
+
+
 TOKEN = re.compile(r"`[^`\n]+`|@?[A-Za-z_]\w*|[{}()\n;:,.<>=]|[^\sA-Za-z_`{}()\n;:,.<>=@]+|@")
 TYPE_WORDS = {"class", "struct", "enum", "actor", "extension", "protocol"}
 MEMBER_WORDS = {"func", "var", "let", "typealias", "subscript", "init", "deinit", "case", "associatedtype"}
@@ -141,6 +160,26 @@ class Decl:
         self.private, self.override, self.test = private, override, test
         self.start, self.end = start, start
         self.inherits = []
+        self.several = False  # one let or var that declares more names than the first
+
+
+# A comma outside every bracket and then another name with its type or value.
+NEXT_NAME = re.compile(r",\s*`?[A-Za-z_]\w*`?\s*[:=]")
+
+
+def declares_several(code, start):
+    """Whether the let or var statement that goes on at `start` of the masked code declares a second name."""
+    depth = 0
+    for i in range(start, len(code)):
+        char = code[i]
+        depth += 1 if char in "([{" else -1 if char in ")]}" else 0
+        if depth < 0 or depth == 0 and char == ";":
+            return False
+        if depth == 0 and char == "," and NEXT_NAME.match(code, i):
+            return True
+        if depth == 0 and char == "\n" and not code[:i].rstrip().endswith(",") and not code[i:].lstrip().startswith(","):
+            return False
+    return False
 
 
 def declarations(text):
@@ -212,6 +251,7 @@ def declarations(text):
             else:
                 opening = decl if "{" in code[end:code.find("\n", end) + 1] else None
                 decl.end = code.find("\n", end) + 1 or len(code)
+                decl.several = word in ("let", "var") and declares_several(code, end)
         elif word not in ("\n", "public", "internal", "open", "final", "static", "class", "nonisolated", "mutating", "lazy",
                           "weak", "convenience", "required", "indirect", "dynamic", "unowned", "async", "@"):
             pending = []
@@ -229,7 +269,7 @@ class Tests:
         self.files = {path: text for path, text in files.items() if path.endswith(".swift")
                       and path.startswith((f"ios/{UNIT}/", f"ios/{UI}/"))}
         self.decls = {path: declarations(text) for path, text in self.files.items()}
-        self.words = {path: set(re.findall(r"[A-Za-z_]\w*", masked(text))) for path, text in self.files.items()}
+        self.words = {path: names_used(text) for path, text in self.files.items()}
         parents = {}
         for decls in self.decls.values():
             for d in decls:
@@ -262,15 +302,17 @@ class Tests:
                         return True  # a conformance takes effect without its name being written
                     continue
                 if "/".join((*d.owner, d.name)) in self.suites:
-                    if any(d.name in other.inherits for p, decls in self.decls.items() if p != path for other in decls):
+                    # A subclass takes its set-up, and so do the tests another file adds to it in an extension.
+                    if any(d.name in other.inherits or other.kind == "extension" and other.name == d.name
+                           for p, decls in self.decls.items() if p != path for other in decls):
                         return True
                     continue
             elif d.override:
                 if not in_suite or named:
                     return True
                 continue
-            elif d.kind == "subscript" or not re.match(r"[A-Za-z_]", d.name):
-                return True  # used without its name being written
+            elif d.several or d.kind == "subscript" or not re.match(r"[A-Za-z_]", d.name):
+                return True  # used without its name being written, or under a second name that is not looked for
             elif d.kind in ("init", "deinit", "case"):
                 # Reached through its type's name, which is looked for only when the type is this file's own.
                 own = any(t.kind in TYPE_WORDS - {"extension"} and d.owner and t.name == d.owner[-1] for t in self.decls[path])
@@ -283,7 +325,7 @@ class Tests:
 
     def inherited(self, path):
         """Whether a class inherits tests this file declares, so that they run under another suite's name too."""
-        bases = {d.name for d in self.decls.get(path, []) if d.kind == "class" and "/".join((*d.owner, d.name)) in self.suites}
+        bases = {d.owner[-1] for d in self.tests.get(path, []) if d.owner}
         return any(bases.intersection(d.inherits) for decls in self.decls.values() for d in decls if d.kind == "class")
 
     def code(self, path):
@@ -451,6 +493,12 @@ def selections(required):
     return {stage: sorted(i for i in ids if not any(i.startswith(other + "/") for other in ids)) for stage, ids in chosen.items()}
 
 
+def accepted(test, excused):
+    """The results a required test passes a rerun with. The next rerun counts any other one as a failure."""
+    key = (test["stage"], test["suite"], test["name"])
+    return {"Passed"} | ({result for result in EXCUSABLE if (*key, result) in excused} if test["why"] == "changed" else set())
+
+
 def judge(required, results, excused):
     """The required tests that did not pass. results: stage to (test id, result) pairs of the rerun; excused: the (stage, suite,
     name, result) of each test the full run skipped or saw fail as it expects."""
@@ -463,10 +511,7 @@ def judge(required, results, excused):
     for test in required:
         key = (test["stage"], test["suite"], test["name"])
         got = seen.get(key, [])
-        allowed = {"Passed"}
-        if test["why"] == "changed":
-            allowed.update(result for result in EXCUSABLE if (*key, result) in excused)
-        if not got or set(got) - allowed:
+        if not got or set(got) - accepted(test, excused):
             bad.append(f"{test['stage']} {test['suite']}/{test['name']}: {', '.join(sorted(set(got))) or 'did not run'}")
     return bad
 
@@ -616,12 +661,13 @@ def earlier_failures(home, first):
             continue
         if earlier.get("first") != first:
             continue
-        prints = {(t["stage"], t["suite"], t["name"]): t["fingerprint"] for t in earlier["required"]}
+        excused = {tuple(e) for e in earlier["excused"]}
+        asked = {(t["stage"], t["suite"], t["name"]): t for t in earlier["required"]}
         for stage, path, _ in bundles(os.path.join(runs, name)):
             for identifier, result in test_results(path):
                 key = (stage, *base_name(identifier))
-                if result != "Passed" and result not in EXCUSABLE and key in prints:
-                    found.append((stage, identifier, prints[key]))
+                if key in asked and result not in accepted(asked[key], excused):
+                    found.append((stage, identifier, asked[key]["fingerprint"]))
     return found
 
 

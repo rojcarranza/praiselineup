@@ -107,7 +107,7 @@ def test_id(test):
 class BoundedRule(unittest.TestCase):
     def setUp(self):
         # The same few file texts are read tens of thousands of times over; their reading does not change.
-        for name in ("declarations", "masked", "normalized"):
+        for name in ("declarations", "masked", "normalized", "names_used"):
             patch = mock.patch.object(rerun, name, functools.lru_cache(maxsize=None)(getattr(rerun, name)))
             patch.start()
             self.addCleanup(patch.stop)
@@ -202,6 +202,32 @@ class SharedCode(unittest.TestCase):
             return {IMPORT: importer(body=body).replace("final class", "class"),
                     EDITOR: "final class PictureImportTests: SongImportTests {\n    func testAPicture() {}\n}\n"}
         self.refused(tree_with("1"), tree_with("2"))
+
+
+    def test_a_name_used_only_inside_a_string_interpolation(self):
+        def tree_with(value):
+            return {IMPORT: importer() + f'enum Sheet {{ static let verse = "{value}" }}\n',
+                    EDITOR: 'final class SongEditorTests: XCTestCase {\n    func testSaving() { open("\\(Sheet.verse)") }\n}\n'}
+        self.refused(tree_with("G"), tree_with("D"))
+
+    def test_the_base_class_of_a_suite_whose_other_tests_sit_in_an_extension_file(self):
+        def tree_with(parent):
+            return {IMPORT: importer().replace("XCTestCase", parent),
+                    EDITOR: "extension SongImportTests {\n    func testABridge() {}\n}\n",
+                    BASE: base()}
+        self.refused(tree_with("XCTestCase"), tree_with("UITestCase"))
+
+    def test_an_inherited_test_declared_in_an_extension(self):
+        def tree_with(body):
+            return {IMPORT: f"extension SongImportTests {{\n    func testABridge() {{ XCTAssertTrue({body}) }}\n}}\n",
+                    EDITOR: "class SongImportTests: XCTestCase {}\nfinal class PictureImportTests: SongImportTests {}\n"}
+        self.refused(tree_with("true"), tree_with("false"))
+
+    def test_the_second_name_of_one_let(self):
+        def tree_with(value):
+            return {IMPORT: importer() + f'let verseSheet: String = "G", chorusSheet = "{value}"\n',
+                    EDITOR: "final class SongEditorTests: XCTestCase {\n    func testSaving() { open(chorusSheet) }\n}\n"}
+        self.refused(tree_with("C"), tree_with("D"))
 
 
 # The rows of a finished full run, named as nightly_ui_tests.sh writes them.
