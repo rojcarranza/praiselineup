@@ -262,7 +262,8 @@ Only the account and sync code call `APIClient`.
     If that copy is older than the song on the phone, the phone's words go as an ordinary `PUT`.
   - A new Sunday's first save carries a `clientID` the same way.
     The server answers a repeated key with the Sunday it stored.
-    If that copy's link or script note is older than the phone's, they go as an ordinary `PATCH`.
+    Another leader may have changed that copy since, so the phone notes which of the date's words (link, script note, kind, time, place, sets) were edited on it after that save first left (`FirstSave.dateWords`).
+    Those go as an ordinary `PATCH` when the answer differs from them; the others become the answer's at once, since a `PATCH` carries the whole date (`Store.applyDateSaved`).
   - A new church event's first save carries its local id as the `clientID`.
     The server answers a repeated key with the event it holds, which another leader may have changed since.
     An event edited on the phone after that save first left (`FirstSave` phase `editedHere`) goes as an ordinary `PATCH` when the answer differs from it; one nobody edited there takes the server's words with the pull.

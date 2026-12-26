@@ -56,10 +56,13 @@ extension Store {
             all[i].lineup = phase
         }
         mutate { state in
+            let date = all.first { $0.id == serviceID }
+            let before = date.map { state.sundayBody($0) }
             var lineups = state.lineups ?? [:]
             lineups[serviceID] = lineup
             state.lineups = lineups
             state.services = all
+            if let date, let before { state.noteDateEdit(of: serviceID, from: before, to: state.sundayBody(date)) }
         }
         if isSynced {
             enqueue(.sunday(serviceID))

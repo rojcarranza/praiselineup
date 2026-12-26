@@ -92,7 +92,10 @@ extension Store {
         let id = state.currentServiceID(id)
         var all = fullSchedule
         guard let i = all.firstIndex(where: { $0.id == id }) else { return false }
+        let before = state.sundayBody(all[i])
         change(&all[i])
+        let after = state.sundayBody(all[i])
+        mutate { $0.noteDateEdit(of: id, from: before, to: after) }
         persist(all.sorted { $0.date < $1.date })
         return true
     }

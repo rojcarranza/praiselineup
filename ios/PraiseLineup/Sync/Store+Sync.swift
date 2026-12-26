@@ -336,6 +336,18 @@ extension Store {
         mutate { $0.renameService(old, to: new) }
         DeviceKeys.renameDate(from: old, to: new, in: listenDefaults)
     }
+    /// The server's answer to a new date's first save. A save sent again is answered with the date the server holds, so the words edited here
+    /// since the first send go as a change. The others are another leader's where they differ, and are taken now and not left to the pull:
+    /// a date is sent whole, so any change that goes before the pull would put the old ones back.
+    func applyDateSaved(_ dto: DateDTO, replacing localID: String) {
+        let id = dto.id.uuidString
+        let editedHere = state.sync?.firstSaves[localID]?.dateWords ?? []
+        renameService(localID, to: id)
+        guard let date = state.services?.first(where: { $0.id == id }) else { return }
+        let differing = state.sundayBody(date).words(otherThan: DateBody(dto))
+        mutate { $0.takeDateWords(differing.subtracting(editedHere), from: dto) }
+        if !differing.isDisjoint(with: editedHere) { enqueue(.sunday(id)) }
+    }
     func renamePost(_ old: String, to new: String) { mutate { $0.renamePost(old, to: new) } }
     /// The server took a publish: the team now sees the songs.
     func serverPublished(_ serviceID: String) { mutate { $0.setlistEvent(.serverPublished, for: serviceID) } }

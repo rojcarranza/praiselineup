@@ -521,6 +521,27 @@ extension SavedState {
             sets: service.sets.map { SetBody(name: $0.name, minutes: $0.minutes) })
     }
 
+    /// Notes which of a date's words an edit changed while its first save has no answer (`applyDateSaved`).
+    mutating func noteDateEdit(of id: String, from before: DateBody, to after: DateBody) {
+        sync?.firstSave(.dateEditedHere(after.words(otherThan: before)), for: id)
+    }
+
+    /// Puts these words of the server's copy on the date here.
+    mutating func takeDateWords(_ words: Set<DateWord>, from dto: DateDTO) {
+        let id = dto.id.uuidString
+        guard !words.isEmpty, var all = services, let i = all.firstIndex(where: { $0.id == id }) else { return }
+        let (theirs, theirLineup) = apply(dto)
+        var mine = lineup(for: id)
+        if words.contains(.link) { mine.link = theirLineup.link }
+        if words.contains(.scriptNote) { mine.scriptNote = theirLineup.scriptNote }
+        if words.contains(.kind) { all[i].kind = theirs.kind }
+        if words.contains(.time) { all[i].date = theirs.date }
+        if words.contains(.place) { all[i].place = theirs.place }
+        if words.contains(.sets) { all[i].sets = theirs.sets }
+        services = all.sorted { $0.date < $1.date }
+        lineups = (lineups ?? [:]).merging([id: mine]) { $1 }
+    }
+
     /// A Sunday from the server as the app keeps it: the service and its lineup. The reference link is the Sunday's `notes`.
     func apply(_ d: DateDTO, from current: SetlistPhase = .none) -> (GroupDate, Lineup) {
         var assignments: [String: PersonKey] = [:]
