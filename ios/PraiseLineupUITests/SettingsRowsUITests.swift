@@ -36,9 +36,12 @@ final class SettingsRowsUITests: UITestCase {
             problems.append("\(way): \(parent) has no \(title) row")
             return
         }
-        // Under the floating tab bar a row counts as hittable, and the tap lands on a tab.
-        let tabs = app.tabBars.firstMatch
-        if tabs.exists, row.isHittable, row.frame.intersects(tabs.frame) { app.reveal(row) }
+        // Under the title bar, where turning the phone can leave it, a row counts as hittable, and a tap there scrolls the page to its top.
+        let covered = app.navigationBars[parent].frame.maxY - row.frame.minY
+        if row.isHittable, covered > 0 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: covered + 40)), withVelocity: .default, thenHoldForDuration: 0.3)
+        }
         row.tap()
         guard app.navigationBars[title].appears(within: 10) else {
             shoot("\(way)-\(title)-did-not-open")
