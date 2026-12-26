@@ -697,12 +697,18 @@ enum PictureSheet {
     }
 
     /// A picture's rows wobble: runs share a row when their middles are closer than half the smaller of their heights, so a line of
-    /// small handwritten chords above printed words stays its own row. Top row first, left to right.
+    /// small handwritten chords above printed words stays its own row. Runs of one row stand beside each other, so a run over or under one
+    /// of a row's runs is on a row of its own however close they are. Top row first, left to right.
     static func rows(of runs: [SongSelectPDF.Run]) -> [[SongSelectPDF.Run]] {
         let middle = { (run: SongSelectPDF.Run) in run.minY + run.size / 2 }
+        let isOver = { (a: SongSelectPDF.Run, b: SongSelectPDF.Run) in
+            min(a.maxX, b.maxX) - max(a.minX, b.minX) > min(a.maxX - a.minX, b.maxX - b.minX) / 2
+        }
         var rows: [[SongSelectPDF.Run]] = []
         for run in runs.sorted(by: { middle($0) > middle($1) }) {
-            if let last = rows.last, let first = last.first, abs(middle(first) - middle(run)) < min(first.size, run.size) * 0.5 {
+            if let last = rows.last, let first = last.first, abs(middle(first) - middle(run)) < min(first.size, run.size) * 0.5,
+                !last.contains(where: { isOver($0, run) })
+            {
                 rows[rows.count - 1].append(run)
             } else {
                 rows.append([run])

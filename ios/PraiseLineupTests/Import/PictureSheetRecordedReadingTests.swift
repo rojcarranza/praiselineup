@@ -76,6 +76,12 @@ import Testing
         #expect(labels.prefix(5) == ["Verse 1", "Chorus 1", "Chorus 2", "Verse 2", "Verse 4"])
     }
 
+    /// Intent (issue #1266): handwritten chords close above the words of a slanted photo stay a row of their own, with none lost in the words.
+    @Test func chordsCloseAboveTheWordsKeepTheirRow() throws {
+        let verse = try #require(chart("two-column-photo").sections.first { $0.label == "Verse 2" })
+        #expect(rows(verse) == ["C C/E", "Dm C", "A/C#"])
+    }
+
     /// Intent (issue #1266): a real two-column sheet with chords written over the words by hand gives its slash chords, its dash runs and
     /// its bars with their count, each in its section.
     @Test func handwrittenChordsOnATwoColumnSheetReachTheirSections() throws {

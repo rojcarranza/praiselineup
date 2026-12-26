@@ -69,7 +69,8 @@ extension PictureSheet {
             if played || ChordsAboveWords.isLabel(title) && (chords.count > 1 || chords[0].text.count > 1) {
                 return [.label(SongSelectPDF.sectionTitle(title)), .chords(chords, lead: nil, trimmed: false)] + notes.map { .note($0) }
             }
-            if name.hasSuffix(":"), start <= 4 {
+            // "(for repeat: G/B - A/C#)" is played; "Key: G" and "Key: D - E" say what the song is in.
+            if name.hasSuffix(":"), start <= 4, chords.filter({ SongSelectPDF.isChord($0.text) }).count >= 2, !matches(name, #"(?i)\bkey\b"#) {
                 return [.chords(chords, lead: name.trimmingCharacters(in: CharacterSet(charactersIn: "( ")), trimmed: false)] + notes.map { .note($0) }
             }
         }
