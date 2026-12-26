@@ -104,7 +104,7 @@ struct SourceFilter: View {
     var body: some View {
         Group {
             if typeSize.isAccessibilitySize {
-                PLFlowLayout(spacing: 6, lineSpacing: 8, centersItems: true) { buttons }.padding(.vertical, 6)
+                PLFlowLayout(alignment: .center, spacing: 6, lineSpacing: 8) { buttons }.padding(.vertical, 6)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 ScrollViewReader { line in
