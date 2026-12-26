@@ -32,6 +32,71 @@ Every version of the PraiseLineup app, newest first. Each section is drafted by 
 - Library search is faster, from the first letter.
 - Library, Add from library, Build a setlist, Combine songs and the editor's tags search and sort songs the same way.
 
+## [0.6.0] - 2026-12-20
+
+### Added
+
+- These are now on for everyone, signed in or not: the Library that opens on your libraries, chord timing from a recording, song order, song progress, Today's practice and the practice loop.
+- With an Apple Music recording, the Listen bar has a button for each song part, and a tap jumps the recording there.
+
+### Changed
+
+- A new player without an account starts with no songs and picks their own.
+- A Spotify recording in stage mode shows its cover, track, artist and a link to open it in Spotify.
+- The stage pad and a streamed recording no longer sound together: whichever starts second takes over.
+- Chord timing and song parts never send a Spotify pick's details to the outside lookup services.
+
+### Fixed
+
+- On iPad and iPhone SE, a chart no longer gets extra pages or smaller text than it needs.
+- An iPad at a very large text size keeps the first page of a chart clear of the page dots.
+- On iPad, the chart beside the setlist no longer shows a song that was taken out of it.
+- Publishing changes to a setlist takes you back to the page you came from.
+- If the app cannot read its saved songs, it keeps that file aside instead of saving an empty one over it.
+- On a Mac, the app calls the device a Mac.
+
+### Improved
+
+- Add from library and Build a setlist open and search faster with a large library.
+- Fitting a song to the screen takes less time.
+
+## [0.5.0] - 2026-12-11
+
+### Added
+
+- 147 more Songbook songs, among them 5 that become free on 1 January 2027, bringing it to 1,182.
+- Song progress, Today's practice and the practice loop are now on for people who are not signed in; for signed-in people they stay behind switches.
+
+### Fixed
+
+- A word split by one or two chords shows one hyphen, and a hyphen with no room stays inside the page's margin.
+- Flats and sharps sit against their letter, as in E♭ and F♯, in every key and note name.
+- Several Songbook hymns are now charted in their tune's key, and a line in Round Me Falls the Night is corrected.
+- At the largest text sizes, the Library filters, the click bar and Today's practice keep their words whole.
+- On iPad, the open song's whole row is tinted in Library and This Sunday.
+
+### Improved
+
+- Songs open and fit to the screen faster.
+
+## [0.4.0] - 2026-12-09
+
+### Added
+
+- 643 more Songbook songs, bringing it to 1,035.
+- The song editor offers the minor keys as well as the major keys.
+- Anonymous usage counts, sent only while signed in, now include practice starts with the kind of group and how near the next date is.
+- Behind switches that stay off unless a group turns them on: song progress marks, Today's practice with a weekly goal, the practice loop with its tempo ladder, song order, and starting with no songs to pick your own.
+
+### Fixed
+
+- A song in C sharp or G sharp minor is named C♯m or G♯m, and a chart in a minor key stays in that key.
+- A drummer's tempo panel shows the song's feel and keeps its buttons on its own card.
+- At the largest text sizes, chart lines and credits stay clear of the page dots.
+- On iPad, the search keyboard goes away when you open a song beside it.
+- On iPad, Tools reopens on the Metronome or Tuner you last picked.
+- A song saved from Import songs shows in Library at once.
+
 ## [0.3.1] - 2026-12-04
 
 ### Fixed
