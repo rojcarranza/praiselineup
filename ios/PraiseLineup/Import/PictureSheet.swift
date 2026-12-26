@@ -183,9 +183,12 @@ enum PictureSheet {
         for (cluster, got) in zip(unread, rereads) {
             for line in onPage(got, readIn: cluster) { if let new = withoutRepeats(line, over: lines) { lines.append(new) } }
         }
+        guard !lines.isEmpty else { return [] }
         let heights = lines.map { $0.maxY - $0.minY }.sorted()
-        let marks = ink.unreadClusters(covered: lines.flatMap(\.covered)).map(ink.whole)
-        lines += await namedMarks(marks.filter { $0.height > heights[heights.count / 2] * 0.4 }, in: image, ink: ink)
+        let usual = heights[heights.count / 2]
+        // A stroke many times as wide as it is tall is a rule or a line drawn under the words.
+        let marks = ink.unreadClusters(covered: lines.flatMap(\.covered)).map(ink.whole).filter { $0.height > usual * 0.4 && $0.width < $0.height * 12 }
+        lines += await namedMarks(marks, in: image, ink: ink)
         lines += ink.matchLoneMarks(lines: lines)
         return await lookedAgain(droppingEchoes(lines), in: image, ink: ink)
     }
