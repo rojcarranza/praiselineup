@@ -101,6 +101,19 @@ final class RemoveSongTests: SyncTestCase {
         XCTAssertEqual(orders, 729)
     }
 
+    /// Intent (docs/TECH-SPEC.md, "Delete or archive a song"): no list shows an archived song, also once the date that played it is deleted. The
+    /// phone keeps the song, since another date that plays it may still come (issue #1404).
+    func testAnArchivedSongStaysOutOfLibraryWithTheDateThatPlayedItDeleted() async throws {
+        let archived = songJSON.replacingOccurrences(of: #""archived":false"#, with: #""archived":true"#)
+        let deleted = sundayJSON().replacingOccurrences(of: #""title":"""#, with: #""title":"","deletedAt":"2026-10-30T11:00:00Z""#)
+        let changes = #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(deleted)],"readyMarks":[],"songs":[\#(archived)]}"#
+        let (store, _, engine) = await signedIn(changes: changes)
+        await engine.syncNow()
+        XCTAssertNil(store.state.services?.first { $0.id == sunday })
+        XCTAssertFalse(store.librarySongs.contains { $0.id == song })
+        XCTAssertEqual(store.song(song)?.chordPro, "{title: Holy}\n[D]Holy")
+    }
+
     /// Intent (issue #1404): the same on a member's phone that asks the server only for what changed: the answer with the date, published
     /// after its song was removed, does not bring the song again.
     func testADatePublishedAfterItsSongWasRemovedHasItsChartOnAMembersPhone() async {
