@@ -580,9 +580,8 @@ extension Store {
     func applyParkedSongs(_ dtos: [SongDTO], to id: UUID) {
         mutate { state in
             guard state.parked[id.uuidString] != nil else { return }
-            // An archived song stays while one of this group's setlists plays it, as applyChanges keeps it for the open group.
-            let usedHere = Set((state.parked[id.uuidString]?.lineups ?? [:]).values.flatMap { $0.entries.map(\.songID) })
-            let live = dtos.filter { !$0.starter && $0.deletedAt == nil && (!$0.archived || usedHere.contains($0.id.uuidString)) }
+            // An archived song stays, as applyChanges keeps it for the open group: once this group opens, a date that plays it may come without it.
+            let live = dtos.filter { !$0.starter && $0.deletedAt == nil }
             // A song this person changed or removed in the parked group and has not sent yet stays as they left it (and keeps its version).
             let unsent = Set(
                 (state.parked[id.uuidString]?.sync?.outbox ?? []).compactMap { op -> String? in

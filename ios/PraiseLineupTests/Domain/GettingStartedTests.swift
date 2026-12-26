@@ -218,11 +218,16 @@ final class GettingStartedTests: XCTestCase {
         XCTAssertTrue(band.isGroupStepDone(.planDate))
     }
 
-    func testStarterSongsDoNotTickAddYourSongs() {
+    func testStarterAndRemovedSongsDoNotTickAddYourSongs() {
         let store = group()
         XCTAssertFalse(store.isGroupStepDone(.addSongs))
         XCTAssertTrue(store.add(Song(id: "st-1", title: "Starter", artist: "Old", key: "G", time: "4/4", bpm: 90, starter: true, chordPro: "[G]La")))
         XCTAssertFalse(store.isGroupStepDone(.addSongs), "starter songs are not the group's own")
+        // Issue #1404: a phone keeps a removed song, hidden, for a date that may play it.
+        var removed = groupSong()
+        removed.archived = true
+        store.mutate { $0.customSongs.append(removed) }
+        XCTAssertFalse(store.isGroupStepDone(.addSongs), "nor is a song a leader removed")
     }
 
     func testAMemberTicksTheirFourWhenTheyHappen() {
