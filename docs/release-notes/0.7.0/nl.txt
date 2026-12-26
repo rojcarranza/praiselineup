@@ -1,0 +1,18 @@
+Deze build herstelt het volgen van de leider, opslaan voor het team en wisselen van account. Werk graag bij naar deze build.
+
+Opgelost
+- De leider volgen: een late bladzijde of het stoppen neemt de set van de volgende leider niet meer over.
+- Een toonsoort of tempo opslaan voor het team verwijdert niet meer een nummer dat een andere leider aan de setlist heeft toegevoegd.
+- Een datumwijziging van de leider bereikt je telefoon ook als je op Klaar tikt terwijl die onderweg is.
+- De nummereditor vraagt Hun versie houden of Mijn versie gebruiken als een teamgenoot het nummer heeft gewijzigd sinds je het opende.
+- Sla je een nummer opnieuw op terwijl de vorige nog wordt verzonden, dan blijft je nieuwste tekst bewaard.
+- Na uitloggen ziet de volgende persoon je groepen, nummers en berichten niet meer, en de telefoon krijgt je meldingen niet meer.
+- Een gefotografeerd of gescand akkoordenblad met twee kolommen komt in de juiste volgorde binnen.
+
+Nieuw en sneller
+- Nummer toevoegen is één blad: Importeer een akkoordenblad (nu met Plak) of Maak een nummer.
+- Plak een webadres in de nummereditor en tik op Lees deze pagina om het nummer in te vullen.
+- Bij het kiezen van een nummer beperkt een knop per bibliotheek de lijst.
+- Zoeken in de Bibliotheek en typen in lange nummers gaat sneller.
+
+Laat het ons weten als het scherm de leider niet meer volgt, of als iets dat je voor het team hebt opgeslagen ontbreekt.
