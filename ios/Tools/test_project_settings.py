@@ -102,11 +102,10 @@ class AnotherApp(ScratchOtherApp):
 
 
 class OnlyTheAppsOwnSimulators(ScratchOtherApp):
-    """Rule, from the task's words ("count every app using the iOS run kit on one Mac, leaving simulators in use untouched")
-    and docs/IOS-RUNS.md: the script deletes only its own app's task simulators, and shuts down only those, its own base ones and
-    the task simulators of apps that use these scripts on the same Mac, never one with any other name. Bounded check: every app
-    prefix below, with no other app or any one of the others also using the scripts, against every name made of one of those
-    prefixes and one of those endings, all booted at once and every task closed."""
+    """Rule, from issue #1400 and docs/IOS-RUNS.md: the script deletes only its own app's task simulators, and shuts down only
+    those, its own base ones and the task simulators of apps that use these scripts on the same Mac, never one with any other
+    name. Bounded check: every app prefix below, with no other app or any one of the others also using the scripts, against
+    every name made of one of those prefixes and one of those endings, all booted at once and every task closed."""
 
     # Prefixes that contain one another, which a pattern with a missing anchor or separator would confuse.
     PREFIXES = ("PL", "DEMO", "P", "PLX", "XPL", "pl", "PL2")

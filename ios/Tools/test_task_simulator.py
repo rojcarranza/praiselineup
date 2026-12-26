@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tests for task_simulator.sh: how it reads the simulator list (issue #137), what counts as a run using a simulator and
 the run command (issue #635), the runtime a new simulator runs (issue #944), the line that lets two task simulators
-run at once (issue #1287), of all apps that use the script together, and the simulator a run leaves booted for the next one.
+run at once (issue #1287), of all apps that use the script together (issue #1400), and the simulator a run leaves booted
+for the next one.
 
 Intent (issue #137): `task_simulator.sh up`, `down` and `delete` stop with an error when the simulator list cannot
 be read, instead of acting as if the task's simulator did not exist. Under heavy load `down` printed
@@ -859,9 +860,9 @@ class TwoAtOnce(LineOfRuns):
         self.assert_ends(waiting)
 
 
-# Two apps on one Mac (docs/IOS-RUNS.md said of the scripts other apps copy: "two apps on one Mac can each reach" the
-# limit of two). The limit is there for the Mac's memory, so every app's simulators count, and a run may shut down another
-# app's simulator that only waits, never one in use.
+# Two apps on one Mac (issue #1400; docs/IOS-RUNS.md said of the scripts other apps copy: "two apps on one Mac can each
+# reach" the limit of two). The limit is there for the Mac's memory, so every app's simulators count, and a run may shut
+# down another app's simulator that only waits, never one in use.
 
 
 class TwoApps(LineOfRuns):
