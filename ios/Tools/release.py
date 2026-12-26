@@ -119,12 +119,15 @@ SUBJECT = re.compile(r"^(?P<type>[a-z]+)(?:\((?P<scope>[^)]*)\))?(?P<bang>!)?: (
 SECTIONS = (("breaking", "Changed (breaking)"), ("feat", "Added"), ("fix", "Fixed"), ("perf", "Improved"))
 # Scopes that only change how the project is built, gated or installed on the developer's own devices.
 BUILD_SCOPES = {"gate", "ci", "e2e", "install", "nightly", "release"}
-# `tools` names both the developer tools in ios/Tools and the app's Tools tab (the metronome), so the files a commit of that scope
-# changes decide it: it counts only when it changes a file in a folder the app's targets build from (the project's synchronized
-# folders, minus the test targets, and the Domain package's sources).
-TOOLS_SCOPE = "tools"
-APP_FOLDERS = ("ios/PraiseLineup/", "ios/PraiseLineupWidget/", "ios/PraiseLineupNotifications/", "ios/PraiseLineupShare/", "ios/Shared/",
-               "ios/Packages/Domain/Sources/")
+# What the app's targets build from, as the Xcode project names it: their folders (not the test targets'), the local packages' sources,
+# and each target's Info.plist and entitlements. A commit of any other scope counts only when it changes one of these, because a scope
+# such as ios, server or tools names the developer tools as well as the app. The project file and ios/Config are left out as build settings.
+APP_FILES = ("ios/PraiseLineup/", "ios/PraiseLineupWidget/", "ios/PraiseLineupNotifications/", "ios/PraiseLineupShare/", "ios/Shared/",
+             "ios/Packages/ChordKit/Sources/", "ios/Packages/ChordDiagrams/Sources/", "ios/Packages/PracticeAudio/Sources/",
+             "ios/Packages/Domain/Sources/",
+             "ios/Info.plist", "ios/WidgetInfo.plist", "ios/NotificationsInfo.plist", "ios/ShareInfo.plist",
+             "ios/PraiseLineup.entitlements", "ios/PraiseLineup.Release.entitlements", "ios/PraiseLineupWidget.entitlements",
+             "ios/PraiseLineupNotifications.entitlements", "ios/PraiseLineupShare.entitlements")
 UNRELEASED = "## [Unreleased]"
 HEADER = ("# Change log\n\nEvery version of the PraiseLineup app, newest first. Each section is drafted by "
           "`ios/Tools/release.py changelog` from the commit subjects and then edited by hand.\n\n")
@@ -388,8 +391,8 @@ def check_version(root, ref, version):
 
 
 def release_subjects(root, since, until="HEAD"):
-    """The subjects of the commits after `since` up to `until`, newest first, leaving out those that change only how the project is
-    built: a build-only scope, or the scope `tools` on a commit that changes no file of the app."""
+    """The subjects of the commits after `since` up to `until`, newest first, leaving out those people using the app cannot
+    notice: a build-only scope, or a commit that changes no file the app is built from."""
     rng = f"{since}..{until}" if since else until
     subjects = []
     # -z keeps each path whole and unquoted; with it a commit reads "\x1e<subject>\0\n<path>\0<path>\0...".
@@ -398,7 +401,7 @@ def release_subjects(root, since, until="HEAD"):
         m = SUBJECT.match(subject)
         if m and m["scope"] in BUILD_SCOPES:
             continue
-        if m and m["scope"] == TOOLS_SCOPE and not any(p.lstrip("\n").startswith(APP_FOLDERS) for p in paths):
+        if not any(p.lstrip("\n").startswith(APP_FILES) for p in paths):
             continue
         subjects.append(subject)
     return subjects
