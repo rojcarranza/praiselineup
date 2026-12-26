@@ -15,7 +15,7 @@ import XCTest
 /// 4. Tools shows the tool last picked, until sign-out.
 @MainActor
 final class AppPlaceOrdersTests: XCTestCase {
-    private enum Step: CaseIterable {
+    private enum Step: String, CaseIterable {
         case openHoly, openFountFromTheDate, nextIsFount, padPicksHoly, openSchedule, openPush, phoneBack, padColumnBack
         case toLibrary, toFirstTab, toSettings, pickTuner, pickMetronome, signOut
         case holyLeaves, fountLeaves, bothReturn, editStarts, editEnds, bandOpens, churchOpens
@@ -140,6 +140,9 @@ final class AppPlaceOrdersTests: XCTestCase {
             && place.tools.segment == expected.tool
         guard !holds else { return }
         XCTFail(
-            "\(order): expected \(String(describing: expected)); the iPhone has \(phone), the iPad \(pad), Tools \(place.tools.segment)", line: line)
+            """
+            \(order.map(\.rawValue).joined(separator: ", ")): expected \(expected.song?.shown ?? "no song") over \(expected.pages) pages and \(expected.tool); \
+            the iPhone has \(phone), the iPad \(pad.pages.count) pages and \(pad.song?.shown ?? "no song"), Tools \(place.tools.segment)
+            """, line: line)
     }
 }
