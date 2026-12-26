@@ -187,6 +187,35 @@ class PlaceBeforeTheMacsLine(LineOfRuns):
         self.assertEqual(self.changes().splitlines()[1:3], [self.ASKS, f"simctl boot {UDID}"])
         self.assert_ends(waiting)
 
+    def test_a_run_that_lost_its_place_waits_again_while_another_for_its_simulator_turns_to_the_macs_line(self):
+        # Issue #1431, in the order docs/state-machines/TaskSimulators.tla found: the other run removed what this one had yet to read.
+        self.reads(booted(UDID))
+        first_in, first_ends, second_in = (os.path.join(self.tmp.name, name) for name in ("first-in", "first-ends", "second-in"))
+        self.env.update(PL_LINE_UNTIL=first_in, PL_LINE_ENDS=first_ends)
+        first = self.start("run", TASK, *self.SIZES, *self.PROGRAM_ENDS)
+        self.wait_for_asks(1, first)
+        self.reads(booted(OPEN_UDID, BUSY_UDID))
+        del self.env["PL_LINE_ENDS"]
+        self.env["PL_LINE_UNTIL"] = second_in
+        second = self.start("run", TASK, *self.SIZES, *self.PROGRAM_ENDS)
+        self.assertIn("these are running", second.stderr.readline())
+        open(first_in, "w").close()
+        self.assertIn("leaving the Mac's line", first.stderr.readline())
+        self.shuts_down(OPEN_UDID)
+        self.wait_for_asks(2, second)
+        open(first_ends, "w").close()
+        self.assertIn("another run is ahead", first.stderr.readline())
+        open(second_in, "w").close()
+        for run in (first, second):
+            self.assert_ends(run)
+        self.assertEqual(self.changes().count("xcodebuild test\n"), 2)
+
+    def wait_for_asks(self, count, run):
+        """Returns once the Mac's line was asked this many times; the run that asks last has not ended by then."""
+        while self.changes().count(self.ASKS) < count:
+            self.assertIsNone(run.poll())
+            time.sleep(0.05)
+
     # The place a run keeps in the line for simulators while it stands in the Mac's line must not stop the runs behind it for good.
 
     def test_a_run_cancelled_in_the_macs_line_leaves_the_line_for_simulators(self):

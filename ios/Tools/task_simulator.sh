@@ -68,7 +68,8 @@ eval "runtime_asked=\${${prefix}_SIM_RUNTIME:-}"
 shared="$HOME/Library/Caches/praiselineup"
 line="$shared/task-simulators"
 # <id>.idle: a run left this simulator booted, at the file's time. <id>.up: up booted it, so it is not waiting.
-# <id>.settled: this base simulator was made to the end.
+# <id>.settled: this base simulator was made to the end. <process id>.bounced: the run that the Mac's line let in for that command
+# found no simulator place.
 # Beside the line's folder, never in it: every file there that starts with a digit is a place in the line.
 state="$shared/booted-simulators"
 # The prefix of each app that ran or booted a simulator with this script on this Mac, one a line. A name alone does not say
@@ -659,16 +660,19 @@ finish_run() {
 run_in_line() {
   find_named
   mkdir -p "$state"
-  # One name for a given simulator, so the line's command stays the same and can rejoin its place after a restart.
-  bounced="$state/$name.bounced"
+  # A name of this command's own, as two runs for one simulator can stand in the Mac's line at once, and one would remove what the
+  # other has yet to read. It goes to the run in the environment, so that line's command stays the same for a given simulator and
+  # can rejoin its place after a restart.
+  bounced="$state/$$.bounced"
   while :; do
     take_place
     keep_ticket
     hand_ticket "$$" "$$ in-macs-line"
     rm -f "${bounced:?}"
     status=0
-    task_simulator_ticket="${keeper:+$ticket $keeper $$}" infinitary-load-axi run --processors "$processors" --memory-mib "$memory" -- \
-      sh "$here/task_simulator.sh" run --task "$task" --device "$device" $second --placed "$bounced" -- "$@" || status=$?
+    task_simulator_ticket="${keeper:+$ticket $keeper $$}" task_simulator_bounced="$bounced" \
+      infinitary-load-axi run --processors "$processors" --memory-mib "$memory" -- \
+      sh "$here/task_simulator.sh" run --task "$task" --device "$device" $second --placed -- "$@" || status=$?
     [ -e "$bounced" ] || exit "$status"
     rm -f "${bounced:?}"
     # Forgets a ticket the keeper let go of meanwhile, so take_place joins the line again.
@@ -785,8 +789,8 @@ while [ $# -gt 0 ]; do
     --second) second=--second; shift ;;
     --processors) [ "$cmd" = run ] || usage; processors=$2; shift 2 ;;
     --memory-mib) [ "$cmd" = run ] || usage; memory=$2; shift 2 ;;
-    # From run_in_line only: the run is inside the Mac's line, and $2 is the file that says it found no place there.
-    --placed) [ "$cmd" = run ] || usage; placed=$2; shift 2 ;;
+    # From run_in_line only: the run is inside the Mac's line, and the file $placed says it found no place there.
+    --placed) [ "$cmd" = run ] || usage; placed=${task_simulator_bounced:?}; unset task_simulator_bounced; shift ;;
     --) [ "$cmd" = run ] || usage; program=1; shift; break ;;
     *) usage ;;
   esac
