@@ -47,6 +47,11 @@ final class AppPlaceOrdersTests: XCTestCase {
         setlistHolds: { [unowned self] song, date in date == "sun-1" && !world.bandIsOpen && world.setlist.contains(song) },
         holdsSongWork: { [unowned self] in world.unsaved })
 
+    override func setUp() async throws {
+        // One broken rule breaks thousands of orders; the first says which steps it takes.
+        continueAfterFailure = false
+    }
+
     func testEveryOrderOfFourSteps() {
         walk(AppPlace(), World(), Expected(), [])
         XCTAssertEqual(orders, 21 + 21 * 21 + 21 * 21 * 21 + 21 * 21 * 21 * 21, "each order once")
