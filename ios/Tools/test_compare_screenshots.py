@@ -3,7 +3,7 @@
 
 Intent (the ask that split the check by look): "run two looks at a time on two simulators, inside the limit of two task simulators
 per Mac", with "every state is still compared in every look". The script runs the real task_simulator.sh with the stand-ins of
-test_task_simulator.py and one for infinitary-load-axi, so nothing is built and no simulator is touched.
+simulator_stand_ins.py, one for xcodebuild and one for infinitary-load-axi, so nothing is built and no simulator is touched.
 Run with: python3 ios/Tools/test_compare_screenshots.py
 """
 
