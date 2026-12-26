@@ -107,13 +107,15 @@ extension SavedState {
         sync?.events[i].move(event)
     }
 
-    /// The server took a new event: its local id becomes the server's, in the list and in the queue.
+    /// The server took a new event: its local id becomes the server's, in the list and in the queue. While the answer was lost, the church's
+    /// event list can have brought the server's copy of it (`applyParkedEvents`): the one made here takes its place, or the delete made here.
     mutating func renameEvent(_ old: String, to new: String) {
         moveEvent(old, .accepted)
         guard old != new else { return }
         var renamed = sync?.renamedEvents ?? [:]
         renamed[old] = new
         sync?.renamedEvents = renamed
+        sync?.events.removeAll { $0.id == new }
         if let i = sync?.events.firstIndex(where: { $0.id == old }) { sync?.events[i].id = new }
         sync?.firstSave(.answered, for: old)
         sync?.move(

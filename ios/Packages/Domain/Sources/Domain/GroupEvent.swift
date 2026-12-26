@@ -85,6 +85,13 @@ public struct GroupEvent: Codable, Hashable, Identifiable, Sendable {
     public init(_ dto: GroupEventDTO) {
         self.init(id: dto.id.uuidString, title: dto.title, startsAt: dto.startsAt, endsAt: dto.endsAt, place: dto.place, note: dto.note)
     }
+
+    /// Whether the server's copy says what this event says. A request drops the part of a second a time has, so times are compared without it.
+    public func isSaved(in dto: GroupEventDTO) -> Bool {
+        func second(_ date: Date?) -> TimeInterval? { date?.timeIntervalSince1970.rounded(.down) }
+        return title == dto.title && second(startsAt) == second(dto.startsAt) && second(endsAt) == second(dto.endsAt) && place == dto.place
+            && note == dto.note
+    }
 }
 
 /// `GET churches/{id}/events`, an event in `/changes` (a deleted one has `deletedAt` and empty words) and the answer to a save.

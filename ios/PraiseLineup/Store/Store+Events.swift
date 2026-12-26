@@ -67,6 +67,7 @@ extension Store {
             state.sync?.events[i].note = note.trimmingCharacters(in: .whitespacesAndNewlines)
             // An edit of a refused event sends it again.
             state.sync?.events[i].move(.retried)
+            state.sync?.firstSave(.editedHere, for: id)
         }
         enqueue(.event(id))
         return true
@@ -103,10 +104,13 @@ extension Store {
         }
     }
 
+    /// The server's answer to a new event's first save. A save sent again is answered with the event the server holds, so words edited here
+    /// since the first send go as a change. Where nobody edited it here, other words are another leader's: they stay, and the pull brings them.
     func applyEventSaved(_ dto: GroupEventDTO, replacing localID: String) {
-        mutate { state in
-            state.renameEvent(localID, to: dto.id.uuidString)
-        }
+        let id = dto.id.uuidString
+        let editedHere = state.sync?.firstSaves[localID]?.phase == .editedHere
+        mutate { $0.renameEvent(localID, to: id) }
+        if editedHere, let mine = state.sync?.events.first(where: { $0.id == id }), !mine.isSaved(in: dto) { enqueue(.event(id)) }
     }
 
     /// The server's list of a church that is not open, kept in that church's own sync rows so Lineup, Calendar and its event page read one copy;
