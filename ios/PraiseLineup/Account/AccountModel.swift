@@ -34,6 +34,9 @@ final class AccountModel {
     /// Names the create request for the server, so it can tell a repeat from a second group (an older server ignores it). It lives as long as the
     /// request does: the same kind and name again sends the same one, a different request gets its own.
     private var madeClientID = UUID()
+    /// How many groups this person joined or made here. It counts as the server's answer comes, not as the request leaves: a list of groups
+    /// asked for in between can still be from before the join.
+    private var joins = 0
 
     /// The made group is loaded, or the person it was made for is gone: the next create is a new request.
     private func forgetMade() {
@@ -225,10 +228,8 @@ final class AccountModel {
             now.user = user
             store.setAccount(now)
             await followStarterSongs(user)
-            let churches: [GroupDTO] = try await client.value(.get, "churches")
+            guard let churches = try await listGroups(), current() else { return }
             let open = snapshot?.church?.id
-            // A group joined or made while the list was on its way is not in it: the list is older than the phone and is dropped.
-            guard current(), open == saved.church?.id || churches.contains(where: { $0.id == open }) else { return }
             store.reconcileGroups(churches)
             // The group that is open now stays open (the person may have switched since launch); a new phone, or a group left elsewhere, opens the first.
             if let church = churches.first(where: { $0.id == open }) {
@@ -388,20 +389,24 @@ final class AccountModel {
         }
     }
 
+    /// The server's list of this person's groups; nil when they joined or made a group while it was on its way. That group may not be in it,
+    /// and would leave the phone, so the list is dropped and the next round asks again (#1358).
+    private func listGroups() async throws -> [GroupDTO]? {
+        let asked = joins
+        let churches: [GroupDTO] = try await client.value(.get, "churches")
+        return joins == asked ? churches : nil
+    }
+
     /// Just the server's list of groups, read again: a blocked group is listed as blocked, and one the owner unblocked as open.
     func refreshGroupList() async throws {
-        guard snapshot != nil else { return }
-        let churches: [GroupDTO] = try await client.value(.get, "churches")
+        guard snapshot != nil, let churches = try await listGroups() else { return }
         store.reconcileGroups(churches)
     }
 
     /// The cheap part of a refresh for the groups that are not open: the server's list, and each one's coming dates for Lineup.
     func refreshGroups() async {
         let signIn = storage.token
-        guard let me = snapshot?.user.id, store.holdsParkedGroups,
-            let churches: [GroupDTO] = try? await client.value(.get, "churches")
-        else { return }
-        store.reconcileGroups(churches)
+        guard let me = snapshot?.user.id, store.holdsParkedGroups, (try? await refreshGroupList()) != nil else { return }
         for group in store.groups where !group.isOpen && !group.church.blocked {
             // A group this phone has not opened yet has no members or songs here: read them so Groups and Library are right before it is opened.
             if let members: [MemberDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/members") { store.applyMembers(members, to: group.id) }
@@ -497,6 +502,7 @@ final class AccountModel {
         madeRequest = asked
         if madeGroup == nil {
             madeGroup = try await request(madeClientID)
+            joins += 1
         }
         if let made = madeGroup {
             store.enrollGuide(group: made.id)
@@ -546,6 +552,7 @@ final class AccountModel {
         await perform {
             try await self.confirmAge()
             let church: GroupDTO = try await self.client.value(.post, "invites/\(Self.plain(code))/accept")
+            self.joins += 1
             // A group this person is already in keeps its card as it was; one they join now gets the Getting started card.
             if !self.store.groups.contains(where: { $0.id == church.id }) { self.store.enrollGuide(group: church.id) }
             try await self.load(church)

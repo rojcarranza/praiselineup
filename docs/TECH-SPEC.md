@@ -239,6 +239,7 @@ Only the account and sync code call `APIClient`.
     A full refresh is a light round plus the members, the groups list and the other groups' dates, `/starter-songs`, the team feed and `/blocks`; for a leader it also reads `GET sundays/{id}/unavailable` for each of the next eight published dates, so the Schedule can mark who cannot make it (PLS-289), and `GET churches/{id}/reports` into `SyncState.reports` for the review list on Members (PLS-352); every full refresh also reads this person's away dates and, for a leader, `GET churches/{id}/away` (PLS-327); the first full refresh of each group also reads `GET churches/{id}/sundays` for its past dates (Past dates above).
     It runs on launch, on returning, on pull-to-refresh, Sync now, a push (while the app is open or when tapped, piece 7), a group switch, and as the loop's round once 5 minutes have passed since the last one.
     A muted kind sends no push, so its feed waits up to 5 minutes.
+    A list of groups asked for before the person joined or made a group may not hold that group, so it is dropped and the next full refresh asks again (`AccountModel.listGroups`; the launch refresh reads its list the same way).
   - `/changes` lags 2 seconds, so rows can arrive twice and merging is idempotent.
     A date with a change still waiting on the phone is left out of the answer, and `since` then stays where it was, so the next pull brings that date again.
     The app reads `/starter-songs`, the team feed and `/blocks` on each full refresh.
