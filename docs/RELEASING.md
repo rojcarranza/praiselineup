@@ -124,7 +124,7 @@ A commit that already has a `result` is not run again, so to test a failed commi
 - **Rhythm.**
   Releases and uploads can happen on any day, with no weekday limit, and merging never pauses.
   When a passed commit is the one to ship, run `release.py upload`.
-  When the commit to ship has no passed run yet, start the full run on the Mac the release is cut from: `sh ios/Tools/nightly_ui_tests.sh`, about 7.5 to 8 hours by the December 2026 stage times, less about an hour since the UI tests look for an element at once (an estimate, issue #1293; the UI stages run one after the other, and the run stops at 9), or use the override.
+  When the commit to ship has no passed run yet, start the full run on the Mac the release is cut from: `sh ios/Tools/nightly_ui_tests.sh`, about 7.5 to 8 hours by the December 2026 stage times, less about an hour since the UI tests look for an element at once (measured on 26 December 2026, issue #1293; the UI stages run one after the other, and the run stops at 9), or use the override.
   It tests the newest `main`; start it only once the fixes the upload is waiting for are merged.
 
 ## Rerun what failed
