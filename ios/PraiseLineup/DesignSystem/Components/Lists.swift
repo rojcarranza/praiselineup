@@ -203,12 +203,58 @@ enum PLRowTile {
     }
 }
 
+/// A company whose sign-in a row or button is about, with the ground and edge its brand guidelines allow behind its mark (issue #1269).
+enum PLSignInBrand {
+    case apple, google
+
+    /// Apple's logo is black or white and nothing else. Google's G sits on white or on Google's own near-black, never on another colour,
+    /// and dark mode's card is a green one.
+    func ground(dark: Bool) -> Color {
+        switch self {
+        case .apple: dark ? .white : .black
+        case .google: dark ? Color(red: 0x13 / 255, green: 0x13 / 255, blue: 0x14 / 255) : .white
+        }
+    }
+
+    /// The 1 pt edge Google draws inside its ground; Apple's has none.
+    func edge(dark: Bool) -> Color {
+        switch self {
+        case .apple: .clear
+        case .google: dark ? Color(red: 0x8E / 255, green: 0x91 / 255, blue: 0x8F / 255) : Color(red: 0x74 / 255, green: 0x77 / 255, blue: 0x75 / 255)
+        }
+    }
+}
+
+/// Apple's logo or Google's G on its own ground, the size of a row icon's tile. The G's pictures have Google's light or dark ground drawn
+/// into them, so on any other colour the G shows in a square.
+struct PLSignInTile: View {
+    let brand: PLSignInBrand
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let dark = scheme == .dark
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        Group {
+            switch brand {
+            case .apple: Image(systemName: "apple.logo").font(.system(size: 14, weight: .medium)).foregroundStyle(dark ? .black : .white)
+            case .google: Image("GoogleG").resizable().frame(width: 15, height: 15)
+            }
+        }
+        .frame(width: 30, height: 30)
+        .background(brand.ground(dark: dark), in: shape)
+        .overlay(shape.strokeBorder(brand.edge(dark: dark), lineWidth: 1))
+        .accessibilityHidden(true)
+    }
+}
+
 struct PLListRow<Trailing: View>: View {
     var icon: String?
     /// The icon's tile and its glyph's colour; app features keep the accent.
     var tile: PLRowTile = .accent
     /// A group's own mark instead of an icon on a tile (PLS-89).
     var look: GroupLook?
+    /// A sign-in company's own mark instead of an icon on a tile (issue #1269). The row's words name the company already.
+    var signIn: PLSignInBrand?
     /// A person's avatar (initials) instead of an icon on a tile, for the Profile row (PLS-569). The row's words name the person already.
     var avatar: String?
     /// The account whose photo the avatar shows, when it is the person's own.
@@ -237,6 +283,12 @@ struct PLListRow<Trailing: View>: View {
             if let look {
                 HStack(spacing: PLSpace.s5) {
                     PLGroupMark(look: look)
+                    words
+                }
+                .accessibilityElement(children: .combine)
+            } else if let signIn {
+                HStack(spacing: PLSpace.s5) {
+                    PLSignInTile(brand: signIn)
                     words
                 }
                 .accessibilityElement(children: .combine)
@@ -289,13 +341,13 @@ struct PLListRow<Trailing: View>: View {
 
 extension PLListRow where Trailing == EmptyView {
     init(
-        icon: String? = nil, tile: PLRowTile = .accent, look: GroupLook? = nil, avatar: String? = nil, avatarID: UUID? = nil, title: String,
-        subtitle: String? = nil, detail: String? = nil,
+        icon: String? = nil, tile: PLRowTile = .accent, look: GroupLook? = nil, signIn: PLSignInBrand? = nil, avatar: String? = nil,
+        avatarID: UUID? = nil, title: String, subtitle: String? = nil, detail: String? = nil,
         accessory: PLRowAccessory = .none, destructive: Bool = false, wholeWords: Bool = false, verbatim: Bool = false, action: (() -> Void)? = nil
     ) {
         self.init(
-            icon: icon, tile: tile, look: look, avatar: avatar, avatarID: avatarID, title: title, subtitle: subtitle, detail: detail, accessory: accessory,
-            destructive: destructive, wholeWords: wholeWords, verbatim: verbatim, action: action, trailing: { EmptyView() })
+            icon: icon, tile: tile, look: look, signIn: signIn, avatar: avatar, avatarID: avatarID, title: title, subtitle: subtitle, detail: detail,
+            accessory: accessory, destructive: destructive, wholeWords: wholeWords, verbatim: verbatim, action: action, trailing: { EmptyView() })
     }
 }
 
