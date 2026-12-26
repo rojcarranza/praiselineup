@@ -96,7 +96,9 @@ extension Ink {
             guard let top = rows.min(), let bottom = rows.max() else { return .null }
             return CGRect(x: Int(mark.minX) + side.lowerBound, y: top, width: side.count, height: bottom - top + 1)
         }
-        guard !sides[0].isNull, !sides[1].isNull, isRaised(sides[1], beside: sides[0]), sides[1].minY < sides[0].minY - sides[0].height * 0.15 else { return [mark] }
+        guard !sides[0].isNull, !sides[1].isNull, isRaised(sides[1], beside: sides[0]), sides[1].minY < sides[0].minY - sides[0].height * 0.15 else {
+            return [mark]
+        }
         return sides
     }
 
@@ -123,7 +125,9 @@ extension Ink {
         // Two letters are too few to say how tall this hand writes, and beside the strokes of an m those of an A look tall.
         guard peaks.count >= 6 else { return [] }
         let least = CGFloat(peaks[(peaks.count - 1) / 2]) * 1.7
-        guard let bar = peaks.first(where: { CGFloat($0) >= least }), let letter = peaks.last(where: { CGFloat($0) < least }), bar * 4 >= letter * 5 else { return [] }
+        guard let bar = peaks.first(where: { CGFloat($0) >= least }), let letter = peaks.last(where: { CGFloat($0) < least }), bar * 4 >= letter * 5 else {
+            return []
+        }
         var bars: [ClosedRange<CGFloat>] = []
         var i = 0
         while i < runs.count {

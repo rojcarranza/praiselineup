@@ -180,7 +180,9 @@ enum PictureSheet {
         lines.removeAll { !matches($0.text, #"[\p{L}\p{N}#|-]"#) || $0.text == "m" }
         let unread = ink.unreadClusters(covered: lines.flatMap(\.covered))
         let rereads = await recognise(unread.map { crop(image, $0, pad: Int($0.height)) })
-        for (cluster, got) in zip(unread, rereads) { lines += onPage(got, readIn: cluster) }
+        for (cluster, got) in zip(unread, rereads) {
+            for line in onPage(got, readIn: cluster) { if let new = withoutRepeats(line, over: lines) { lines.append(new) } }
+        }
         let heights = lines.map { $0.maxY - $0.minY }.sorted()
         let marks = ink.unreadClusters(covered: lines.flatMap(\.covered)).map(ink.whole)
         lines += await namedMarks(marks.filter { $0.height > heights[heights.count / 2] * 0.4 }, in: image, ink: ink)
@@ -196,26 +198,35 @@ enum PictureSheet {
     /// An observation half as tall again as the usual line, or more, has read writing from several rows as one line, as happens with chords
     /// close above the words: the chords of the rows above and below are lost in it, and its words' boxes span rows. When its box
     /// holds two or more rows of ink with clear paper between them, it is read again one row at a time and the rows take its place.
+    /// With no clear paper, a line of words gives up the upper part of its box, so the chords there are looked for again; a title,
+    /// whose letters are wider than those of the page's other words, keeps its whole box.
     private static func rowByRow(_ lines: [Line], image: CGImage, ink: Ink) async -> [Line] {
         let heights = lines.map { $0.maxY - $0.minY }.sorted()
         let usual = heights[heights.count / 2]
-        let letterWidths = lines.map(letterWidth).sorted()
+        // Capitals and figures stand lower than words with their tails, so a line of words is measured against the others.
+        let words = lines.filter(isWords)
+        let wordHeights = words.map { $0.maxY - $0.minY }.sorted()
+        let letterWidths = words.map(letterWidth).sorted()
         var out: [Line] = []
         var bands: [CGRect] = []
         for line in lines {
             let box = CGRect(x: line.minX, y: line.minY, width: line.maxX - line.minX, height: line.maxY - line.minY)
-            let isTall = box.height > usual * 1.5
-            let rows = isTall ? ink.rows(in: box, least: usual * 0.4) : []
+            let rows = box.height > usual * 1.5 ? ink.rows(in: box, least: usual * 0.4) : []
             if rows.count >= 2 {
                 bands += rows
-            } else if isTall, isWords(line), letterWidth(line) < letterWidths[letterWidths.count / 2] * 1.25 {
-                out.append(line.lowered(to: usual))
+            } else if isWords(line), box.height > wordHeights[words.count / 2] * 1.5, letterWidth(line) < letterWidths[words.count / 2] * 1.25 {
+                out.append(line.lowered(to: wordHeights[words.count / 2]))
             } else {
                 out.append(line)
             }
         }
         let reads = await recognise(bands.map { crop(image, $0, pad: Int($0.height)) })
-        for (band, got) in zip(bands, reads) { out += onPage(got, readIn: band) }
+        // A crop's margin takes in the rows above and below the band, which are read whole elsewhere.
+        for (band, got) in zip(bands, reads) {
+            for line in onPage(got, readIn: band) where band.minY...band.maxY ~= (line.minY + line.maxY) / 2 {
+                if let new = withoutRepeats(line, over: out) { out.append(new) }
+            }
+        }
         return out
     }
 
@@ -237,6 +248,21 @@ enum PictureSheet {
             line.reread = true
             return line
         }
+    }
+
+    /// A line read in a crop, without the words that lie over a word already read, or nil when none is left: the crop's margin takes in the
+    /// marks beside its ink, whole or cut, and they are read there a second time.
+    private static func withoutRepeats(_ line: Line, over known: [Line]) -> Line? {
+        let read = known.flatMap(\.words).map(\.rect)
+        let new = line.words.filter { word in
+            !read.contains { other in
+                // A box two rows tall lies over the words of the next row too, and has not read them.
+                abs(other.midY - word.rect.midY) < min(other.height, word.rect.height) / 2
+                    && other.intersection(word.rect).area > min(other.area, word.rect.area) / 2
+            }
+        }
+        if new.count == line.words.count { return line }
+        return new.isEmpty ? nil : Line(new, of: line)
     }
 
     /// A second look can read the same mark the first look read, its box having missed the ink a little; a reread single chord
@@ -544,6 +570,8 @@ enum PictureSheet {
                 trimmed = true
             }
         }
+        // Brackets, dots and the like name nothing on a row of chords; a bar line, a beat and a dash do.
+        if case .chords(let tokens) = kind { kind = .chords(tokens.filter { matches($0.text, #"[\p{L}\p{N}|/%-]"#) }) }
         return (text, kind, trimmed)
     }
 

@@ -27,6 +27,8 @@ extension PictureSheet {
             return matches(token, #"^[A-G][#b]?ma$"#) ? token + "j" : token
         }
         if token.hasPrefix("("), token.hasSuffix(")"), token.count > 3, let inside = spelled(String(token.dropFirst().dropLast())) { return "(\(inside))" }
+        // A bracket right before the slash is a C written open: "(/E" and "(./E" for C/E.
+        if matches(token, #"^\(\.?/[A-G][#b]?$"#), let slash = token.firstIndex(of: "/") { return "C" + token[slash...] }
         let bare = token.trimmingCharacters(in: CharacterSet(charactersIn: ".,:·•"))
         if bare != token { return bare.isEmpty ? nil : spelled(bare) }
         for reading in [overItsThird(token), sharpened(token), slashed(token), raisedSeventh(token), suspended(token)] {
@@ -158,7 +160,12 @@ extension PictureSheet {
     static func repaired(_ line: Line) -> Line {
         let tokens = line.text.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
         guard tokens.count >= 1, tokens.count <= 20 else { return line }
-        var pieces = tokens.map { repairedToken($0) }
+        // Beside other bar lines, a stroke between the same chord twice is a bar line too: "DID" for "D|D".
+        let hasBars = tokens.contains { $0.contains("|") }
+        var pieces = tokens.map { token in
+            let isTwoBars = hasBars && matches(token, #"^([A-G][#b]?m?)[Il1]\1$"#)
+            return repairedToken(isTwoBars ? token.replacingOccurrences(of: "[Il1]", with: "|", options: .regularExpression) : token)
+        }
         // The chords a row starts with are chords whatever stands after them: a song's words are often written beside its chords.
         let leading = pieces.prefix { $0.count == 1 && SongSelectPDF.isChord($0[0]) }.count
         if leading >= 3, leading < pieces.count { pieces = pieces.prefix(leading) + tokens.dropFirst(leading).map { [$0] } }

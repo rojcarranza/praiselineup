@@ -84,8 +84,9 @@ extension PictureSheet {
         switch kind {
         case .label(let name): return [.label(name)] + notes.map { .note($0) }
         case .chords(let tokens):
-            // Words written in capitals beside the chords say what happens there, "KEY CHANGE".
-            let beside = trimmed ? said.filter { matches($0, "^[A-Z]{3,}$") && !SongSelectPDF.isChord($0) }.joined(separator: " ") : ""
+            // Words written in capitals beside the chords say what happens there, "KEY CHANGE"; one of note letters and strokes alone,
+            // "DIAA", is chords nobody could name.
+            let beside = trimmed ? said.filter { matches($0, "^[A-Z]{3,}$") && matches($0, "[J-Z]") }.joined(separator: " ") : ""
             return [.chords(tokens, lead: nil, trimmed: trimmed)] + ((beside.isEmpty ? [] : [beside]) + notes).map { .note($0) }
         case .lyrics:
             // "(REPEAT)" with nothing else on its row says how the line above is played.

@@ -134,7 +134,9 @@ extension PictureSheet {
             for (index, word) in line.words.enumerated() {
                 let pieces = pieces(of: word.rect.insetBy(dx: -4, dy: -4).integral, bars: word.text.count >= 3 ? bars : [], ink: ink)
                 let isSplit = pieces.count > 1 && !SongSelectPDF.isBarMark(word.text)
-                if isSplit || isDoubtful(word.text) || isPlainChord(word.text) && ink.drawing(of: word.rect).hasRaised { doubts.append((number, index, pieces)) }
+                if isSplit || isDoubtful(word.text) || isPlainChord(word.text) && ink.drawing(of: word.rect).hasRaised {
+                    doubts.append((number, index, pieces))
+                }
             }
         }
         let marks = doubts.flatMap(\.pieces).compactMap { if case .mark(let box) = $0 { box } else { nil } }
@@ -168,7 +170,9 @@ extension PictureSheet {
         var left = word.minX
         func mark(to right: CGFloat) {
             let box = CGRect(x: left, y: word.minY, width: right - left, height: word.height).integral
-            if right > left, ink.parts(in: box).contains(where: { $0.height > word.height * 0.3 && $0.width > word.height * 0.15 }) { pieces.append(.mark(box)) }
+            if right > left, ink.parts(in: box).contains(where: { $0.height > word.height * 0.3 && $0.width > word.height * 0.15 }) {
+                pieces.append(.mark(box))
+            }
         }
         for bar in bars where bar.lowerBound > word.minX && bar.upperBound < word.maxX {
             mark(to: bar.lowerBound)
@@ -186,7 +190,9 @@ extension PictureSheet {
     private static func texts(of word: String, between pieces: [Piece]) -> [[String]] {
         let marks = pieces.filter { if case .mark = $0 { true } else { false } }.count
         let hasDouble = pieces.contains { if case .bar(_, "||") = $0 { true } else { false } }
-        let texts = word.split(whereSeparator: { (hasDouble ? "|Il1f!H" : "|Il1f!").contains($0) }).map { repairedToken(String($0)).map { isCount($0) ? $0.lowercased() : $0 } }
+        let texts = word.split(whereSeparator: { (hasDouble ? "|Il1f!H" : "|Il1f!").contains($0) }).map {
+            repairedToken(String($0)).map { isCount($0) ? $0.lowercased() : $0 }
+        }
         guard texts.count == marks, texts.joined().allSatisfy(isRead) else { return [] }
         return texts
     }
@@ -199,7 +205,7 @@ extension PictureSheet {
     }
 
     private static func isDoubtful(_ word: String) -> Bool {
-        guard matches(word, "[A-Za-z0-9#]"), !isCount(word), !matches(word, #"^\d*$|^\d*(?i:s[eo])[a-zA-Z]{0,2}\.?$"#) else { return false }
+        guard !matches(word, #"^[-|/:%]+$"#), !isCount(word), !matches(word, #"^\d+$|^\d*(?i:s[eo])[a-zA-Z]{0,2}\.?$"#) else { return false }
         let read = repairedToken(word)
         // Letters that are chords only when cut apart, "ACF", can be one chord misread.
         let isCut = read.count > 1 && read.allSatisfy(SongSelectPDF.isChord)
@@ -211,11 +217,13 @@ extension PictureSheet {
 }
 
 extension PictureSheet.Line {
-    /// `line` with other words in the same places, their letters spread evenly over them, marked as read again.
-    fileprivate init(_ words: [(text: String, rect: CGRect)], of line: Self) {
+    /// `line` with these words in place of its own, their letters spread evenly over them, marked as read again.
+    init(_ words: [(text: String, rect: CGRect)], of line: Self) {
         self = line
         self.words = words
         text = words.map(\.text).joined(separator: " ")
+        minX = words.map(\.rect.minX).min() ?? line.minX
+        maxX = words.map(\.rect.maxX).max() ?? line.maxX
         letters = []
         for word in words {
             if !letters.isEmpty { letters.append(.init(char: " ", minX: -1, maxX: -1)) }
