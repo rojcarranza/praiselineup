@@ -195,6 +195,8 @@ Only the account and sync code call `APIClient`.
     If the server answers that a newer version exists (409), the app shows "your version or theirs".
     A song saved again while that send is on its way keeps the newer words on the phone: an accepted answer gives only its version and the newer save goes next, and a refused one puts the newer words in the question.
     Both are kept as revisions.
+    When the answer to a save was lost, the server refuses the repeat although nobody else changed the song.
+    So the phone keeps what it sent until the server answers (`SyncState.unheardSongSaves`), takes a refusal whose copy says the same as one of those saves as that save's answer, and sends what was saved since as a change on it, without asking (`SavedState.takeOwnSave`).
     Use mine is sent as a change on the version the person was shown (`SongConflict.theirsVersion`), so a teammate's newer edit pulled while the question is up answers 409 and asks again.
     When a leader deleted the song meanwhile, or archived it while no date uses it, the question says it was removed and Bring mine back saves the person's version as a new song (`SongConflict.after(_:)`).
     Edit chart keeps the server version it opened on: Save for everyone on a chart the team changed meanwhile asks the same question before anything is sent (`ChartEditSession.save`, `Store.saveChart`).

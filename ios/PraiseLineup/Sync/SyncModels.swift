@@ -3,7 +3,7 @@ import Foundation
 
 // The server's shapes for songs, Sundays, ready marks and the feed (backend openapi + docs/TECH-SPEC.md 3b and 3c).
 
-struct SongBody: Encodable, Equatable {
+struct SongBody: Codable, Equatable {
     var title: String
     var artist: String?
     var writers: String?
@@ -32,6 +32,9 @@ struct SongBody: Encodable, Equatable {
             && (timeSignature ?? "4/4") == dto.timeSignature && (stageNote ?? "") == dto.stageNote && (feel ?? "") == dto.feel
             && (countIn ?? true) == dto.countIn
     }
+
+    /// Whether the server's copy can be what this save left there: the same words, and the same place in or out of the library.
+    func made(_ dto: SongDTO) -> Bool { isSaved(in: dto) && (archived ?? false) == dto.archived }
 }
 
 struct SongDTO: Codable, Hashable {
@@ -547,6 +550,9 @@ struct SyncState: Codable, Equatable {
     private(set) var outbox = Outbox()
     /// The version each church song had when this device last heard of it, sent back as `baseVersion`.
     var songVersions: [String: Int] = [:]
+    /// The saves of each church song that went to the server and whose answer has not come, by song id. One of them may be the version the
+    /// server holds (`SavedState.takeOwnSave`). Written only through `songSent` and `songHeard`.
+    private(set) var unheardSongSaves: [String: [SongBody]] = [:]
     /// Everyone's ready marks: lineup song id, then person id.
     var readyMarks: [String: [String: Bool]] = [:]
     /// The dates this person told the leader they cannot make.
@@ -605,7 +611,8 @@ struct SyncState: Codable, Equatable {
     var legacySundaysLeaving: [String: GroupDate]?
 
     private enum CodingKeys: String, CodingKey {
-        case churchID, since, lastSyncedAt, outbox, songVersions, readyMarks, cantMake, unavailable, away, conflicts, starters, catalog, adopted, lastRefusal
+        case churchID, since, lastSyncedAt, outbox, songVersions, unheardSongSaves, readyMarks, cantMake, unavailable, away, conflicts, starters, catalog,
+            adopted, lastRefusal
         case renamedSongs, renamedServices, renamedPosts, removedServices, pastDatesRead, eventsRead, firstSaves, people, reports, events, renamedEvents,
             removedEvents
         case legacySongClientIDs = "songClientIDs"
@@ -625,6 +632,7 @@ extension SyncState {
         lastSyncedAt = try c.decodeIfPresent(Date.self, forKey: .lastSyncedAt)
         outbox = try c.decode(Outbox.self, forKey: .outbox)
         songVersions = try c.decode([String: Int].self, forKey: .songVersions)
+        unheardSongSaves = try c.decode(.unheardSongSaves, default: [:])
         readyMarks = try c.decode([String: [String: Bool]].self, forKey: .readyMarks)
         cantMake = try c.decode(.cantMake, default: [])
         unavailable = try c.decode(.unavailable, default: [:])
@@ -651,6 +659,17 @@ extension SyncState {
         legacyEventsTried = try c.decodeIfPresent(Set<String>.self, forKey: .legacyEventsTried)
         legacyEventsLeaving = try c.decodeIfPresent([String: GroupEvent].self, forKey: .legacyEventsLeaving)
         legacySundaysLeaving = try c.decodeIfPresent([String: GroupDate].self, forKey: .legacySundaysLeaving)
+    }
+
+    /// A change to a church song is about to go. Kept before it goes, so closing the app before the answer loses nothing.
+    mutating func songSent(_ body: SongBody, for id: String) {
+        if unheardSongSaves[id]?.contains(body) != true { unheardSongSaves[id, default: []].append(body) }
+    }
+
+    /// The server's copy of a church song came, as this version (nil: the server has the song no more), which settles every save sent before.
+    mutating func songHeard(_ id: String, version: Int?) {
+        songVersions[id] = version
+        unheardSongSaves[id] = nil
     }
 
     /// The one move of a first save. Answers the key a first save goes with after `.start`.

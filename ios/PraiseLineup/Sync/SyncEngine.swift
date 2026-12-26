@@ -543,8 +543,9 @@ final class SyncEngine {
     }
 
     /// Saves a song: new ones are created (their local id becomes the server's), changed ones are sent with the version they were
-    /// built on. A newer version on the server (409) keeps both and asks the person. A first save the phone gave up on may have reached
-    /// the server: sent again with its key, it is answered with what the server stored, which an edit made since has overtaken.
+    /// built on. A newer version on the server (409) keeps both and asks the person, unless it is this phone's own save whose answer was
+    /// lost. A first save the phone gave up on may have reached the server: sent again with its key, it is answered with what the server
+    /// stored, which an edit made since has overtaken.
     private func sendSong(_ id: String, in g: GroupScope) async throws {
         guard let song = g.on({ $0.song(id) }) ?? nil else { return }
         // Only a leader changes a group's songs: say so, so the change is refused here and not finished as if the server had it.
@@ -553,12 +554,15 @@ final class SyncEngine {
         }
         let bundled = SampleGroup.bundled.contains { $0.id == id } && !(g.on { $0.state.customSongs.contains { $0.id == id } } ?? false)
         if SavedState.isServerID(id), let body = g.on({ s in s.state.sync?.songVersions[id].map { s.state.songBody(song, baseVersion: $0) } }) ?? nil {
+            g.on { $0.songSent(body, for: id) }
             do {
                 let dto: SongDTO = try await api.value(.put, "\(g.path)/songs/\(id)", body: body)
                 g.on { $0.applySaved(dto, replacing: id) }
             } catch let error as APIError where error.isConflict {
                 guard let data = error.body, let conflict = APIClient.decode(SongConflictDTO.self, from: data) else { throw error }
-                g.on { $0.recordConflict(mine: song, theirs: conflict.server) }
+                g.on { s in
+                    if !s.takeOwnSave(conflict.server) { s.recordConflict(mine: song, theirs: conflict.server) }
+                }
             }
             return
         }

@@ -275,6 +275,14 @@ extension Store {
     /// The licensed catalog songs the server sent the open church; nil when it sent none (`SavedState.applyCatalog`).
     func applyCatalog(_ dtos: [SongDTO]?, switchOn: Bool, now: Date = Date()) { mutate { $0.applyCatalog(dtos, switchOn: switchOn, now: now) } }
 
+    func songSent(_ body: SongBody, for id: String) { mutate { $0.sync?.songSent(body, for: id) } }
+
+    func takeOwnSave(_ dto: SongDTO) -> Bool {
+        var own = false
+        mutate { own = $0.takeOwnSave(dto) }
+        return own
+    }
+
     func recordConflict(mine: Song, theirs: SongDTO) { mutate { $0.recordConflict(mine: mine, theirs: theirs) } }
 
     /// The person picked: Theirs drops my edit; Mine is sent as a change on the version they were shown, and when a leader deleted the song
