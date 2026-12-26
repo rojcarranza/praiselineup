@@ -33,7 +33,7 @@ extension Store {
         let services = contentState.account?.church == nil ? contentState.serviceList() : contentState.services ?? []
         switch step {
         case .invite: return (contentState.account?.members.count ?? people.count) >= 2
-        case .addSongs: return contentState.customSongs.contains { $0.own != true && !$0.starter }
+        case .addSongs: return contentState.customSongs.contains { $0.own != true && !$0.starter && $0.archived != true }
         case .choosePlayers: return services.contains { !$0.assignments.isEmpty }
         case .planDate: return !services.isEmpty
         case .buildSetlist: return services.contains { !contentState.lineup(for: $0.id).entries.isEmpty }

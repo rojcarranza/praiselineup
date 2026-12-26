@@ -514,8 +514,9 @@ final class GroupsTests: XCTestCase {
     }
 
     /// Intent (PLS-492, parked-archived-songs): "A date in another group keeps every song in its setlist after a sync, including songs a
-    /// leader removed from the library." Library does not list that archived song.
-    func testAParkedGroupKeepsAnArchivedSongItsSetlistUsesAndLibraryHidesIt() async throws {
+    /// leader removed from the library." Library does not list that archived song. One no setlist here uses yet stays too, for a date that
+    /// comes once the group is open (issue #1404).
+    func testAParkedGroupKeepsItsArchivedSongsAndLibraryHidesThem() async throws {
         let (_, store) = try await twoGroups()
         let used = "44444444-4444-4444-4444-444444444444"
         let unused = "55555555-5555-5555-5555-555555555555"
@@ -530,9 +531,11 @@ final class GroupsTests: XCTestCase {
         store.applyParkedSongs([dto(used), dto(unused)], to: UUID(uuidString: churchID)!)
         let ids = (store.state.parked[churchID]?.songs ?? []).map(\.id)
         XCTAssertTrue(ids.contains(used), "the setlist plays it")
-        XCTAssertFalse(ids.contains(unused))
-        XCTAssertEqual(store.state.parked[churchID]?.sync?.songVersions[used], 3)
-        XCTAssertFalse(store.librarySongs.contains { $0.song.id == used }, "no list offers an archived song")
+        XCTAssertTrue(ids.contains(unused), "a date still to come may play it")
+        for id in [used, unused] {
+            XCTAssertEqual(store.state.parked[churchID]?.sync?.songVersions[id], 3)
+            XCTAssertFalse(store.librarySongs.contains { $0.song.id == id }, "no list offers an archived song")
+        }
     }
 
     /// Intent (PLS-649, "Import a chord page shared from Safari or Chrome"): a song the picked group already holds is never saved over, whichever
@@ -583,5 +586,31 @@ final class GroupsTests: XCTestCase {
         XCTAssertEqual(store.state.account?.church?.id, wanderers, "the group the person had open stays open")
         XCTAssertEqual(store.state.customSongs.first { $0.id == "cho-new" }?.chordPro, "[A]The band's chart", "the open group's own song is not written over")
         XCTAssertEqual(store.state.parked[churchID]?.songs.first { $0.id == "cho-new" }?.chordPro, "[D]Be Thou", "the song is New Life's")
+    }
+
+    /// Intent (PLS-649, "a song the picked group already holds is never saved over"; docs/TECH-SPEC.md, "Delete or archive a song": a removed song
+    /// is hidden from the library): a song a leader removed is not one the group holds, so a shared page of it is added, whether the group is
+    /// open or not.
+    func testASharedSongTheGroupRemovedIsAddedAgain() async throws {
+        let (_, store) = try await twoGroups()
+        store.mutate {
+            $0.account?.church?.role = .leader
+            $0.parked[churchID]?.church.role = .leader
+            let removed = Song(
+                id: "66666666-6666-6666-6666-666666666666", title: "Amazing Grace", artist: "John Newton", key: "G", time: "4/4", bpm: 80,
+                credits: ["CCLI Song #22025"], chordPro: "[G]Amazing grace", archived: true)
+            $0.customSongs.append(removed)
+            $0.parked[churchID]?.songs.append(removed)
+        }
+        let folder = dir.appendingPathComponent("shared", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let page = Song(
+            id: "ccli-22025", title: "Amazing Grace", artist: "John Newton", key: "G", time: "4/4", bpm: 80, credits: ["CCLI Song #22025"],
+            chordPro: "[G]Amazing grace")
+        for id in [churchID, bandID] {
+            let target = ShareTarget.group(try XCTUnwrap(UUID(uuidString: id)))
+            try ShareHandOff.write(SharedSongFile(song: page, target: target, savedAt: Date(timeIntervalSince1970: 1)), in: folder)
+            XCTAssertEqual(store.pickUpSharedSongs(in: folder), 1, "group \(id)")
+        }
     }
 }

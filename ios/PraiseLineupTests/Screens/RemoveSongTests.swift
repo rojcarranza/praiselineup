@@ -1,5 +1,5 @@
 // `RemoveSongTests` (a leader deletes a group song nobody uses, anyone deletes their own song and frees a slot under
-// 30, a song a setlist uses is archived instead of deleted and plays on every date a phone reads it with, an own
+// 30, a song a setlist uses is archived instead of deleted and plays on every date a phone reads before or after it, an own
 // song deleted here does not come back from another device with Plus, the server refusing a delete with a 409 because
 // a lineup uses the song archives it instead)
 
@@ -62,45 +62,72 @@ final class RemoveSongTests: SyncTestCase {
         XCTAssertFalse(store.songs.contains { $0.id == song })
     }
 
-    /// Intent (docs/TECH-SPEC.md, "Delete or archive a song"; issue #1394): "a song a setlist uses is archived instead (hidden from Library, still
-    /// playing in that setlist)", also on a phone that reads the archived song and the date in one answer, as a new phone's first read does.
-    /// Every order one answer allows: what the phone held before (nothing, the song, the date, both) and whether the answer lists the date.
-    func testAnArchivedSongPlaysOnEveryDateAPhoneHoldsAfterReadingIt() async throws {
+    /// Intent (docs/TECH-SPEC.md, "Delete or archive a song"; issues #1394 and #1404): "a song a setlist uses is archived instead (hidden from
+    /// Library, still playing in that setlist)", whichever of the song and the date a phone reads first, as a member's phone reads a date its
+    /// leader publishes after removing the song. Every order of three answers, each with the song listed, archived or left out and the date
+    /// published, deleted or left out.
+    func testASongAPhoneReadPlaysOnEveryDateItHoldsWhicheverCameFirst() async throws {
+        enum SongRow: CaseIterable { case none, listed, archived }
+        enum DateRow: CaseIterable { case none, published, deleted }
         let archived = songJSON.replacingOccurrences(of: #""archived":false"#, with: #""archived":true"#)
-        func answer(songs: String, dates: String) throws -> ChangesDTO {
-            let json = #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(dates)],"readyMarks":[],"songs":[\#(songs)]}"#
-            return try XCTUnwrap(APIClient.decode(ChangesDTO.self, from: Data(json.utf8)))
+        let deleted = sundayJSON().replacingOccurrences(of: #""title":"""#, with: #""title":"","deletedAt":"2026-10-30T11:00:00Z""#)
+        let answers = try SongRow.allCases.flatMap { row in
+            try DateRow.allCases.map { date in
+                let songs = row == .none ? "" : row == .listed ? songJSON : archived
+                let dates = date == .none ? "" : date == .published ? sundayJSON() : deleted
+                let json = #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(dates)],"readyMarks":[],"songs":[\#(songs)]}"#
+                return (song: row, date: date, changes: try XCTUnwrap(APIClient.decode(ChangesDTO.self, from: Data(json.utf8))))
+            }
         }
-        for heldSong in [false, true] {
-            for heldDate in [false, true] {
-                for listsDate in [false, true] {
-                    let phone = "a phone that held song: \(heldSong), date: \(heldDate), reading the date: \(listsDate)"
-                    let home = dir.appendingPathComponent("\(heldSong)-\(heldDate)-\(listsDate)", isDirectory: true)
-                    stubChurch(changes: unusedChanges)
-                    let (store, _, _) = await device(at: home)
-                    store.applyChanges(try answer(songs: heldSong ? songJSON : "", dates: heldDate ? sundayJSON() : ""))
-                    XCTAssertEqual(store.song(song) != nil, heldSong, phone)
-
-                    store.applyChanges(try answer(songs: archived, dates: listsDate ? sundayJSON() : ""))
-                    let plays = heldDate || listsDate
-                    XCTAssertEqual(store.lineup(for: sunday).entries.map(\.songID), plays ? [song] : [], phone)
-                    XCTAssertEqual(store.song(song)?.chordPro, plays ? "{title: Holy}\n[D]Holy" : nil, "\(phone): the date has its chart")
-                    XCTAssertFalse(store.librarySongs.contains { $0.id == song }, "\(phone): Library does not list it")
+        stubChurch(changes: unusedChanges)
+        let (store, _, _) = await device(at: dir)
+        var orders = 0
+        for first in answers {
+            for second in answers {
+                for third in answers {
+                    let read = [first, second, third]
+                    let phone = "a phone that read \(read.map { "song \($0.song), date \($0.date)" })"
+                    var state = store.state
+                    for answer in read { state.applyChanges(answer.changes) }
+                    let song = read.last { $0.song != .none }?.song
+                    let plays = read.last { $0.date != .none }?.date == .published
+                    XCTAssertEqual(state.lineups?[sunday]?.entries.map(\.songID) ?? [], plays ? [self.song] : [], phone)
+                    XCTAssertEqual(state.song(self.song)?.chordPro, song == nil ? nil : "{title: Holy}\n[D]Holy", "\(phone): it has the chart")
+                    XCTAssertEqual(state.listedSongs.contains { $0.id == self.song }, song == .listed, "\(phone): Library lists only a song not removed")
+                    orders += 1
                 }
             }
         }
+        XCTAssertEqual(orders, 729)
     }
 
-    /// Intent (docs/TECH-SPEC.md, "Delete or archive a song"): only a setlist keeps an archived song, so a date deleted in the same answer
-    /// does not.
-    func testAnArchivedSongLeavesWithTheDeletedDateThatPlayedIt() async throws {
+    /// Intent (docs/TECH-SPEC.md, "Delete or archive a song"): no list shows an archived song, also once the date that played it is deleted. The
+    /// phone keeps the song, since another date that plays it may still come (issue #1404).
+    func testAnArchivedSongStaysOutOfLibraryWithTheDateThatPlayedItDeleted() async throws {
         let archived = songJSON.replacingOccurrences(of: #""archived":false"#, with: #""archived":true"#)
         let deleted = sundayJSON().replacingOccurrences(of: #""title":"""#, with: #""title":"","deletedAt":"2026-10-30T11:00:00Z""#)
         let changes = #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(deleted)],"readyMarks":[],"songs":[\#(archived)]}"#
         let (store, _, engine) = await signedIn(changes: changes)
         await engine.syncNow()
         XCTAssertNil(store.state.services?.first { $0.id == sunday })
-        XCTAssertNil(store.song(song))
+        XCTAssertFalse(store.librarySongs.contains { $0.id == song })
+        XCTAssertEqual(store.song(song)?.chordPro, "{title: Holy}\n[D]Holy")
+    }
+
+    /// Intent (issue #1404): the same on a member's phone that asks the server only for what changed: the answer with the date, published
+    /// after its song was removed, does not bring the song again.
+    func testADatePublishedAfterItsSongWasRemovedHasItsChartOnAMembersPhone() async {
+        let archived = songJSON.replacingOccurrences(of: #""archived":false"#, with: #""archived":true"#)
+        let (store, _, engine) = await signedIn(role: "member", changes: unusedChanges.replacingOccurrences(of: songJSON, with: archived))
+        await engine.syncNow()
+        XCTAssertFalse(store.librarySongs.contains { $0.id == song }, "Library does not list it")
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
+            (200, self.changesJSON().replacingOccurrences(of: self.songJSON, with: ""))
+        }
+        await engine.syncNow()
+        XCTAssertEqual(store.lineup(for: sunday).entries.map(\.songID), [song], "the date came")
+        XCTAssertEqual(store.song(song)?.chordPro, "{title: Holy}\n[D]Holy", "and its song has its chart")
+        XCTAssertFalse(store.librarySongs.contains { $0.id == song }, "and Library still does not list it")
     }
 
     func testTheServerRefusingTheDeleteBecauseADateUsesItArchivesTheSong() async {

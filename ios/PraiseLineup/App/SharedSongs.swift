@@ -34,9 +34,12 @@ enum SharedSongsSnapshot {
 extension Store {
     /// The songs a library holds, for the "already held" check: the open group's, this person's own and the starter songs, and for a group that
     /// is not open its own songs on top of their own and the starter songs. It never opens a group.
+    /// An archived song of their own counts, since a new song can take its id and land on it; a group's archived song does not: the group removed it.
     func heldSongs(for target: ShareTarget) -> [Song] {
-        guard case .group(let id) = target, state.account?.church?.id != id, let parked = state.parked[id.uuidString] else { return songs + state.customSongs }
-        return parked.songs + state.customSongs.filter { $0.own == true } + songs.filter(\.starter)
+        guard case .group(let id) = target, state.account?.church?.id != id, let parked = state.parked[id.uuidString] else {
+            return songs + state.customSongs.filter { $0.own == true || $0.archived != true }
+        }
+        return parked.songs.filter { $0.archived != true } + state.customSongs.filter { $0.own == true } + songs.filter(\.starter)
     }
 
     /// Adds the songs saved in the share panel, each to the library it picked, and deletes their files. It shows nothing: the song is in the Library.

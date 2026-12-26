@@ -640,16 +640,18 @@ extension SavedState {
         var leftOutDate = false
         applyPeople(c.people ?? [])
         applyEvents(c.events ?? [])
-        // The songs go in before the dates, whose entries are read against them, so an archived song has to be kept here for a date still to come.
         let playedByDatesInAnswer = Set(c.sundays.filter { $0.deletedAt == nil }.flatMap { $0.songs.map(\.songID) })
         for dto in c.songs where !dto.starter && !hasPending(.song(dto.id.uuidString)) && !hasPending(.removeSong(dto.id.uuidString)) {
             let id = dto.id.uuidString
-            if dto.deletedAt != nil || (dto.archived && !isUsed(id) && !playedByDatesInAnswer.contains(dto.id)) {
+            if dto.deletedAt != nil {
                 customSongs.removeAll { $0.id == id }
                 sync?.songHeard(id, version: nil)
                 sync?.songDeleted(id)
             } else {
+                // Archived or not: the server sends an archived song once, and a date that plays it may come in any later answer (a draft its
+                // leader publishes). No list shows it.
                 upsertSong(dto)
+                if dto.archived, !isUsed(id), !playedByDatesInAnswer.contains(dto.id) { sync?.songDeleted(id) }
             }
         }
         for dto in c.prefs where !hasPendingPrefs(dto.songID.uuidString) { applyPref(dto) }

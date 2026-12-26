@@ -1,5 +1,5 @@
 // `DateHistoryTests` (the one-time read of a group's whole date list for the Earlier list: a missing past date
-// arrives with its setlist, a queued change and a removed date win, and a passed date a leader removes leaves
+// arrives with its setlist and the chart of a song removed since, a queued change and a removed date win, and a passed date a leader removes leaves
 // Earlier, sends one delete and stays gone)
 
 import XCTest
@@ -39,6 +39,17 @@ final class DateHistoryTests: SyncTestCase {
         XCTAssertEqual(readCount(), 1)
         await engine.syncNow()
         XCTAssertEqual(readCount(), 1, "later rounds do not read the list again")
+    }
+
+    /// Intent (docs/TECH-SPEC.md, "Delete or archive a song"; issue #1404): a setlist keeps playing a song a leader removed, also on a date that
+    /// only the one-time read brings.
+    func testAMissingPastDateArrivesWithTheChartOfASongRemovedSince() async {
+        let archived = songJSON.replacingOccurrences(of: #""archived":false"#, with: #""archived":true"#)
+        let (store, _, engine) = await signedIn(changes: empty.replacingOccurrences(of: #"[]}"#, with: "[\(archived)]}"))
+        SyncStub.routes["GET churches/\(church)/sundays"] = { _ in (200, "[\(self.pastJSON(id: self.other))]") }
+        await engine.syncNow()
+        XCTAssertEqual(store.lineup(for: other).entries.map(\.songID), [song])
+        XCTAssertEqual(store.song(song)?.chordPro, "{title: Holy}\n[D]Holy")
     }
 
     func testAChangeWaitingToBeSentWinsOverTheServersCopy() async {

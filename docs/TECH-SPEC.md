@@ -713,7 +713,7 @@ Only the account and sync code call `APIClient`.
     A step keeps the layer's current Share setting, and shares it again only when it brings back a shared layer that had left the store (Clear, then Undo).
 13. **Delete or archive a song (PLS-277, PRD 6.1 B):** from Library or the song page, a leader can delete a group song and anyone can delete their own.
     A song a date's lineup or the Just me setlist uses is archived instead: the app hides it from the library but the setlist keeps playing it.
-    A phone keeps an archived song it pulls when a setlist it holds, or a date in the same answer, plays it, so a new phone's first read shows the date with its chart (`SavedState.applyChanges`).
+    A phone keeps every archived song it reads, for the open group (`SavedState.applyChanges`) and the others (`applyParkedSongs`), and no list shows it: the server sends the song once, and a date that plays it may come in a later answer, such as one published after the song was removed.
     Deleting an own song frees a place under the 30 free songs and, with Plus, syncs to the other devices so it never comes back.
     `Store/Store+JustMe.swift` holds `removeSong(_)`, which answers whether the song was archived.
     A song removed for good, here or by a Plus sync row with `deleted: true` for an own song held here, leaves nothing under its id (`SavedState.forgetSong` in `Sync/SavedState+Sync.swift`: settings, saved versions, ready mark, team tempo, drawings and line notes), so a new song that gets the same id from its title or CCLI number starts clean.
@@ -1224,7 +1224,7 @@ The backend repository's own `docs/TECH-SPEC.md` still describes one church per 
 - **Several groups (piece 4).**
   Today the app opens only the first church the server lists (`Account/AccountModel.swift:63` and `:73`) and keeps everything in one `church.json` (`Store/Store.swift:65`).
   The app (built in task PLS-12) keeps one store: every group's rows held the same way (`SavedState.groups` of `ParkedGroup`, `Store/Store+Groups.swift`), with the open group named by an id, so opening one moves the id and no row.
-  Lineup and Library read all of them; sync works on the open group and refreshes only each parked group's dates and songs, keeping a parked song whose change or removal is still waiting in that group's outbox (`applyParkedSongs`); Settings and the sign-out warning count every group's waiting changes, this person's unsent away dates and each open song question (`waitingChangeCount`); a parked group keeps an archived song its own setlists use.
+  Lineup and Library read all of them; sync works on the open group and refreshes only each parked group's dates and songs, keeping a parked song whose change or removal is still waiting in that group's outbox (`applyParkedSongs`); Settings and the sign-out warning count every group's waiting changes, this person's unsent away dates and each open song question (`waitingChangeCount`); a parked group keeps its archived songs, out of Library's lists.
   Adding your song to a group posts a copy to that group; the copy and the original never sync to each other.
 - **Joining and leaving (piece 4).**
   Joining another group uses today's invite endpoints.

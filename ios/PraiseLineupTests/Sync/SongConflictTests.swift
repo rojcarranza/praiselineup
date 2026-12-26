@@ -102,7 +102,7 @@ final class SongConflictTests: SyncTestCase {
         let archived = songJSON.replacingOccurrences(of: #""archived":false"#, with: #""archived":true"#)
         SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, self.changes(songs: archived)) }
         await engine.syncNow()
-        XCTAssertNil(store.song(song), "an archived song no date uses leaves the library")
+        XCTAssertFalse(store.librarySongs.contains { $0.id == song }, "an archived song leaves the library")
         XCTAssertEqual(store.conflicts.first?.state, .songGone, "and the question says it was removed, not changed")
     }
 
