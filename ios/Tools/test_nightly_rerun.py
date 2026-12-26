@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests for nightly_rerun.py, which decides what the rerun of a failed full run may be and whether it passed.
 
-Intent (PL-116; the need: "Only the failed and changed tests, on the same app code"): no commit counts as passed unless each
+Intent (issue #1380; the need: "Only the failed and changed tests, on the same app code"): no commit counts as passed unless each
 of its tests passed on exactly its app code. So a rerun is refused when the fix changes app code, a package, a project file, a
 shared test helper or the run's own scripts, when the full run was cut short or a stage failed without naming a test, and
 when a failed test has no fix.
@@ -79,6 +79,25 @@ def base(body="1"):
     return f'''import XCTest
 class UITestCase: XCTestCase {{
     func launch(_ arguments: String...) {{ app.launchArguments = arguments + ["{body}"] }}
+}}
+'''
+
+
+FIT = "ios/PraiseLineupTests/Screens/ChartFitTests.swift"
+FIT_TEST = ("ChartFitTests", "testAutoNeverNeedsMorePagesThanOneColumnAndNeverBreaksAWordOnEveryMeasuredScreen")
+OTHER_FIT_TEST = ("ChartFitTests", "testALongWordShrinksTheChart")
+
+
+def chart_fit(body="1", neighbor="1", name=FIT_TEST[1]):
+    return f'''import XCTest
+@MainActor
+final class ChartFitTests: XCTestCase {{
+    func {name}() throws {{
+        try SlowTests.chart.skipUnlessAsked()
+        XCTAssertEqual(brokenWords(Self.bundledSongs), {body})
+    }}
+
+    func testALongWordShrinksTheChart() {{ XCTAssertEqual(size("Hallelujah"), {neighbor}) }}
 }}
 '''
 
@@ -177,6 +196,40 @@ class BoundedRule(unittest.TestCase):
                 self.assertEqual(not rerun.judge(required, results, excused), passes, (got, earlier))
 
 
+class FitOnEverySong(unittest.TestCase):
+    """The one test two stages run differently: a sample of the songs under the Thread Sanitizer, every song without it. A pass on
+    the sample alone must never stand for every song."""
+
+    def plan(self, after, failed):
+        changed = {FIT: "M"} if after != chart_fit() else {}
+        return rerun.plan_tests({FIT: chart_fit()}, {FIT: after}, changed, [(stage, test_id(test)) for stage, test in failed])
+
+    def test_every_change_and_failure_of_it_asks_for_every_song_too(self):
+        can_fail = [("tsan", FIT_TEST), ("chart", FIT_TEST), ("tsan", OTHER_FIT_TEST)]
+        for body, neighbor in itertools.product((False, True), repeat=2):
+            after = chart_fit(body="2" if body else "1", neighbor="2" if neighbor else "1")
+            for size in range(len(can_fail) + 1):
+                for failed in itertools.combinations(can_fail, size):
+                    fixed = {FIT_TEST: body, OTHER_FIT_TEST: neighbor}
+                    refuse = not (body or neighbor) or any(not fixed[test] for _, test in failed)
+                    with self.subTest(body=body, neighbor=neighbor, failed=failed):
+                        if refuse:
+                            self.assertRaises(rerun.Refused, self.plan, after, failed)
+                            continue
+                        required = self.plan(after, failed)
+                        self.assertEqual({(t["stage"], (t["suite"], t["name"])): t["why"] for t in required},
+                                         {key: "failed" if key in failed else "changed" for key in can_fail})
+                        self.assertEqual(rerun.selections(required)["chart"], [f"PraiseLineupTests/{FIT_TEST[0]}/{FIT_TEST[1]}"])
+                        sample_only = {"tsan": [(test_id(FIT_TEST), "Passed"), (test_id(OTHER_FIT_TEST), "Passed")]}
+                        self.assertTrue(rerun.judge(required, sample_only, []))
+                        self.assertEqual(rerun.judge(required, {**sample_only, "chart": [(test_id(FIT_TEST), "Passed")]}, []), [])
+
+    def test_a_fix_that_renames_it_is_refused_since_the_run_asks_for_it_by_name(self):
+        for failed in ([], [("chart", FIT_TEST)]):
+            with self.assertRaisesRegex(rerun.Refused, "every song"):
+                self.plan(chart_fit(name="testAutoFitsEverySong"), failed)
+
+
 class SharedCode(unittest.TestCase):
     """Code one test file declares and another suite's tests run is a shared test helper, however it is reached."""
 
@@ -235,9 +288,11 @@ ROWS = ["Live sync tests, iPhone 18 Pro", "Two-person phase A, the leader create
         "Two-person phase B, the member joins, marks ready and posts", "Two-person phase C, the leader sees the ready mark and posts",
         "Two-person phase D, the member sees the push banner", "Two-person phase E, the two test accounts are deleted",
         "Speed: launch, stage, tab switches", "Release archive, unsigned", "App unit tests, Thread Sanitizer",
+        "Chart fit on every song, no sanitizer",
         "Server tests, Thread Sanitizer", "UI suites, iPhone 18 Pro", "UI suites, iPad Pro 11-inch"]
 # The rows whose failed tests a result bundle names, and the stage each is.
-NAMING = {ROWS[0]: "live", **{row: "journey" for row in ROWS[1:6]}, ROWS[8]: "tsan", ROWS[10]: "iphone", ROWS[11]: "ipad"}
+NAMING = {ROWS[0]: "live", **{row: "journey" for row in ROWS[1:6]}, ROWS[8]: "tsan", ROWS[9]: "chart",
+          ROWS[11]: "iphone", ROWS[12]: "ipad"}
 # Real lines of a test run's log: a restarted test process, and a Thread Sanitizer report.
 RESTART_LINE = "Restarting after unexpected exit, crash, or test timeout in SongImportTests.testAChordSheetKeepsItsChorus()"
 RACE_LINE = "WARNING: ThreadSanitizer: data race (pid=4242)"

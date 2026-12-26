@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests for nightly_ui_tests.sh --rerun, and for what a full run leaves so that it can be rerun.
 
-Intent (PL-116; the need: "Only the failed and changed tests, on the same app code"): a full run that finished and failed can
+Intent (issue #1380; the need: "Only the failed and changed tests, on the same app code"): a full run that finished and failed can
 be rerun with a fix from main. The rerun builds the failed commit with the fix's test files, runs the failed and changed tests,
 and only when all pass marks that failed commit passed, naming both runs. Anything else asks for a whole run.
 
@@ -19,6 +19,7 @@ import release_nightly
 import test_nightly_rerun as tree
 import test_nightly_stop as stop
 
+FIT_ID = tree.test_id(tree.FIT_TEST)
 SETLIST_ID = "SetlistOrderUITests/testDraggingASongKeepsItsKey()"
 # PL_FAILS names "<result bundle>:<test id>" words that fail. The summary and test nodes are in xcresulttool's own shapes.
 XCODEBUILD = """#!/usr/bin/env python3
@@ -37,8 +38,11 @@ tests = []
 if name.startswith("ui-"):
     tests = ["ChartStateScreenshots/testPhotographEveryChartState()", "SetlistOrderUITests/testDraggingASongKeepsItsKey()",
              "SetlistOrderUITests/testRemovingASongKeepsTheOrder()"]
+fit = "ChartFitTests/testAutoNeverNeedsMorePagesThanOneColumnAndNeverBreaksAWordOnEveryMeasuredScreen()"
+if name == "chart-fit":
+    tests = [fit]
 if name == "tsan-app":
-    tests = ["SongImportTests/testAChordSheetKeepsItsChorus()", "SongEditorTests/testSavingKeepsTheTitle()"]
+    tests = [fit, "ChartFitTests/testALongWordShrinksTheChart()", "SongImportTests/testAChordSheetKeepsItsChorus()", "SongEditorTests/testSavingKeepsTheTitle()"]
 def named(variable):
     return [w.split(":", 1)[1] for w in os.environ.get(variable, "").split() if w.split(":", 1)[0] == name]
 # A test inside XCTExpectFailure fails without failing the run, and the bundle says so.
@@ -89,7 +93,7 @@ class RerunRuns(stop.ScratchCheckouts):
                      **{"ios/Tools/with_local_server.sh": stop.LOCAL_SERVER,
                         "ios/Tools/tsan_unit_tests.sh": '#!/bin/sh\nexec xcodebuild "$@"\n',
                         "ios/PraiseLineupUITests/TwoDeviceJourney.swift": stop.JOURNEY_SOURCE},
-                     **tree.tree())
+                     **tree.tree(), **{tree.FIT: tree.chart_fit()})
 
     def script(self, *args, fails=""):
         done = subprocess.run(["/bin/sh", os.path.join(self.app, "ios/Tools/nightly_ui_tests.sh"), *args, "--no-post"],
@@ -136,7 +140,8 @@ class RerunRuns(stop.ScratchCheckouts):
         self.pass_rows(first, *STAND_IN_FAILURES)
 
         fix = self.push_fix(tree.SETLIST, tree.setlist(body="2"))
-        status, out = self.script("--rerun", commit, "--fix", fix)
+        other = self.push_fix(tree.IMPORT, tree.importer(body="2"))
+        status, out = self.script("--rerun", commit, "--fix", fix, "--fix", other)
         rerun = self.runs()[-1]
         self.assertNotEqual(rerun, first)
         self.assertEqual(status, 0, out + str(self.read(rerun, "stages.tsv")))
@@ -148,6 +153,8 @@ class RerunRuns(stop.ScratchCheckouts):
         # The file changed, so both of its tests run on both devices, the passed ones too.
         suite = "-only-testing:PraiseLineupUITests/SetlistOrderUITests"
         self.assertEqual(sorted(asked), [f"ui-ipad args: {suite}", f"ui-iphone args: {suite}"])
+        self.assertIn("tsan-app args: -only-testing:PraiseLineupTests/SongImportTests", self.marks_seen())
+        self.assertNotIn(nightly_rerun.CHART_ROW, self.read(rerun, "stages.tsv"), "nothing of the chart fit failed or changed")
         self.assertIsNone(self.read(rerun, "complete"), "a rerun cannot be rerun in place of a full run")
 
         status, out = self.script("--rerun", commit, "--fix", fix)
@@ -166,6 +173,29 @@ class RerunRuns(stop.ScratchCheckouts):
         commit, first = self.full_run(f"ui-iphone:{SETLIST_ID}")
         self.pass_rows(first, *STAND_IN_FAILURES)
         return commit, first
+
+    def test_a_failure_on_every_song_is_rerun_on_every_song_and_the_sample_alone_passes_nothing(self):
+        commit, first = self.full_run(f"chart-fit:{FIT_ID}")
+        self.pass_rows(first, *STAND_IN_FAILURES)
+        fix = self.push_fix(tree.FIT, tree.chart_fit(body="2"))
+        status, out = self.script("--rerun", commit, "--fix", fix, fails=f"chart-fit:{FIT_ID}")
+        rows = dict(r.split("\t")[:2] for r in self.read(self.runs()[-1], "stages.tsv").splitlines())
+        self.assertNotEqual(status, 0, out)
+        self.assertEqual(rows, {nightly_rerun.TSAN_ROW: "passed", nightly_rerun.CHART_ROW: "failed",
+                                "Rerun: every failed and changed test": "failed"})
+        self.assertEqual(release_nightly.all_passed_commits(self.home), {})
+
+        fix = self.push_fix(tree.FIT, tree.chart_fit(body="3"))
+        status, out = self.script("--rerun", commit, "--fix", self.fixes(2)[0], "--fix", fix)
+        self.assertEqual(status, 0, out)
+        # The stage asks for its one test by name, the full run and the rerun alike.
+        asked = [m for m in self.marks_seen() if m.startswith("chart-fit args: ")]
+        self.assertEqual(asked, [f"chart-fit args: -only-testing:PraiseLineupTests/{FIT_ID[:-2]}"] * 3)
+        self.assertEqual(list(release_nightly.all_passed_commits(self.home)), [commit])
+
+    def fixes(self, count):
+        """The newest commits pushed, oldest first."""
+        return self.git(self.app, "rev-list", "--reverse", f"-{count}", "HEAD").split()
 
     def test_a_rerun_whose_test_still_fails_marks_nothing_and_counts_as_that_tests_failure(self):
         commit, first = self.failed_full_run()

@@ -38,11 +38,16 @@ EXCUSABLE = ("Skipped", "Expected Failure")
 PHONE_ROW, IPAD_ROW = "UI suites, iPhone 18 Pro", "UI suites, iPad Pro 11-inch"
 LIVE_ROW = "Live sync tests, iPhone 18 Pro"
 TSAN_ROW = "App unit tests, Thread Sanitizer"
+CHART_ROW = "Chart fit on every song, no sanitizer"
+# The one test of the stage above. Under the Thread Sanitizer it takes only a sample of the songs, so a pass there is no pass on
+# every song. nightly_ui_tests.sh names it too, and test_nightly_rerun_run.py checks that they agree.
+CHART_TEST = ("ChartFitTests", "testAutoNeverNeedsMorePagesThanOneColumnAndNeverBreaksAWordOnEveryMeasuredScreen")
+UNIT_STAGES = ("tsan", "live", "chart")
 PHASE_ROW = re.compile(r"^Two-person phase ([A-E]), ")
 PHASES_NOT_RUN = "Two-person phases C and D"
 # The rows a finished full run always has. A run without one of them did not try all of its tests.
 WHOLE_RUN = ("Live sync tests", "Two-person phase A", "Two-person phase B", "Two-person phase E", "Speed:", "Release archive",
-             TSAN_ROW, "Server tests, Thread Sanitizer", PHONE_ROW, IPAD_ROW)
+             TSAN_ROW, CHART_ROW, "Server tests, Thread Sanitizer", PHONE_ROW, IPAD_ROW)
 
 
 class Refused(Exception):
@@ -383,6 +388,8 @@ def check_changes(before, after, changed):
                 raise Refused(f"the fix changes a shared test helper ({path} declares what other test files use)")
             if (old.inherited(path) or new.inherited(path)) and old.code(path) != new.code(path):
                 raise Refused(f"the fix changes a shared test helper ({path} holds tests another suite inherits)")
+            if declaring(old, UNIT, *CHART_TEST) == [path] and not declaring(new, UNIT, *CHART_TEST):
+                raise Refused(f"the fix renames or removes the test that fits every song ({path}), which the run asks for by name")
             files.append(path)
         else:
             raise Refused(refusal_for(path))
@@ -399,6 +406,8 @@ def harness_tests(tests, harness):
 def stages_of(path, d):
     """The stages of a full run that run this test."""
     if path.startswith(f"ios/{UNIT}/"):
+        if (suite(d), d.name) == CHART_TEST:
+            return ["tsan", "chart"]
         return ["tsan", "live"] if suite(d) == "SyncLiveTests" else ["tsan"]
     if suite(d) == "TwoDeviceJourney":
         return ["journey"]
@@ -455,7 +464,7 @@ def plan_tests(before, after, changed, failed, earlier=(), before_pictures=None,
             for path in declaring(new, UI, suite(d), d.name):
                 need(device, path, d, "changed")
     for stage, identifier in failed:
-        target = UNIT if stage in ("tsan", "live") else UI
+        target = UNIT if stage in UNIT_STAGES else UI
         suite_name, name = base_name(identifier)
         paths = declaring(new, target, suite_name, name)
         if not declaring(old, target, suite_name, name):
@@ -464,7 +473,7 @@ def plan_tests(before, after, changed, failed, earlier=(), before_pictures=None,
             raise Refused(f"the failed test {identifier} is gone from the fix's test files")
         d = next(d for d in new.tests[paths[0]] if suite(d) == suite_name and d.name == name)
         need(stage, paths[0], d, "failed")
-    failed_with = [(stage, identifier, fingerprint(old, before_pictures, stage, UNIT if stage in ("tsan", "live") else UI,
+    failed_with = [(stage, identifier, fingerprint(old, before_pictures, stage, UNIT if stage in UNIT_STAGES else UI,
                                                    *base_name(identifier))) for stage, identifier in failed] + list(earlier)
     prints = {}
     for key, test in required.items():
@@ -483,6 +492,9 @@ def selections(required):
     chosen = {}
     for test in required:
         ids = chosen.setdefault(test["stage"], set())
+        if test["stage"] == "chart":  # the stage runs this one test, never its suite
+            ids.add(f"{test['target']}/{test['suite']}/{test['name']}")
+            continue
         # A Swift Testing test's id holds its argument labels, which are not read here, so its whole suite runs.
         if test["suite"] and test["why"] == "failed" and test["xctest"]:
             ids.add(f"{test['target']}/{test['suite']}/{test['name']}")
@@ -541,7 +553,7 @@ def test_results(path):
 def bundles(run):
     """(stage, result bundle, log) of each test run a full run or a rerun may have made."""
     named = [("iphone", "ui-iphone"), ("iphone", "ui-iphone-server"), ("ipad", "ui-ipad"), ("ipad", "ui-ipad-server"),
-             ("live", "live-sync"), ("tsan", "tsan-app"), ("speed", "speed"), ("speed", "speed-tabs")]
+             ("live", "live-sync"), ("tsan", "tsan-app"), ("chart", "chart-fit"), ("speed", "speed"), ("speed", "speed-tabs")]
     named += [("journey", f"journey/{phase}") for phase in "ABCDE"]
     return [(stage, os.path.join(run, name + ".xcresult"), os.path.join(run, name + ".log"))
             for stage, name in named if os.path.isdir(os.path.join(run, name + ".xcresult"))]
@@ -558,6 +570,8 @@ def row_bundle(name):
         return "live", "live-sync"
     if name == TSAN_ROW:
         return "tsan", "tsan-app"
+    if name == CHART_ROW:
+        return "chart", "chart-fit"
     phase = PHASE_ROW.match(name)
     return ("journey", f"journey/{phase.group(1)}") if phase else None
 
@@ -799,8 +813,8 @@ def main(argv):
     with open(args[0]) as f:
         made = json.load(f)
     if cmd == "stages":
-        names = {"iphone": "phones"}
-        print(" ".join(sorted(names.get(s, s) for s in selections(made["required"]))))
+        names = {"iphone": "phones", "chart": "tsan"}
+        print(" ".join(sorted({names.get(s, s) for s in selections(made["required"])})))
     elif cmd == "select":
         print(" ".join(f"-only-testing:{i}" for i in selections(made["required"]).get(args[1], [])))
     elif cmd == "judge":

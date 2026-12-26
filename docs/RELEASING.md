@@ -142,6 +142,7 @@ sh ios/Tools/nightly_ui_tests.sh --rerun <failed commit> --fix <fix commit on ma
   The backend is the commit the full run tested against.
 - **What it runs.**
   Every failed test, every test in a changed test file, and for a changed picture every test of the harness it belongs to, on the devices they belong to.
+  The chart fit test that takes only a sample of the songs under the Thread Sanitizer also runs on every song without it, whenever its file changed.
   A changed `TwoDeviceJourney` or `PerformanceUITests` runs its whole stage.
 - **When all pass.**
   It writes `passed <failed commit> rerun <full run> <rerun>` in its own folder, which `release.py upload` accepts for the failed commit and never for the fix's.
@@ -152,7 +153,8 @@ sh ios/Tools/nightly_ui_tests.sh --rerun <failed commit> --fix <fix commit on ma
   - the full run was cut short, or is from before the run could be rerun;
   - a stage failed without naming a test: the build, a server, the release archive, the Mac smoke check, a speed measurement, a package test, a race report, or a test process that died;
   - a failed test's own code, the code around the tests in its file and its approved pictures are as they were when it failed, since nothing is retried;
-  - no approved picture or test file changes, or the commit has passed already.
+  - no approved picture or test file changes, or the commit has passed already;
+  - a fix renames or removes the chart fit test the run asks for by name.
 - **What it does not check.**
   The planner reads Swift as text, not as the compiler does, and refuses when it cannot tell whether a declaration is shared.
   It does not check that Xcode, the simulators or the Mac's settings are as they were in the full run.

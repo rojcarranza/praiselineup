@@ -898,7 +898,9 @@ if wanted tsan; then
   # Under the sanitizer ChartFitTests' fit on every measured screen takes a sample of the songs, so it runs once more here, on every
   # song, from the run's own build.
   chart_row="Chart fit on every song, no sanitizer"
-  if [ $built -eq 0 ]; then
+  if [ $mode = rerun ] && [ -z "$(rerun_ids chart)" ]; then
+    :   # neither failed nor changed
+  elif [ $built -eq 0 ]; then
     log "chart fit on every song"
     chart_sim=$(new_sim chartfit "$phone_base" 'iPhone 18 Pro')
     remove_app "$chart_sim"
