@@ -24,7 +24,7 @@ The figures describe PraiseLineup on that Mac: measure again with `ios/Tools/run
 What follows from them, and what `ios/Tools/task_simulator.sh` does about each:
 
 - A boot costs more processor time than most builds, so a run leaves its simulator booted for the next one.
-- A waiting simulator holds memory, so only a few run at once and one that has waited is shut down.
+- A waiting simulator holds memory, so only a few run at once, of all the apps that use the script on the Mac together, and one that has waited is shut down.
 - A simulator that was never booted costs about twice a later boot the first time, so a new one is a copy of a settled base simulator.
 
 ## What a run asks of the line
@@ -61,7 +61,7 @@ The scripts need Xcode, `python3` and macOS's `lockf`, and find the checkout two
 
 1. Copy these files from `ios/Tools/` into the new project's `ios/Tools/`, unchanged: `task_simulator.sh`, `build_in_checkout.sh`, `remove_app.sh`, `close_pasteboard_link.sh`, `keep_keys_on_screen.sh`, `settle_simulator.py`, `run_cost.py`, `test_run_cost.py` and `ios_project.sh`.
 2. Edit `ios_project.sh`, the one file that names the app: each setting says what it is in the comment above it.
-   Give every app its own `prefix` and `cache`.
+   Give every app its own `prefix`.
    The Xcode project can sit anywhere in the checkout; `project` is its path from the root.
 3. Add `DerivedData/` to `.gitignore`, so the checkout's own builds stay out of commits.
 4. Set `DEVELOPER_DIR` to the Xcode to use, then run a build or test through the script, writing `{udid}` where the command takes the simulator's id:
@@ -80,6 +80,12 @@ The scripts need Xcode, `python3` and macOS's `lockf`, and find the checkout two
 
 - A task id is eight hex digits, taken from `--task`, else from the name of an Infinitary working copy's folder, else from a `fm/task-<id>` branch.
 - The script deletes the simulators of closed tasks: one of its prefix whose id names no working copy in Infinitary's worktrees folders.
-  A project that names tasks some other way loses its idle simulators on a Mac that has those folders.
-- The limit on simulators running at once counts one app's prefix only, so two apps on one Mac can each reach it.
+  Another app's run shuts such a simulator down, and its own app's next run deletes it.
+  A project that names tasks some other way loses its idle simulators on a Mac that has those folders, those `up` booted included.
+- The limit on simulators running at once (`most_running` in `task_simulator.sh`) is one for the Mac: the task simulators of every app that uses the script count, and all apps' runs wait in one line.
+  Each app's copy shares the line and its records in one folder, `~/Library/Caches/praiselineup`, whatever the app, and adds its prefix to `simulator-apps` there the first time it boots a simulator.
+  So never change that folder in a copy: it would have a limit of its own again.
+- A run that needs a place shuts down the simulator that has waited longest, also when it is another app's, and one that waited too long or whose task is closed goes the same way.
+  It never shuts down one that a build or test is using or that `up` booted for an open task, and never deletes another app's.
+- An app whose copy is older than the shared limit counts only its own simulators, so copy the scripts again in every app when `task_simulator.sh` changes.
 - `python3 ios/Tools/test_project_settings.py`, in this repository, tests that the settings file alone moves the scripts to another app.

@@ -25,7 +25,9 @@
 # The project's facts are in ios_project.sh beside this script. PL below, in names and in PL_SIM_ settings, is its prefix.
 # A new simulator is a copy of "PL-base <runtime> <type>", which is made once on this Mac: created, booted, left to settle
 # and shut down. A copy of a settled simulator first boots at the cost of a later boot, a newly created one at about twice it.
-# Only PL-<8 hex digits> and PL-base simulators are touched, so PL-gate, the stock simulators and other names stay as they are.
+# Only PL-<8 hex digits> and PL-base simulators are touched, so PL-gate, the stock simulators and other names stay as they are,
+# except that run, up and expire shut down, and never delete, a task simulator of another app that uses this script when no run
+# is using it and it waits or its task is closed: it would keep a place in the limit below that all apps share.
 #
 # run and up first delete the simulators of closed tasks (prune_closed_tasks), and again while they wait in the line, so no
 # task has to clean up its own: a task's last simulator goes when the next task starts one on this Mac.
@@ -35,8 +37,9 @@
 # A simulator a run left booted is waiting: a boot costs several cores for most of a minute, and a waiting one almost no
 # processor time. The next run or up of any task, or the full run's speed stage before it measures (expire), shuts it down once it
 # has waited $idle_limit seconds, and a run or up that finds no free place shuts down the longest-waiting one at once.
-# At most two PL-<id> simulators run at once on this Mac, for all its tasks together. run and up boot theirs only once fewer
-# than two others run; until then they wait in one line, first come, first served, and name the simulators they wait for.
+# At most two task simulators run at once on this Mac, for all tasks of all the apps that use this script together. run and up
+# boot theirs only once fewer than two others run; until then they wait in one line, first come, first served, and name the
+# simulators they wait for.
 # A simulator up booted is never taken as waiting: it keeps its place until down, or until a run finds its task closed.
 # run --processors --memory-mib takes the Mac's line for processors and memory only once a simulator place is there, and
 # gives it back if another run took the place meanwhile, so no memory is held by a run that waits for a simulator.
@@ -56,11 +59,17 @@ idle_limit=600
 # Seconds between two looks at the simulator list by the command first in the line.
 eval "poll=\${${prefix}_SIM_POLL:-5}"
 eval "runtime_asked=\${${prefix}_SIM_RUNTIME:-}"
-line="$HOME/Library/Caches/$cache/task-simulators"
+# Every app's copy of this script uses this one folder, or each app would have a limit of its own. It has the name of the app
+# the script comes from because the copies in checkouts older than the shared limit use it too.
+shared="$HOME/Library/Caches/praiselineup"
+line="$shared/task-simulators"
 # <id>.idle: a run left this simulator booted, at the file's time. <id>.up: up booted it, so it is not waiting.
 # <id>.settled: this base simulator was made to the end.
 # Beside the line's folder, never in it: every file there that starts with a digit is a place in the line.
-state="$HOME/Library/Caches/$cache/booted-simulators"
+state="$shared/booted-simulators"
+# The prefix of each app that ran or booted a simulator with this script on this Mac, one a line. A name alone does not say
+# that a simulator is one of these: another tool's <word>-<8 hex digits> would take a place it never gives back.
+apps="$shared/simulator-apps"
 
 new=""
 holder=""
@@ -191,7 +200,21 @@ unlock() {
   exec 9>&-
 }
 
-# Prints the ids of the simulators runs left booted, the longest-waiting first.
+# Adds this app to those whose simulators count, before its first one boots.
+join_apps() {
+  lock
+  grep -qxF -- "$prefix" "$apps" 2> /dev/null || echo "$prefix" >> "$apps"
+  unlock
+}
+
+# Prints a pattern for the names of the task simulators of this app and of every other one that uses this script here, up to
+# the space after the task id.
+task_names() {
+  prefixes=$({ echo "$prefix"; cat "$apps" 2> /dev/null; } | grep -xE '[A-Za-z][A-Za-z0-9]*' | paste -s -d '|' -)
+  echo "($prefixes)-[0-9a-f]{8} "
+}
+
+# Prints the ids of the simulators runs left booted, the longest-waiting first, whichever app they are of.
 waiting_ids() {
   [ -d "$state" ] || return 0
   # ls, because a glob cannot order by the time a record was written; the names are simulator ids, which ls prints as they are.
@@ -280,23 +303,40 @@ if fits:
 ' "$type_id" "$lowest_ios")
 }
 
+# Shuts down the simulator with id $2 of a closed task of app $1, and deletes it when that is this app. Fails when a build or
+# test run is using it.
+free_closed() {
+  shut_down "$2" 2> /dev/null || return 1
+  [ "$1" != "$prefix" ] || xcrun simctl delete "$2" || return 1
+  rm -f "${state:?}/${2:?}.idle" "${state:?}/${2:?}.up"
+}
+
 # Deletes the simulators of closed tasks: a PL-<8 hex digits> simulator whose task has no working copy in any of
-# Infinitary's worktrees folders on this Mac, and that no build or test run is using. Changes nothing when none of the
+# Infinitary's worktrees folders on this Mac, and that no build or test run is using. One of another app that uses this
+# script is only shut down, which gives up its place; that app's next run deletes it. Changes nothing when none of the
 # folders exists, as then a missing working copy says nothing about the task. Other names are never touched.
 prune_closed_tasks() {
   base="$HOME/Library/Application Support/infinitary"
   [ -d "$base/worktrees" ] || [ -d "$base/work/worktrees" ] || [ -d "$base/window-profile/worktrees" ] || return 0
-  printf '%s\n' "$list" | awk -v p="$prefix" '
-    $0 ~ ("^    " p "-[0-9a-f]{8} ") && match($0, / \([0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+\)/) {
-      print substr($0, length(p) + 6, 8), substr($0, RSTART + 2, RLENGTH - 3) }' | while read -r id old; do
+  printf '%s\n' "$list" | awk -v names="^    $(task_names)" '
+    $0 ~ names && match($0, / \([0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+\)/) {
+      split($1, name, "-"); print name[1], name[2], substr($0, RSTART + 2, RLENGTH - 3) }' | while read -r app id old; do
     [ "$id" != "$task" ] || continue
     [ ! -d "$base/worktrees/$id" ] || continue
     [ ! -d "$base/work/worktrees/$id" ] || continue
     [ ! -d "$base/window-profile/worktrees/$id" ] || continue
-    if shut_down "$old" 2> /dev/null && xcrun simctl delete "$old"; then
-      rm -f "${state:?}/${old:?}.idle" "${state:?}/${old:?}.up"
-      echo "deleted the simulator of closed task $id" >&2
+    [ "$app" = "$prefix" ] || [ "$(state_of "$old")" = Booted ] || continue
+    # Under the lock, so a run whose task has no working copy here, as in a project that names tasks some other way, does not
+    # claim the simulator meanwhile.
+    lock
+    if free_closed "$app" "$old"; then
+      if [ "$app" = "$prefix" ]; then
+        echo "deleted the simulator of closed task $id" >&2
+      else
+        echo "shut down the simulator of closed task $id of another app ($app)" >&2
+      fi
     fi
+    unlock
   done
 }
 
@@ -341,17 +381,18 @@ create_named() {
   echo "created $name on $runtime" >&2
 }
 
-# Prints the name of each task simulator that is running, the one named $name aside: those $list shows, and those it left
-# out whose record in the device set says they run (state 1 is shut down, 0 being made).
+# Prints the name of each task simulator that is running, of any app that uses this script, the one named $name aside: those
+# $list shows, and those it left out whose record in the device set says they run (state 1 is shut down, 0 being made).
 others_running() {
+  names=$(task_names)
   printf '%s\n' "$list" |
-    sed -nE "s/^    ($prefix-[0-9a-f]{8} .*) \([0-9A-F-]{36}\) \((Booted|Booting|Shutting Down)\).*/\1/p" | grep -vxF -- "$name" || true
+    sed -nE "s/^    ($names.*) \([0-9A-F-]{36}\) \((Booted|Booting|Shutting Down)\).*/\1/p" | grep -vxF -- "$name" || true
   for plist in "$HOME"/Library/Developer/CoreSimulator/Devices/*/device.plist; do
     [ -f "$plist" ] || continue
     id=${plist%/device.plist}
     case $list in *"(${id##*/})"*) continue ;; esac
     other=$(plutil -extract name raw -o - "$plist" 2> /dev/null || true)
-    printf '%s\n' "$other" | grep -qE "^$prefix-[0-9a-f]{8} " && [ "$other" != "$name" ] || continue
+    printf '%s\n' "$other" | grep -qE "^$names" && [ "$other" != "$name" ] || continue
     [ "$(plutil -extract isDeleted raw -o - "$plist" 2> /dev/null)" != true ] || continue
     case $(plutil -extract state raw -o - "$plist" 2> /dev/null) in 2 | 3 | 4) echo "$other" ;; esac
   done
@@ -409,6 +450,7 @@ give_back() {
 # command stays at the front of the line until leave_line, after its boot, so no two commands count the same free place.
 take_place() {
   booted=""
+  join_apps
   prune_closed_tasks
   expire_waiting
   if [ "$(state_of "$udid")" = Booted ]; then

@@ -1,15 +1,19 @@
 --------------------------- MODULE TaskSimulators ---------------------------
-(* The simulators tasks share on one Mac (ios/Tools/task_simulator.sh), each in every order of the commands' steps.
+(* The simulators that the tasks of two apps share on one Mac (ios/Tools/task_simulator.sh, of which each app has a copy), each
+   in every order of the commands' steps.
 
    Rules:
    - RunHasItsSimulator: a simulator a run's program is using is never shut down.
-   - AtMostTwo: no more than two task simulators run at once.
+   - AtMostTwo: no more than two task simulators run at once, of both apps together.
    - UpKeepsItsPlace: a simulator up booted stays booted until down.
 
-   A step is what the script does under its lock, or one thing it does outside it. Commands wait their turn in one line to
-   boot a simulator that is not running, and stay at its front until theirs has booted. A simulator a run left booted has an
-   idle record; it may be shut down once it has waited ten minutes (Expire), or for room when two others run.
-   Not modelled: programs run outside the script, a command killed outright, deleted simulators, sweep and the heavy-run line.
+   A step is what the script does under its lock, or one thing it does outside it. Commands of both apps wait their turn in one
+   line to boot a simulator that is not running, and stay at its front until theirs has booted. A simulator a run left booted
+   has an idle record; it may be shut down once it has waited ten minutes (Expire), or for room when two others run.
+   With Broken = "appCount" an app counts only its own simulators, and with "appLine" each app has a line of its own, as before
+   the limit was shared: either alone lets a third simulator run.
+   Not modelled: how an app's copy knows the other app's simulators, programs run outside the script, a command killed
+   outright, deleted simulators, sweep and the heavy-run line.
    Run it with python3 ios/Tools/check_specs.py TaskSimulators. *)
 EXTENDS Naturals, Sequences, FiniteSets, TLC
 
@@ -20,6 +24,8 @@ VARIABLES on, idle, old, mark, pinned, pc, kind, seen, line
 \* Two commands of one task, and one each of two others.
 CONSTANTS ta, tb, tc, a1, a2, b1, z1
 Assigned == a1 :> ta @@ a2 :> ta @@ b1 :> tb @@ z1 :> tc
+\* One app's task, and two of the other's.
+AppOf == ta :> "one" @@ tb :> "two" @@ tc :> "two"
 
 vars == <<on, idle, old, mark, pinned, pc, kind, seen, line>>
 
@@ -40,6 +46,10 @@ InUse(t) == Broken # "inUse" /\ Held(t)
 Running == {t \in Tasks : on[t]}
 InLine(c) == \E i \in 1..Len(line) : line[i] = c
 Leave(c) == SelectSeq(line, LAMBDA d : d # c)
+SameApp(t, u) == AppOf[t] = AppOf[u]
+\* c is at the front of the line; the others that run and take a place, as c's copy of the script counts them.
+AtFront(c) == Head(SelectSeq(line, LAMBDA d : Broken # "appLine" \/ SameApp(TaskOf[d], TaskOf[c]))) = c
+OthersCounted(t) == {u \in Running \ {t} : Broken # "appCount" \/ SameApp(u, t)}
 
 Start(c) ==
   /\ pc[c] = "start"
@@ -61,13 +71,13 @@ Place(c) ==
   /\ UNCHANGED <<on, idle, old, mark, pinned, kind>>
 
 Look(c) ==
-  /\ pc[c] = "look" /\ Head(line) = c
+  /\ pc[c] = "look" /\ AtFront(c)
   /\ LET t == TaskOf[c] IN
      IF on[t]
        THEN /\ seen' = [seen EXCEPT ![c] = TRUE]
             /\ pc' = [pc EXCEPT ![c] = "claim"]
             /\ UNCHANGED <<on, idle>>
-       ELSE IF Broken = "cap" \/ Cardinality(Running \ {t}) < 2
+       ELSE IF Broken = "cap" \/ Cardinality(OthersCounted(t)) < 2
          THEN /\ pc' = [pc EXCEPT ![c] = "claim"]
               /\ UNCHANGED <<on, idle, seen>>
          ELSE \E w \in Tasks :   \* make room; the script takes the longest waiting, any waiting one here
