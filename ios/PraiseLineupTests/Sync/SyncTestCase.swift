@@ -161,7 +161,7 @@ func storedSong(from body: Data, id: String, version: Int = 1) -> String {
     json["id"] = id
     json["version"] = version
     json["starter"] = false
-    json["archived"] = false
+    json["archived"] = json["archived"] ?? false
     json["publisher"] = json["publisher"] ?? ""
     return String(decoding: try! JSONSerialization.data(withJSONObject: json), as: UTF8.self)
 }

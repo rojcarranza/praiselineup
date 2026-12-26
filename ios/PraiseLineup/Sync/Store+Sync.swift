@@ -254,13 +254,18 @@ extension Store {
     }
 
     /// The server's answer to a new song's first save. A save sent again is answered with the song the server holds, so words edited here
-    /// since the first send go as a change. Where nobody edited it here, other words are another leader's: they are taken without asking.
+    /// since the first send go as a change, and so does taking it out of the library here. Where nobody edited it here, other words are another
+    /// leader's: they are taken without asking.
     func applySongSaved(_ dto: SongDTO, replacing localID: String) {
         let mine = song(localID)
         let body = mine.map { state.songBody($0, baseVersion: nil) }
+        // Read from the phone's own songs: a retired starter song is archived in the app itself, and a church that uses one lists it.
+        let removedHere = state.customSong(localID)?.archived == true
         let unedited = body.map { state.sync?.firstSaves[localID]?.isUnedited($0) == true } ?? true
         applySaved(dto, replacing: localID)
-        guard let mine, let body, !body.isSaved(in: dto) else { return }
+        // A removal queued as a delete follows this answer by itself; one that archives the song has only this save to carry it.
+        let stillListed = removedHere && !dto.archived && !state.hasPending(.removeSong(dto.id.uuidString))
+        guard let mine, let body, stillListed || !body.isSaved(in: dto) else { return }
         let id = dto.id.uuidString
         if unedited {
             // The person's own marks sit on the chart as it was.

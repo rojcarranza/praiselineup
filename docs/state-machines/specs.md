@@ -50,6 +50,7 @@ Each has an issue that holds the test.
 | `FirstSave`, LastWordsReach | Fixed: a church event was edited after its first save lost its answer, and the edit never reached the server; the next sync took it off the phone. | [#1359](https://github.com/rojcarranza/praiselineup/issues/1359) |
 | `FirstSave`, OthersKept | Fixed: a new date's first save lost its answer and another leader changed the script note or link; the phone, where nobody edited the date, sent its old words over theirs. | [#1396](https://github.com/rojcarranza/praiselineup/issues/1396) |
 | `FirstSave`, AsksAboutEdits | Fixed: a new song's first save lost its answer and another leader changed the song; the phone, where nobody edited it, asked its leader whose words to keep. | [#1399](https://github.com/rojcarranza/praiselineup/issues/1399) |
+| `FirstSave`, RemovalReaches | Fixed: a leader removed a new song a setlist uses before its first save was answered, the answer was still in the library, and the song came back for the whole team. | [#1405](https://github.com/rojcarranza/praiselineup/issues/1405) |
 
 `AddSongIntake` came with the change that built what it plans, so its `today` runs show Add song as it was before.
 `SoundSession` broke none of its rules.
@@ -58,6 +59,7 @@ So does `SessionGroups` for [#1356](https://github.com/rojcarranza/praiselineup/
 `FirstSave` shows [#1359](https://github.com/rojcarranza/praiselineup/issues/1359) the same way, and a second `broken-*` run for the fix itself: an event's words go again only when they were edited on this phone after its first save left, so a phone nobody edited never takes back what another leader changed.
 A date does the same for each of its words ([#1396](https://github.com/rojcarranza/praiselineup/issues/1396)): `FirstSave-broken-answer-not-adopted` shows why the words nobody edited must become the server's, since a date is sent whole.
 A song takes the answer whole when nobody edited it on the phone ([#1399](https://github.com/rojcarranza/praiselineup/issues/1399)): `FirstSave-broken-song-asks-unedited` is the app before that, and an edit made there still goes or is asked about.
+A song removed there before the answer came goes as an edit does ([#1405](https://github.com/rojcarranza/praiselineup/issues/1405)): `FirstSave-broken-removal-not-seen` is the app that compared only the words.
 
 These orders look like faults and are not:
 

@@ -261,6 +261,7 @@ Only the account and sync code call `APIClient`.
     The server answers a repeated key with the song it stored, which another leader may have changed since.
     The phone keeps the words of each send (`FirstSave.sentSongs`), so it knows whether the song was edited on it after that save first left.
     An edited song goes as an ordinary `PUT` on the version the first save made when the answer differs from it, so another leader's change answers 409 and the leader is asked; one nobody edited there takes the answer's words without asking (`Store.applySongSaved`).
+    A new song a setlist uses that was removed on the phone before that answer came goes the same way when the answer is still in the library, so it stays archived for the team too.
   - A new Sunday's first save carries a `clientID` the same way.
     The server answers a repeated key with the Sunday it stored.
     Another leader may have changed that copy since, so the phone notes which of the date's words (link, script note, kind, time, place, sets) were edited on it after that save first left (`FirstSave.dateWords`).
