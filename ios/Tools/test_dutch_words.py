@@ -77,6 +77,7 @@ CALLS = ("Text", "Button", "Label", "Toggle", "TextField", "SecureField", "Secti
 # Labels whose text is a symbol, an id or a name, not words.
 NOT_WORDS = {"icon", "systemName", "systemImage", "name", "id", "symbol", "image", "key", "identifier", "tile"}
 NESTED = "inside a value"
+RAW = re.compile(r'(#+)"(?!"")(.*?)"\1')
 INTERPOLATION = re.compile(r"\\\(\u2022\)")
 LABELLED = re.compile(r"\b(?:%s):\s*$" % "|".join(LABELS))
 LABELLED_ANYWHERE = re.compile(r"\b(?:%s):" % "|".join(LABELS))
@@ -125,6 +126,9 @@ def literals(text):
             i = text.find("*/", i) + 2 if text.find("*/", i) >= 0 else n
         elif text.startswith('\"\"\"', i):
             i = text.find('\"\"\"', i + 3) + 3 if text.find('\"\"\"', i + 3) >= 0 else n
+        elif raw := RAW.match(text, i):  # #"..."#, as in a pattern: a backslash and a quote inside are plain text, so \( opens no value
+            out.append((i, text[max(0, i - 60):i], raw[2]))
+            i = raw.end()
         elif c == '"':
             start = i
             i, content = string(i)
@@ -270,6 +274,11 @@ class DutchWords(unittest.TestCase):
         self.assertEqual(keys_for("Last synced \\(\u2022)"), {norm("Last synced %lld")})
         self.assertFalse(has_dutch({"localizations": {"nl": {"stringUnit": {"state": "new", "value": ""}}}}))
         self.assertEqual([t for _, _, t in literals('Text("Hello \\(a ? "x" : "y")")')], ["x", "y", "Hello \\(\u2022)"])
+
+    def test_the_check_reads_a_raw_string_as_it_is_written(self):
+        """Intent: a pattern of the import is not words a person reads; this line of PictureMarks.swift once failed the check above."""
+        line = """if matches(token, #"^\\(\\.?/[A-G][#b]?$"#), let slash = token.firstIndex(of: "/") { return "C" + token[slash...] }"""
+        self.assertEqual([t for _, _, t in literals(line)], ["^\\(\\.?/[A-G][#b]?$", "/", "C"])
 
 
 if __name__ == "__main__":
