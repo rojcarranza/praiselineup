@@ -31,6 +31,15 @@ enum PictureSheet {
                 ? [CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)]
                 : words.map { $0.rect.insetBy(dx: -$0.rect.height * 0.3, dy: -$0.rect.height * 0.1) }
         }
+
+        /// The line at the foot of its box. Letters as narrow as the page's others are as low as the others too, so a box twice as tall
+        /// has taken in the chords above the words, which touch them and leave no clear paper to split the box at.
+        func lowered(to height: CGFloat) -> Line {
+            var line = self
+            line.minY = maxY - height
+            line.words = words.map { ($0.text, CGRect(x: $0.rect.minX, y: $0.rect.maxY - height, width: $0.rect.width, height: height)) }
+            return line
+        }
     }
 
     struct Letter {
@@ -166,11 +175,22 @@ enum PictureSheet {
         guard !lines.isEmpty else { return [] }
         lines = await rowByRow(lines, image: image, ink: ink)
         lines += kept(await tileReads, from: tiles, known: lines)
+        // A line with no letter in it ("~") has named no writing, and an m by itself is the end of a chord whose letter was not read: the
+        // ink under them is still unread.
+        lines.removeAll { !matches($0.text, #"[\p{L}\p{N}#|-]"#) || $0.text == "m" }
         let unread = ink.unreadClusters(covered: lines.flatMap(\.covered))
         let rereads = await recognise(unread.map { crop(image, $0, pad: Int($0.height)) })
-        for (cluster, got) in zip(unread, rereads) { lines += onPage(got, readIn: cluster) }
+        for (cluster, got) in zip(unread, rereads) {
+            for line in onPage(got, readIn: cluster) { if let new = withoutRepeats(line, over: lines) { lines.append(new) } }
+        }
+        guard !lines.isEmpty else { return [] }
+        let heights = lines.map { $0.maxY - $0.minY }.sorted()
+        let usual = heights[heights.count / 2]
+        // A stroke many times as wide as it is tall is a rule or a line drawn under the words.
+        let marks = ink.unreadClusters(covered: lines.flatMap(\.covered)).map(ink.whole).filter { $0.height > usual * 0.4 && $0.width < $0.height * 12 }
+        lines += await namedMarks(marks, in: image, ink: ink)
         lines += ink.matchLoneMarks(lines: lines)
-        return droppingEchoes(lines)
+        return await lookedAgain(droppingEchoes(lines), in: image, ink: ink)
     }
 
     private static func wholePage(_ image: CGImage, given: [Line]?) async -> [Line] {
@@ -178,23 +198,42 @@ enum PictureSheet {
         return await recognise(image)
     }
 
-    /// An observation more than two usual lines tall has read writing from several rows as one line, as happens with chords typed
+    /// An observation half as tall again as the usual line, or more, has read writing from several rows as one line, as happens with chords
     /// close above the words: the chords of the rows above and below are lost in it, and its words' boxes span rows. When its box
     /// holds two or more rows of ink with clear paper between them, it is read again one row at a time and the rows take its place.
+    /// With no clear paper, a line of words gives up the upper part of its box, so the chords there are looked for again; a title,
+    /// whose letters are wider than those of the page's other words, keeps its whole box.
     private static func rowByRow(_ lines: [Line], image: CGImage, ink: Ink) async -> [Line] {
         let heights = lines.map { $0.maxY - $0.minY }.sorted()
         let usual = heights[heights.count / 2]
+        // Capitals and figures stand lower than words with their tails, so a line of words is measured against the others.
+        let words = lines.filter(isWords)
+        let wordHeights = words.map { $0.maxY - $0.minY }.sorted()
+        let letterWidths = words.map(letterWidth).sorted()
         var out: [Line] = []
         var bands: [CGRect] = []
         for line in lines {
             let box = CGRect(x: line.minX, y: line.minY, width: line.maxX - line.minX, height: line.maxY - line.minY)
-            let rows = line.maxY - line.minY > usual * 2 ? ink.rows(in: box, least: usual * 0.4) : []
-            if rows.count >= 2 { bands += rows } else { out.append(line) }
+            let rows = box.height > usual * 1.5 ? ink.rows(in: box, least: usual * 0.4) : []
+            if rows.count >= 2 {
+                bands += rows
+            } else if isWords(line), box.height > wordHeights[words.count / 2] * 1.5, letterWidth(line) < letterWidths[words.count / 2] * 1.25 {
+                out.append(line.lowered(to: wordHeights[words.count / 2]))
+            } else {
+                out.append(line)
+            }
         }
         let reads = await recognise(bands.map { crop(image, $0, pad: Int($0.height)) })
-        for (band, got) in zip(bands, reads) { out += onPage(got, readIn: band) }
+        // A crop's margin takes in the rows above and below the band, which are read whole elsewhere.
+        for (band, got) in zip(bands, reads) {
+            for line in onPage(got, readIn: band) where band.minY...band.maxY ~= (line.minY + line.maxY) / 2 {
+                if let new = withoutRepeats(line, over: out) { out.append(new) }
+            }
+        }
         return out
     }
+
+    private static func letterWidth(_ line: Line) -> CGFloat { (line.maxX - line.minX) / CGFloat(max(1, line.text.count)) }
 
     /// Lines read again in a crop of `rect` with a margin of its height all round (`crop(image, rect, pad: Int(rect.height))`),
     /// moved back to page pixels and marked reread.
@@ -212,6 +251,21 @@ enum PictureSheet {
             line.reread = true
             return line
         }
+    }
+
+    /// A line read in a crop, without the words that lie over a word already read, or nil when none is left: the crop's margin takes in the
+    /// marks beside its ink, whole or cut, and they are read there a second time.
+    private static func withoutRepeats(_ line: Line, over known: [Line]) -> Line? {
+        let read = known.flatMap(\.words).map(\.rect)
+        let new = line.words.filter { word in
+            !read.contains { other in
+                // A box two rows tall lies over the words of the next row too, and has not read them.
+                abs(other.midY - word.rect.midY) < min(other.height, word.rect.height) / 2
+                    && other.intersection(word.rect).area > min(other.area, word.rect.area) / 2
+            }
+        }
+        if new.count == line.words.count { return line }
+        return new.isEmpty ? nil : Line(new, of: line)
     }
 
     /// A second look can read the same mark the first look read, its box having missed the ink a little; a reread single chord
@@ -279,7 +333,7 @@ enum PictureSheet {
     private static let turns = ReadingTurns(4)
 
     /// Each picture read, the results in the order given; a missing picture reads as nothing.
-    private static func recognise(_ images: [CGImage?]) async -> [[Line]] {
+    static func recognise(_ images: [CGImage?]) async -> [[Line]] {
         await withTaskGroup(of: (Int, [Line]).self) { group in
             for (index, image) in images.enumerated() {
                 group.addTask {
@@ -406,45 +460,52 @@ enum PictureSheet {
             let sizes = runs.map(\.size).sorted()
             let typical = sizes[sizes.count / 2]
             let rows = rows(of: runs)
-            let boundary = columnBoundary(runs, gutter: typical / 2)
+            // The copyright lines at the foot run across the whole page and say nothing about its columns.
+            let boundary = columnBoundary(runs.filter { !isFooterLine($0.text) }, gutter: typical / 2)
             // The sheet's heading: the rows from the top of the page up to the first that names a section or holds chords. On the first
             // page it holds the title and is read across the whole page; on a later page it repeats the title and is dropped.
             let heading = headingRowCount(rows, boundary: boundary, title: reading.title, firstPage: pageIndex == 0)
             var columns = [rows]
             if let boundary {
-                let body = rows.dropFirst(heading)
-                columns = [
-                    Array(rows.prefix(heading)), body.map { $0.filter { $0.minX < boundary } }.filter { !$0.isEmpty },
-                    body.map { $0.filter { $0.minX >= boundary } }.filter { !$0.isEmpty },
-                ]
+                columns = [Array(rows.prefix(heading))] + self.columns(Array(rows.dropFirst(heading)), boundary: boundary, gutter: typical / 2)
             }
             if pageIndex > 0 { columns[0] = boundary == nil ? Array(rows.dropFirst(heading)) : [] }  // a later page's heading repeats the title
             var started = pageIndex > 0  // the rows above the first section name or chord row are the sheet's heading
             for column in columns {
+                var notes = OwedNotes()
                 var inFooter = false  // from the copyright line to the foot of a column, nothing is the song's
                 for row in column {
-                    let (text, kind, trimmed) = classified(row)
                     let size = row.first?.size ?? typical
                     let y = row.first?.minY ?? 0
-                    switch kind {
-                    case .label(let name):
-                        started = true
-                        builder.label(name)
-                    case .chords(let tokens):
-                        started = true
-                        builder.chords(tokens, size: size, y: y, unsure: trimmed || row.contains { $0.isUnsure })
-                    case .lyrics:
-                        if started, isFooterLine(text) { inFooter = true }
-                        if let said = keyLine(text) {
-                            reading.key = said
-                        } else if !started {
-                            // The top line of the sheet, before any chord or section name, is its title; the rest of the heading is dropped.
-                            if reading.title == nil, pageIndex == 0 { reading.title = text }
-                        } else if !inFooter {
-                            builder.lyrics(lyricGlyphs(row), size: size, y: y)
+                    for part in parts(of: row) {
+                        switch part {
+                        case .label(let name):
+                            started = true
+                            notes.settle(&builder)
+                            builder.label(name)
+                        case .chords(let tokens, let lead, let trimmed):
+                            started = true
+                            notes.settle(&builder)
+                            builder.chords(tokens, size: size, y: y, unsure: trimmed || row.contains { $0.isUnsure })
+                            if let lead { builder.lyrics([SongSelectPDF.Glyph(text: lead, minX: 0, maxX: 0)], size: size, y: y) }
+                        case .note(let text):
+                            if started, !inFooter { notes.add(text, y: y) }
+                        case .lyrics(let runs):
+                            let text = SongSelectPDF.joined(runs).trimmingCharacters(in: CharacterSet(charactersIn: "[]J "))
+                            if started, isFooterLine(text) { inFooter = true }
+                            if let said = keyLine(text) {
+                                reading.key = said
+                            } else if !started {
+                                // The top line of the sheet, before any chord or section name, is its title; the rest of the heading is dropped.
+                                if reading.title == nil, pageIndex == 0, matches(text, #"\p{L}"#) { reading.title = text }
+                            } else if !inFooter {
+                                notes.settle(&builder, unlessOver: y, within: size * 2.4)
+                                builder.lyrics(lyricGlyphs(runs), size: size, y: y)
+                            }
                         }
                     }
                 }
+                notes.settle(&builder)
             }
         }
         reading.sections = builder.finish()
@@ -460,11 +521,12 @@ enum PictureSheet {
     static func headingRowCount(_ rows: [[SongSelectPDF.Run]], boundary: CGFloat?, title: String?, firstPage: Bool) -> Int {
         func isBody(_ row: [SongSelectPDF.Run]) -> Bool {
             let parts = boundary.map { b in [row.filter { $0.minX < b }, row.filter { $0.minX >= b }] } ?? [row]
-            return ([row] + parts).contains { part in
-                guard !part.isEmpty else { return false }
-                switch classified(part).kind {
-                case .lyrics: return false
-                default: return true
+            return ([row] + parts).contains { half in
+                PictureSheet.parts(of: half).contains { part in
+                    switch part {
+                    case .lyrics, .note: false
+                    case .label, .chords: true
+                    }
                 }
             }
         }
@@ -488,7 +550,7 @@ enum PictureSheet {
 
     /// What a row is on the chart, with its text: a section name, a chord row or words. `trimmed` is true for a chord row whose marks
     /// that are no chord were left out.
-    private static func classified(_ row: [SongSelectPDF.Run]) -> (text: String, kind: SongSelectPDF.LineKind, trimmed: Bool) {
+    static func classified(_ row: [SongSelectPDF.Run]) -> (text: String, kind: SongSelectPDF.LineKind, trimmed: Bool) {
         let text = SongSelectPDF.joined(row).trimmingCharacters(in: CharacterSet(charactersIn: "[]J "))
         var kind = SongSelectPDF.classify(row, bodyHasBold: false)
         if case .label = kind { kind = .lyrics }
@@ -511,6 +573,8 @@ enum PictureSheet {
                 trimmed = true
             }
         }
+        // Brackets, dots and the like name nothing on a row of chords; a bar line, a beat and a dash do.
+        if case .chords(let tokens) = kind { kind = .chords(tokens.filter { matches($0.text, #"[\p{L}\p{N}|/%-]"#) }) }
         return (text, kind, trimmed)
     }
 
@@ -582,81 +646,6 @@ enum PictureSheet {
         text.range(of: #"^(?i:page)\s*\d+(\s*(/|of)\s*\d+)?$"#, options: .regularExpression) != nil
     }
 
-    /// Chord rows read by eye wobble a little: a bar for a slash, a joined pair of chords, a "b" or "#" kept apart.
-    /// Only a token that is no chord yet and becomes one (or two) is changed, and the line is marked unsure.
-    private static func repaired(_ line: Line) -> Line {
-        let tokens = line.text.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
-        guard tokens.count >= 1, tokens.count <= 12 else { return line }
-        let fixed = tokens.flatMap { repairedToken($0) }
-        let chordish = fixed.filter { SongSelectPDF.isChord($0) }
-        guard chordish.count * 2 > fixed.count, fixed != tokens else { return line }
-        return rebuilt(line, tokens: fixed)
-    }
-
-    /// One token that is no chord, as the chord or chords it was most likely meant to be; the token itself when no safe reading exists.
-    static func repairedToken(_ token: String) -> [String] {
-        // A capital M after a bare root is a handwritten minor: "DM" for "Dm". "CM7" stays a major seventh.
-        if token.range(of: #"^[A-G][#b]?M$"#, options: .regularExpression) != nil { return [String(token.dropLast()) + "m"] }
-        if SongSelectPDF.isChord(token) { return [token] }
-        // A bar, I or l read for a slash: "A|C#", "AIC#".
-        let slashed = token.replacingOccurrences(of: #"(?<=[A-G0-9#b])[|Il\\](?=[A-G])"#, with: "/", options: .regularExpression)
-        if slashed != token, SongSelectPDF.isChord(slashed) { return [slashed] }
-        // Chords written without a space: "CD", "CDG". Only a token with exactly one way to cut it into chords is cut.
-        var ways: [Int: [[String]]] = [token.count: [[]]]
-        let letters = Array(token)
-        for start in stride(from: letters.count - 1, through: 0, by: -1) {
-            var found: [[String]] = []
-            for end in (start + 1)...letters.count {
-                let piece = String(letters[start..<end])
-                guard letters[start].isUppercase, SongSelectPDF.isChord(piece), let rest = ways[end] else { continue }
-                found += rest.map { [piece] + $0 }
-            }
-            ways[start] = found
-        }
-        if let cuts = ways[0], cuts.count == 1, cuts[0].count >= 2 { return cuts[0] }
-        return [token]
-    }
-
-    /// The line with its words replaced and spaced over the same box, letters spread evenly over the box of each word.
-    private static func rebuilt(_ line: Line, tokens: [String]) -> Line {
-        var out = line
-        let words = line.text.split(separator: " ", omittingEmptySubsequences: true).count
-        // The words keep their boxes when the count holds; a split word shares its old box between its two chords.
-        var boxes: [(CGFloat, CGFloat)] = []
-        var start = line.letters.startIndex
-        while start < line.letters.endIndex {
-            if line.letters[start].char == " " {
-                start += 1
-                continue
-            }
-            var end = start
-            while end < line.letters.endIndex, line.letters[end].char != " " { end += 1 }
-            boxes.append((line.letters[start].minX, line.letters[end - 1].maxX))
-            start = end
-        }
-        guard boxes.count == words else { return line }
-        var letters: [Letter] = []
-        var number = 0
-        for (index, original) in line.text.split(separator: " ", omittingEmptySubsequences: true).enumerated() {
-            let pieces = repairedToken(String(original))
-            let (lo, hi) = boxes[index]
-            let total = pieces.reduce(0) { $0 + $1.count }
-            var at = lo
-            for piece in pieces {
-                if number > 0 { letters.append(Letter(char: " ", minX: -1, maxX: -1)) }
-                number += 1
-                let share = (hi - lo) * CGFloat(piece.count) / CGFloat(max(1, total))
-                let step = share / CGFloat(piece.count)
-                for (k, char) in piece.enumerated() { letters.append(Letter(char: char, minX: at + step * CGFloat(k), maxX: at + step * CGFloat(k + 1))) }
-                at += share
-            }
-        }
-        out.letters = letters
-        out.text = tokens.joined(separator: " ")
-        out.reread = true
-        return out
-    }
-
     /// A recognised line is cut into runs where the gap between its letters is wider than this many times the line's height.
     private static let runGap: CGFloat = 1.2
 
@@ -708,12 +697,18 @@ enum PictureSheet {
     }
 
     /// A picture's rows wobble: runs share a row when their middles are closer than half the smaller of their heights, so a line of
-    /// small handwritten chords above printed words stays its own row. Top row first, left to right.
-    private static func rows(of runs: [SongSelectPDF.Run]) -> [[SongSelectPDF.Run]] {
+    /// small handwritten chords above printed words stays its own row. Runs of one row stand beside each other, so a run over or under one
+    /// of a row's runs is on a row of its own however close they are. Top row first, left to right.
+    static func rows(of runs: [SongSelectPDF.Run]) -> [[SongSelectPDF.Run]] {
         let middle = { (run: SongSelectPDF.Run) in run.minY + run.size / 2 }
+        let isOver = { (a: SongSelectPDF.Run, b: SongSelectPDF.Run) in
+            min(a.maxX, b.maxX) - max(a.minX, b.minX) > min(a.maxX - a.minX, b.maxX - b.minX) / 2
+        }
         var rows: [[SongSelectPDF.Run]] = []
         for run in runs.sorted(by: { middle($0) > middle($1) }) {
-            if let last = rows.last, let first = last.first, abs(middle(first) - middle(run)) < min(first.size, run.size) * 0.5 {
+            if let last = rows.last, let first = last.first, abs(middle(first) - middle(run)) < min(first.size, run.size) * 0.5,
+                !last.contains(where: { isOver($0, run) })
+            {
                 rows[rows.count - 1].append(run)
             } else {
                 rows.append([run])
@@ -730,17 +725,22 @@ enum PictureSheet {
     /// long handwritten line reach across it, against a whole column of starts. On a sheet of one column the chords that line up there
     /// stand over words that cross it, about one crossing for each start.
     private static func columnBoundary(_ runs: [SongSelectPDF.Run], gutter: CGFloat) -> CGFloat? {
+        // A run that starts a little left of the gap and goes on to its right is the right column's: a hand is less even than print.
+        let crossing = { (x: CGFloat) in
+            runs.filter { $0.minX < x - 2 && $0.maxX > x - gutter && x - $0.minX > ($0.maxX - $0.minX) * 0.3 }.count
+        }
         var best: (x: CGFloat, starting: Int, crossing: Int)?
         var x: CGFloat = 612 * 0.4
         while x < 612 * 0.62 {
-            let crossing = runs.filter { $0.minX < x - 2 && $0.maxX > x - gutter }.count
+            let crossing = crossing(x)
             let starting = runs.filter { $0.minX >= x && $0.minX < x + 25 }.count
             if starting >= 4, crossing <= max(1, starting / 5), best.map({ (starting, -crossing) > ($0.starting, -$0.crossing) }) ?? true {
                 best = (x, starting, crossing)
             }
             x += 2
         }
-        return best?.x
+        // The most starts lie at the print's edge; the gap itself is where the fewest runs cross, up to 25 points further left.
+        return best.map { best in stride(from: best.x, to: best.x - 25, by: -2).min { crossing($0) < crossing($1) } ?? best.x }
     }
 }
 
@@ -917,7 +917,7 @@ struct Ink {
         }
         guard !references.isEmpty else { return [] }
         var found: [PictureSheet.Line] = []
-        for r in unreadClusters(covered: lines.flatMap(\.covered)) where r.width < r.height * 1.2 {
+        for r in unreadClusters(covered: lines.flatMap(\.covered)) where r.width < r.height * 1.2 && !drawing(of: whole(r)).hasRaised {
             let mine = shape(r)
             var best: [String: Float] = [:]
             for ref in references {
