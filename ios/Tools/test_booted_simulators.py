@@ -9,25 +9,11 @@ import subprocess
 import time
 import unittest
 
-from test_task_simulator import (BASE_UDID, BUSY_ID, BUSY_UDID, LAST_ID, LAST_UDID, LINE_LIST, LIST_WITHOUT, OPEN_ID, OPEN_UDID, TASK, UDID, LineOfRuns, booted)
+from test_task_simulator import (BASE_UDID, BUSY_ID, BUSY_UDID, HOLD, LAST_ID, LAST_UDID, LINE_LIST, LIST_WITHOUT, OPEN_ID, OPEN_UDID, TASK, UDID, LineOfRuns, booted)
 
 # A simulator stays booted between runs (the owner's ask: PraiseLineup's runs took so much processor time and memory
 # that only a couple of its tasks could start; the approved plan's choice: stay booted 10 minutes after a run, still two
 # at once). A boot costs more processor time than most runs, and a booted simulator that waits costs almost none.
-
-LOAD_AXI = """#!/bin/sh
-# Stands in for infinitary-load-axi run --processors <n> --memory-mib <n> -- <program>: notes the request in $PL_MARKS,
-# the first time first boots the simulators the file $PL_TAKEN names, as runs that got their places while this one stood
-# in the Mac's line, and runs the program.
-echo "line $2 $3 $4 $5" >> "$PL_MARKS"
-taken=$(cat "$PL_TAKEN" 2> /dev/null)
-rm -f "$PL_TAKEN"
-for udid in $taken; do
-  lockf -k "$PL_LIST.lock" sh -c 'sed "$1" "$2" > "$2.new" && mv "$2.new" "$2"' sh "s/($udid) (Shutdown)/($udid) (Booted)/" "$PL_LIST"
-done
-shift 6
-exec "$@"
-"""
 
 
 class BootedBetweenRuns(LineOfRuns):
@@ -177,16 +163,7 @@ class PlaceBeforeTheMacsLine(LineOfRuns):
     """run --processors --memory-mib (the approved plan: a run that waits for a simulator place holds no memory in the
     Mac's line; a run held 8,000 MiB there while two others used both places)."""
 
-    SIZES = ("--processors", "4", "--memory-mib", "4000")
     ASKS = "line --processors 4 --memory-mib 4000"
-
-    def setUp(self):
-        super().setUp()
-        path = os.path.join(self.tmp.name, "bin", "infinitary-load-axi")
-        with open(path, "w") as f:
-            f.write(LOAD_AXI)
-        os.chmod(path, 0o755)
-        self.env["PL_TAKEN"] = os.path.join(self.tmp.name, "taken.txt")
 
     def test_a_run_joins_the_macs_line_only_once_a_simulator_place_is_free(self):
         self.reads(booted(OPEN_UDID, BUSY_UDID))
@@ -200,8 +177,7 @@ class PlaceBeforeTheMacsLine(LineOfRuns):
 
     def test_a_run_that_lost_its_place_in_the_macs_line_leaves_that_line_to_wait(self):
         self.reads(LINE_LIST)
-        with open(self.env["PL_TAKEN"], "w") as f:
-            f.write(f"{OPEN_UDID} {BUSY_UDID}")
+        self.taken_in_the_macs_line(OPEN_UDID, BUSY_UDID)
         waiting = self.start("run", TASK, *self.SIZES, *self.PROGRAM)
         self.assertIn("leaving the Mac's line", waiting.stderr.readline())
         self.assertIn("these are running", waiting.stderr.readline())
@@ -210,6 +186,38 @@ class PlaceBeforeTheMacsLine(LineOfRuns):
         self.assertEqual(waiting.stdout.readline(), "started\n")
         self.assertEqual(self.changes().splitlines()[1:3], [self.ASKS, f"simctl boot {UDID}"])
         self.assert_ends(waiting)
+
+    # The place a run keeps in the line for simulators while it stands in the Mac's line must not stop the runs behind it for good.
+
+    def test_a_run_cancelled_in_the_macs_line_leaves_the_line_for_simulators(self):
+        self.reads(booted(OPEN_UDID, BUSY_UDID))
+        self.env["PL_LINE_STATUS"] = "143"
+        front = self.start("run", TASK, *self.SIZES, *self.PROGRAM)
+        self.assertIn("these are running", front.stderr.readline())
+        behind = self.start("run", LAST_ID, *self.PROGRAM)
+        self.assertIn("another run is ahead", behind.stderr.readline())
+        self.shuts_down(OPEN_UDID)
+        self.assertEqual(front.wait(timeout=60), 143)
+        self.assertEqual(behind.stdout.readline(), "started\n")
+        self.assertEqual(self.boots(), [LAST_UDID])
+        self.assert_ends(behind)
+
+    def test_a_run_put_inside_the_macs_line_goes_ahead_of_one_that_waits_for_its_memory(self):
+        self.reads(booted(OPEN_UDID, BUSY_UDID))
+        self.env["PL_LINE_UNTIL"] = os.path.join(self.tmp.name, "memory-is-free")
+        front = self.start("run", TASK, *self.SIZES, *self.PROGRAM)
+        self.assertIn("these are running", front.stderr.readline())
+        self.env["INFINITARY_LOAD_HOLD"] = HOLD
+        inside = self.start("run", LAST_ID, *self.PROGRAM)
+        self.assertIn("another run is ahead", inside.stderr.readline())
+        self.shuts_down(OPEN_UDID)
+        self.assertEqual(inside.stdout.readline(), "started\n")
+        self.assertEqual(self.boots(), [LAST_UDID])
+        self.assert_ends(inside)
+        with open(self.env["PL_LINE_UNTIL"], "w"):
+            pass
+        self.assertEqual(front.stdout.readline(), "started\n")
+        self.assert_ends(front)
 
     def test_it_makes_room_only_once_the_macs_line_let_it_start(self):
         self.reads(booted(BUSY_UDID))
