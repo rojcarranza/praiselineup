@@ -354,7 +354,7 @@ final class EditorUITests: UITestCase {
     func testPasteStandsLevelWithTheChipsAtTheLargestTextSize() {
         let app = launch(route: "song-editor", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         let paste = app.descendants(matching: .any)["paste-chordpro"].firstMatch
-        XCTAssertTrue(paste.waitForExistence(timeout: 10), "the song editor did not open")
+        XCTAssertTrue(paste.appears(within: 10), "the song editor did not open")
         let verse = app.buttons["Add verse"].frame
         XCTAssertGreaterThan(verse.minX, paste.frame.maxX, "+ Verse is not beside Paste, so their heights compare nothing")
         XCTAssertGreaterThan(abs(verse.height - paste.frame.height), 2, "Paste is as tall as the chips, so no alignment shows")
