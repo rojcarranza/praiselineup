@@ -263,6 +263,46 @@ final class LicensedCatalogUITests: UITestCase {
         shoot(app, "library-after-end")
     }
 
+    /// Intent (issue #1270, the approved plan: Mine, Catalog and the Songbook each wear a look, kept with the account, with their original
+    /// one back): a person whose church has the Catalog gives it an icon and a colour, and takes them away again.
+    func testHoldingTheCatalogGivesItALookAndItsOriginalOneBack() throws {
+        let owner = try ownerChurchWithACatalogSong().owner
+        func assertKept(_ look: [String: String]?, _ message: String) {
+            let arrived = XCTNSPredicateExpectation(
+                predicate: NSPredicate { _, _ in
+                    let kept = (self.api("GET", "me", token: owner).1 as? [String: Any])?["libraryLooks"] as? [[String: String]]
+                    return kept != nil && kept?.first { $0["library"] == "catalog" } == look
+                }, object: nil)
+            XCTAssertEqual(XCTWaiter().wait(for: [arrived], timeout: 40), .completed, message)
+        }
+        let app = launchSignedInAsTheOwner()
+        openLibrary(app)
+        XCTAssertTrue(app.openLibrary("Catalog", timeout: 60), "the church's Library has a Catalog library")
+        app.buttons["library-back"].tap()
+        let catalog = app.descendants(matching: .any)["library-Catalog"].firstMatch
+        func openLook() {
+            XCTAssertTrue(catalog.waitForExistence(timeout: 10))
+            catalog.press(forDuration: 1.2)
+            app.buttons["Icon and color"].firstMatch.tap()
+            XCTAssertTrue(app.buttons["look-save"].waitForExistence(timeout: 5), "holding the Catalog opens Icon and color")
+        }
+        openLook()
+        XCTAssertEqual(app.staticTexts["look-color-note"].label, "No other library wears this color.", "nobody picked its original colour")
+        XCTAssertFalse(app.buttons["look-original"].exists, "it wears its original look already")
+        shoot(app, "catalog-look-sheet")
+        app.buttons["look-color-berry"].tap()
+        app.buttons["look-icon-star"].tap()
+        app.buttons["look-save"].tap()
+        assertKept(["library": "catalog", "icon": "star", "color": "berry"], "the account keeps the Catalog's look")
+        shoot(app, "catalog-look-saved")
+        openLook()
+        XCTAssertTrue(app.buttons["look-color-berry"].isSelected && app.buttons["look-icon-star"].isSelected, "the saved look is the one shown")
+        app.buttons["look-original"].tap()
+        app.buttons["look-save"].tap()
+        assertKept(nil, "the account keeps no look for the Catalog any more")
+        shoot(app, "catalog-look-original")
+    }
+
     func testANewPhoneStillPlaysADatesCatalogSongAfterTheSwitchGoesOff() throws {
         let setup = try ownerChurchWithACatalogSong()
         let owner = setup.owner

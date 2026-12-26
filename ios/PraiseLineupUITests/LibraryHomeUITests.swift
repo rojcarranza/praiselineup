@@ -9,11 +9,12 @@ final class LibraryHomeUITests: UITestCase {
 
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
-    private func launch(state: String?) -> XCUIApplication {
-        var arguments: [String] = [
-            "-plRoute", "library", "-smallestTextSize", "14", "-appearance", "Light",
-            "-showStarterSongs", "1",
-        ]
+    private func launch(state: String?, appearance: String = "Light", extra: [String] = []) -> XCUIApplication {
+        var arguments: [String] =
+            [
+                "-plRoute", "library", "-smallestTextSize", "14", "-appearance", appearance,
+                "-showStarterSongs", "1",
+            ] + extra
         if let state { arguments += ["-plState", state] }
         let app = launch(LaunchScenario(arguments: arguments, freshRoot: true))
         return app
@@ -116,6 +117,63 @@ final class LibraryHomeUITests: UITestCase {
     /// Intent (issue #1270, the owner's answer "A Settings list, and holding a library" and "Those nine, plus any color you like"):
     /// holding a library on Library's home opens its icon and colour; a saved pick, a colour of one's own included, shows in the sheet and
     /// on the row's tile, and the original look is one tap away.
+    /// WCAG 2 contrast of two screen colours.
+    private func contrast(_ a: [Int], _ b: [Int]) -> Double {
+        func light(_ color: [Int]) -> Double {
+            let linear = color.map { channel -> Double in
+                let value = Double(channel) / 255
+                return value <= 0.03928 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+        }
+        return (max(light(a), light(b)) + 0.05) / (min(light(a), light(b)) + 0.05)
+    }
+
+    /// Intent (issue #1270, the owner's answer "Those nine, plus any color you like"): a nearly white and a nearly black pick, for Mine and
+    /// for a group, keep the icon readable at 4.5:1 in light and dark. Where the pick reads already it is not moved: nearly black under the
+    /// light mode's white icon, nearly white under the dark mode's dark one.
+    func testAVeryLightAndAVeryDarkPickStayReadableInLightAndDark() throws {
+        let device = XCUIDevice.shared.appearance
+        defer { XCUIDevice.shared.appearance = device }
+        XCUIDevice.shared.appearance = .light
+        let app = launch(state: "groups=2", appearance: "Automatic")
+        let mine = library("Mine", in: app)
+        let group = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'library-A1B2C3D4'")).firstMatch
+        XCTAssertTrue(mine.waitForExistence(timeout: 15) && group.exists, "Library lists Mine and the band")
+        for (row, height) in [(mine, 0.03), (group, 0.97)] {
+            openIconAndColor(of: row, in: app)
+            app.buttons["look-color-any"].tap()
+            pickAColorOfTheirOwn(at: CGVector(dx: 0.5, dy: height), in: app)
+            XCTAssertTrue(app.staticTexts["look-color-note"].label.hasSuffix("so the icon stays readable."), "the sheet says the app shifts the colour")
+            app.buttons["look-save"].tap()
+            XCTAssertTrue(app.buttons["look-save"].waitForNonExistence(timeout: 10), "Save closes the sheet")
+        }
+        let (white, night) = ([255, 255, 255], [11, 18, 14])
+        shoot(app, "9-light-and-dark-picks-light")
+        XCTAssertGreaterThanOrEqual(contrast(try tileColor(of: mine, in: app), white), 4.5, "a nearly white pick in light mode")
+        XCTAssertGreaterThanOrEqual(contrast(try tileColor(of: group, in: app), white), 12, "a nearly black pick in light mode is drawn as picked")
+        XCUIDevice.shared.appearance = .dark
+        let turnedDark = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in ((try? self.tileColor(of: mine, in: app)).map { self.contrast($0, night) } ?? 0) >= 12 }, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [turnedDark], timeout: 15), .completed, "a nearly white pick in dark mode is drawn as picked")
+        shoot(app, "9-light-and-dark-picks-dark")
+        XCTAssertGreaterThanOrEqual(contrast(try tileColor(of: group, in: app), night), 4.5, "a nearly black pick in dark mode")
+    }
+
+    /// Intent (issue #1270): the colours' names, which VoiceOver reads, are in the person's language.
+    func testVoiceOverReadsTheColoursInDutch() {
+        let app = launch(state: "groups=2", extra: ["-AppleLanguages", "(nl)", "-AppleLocale", "nl_NL"])
+        let mine = library("Mine", in: app)
+        XCTAssertTrue(mine.waitForExistence(timeout: 15))
+        openIconAndColor(of: mine, in: app, named: "Icoon en kleur")
+        let names = [
+            "green": "Groen", "teal": "Blauwgroen", "sky": "Hemelsblauw", "indigo": "Indigo", "violet": "Violet", "berry": "Bessenrood",
+            "gold": "Goud", "earth": "Aardebruin", "gray": "Grijs", "any": "Elke kleur",
+        ]
+        for (color, name) in names { XCTAssertEqual(app.buttons["look-color-\(color)"].label, name) }
+        shoot(app, "10-look-sheet-dutch")
+    }
+
     func testHoldingALibraryGivesItAnIconAndAnyColorAndItsOriginalLookBack() throws {
         let app = launch(state: "groups=2")
         let songbook = library("Starter", in: app)
@@ -152,20 +210,21 @@ final class LibraryHomeUITests: UITestCase {
         app.terminate()
     }
 
-    private func openIconAndColor(of row: XCUIElement, in app: XCUIApplication) {
+    private func openIconAndColor(of row: XCUIElement, in app: XCUIApplication, named name: String = "Icon and color") {
         row.press(forDuration: 1.2)
-        let item = app.buttons["Icon and color"].firstMatch
+        let item = app.buttons[name].firstMatch
         XCTAssertTrue(item.waitForExistence(timeout: 5), "holding a library offers Icon and color")
         item.tap()
         XCTAssertTrue(app.buttons["look-save"].waitForExistence(timeout: 5), "Icon and color did not open")
     }
 
     /// Taps a colour in the middle of the system's grid, then closes the picker.
-    private func pickAColorOfTheirOwn(in app: XCUIApplication) {
+    /// `spot` is a place on the picker's spectrum, whose top is nearly white and whose foot is nearly black.
+    private func pickAColorOfTheirOwn(at spot: CGVector = CGVector(dx: 0.12, dy: 0.5), in app: XCUIApplication) {
         let picker = app.otherElements["UIColorPickerView"].firstMatch
         let close = picker.buttons.matching(NSPredicate(format: "label ==[c] 'close'")).firstMatch
         XCTAssertTrue(close.waitForExistence(timeout: 10), "Any color did not open a colour picker with a Close button: \(app.debugDescription)")
-        picker.otherElements["Color Spectrum"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.5)).tap()
+        picker.otherElements["Color Spectrum"].firstMatch.coordinate(withNormalizedOffset: spot).tap()
         shoot(app, "7-any-color-picker")
         close.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 5), "the colour picker did not close")

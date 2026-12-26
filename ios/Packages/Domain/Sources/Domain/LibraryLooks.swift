@@ -110,10 +110,7 @@ public struct LibraryLooks: Codable, Hashable, Sendable {
     }
 
     /// Every library shows its original look again.
-    public mutating func clear() {
-        clock += 1
-        entries = [:]
-    }
+    public mutating func clear() { entries = [:] }
 
     /// A library the answer does not list keeps an entry with no look, not no entry: its count turns away an older answer that arrives later.
     private mutating func take(_ answer: [LibraryLookKeys], _ library: LookLibrary, for person: UUID) {

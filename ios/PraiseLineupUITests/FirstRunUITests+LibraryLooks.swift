@@ -20,7 +20,7 @@ extension FirstRunUITests {
         let list = app.buttons["library-looks-row"]
         if !app.navigationBars["Icons and colors"].exists {
             XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 20), "Settings did not open", file: file, line: line)
-            for _ in 0..<10 where !list.isHittable { app.swipeUp() }
+            app.revealBelowTheBar(list, bar: app.navigationBars["Settings"], swipes: 12)
             list.tap()
         }
         let library = app.buttons["look-of-\(row)"]
@@ -87,7 +87,7 @@ extension FirstRunUITests {
         openLook(of: "Starter", in: app)
         assertSheetShows(icon: "star", color: "berry", "the Songbook's look did not come with the account", in: app)
         shoot(app, "looks-3-second-install")
-        app.navigationBars["Icons and colors"].buttons.firstMatch.tap()
+        backToSettings(app)
 
         let delete = app.buttons["delete-account"]
         app.reveal(delete)
@@ -98,5 +98,66 @@ extension FirstRunUITests {
         openLook(of: "Mine", in: app)
         XCTAssertFalse(app.buttons["look-original"].exists, "Mine wears its original look again")
         shoot(app, "looks-4-after-deleting")
+    }
+
+    private func backToSettings(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        app.navigationBars["Icons and colors"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "Icons and colors leads back to Settings", file: file, line: line)
+    }
+
+    /// Intent (issue #1270, the approved plan: signed out a pick stays on the device until the sign-in, and goes to the account where it has
+    /// no look of its own; Start over and Delete my account clear the looks, also when the songs stay): a Just me player picks a look, starts
+    /// over, picks two more, signs in to an account that has a look for the Songbook, and deletes it but keeps their songs.
+    func testALookPickedSignedOutIsClearedByStartOverAndGoesToTheAccountAtTheSignIn() {
+        let id = "ui-looks-\(UUID().uuidString.prefix(8))"
+        let me = signInThroughAPI(id, name: "Anna Visser")
+        XCTAssertFalse(me.token.isEmpty, "the server did not sign the test in")
+        _ = api("PATCH", "me", token: me.token, body: ["ageConfirmed16": true])
+        _ = api("PUT", "me/library-looks/songbook", token: me.token, body: ["icon": "star", "color": "teal"])
+        XCTAssertEqual(keptLook("songbook", me), "star teal")
+
+        let app = launch(id, name: "Anna Visser")
+        app.openSettingsAsJustMe()
+        openLook(of: "Mine", in: app)
+        save(icon: "folder", color: "gray", in: app)
+        openLook(of: "Mine", in: app)
+        assertSheetShows(icon: "folder", color: "gray", "a pick made signed out does not show", in: app)
+        backToSettings(app)
+        let startOver = app.buttons["start-over"]
+        app.reveal(startOver)
+        startOver.tap()
+        app.buttons.matching(identifier: "start-over-confirm").firstMatch.tap()
+        XCTAssertTrue(app.buttons["Get started"].waitForExistence(timeout: 20), "Start over shows Welcome")
+
+        app.openSettingsAsJustMe()
+        openLook(of: "Mine", in: app)
+        XCTAssertFalse(app.buttons["look-original"].exists, "Start over left Mine its look")
+        shoot(app, "looks-5-after-start-over")
+        save(icon: "bookmark", color: "berry", in: app)
+        openLook(of: "Starter", in: app)
+        save(icon: "dove", color: "gold", in: app)
+        XCTAssertNil(keptLook("mine", me), "a pick made signed out reached the account")
+        backToSettings(app)
+        let signIn = app.buttons["settings-sign-in"]
+        app.revealBelowTheBar(signIn, bar: app.navigationBars["Settings"], swipes: 12)
+        signIn.tap()
+        app.chooseSignIn()
+        waitUntilKept("bookmark berry", for: "mine", me)
+        XCTAssertEqual(keptLook("songbook", me), "star teal", "the account's own look was replaced")
+        openLook(of: "Starter", in: app)
+        assertSheetShows(icon: "star", color: "teal", "the account's own look is not the one shown", in: app)
+        shoot(app, "looks-6-signed-in")
+        backToSettings(app)
+
+        let delete = app.buttons["delete-account"]
+        app.reveal(delete)
+        delete.tap()
+        app.buttons.matching(identifier: "delete-keep").firstMatch.tap()
+        let settings = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Settings'")).firstMatch
+        XCTAssertTrue(settings.waitForExistence(timeout: 20), "a player who began alone is back on their own songs")
+        settings.tap()
+        openLook(of: "Mine", in: app)
+        XCTAssertFalse(app.buttons["look-original"].exists, "the deleted account left Mine its look")
+        shoot(app, "looks-7-after-deleting-with-songs-kept")
     }
 }

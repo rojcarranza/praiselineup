@@ -56,12 +56,20 @@ final class LibraryLookTests: XCTestCase {
     }
 
     func testTheOriginalLookIsAskedForAsNoLook() async {
-        StubServer.routes = ["PUT me/library-looks/songbook": (200, user("[]")), "DELETE me/library-looks/songbook": (204, "")]
-        let (account, store) = signedInPhone()
-        await account.setLibraryLook(dove, for: .songbook)
-        await account.setLibraryLook(nil, for: .songbook)
-        XCTAssertEqual(StubServer.log, ["PUT me/library-looks/songbook", "DELETE me/library-looks/songbook"])
-        XCTAssertEqual(store.mark(of: .songbook), .icon("file-music", .sky))
+        let originals: [(LookLibrary, PLLibraryMark.Drawing)] = [
+            (.mine, .icon("user", .secondary)), (.catalog, .icon("book-open", .night)), (.songbook, .icon("file-music", .sky)),
+        ]
+        for (library, original) in originals {
+            let path = "me/library-looks/\(library.rawValue)"
+            StubServer.reset()
+            StubServer.routes = ["PUT \(path)": (200, user("[]")), "DELETE \(path)": (204, "")]
+            let (account, store) = signedInPhone()
+            await account.setLibraryLook(dove, for: library)
+            XCTAssertEqual(store.mark(of: library), .group(dove))
+            await account.setLibraryLook(nil, for: library)
+            XCTAssertEqual(StubServer.log, ["PUT \(path)", "DELETE \(path)"])
+            XCTAssertEqual(store.mark(of: library), original)
+        }
     }
 
     func testAPickMadeWithNoConnectionStaysThroughARelaunchAndIsSentAtTheNextOpening() async {
@@ -141,6 +149,49 @@ final class LibraryLookTests: XCTestCase {
         XCTAssertEqual(store.mark(of: .songbook), .group(GroupLook(icon: .star, color: .teal)))
     }
 
+    /// The Songbook switch's own request can take 20 seconds at a sign-in; the app may be closed in that time.
+    func testAPickMadeSignedOutIsSentAlsoWhenTheAppIsClosedWhileTheSignInWaits() async {
+        StubServer.routes = [
+            "POST auth/test": (200, #"{"token":"tok","user":\#(user("[]"))}"#), "PATCH me": (200, user("[]")), "GET me": (200, user("[]")),
+            "GET churches": (200, "[]"), "PUT me/library-looks/mine": (200, user("[]")),
+        ]
+        var (account, store) = phone()
+        store.startJustMe()
+        store.setShowStarterSongs(false)
+        await account.setLibraryLook(dove, for: .mine)
+        StubServer.hold("PATCH me")
+        let signingIn = Task { [account] in await account.signInForTest(id: "anna", name: "Anna") }
+        await StubServer.waitUntilHeld("PATCH me")
+        StubServer.stopHolding("PATCH me")
+
+        (account, store) = phone(token: "tok")
+        await account.restore()
+        XCTAssertEqual(sentBody("PUT me/library-looks/mine"), ["icon": "dove", "color": "violet"])
+        XCTAssertEqual(store.mark(of: .mine), .group(dove))
+        StubServer.release("PATCH me")
+        await signingIn.value
+    }
+
+    func testAnAccountDeletedWhileTheAppOpensLeavesNoLook() async {
+        for leaving in [LeaveChoice.keepSongs, .erase] {
+            StubServer.reset()
+            StubServer.routes = [
+                "GET me": (200, user(#"[{"library":"mine","icon":"folder","color":"gold"}]"#)), "GET churches": (200, "[]"),
+                "PATCH me": (200, user("[]")), "DELETE me": (204, ""),
+            ]
+            let (account, store) = signedInPhone()
+            store.setShowStarterSongs(false)
+            StubServer.hold("PATCH me")
+            let opening = Task { await account.restore() }
+            await StubServer.waitUntilHeld("PATCH me")
+            let deleted = await account.deleteAccount(leaving)
+            XCTAssertTrue(deleted)
+            StubServer.release("PATCH me")
+            await opening.value
+            XCTAssertEqual(store.mark(of: .mine), .icon("user", .secondary), "\(leaving): the deleted account's look came back")
+        }
+    }
+
     func testStartOverAndDeleteMyAccountClearTheLooksAndSigningOutKeepsThem() async {
         for leaving in [LeaveChoice.keepSongs, .erase] {
             StubServer.routes = ["PUT me/library-looks/mine": (200, user("[]")), "DELETE me": (204, "")]
@@ -171,6 +222,22 @@ final class LibraryLookTests: XCTestCase {
         XCTAssertEqual(store.names(wearing: .named(.violet), besides: .library(.mine)), [groups[0].church.name], "never the one being changed")
         XCTAssertEqual(store.names(wearing: .named(.sky), besides: .library(.mine)), ["Songbook"], "a library in its original look counts")
         XCTAssertEqual(store.look(of: groups[1].id), peach, "a group wears any colour too")
+    }
+
+    /// The approved plan: "Two libraries may wear the same color. The sheet says which library already wears it."
+    func testTheLineUnderTheColoursNamesTheWearersAndExplainsTheShiftOnlyForAColourSomeonePicked() {
+        let store = Store(directory: dir)
+        store.seedTwoGroups()
+        let shift = "The app darkens or lightens your color so the icon stays readable."
+        let catalog = LookTarget.library(.catalog)
+        XCTAssertEqual(store.colorNote(for: store.sheetLook(of: catalog).color, of: catalog), "No other library wears this color.", "nobody picked it")
+        XCTAssertEqual(store.colorNote(for: peach.color, of: catalog), shift)
+        store.pickLibraryLook(peach, for: .songbook)
+        XCTAssertEqual(store.colorNote(for: peach.color, of: catalog), "Songbook wears this color too. " + shift)
+        let band = store.groups[1]
+        store.applyLook(peach, to: band.id)
+        XCTAssertEqual(store.colorNote(for: peach.color, of: .library(.mine)), "\(band.church.name) and Songbook wear this color too. " + shift)
+        XCTAssertEqual(store.colorNote(for: .named(.sky), of: .library(.songbook)), "No other library wears this color.")
     }
 
     func testEveryLibraryShowsItsPickedLookElseItsOriginalMark() {

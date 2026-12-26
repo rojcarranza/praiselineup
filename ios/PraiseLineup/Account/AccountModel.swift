@@ -203,8 +203,9 @@ final class AccountModel {
         practice?.handOver(to: session.user.id)
         store.startSession(AccountSnapshot(user: session.user, signedInWith: provider))
         if wasJustMe { store.keepDeviceStarterSongs() }
-        await followStarterSongs(session.user)
+        // Before the first wait: an app closed during a wait must already know whose a pick made signed out is.
         store.libraryLooksSignedIn(session.user)
+        await followStarterSongs(session.user)
         await sendLibraryLooks()
         try await readGroups()
     }
@@ -238,8 +239,9 @@ final class AccountModel {
             guard current(), var now = snapshot else { return }
             now.user = user
             store.setAccount(now)
-            await followStarterSongs(user)
+            // Before the next wait: the account may be deleted during it, and its looks must not come back.
             store.adoptLibraryLooks(from: user, asked: looksAsked)
+            await followStarterSongs(user)
             await sendLibraryLooks()
             guard let churches = try await listGroups(), current() else { return }
             store.reconcileGroups(churches)

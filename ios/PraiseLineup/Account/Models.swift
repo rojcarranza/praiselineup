@@ -87,7 +87,7 @@ struct GroupDTO: Codable, Hashable {
     var kind: GroupKind
     /// The parts a date can be filled with. A group saved before parts, or an older server, has the kind's own list.
     var parts: [String]
-    /// This person's own icon and colour for the group (PLS-89), by key (`GroupIcon`, `GroupColor`). nil from a server that does not send them yet.
+    /// This person's own icon and colour for the group (PLS-89), by key (`GroupIcon`, `LookColor`). nil from a server that does not send them yet.
     var icon: String?
     var color: String?
     /// The owner blocked this group: the server still lists it, but every route under it but leave and transfer is refused. false from a server that

@@ -32,6 +32,23 @@ extension Store {
     func names(wearing color: LookColor, besides target: LookTarget) -> [String] {
         libraryEntries.filter { $0.lookTarget != target && sheetLook(of: $0.lookTarget).color == color }.map(\.name)
     }
+
+    /// The line under the colours. An original colour, such as the Catalog's night, can be outside the nine too, but nobody picked it, so
+    /// nothing is said about a shift.
+    func colorNote(for color: LookColor, of target: LookTarget) -> String {
+        var isOwnPick = false
+        if case .custom = color { isOwnPick = true }
+        if case .library(let library) = target, library.originalLook.color == color { isOwnPick = false }
+        let shift = isOwnPick ? String(localized: "The app darkens or lightens your color so the icon stays readable.") : nil
+        let names = names(wearing: color, besides: target)
+        let wearers =
+            switch names.count {
+            case 0: isOwnPick ? nil : String(localized: "No other library wears this color.")
+            case 1: String(localized: "\(names[0]) wears this color too.")
+            default: String(localized: "\(names.formatted(.list(type: .and))) wear this color too.")
+            }
+        return [wearers, shift].compactMap(\.self).joined(separator: " ")
+    }
 }
 
 /// Icon and color (PLS-89, issue #1270): this person's own icon and colour for one group or library. Save keeps the pick, Cancel changes nothing.
@@ -77,7 +94,9 @@ struct LookSheet: View {
                         }
                         anyColor
                     }
-                    colorNote.plText(.footnote, color: PLColor.textSecondary).accessibilityIdentifier("look-color-note")
+                    Text(store.colorNote(for: draft.color, of: target))
+                        .plText(.footnote, color: PLColor.textSecondary)
+                        .accessibilityIdentifier("look-color-note")
                 }
                 VStack(alignment: .leading, spacing: PLSpace.s4) {
                     Text("Icon").plText(.headline)
@@ -157,16 +176,6 @@ struct LookSheet: View {
             }
         }
         .accessibilityIdentifier("look-color-any")
-    }
-
-    private var colorNote: Text {
-        if case .custom = draft.color { return Text("The app darkens or lightens your color so the icon stays readable.") }
-        let names = store.names(wearing: draft.color, besides: target)
-        switch names.count {
-        case 0: return Text("No other library wears this color.")
-        case 1: return Text("\(names[0]) wears this color too.")
-        default: return Text("\(names.formatted(.list(type: .and))) wear this color too.")
-        }
     }
 
     private var who: Text {
