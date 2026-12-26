@@ -72,11 +72,6 @@ def nightly_passed(home):
     return found
 
 
-def nightly_passed_commits(home):
-    """Every commit a full run passed, from the `result` files in its runs folder."""
-    return [commit for commit, _ in nightly_passed(home)]
-
-
 def remote_passed(destination):
     """(commit, how) for every commit a full run passed on another Mac, read over ssh (keys only, never a prompt). A Mac that cannot be
     reached, or a destination that is not a plain ssh destination, covers nothing."""

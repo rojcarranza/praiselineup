@@ -53,7 +53,7 @@
 # captain's work in progress is never in the run; the backend is tested from its own origin/main checkout the same way (PL_BACKEND_DIR is
 # the backend clone to take it from, default ~/Dev/github.com/rojcarranza/praiselineup-backend, which a --here run tests as it is; with_local_server.sh stops when that clone is behind its origin/main unless PL_ALLOW_STALE_BACKEND=1). The result goes to the run's folder (summary.md, the logs and the .xcresult
 # bundles), to a macOS notification, and to a comment on a GitHub issue of this repository: the one PL_NIGHTLY_ISSUE names (empty: none),
-# or else, for a run that writes a result, issue 690; a comment that fails says why (post_summary). A run deletes its DerivedData folders and checkouts when it ends, and the next run what a killed one left; see "Holding the lock" and cleanup below for what the folders keep. Exit status is 0 only when every stage passed, or when the run skipped a version that already has a result.
+# or else, for a run that writes a result and for any rerun, issue 690; a comment that fails says why (post_summary). A run deletes its DerivedData folders and checkouts when it ends, and the next run what a killed one left; see "Holding the lock" and cleanup below for what the folders keep. Exit status is 0 only when every stage passed, or when the run skipped a version that already has a result.
 #
 # Folders: PL_NIGHTLY_HOME (default ~/Library/Application Support/PraiseLineup/nightly). Limit for one xcodebuild run in
 # seconds: PL_NIGHTLY_STAGE_LIMIT (default 9000; ios/README.md says why), and for the whole run PL_NIGHTLY_TOTAL_LIMIT (default 32400, 9 hours: the UI stages take about 3 hours each in December 2026 and run one after the other, PLS-1154).
@@ -333,8 +333,8 @@ finish() {
   log "result: $overall (summary: $run/summary.md)"
   if [ $post = 1 ]; then
     notify "PraiseLineup nightly: $overall" "$commit" "$(head -n 3 "$run/summary.md" | tail -n 1)"
-    # A run that upload can read reports on issue 690 unless told otherwise. A trial, or a clone whose origin is not on GitHub, has
-    # no such default.
+    # A run that upload can read, and a rerun whether it passed or not, reports on issue 690 unless told otherwise. A trial, or a
+    # clone whose origin is not on GitHub, has no such default.
     if [ -z "${PL_NIGHTLY_ISSUE+set}" ] && { [ -e "$run/result" ] || [ $mode = rerun ]; } \
       && [ -n "$(python3 -I "$here/nightly_summary.py" slug "$(git -C "$repo" config --get remote.origin.url)")" ]; then
       PL_NIGHTLY_ISSUE=690
@@ -965,9 +965,14 @@ stop_server
 # Only ui_lane's own subshell changes rows.
 # shellcheck disable=SC2031
 if [ $mode = rerun ]; then
-  python3 -I "$here/nightly_rerun.py" judge "$run/rerun.json" "$run" >> "$rows"
+  # Only the judge's own row lets the rerun pass: a judge that crashed has checked nothing.
+  if judged=$(python3 -I "$here/nightly_rerun.py" judge "$run/rerun.json" "$run" 2>> "$run/run.log") && [ -n "$judged" ]; then
+    printf '%s\n' "$judged" >> "$rows"
+    : > "$run/rerun-ended"
+  else
+    printf 'Rerun: every failed and changed test\tfailed\t0\t1\t0\tthe tests could not be judged; see run.log\n' >> "$rows"
+  fi
   tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
-  : > "$run/rerun-ended"
 elif [ -z "$only" ] && [ $mode != here ] && [ "$ui_selection" = PraiseLineupUITests ] && [ ! -e "$run/cut-short" ]; then
   # Only a full run that reached its end, with no stage cut short, can be rerun.
   : > "$run/complete"

@@ -191,7 +191,7 @@ flowchart TD
 - A finished full run that failed only in tests can be rerun on the same app code with test-only fixes from `main` (`--rerun <commit> --fix <commit>`): only the failed and changed tests run, and when all pass the failed commit is passed by both runs.
   What refuses it is in `docs/RELEASING.md`, "Rerun what failed".
   (Fact: `nightly_rerun.py`, `test_nightly_rerun.py`, `test_nightly_rerun_run.py`.)
-- The run writes `result` (`passed <commit>` or `failed <commit>`) and `summary.md` in its folder under `~/Library/Application Support/PraiseLineup/nightly/runs`.
+- The run writes `result` (`passed <commit>` or `failed <commit>`; a passing rerun writes `passed <commit> rerun <full run> <rerun>`) and `summary.md` in its folder under `~/Library/Application Support/PraiseLineup/nightly/runs`.
   It posts the summary to GitHub issue #690 (`PL_NIGHTLY_ISSUE`, default 690) and shows a macOS notification.
   (Fact: `nightly_ui_tests.sh`, `docs/RELEASING.md`.)
 - The run posts with `gh-axi`, never plain `gh`; gh-axi runs `gh` underneath, so both must be on the PATH of the shell that starts it, with `infisical`, which the release archive stage's id writers run (PLS-868).

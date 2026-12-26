@@ -25,12 +25,15 @@ UNIT, UI = "PraiseLineupTests", "PraiseLineupUITests"
 TEST_FILE = re.compile(rf"^ios/({UNIT}|{UI})/(?!Support/).*\.swift$")
 PICTURE = re.compile(r"^ios/ShotBaselines/(iphone|ipad)-[^/]+/([a-z]+)-[^/]+\.png$")
 HARNESS = re.compile(r'harness:\s*"([a-z]+)"')
-# Files that are no part of any build or run: the fix's changes to them are left out of what the rerun builds.
+# Documents: the fix's changes to them are left out of what the rerun builds, except to one a test reads (PrivacyPolicyTests).
 DOCUMENT = re.compile(r"^(docs/|[^/]+\.md$|ios/README\.md$)")
+READ_BY_TESTS = ("docs/PRIVACY-POLICY.md",)
 FULL_COMMIT = re.compile(r"^[0-9a-f]{40}$")
 AGAIN = "run the whole run instead: sh ios/Tools/nightly_ui_tests.sh --again"
 # xcodebuild's status when tests failed and nothing else did.
 TESTS_FAILED = 65
+# Results a full run counts as fine beside "Passed".
+EXCUSABLE = ("Skipped", "Expected Failure")
 
 PHONE_ROW, IPAD_ROW = "UI suites, iPhone 18 Pro", "UI suites, iPad Pro 11-inch"
 LIVE_ROW = "Live sync tests, iPhone 18 Pro"
@@ -108,8 +111,23 @@ def masked(text):
     return "".join(piece if kind == "code" else re.sub(r"[^\n]", " ", piece) for kind, piece in swift_pieces(text))
 
 
-def squeeze(text):
-    return " ".join(text.split())
+def normalized(text):
+    """The code with comments gone and its spacing and blank lines evened out. A string literal is kept as written, since its
+    spaces and line breaks are what a test reads."""
+    parts, code = [], []
+
+    def flush():
+        parts.append(re.sub(r" ?\n[ \n]*", "\n", re.sub(r"[^\S\n]+", " ", "".join(code))))
+        code.clear()
+
+    for kind, piece in swift_pieces(text):
+        if kind == "string":
+            flush()
+            parts.append(piece)
+        else:
+            code.append(" " if kind == "comment" else piece)
+    flush()
+    return "".join(parts).strip()
 
 
 TOKEN = re.compile(r"`[^`\n]+`|@?[A-Za-z_]\w*|[{}()\n;:,.<>=]|[^\sA-Za-z_`{}()\n;:,.<>=@]+|@")
@@ -236,6 +254,8 @@ class Tests:
             if d.private or d in self.tests[path]:
                 continue
             in_suite = "/".join(d.owner) in self.suites
+            # A suite another file names may have tests there, in an extension or a subclass, that run its set-up too.
+            named = bool(d.owner) and any(d.owner[-1] in words for words in others.values())
             if d.kind in TYPE_WORDS:
                 if d.kind == "extension":
                     if d.inherits and d.name not in self.suites:
@@ -246,23 +266,39 @@ class Tests:
                         return True
                     continue
             elif d.override:
-                if not in_suite:
+                if not in_suite or named:
                     return True
                 continue
             elif d.kind == "subscript" or not re.match(r"[A-Za-z_]", d.name):
                 return True  # used without its name being written
             elif d.kind in ("init", "deinit", "case"):
-                continue  # reached only through its type's name, which is looked for
+                # Reached through its type's name, which is looked for only when the type is this file's own.
+                own = any(t.kind in TYPE_WORDS - {"extension"} and d.owner and t.name == d.owner[-1] for t in self.decls[path])
+                if not own or in_suite and named:
+                    return True
+                continue
             if any(d.name in words and (not in_suite or d.owner[-1] in words) for words in others.values()):
                 return True
         return False
+
+    def inherited(self, path):
+        """Whether a class inherits tests this file declares, so that they run under another suite's name too."""
+        bases = {d.name for d in self.decls.get(path, []) if d.kind == "class" and "/".join((*d.owner, d.name)) in self.suites}
+        return any(bases.intersection(d.inherits) for decls in self.decls.values() for d in decls if d.kind == "class")
+
+    def code(self, path):
+        return normalized(self.files.get(path, ""))
+
+    def test_code(self, path, suite_name, name):
+        text = self.files.get(path, "")
+        return "\n".join(normalized(text[d.start:d.end]) for d in self.tests.get(path, []) if suite(d) == suite_name and d.name == name)
 
     def outside_tests(self, path):
         """The file's code with its tests cut out: what another file could lean on."""
         text = self.files.get(path, "")
         for d in sorted(self.tests.get(path, []), key=lambda d: d.start, reverse=True):
             text = text[:d.start] + text[d.end:]
-        return squeeze(without_comments(text))
+        return normalized(text)
 
 
 def suite(d):
@@ -272,6 +308,8 @@ def suite(d):
 # --- What the fix may change ---
 
 def refusal_for(path):
+    if path in READ_BY_TESTS:
+        return f"the fix changes a document a test reads ({path})"
     if path.startswith("ios/Packages/"):
         return f"the fix changes a package ({path})"
     if ".xcodeproj/" in path or re.match(r"^ios/(Config/|[^/]+\.(plist|entitlements)$)", path):
@@ -301,6 +339,8 @@ def check_changes(before, after, changed):
                 raise Refused(f"the fix changes a shared test helper ({path} holds no test of its own)")
             if (old.shares(path) or new.shares(path)) and old.outside_tests(path) != new.outside_tests(path):
                 raise Refused(f"the fix changes a shared test helper ({path} declares what other test files use)")
+            if (old.inherited(path) or new.inherited(path)) and old.code(path) != new.code(path):
+                raise Refused(f"the fix changes a shared test helper ({path} holds tests another suite inherits)")
             files.append(path)
         else:
             raise Refused(refusal_for(path))
@@ -331,11 +371,12 @@ def declaring(tests, target, suite_name, name):
 
 
 def fingerprint(tests, pictures, stage, target, suite_name, name):
-    """What the fix can change about one test: the code of the files that declare it, and the approved pictures it compares with on
-    that stage's device. A test is run again only when this differs from what it last failed with."""
-    paths = declaring(tests, target, suite_name, name)
-    parts = [f"{p}\n{squeeze(without_comments(tests.files[p]))}" for p in paths]
-    harnesses = {h for p in paths for h in HARNESS.findall(without_comments(tests.files[p]))}
+    """What the fix can change about one test: its own declaration, the code outside the tests of the file that declares it, and
+    the approved pictures it compares with on that stage's device. A test that failed is run again only when this differs from
+    what it last failed with, so a fix to its neighbor in the same file is no fix to it."""
+    parts = [f"{p}\n{tests.outside_tests(p)}\n{tests.test_code(p, suite_name, name)}"
+             for p in declaring(tests, target, suite_name, name)]
+    harnesses = {h for part in parts for h in HARNESS.findall(part)}
     parts += [f"{path} {blob}" for path, blob in sorted(pictures.items())
               if (m := PICTURE.match(path)) and m.group(1) == stage and m.group(2) in harnesses]
     return hashlib.sha256("\n".join(parts).encode()).hexdigest()
@@ -388,7 +429,7 @@ def plan_tests(before, after, changed, failed, earlier=(), before_pictures=None,
         prints[key] = fingerprint(new, after_pictures, *key)
         for stage, identifier, was in failed_with:
             if stage == test["stage"] and base_name(identifier) == (test["suite"], test["name"]) and was == prints[key]:
-                raise Refused(f"the failed test {identifier} has no fix: its test file and pictures are as when it failed, "
+                raise Refused(f"the failed test {identifier} has no fix: its code and pictures are as when it failed, "
                               "and nothing is retried")
     if not required:
         raise Refused("the fix changes no test file and no approved picture")
@@ -410,10 +451,10 @@ def selections(required):
     return {stage: sorted(i for i in ids if not any(i.startswith(other + "/") for other in ids)) for stage, ids in chosen.items()}
 
 
-def judge(required, results, skipped_before):
-    """The required tests that did not pass. results: stage to (test id, result) pairs of the rerun; skipped_before: the (stage,
-    suite, name) the full run skipped."""
-    skipped_before = {tuple(s) for s in skipped_before}
+def judge(required, results, excused):
+    """The required tests that did not pass. results: stage to (test id, result) pairs of the rerun; excused: the (stage, suite,
+    name, result) of each test the full run skipped or saw fail as it expects."""
+    excused = {tuple(e) for e in excused}
     seen = {}
     for stage, pairs in results.items():
         for identifier, result in pairs:
@@ -423,8 +464,8 @@ def judge(required, results, skipped_before):
         key = (test["stage"], test["suite"], test["name"])
         got = seen.get(key, [])
         allowed = {"Passed"}
-        if test["why"] == "changed" and key in skipped_before:
-            allowed.add("Skipped")
+        if test["why"] == "changed":
+            allowed.update(result for result in EXCUSABLE if (*key, result) in excused)
         if not got or set(got) - allowed:
             bad.append(f"{test['stage']} {test['suite']}/{test['name']}: {', '.join(sorted(set(got))) or 'did not run'}")
     return bad
@@ -522,7 +563,7 @@ def first_run_failures(rows, exits, summaries):
 
 
 def read_first_run(run):
-    """(failed, skipped) of a finished full run's folder."""
+    """(failed, excused) of a finished full run's folder."""
     if not os.path.isfile(os.path.join(run, "complete")):
         raise Refused(f"the full run in {os.path.basename(run)} was cut short, or is from before a run could be rerun")
     rows = [line.split("\t") for line in read_lines(os.path.join(run, "stages.tsv")) if line.strip()]
@@ -535,10 +576,10 @@ def read_first_run(run):
             if os.path.isdir(path):
                 summaries[row[0]] = (xcresult(path, "summary"), read_lines(os.path.join(run, where[1] + ".log")))
     failed = first_run_failures(rows, exits, summaries)
-    skipped = set()
+    excused = set()
     for stage, path, _ in bundles(run):
-        skipped |= {(stage, *base_name(i)) for i, result in test_results(path) if result == "Skipped"}
-    return failed, sorted(skipped)
+        excused |= {(stage, *base_name(i), result) for i, result in test_results(path) if result in EXCUSABLE}
+    return failed, sorted(excused)
 
 
 def run_results(home):
@@ -579,7 +620,7 @@ def earlier_failures(home, first):
         for stage, path, _ in bundles(os.path.join(runs, name)):
             for identifier, result in test_results(path):
                 key = (stage, *base_name(identifier))
-                if result not in ("Passed", "Skipped") and key in prints:
+                if result != "Passed" and result not in EXCUSABLE and key in prints:
                     found.append((stage, identifier, prints[key]))
     return found
 
@@ -626,7 +667,7 @@ def apply_fixes(repo, commit, fixes, scratch):
     git(repo, "read-tree", commit, env=env)
     for fix in fixes:
         for path, status in diff(repo, f"{fix}^", fix).items():
-            if DOCUMENT.match(path):
+            if DOCUMENT.match(path) and path not in READ_BY_TESTS:
                 continue
             if not (TEST_FILE.match(path) or PICTURE.match(path)):
                 raise Refused(refusal_for(path))
@@ -682,7 +723,7 @@ def plan(home, repo, commit, out, fixes):
     fixes = sorted(set(fixes), key=order.index)
     first = base_run(home, commit)
     run = os.path.join(home, "runs", first)
-    failed, skipped = read_first_run(run)
+    failed, excused = read_first_run(run)
     built = apply_fixes(repo, commit, fixes, out)
     changed = diff(repo, commit, built)
     before, before_pictures = tree_files(repo, commit)
@@ -692,7 +733,7 @@ def plan(home, repo, commit, out, fixes):
     if not FULL_COMMIT.match(backend):
         raise Refused("the full run does not say which backend it tested against")
     return {"commit": commit, "first": first, "fixes": fixes, "built": built, "backend": backend, "changed": sorted(changed),
-            "failed": failed, "skipped_before": skipped, "required": required}
+            "failed": failed, "excused": excused, "required": required}
 
 
 def main(argv):
@@ -721,7 +762,7 @@ def main(argv):
         try:
             for stage, path, _ in bundles(args[1]):
                 results.setdefault(stage, []).extend(test_results(path))
-            bad = judge(made["required"], results, made["skipped_before"])
+            bad = judge(made["required"], results, made["excused"])
         except Refused as e:
             bad = [str(e)]
         total = len(made["required"])

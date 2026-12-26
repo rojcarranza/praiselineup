@@ -35,7 +35,8 @@ if "build-for-testing" in args:
     sys.exit(0)
 tests = []
 if name.startswith("ui-"):
-    tests = ["ChartStateScreenshots/testPhotographEveryChartState()", "SetlistOrderUITests/testDraggingASongKeepsItsKey()"]
+    tests = ["ChartStateScreenshots/testPhotographEveryChartState()", "SetlistOrderUITests/testDraggingASongKeepsItsKey()",
+             "SetlistOrderUITests/testRemovingASongKeepsTheOrder()"]
 if name == "tsan-app":
     tests = ["SongImportTests/testAChordSheetKeepsItsChorus()", "SongEditorTests/testSavingKeepsTheTitle()"]
 failed = [w.split(":", 1)[1] for w in os.environ.get("PL_FAILS", "").split() if w.split(":", 1)[0] == name]
@@ -45,7 +46,10 @@ if tests:
         tests = [t for t in tests if any(t == o + "()" or t.startswith(o + "/") for o in only)]
     os.makedirs(bundle, exist_ok=True)
     with open(os.path.join(bundle, "tests.json"), "w") as f:
-        json.dump({"testNodes": [{"nodeType": "Test Case", "nodeIdentifier": t, "result": "Failed" if t in failed else "Passed"}
+        if name in os.environ.get("PL_UNREADABLE", "").split():
+            f.write("xcresulttool was cut off")    # the judge stops on it with an error of its own, not a refusal
+        else:
+            json.dump({"testNodes": [{"nodeType": "Test Case", "nodeIdentifier": t, "result": "Failed" if t in failed else "Passed"}
                                  for t in tests]}, f)
     with open(os.path.join(bundle, "summary.json"), "w") as f:
         json.dump({"result": "Failed" if failed else "Passed", "failedTests": len(failed), "passedTests": len(tests) - len(failed),
@@ -137,9 +141,9 @@ class RerunRuns(stop.ScratchCheckouts):
                          {commit: f"full run {first} failed and rerun {rerun} passed"})
         self.assertIn(f"This is rerun {rerun} of full run {first}", self.read(rerun, "summary.md"))
         asked = [m for m in self.marks_seen() if m.startswith("ui-") and " args: " in m][-2:]
-        # The iPhone's test failed, so it is run by name; the iPad's passed and its file changed, so its whole suite is.
+        # The file changed, so both of its tests run on both devices, the passed ones too.
         suite = "-only-testing:PraiseLineupUITests/SetlistOrderUITests"
-        self.assertEqual(sorted(asked), [f"ui-ipad args: {suite}", f"ui-iphone args: {suite}/testDraggingASongKeepsItsKey"])
+        self.assertEqual(sorted(asked), [f"ui-ipad args: {suite}", f"ui-iphone args: {suite}"])
         self.assertIsNone(self.read(rerun, "complete"), "a rerun cannot be rerun in place of a full run")
 
         status, out = self.script("--rerun", commit, "--fix", fix)
@@ -172,6 +176,16 @@ class RerunRuns(stop.ScratchCheckouts):
         status, out = self.script("--rerun", commit, "--fix", fix)
         self.assertEqual(status, 4, out)
         self.assertIn("nothing is retried", out)
+
+    def test_a_rerun_whose_judge_crashes_marks_nothing(self):
+        commit, first = self.failed_full_run()
+        fix = self.push_fix(tree.SETLIST, tree.setlist(body="2"))
+        self.env["PL_UNREADABLE"] = "ui-ipad"
+        status, out = self.script("--rerun", commit, "--fix", fix)
+        rerun = self.runs()[-1]
+        self.assertNotEqual(status, 0, out)
+        self.assertIsNone(self.read(rerun, "result"), out)
+        self.assertIn("could not be judged", self.read(rerun, "stages.tsv"))
 
     def test_a_refused_rerun_runs_nothing_and_leaves_no_run_folder_or_lock(self):
         commit, first = self.failed_full_run()

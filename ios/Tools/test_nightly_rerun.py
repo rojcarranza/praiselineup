@@ -10,11 +10,13 @@ BoundedRule runs every case of a small tree on the real functions, against an an
 take the shapes of the app's own tests: a suite on a shared base class, a screenshot harness that names its approved pictures,
 and a fixture one unit test file reads from another. Run with: python3 ios/Tools/test_nightly_rerun.py
 """
+import functools
 import itertools
 import os
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 import nightly_rerun as rerun
 from sanitizer_crash import FOUND as SANITIZER_CRASH
@@ -41,13 +43,16 @@ final class ChartStateScreenshots: UITestCase {{
 '''
 
 
-def setlist(body="1", comment="1"):
+def setlist(body="1", comment="1", neighbor="1", spacing=" "):
     return f'''import XCTest
 final class SetlistOrderUITests: UITestCase {{
     func testDraggingASongKeepsItsKey() {{
         // the order is read back {comment}
         XCTAssertEqual(app.cells.count, {body})
+        XCTAssertEqual(app.chart.label, "G  D{spacing}Em")
     }}
+
+    func testRemovingASongKeepsTheOrder() {{ XCTAssertEqual(app.cells.count, {neighbor}) }}
 }}
 '''
 
@@ -85,12 +90,13 @@ def tree(chart_file=None, setlist_file=None, import_file=None, editor_file=None,
 
 CHART_TEST = ("ChartStateScreenshots", "testPhotographEveryChartState")
 SETLIST_TEST = ("SetlistOrderUITests", "testDraggingASongKeepsItsKey")
+REMOVE_TEST = ("SetlistOrderUITests", "testRemovingASongKeepsTheOrder")
 IMPORT_TEST = ("SongImportTests", "testAChordSheetKeepsItsChorus")
 EDITOR_TEST = ("SongEditorTests", "testSavingKeepsTheTitle")
-FAILABLE = [("iphone", CHART_TEST), ("ipad", SETLIST_TEST), ("tsan", IMPORT_TEST), ("tsan", EDITOR_TEST)]
+FAILABLE = [("iphone", CHART_TEST), ("ipad", SETLIST_TEST), ("ipad", REMOVE_TEST), ("tsan", IMPORT_TEST), ("tsan", EDITOR_TEST)]
 OTHERS = {None: None, "app": "ios/PraiseLineup/Stage/StageView.swift", "package": "ios/Packages/ChordKit/Sources/ChordKit/Chord.swift",
           "project": "ios/PraiseLineup.xcodeproj/project.pbxproj", "script": "ios/Tools/nightly_ui_tests.sh",
-          "support": "ios/PraiseLineupUITests/Support/ShotRun.swift"}
+          "support": "ios/PraiseLineupUITests/Support/ShotRun.swift", "policy": "docs/PRIVACY-POLICY.md"}
 OLD_PICTURES, NEW_PICTURES = {PICTURE: "1111111"}, {PICTURE: "2222222"}
 
 
@@ -99,13 +105,22 @@ def test_id(test):
 
 
 class BoundedRule(unittest.TestCase):
+    def setUp(self):
+        # The same few file texts are read tens of thousands of times over; their reading does not change.
+        for name in ("declarations", "masked", "normalized"):
+            patch = mock.patch.object(rerun, name, functools.lru_cache(maxsize=None)(getattr(rerun, name)))
+            patch.start()
+            self.addCleanup(patch.stop)
+
     def test_every_fix_and_failure_set_asks_for_each_test_it_can_have_changed_or_refuses(self):
         cases = 0
         for chart_change, setlist_change, import_change, editor_change, base_changed, picture_changed, other in itertools.product(
-                (None, "body", "helper"), (None, "body", "comment"), (None, "body", "fixture"), (None, "body"), (False, True),
+                (None, "body", "helper"), (None, "body", "comment", "neighbor", "spacing"), (None, "body", "fixture"), (None, "body"), (False, True),
                 (False, True), OTHERS):
             after = tree(chart(body="2" if chart_change == "body" else "1", helper="2" if chart_change == "helper" else "1"),
-                         setlist(body="2" if setlist_change == "body" else "1", comment="2" if setlist_change == "comment" else "1"),
+                         setlist(body="2" if setlist_change == "body" else "1", comment="2" if setlist_change == "comment" else "1",
+                                 neighbor="2" if setlist_change == "neighbor" else "1",
+                                 spacing="  " if setlist_change == "spacing" else " "),
                          importer(body="2" if import_change == "body" else "1", fixture="2" if import_change == "fixture" else "1"),
                          editor("2" if editor_change else "1"), base("2" if base_changed else "1"))
             changed = {path: "M" for path, text in tree().items() if after[path] != text}
@@ -115,12 +130,13 @@ class BoundedRule(unittest.TestCase):
                 changed[OTHERS[other]] = "M"
             # What each test is on each of its stages, worked out by hand: whether the fix changes what it runs.
             differs = {("iphone", CHART_TEST): bool(chart_change) or picture_changed, ("ipad", CHART_TEST): bool(chart_change),
-                       ("iphone", SETLIST_TEST): setlist_change == "body", ("ipad", SETLIST_TEST): setlist_change == "body",
+                       **{(stage, SETLIST_TEST): setlist_change in ("body", "spacing") for stage in ("iphone", "ipad")},
+                       **{(stage, REMOVE_TEST): setlist_change == "neighbor" for stage in ("iphone", "ipad")},
                        ("tsan", IMPORT_TEST): bool(import_change), ("tsan", EDITOR_TEST): bool(editor_change)}
             # A changed test file runs whole, even when only a comment changed.
             touched = dict(differs)
             for stage in ("iphone", "ipad"):
-                touched[(stage, SETLIST_TEST)] = bool(setlist_change)
+                touched[(stage, SETLIST_TEST)] = touched[(stage, REMOVE_TEST)] = bool(setlist_change)
             forbidden = other is not None or base_changed or import_change == "fixture"
             for size in range(len(FAILABLE) + 1):
                 for failed in itertools.combinations(FAILABLE, size):
@@ -138,7 +154,7 @@ class BoundedRule(unittest.TestCase):
                     got = {(t["stage"], (t["suite"], t["name"])): t["why"] for t in required}
                     want = {key: "failed" if key in failed else "changed" for key, t in touched.items() if t or key in failed}
                     self.assertEqual(got, want, case)
-        self.assertEqual(cases, 3 * 3 * 3 * 2 * 2 * 2 * 6 * 16)
+        self.assertEqual(cases, 3 * 5 * 3 * 2 * 2 * 2 * 7 * 32)
 
     def test_a_rerun_passes_only_when_every_required_test_passed(self):
         required = [{"stage": "iphone", "suite": CHART_TEST[0], "name": CHART_TEST[1], "why": "failed"},
@@ -147,7 +163,8 @@ class BoundedRule(unittest.TestCase):
         # xcresulttool's result words; "missing" is a test the rerun did not reach, "elsewhere" one it reached on another stage.
         outcomes = [["Passed"], ["Failed"], ["Skipped"], ["Expected Failure"], ["Passed", "Failed"], "missing", "elsewhere"]
         for got in itertools.product(outcomes, repeat=3):
-            for skipped in itertools.product((False, True), repeat=3):
+            # What the full run saw each test do, beside passing or failing.
+            for earlier in itertools.product((None, "Skipped", "Expected Failure"), repeat=3):
                 results = {}
                 for test, outcome in zip(required, got):
                     identifier = test_id((test["suite"], test["name"]))
@@ -155,10 +172,36 @@ class BoundedRule(unittest.TestCase):
                         results.setdefault("speed", []).append((identifier, "Passed"))
                     elif outcome != "missing":
                         results.setdefault(test["stage"], []).extend((identifier, result) for result in outcome)
-                before = [(t["stage"], t["suite"], t["name"]) for t, s in zip(required, skipped) if s]
-                passes = all(o == ["Passed"] or o == ["Skipped"] and s and t["why"] == "changed"
-                             for t, o, s in zip(required, got, skipped))
-                self.assertEqual(not rerun.judge(required, results, before), passes, (got, skipped))
+                excused = [(t["stage"], t["suite"], t["name"], e) for t, e in zip(required, earlier) if e]
+                passes = all(o == ["Passed"] or o == [e] and t["why"] == "changed" for t, o, e in zip(required, got, earlier))
+                self.assertEqual(not rerun.judge(required, results, excused), passes, (got, earlier))
+
+
+class SharedCode(unittest.TestCase):
+    """Code one test file declares and another suite's tests run is a shared test helper, however it is reached."""
+
+    def refused(self, before, after):
+        with self.assertRaisesRegex(rerun.Refused, "shared test helper"):
+            rerun.check_changes(before, after, {path: "M" for path in before if before[path] != after[path]})
+
+    def test_an_initializer_added_to_an_app_type(self):
+        def tree_with(value):
+            return {IMPORT: importer() + f"extension Song {{\n    init(title: String) {{ self.init(title, key: \"{value}\") }}\n}}\n",
+                    # A suite that reads nothing of the other file, so only the initializer can make it shared.
+                    EDITOR: "final class SongEditorTests: XCTestCase {\n    func testSaving() {}\n}\n"}
+        self.refused(tree_with("G"), tree_with("D"))
+
+    def test_the_set_up_of_a_suite_whose_other_tests_sit_in_an_extension_file(self):
+        def tree_with(value):
+            suite = importer().replace("    func testA", f"    override func setUp() {{ seed({value}) }}\n\n    func testA")
+            return {IMPORT: suite, EDITOR: "extension SongImportTests {\n    func testABridge() {}\n}\n"}
+        self.refused(tree_with("1"), tree_with("2"))
+
+    def test_a_test_another_suite_inherits(self):
+        def tree_with(body):
+            return {IMPORT: importer(body=body).replace("final class", "class"),
+                    EDITOR: "final class PictureImportTests: SongImportTests {\n    func testAPicture() {}\n}\n"}
+        self.refused(tree_with("1"), tree_with("2"))
 
 
 # The rows of a finished full run, named as nightly_ui_tests.sh writes them.

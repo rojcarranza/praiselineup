@@ -106,7 +106,7 @@ Tests: `python3 ios/Tools/test_release.py`, `python3 ios/Tools/test_release_chan
 ## Build only from a passed full run
 
 `release.py upload` refuses a commit that the full run has not passed itself (PLS-565 option B, piece 4; PLS-813 part 2).
-The full run (`ios/Tools/nightly_ui_tests.sh`), started by hand before an upload and never on a schedule, writes a `result` file, `passed <commit>` or `failed <commit>`, in its folder under `~/Library/Application Support/PraiseLineup/nightly/runs` for every full run of `origin/main` or of a `--ref`; a `--here` or `--only` trial writes none.
+The full run (`ios/Tools/nightly_ui_tests.sh`), started by hand before an upload and never on a schedule, writes a `result` file, `passed <commit>` or `failed <commit>`, in its folder under `~/Library/Application Support/PraiseLineup/nightly/runs` for every full run of `origin/main` or of a `--ref`; a `--here` or `--only` trial writes none, and neither does a run whose `PL_NIGHTLY_UI_SELECTION` is narrower than the whole UI bundle.
 `upload` accepts only a commit with a `passed` result of its own: a commit on top of a passed one is not covered, release files only or not.
 The one other way to a `passed` result is a rerun of a failed full run with test-only fixes ("Rerun what failed" below), which passes the failed commit itself.
 A failed run and a missing run refuse before anything is built.
@@ -148,14 +148,15 @@ sh ios/Tools/nightly_ui_tests.sh --rerun <failed commit> --fix <fix commit on ma
   The summary, the commit status and the upload's tag name both runs.
   A rerun that fails writes no result, so the commit stays failed.
 - **When it refuses**, before anything is built, and asks for a whole run (`--again`):
-  - a fix changes app code, a package, a project file, the run's own scripts, a shared test helper (a `Support` file, a test file with no test, or a declaration other test files use), any other file that is no document, or deletes a test file;
+  - a fix changes app code, a package, a project file, the run's own scripts, a shared test helper (a `Support` file, a test file with no test, a declaration other test files use, or tests another suite inherits), a document a test reads (`docs/PRIVACY-POLICY.md`), any other file that is no document, or deletes a test file;
   - the full run was cut short, or is from before the run could be rerun;
   - a stage failed without naming a test: the build, a server, the release archive, the Mac smoke check, a speed measurement, a package test, a race report, or a test process that died;
-  - a failed test's file and approved pictures are as they were when it failed, since nothing is retried;
+  - a failed test's own code, the code around the tests in its file and its approved pictures are as they were when it failed, since nothing is retried;
   - no approved picture or test file changes, or the commit has passed already.
 - **What it does not check.**
   The planner reads Swift as text, not as the compiler does, and refuses when it cannot tell whether a declaration is shared.
   It does not check that Xcode, the simulators or the Mac's settings are as they were in the full run.
+  The app's code is the failed commit's, but the run's own scripts are those of the clone it is started from, normally `main`'s newest.
 
 ## Switch to a shipped build
 
