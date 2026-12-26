@@ -2,7 +2,7 @@
 # Boots, shuts down and deletes the simulator a crewmate's task uses, and keeps it booted between runs while no one else
 # needs its place.
 #
-#   task_simulator.sh run    [--task <id>] [--device <type>] [--processors <n> --memory-mib <n>] -- <program> [arguments]
+#   task_simulator.sh run    [--task <id>] [--device <type>] [--second] [--processors <n> --memory-mib <n>] -- <program> [arguments]
 #                                                              create PL-<id> <type> if missing, boot it, run the program with
 #                                                              every {udid} in its arguments replaced by the simulator's id, leave
 #                                                              the simulator booted when the program ends, and exit with its
@@ -16,6 +16,8 @@
 #   task_simulator.sh list                                     list the PL-<id> simulators and their state
 #   task_simulator.sh runtime [--device <type>]                print the runtime a new simulator of that type gets (PL_SIM_RUNTIME ignored), or nothing
 #
+# --second is the task's second simulator of that device, "PL-<id> <type> 2", for a task that runs on two at once
+# (compare_screenshots.sh --two). It takes one of the Mac's places like any other, and up, down and delete take --second too.
 # --task defaults to the id in this working copy's folder name (Infinitary's <worktrees>/<8 hex digits>), else its branch
 # (fm/task-<id>). --device is a device type name as
 # `xcrun simctl list devicetypes` prints it, or iphone or ipad for the devices ios_project.sh names; the default is iphone.
@@ -85,8 +87,8 @@ keeper=""
 
 usage() {
   cat >&2 <<'EOF'
-usage: task_simulator.sh run [--task <id>] [--device <type>] [--processors <n> --memory-mib <n>] -- <program> [arguments]
-       task_simulator.sh up|down|delete [--task <id>] [--device <type>]
+usage: task_simulator.sh run [--task <id>] [--device <type>] [--second] [--processors <n> --memory-mib <n>] -- <program> [arguments]
+       task_simulator.sh up|down|delete [--task <id>] [--device <type>] [--second]
        task_simulator.sh sweep | expire | list
 EOF
   exit 2
@@ -666,7 +668,7 @@ run_in_line() {
     rm -f "${bounced:?}"
     status=0
     task_simulator_ticket="${keeper:+$ticket $keeper $$}" infinitary-load-axi run --processors "$processors" --memory-mib "$memory" -- \
-      sh "$here/task_simulator.sh" run --task "$task" --device "$device" --placed "$bounced" -- "$@" || status=$?
+      sh "$here/task_simulator.sh" run --task "$task" --device "$device" $second --placed "$bounced" -- "$@" || status=$?
     [ -e "$bounced" ] || exit "$status"
     rm -f "${bounced:?}"
     # Forgets a ticket the keeper let go of meanwhile, so take_place joins the line again.
@@ -774,11 +776,13 @@ esac
 
 task=""
 device=iphone
+second=""
 program=""
 while [ $# -gt 0 ]; do
   case $1 in
     --task) task=$2; shift 2 ;;
     --device) device=$2; shift 2 ;;
+    --second) second=--second; shift ;;
     --processors) [ "$cmd" = run ] || usage; processors=$2; shift 2 ;;
     --memory-mib) [ "$cmd" = run ] || usage; memory=$2; shift 2 ;;
     # From run_in_line only: the run is inside the Mac's line, and $2 is the file that says it found no place there.
@@ -809,7 +813,7 @@ if [ "$cmd" = run ] || [ "$cmd" = up ] || [ "$cmd" = down ] || [ "$cmd" = delete
     echo "pass --task <8-character id>: this working copy's folder is not named by a task id and its branch is not fm/task-<id>" >&2
     exit 2
   fi
-  name="$prefix-$task $device"
+  name="$prefix-$task $device${second:+ 2}"
 fi
 
 case $cmd in

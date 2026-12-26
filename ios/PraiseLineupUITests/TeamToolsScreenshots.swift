@@ -42,8 +42,13 @@ final class TeamToolsScreenshots: UITestCase {
         Shot(name: "join", route: "join", type: ("invite-code", "rvs4k2")),
     ]
 
-    func testPhotographTeamToolsSettingsAndWelcome() throws {
-        let run = try ShotRun.start()
+    func testLightDefault() throws { try photographTeamToolsSettingsAndWelcome(.lightDefault) }
+    func testDarkDefault() throws { try photographTeamToolsSettingsAndWelcome(.darkDefault) }
+    func testLightLargest() throws { try photographTeamToolsSettingsAndWelcome(.lightLargest) }
+    func testDarkLargest() throws { try photographTeamToolsSettingsAndWelcome(.darkLargest) }
+
+    private func photographTeamToolsSettingsAndWelcome(_ look: ShotVariant) throws {
+        let run = try ShotRun.start(look)
         for shot in Self.shots where run.wants(shot.name) {
             for variant in run.variants(dark: shot.dark, steady: shot.steady) {
                 XCUIDevice.shared.orientation = .portrait

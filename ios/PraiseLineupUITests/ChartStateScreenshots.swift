@@ -91,8 +91,13 @@ final class ChartStateScreenshots: UITestCase {
         Shot(name: "landscape-dark", dark: true, landscape: true, padOnly: true),
     ]
 
-    func testPhotographEveryChartState() throws {
-        let run = try ShotRun.start()
+    func testLightDefault() throws { try photographEveryChartState(.lightDefault) }
+    func testDarkDefault() throws { try photographEveryChartState(.darkDefault) }
+    func testLightLargest() throws { try photographEveryChartState(.lightLargest) }
+    func testDarkLargest() throws { try photographEveryChartState(.darkLargest) }
+
+    private func photographEveryChartState(_ look: ShotVariant) throws {
+        let run = try ShotRun.start(look)
         let isPad = UIDevice.current.userInterfaceIdiom == .pad
         let importFiles = ProcessInfo.processInfo.environment["PL_IMPORT_FILES"] ?? ""
         for shot in Self.shots where (isPad || !shot.padOnly) && run.wants(shot.name) && (!shot.imports || !importFiles.isEmpty) {

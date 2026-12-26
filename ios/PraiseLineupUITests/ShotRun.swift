@@ -28,12 +28,17 @@ enum ShotVariant: String, CaseIterable {
 ///   the approved picture in `ios/ShotBaselines`; a difference fails the test, and the new picture and its difference are attached.
 /// - `PL_SHOTS_BASELINES=record`: write the approved pictures instead of comparing. Run it only for a change meant to move the layout.
 ///
-/// Both need the iOS version `ios/ShotBaselines/ios-version` names: iOS versions draw a symbol or place a line a fraction of a point
+/// Each harness has one test for each look, so that `compare_screenshots.sh` can run different looks on two simulators at once.
+/// A photograph run takes each state once, in `testLightDefault`, and the other three skip.
+///
+/// Check and record need the iOS version `ios/ShotBaselines/ios-version` names: iOS versions draw a symbol or place a line a fraction of a point
 /// apart, which one set of pictures cannot pass.
 struct ShotRun {
     enum Mode { case photograph, check, record }
 
     let mode: Mode
+    /// The one look this test compares or records. A plain photograph takes the harness's own.
+    let look: ShotVariant
     let folder: URL?
     let only: [String]
 
@@ -42,7 +47,7 @@ struct ShotRun {
         .appendingPathComponent("ShotBaselines", isDirectory: true)
 
     /// Skips the test when the run was not asked for a folder or a comparison.
-    static func start() throws -> ShotRun {
+    static func start(_ look: ShotVariant) throws -> ShotRun {
         let env = ProcessInfo.processInfo.environment
         let only = (env["PL_SHOTS_ONLY"] ?? "").split(separator: ",").map(String.init)
         let folder = (env["PL_SHOTS_DIR"] ?? "").isEmpty ? nil : URL(fileURLWithPath: env["PL_SHOTS_DIR"]!, isDirectory: true)
@@ -53,6 +58,7 @@ struct ShotRun {
         case let other? where !other.isEmpty: throw XCTSkip("PL_SHOTS_BASELINES is \(other); it is check or record")
         default:
             guard folder != nil else { throw XCTSkip("PL_SHOTS_DIR is not set; this harness only runs on request") }
+            guard look == .lightDefault else { throw XCTSkip("A photograph run takes each state once, in testLightDefault") }
             mode = .photograph
         }
         if mode != .photograph {
@@ -60,7 +66,7 @@ struct ShotRun {
             if let refusal = refusal(system: UIDevice.current.systemVersion, approved: approved) { throw WrongSystem(description: refusal) }
         }
         if let folder { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
-        return ShotRun(mode: mode, folder: folder, only: only)
+        return ShotRun(mode: mode, look: look, folder: folder, only: only)
     }
 
     struct WrongSystem: Error, CustomStringConvertible { let description: String }
@@ -81,12 +87,12 @@ struct ShotRun {
 
     func wants(_ name: String) -> Bool { only.isEmpty || only.contains(name) }
 
-    /// The looks to photograph a state in. Photographing keeps the harness's one look. A comparison takes all four, skips a state
-    /// that moves on its own (`steady` false) and a dark state, whose light twin gives the same state in both looks.
+    /// The looks to photograph a state in. Photographing keeps the harness's one look. A comparison takes this test's look, and skips
+    /// a state that moves on its own (`steady` false) and a dark state, whose light twin gives the same state in both looks.
     func variants(dark: Bool, steady: Bool) -> [ShotVariant?] {
         switch mode {
         case .photograph: return [nil]
-        case .check, .record: return steady && !dark ? ShotVariant.allCases : []
+        case .check, .record: return steady && !dark ? [look] : []
         }
     }
 

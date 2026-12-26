@@ -34,8 +34,13 @@ final class EditorScreenshots: UITestCase {
         Shot(name: "editor-pasted", route: "song-editor", state: "editor=pasted"),
     ]
 
-    func testPhotographTheEditors() throws {
-        let run = try ShotRun.start()
+    func testLightDefault() throws { try photographTheEditors(.lightDefault) }
+    func testDarkDefault() throws { try photographTheEditors(.darkDefault) }
+    func testLightLargest() throws { try photographTheEditors(.lightLargest) }
+    func testDarkLargest() throws { try photographTheEditors(.darkLargest) }
+
+    private func photographTheEditors(_ look: ShotVariant) throws {
+        let run = try ShotRun.start(look)
         let isPad = UIDevice.current.userInterfaceIdiom == .pad
         for shot in Self.shots where run.wants(shot.name) {
             for variant in run.variants(dark: shot.dark, steady: shot.steady) {

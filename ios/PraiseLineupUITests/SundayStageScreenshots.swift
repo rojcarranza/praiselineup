@@ -56,8 +56,13 @@ final class SundayStageScreenshots: UITestCase {
         Shot(name: "stage-drums-landscape", route: "stage", part: "Drums", landscape: true, padOnly: true),
     ]
 
-    func testPhotographThisSundayTheScheduleAndStageMode() throws {
-        let run = try ShotRun.start()
+    func testLightDefault() throws { try photographThisSundayTheScheduleAndStageMode(.lightDefault) }
+    func testDarkDefault() throws { try photographThisSundayTheScheduleAndStageMode(.darkDefault) }
+    func testLightLargest() throws { try photographThisSundayTheScheduleAndStageMode(.lightLargest) }
+    func testDarkLargest() throws { try photographThisSundayTheScheduleAndStageMode(.darkLargest) }
+
+    private func photographThisSundayTheScheduleAndStageMode(_ look: ShotVariant) throws {
+        let run = try ShotRun.start(look)
         let isPad = UIDevice.current.userInterfaceIdiom == .pad
         for shot in Self.shots where (isPad || !shot.padOnly) && run.wants(shot.name) {
             for variant in run.variants(dark: shot.dark, steady: shot.steady) {
