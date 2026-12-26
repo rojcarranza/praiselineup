@@ -4,6 +4,34 @@ Every version of the PraiseLineup app, newest first. Each section is drafted by 
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-26
+
+### Added
+
+- Add song is one sheet: Import a chord sheet (now with Paste) or Create a song, with one song editor for both ways of writing chords.
+- Paste a web address into the song editor and tap Read this page to fill in the song.
+- When you pick a song from more than one library, a button for each library narrows the list.
+
+### Fixed
+
+- Following the leader: a late page turn or exit no longer takes the next leader's set.
+- Saving a key or tempo for the team no longer removes a song another leader added to the setlist.
+- A leader's change to a date reaches your phone even if you tap Ready while it is on its way.
+- The song editor asks Keep theirs or Use mine when a teammate changed the song since you opened it.
+- A song saved again while the last save is still being sent keeps your newer words.
+- After signing out, the next person no longer sees your groups, songs or posts, and the phone stops getting your notifications.
+- A photographed or scanned two-column chord sheet comes in in the right order, and a large letter in a corner is no longer read as a chord.
+- Add song reads a file by what is in it, not by the end of its name, and names any file it could not save.
+- The chart box in the song editor keeps its whole border in view while you type.
+- The hints in the iPad's empty song panes are easier to read.
+- A feature that needs a newer version of the app now stays off on older versions, starting with this one.
+
+### Improved
+
+- Typing in a long song is faster, and the chart now scrolls inside its own box.
+- Library search is faster, from the first letter.
+- Library, Add from library, Build a setlist, Combine songs and the editor's tags search and sort songs the same way.
+
 ## [0.3.1] - 2026-12-04
 
 ### Fixed
