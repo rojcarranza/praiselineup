@@ -558,7 +558,7 @@ final class SyncEngine {
     /// Saves a song: new ones are created (their local id becomes the server's), changed ones are sent with the version they were
     /// built on. A newer version on the server (409) keeps both and asks the person, unless it is this phone's own save whose answer was
     /// lost. A first save the phone gave up on may have reached the server: sent again with its key, it is answered with what the server
-    /// stored, which an edit made since has overtaken.
+    /// holds, which an edit made here since, or another leader's, can have overtaken (`Store.applySongSaved`).
     private func sendSong(_ id: String, in g: GroupScope) async throws {
         guard let song = g.on({ $0.song(id) }) ?? nil else { return }
         // Only a leader changes a group's songs: say so, so the change is refused here and not finished as if the server had it.
@@ -579,19 +579,18 @@ final class SyncEngine {
             }
             return
         }
-        guard var body = g.on({ $0.state.songBody(song, baseVersion: nil) }) else { return }
+        guard let words = g.on({ $0.state.songBody(song, baseVersion: nil) }) else { return }
+        var body = words
         // A bundled song a lineup uses becomes an ordinary church song, listed in the church's library, even one of the eight retired starter songs.
         if bundled {
             body.source = "public_domain"
             body.archived = nil
         }
-        body.clientID = g.on { $0.songClientID(for: id) }
+        body.clientID = g.on { $0.songClientID(for: id, sending: words) }
         let dto: SongDTO = try await api.value(.post, "\(g.path)/songs", body: body)
         g.on { s in
-            let mine = s.song(id)
+            s.applySongSaved(dto, replacing: id)
             if bundled { s.markAdopted(id) }
-            s.applySaved(dto, replacing: id)
-            if let mine, !s.state.songBody(mine, baseVersion: nil).isSaved(in: dto) { s.keepEdit(mine, over: dto) }
             if s.state.prefs[dto.id.uuidString] != nil { s.enqueue(.prefs(dto.id.uuidString)) }
         }
     }
