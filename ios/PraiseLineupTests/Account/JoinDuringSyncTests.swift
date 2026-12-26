@@ -3,9 +3,10 @@ import XCTest
 @testable import Domain
 @testable import PraiseLineup
 
-/// A person joins or makes a group while the server's list of their groups is on its way, so the list is older than the group (#1358, and
-/// the rule JoinedStays of `docs/state-machines/SessionGroups.tla`: "A group a person joined stays on the phone for as long as the server
-/// has them in it"). Each test plays one order of the list, the join and their answers.
+/// A person joins, makes or leaves a group while the server's list of their groups is on its way, so the list is older than that (#1358,
+/// #1391, and two rules of `docs/state-machines/SessionGroups.tla`: JoinedStays, "A group a person joined stays on the phone for as long
+/// as the server has them in it", and LeftStaysAway, "A group a person left on this phone stays off it until they are in it again"). Each
+/// test plays one order of the list, the join or leave and their answers.
 @MainActor
 final class JoinDuringSyncTests: XCTestCase {
     private var dir: URL!
@@ -18,6 +19,7 @@ final class JoinDuringSyncTests: XCTestCase {
     private let team = "3B0481C8-C4FA-45E4-A5F3-32083E14130E"
     private let list = "GET churches"
     private let accept = "POST invites/K7Q4MD/accept"
+    private var leave: String { "POST churches/\(newLife)/leave" }
 
     /// Anna is signed in and in two groups, New Life (open) and Praise Church. The server will let her into The Wanderers, and its list of
     /// her groups stays the one from before that.
@@ -42,6 +44,7 @@ final class JoinDuringSyncTests: XCTestCase {
         }
         StubServer.routes[accept] = (200, group(band, "The Wanderers", kind: "band", role: "member"))
         StubServer.routes["POST churches"] = (200, group(band, "The Wanderers", kind: "band", role: "church_admin"))
+        StubServer.routes[leave] = (204, "")
 
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
@@ -72,6 +75,13 @@ final class JoinDuringSyncTests: XCTestCase {
         let joined = await account.join(code: "K7Q-4MD")
         XCTAssertTrue(joined, account.failure ?? "")
         XCTAssertEqual(names, ["New Life", "Praise Church", "The Wanderers"])
+    }
+
+    /// Anna leaves New Life, the open group, as the Leave sheet does.
+    private func leaveNewLife() async {
+        let left = await account.leaveChurch()
+        XCTAssertTrue(left, account.failure ?? "")
+        XCTAssertEqual(names, ["Praise Church"])
     }
 
     /// #1358: the sync asked for the list before the join. The next list was asked for after it, so that one does say who she is with.
@@ -117,5 +127,39 @@ final class JoinDuringSyncTests: XCTestCase {
         await restore.value
         XCTAssertEqual(names, ["New Life", "Praise Church", "The Wanderers"])
         XCTAssertEqual(store.account?.church?.name, "New Life")
+    }
+
+    /// #1391: the sync asked for the list before she left. The next list was asked for after it, so a group on that one is hers again.
+    func testAGroupLeftWhileAnOlderListIsOnItsWayStaysAway() async {
+        let refresh = await holding(list) { await self.account.refreshGroups() }
+        await leaveNewLife()
+        StubServer.release(list)
+        await refresh.value
+        XCTAssertEqual(names, ["Praise Church"], "the list is older than the leave")
+
+        await account.refreshGroups()
+        XCTAssertEqual(names, ["New Life", "Praise Church"], "a leader added her again since")
+    }
+
+    /// #1391 with the leave on its way first: the server may answer the list before it takes the leave, so a list asked for before the
+    /// leave is answered is an older one too.
+    func testAGroupStaysAwayWhenTheListWasAskedForWhileTheLeaveWasOnItsWay() async {
+        let leaving = await holding(leave) { await self.leaveNewLife() }
+        let refresh = await holding(list) { await self.account.refreshGroups() }
+        StubServer.release(leave)
+        await leaving.value
+        StubServer.release(list)
+        await refresh.value
+        XCTAssertEqual(names, ["Praise Church"])
+    }
+
+    /// #1391 for the list the app asks for as it opens: she leaves the open group before that list comes.
+    func testAGroupLeftDuringTheLaunchRefreshStaysAway() async {
+        let restore = await holding(list) { await self.account.restore() }
+        await leaveNewLife()
+        StubServer.release(list)
+        await restore.value
+        XCTAssertEqual(names, ["Praise Church"])
+        XCTAssertEqual(store.account?.church?.name, "Praise Church")
     }
 }
