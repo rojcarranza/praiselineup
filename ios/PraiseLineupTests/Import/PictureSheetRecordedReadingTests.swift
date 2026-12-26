@@ -106,4 +106,11 @@ import Testing
         #expect(sections[4].lines.compactMap(\.note) == ["REPEAT 4x", "8 sec"])
         #expect(rows(sections[7]).contains("Em A D"))
     }
+
+    /// Intent (issue #1266): the check page shows the notes on how a line is played, so a person can hold them against the picture.
+    @Test func theCheckPageShowsThePlayingNotes() throws {
+        let song = ChordProSong(sections: try chart("handwritten-three-columns").sections)
+        let preChorus = try #require(PictureCheckChart.sections(of: song, unsure: []).first { $0.label == "Pre-Chorus" })
+        #expect(preChorus.lines.compactMap(\.note) == ["REPEAT 4x", "8 sec"])
+    }
 }

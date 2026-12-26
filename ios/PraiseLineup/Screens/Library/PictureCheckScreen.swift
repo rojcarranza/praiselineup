@@ -93,7 +93,11 @@ struct PictureCheckScreen: View {
                             if let label = section.label { Text(label).plText(.overline, color: PLColor.accent).padding(.bottom, 4) }
                             ForEach(Array(section.lines.enumerated()), id: \.offset) { _, line in
                                 if let chords = line.chords { Text(chords).font(PLText.mono.font).fixedSize() }
-                                if !line.words.isEmpty { Text(line.words).font(PLText.mono.font).foregroundStyle(PLColor.textPrimary).fixedSize() }
+                                // A row of chords alone has only blanks for words; its note takes their place.
+                                if !line.words.isEmpty, line.note == nil || line.words.contains(where: { !$0.isWhitespace }) {
+                                    Text(line.words).font(PLText.mono.font).foregroundStyle(PLColor.textPrimary).fixedSize()
+                                }
+                                if let note = line.note { noteChip(note) }
                             }
                         }
                         .padding(.bottom, PLSpace.s3)
@@ -105,6 +109,15 @@ struct PictureCheckScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
+
+    /// How a line is played, "2x", in the colors the song page gives a note. It stands under its line, not at the end of it, where a long
+    /// line would push it off the screen.
+    private func noteChip(_ text: String) -> some View {
+        Text(text).plText(.footnote, color: PLColor.note)
+            .padding(.horizontal, 8).padding(.vertical, 1).background(PLColor.noteBg, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .padding(.vertical, 2)
+            .accessibilityIdentifier("check-note")
+    }
 }
 
 /// A chart as chords-above-words rows in a fixed-width font, the chords the reader was unsure of in orange.
@@ -112,6 +125,7 @@ enum PictureCheckChart {
     struct Row {
         var chords: AttributedString?
         var words: String
+        var note: String?
     }
     struct Section {
         var label: String?
@@ -143,7 +157,7 @@ enum PictureCheckChart {
                         }
                         words += segment.text
                     }
-                    return Row(chords: line.hasChords ? chordText : nil, words: words)
+                    return Row(chords: line.hasChords ? chordText : nil, words: words, note: line.note)
                 })
         }
     }
