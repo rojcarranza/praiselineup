@@ -236,7 +236,7 @@ extension SavedState {
         // A song deleted here while its save was on the way stays hidden until the delete is sent; the answer must not show it again.
         if hasPending(.removeSong(id)) { song.archived = true }
         if !replaceCustomSong(song) { appendCustomSong(song) }
-        sync?.songVersions[id] = dto.version
+        sync?.songHeard(id, version: dto.version)
     }
 
     /// The server's copy of a song just saved: a new song's local id becomes the server's.
@@ -249,7 +249,7 @@ extension SavedState {
         // A save of this song queued behind the one the server just took holds newer words than `dto`: they stay, and go as a change on
         // this version. A first save is left to its caller, which compares the words (`keepEdit`).
         if localID == id, sync?.outbox.waiting.contains(.song(id)) == true {
-            sync?.songVersions[id] = dto.version
+            sync?.songHeard(id, version: dto.version)
         } else {
             upsertSong(dto)
         }
@@ -343,6 +343,20 @@ extension SavedState {
         sharedLineNotes[id] = nil
     }
 
+    /// The server refused a change because it holds a newer version. When that version is one of this phone's own saves, whose answer was
+    /// lost, nobody else changed the song: the copy stands as that save's answer, and what was saved here since goes as a change on it.
+    /// False when it is somebody else's, which the person is asked about (`recordConflict`).
+    mutating func takeOwnSave(_ dto: SongDTO) -> Bool {
+        let id = dto.id.uuidString
+        guard sync?.unheardSongSaves[id]?.contains(where: { $0.made(dto) }) == true else { return false }
+        let changedSince = customSong(id).map { !songBody($0, baseVersion: nil).made(dto) } ?? false
+        // A removal waiting to go takes the song whole, so no change goes before it.
+        let goesOn = changedSince && !hasPending(.removeSong(id))
+        sync?.move(goesOn ? .enqueue(.song(id)) : .discard { $0 == .song(id) })
+        applySaved(dto, replacing: id)
+        return true
+    }
+
     /// My edit and the server's newer copy, side by side. The server's copy is in the library now; both are kept as revisions.
     mutating func recordConflict(mine sent: Song, theirs: SongDTO) {
         // "Your version" is the song as the phone holds it now, which may be newer than the refused save. A save queued behind that one
@@ -353,7 +367,7 @@ extension SavedState {
         sync?.record(conflict)
         keepBoth(conflict)
         if let i = customSongs.firstIndex(where: { $0.id == mine.id }) { customSongs[i] = conflict.theirs }
-        sync?.songVersions[mine.id] = theirs.version
+        sync?.songHeard(mine.id, version: theirs.version)
     }
 
     /// An edit made on a chart the team has since changed (Edit chart's Save for everyone): the same question as a save the server answered
@@ -603,7 +617,7 @@ extension SavedState {
             let id = dto.id.uuidString
             if dto.deletedAt != nil || (dto.archived && !isUsed(id)) {
                 customSongs.removeAll { $0.id == id }
-                sync?.songVersions[id] = nil
+                sync?.songHeard(id, version: nil)
                 sync?.songDeleted(id)
             } else {
                 upsertSong(dto)

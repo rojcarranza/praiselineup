@@ -24,8 +24,8 @@
 (*                       edit does not wait for ever.                      *)
 (*                                                                         *)
 (* It covers Outbox.after, SongConflict.after, SyncEngine.sync and         *)
-(* sendSong, SavedState.applySaved, recordConflict, resolve and            *)
-(* applyChanges and Store.saveFromEditor (ios/PraiseLineup/Sync),          *)
+(* sendSong, SavedState.applySaved, takeOwnSave, recordConflict, resolve   *)
+(* and applyChanges and Store.saveFromEditor (ios/PraiseLineup/Sync),      *)
 (* Store.saveEdited and saveChart (ios/PraiseLineup/Store) and the song    *)
 (* editor's Save (Screens/Library/SongEditorScreen.swift).                 *)
 (*                                                                         *)
@@ -42,7 +42,7 @@ CONSTANTS
     MayDelete,         \* TRUE: a leader may delete the song
     KeepsNewerEdit,    \* TRUE: an answer never replaces words saved while the send was on its way (as built)
     EditorAsks,        \* TRUE: the song editor's Save asks when the song changed since it opened (as built)
-    KnowsOwnSave,      \* TRUE: a refusal that holds this phone's own earlier save is taken as saved
+    KnowsOwnSave,      \* TRUE: a refusal that holds this phone's own earlier save is taken as saved (as built)
     RereadsAll         \* TRUE: after a refusal the next pull reads the whole group (as built)
 
 Edits == 1..MaxEdits
@@ -215,7 +215,8 @@ HearSaved(p) ==
     /\ UNCHANGED <<server, edits, by, drops, here, since, waiting, ask, editor,
                    last, shown, unseen>>
 
-\* 409: the question, with the server's copy in the answer (SavedState.recordConflict).
+\* 409: the question, with the server's copy in the answer (SavedState.recordConflict), unless that copy is this
+\* phone's own save whose answer was lost (SavedState.takeOwnSave).
 HearStale(p) ==
     /\ wire[p].is = "stale"
     /\ wire' = [wire EXCEPT ![p] = Idle]
@@ -258,6 +259,7 @@ HearPull(p) ==
     /\ wire[p].is = "pulled"
     /\ wire' = [wire EXCEPT ![p] = Idle]
     /\ since' = [since EXCEPT ![p] = wire[p].rev]
+    /\ unheard' = IF waiting[p] THEN unheard ELSE [unheard EXCEPT ![p] = {}]
     /\ IF waiting[p]
        THEN UNCHANGED <<lib, base, here, ask>>   \* a change still waiting wins
        ELSE IF wire[p].gone
@@ -267,7 +269,7 @@ HearPull(p) ==
        ELSE /\ lib' = [lib EXCEPT ![p] = wire[p].text]
             /\ base' = [base EXCEPT ![p] = wire[p].ver]
             /\ UNCHANGED <<here, ask>>
-    /\ UNCHANGED <<server, edits, by, drops, waiting, editor, last, unheard, shown, unseen>>
+    /\ UNCHANGED <<server, edits, by, drops, waiting, editor, last, shown, unseen>>
 
 Next ==
     \/ Delete

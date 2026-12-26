@@ -122,7 +122,7 @@ extension Store {
     func finishRemovingSong(_ id: String) {
         mutate { state in
             state.customSongs.removeAll { $0.id == id }
-            state.sync?.songVersions[id] = nil
+            state.sync?.songHeard(id, version: nil)
             // Changes that waited behind the removal would go to a song the server no longer has.
             state.sync?.move(.discard { $0 == .prefs(id) || $0 == .ink(id) || $0 == .lineNote(id) })
         }
