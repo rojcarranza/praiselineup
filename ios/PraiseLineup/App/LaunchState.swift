@@ -3,14 +3,17 @@ import Domain
 import Foundation
 import PencilKit
 
-/// Where the Library stack goes: a song chart, the Combine songs screen, the review of files being imported, the song
-/// editor (nil for a new song, an id to edit that song) or a new song opened on text pasted in Add song.
+/// Where the Library stack goes: a song chart, the Combine songs screen, the review of files being imported, the editor on a song, or a new
+/// song, blank or on the text pasted in Add song. A page that makes songs carries where Add to stood when it was opened, so the Library's
+/// plus button beside it on an iPad cannot change where Save puts them.
 enum LibraryRoute: Hashable {
     case song(String)
-    case combine
+    case combine(AddTarget)
     case importReview(ImportReview, AddTarget)
-    case songEditor(String?)
-    case pastedSong(String)
+    case songEditor(String)
+    case newSong(AddTarget, pasted: String? = nil)
+
+    var isSong: Bool { if case .song = self { true } else { false } }
 }
 
 /// Launch argument `-plState key=A,capo=2,lyricsOnly=1,notes=0,practice=60,playing=1,autoScroll=1,size=18,fit=0,columns=2,focus=1,sheet=chord:G,ready=1,part=drums,page=1,sharedInk=1,loop=1,ladder=1`

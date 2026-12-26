@@ -2,7 +2,7 @@ import Domain
 import StarterSongs
 import SwiftUI
 
-enum SettingsRoute: Hashable, Codable {
+enum SettingsRoute: Hashable {
     case root, profile, notifications, stageFocus, contactAndPrivacy, privacyPolicy, ownerAdmin, gallery
     case group(GalleryGroup)
 
@@ -114,7 +114,7 @@ struct SettingsScreen: View {
                         PLListRow(look: store.isJustMe ? nil : store.openLook, title: store.me.name, subtitle: subtitle)
                             .accessibilityIdentifier("settings-profile")
                     } else {
-                        NavigationLink(value: SettingsRoute.profile) {
+                        NavigationLink(value: PageRoute.settings(.profile)) {
                             // While the name is the server's "Member" the row asks for one; a name is shown as the person typed it.
                             PLListRow(
                                 avatar: store.me.name, avatarID: store.account?.user.id,
@@ -218,7 +218,7 @@ struct SettingsScreen: View {
                     }
                 }
                 PLListGroup(header: "Sunday") {
-                    NavigationLink(value: SettingsRoute.stageFocus) {
+                    NavigationLink(value: PageRoute.settings(.stageFocus)) {
                         PLListRow(icon: "moon-star", tile: .sky, title: "Stage Focus setup", accessory: .chevron)
                     }
                     .buttonStyle(PLRowPressStyle())
@@ -235,7 +235,7 @@ struct SettingsScreen: View {
                                     if on { Task { await calendar.turnOn() } } else { calendar.turnOff() }
                                 }), label: "Add my services to Calendar")
                     }
-                    NavigationLink(value: SettingsRoute.notifications) {
+                    NavigationLink(value: PageRoute.settings(.notifications)) {
                         PLListRow(icon: "bell", tile: .red, title: "Notifications", detail: push.access == .allowed ? nil : "Off", accessory: .chevron)
                     }
                     .buttonStyle(PLRowPressStyle())
@@ -309,7 +309,7 @@ struct SettingsScreen: View {
                         )
                         .accessibilityIdentifier("hand-over")
                     }
-                    NavigationLink(value: SettingsRoute.contactAndPrivacy) {
+                    NavigationLink(value: PageRoute.settings(.contactAndPrivacy)) {
                         PLListRow(title: "Contact and privacy", accessory: .chevron)
                     }
                     .buttonStyle(PLRowPressStyle())
@@ -350,7 +350,7 @@ struct SettingsScreen: View {
                         header: "Owner",
                         footer: "Announcements, the maintenance message, the minimum app version, feature switches, blocked groups and usage counts."
                     ) {
-                        NavigationLink(value: SettingsRoute.ownerAdmin) {
+                        NavigationLink(value: PageRoute.settings(.ownerAdmin)) {
                             PLListRow(icon: "lock", tile: .dawn, title: "Owner admin", accessory: .chevron)
                         }
                         .buttonStyle(PLRowPressStyle())
@@ -360,7 +360,7 @@ struct SettingsScreen: View {
                 // The component gallery is for the accessibility tests: only a run launched with `-plDesignSystem 1` lists it.
                 if UserDefaults.standard.bool(forKey: "plDesignSystem") {
                     PLListGroup(header: "Test builds") {
-                        NavigationLink(value: SettingsRoute.gallery) {
+                        NavigationLink(value: PageRoute.settings(.gallery)) {
                             PLListRow(icon: "music-2", tile: .dawn, title: "Design system", subtitle: "Every component, light and dark", accessory: .chevron)
                         }
                         .buttonStyle(PLRowPressStyle())

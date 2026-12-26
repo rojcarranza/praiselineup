@@ -7,9 +7,6 @@ extension Store {
     /// Who is signed in and which group is open.
     var session: Session { reading(.groups) { $0.session } }
 
-    /// Whether the open group, or the person's own songs, hold the song: not a parked group's (`song(_:)` finds those too).
-    func holdsSong(_ id: String) -> Bool { reading(.songs, .groups, .practice) { $0.song(id) != nil } }
-
     /// The id a date has now, once the server renamed the one made here.
     func currentServiceID(_ id: String) -> String { reading(.lineups) { $0.currentServiceID(id) } }
 

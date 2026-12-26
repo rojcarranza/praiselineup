@@ -2,16 +2,20 @@ import Domain
 import SwiftUI
 import UIKit
 
-/// Where the Sunday stack goes: a lineup song's chart, the schedule or the leader's lineup editor.
-enum DateRoute: Hashable, Codable {
-    /// A song's chart as a setlist plays it: This Sunday's, or on iPad another date's, which its page opens in the chart's column.
-    case song(String, from: SongScreen.Setlist = .nextDate)
+/// Where the first tab goes: a song's chart, the schedule, the leader's lineup editor or a date's page.
+enum DateRoute: Hashable {
+    /// A song's chart as a setlist plays it, This Sunday's or another date's; nil for a song on no setlist, such as one of Practice.
+    case song(String, from: SongScreen.Setlist? = .nextDate)
     case schedule
     case lineupEditor
     /// A date's own page, which a tapped "Schedule changed" push opens.
     case date(String)
     /// A church event's page, which a tapped "New event" push opens.
     case event(String)
+    /// All earlier dates.
+    case earlier
+
+    var isSong: Bool { if case .song = self { true } else { false } }
 }
 
 /// This Sunday (PRD 7.1 screen 6, design NextDateScreen): the service, a banner, ready progress, Start stage mode, the lineup
@@ -57,7 +61,7 @@ struct NextDateScreen: View {
                     }
                     banner(roles: roles)
                     readyCard(songs: songs, roles: roles)
-                    TodaysPracticeCard { song, _ in onOpen(.song(song.id)) }
+                    TodaysPracticeCard { song, target in onOpen(.song(song.id, from: target.dateID == nil ? nil : .nextDate)) }
                     lineup(songs)
                     SetlistPlaylistButton(serviceID: service.id)
                     NewReleasesButton()

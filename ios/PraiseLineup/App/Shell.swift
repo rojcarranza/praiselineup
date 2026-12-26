@@ -1,82 +1,27 @@
 import Domain
 import SwiftUI
 
+/// The iPhone: four tabs, each a stack.
 struct PhoneShell: View {
+    @Environment(AppNav.self) private var nav
     @Environment(Store.self) private var store
     @Environment(ImportRunHost.self) private var imports
-    @Environment(PushModel.self) private var push
-    @Environment(LeaveGate.self) private var gate
-    @Binding var section: AppSection
-    @Binding var libraryPath: [LibraryRoute]
-    /// Songs, the schedule and Settings (behind the avatar) all push on the Sunday stack. The root view holds it, so it survives a swap to the iPad shell.
-    @Binding var sundayNav: NavigationPath
     var onStage: () -> Void
     var onGroups: (FirstRunStep) -> Void
-    /// Whether Tools shows the Metronome or the Tuner, and the metronome's song and side (`ToolsScreen`), kept for as long as this shell shows.
-    @State private var toolSegment = LaunchRoute.current.toolSegment ?? .metronome
-    @State private var walk = MetronomeWalk()
 
     var body: some View {
-        TabView(selection: $section.timed()) {
+        TabView(selection: Binding(get: { nav.tab }, set: { nav.send(.tab($0)) }).timed()) {
             ForEach(AppSection.tabs) { s in
                 Tab(s.title(store), systemImage: PLIcon.symbols[s.icon] ?? s.icon, value: s) {
                     Group {
                         if s == .library {
-                            NavigationStack(path: $libraryPath) {
-                                LibraryScreen { route in gate.request { libraryPath.append(route) } }.equatable()
-                                    .navigationDestination(for: LibraryRoute.self) { route in
-                                        switch route {
-                                        case .song(let id): SongScreen(songID: id)
-                                        case .combine: CombineScreen(onSaved: { libraryPath = [.song($0.id)] })
-                                        case .importReview(let review, let target):
-                                            ImportReviewScreen(review: review, target: target, onSaved: { _ in libraryPath = [] })
-                                        case .songEditor(let id): SongEditorScreen(songID: id, onSaved: { libraryPath = [.song($0.id)] })
-                                        case .pastedSong(let text): SongEditorScreen(songID: nil, pasted: text, onSaved: { libraryPath = [.song($0.id)] })
-                                        }
-                                    }
-                            }
-                        } else if s == .lineup && store.hasSeveralGroups {
-                            LineupTab()
-                        } else if s == .lineup && store.isJustMe {
-                            NavigationStack(path: $sundayNav) {
-                                PracticeScreen(
-                                    onOpen: { sundayNav.append(DateRoute.song($0)) }, onStage: onStage, onGroups: onGroups, onLibrary: { section = .library }
-                                )
-                                .toolbar {
-                                    ToolbarItem(placement: .topBarTrailing) {
-                                        NavigationLink(value: SettingsRoute.root) { ToolbarAvatar(name: store.me.name) }
-                                            .accessibilityLabel("Settings, \(store.me.name)")
-                                    }
-                                }
-                                .navigationDestination(for: DateRoute.self) { route in
-                                    if case .song(let id, _) = route { SongScreen(songID: id) }
-                                }
-                                .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
-                            }
+                            LibraryStack()
                         } else if s == .lineup {
-                            NavigationStack(path: $sundayNav) {
-                                NextDateScreen(onOpen: { sundayNav.append($0) }, onStage: onStage)
-                                    .toolbar {
-                                        ToolbarItem(placement: .topBarTrailing) {
-                                            NavigationLink(value: SettingsRoute.root) { ToolbarAvatar(name: store.me.name) }
-                                                .accessibilityLabel("Settings, \(store.me.name)")
-                                        }
-                                    }
-                                    .navigationDestination(for: DateRoute.self) { route in
-                                        switch route {
-                                        case .song(let id, let setlist): SongScreen(songID: id, setlist: setlist)
-                                        case .schedule: ScheduleScreen()
-                                        case .lineupEditor: LineupEditorScreen()
-                                        case .date(let id): DatePageScreen(serviceID: id)
-                                        case .event(let id): GroupEventScreen(eventID: id)
-                                        }
-                                    }
-                                    .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
-                            }
+                            LineupStack(shell: .phone, onStage: onStage, onGroups: onGroups)
                         } else if s == .tools {
-                            NavigationStack { ToolsScreen(segment: $toolSegment, walk: $walk) }
+                            NavigationStack { ToolsPage() }
                         } else if s == .team && store.hasSeveralGroups {
-                            GroupsTab(onGroups: onGroups)
+                            GroupsTab(onGroups: onGroups, page: Binding(get: { nav.openGroup != nil }, set: { nav.send(.groupPage($0)) }))
                         } else if s == .team && store.isJustMe {
                             NavigationStack { JustMeGroupsScreen(onGroups: onGroups) }
                         } else if s == .team {
@@ -92,289 +37,236 @@ struct PhoneShell: View {
         }
         // A held import review waits above the tab bar, where every screen, pushed ones too, keeps its own bottom bar clear of it.
         .tabViewBottomAccessory(isEnabled: imports.run.heldReview) { ImportReviewBar(card: false) }
-        // A tapped "Schedule changed" push opens the date over This Sunday; with several groups Lineup opens it.
-        .onChange(of: push.page, initial: true) { _, page in
-            guard !store.hasSeveralGroups, !store.isJustMe else { return }
-            switch page {
-            case .date(let id):
-                push.page = nil
-                sundayNav = NavigationPath([DateRoute.date(id)])
-            case .event(let id):
-                push.page = nil
-                sundayNav = NavigationPath([DateRoute.event(id)])
-            default: return
-            }
+    }
+}
+
+/// The iPhone's Library: its list with the pages over it.
+private struct LibraryStack: View {
+    @Environment(AppNav.self) private var nav
+    @Environment(LeaveGate.self) private var gate
+
+    var body: some View {
+        NavigationStack(path: Binding(get: { nav.libraryStack }, set: { nav.send(.libraryStack($0)) })) {
+            LibraryScreen { route in gate.request { nav.send(.libraryOpened(route, onTop: true)) } }.equatable()
+                .navigationDestination(for: LibraryRoute.self) { LibraryPage(route: $0) }
         }
     }
 }
 
+/// Tools on both layouts, on the tool and the metronome song the person left it on.
+private struct ToolsPage: View {
+    @Environment(AppNav.self) private var nav
+
+    var body: some View {
+        ToolsScreen(
+            segment: Binding(get: { nav.tools.segment }, set: { nav.send(.toolSegment($0)) }),
+            walk: Binding(get: { nav.tools.walk }, set: { nav.send(.walk($0)) }))
+    }
+}
+
+/// A page opened from the Library, on both layouts.
+private struct LibraryPage: View {
+    let route: LibraryRoute
+    /// Hides the iPad's columns beside a chart; nil on an iPhone.
+    var focus: Binding<Bool>?
+    @Environment(AppNav.self) private var nav
+
+    /// A song saved by the page goes to its chart.
+    private func saved(_ song: Song) { nav.send(.libraryStack([.song(song.id)])) }
+
+    var body: some View {
+        switch route {
+        case .song(let id):
+            StackSongPage(opened: id, focus: focus, shown: nav.libraryStack.contains(route) ? nav.library.moved ?? id : nil) { nav.send(.libraryMoved($0)) }
+        case .combine(let target): CombineScreen(target: target, onSaved: saved)
+        case .importReview(let review, let target): ImportReviewScreen(review: review, target: target, onSaved: { _ in nav.send(.libraryStack([])) })
+        case .songEditor(let id): SongEditorScreen(songID: id, onSaved: saved)
+        case .newSong(let target, let pasted): SongEditorScreen(songID: nil, pasted: pasted, target: target, onSaved: saved)
+        }
+    }
+}
+
+/// The iPad: a sidebar beside one stack, or beside a list and the detail opened from it. A large iPhone on its side draws this too.
 struct PadShell: View {
-    @Binding var section: AppSection
-    @Binding var settingsPath: [SettingsRoute]
-    @Binding var libraryPath: [LibraryRoute]
-    /// `.song` is the chart open beside This Sunday, or beside a date page it was opened from; `.schedule` is pushed over This Sunday in its column.
-    @Binding var sundayPath: [DateRoute]
     var onStage: () -> Void
     var onGroups: (FirstRunStep) -> Void
+    @Environment(AppNav.self) private var nav
     @Environment(Store.self) private var store
-    @Environment(PushModel.self) private var push
     @Environment(LeaveGate.self) private var gate
     @State private var libraryColumns: NavigationSplitViewVisibility = .all
     @State private var sundayColumns: NavigationSplitViewVisibility = .all
     @State private var portrait = false
-    /// The group a sidebar row opened on the Groups section; nil shows the list of groups.
-    @State private var openGroup: UUID?
-    /// Whether Tools shows the Metronome or the Tuner, and the metronome's song and side (`ToolsScreen`), kept here because the detail
-    /// column builds Tools again on each sidebar pick.
-    @State private var toolSegment = LaunchRoute.current.toolSegment ?? .metronome
-    @State private var walk = MetronomeWalk()
 
     /// Full screen chart hides the sidebar and the song list (design: focus).
     private func focus(_ columns: Binding<NavigationSplitViewVisibility>) -> Binding<Bool> {
         Binding(get: { columns.wrappedValue == .detailOnly }, set: { columns.wrappedValue = $0 ? .detailOnly : .all })
     }
 
-    /// The song the open chart shows now, with the song it was opened as: a drummer's Prev and Next move the chart off the song it opened on.
-    @State private var chartShows: (opened: String, shown: String)?
-    /// Counts the taps that build the chart again for a song the path already holds.
-    @State private var chartReopened = 0
-
-    /// The first song in the path and the setlist it plays as, whatever the setlist now holds.
-    private var openedSong: (songID: String, setlist: SongScreen.Setlist)? {
-        sundayPath.lazy.compactMap { route -> (songID: String, setlist: SongScreen.Setlist)? in
-            if case .song(let id, let setlist) = route { (id, setlist) } else { nil }
-        }.first
-    }
-    /// The song the chart shows by the id it goes by now; the path may hold an id since renamed on the server.
-    private func shownID(_ open: (songID: String, setlist: SongScreen.Setlist)) -> String {
-        store.currentSongID(chartShows.flatMap { $0.opened == open.songID ? $0.shown : nil } ?? open.songID)
-    }
-    /// The chart open in the detail column and the setlist it plays as, by the song it was opened as. A song the leader took out of its
-    /// setlist is no longer shown: the column goes back to "Choose a song", but while Edit chart holds unsaved changes on it the song stays,
-    /// so the removal never drops that work unasked.
-    private var sundaySong: (songID: String, setlist: SongScreen.Setlist)? {
-        guard let open = openedSong else { return nil }
-        let dateID: String
-        switch open.setlist {
-        case .nextDate: dateID = store.nextDate.id
-        case .date(let id): dateID = store.currentServiceID(id)
-        }
-        let onSetlist = store.lineup(for: dateID).entries.contains { $0.songID == shownID(open) }
-        return onSetlist || gate.holdsChartEdit ? open : nil
-    }
-    /// The chart open in the detail column by the song it shows now, for the rows that light it.
-    private var shownSundaySong: (songID: String, setlist: SongScreen.Setlist)? {
-        sundaySong.map { (shownID($0), $0.setlist) }
+    /// The open chart by the song it shows now, for the rows that light it.
+    private func shown(_ open: OpenSong?) -> (songID: String, setlist: SongScreen.Setlist)? {
+        guard let open, let setlist = open.setlist else { return nil }
+        return (store.currentSongID(open.shown), setlist)
     }
     /// The open chart when it plays as This Sunday's setlist, so This Sunday lights its row; one opened from another date lights that date's.
-    private var nextDateSong: String? {
-        guard let shown = shownSundaySong else { return nil }
+    private func nextDateSong(_ open: OpenSong?) -> String? {
+        guard let shown = shown(open) else { return nil }
         switch shown.setlist {
         case .nextDate: return shown.songID
         case .date(let id): return store.currentServiceID(id) == store.nextDate.id ? shown.songID : nil
         }
     }
-    private static func isSong(_ route: DateRoute) -> Bool { if case .song = route { true } else { false } }
 
-    /// One song, at the front: the detail shows the first song in the path, and the page it was opened from stays in its column. Asks
-    /// first when the chart there holds unsaved work. A tap on the song the chart shows does nothing; a tap on another opens it, even when
-    /// the path still holds it from before a drummer's Next, which `reopened` counts so the chart is built again. What the chart showed is
-    /// forgotten, since a chart that has left the setlist never reports again to replace it.
-    private static func openSong(
-        _ route: DateRoute, shown: (songID: String, setlist: SongScreen.Setlist)?, store: Store,
-        in path: Binding<[DateRoute]>, reopened: Binding<Int>, chartShows: Binding<(opened: String, shown: String)?>,
-        gate: LeaveGate
-    ) {
-        if case .song(let id, let setlist) = route, let shown, shown.songID == store.currentSongID(id), shown.setlist == setlist { return }
-        let next = [route] + path.wrappedValue.filter { !isSong($0) }
-        gate.request {
-            chartShows.wrappedValue = nil
-            if path.wrappedValue == next { reopened.wrappedValue += 1 } else { path.wrappedValue = next }
+    /// Asks first when the chart in the detail column holds unsaved work. A tap on the song it shows keeps the page: it only says the person
+    /// wants that song, when the iPad had picked it.
+    private var openSong: @MainActor @Sendable (String, SongScreen.Setlist?) -> Void {
+        { [nav, gate] id, setlist in
+            guard !nav.showsSong(id, from: setlist) else {
+                nav.openPage(.song(id, from: setlist))
+                return
+            }
+            gate.request { nav.openPage(.song(id, from: setlist)) }
         }
-    }
-
-    /// A date page in the content column opens its songs in the detail column, as This Sunday does.
-    private var dateSongOpener: DateSongOpener {
-        DateSongOpener(shown: shownSundaySong) {
-            [path = $sundayPath, reopened = $chartReopened, chartShows = $chartShows, shown = shownSundaySong, store, gate] songID, dateID in
-            Self.openSong(.song(songID, from: .date(dateID)), shown: shown, store: store, in: path, reopened: reopened, chartShows: chartShows, gate: gate)
-        }
-    }
-    /// The schedule and the lineup editor push over This Sunday in its column; the song stays in the detail column.
-    private var columnPath: Binding<[DateRoute]> {
-        Binding(
-            get: { sundayPath.filter { !Self.isSong($0) } },
-            set: { new in sundayPath = sundayPath.filter(Self.isSong) + new })
     }
 
     var body: some View {
-        sections
-            // A tapped "Schedule changed" push opens the date over This Sunday in its column; with several groups Lineup opens it.
-            .onChange(of: push.page, initial: true) { _, page in
-                guard !store.hasSeveralGroups, !store.isJustMe else { return }
-                switch page {
-                case .date(let id):
-                    push.page = nil
-                    sundayPath = sundayPath.filter(Self.isSong) + [.date(id)]
-                case .event(let id):
-                    push.page = nil
-                    sundayPath = sundayPath.filter(Self.isSong) + [.event(id)]
-                default: return
-                }
-            }
-    }
-
-    @ViewBuilder private var sections: some View {
+        let section = nav.section(on: .pad)
         if section == .library {
-            NavigationSplitView(columnVisibility: $libraryColumns) {
-                PadSidebar(section: $section, group: $openGroup)
-            } content: {
-                LibraryScreen(selection: libraryPath.first.flatMap { if case .song(let id) = $0 { store.currentSongID(id) } else { nil } }) { route in
-                    // A tap that would replace the detail column asks first when it holds typed work, an Edit chart session, a Combine draft or an open review.
-                    guard libraryPath != [route] else { return }
-                    gate.request { libraryPath = [route] }
-                }
-                .equatable()
-                .navigationSplitViewColumnWidth(min: 320, ideal: 372)
-            } detail: {
-                NavigationStack {
-                    Group {
-                        switch libraryPath.first {
-                        case .song(let id): SongScreen(songID: id, focus: focus($libraryColumns)).id(id)
-                        case .combine: CombineScreen(onSaved: { libraryPath = [.song($0.id)] })
-                        case .importReview(let review, let target): ImportReviewScreen(review: review, target: target, onSaved: { _ in libraryPath = [] })
-                        case .songEditor(let id): SongEditorScreen(songID: id, onSaved: { libraryPath = [.song($0.id)] })
-                        case .pastedSong(let text): SongEditorScreen(songID: nil, pasted: text, onSaved: { libraryPath = [.song($0.id)] }).id(text)
-                        case nil:
-                            // The system's description grey reads under 4.5:1 on white on iOS 27.3, so the hint takes the design's token.
-                            ContentUnavailableView {
-                                Label("Choose a song", systemImage: "music.note.list")
-                            } description: {
-                                Text("Pick a song from the list to see its chart.")
-                                    .foregroundStyle(PLColor.textSecondary)
-                            }
-                            .plScreenBackground(PLColor.surfaceCard)
-                        }
-                    }
-                }
-            }
-            .navigationSplitViewStyle(.balanced)
-        } else if section == .lineup && store.hasSeveralGroups {
-            NavigationSplitView {
-                PadSidebar(section: $section, group: $openGroup)
-            } detail: {
-                LineupTab()
-            }
-            .navigationSplitViewStyle(.balanced)
-        } else if section == .team && store.hasSeveralGroups {
-            NavigationSplitView {
-                PadSidebar(section: $section, group: $openGroup)
-            } detail: {
-                // A group row in the sidebar opens that group's Feed, Schedule and Members (PRD 6.2 L).
-                if let id = openGroup, id == store.account?.church?.id {
-                    NavigationStack { TeamScreen(segment: LaunchRoute.current.teamSegment ?? .feed) }.id(id)
-                } else {
-                    // A group opened from the list is the one the sidebar lights, as when its own row is chosen.
-                    GroupsTab(onGroups: onGroups, onOpenGroup: { openGroup = $0 })
-                }
-            }
-            .navigationSplitViewStyle(.balanced)
-        } else if section == .lineup && !store.isJustMe {
-            NavigationSplitView(columnVisibility: $sundayColumns) {
-                PadSidebar(section: $section, group: $openGroup)
-            } content: {
-                NavigationStack(path: columnPath) {
-                    NextDateScreen(
-                        selection: nextDateSong,
-                        onOpen: { route in
-                            switch route {
-                            case .song:
-                                Self.openSong(
-                                    route, shown: shownSundaySong, store: store, in: $sundayPath, reopened: $chartReopened, chartShows: $chartShows, gate: gate)
-                            case .schedule, .lineupEditor, .date, .event: sundayPath.append(route)
-                            }
-                        }, onStage: onStage
-                    )
-                    .toolbar {
-                        // In portrait the sidebar, and the name card in it, tucks away beside This Sunday's two columns, so
-                        // the bar carries the avatar that opens Settings, as it does on iPhone.
-                        if portrait {
-                            ToolbarItem(placement: .topBarTrailing) {
-                                Button {
-                                    gate.request { section = .settings }
-                                } label: {
-                                    ToolbarAvatar(name: store.me.name)
-                                }
-                                .accessibilityLabel("Settings, \(store.me.name)")
-                            }
-                        }
-                    }
-                    .navigationDestination(for: DateRoute.self) { route in
-                        switch route {
-                        case .schedule: ScheduleScreen()
-                        case .lineupEditor: LineupEditorScreen()
-                        case .date(let id): DatePageScreen(serviceID: id)
-                        case .event(let id): GroupEventScreen(eventID: id)
-                        case .song: EmptyView()
-                        }
-                    }
-                }
-                .navigationSplitViewColumnWidth(min: 320, ideal: 372)
-            } detail: {
-                NavigationStack {
-                    Group {
-                        if let shown = sundaySong {
-                            SongScreen(songID: shown.songID, focus: focus($sundayColumns), setlist: shown.setlist, onShown: { chartShows = (shown.songID, $0) })
-                                .id(DateRoute.song(shown.songID, from: shown.setlist)).id(chartReopened)
-                        } else {
-                            // The system's description grey reads under 4.5:1 on white on iOS 27.3, so the hint takes the design's token.
-                            ContentUnavailableView {
-                                Label("Choose a song", systemImage: "music.note.list")
-                            } description: {
-                                Text("Pick a song from the setlist to see its chart.")
-                                    .foregroundStyle(PLColor.textSecondary)
-                            }
-                            .plScreenBackground(PLColor.surfaceCard)
-                        }
-                    }
-                }
-            }
-            .navigationSplitViewStyle(.balanced)
-            // On the split view, not the column's stack: a page the stack pushes does not see what is set on the stack, and every date page
-            // here, from a route, the Schedule's Earlier list or All earlier dates, opens its songs in the chart's column.
-            .environment(\.openDateSong, dateSongOpener)
-            .onGeometryChange(for: Bool.self) {
-                $0.size.width < $0.size.height
-            } action: {
-                portrait = $0
-            }
-            .onAppear {
-                // This Sunday opens on the first song still to practise, as the design's iPad view does.
-                if sundaySong == nil, let first = store.lineup.first(where: { !store.isReady($0.id) }) ?? store.lineup.first {
-                    sundayPath.insert(.song(first.id), at: 0)
-                }
-            }
+            library
+        } else if section == .lineup && LineupHome(store) == .thisSunday {
+            thisSunday
         } else {
             NavigationSplitView {
-                PadSidebar(section: $section, group: $openGroup)
+                PadSidebar()
             } detail: {
-                NavigationStack(path: section == .settings ? $settingsPath : .constant([])) {
-                    Group {
-                        switch section {
-                        case .settings: SettingsScreen()
-                        case .tools: ToolsScreen(segment: $toolSegment, walk: $walk)
-                        case .team where store.isJustMe: JustMeGroupsScreen(onGroups: onGroups)
-                        case .team: TeamScreen(segment: LaunchRoute.current.teamSegment ?? .feed)
-                        case .lineup: PadPractice(onStage: onStage, onGroups: onGroups, onLibrary: { section = .library })
-                        default: PlaceholderScreen(section: section)
-                        }
-                    }
-                    // Inside the stack: outside it, a row's link looks for a column after the detail column, finds none and does nothing (PREB-46).
-                    .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
-                }
-                .id(section)
+                detail(section)
             }
             .navigationSplitViewStyle(.balanced)
+        }
+    }
+
+    private var settingsPages: Binding<[PageRoute]> {
+        Binding(get: { (nav.settings ?? []).map(PageRoute.settings) }, set: { nav.send(.settingsPages($0)) })
+    }
+
+    @ViewBuilder private func detail(_ section: AppSection) -> some View {
+        switch section {
+        case .lineup: LineupStack(shell: .pad, onStage: onStage, onGroups: onGroups)
+        case .team where store.hasSeveralGroups:
+            // A group row in the sidebar opens that group's Feed, Schedule and Members (PRD 6.2 L).
+            if let id = nav.openGroup {
+                NavigationStack { TeamScreen(segment: LaunchRoute.current.teamSegment ?? .feed) }.id(id)
+            } else {
+                // A group opened from the list is the one the sidebar lights, as when its own row is chosen.
+                GroupsTab(onGroups: onGroups, page: Binding(get: { false }, set: { nav.send(.groupPage($0)) }))
+            }
+        default:
+            NavigationStack(path: section == .settings ? settingsPages : .constant([])) {
+                Group {
+                    switch section {
+                    case .settings: SettingsScreen()
+                    case .tools: ToolsPage()
+                    case .team where store.isJustMe: JustMeGroupsScreen(onGroups: onGroups)
+                    case .team: TeamScreen(segment: LaunchRoute.current.teamSegment ?? .feed)
+                    default: PlaceholderScreen(section: section)
+                    }
+                }
+                // Inside the stack: outside it, a row's link looks for a column after the detail column, finds none and does nothing (PREB-46).
+                .navigationDestination(for: PageRoute.self) { PageView(route: $0) }
+            }
+            .id(section)
+        }
+    }
+
+    /// The system's description grey reads under 4.5:1 on white on iOS 27.3, so the hint takes the design's token.
+    private func chooseASong(_ hint: LocalizedStringKey) -> some View {
+        ContentUnavailableView {
+            Label("Choose a song", systemImage: "music.note.list")
+        } description: {
+            Text(hint).foregroundStyle(PLColor.textSecondary)
+        }
+        .plScreenBackground(PLColor.surfaceCard)
+    }
+
+    private var library: some View {
+        let open = nav.libraryStack.last
+        return NavigationSplitView(columnVisibility: $libraryColumns) {
+            PadSidebar()
+        } content: {
+            LibraryScreen(selection: open.flatMap { if case .song(let id) = $0 { store.currentSongID(nav.library.moved ?? id) } else { nil } }) { route in
+                // A tap that would replace the detail column asks first when it holds typed work, an Edit chart session, a Combine draft or an open review.
+                guard !nav.showsInLibrary(route) else { return }
+                gate.request { nav.send(.libraryOpened(route, onTop: false)) }
+            }
+            .equatable()
+            .navigationSplitViewColumnWidth(min: 320, ideal: 372)
+        } detail: {
+            NavigationStack {
+                Group {
+                    if let open {
+                        LibraryPage(route: open, focus: focus($libraryColumns)).id(open).id(nav.library.opens)
+                    } else {
+                        chooseASong("Pick a song from the list to see its chart.")
+                    }
+                }
+            }
+        }
+        .navigationSplitViewStyle(.balanced)
+    }
+
+    private var thisSunday: some View {
+        let columns = nav.padColumns
+        return NavigationSplitView(columnVisibility: $sundayColumns) {
+            PadSidebar()
+        } content: {
+            NavigationStack(path: Binding(get: { columns.pages }, set: { nav.send(.column($0)) })) {
+                NextDateScreen(
+                    selection: nextDateSong(columns.song),
+                    onOpen: { route in if case .song(let id, let setlist) = route { openSong(id, setlist) } else { nav.openPage(route) } }, onStage: onStage
+                )
+                .toolbar {
+                    // In portrait the sidebar, and the name card in it, tucks away beside This Sunday's two columns, so
+                    // the bar carries the avatar that opens Settings, as it does on iPhone.
+                    if portrait {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button {
+                                gate.request { nav.send(.section(.settings)) }
+                            } label: {
+                                ToolbarAvatar(name: store.me.name)
+                            }
+                            .accessibilityLabel("Settings, \(store.me.name)")
+                        }
+                    }
+                }
+                .navigationDestination(for: PageRoute.self) { PageView(route: $0) }
+            }
+            .navigationSplitViewColumnWidth(min: 320, ideal: 372)
+        } detail: {
+            NavigationStack {
+                Group {
+                    if let open = columns.song {
+                        SongScreen(
+                            songID: open.opened, focus: focus($sundayColumns), setlist: open.setlist,
+                            shown: Binding(get: { nav.openSong?.shown ?? open.shown }, set: { nav.send(.moved($0)) })
+                        )
+                        .id(open.page)
+                    } else {
+                        chooseASong("Pick a song from the setlist to see its chart.")
+                    }
+                }
+            }
+        }
+        .navigationSplitViewStyle(.balanced)
+        // On the split view, not the column's stack: a page the stack pushes does not see what is set on the stack, and every date page
+        // here, from a route, the Schedule's Earlier list or All earlier dates, opens its songs in the chart's column.
+        .environment(\.openDateSong, DateSongOpener(shown: shown(columns.song)) { [openSong] songID, dateID in openSong(songID, .date(dateID)) })
+        .onGeometryChange(for: Bool.self) {
+            $0.size.width < $0.size.height
+        } action: {
+            portrait = $0
+        }
+        .onAppear {
+            // This Sunday opens on the first song still to practise, as the design's iPad view does.
+            if nav.openSong == nil, let first = store.lineup.first(where: { !store.isReady($0.id) }) ?? store.lineup.first { nav.send(.picked(first.id)) }
         }
     }
 }
@@ -386,9 +278,7 @@ enum SidebarItem: Hashable {
 }
 
 struct PadSidebar: View {
-    @Binding var section: AppSection
-    /// The group whose page the Groups section shows; nil when it shows the list of groups.
-    @Binding var group: UUID?
+    @Environment(AppNav.self) private var nav
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(Store.self) private var store
@@ -397,9 +287,11 @@ struct PadSidebar: View {
     /// The row a finger rests on, washed until it lifts or moves.
     @State private var pressed: SidebarItem?
 
-    /// The group row that is open: the one the sidebar opened, as long as it is still the open group.
-    private var openGroup: UUID? { section == .team && group == store.account?.church?.id ? group : nil }
-    private var selected: SidebarItem { openGroup.map(SidebarItem.group) ?? .section(section) }
+    /// The row that is open: a group's while its page shows, else the section's.
+    private var selected: SidebarItem {
+        let section = nav.section(on: .pad)
+        return section == .team ? nav.openGroup.map(SidebarItem.group) ?? .section(section) : .section(section)
+    }
 
     /// A row that leaves a screen holding unsaved work asks first; a row for where the person already is does not.
     private func choose(_ item: SidebarItem) {
@@ -407,12 +299,12 @@ struct PadSidebar: View {
         gate.request {
             switch item {
             case .section(let s):
-                group = nil
-                section = s
+                nav.send(.section(s))
+                nav.send(.groupPage(false))
             case .group(let id):
                 store.open(group: id)
-                group = id
-                section = .team
+                nav.send(.section(.team))
+                nav.send(.groupPage(true))
                 Task { await account.refresh() }
             }
         }
@@ -525,7 +417,7 @@ struct PadSidebar: View {
     /// The name card opens Settings, as the avatar in the bar does on iPhone.
     private var nameCard: some View {
         Button {
-            gate.request { section = .settings }
+            gate.request { nav.send(.section(.settings)) }
         } label: {
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: PLSpace.s3)) : AnyLayout(HStackLayout(spacing: 10))
             layout {
@@ -581,21 +473,6 @@ private struct RowPress: UIGestureRecognizerRepresentable {
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var start = CGPoint.zero
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
-    }
-}
-
-/// Practice on iPad: the Just me home with a chart pushed over it.
-struct PadPractice: View {
-    var onStage: () -> Void
-    var onGroups: (FirstRunStep) -> Void
-    var onLibrary: () -> Void = {}
-    @State private var path: [String] = []
-
-    var body: some View {
-        NavigationStack(path: $path) {
-            PracticeScreen(onOpen: { path.append($0) }, onStage: onStage, onGroups: onGroups, onLibrary: onLibrary)
-                .navigationDestination(for: String.self) { SongScreen(songID: $0) }
-        }
     }
 }
 

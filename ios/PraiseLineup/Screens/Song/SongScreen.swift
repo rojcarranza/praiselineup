@@ -49,7 +49,7 @@ enum SongSheet: Identifiable, Hashable {
 /// (`SongPageHooks`). Each owns the rest of its own state.
 struct SongScreen: View {
     /// The setlist a chart is opened from, which decides whose version of the song it shows.
-    enum Setlist: Hashable, Codable {
+    enum Setlist: Hashable {
         /// This Sunday's, whichever date that is now.
         case nextDate
         /// A date's, opened from its page: This Sunday's own page, or a later or earlier date's.
@@ -64,8 +64,8 @@ struct SongScreen: View {
     /// Sunday, Mark ready shows under the chart and a leader can share a drawing or note on its lineup song. nil is the Library: a song is not
     /// being practised for a date there, so it has none of these.
     var setlist: Setlist?
-    /// Told the song the chart shows each time it changes, so the iPad's Sunday columns follow a drummer's Prev and Next.
-    var onShown: ((String) -> Void)?
+    /// The song the chart shows, which Prev and Next change, where whoever opened the page keeps it; the page keeps its own without it.
+    var shown: Binding<String>?
 
     @Environment(Store.self) private var store
     @Environment(DisplaySettings.self) private var settings
@@ -73,15 +73,18 @@ struct SongScreen: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var model = SongPageModel()
-    @State private var currentID: String
+    @State private var ownID: String
     @State private var sheet: SongSheet?
 
-    init(songID: String, focus: Binding<Bool>? = nil, setlist: Setlist? = nil, onShown: ((String) -> Void)? = nil) {
+    init(songID: String, focus: Binding<Bool>? = nil, setlist: Setlist? = nil, shown: Binding<String>? = nil) {
         self.focus = focus
         self.setlist = setlist
-        self.onShown = onShown
-        _currentID = State(initialValue: songID)
+        self.shown = shown
+        _ownID = State(initialValue: songID)
     }
+
+    private var shownID: Binding<String> { shown ?? $ownID }
+    private var currentID: String { shownID.wrappedValue }
 
     /// Read by the id the song goes by now: the chart can open just before the song's first save is answered, and the answer renames it.
     /// A song that left the date's setlist while its chart is open shows as the library has it.
@@ -112,10 +115,10 @@ struct SongScreen: View {
         let prefs = store.prefs(song.id)
         let click = SongClick(store: store, settings: songSettings, model: model, context: context, voiceOver: voiceOver)
         return SongChartPane(song: song, prefs: prefs, click: click, currentID: currentID, sheet: $sheet)
-            .modifier(SongControlsLayer(song: song, prefs: prefs, click: click, wide: sizeClass == .regular, currentID: $currentID, sheet: $sheet))
+            .modifier(SongControlsLayer(song: song, prefs: prefs, click: click, wide: sizeClass == .regular, currentID: shownID, sheet: $sheet))
             .modifier(SongEditHost(song: song, click: click))
             .modifier(SongToolbar(song: song, prefs: prefs, click: click, focus: focus, sheet: $sheet))
             .modifier(SongPageSheets(song: song, prefs: prefs, click: click, sheet: $sheet))
-            .modifier(SongPageHooks(song: song, prefs: prefs, click: click, currentID: currentID, focus: focus, onShown: onShown, sheet: $sheet))
+            .modifier(SongPageHooks(song: song, prefs: prefs, click: click, currentID: currentID, focus: focus, sheet: $sheet))
     }
 }

@@ -12,8 +12,10 @@ public final class LeaveGate {
 
     /// Not observed, so a hold taken on a sitting's first change does not redraw the screens that only ask (the iPad shell).
     @ObservationIgnored public private(set) var held: Set<Holder> = []
-    /// Edit chart holds work: the one hold a screen draws from, as the iPad shell keeps an open chart while it lasts.
+    /// Edit chart or the song's text editor holds work: the holds a screen draws from, as an open song page stays while they last, and so
+    /// each observed on its own.
     public private(set) var holdsChartEdit = false
+    public private(set) var holdsSongEditor = false
     /// What happens once the person agrees to lose the work; nil when no question is up.
     public private(set) var pending: (() -> Void)?
 
@@ -26,6 +28,7 @@ public final class LeaveGate {
     public func hold(_ holder: Holder, _ holds: Bool) {
         if holds { held.insert(holder) } else { held.remove(holder) }
         if holdsChartEdit != held.contains(.chartEdit) { holdsChartEdit = held.contains(.chartEdit) }
+        if holdsSongEditor != held.contains(.songEditor) { holdsSongEditor = held.contains(.songEditor) }
     }
 
     /// Does `proceed` at once when nothing is held; otherwise asks first and does it only when the person discards.

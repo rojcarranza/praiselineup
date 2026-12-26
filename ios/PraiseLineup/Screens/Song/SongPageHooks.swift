@@ -12,8 +12,6 @@ struct SongPageHooks: ViewModifier {
     let click: SongClick
     let currentID: String
     var focus: Binding<Bool>?
-    /// Told the song the chart shows each time it changes, so the iPad's Sunday columns follow a drummer's Prev and Next.
-    var onShown: ((String) -> Void)?
     @Binding var sheet: SongSheet?
 
     @Environment(\.songLaunch) private var launch
@@ -43,7 +41,6 @@ struct SongPageHooks: ViewModifier {
                 // Another song ends a practice loop (PLS-751).
                 click.endPracticeLoop(song)
             }
-            .onChange(of: currentID, initial: true) { _, id in onShown?(id) }
             // The team changed the chart: each mark finds its chord again, or goes with one line of notice.
             .onChange(of: master.chordPro, initial: true) { _, _ in store.reconcileMarks(song.id, name: context.display(song, prefs).name(for:)) }
             .onAppear {

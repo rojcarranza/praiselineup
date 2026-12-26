@@ -58,15 +58,10 @@ struct RootView: View {
     private var recordingSounds: Bool {
         recording.sounds { $0 == .spotify ? playback.state?.isPaused : appleMusic.state?.isPaused }
     }
-    @State private var section: AppSection = LaunchRoute.current.section
-    @State private var settingsPath: [SettingsRoute] = LaunchRoute.current.settingsPath
-    @State private var libraryPath: [LibraryRoute] = LaunchRoute.current.libraryPath
-    @State private var sundayPath: [DateRoute] = LaunchRoute.current.sundayPath
-    /// The iPhone's Sunday stack, held here beside the iPad's `sundayPath` so a change of shell carries the pages across (`ShellCarry`).
-    /// First run opened from inside the app leaves it as it is, so closing first run returns to the page it was opened from, such as
-    /// Settings, as an iPad does (`JustMeUITests`).
-    @State private var sundayNav = NavigationPath(LaunchRoute.current.sundayPath)
-    @State private var shellSized = false
+    /// Where the person is, on either layout. First run opened from inside the app leaves it as it is, so closing first run returns to the
+    /// page it was opened from, such as Settings (`JustMeUITests`).
+    @Environment(AppNav.self) private var nav
+    @Environment(LeaveGate.self) private var leaveGate
     /// Stage mode's one run: what it plays, where it is, and whether it is open (`StageRun`).
     @State private var run = StageRun()
     @State private var launchedStage = false
@@ -74,26 +69,26 @@ struct RootView: View {
     @State private var nothingToPlay = false
     /// First run: which page is up and the way out of it. A Just me player who starts or joins a group opens it again from inside the app.
     @State private var firstRun: FirstRunFlow
-    /// Where leaving a screen that holds unsaved work is asked (`LeaveGate`).
-    @State private var leaveGate: LeaveGate
     /// What the screens below call to start stage mode, open first run or show a tab. They are the same values on every redraw of this view:
     /// a new closure in the environment each time redrew every screen that reads one, hidden tabs included (PLS-567).
     @State private var actions = ShellActions()
     /// The one import run: its overlay, its held review and its open review outlive the Library screen (`ImportRun`).
     @State private var imports: ImportRunHost
-    /// `leaveGate` and `imports`, given again to every sheet and full-screen cover below (`PLPresentationCarry`). State, as they are: a view
-    /// is made again on each redraw of the app, and a new layer would carry the new, unused objects of that init.
+    /// `imports`, given again to every sheet and full-screen cover below (`PLPresentationCarry`). State, as it is: a view is made again on
+    /// each redraw of the app, and a new layer would carry the new, unused object of that init.
     @State private var carry: PLPresentationCarry.Layer
     @Environment(\.plPresentationCarry) private var outerCarry
 
     init(firstRun: FirstRunFlow = FirstRunFlow()) {
         _firstRun = State(initialValue: firstRun)
-        let leaveGate = LeaveGate()
         let imports = ImportRunHost()
-        _leaveGate = State(initialValue: leaveGate)
         _imports = State(initialValue: imports)
-        _carry = State(initialValue: PLPresentationCarry.Layer { AnyView($0.environment(leaveGate).environment(imports)) })
+        _carry = State(initialValue: PLPresentationCarry.Layer { AnyView($0.environment(imports)) })
     }
+
+    private var layout: Shell { sizeClass == .compact ? .phone : .pad }
+    private var section: AppSection { nav.section(on: layout) }
+    private func show(_ section: AppSection) { nav.send(layout == .phone ? .tab(section) : .section(section)) }
 
     /// Every first-run change goes through here: the flow moves, and what it asks the app to do is done.
     private func send(_ event: FirstRunFlow.Event) {
@@ -110,15 +105,13 @@ struct RootView: View {
             if store.identity == nil || firstRun.isOpen {
                 // First run: Welcome, then Just me, or sign in to join or create a church.
                 WelcomeScreen(page: firstRun.page, send: send)
-            } else if sizeClass == .compact {
-                PhoneShell(section: $section, libraryPath: $libraryPath, sundayNav: $sundayNav, onStage: startStage, onGroups: { send(.opened($0)) })
+            } else if layout == .phone {
+                PhoneShell(onStage: startStage, onGroups: { send(.opened($0)) })
             } else {
                 // An iPad has no tab bar, so a held import review waits under the whole shell, which stops above it: a safe area inset would not
                 // reach the split view's columns, and Edit chart's bar would sit under it (`PhoneShell` uses the tab bar's accessory).
                 VStack(spacing: 0) {
-                    PadShell(
-                        section: $section, settingsPath: $settingsPath, libraryPath: $libraryPath, sundayPath: $sundayPath, onStage: startStage,
-                        onGroups: { send(.opened($0)) })
+                    PadShell(onStage: startStage, onGroups: { send(.opened($0)) })
                     ImportReviewBar()
                 }
             }
@@ -140,20 +133,19 @@ struct RootView: View {
         .onChange(of: sizeClass, initial: true) { _, _ in
             imports.opensNow = { !leaveGate.holdsWork && section == .library }
             imports.show = { review, target in
-                let route = LibraryRoute.importReview(review, target)
-                section = .library
+                show(.library)
                 // A discarded editor goes with the question's answer, so the review replaces the stack then, as on iPad.
-                if sizeClass == .compact && !leaveGate.holdsWork { libraryPath.append(route) } else { libraryPath = [route] }
+                nav.send(.libraryOpened(.importReview(review, target), onTop: layout == .phone && !leaveGate.holdsWork))
             }
         }
         // A review that left the stack, saved, backed out of or replaced, ends the run.
-        .onChange(of: libraryPath) { _, path in
+        .onChange(of: nav.library.routes) { _, path in
             guard case .reviewing = imports.run.state else { return }
             if !path.contains(where: { if case .importReview = $0 { true } else { false } }) { imports.send(.reviewClosed) }
         }
         .onChange(of: account.isSignedIn, initial: true) { _, signedIn in SessionMirror.shared.set(signedIn) }
         .onChange(of: account.isSignedIn) { _, _ in reportScreen(section) }
-        .onChange(of: sizeClass, initial: true) { old, new in shellShapeChanged(from: old, to: new) }
+        .modifier(NavFollowsStore())
         .stageRun(run, launch: { launchStage() }, openPush: openPush)
     }
 
@@ -163,11 +155,10 @@ struct RootView: View {
             openSection: { next, arrive in
                 leave(to: next) {
                     arrive()
-                    section = next
+                    show(next)
                 }
             })
         shell
-            .environment(leaveGate)
             .environment(imports).environment(\.plPresentationCarry, outerCarry.adding(carry))
             .alert("Discard your changes?", isPresented: Binding(get: { leaveGate.isAsking }, set: { if !$0 { leaveGate.keepEditing() } })) {
                 Button("Discard changes", role: .destructive) { leaveGate.discard() }
@@ -192,8 +183,7 @@ struct RootView: View {
             // (not while its invite is on screen), and a phone that no longer knows who the person is, or a first run whose sign-in ended, starts first run over.
             // A group switch is a full refresh, so the newly open group's members, feed and blocks are current.
             .onChange(of: store.session) { old, new in
-                if new.openGroup != old.openGroup { dropPagesOfSongsThatAreGone() }
-                if !new.isSignedIn, old.isSignedIn { resetPlace() }
+                if !new.isSignedIn, old.isSignedIn { nav.send(.signedOut) }
                 for event in new.firstRunEvents(since: old, identity: store.identity != nil) { send(event) }
                 if new.openGroup != nil, new.openGroup != old.openGroup, store.isSynced { Task { await sync.syncNow() } }
             }
@@ -201,7 +191,7 @@ struct RootView: View {
             // as sign-out does, so Just me or a new group does not open on the page that was left, such as Settings.
             .onChange(of: store.identity == nil) { _, gone in
                 guard gone else { return }
-                resetPlace()
+                nav.send(.signedOut)
                 send(.signedOut(signedIn: store.session.isSignedIn))
             }
             .onOpenURL {
@@ -261,7 +251,7 @@ struct RootView: View {
             .onChange(of: account.isSignedIn, initial: true) { _, signedIn in if signedIn { Task { await push.handle(.signedIn) } } }
             .onChange(of: push.settings.muted, initial: true) { _, _ in Task { await push.mutesChanged() } }
             // A tapped push opens the part of the app it is about. A report or a moved date first opens the group it is in, as a tap on
-            // Lineup or Groups does, then its page: the screen showing the section takes the page. Initial, for a tap that launched the app.
+            // Lineup or Groups does, then its page. Initial, for a tap that launched the app.
             .onChange(of: push.opened, initial: true) { _, _ in openPush() }
             // Add my services to Calendar: written again whenever the schedule or this person's parts change.
             .task(
@@ -271,59 +261,6 @@ struct RootView: View {
                 calendar.refresh(from: store)
             }
             .songConflictAlert()
-    }
-
-    /// A change of shell (a large iPhone turned, an iPad window resized) keeps the page: Settings and its pages, and the Sunday pages, move
-    /// from the stack of one shell to the values of the other, in the single-group (church or band) layout; the several-groups Lineup tab and
-    /// the Just me Practice keep their own pages, which are not carried. The first call only opens Settings on an iPhone launched on it.
-    private func shellShapeChanged(from old: UserInterfaceSizeClass?, to new: UserInterfaceSizeClass?) {
-        let compact = new == .compact
-        defer { shellSized = true }
-        guard shellSized else {
-            if compact, let moved = ShellCarry.launchOnPhone(section: section, settingsPath: settingsPath) {
-                section = moved.section
-                sundayNav = ShellCarry.path(of: moved.stack)
-                settingsPath = []
-            }
-            return
-        }
-        guard (old == .compact) != compact else { return }
-        if compact {
-            let moved = ShellCarry.toPhone(section: section, settingsPath: settingsPath, sundayPath: sundayPath)
-            section = moved.section
-            sundayNav = ShellCarry.path(of: moved.stack)
-            settingsPath = []
-        } else if let stack = ShellCarry.stack(of: sundayNav) {
-            let place = ShellCarry.toPad(stack, section: section, settingsPath: settingsPath)
-            section = place.section
-            settingsPath = place.settingsPath
-            sundayPath = place.sundayPath
-        }
-    }
-
-    /// Signing out, or Start over, leaves the app on Sunday with no page open: the next sign-in or start does not open on Settings, or on a
-    /// song of a group that is gone.
-    private func resetPlace() {
-        let now = ShellCarry.Place(
-            section: section, settingsPath: settingsPath, sundayPath: sundayPath, libraryPath: libraryPath,
-            phoneStack: ShellCarry.stack(of: sundayNav) ?? ShellCarry.Stack())
-        let place = ShellCarry.signedOut(now)
-        section = place.section
-        settingsPath = place.settingsPath
-        sundayPath = place.sundayPath
-        libraryPath = place.libraryPath
-        sundayNav = ShellCarry.path(of: place.phoneStack)
-    }
-
-    /// A group opens, or the open group is left: a Sunday page of a song the open group does not have, a parked group's song included,
-    /// goes. The Library lists every group's songs, so a Library page goes only when no group on this phone still holds its song.
-    private func dropPagesOfSongsThatAreGone() {
-        let exists: (String) -> Bool = { store.holdsSong(store.currentSongID($0)) }
-        sundayPath = ShellCarry.pruned(sundayPath, songExists: exists)
-        libraryPath = ShellCarry.pruned(libraryPath) { store.song(store.currentSongID($0)) != nil }
-        if let stack = ShellCarry.stack(of: sundayNav), ShellCarry.pruned(stack, songExists: exists) != stack {
-            sundayNav = ShellCarry.path(of: ShellCarry.pruned(stack, songExists: exists))
-        }
     }
 
     /// Asks for stage mode. A person on first run, or a date with no songs, has nothing to play, so the request ends there.
@@ -365,8 +302,16 @@ struct RootView: View {
                 store.open(group: id)
                 Task { await account.refresh() }
             }
-            section = opened.section
-            push.page = store.identity == nil || store.isJustMe ? nil : opened.page
+            show(opened.section)
+            // The chart's column beside This Sunday keeps its song; a stack opens the page alone.
+            let keepsSong = layout == .pad && LineupHome(store) == .thisSunday
+            switch store.identity == nil || store.isJustMe ? nil : opened.page {
+            case .date(let id): nav.send(.pushed(.date(id), keepsSong: keepsSong))
+            case .event(let id): nav.send(.pushed(.event(id), keepsSong: keepsSong))
+            // The group's page takes it to its review list (`GroupsTab`, `TeamScreen`).
+            case .reports: push.page = .reports
+            case nil: push.page = nil
+            }
         }
     }
 
@@ -441,6 +386,15 @@ struct RootView: View {
     }
 }
 
+/// Tells the place that a page under it is gone. A modifier of its own: it alone is drawn again as setlists and songs change.
+private struct NavFollowsStore: ViewModifier {
+    @Environment(AppNav.self) private var nav
+
+    func body(content: Content) -> some View {
+        content.onChange(of: nav.hasPagesThatLeft, initial: true) { _, left in if left { nav.send(.pagesLeft) } }
+    }
+}
+
 private struct PlusKey: Equatable {
     var phase: ScenePhase
     var signedIn: Bool
@@ -494,13 +448,13 @@ struct LaunchRoute {
             return LaunchRoute(section: .settings, settingsPath: [.gallery, .group(g)])
         }
         if raw == "lineup-editor" { return LaunchRoute(section: .lineup, sundayPath: [.lineupEditor]) }
-        if raw == "song-editor" { return LaunchRoute(section: .library, libraryPath: [.songEditor(nil)]) }
+        if raw == "song-editor" { return LaunchRoute(section: .library, libraryPath: [.newSong(.mine)]) }
         if raw.hasPrefix("song-editor-") { return LaunchRoute(section: .library, libraryPath: [.songEditor(String(raw.dropFirst(12)))]) }
         if raw.hasPrefix("date-") { return LaunchRoute(section: .lineup, sundayPath: [.date(String(raw.dropFirst(5)))]) }
         if raw.hasPrefix("event-") { return LaunchRoute(section: .lineup, sundayPath: [.event(String(raw.dropFirst(6)))]) }
         if raw.hasPrefix("lineup-song-") { return LaunchRoute(section: .lineup, sundayPath: [.song(String(raw.dropFirst(12)))]) }
         if raw.hasPrefix("song-") { return LaunchRoute(section: .library, libraryPath: [.song(String(raw.dropFirst(5)))]) }
-        if raw == "combine" { return LaunchRoute(section: .library, libraryPath: [.combine]) }
+        if raw == "combine" { return LaunchRoute(section: .library, libraryPath: [.combine(.mine)]) }
         if raw == "import", let review = importReview { return LaunchRoute(section: .library, libraryPath: [.importReview(review, .mine)]) }
         return LaunchRoute(section: AppSection(rawValue: raw) ?? .lineup)
     }()

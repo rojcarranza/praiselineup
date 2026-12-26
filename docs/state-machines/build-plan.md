@@ -603,6 +603,7 @@ What to build:
 What to build:
 
 - Navigation gets five small fixes, not one value for the whole app's place (my pick, following the second reader: the large value would not save typed work, which was its main promise).
+  Issue #1261 later built the one value, `AppNav`, after five more faults of iPhone and iPad places that had drifted apart.
 - shell-place: share the Sunday stack in RootView for both shells; carry Settings routes across a shell swap; reset the section and paths on sign-out; light the iPad group row; pop a page whose group changed.
 - page-requests: clear pendingMembers when the Groups list shows; retry the review-list scroll.
 - owner-admin-requests: a refusal keeps the pasted group id.

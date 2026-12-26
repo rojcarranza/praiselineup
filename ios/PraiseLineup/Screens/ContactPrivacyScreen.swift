@@ -44,7 +44,7 @@ struct ContactPrivacyScreen: View {
                     .accessibilityIdentifier("takedown-address")
                 }
                 PLListGroup(header: "Privacy") {
-                    NavigationLink(value: SettingsRoute.privacyPolicy) {
+                    NavigationLink(value: PageRoute.settings(.privacyPolicy)) {
                         PLListRow(icon: "lock", tile: .dawn, title: "Privacy policy", accessory: .chevron)
                     }
                     .buttonStyle(PLRowPressStyle())

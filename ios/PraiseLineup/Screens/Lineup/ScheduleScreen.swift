@@ -7,7 +7,7 @@ struct ScheduleScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
                 PLGroupTitleLine()
-                ScheduleList(opensDatesByRoute: true)
+                ScheduleList()
             }
             .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s9)
         }
@@ -20,9 +20,8 @@ struct ScheduleScreen: View {
 /// Each Sunday with its time, lineup state and open seats, who plays what, and for the leader an Edit button into the
 /// assign sheet and Add service. A member sees "You're on" and a way to tell the leader.
 struct ScheduleList: View {
-    /// Whether a date's card opens its page through `DateRoute.date`, as the stacks that show `ScheduleScreen` take it.
-    var opensDatesByRoute = false
     @Environment(Store.self) private var store
+    @Environment(\.openLineupPage) private var openLineupPage
     @State private var editing: GroupDate?
     @State private var removing: GroupDate?
     @State private var cantMakeIt: GroupDate?
@@ -32,16 +31,15 @@ struct ScheduleList: View {
     @State private var opened: Set<String>?
     /// The date just planned, whose setlist the leader builds next.
     @State private var planned: GroupDate?
-    /// The date page opened from a date's card or from the Earlier list, and whether "All earlier dates" is open.
-    @State private var openedDate: String?
-    @State private var showingEarlier = false
-    /// The church event whose page is open, and whether the New church event sheet is.
-    @State private var openEvent: String?
+    /// The page opened from the list where no place takes it: the Team tab's Schedule pushes it on that tab's own stack.
+    @State private var openedPage: DateRoute?
     @State private var addingEvent = false
 
     var body: some View {
         listBody.onAppear { store.noteScheduleOpened() }
     }
+
+    private func open(_ page: DateRoute) { if let openLineupPage { openLineupPage(page) } else { openedPage = page } }
 
     @ViewBuilder private var listBody: some View {
         let services = store.services
@@ -89,7 +87,7 @@ struct ScheduleList: View {
                         ForEach(group.items) { item in
                             switch item {
                             case .event(let event):
-                                GroupEventRow(event: event) { openEvent = event.id }
+                                GroupEventRow(event: event) { open(.event(event.id)) }
                             case .service(let service):
                                 let toggle = {
                                     withAnimation(PLMotion.easeOutFast) {
@@ -101,7 +99,7 @@ struct ScheduleList: View {
                                 if openIDs.contains(service.id) {
                                     ServiceCard(
                                         service: service, onEdit: { editing = service }, onRemove: { removing = service },
-                                        onCantMakeIt: { cantMakeIt = service }, onFold: toggle, onOpen: opensDatesByRoute ? nil : { openedDate = service.id })
+                                        onCantMakeIt: { cantMakeIt = service }, onFold: toggle, onOpen: { open(.date(service.id)) })
                                 } else {
                                     ServiceRow(service: service, onOpen: toggle, onEdit: { editing = service }, onRemove: { removing = service })
                                 }
@@ -112,13 +110,18 @@ struct ScheduleList: View {
             }
             // A person in one group has no Lineup page, so the Earlier list ends their Schedule.
             if store.isSynced, !store.hasSeveralGroups, store.account?.church != nil {
-                EarlierDatesBlock(onOpen: { openedDate = $0.date.id }, onAll: { showingEarlier = true })
+                EarlierDatesBlock(onOpen: { open(.date($0.date.id)) }, onAll: { open(.earlier) })
             }
         }
-        .navigationDestination(item: $openedDate) { DatePageScreen(serviceID: $0) }
-        .navigationDestination(item: $openEvent) { GroupEventScreen(eventID: $0) }
+        .navigationDestination(item: $openedPage) { page in
+            switch page {
+            case .date(let id): DatePageScreen(serviceID: id)
+            case .event(let id): GroupEventScreen(eventID: id)
+            case .earlier: EarlierDatesScreen()
+            case .song, .schedule, .lineupEditor: EmptyView()
+            }
+        }
         .plSheet(isPresented: $addingEvent, detent: .large, takesTyping: true) { GroupEventFormSheet(editing: nil, onClose: { addingEvent = false }) }
-        .navigationDestination(isPresented: $showingEarlier) { EarlierDatesScreen() }
         .plSheet(isPresented: $planning, detent: .large, takesTyping: true) {
             DateFormSheet(editing: nil, onClose: { planning = false }, onPlanned: { planned = $0 })
         }
@@ -268,8 +271,8 @@ private struct ServiceCard: View {
     var onCantMakeIt: () -> Void
     /// Folds the date back to its one line.
     var onFold: () -> Void
-    /// Opens the date's page; nil opens it through `DateRoute.date`.
-    var onOpen: (() -> Void)?
+    /// Opens the date's page.
+    var onOpen: () -> Void
     @Environment(Store.self) private var store
 
     private var openLabel: some View {
@@ -339,17 +342,8 @@ private struct ServiceCard: View {
                     }
                 }
                 if store.words.isBand {
-                    // In the Schedule's own screen a route, which every stack that shows it takes: on iPad the page opens over the Schedule in its
-                    // column, and its songs open in the chart's column beside it. The Team tab's Schedule, whose stacks take no Sunday route,
-                    // opens the page as a destination of the list. A view link on iPad replaced the open chart without asking.
-                    Group {
-                        if let onOpen {
-                            Button(action: onOpen) { openLabel }
-                        } else {
-                            NavigationLink(value: DateRoute.date(service.id)) { openLabel }
-                        }
-                    }
-                    .accessibilityIdentifier("open-\(service.id)")
+                    // Not a view link: on iPad one replaced the open chart without asking.
+                    Button(action: onOpen) { openLabel }.accessibilityIdentifier("open-\(service.id)")
                 }
                 // On the server only a published date takes the notice: members see no other.
                 if !store.isLeader && mine && (!store.isSynced || service.lineup.teamSees) {

@@ -1,80 +1,6 @@
 import Domain
 import SwiftUI
 
-/// Where Lineup's stack goes: the page of the date a person tapped, in the group it belongs to (PRD 7.3 screen 28).
-enum LineupRoute: Hashable {
-    case date(String)
-    case earlier
-    case event(String)
-}
-
-/// The first tab for a person in two or more groups (PRD 7.3 screen 27): every group's coming dates in one list.
-struct LineupTab: View {
-    @Environment(Store.self) private var store
-    @Environment(AccountModel.self) private var account
-    @Environment(PushModel.self) private var push
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var path = NavigationPath()
-
-    private func openEvent(_ item: LineupEvent) {
-        store.open(group: item.group.id)
-        path.append(LineupRoute.event(item.event.id))
-        Task { await account.refresh() }
-    }
-
-    private func open(_ date: LineupDate) {
-        store.open(group: date.group.id)
-        path.append(LineupRoute.date(date.date.id))
-        Task { await account.refresh() }
-    }
-
-    var body: some View {
-        NavigationStack(path: $path) {
-            LineupScreen(onOpen: open, onOpenEvent: openEvent, onAll: { path.append(LineupRoute.earlier) }, onRoute: { path.append($0) })
-                .toolbar {
-                    if sizeClass == .compact {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            NavigationLink(value: SettingsRoute.root) { ToolbarAvatar(name: store.me.name) }
-                                .accessibilityLabel("Settings, \(store.me.name)")
-                        }
-                    }
-                }
-                .navigationDestination(for: LineupRoute.self) { route in
-                    switch route {
-                    case .date(let id): DatePageScreen(serviceID: id)
-                    case .earlier: EarlierDatesScreen(onOpen: open)
-                    case .event(let id): GroupEventScreen(eventID: id)
-                    }
-                }
-                .navigationDestination(for: DateRoute.self) { route in
-                    switch route {
-                    case .song(let id, let setlist): SongScreen(songID: id, setlist: setlist)
-                    case .schedule: ScheduleScreen()
-                    case .lineupEditor: LineupEditorScreen()
-                    case .date(let id): DatePageScreen(serviceID: id)
-                    case .event(let id): GroupEventScreen(eventID: id)
-                    }
-                }
-                .navigationDestination(for: LibraryRoute.self) { route in
-                    if case .songEditor(let id) = route { SongEditorScreen(songID: id) }
-                }
-                .navigationDestination(for: SettingsRoute.self) { SettingsRoute.destination($0) }
-        }
-        // A tapped "Schedule changed" push opens that date's page, as a tap on its row does; the root view opened its group.
-        .onChange(of: push.page, initial: true) { _, page in
-            switch page {
-            case .date(let id):
-                push.page = nil
-                path = NavigationPath([LineupRoute.date(id)])
-            case .event(let id):
-                push.page = nil
-                path = NavigationPath([LineupRoute.event(id)])
-            default: return
-            }
-        }
-    }
-}
-
 /// Lineup: the next date in any group as a large card, then every group's dates soonest first, each tagged with its group's kind.
 struct LineupScreen: View {
     var onOpen: (LineupDate) -> Void
@@ -125,7 +51,7 @@ struct LineupScreen: View {
     /// A song of Today's practice opens in its date's group, as that date's setlist plays it.
     private func openPractice(_ song: Song, _ target: PracticeTarget) {
         guard case .date(let group, let id, _) = target.source else {
-            onRoute(.song(song.id))
+            onRoute(.song(song.id, from: nil))
             return
         }
         if let group { store.open(group: group) }
