@@ -26,7 +26,8 @@ extension SavedState {
     func hasPendingSunday(_ id: String) -> Bool {
         queue.contains { op in
             switch op {
-            case .sunday(let s), .lineup(let s), .roles(let s), .publish(let s), .tempo(let s, _), .ready(let s, _), .removeService(let s), .cantMake(let s):
+            case .sunday(let s), .lineup(let s), .roles(let s), .publish(let s), .tempo(let s, _), .key(let s, _), .ready(let s, _), .removeService(let s),
+                .cantMake(let s):
                 s == id
             default: false
             }
@@ -316,6 +317,7 @@ extension SavedState {
                 case .prefs(old): .prefs(new)
                 case .ready(let s, old): .ready(s, new)
                 case .tempo(let s, old): .tempo(s, new)
+                case .key(let s, old): .key(s, new)
                 case .ink(old): .ink(new)
                 case .lineNote(old): .lineNote(new)
                 default: op
@@ -543,6 +545,7 @@ extension SavedState {
                 case .roles(old): .roles(new)
                 case .publish(old): .publish(new)
                 case .tempo(old, let s): .tempo(new, s)
+                case .key(old, let s): .key(new, s)
                 case .ready(old, let s): .ready(new, s)
                 case .removeService(old): .removeService(new)
                 case .liveEnd(old): .liveEnd(new)
@@ -580,7 +583,7 @@ extension SavedState {
             .discard { op in
                 switch op {
                 case .sunday(id): !keepingFirstSave
-                case .lineup(id), .roles(id), .publish(id), .tempo(id, _), .ready(id, _), .cantMake(id): true
+                case .lineup(id), .roles(id), .publish(id), .tempo(id, _), .key(id, _), .ready(id, _), .cantMake(id): true
                 default: false
                 }
             })

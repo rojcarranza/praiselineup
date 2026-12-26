@@ -36,7 +36,8 @@ Each has an issue that holds the test.
 | Spec and rule | What happens | Issue |
 | --- | --- | --- |
 | `SongSync`, AsksAboutOthers | A save reaches the server and its answer is lost: the app asks the leader to choose between their own words and their own words. | [#1348](https://github.com/rojcarranza/praiselineup/issues/1348) |
-| `SetlistSync`, TempoChangesTempo | Fixed: a leader saved a tempo for the team before their phone had read another leader's setlist edit, and that edit was taken back. | [#1349](https://github.com/rojcarranza/praiselineup/issues/1349) |
+| `SetlistSync`, TeamSaveKeepsEdits | Fixed: a leader saved a tempo for the team before their phone had read another leader's setlist edit, and that edit was taken back. | [#1349](https://github.com/rojcarranza/praiselineup/issues/1349) |
+| `SetlistSync`, TeamSaveKeepsEdits | Fixed: the same for a key saved for the team. | [#1367](https://github.com/rojcarranza/praiselineup/issues/1367) |
 | `SetlistSync`, PhonesAgree | Fixed: a person taps Ready while a leader's change to that date is on its way, and their phone did not show that change until somebody changed the date again. | [#1350](https://github.com/rojcarranza/praiselineup/issues/1350) |
 | `PushRegistration`, PushesFollowPerson | Fixed: a second person signed in while the first one's register was on its way, and the phone went on getting the first person's pushes. | [#1351](https://github.com/rojcarranza/praiselineup/issues/1351) |
 | `PushRegistration`, SignOutStops | Fixed: two people signed in and out within one slow register, and the first person's pushes kept coming to a signed-out phone. | [#1352](https://github.com/rojcarranza/praiselineup/issues/1352) |
@@ -67,7 +68,7 @@ The names are the ones in the map files (`ios/PraiseLineup/.architecture.json` a
 | Spec | Machines |
 | --- | --- |
 | `SongSync` | outbox, song conflict, edit chart newer chart |
-| `SetlistSync` | setlist, ready marks, team tempo, and the outbox for one date |
+| `SetlistSync` | setlist, ready marks, team tempo and key, and the outbox for one date |
 | `FirstSave` | first save |
 | `SessionGroups` | session, group rows |
 | `PushRegistration` | push device |

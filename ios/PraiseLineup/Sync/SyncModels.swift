@@ -185,8 +185,8 @@ struct LineupSongBody: Encodable {
 
 struct LineupBody: Encodable {
     var songs: [LineupSongBody]
-    /// True for a save that keeps a published setlist published: one the phone still holds as published, because the change is a tempo
-    /// or key saved for the team from a chart, or songs moved by a removed set. Without it, a save that changes a published setlist makes
+    /// True for a save that keeps a published setlist published: one the phone still holds as published, because the change is songs
+    /// moved by a removed set. Without it, a save that changes a published setlist makes
     /// it a draft on the server until a leader publishes again. Left out (nil) otherwise.
     var keepPublished: Bool?
 }
@@ -279,6 +279,18 @@ struct DateDTO: Codable, Hashable {
 }
 
 struct TempoBody: Encodable { var tempo: Int }
+
+struct KeyBody: Encodable {
+    var key: String?
+
+    private enum CodingKeys: CodingKey { case key }
+
+    /// Written by hand so the song's own key goes as `"key": null`, which the server reads as no key of the setlist's own.
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(key, forKey: .key)
+    }
+}
 
 /// A song note (`POST churches/{id}/songs/{songID}/notes`, `PATCH churches/{id}/notes/{noteID}`): a drawing's body is an
 /// `InkLayer` as JSON (`InkLayer.noteBody`), a typed note's body is its text, with its section and line. The server keeps a note private to its author; a leader may share one that names a lineup song.
@@ -402,6 +414,8 @@ enum OutboxOp: Codable, Hashable {
     case publish(String)
     /// "Save for team" on a lineup song: the Sunday, then the song.
     case tempo(String, String)
+    /// A leader's "For the team" key on a lineup song: the Sunday, then the song.
+    case key(String, String)
     /// A ready mark: the Sunday, then the song.
     case ready(String, String)
     case post(String)
