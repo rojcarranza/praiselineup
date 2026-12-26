@@ -713,6 +713,7 @@ Only the account and sync code call `APIClient`.
     **Sync:** own songs that this device deleted are stored in `SavedState.deletedOwnSongs` with the time, and sent in `ownSongsForSync()` as `OwnSongDTO` rows with `deleted: true`; a song the server still has comes back only if this device deleted it later (`mergeOwnSongs`).
     A group song's deletion goes through `OutboxOp.removeSong(id)` (`Sync/SyncEngine.swift` `sendRemoveSong`).
     The app tries to delete it with `DELETE /churches/{id}/songs/{id}`; if the server answers 409 (in a lineup), the app archives it instead with `PUT` and `archived: true`, so it leaves the library and the lineup keeps playing it.
+    When the server refuses that archive because it holds the leader's own last save, whose answer was lost, the app sends the archive again on the version that save made, with the leader's last words (`SavedState.takeOwnSave`).
 
 ---
 

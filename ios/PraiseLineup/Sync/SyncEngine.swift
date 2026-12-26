@@ -525,20 +525,33 @@ final class SyncEngine {
         } catch let error as APIError where error.status == 404 {
             g.on { $0.finishRemovingSong(id) }
         } catch let error as APIError where error.isConflict {
-            guard
-                let body = g.on({ s -> SongBody? in
-                    guard var song = s.song(id), let version = s.state.sync?.songVersions[id] else { return nil }
-                    song.archived = true
-                    return s.state.songBody(song, baseVersion: version)
-                }) ?? nil
+            try await archiveSong(id, in: g)
+        }
+    }
+
+    /// Takes a song out of the library with the leader's last words, for the dates that play it. Refused over this phone's own save whose
+    /// answer was lost, it goes again on the version that save made; refused over anyone else's, the removal ends and their song stays.
+    private func archiveSong(_ id: String, in g: GroupScope) async throws {
+        guard
+            let body = g.on({ s -> SongBody? in
+                guard var song = s.song(id), let version = s.state.sync?.songVersions[id] else { return nil }
+                song.archived = true
+                return s.state.songBody(song, baseVersion: version)
+            }) ?? nil
+        else {
+            g.on { $0.finishRemovingSong(id) }
+            return
+        }
+        do {
+            let dto: SongDTO = try await api.value(.put, "\(g.path)/songs/\(id)", body: body)
+            g.on { $0.applySaved(dto, replacing: id) }
+        } catch let error as APIError where error.isConflict {
+            guard let data = error.body, let conflict = APIClient.decode(SongConflictDTO.self, from: data), g.on({ $0.takeOwnSave(conflict.server) }) == true
             else {
                 g.on { $0.finishRemovingSong(id) }
                 return
             }
-            do {
-                let dto: SongDTO = try await api.value(.put, "\(g.path)/songs/\(id)", body: body)
-                g.on { $0.applySaved(dto, replacing: id) }
-            } catch let again as APIError where again.isConflict { g.on { $0.finishRemovingSong(id) } }
+            try await archiveSong(id, in: g)
         }
     }
 

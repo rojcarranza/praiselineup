@@ -20,18 +20,28 @@
 (*   PhonesAgree         A phone with nothing left to send or answer that  *)
 (*                       has read the server since its last change shows   *)
 (*                       the server's song.                                *)
+(*   RemovedSongLeaves   A song a leader removes leaves the team's         *)
+(*                       library, unless somebody else saved it since the  *)
+(*                       version that leader last read.  A lost answer is  *)
+(*                       no such save.                                     *)
+(*   RemovalsSettle      With a network, a removal does not wait for ever. *)
 (*   EditsSettle         With a network and an answered question, a saved  *)
 (*                       edit does not wait for ever.                      *)
 (*                                                                         *)
 (* It covers Outbox.after, SongConflict.after, SyncEngine.sync and         *)
-(* sendSong, SavedState.applySaved, takeOwnSave, recordConflict, resolve   *)
-(* and applyChanges and Store.saveFromEditor (ios/PraiseLineup/Sync),      *)
-(* Store.saveEdited and saveChart (ios/PraiseLineup/Store) and the song    *)
-(* editor's Save (Screens/Library/SongEditorScreen.swift).                 *)
+(* sendSong and sendRemoveSong, SavedState.applySaved, takeOwnSave,        *)
+(* recordConflict, resolve and applyChanges and Store.saveFromEditor       *)
+(* (ios/PraiseLineup/Sync), Store.saveEdited, saveChart and removeSong     *)
+(* (ios/PraiseLineup/Store) and the song editor's Save                     *)
+(* (Screens/Library/SongEditorScreen.swift).                               *)
 (*                                                                         *)
 (* Left out: a song's first save, marks and ink, which other machines      *)
 (* hold; a request that reaches the server after its phone already sent    *)
-(* the next one; the song a "Bring mine back" makes, which is a new song.  *)
+(* the next one; the song a "Bring mine back" makes, which is a new song;  *)
+(* a removal on a phone that knows a date plays the song, which is an      *)
+(* ordinary save that archives it; a removal tapped while a save of the    *)
+(* song is on its way (SongEditDuringSaveTests has one such order); two    *)
+(* leaders' removals at the same time.                                     *)
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets
 
@@ -43,40 +53,49 @@ CONSTANTS
     KeepsNewerEdit,    \* TRUE: an answer never replaces words saved while the send was on its way (as built)
     EditorAsks,        \* TRUE: the song editor's Save asks when the song changed since it opened (as built)
     KnowsOwnSave,      \* TRUE: a refusal that holds this phone's own earlier save is taken as saved (as built)
+    MayRemove,         \* TRUE: a leader may remove the song on their phone, and a date none of the phones know may play it
+    ArchivesOverOwn,   \* TRUE: a removal refused over this phone's own earlier save goes on, on the version that save made (as built)
     RereadsAll         \* TRUE: after a refusal the next pull reads the whole group (as built)
 
 Edits == 1..MaxEdits
 Texts == 0..MaxEdits   \* 0: the words the song starts with
 
 VARIABLES
-    server,    \* [ver, text, gone, rev]: rev counts every change, a delete too
+    server,    \* [ver, text, who, gone, rev, arch, played]: who saved this version; rev counts every change,
+               \* a delete too; arch is out of the library; played is TRUE when a date plays the song, so a delete is refused
     edits,     \* how many edits were saved so far
     by,        \* who saved each edit ("nobody" before)
     drops,     \* how many answers were lost so far
     lib,       \* per phone: the words its library shows
     base,      \* per phone: the server version those words are a change on
-    here,      \* per phone: whether the library holds the song
+    here,      \* per phone: whether the library lists the song
     since,     \* per phone: the server change its last pull read up to
     waiting,   \* per phone: a save of the song waits in the outbox
     wire,      \* per phone: the one request on its way, or its answer
+    removing,  \* per phone: a removal of the song waits in the outbox or is on its way
     ask,       \* per phone: the question
     editor,    \* per phone: the open editor, with the words and version it opened on
     \* What only the rules read:
     last,      \* per phone: the last edit its leader saved that is not settled, 0 for none
-    unheard,   \* per phone: the edits it sent without hearing an answer
+    unheard,   \* per phone: the saves it sent without hearing an answer, each [text, arch]
     shown,     \* per edit: the texts it was built on, or was picked over
-    unseen     \* TRUE once a save replaced a teammate's version its leader was not shown
+    unseen,    \* TRUE once a save replaced a teammate's version its leader was not shown
+    stayed     \* TRUE once a removal ended with the song in the library, as its own leader saved it
 
 vars == <<server, edits, by, drops, lib, base, here, since, waiting, wire, ask, editor,
-          last, unheard, shown, unseen>>
+          last, unheard, shown, unseen, stayed, removing>>
 
-\* ver is the version a save is built on, then the version its answer holds; theirs is a 409's copy.
-Idle     == [is |-> "idle", text |-> 0, ver |-> 0, theirs |-> 0, gone |-> FALSE, rev |-> 0]
-NoAsk    == [open |-> FALSE, mine |-> 0, theirs |-> 0, ver |-> 0, gone |-> FALSE]
+\* ver is the version a save is built on, then the version its answer holds.  theirs is a 409's copy, who the leader
+\* who saved it and out whether it is archived.  arch is whether a save archives the song, then whether a pulled copy
+\* is archived.  rem marks a request of a removal.
+Idle     == [is |-> "idle", text |-> 0, ver |-> 0, theirs |-> 0, who |-> "nobody", gone |-> FALSE, rev |-> 0,
+             arch |-> FALSE, out |-> FALSE, rem |-> FALSE]
+NoAsk    == [open |-> FALSE, mine |-> 0, theirs |-> 0, who |-> "nobody", ver |-> 0, gone |-> FALSE]
 NoEditor == [open |-> FALSE, text |-> 0, ver |-> 0]
 
 Init ==
-    /\ server = [ver |-> 1, text |-> 0, gone |-> FALSE, rev |-> 1]
+    /\ \E played \in IF MayRemove THEN BOOLEAN ELSE {FALSE} :
+         server = [ver |-> 1, text |-> 0, who |-> "nobody", gone |-> FALSE, rev |-> 1, arch |-> FALSE, played |-> played]
     /\ edits = 0 /\ drops = 0
     /\ by = [e \in Edits |-> "nobody"]
     /\ lib = [p \in Leaders |-> 0]
@@ -90,7 +109,8 @@ Init ==
     /\ last = [p \in Leaders |-> 0]
     /\ unheard = [p \in Leaders |-> {}]
     /\ shown = [e \in Edits |-> {}]
-    /\ unseen = FALSE
+    /\ unseen = FALSE /\ stayed = FALSE
+    /\ removing = [p \in Leaders |-> FALSE]
 
 (***************************************************************************)
 (* The person.  The question is an alert, so nothing is edited under it.   *)
@@ -99,7 +119,7 @@ OpenEditor(p) ==
     /\ here[p] /\ ~ask[p].open /\ ~editor[p].open /\ edits < MaxEdits
     /\ editor' = [editor EXCEPT ![p] = [open |-> TRUE, text |-> lib[p], ver |-> base[p]]]
     /\ UNCHANGED <<server, edits, by, drops, lib, base, here, since, waiting, wire, ask,
-                   last, unheard, shown, unseen>>
+                   last, unheard, shown, unseen, stayed, removing>>
 
 \* A text and every text it was built on.
 Behind(t) == IF t = 0 THEN {0} ELSE {t} \cup shown[t]
@@ -117,12 +137,13 @@ Save(p) ==
         /\ IF EditorAsks /\ moved
            THEN \* Store.askWhoseChart: the question a 409 asks, before anything is sent.
                 /\ ask' = [ask EXCEPT ![p] = [open |-> TRUE, mine |-> e, theirs |-> lib[p],
+                                              who |-> IF lib[p] = 0 THEN "nobody" ELSE by[lib[p]],
                                               ver |-> base[p], gone |-> FALSE]]
                 /\ UNCHANGED <<lib, waiting>>
            ELSE /\ lib' = [lib EXCEPT ![p] = e]
                 /\ waiting' = [waiting EXCEPT ![p] = TRUE]
                 /\ UNCHANGED ask
-        /\ UNCHANGED <<server, drops, base, here, since, wire, unheard, unseen>>
+        /\ UNCHANGED <<server, drops, base, here, since, wire, unheard, unseen, stayed, removing>>
 
 UseMine(p) ==
     /\ ask[p].open
@@ -130,13 +151,14 @@ UseMine(p) ==
     /\ IF ask[p].gone
        THEN \* Bring mine back: a new song, out of this spec.
             /\ last' = [last EXCEPT ![p] = 0]
-            /\ UNCHANGED <<lib, base, waiting, shown>>
+            /\ UNCHANGED <<lib, base, here, waiting, shown>>
        ELSE /\ lib' = [lib EXCEPT ![p] = ask[p].mine]
             /\ base' = [base EXCEPT ![p] = ask[p].ver]
+            /\ here' = [here EXCEPT ![p] = TRUE]
             /\ waiting' = [waiting EXCEPT ![p] = TRUE]
             /\ last' = [last EXCEPT ![p] = ask[p].mine]
             /\ shown' = [shown EXCEPT ![ask[p].mine] = @ \cup Behind(ask[p].theirs)]
-    /\ UNCHANGED <<server, edits, by, drops, here, since, wire, editor, unheard, unseen>>
+    /\ UNCHANGED <<server, edits, by, drops, since, wire, editor, unheard, unseen, stayed, removing>>
 
 \* Keep theirs lets my version go.  Words saved after it, which the question does not hold, are not let go.
 KeepTheirs(p) ==
@@ -144,31 +166,62 @@ KeepTheirs(p) ==
     /\ ask' = [ask EXCEPT ![p] = NoAsk]
     /\ last' = [last EXCEPT ![p] = IF @ = ask[p].mine THEN 0 ELSE @]
     /\ UNCHANGED <<server, edits, by, drops, lib, base, here, since, waiting, wire, editor,
-                   unheard, shown, unseen>>
+                   unheard, shown, unseen, stayed, removing>>
+
+\* Remove song.  Its waiting edits are dropped: the removal takes the song whole (Store.removeSong).
+Remove(p) ==
+    /\ MayRemove /\ here[p] /\ ~removing[p] /\ ~ask[p].open /\ ~editor[p].open
+    /\ wire[p].is \notin {"put", "saved", "stale", "missing"}
+    /\ \A q \in Leaders : ~removing[q]
+    /\ removing' = [removing EXCEPT ![p] = TRUE]
+    /\ here' = [here EXCEPT ![p] = FALSE]
+    /\ waiting' = [waiting EXCEPT ![p] = FALSE]
+    /\ last' = [last EXCEPT ![p] = 0]
+    /\ UNCHANGED <<server, edits, by, drops, lib, base, since, wire, ask, editor, unheard, shown,
+                   unseen, stayed>>
 
 \* A leader deletes the song on some other phone, at once.
 Delete ==
     /\ MayDelete /\ ~server.gone
     /\ server' = [server EXCEPT !.gone = TRUE, !.rev = @ + 1]
     /\ UNCHANGED <<edits, by, drops, lib, base, here, since, waiting, wire, ask, editor,
-                   last, unheard, shown, unseen>>
+                   last, unheard, shown, unseen, stayed, removing>>
 
 (***************************************************************************)
 (* The outbox and its one request at a time.                               *)
 (***************************************************************************)
 Send(p) ==
-    /\ waiting[p] /\ wire[p].is = "idle" /\ here[p]
+    /\ waiting[p] /\ wire[p].is = "idle" /\ (here[p] \/ removing[p])
     /\ waiting' = [waiting EXCEPT ![p] = FALSE]
-    /\ wire' = [wire EXCEPT ![p] = [Idle EXCEPT !.is = "put", !.text = lib[p], !.ver = base[p]]]
+    /\ wire' = [wire EXCEPT ![p] = [Idle EXCEPT !.is = "put", !.text = lib[p], !.ver = base[p],
+                                             !.arch = ~here[p]]]
     /\ UNCHANGED <<server, edits, by, drops, lib, base, here, since, ask, editor,
-                   last, unheard, shown, unseen>>
+                   last, unheard, shown, unseen, stayed, removing>>
+
+\* The removal goes first as a delete, after any save of the song.
+SendRemoval(p) ==
+    /\ removing[p] /\ ~waiting[p] /\ wire[p].is = "idle"
+    /\ wire' = [wire EXCEPT ![p] = [Idle EXCEPT !.is = "delete", !.rem = TRUE]]
+    /\ UNCHANGED <<server, edits, by, drops, lib, base, here, since, waiting, ask, editor,
+                   last, unheard, shown, unseen, stayed, removing>>
+
+\* A song a date plays is not deleted.
+ServerDeletes(p) ==
+    /\ wire[p].is = "delete"
+    /\ IF ~server.gone /\ server.played
+       THEN /\ wire' = [wire EXCEPT ![p].is = "used"]
+            /\ UNCHANGED server
+       ELSE /\ wire' = [wire EXCEPT ![p].is = "removed"]
+            /\ server' = IF server.gone THEN server ELSE [server EXCEPT !.gone = TRUE, !.rev = @ + 1]
+    /\ UNCHANGED <<edits, by, drops, lib, base, here, since, waiting, ask, editor,
+                   last, unheard, shown, unseen, stayed, removing>>
 
 \* What the server makes of a save: the version it was built on must be the one it holds.
 Stores(p) == ~server.gone /\ wire[p].ver = server.ver
 
 ServerAfter(p) ==
     IF Stores(p)
-    THEN [server EXCEPT !.ver = @ + 1, !.rev = @ + 1, !.text = wire[p].text]
+    THEN [server EXCEPT !.ver = @ + 1, !.rev = @ + 1, !.text = wire[p].text, !.who = p, !.arch = wire[p].arch]
     ELSE server
 
 \* A save replaces what its leader was not shown when the replaced words are a teammate's.
@@ -189,60 +242,101 @@ ServerTakes(p) ==
     /\ wire' = [wire EXCEPT ![p] =
          IF server.gone THEN [@ EXCEPT !.is = "missing"]
          ELSE IF Stores(p) THEN [@ EXCEPT !.is = "saved", !.ver = server.ver + 1]
-         ELSE [@ EXCEPT !.is = "stale", !.ver = server.ver, !.theirs = server.text]]
+         ELSE [@ EXCEPT !.is = "stale", !.ver = server.ver, !.theirs = server.text, !.who = server.who,
+                                 !.out = server.arch]]
     /\ UNCHANGED <<edits, by, drops, lib, base, here, since, waiting, ask, editor,
-                   unheard, shown>>
+                   unheard, shown, stayed, removing>>
 
 \* The answer never comes: no network, or the app is closed.  The save goes back to the front of
 \* the queue, whether the server took it (ServerTakes came first) or not.
 LoseAnswer(p) ==
-    /\ wire[p].is \in {"put", "saved", "stale", "missing"} /\ drops < MaxDrops
+    /\ wire[p].is \in {"put", "saved", "stale", "missing", "delete", "used", "removed"} /\ drops < MaxDrops
     /\ drops' = drops + 1
     /\ wire' = [wire EXCEPT ![p] = Idle]
-    /\ waiting' = [waiting EXCEPT ![p] = TRUE]
-    /\ unheard' = [unheard EXCEPT ![p] = @ \cup {wire[p].text}]
+    /\ waiting' = [waiting EXCEPT ![p] = @ \/ ~wire[p].rem]
+    /\ unheard' = IF wire[p].rem THEN unheard
+                  ELSE [unheard EXCEPT ![p] = @ \cup {[text |-> wire[p].text, arch |-> wire[p].arch]}]
     /\ \E closed \in BOOLEAN :
          editor' = IF closed THEN [editor EXCEPT ![p] = NoEditor] ELSE editor
-    /\ UNCHANGED <<server, edits, by, lib, base, here, since, ask, last, shown, unseen>>
+    /\ UNCHANGED <<server, edits, by, lib, base, here, since, ask, last, shown, unseen, stayed, removing>>
 
 \* 200: the phone takes the server's copy, or only its version when a newer save waits (SavedState.applySaved).
 HearSaved(p) ==
     /\ wire[p].is = "saved"
+    /\ removing' = [removing EXCEPT ![p] = @ /\ ~wire[p].rem]
     /\ wire' = [wire EXCEPT ![p] = Idle]
     /\ base' = [base EXCEPT ![p] = wire[p].ver]
     /\ lib' = IF KeepsNewerEdit /\ waiting[p] THEN lib ELSE [lib EXCEPT ![p] = wire[p].text]
     /\ unheard' = [unheard EXCEPT ![p] = {}]
     /\ UNCHANGED <<server, edits, by, drops, here, since, waiting, ask, editor,
-                   last, shown, unseen>>
+                   last, shown, unseen, stayed>>
+
+\* A 409's copy is one of this phone's own saves whose answer was lost (SongBody.made).
+Own(p) == [text |-> wire[p].theirs, arch |-> wire[p].out] \in unheard[p]
 
 \* 409: the question, with the server's copy in the answer (SavedState.recordConflict), unless that copy is this
 \* phone's own save whose answer was lost (SavedState.takeOwnSave).
 HearStale(p) ==
-    /\ wire[p].is = "stale"
+    /\ wire[p].is = "stale" /\ ~wire[p].rem
     /\ wire' = [wire EXCEPT ![p] = Idle]
     /\ base' = [base EXCEPT ![p] = wire[p].ver]
     /\ unheard' = [unheard EXCEPT ![p] = {}]
-    /\ IF KnowsOwnSave /\ wire[p].theirs \in unheard[p]
+    /\ IF KnowsOwnSave /\ Own(p)
        THEN \* The server holds what this phone sent before: words saved since go as a change on it.
-            /\ waiting' = [waiting EXCEPT ![p] = lib[p] # wire[p].theirs]
+            /\ waiting' = [waiting EXCEPT ![p] = ~removing[p] /\ lib[p] # wire[p].theirs]
             /\ last' = [last EXCEPT ![p] = IF @ = wire[p].theirs THEN 0 ELSE @]
             /\ UNCHANGED <<lib, ask>>
        ELSE LET mine == IF KeepsNewerEdit THEN lib[p] ELSE wire[p].text
-            IN  /\ ask' = [ask EXCEPT ![p] = [open |-> TRUE, mine |-> mine, theirs |-> wire[p].theirs,
+            IN  /\ ask' = [ask EXCEPT ![p] = [open |-> TRUE, mine |-> mine, theirs |-> wire[p].theirs, who |-> wire[p].who,
                                               ver |-> wire[p].ver, gone |-> FALSE]]
                 /\ lib' = [lib EXCEPT ![p] = wire[p].theirs]
                 /\ waiting' = IF KeepsNewerEdit THEN [waiting EXCEPT ![p] = FALSE] ELSE waiting
                 /\ last' = last
-    /\ UNCHANGED <<server, edits, by, drops, here, since, editor, shown, unseen>>
+    /\ UNCHANGED <<server, edits, by, drops, here, since, editor, shown, unseen, stayed, removing>>
 
 \* 404: the change is dropped, Settings says so, and the next pull reads the whole group.
 HearMissing(p) ==
     /\ wire[p].is = "missing"
+    /\ removing' = [removing EXCEPT ![p] = @ /\ ~wire[p].rem]
     /\ wire' = [wire EXCEPT ![p] = Idle]
     /\ since' = IF RereadsAll THEN [since EXCEPT ![p] = 0] ELSE since
     /\ last' = [last EXCEPT ![p] = IF @ = wire[p].text THEN 0 ELSE @]
     /\ UNCHANGED <<server, edits, by, drops, lib, base, here, waiting, ask, editor,
-                   unheard, shown, unseen>>
+                   unheard, shown, unseen, stayed>>
+
+\* The delete was refused: the song is archived instead, as this phone holds it, in the same step of the queue.
+HearUsed(p) ==
+    /\ wire[p].is = "used"
+    /\ wire' = [wire EXCEPT ![p] = [Idle EXCEPT !.is = "put", !.text = lib[p], !.ver = base[p],
+                                             !.arch = TRUE, !.rem = TRUE]]
+    /\ UNCHANGED <<server, edits, by, drops, lib, base, here, since, waiting, ask, editor,
+                   last, unheard, shown, unseen, stayed, removing>>
+
+\* Store.finishRemovingSong: the song leaves the phone, and a question about it is about a song that is gone.
+Finish(p) ==
+    /\ wire' = [wire EXCEPT ![p] = Idle]
+    /\ removing' = [removing EXCEPT ![p] = FALSE]
+    /\ unheard' = [unheard EXCEPT ![p] = {}]
+    /\ ask' = [ask EXCEPT ![p].gone = @ \/ ask[p].open]
+    /\ UNCHANGED <<server, edits, by, drops, lib, base, here, since, waiting, editor,
+                   last, shown, unseen>>
+
+HearRemoved(p) == wire[p].is = "removed" /\ Finish(p) /\ UNCHANGED stayed
+
+\* The archive is refused too.  Over this phone's own save it goes again on the version that save made; over a
+\* teammate's the removal ends, and a pull brings their song, unless one read it already while the removal waited
+\* (issue #1392, the run today-removal-over-teammate).
+HearRemovalStale(p) ==
+    /\ wire[p].is = "stale" /\ wire[p].rem
+    /\ IF ArchivesOverOwn /\ Own(p)
+       THEN /\ wire' = [wire EXCEPT ![p] = [Idle EXCEPT !.is = "put", !.text = lib[p], !.ver = wire[p].ver,
+                                                     !.arch = TRUE, !.rem = TRUE]]
+            /\ base' = [base EXCEPT ![p] = wire[p].ver]
+            /\ unheard' = [unheard EXCEPT ![p] = {}]
+            /\ UNCHANGED <<server, edits, by, drops, lib, here, since, waiting, ask, editor,
+                           last, shown, unseen, stayed, removing>>
+       ELSE /\ Finish(p)
+            /\ stayed' = (stayed \/ (~wire[p].out /\ wire[p].who = p))
 
 (***************************************************************************)
 (* A pull reads what changed since the last one.  It runs in the same      *)
@@ -251,16 +345,16 @@ HearMissing(p) ==
 Pull(p) ==
     /\ wire[p].is = "idle" /\ since[p] < server.rev
     /\ wire' = [wire EXCEPT ![p] = [Idle EXCEPT !.is = "pulled", !.text = server.text, !.ver = server.ver,
-                                             !.gone = server.gone, !.rev = server.rev]]
+                                             !.gone = server.gone, !.rev = server.rev, !.arch = server.arch]]
     /\ UNCHANGED <<server, edits, by, drops, lib, base, here, since, waiting, ask, editor,
-                   last, unheard, shown, unseen>>
+                   last, unheard, shown, unseen, stayed, removing>>
 
 HearPull(p) ==
     /\ wire[p].is = "pulled"
     /\ wire' = [wire EXCEPT ![p] = Idle]
     /\ since' = [since EXCEPT ![p] = wire[p].rev]
-    /\ unheard' = IF waiting[p] THEN unheard ELSE [unheard EXCEPT ![p] = {}]
-    /\ IF waiting[p]
+    /\ unheard' = IF waiting[p] \/ removing[p] THEN unheard ELSE [unheard EXCEPT ![p] = {}]
+    /\ IF waiting[p] \/ removing[p]
        THEN UNCHANGED <<lib, base, here, ask>>   \* a change still waiting wins
        ELSE IF wire[p].gone
        THEN /\ here' = [here EXCEPT ![p] = FALSE]
@@ -268,13 +362,15 @@ HearPull(p) ==
             /\ UNCHANGED <<lib, base>>
        ELSE /\ lib' = [lib EXCEPT ![p] = wire[p].text]
             /\ base' = [base EXCEPT ![p] = wire[p].ver]
-            /\ UNCHANGED <<here, ask>>
-    /\ UNCHANGED <<server, edits, by, drops, waiting, editor, last, shown, unseen>>
+            /\ here' = [here EXCEPT ![p] = ~wire[p].arch]
+            /\ UNCHANGED ask
+    /\ UNCHANGED <<server, edits, by, drops, waiting, editor, last, shown, unseen, stayed, removing>>
 
 Next ==
     \/ Delete
     \/ \E p \in Leaders :
-         \/ OpenEditor(p) \/ Save(p) \/ UseMine(p) \/ KeepTheirs(p)
+         \/ OpenEditor(p) \/ Save(p) \/ UseMine(p) \/ KeepTheirs(p) \/ Remove(p)
+         \/ SendRemoval(p) \/ ServerDeletes(p) \/ HearUsed(p) \/ HearRemoved(p) \/ HearRemovalStale(p)
          \/ Send(p) \/ ServerTakes(p) \/ LoseAnswer(p)
          \/ HearSaved(p) \/ HearStale(p) \/ HearMissing(p)
          \/ Pull(p) \/ HearPull(p)
@@ -282,8 +378,10 @@ Next ==
 \* The network answers in the end, the queue is sent in the end and the person answers the question.
 Fairness ==
     \A p \in Leaders :
-        /\ WF_vars(Send(p)) /\ WF_vars(ServerTakes(p))
-        /\ WF_vars(HearSaved(p) \/ HearStale(p) \/ HearMissing(p) \/ HearPull(p))
+        /\ WF_vars(Send(p)) /\ WF_vars(ServerTakes(p) \/ ServerDeletes(p))
+        /\ WF_vars(HearSaved(p) \/ HearStale(p) \/ HearMissing(p) \/ HearPull(p)
+                   \/ HearUsed(p) \/ HearRemoved(p) \/ HearRemovalStale(p))
+        /\ WF_vars(SendRemoval(p))
         /\ WF_vars(UseMine(p) \/ KeepTheirs(p))
         /\ WF_vars(Pull(p))
 
@@ -296,10 +394,11 @@ SpecNoNetwork == Init /\ [][Next]_vars
 (* The rules.                                                              *)
 (***************************************************************************)
 TypeOK ==
-    /\ server.ver \in 1..(MaxEdits * 3 + 1) /\ server.text \in Texts
+    /\ server.ver \in 1..(MaxEdits * 3 + 4) /\ server.text \in Texts
     /\ \A p \in Leaders :
          /\ lib[p] \in Texts /\ last[p] \in Texts
-         /\ wire[p].is \in {"idle", "put", "saved", "stale", "missing", "pulled"}
+         /\ wire[p].is \in {"idle", "put", "saved", "stale", "missing", "pulled",
+                            "delete", "used", "removed"}
 
 LastWordsStay ==
     \A p \in Leaders : last[p] # 0 =>
@@ -311,15 +410,19 @@ AskHoldsLastWords == \A p \in Leaders : ask[p].open => last[p] \in {0, ask[p].mi
 NoUnseenOverwrite == ~unseen
 
 AsksAboutOthers ==
-    \A p \in Leaders : ask[p].open => ask[p].theirs = 0 \/ by[ask[p].theirs] # p
+    \A p \in Leaders : ask[p].open => ask[p].who # p
 
-Quiet(p) == wire[p].is = "idle" /\ ~waiting[p] /\ ~ask[p].open
+RemovedSongLeaves == ~stayed
+
+Quiet(p) == wire[p].is = "idle" /\ ~waiting[p] /\ ~removing[p] /\ ~ask[p].open
 
 PhonesAgree ==
     \A p \in Leaders : Quiet(p) /\ since[p] = server.rev =>
-        IF server.gone THEN ~here[p] ELSE lib[p] = server.text /\ base[p] = server.ver
+        IF server.gone \/ server.arch THEN ~here[p] ELSE here[p] /\ lib[p] = server.text /\ base[p] = server.ver
 
 EditsSettle == \A p \in Leaders : waiting[p] ~> ~waiting[p]
+
+RemovalsSettle == \A p \in Leaders : removing[p] ~> ~removing[p]
 
 (***************************************************************************)
 (* The good outcomes can happen: each run that names one of these expects  *)
@@ -330,4 +433,9 @@ NotBothSettled ==
     ~(/\ \A p \in Leaders : Quiet(p) /\ since[p] = server.rev
       /\ server.text # 0 /\ Cardinality(shown[server.text]) = 2
       /\ \E e \in Edits : by[e] \notin {"nobody", by[server.text]})
+
+\* A removal whose archive was refused over the leader's own save ended with the song out of the library, their words kept.
+NotArchivedAfterLostAnswer ==
+    ~(/\ server.arch /\ server.ver > 2 /\ drops > 0 /\ server.text # 0
+      /\ \A p \in Leaders : Quiet(p) /\ since[p] = server.rev)
 =============================================================================
