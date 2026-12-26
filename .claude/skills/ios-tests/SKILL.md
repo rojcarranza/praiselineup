@@ -130,7 +130,7 @@ The first `start` of a release downloads it into `~/Library/Caches/praiselineup/
 - For work between commands that needs the simulator booted, such as installing the app and photographing it by hand, `sh ios/Tools/task_simulator.sh up` boots it and prints its id, and `sh ios/Tools/task_simulator.sh down` shuts it down; run `down` as soon as that work is done.
   Between `run`s without `up`, another task may shut the simulator down to make room, so never do work by hand on one only `run` left booted.
 - `run` leaves the simulator booted and records when it ended, in `~/Library/Caches/praiselineup/booted-simulators`.
-  The next `run` or `up` of any task shuts down one that has waited 10 minutes, and one that finds both places taken shuts down the longest-waiting one at once.
+  The next `run` or `up` of any task, another app's included, shuts down one that has waited 10 minutes, and one that finds both places taken shuts down the longest-waiting one at once.
   Otherwise only `expire`, which the full run's speed stage runs before it measures (`mac_quiet.py`), shuts down one that has waited that long, so the last one stays booted until the next start or such a look; `sweep` frees it.
   A booted simulator carries over what the last run left in it: when tests fail in a way that looks like that, run `down` and try again.
 - A new task simulator is a copy of `PL-base <runtime> <device>`, which the first such command on a Mac makes and leaves shut down; never run or test on it.
@@ -143,7 +143,7 @@ The first `start` of a release downloads it into `~/Library/Caches/praiselineup/
 - When the script cannot read the simulator list, or the list leaves out a simulator the Mac's device set holds, `run`, `up`, `down` and `delete` stop with an error and change nothing: run the command again once the simulator service answers (`python3 ios/Tools/test_task_simulator.py` tests this).
 - `expire` shuts down the simulators that runs left booted 10 minutes ago or longer; `mac_quiet.py` runs it before it counts the booted ones.
 - `sweep` shuts down every booted `PL-<task id>` simulator that no run is using, and `list` shows them.
-- At most two `PL-<task id>` simulators run at once on a Mac, all tasks together; the simulators of `gate_unit_tests.sh` and the full run do not count.
+- At most two task simulators run at once on a Mac, all tasks of all apps that use the script together (`docs/IOS-RUNS.md`); the simulators of `gate_unit_tests.sh` and the full run do not count.
   A third `run` or `up` that finds none waiting prints `waiting in line:` with the names of the running ones, waits first come, first served, and boots once one is free; one whose own simulator is already booted does not wait.
   `run --processors <n> --memory-mib <n>` waits there before it takes the Mac's line, and leaves the line to wait again when another run took the place meanwhile (exit 75 of the inner run, which the outer one handles).
   An `up`, and a `run` put inside `infinitary-load-axi run` by hand, keep the line's memory while they wait.

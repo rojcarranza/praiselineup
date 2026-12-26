@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tests for task_simulator.sh: how it reads the simulator list (issue #137), what counts as a run using a simulator and
 the run command (issue #635), the runtime a new simulator runs (issue #944), the line that lets two task simulators
-run at once (issue #1287), and the simulator a run leaves booted for the next one.
+run at once (issue #1287), of all apps that use the script together (issue #1400), and the simulator a run leaves booted
+for the next one.
 
 Intent (issue #137): `task_simulator.sh up`, `down` and `delete` stop with an error when the simulator list cannot
 be read, instead of acting as if the task's simulator did not exist. Under heavy load `down` printed
@@ -19,6 +20,7 @@ import itertools
 import json
 import os
 import plistlib
+import re
 import shutil
 import signal
 import subprocess
@@ -151,6 +153,25 @@ IOS_27_2_DUO = runtime("iOS-27-2-iPhone19-4", "27.2", "24B91016s", IPHONE_DUO)
 RUNTIMES_ALL = [IOS_27_0, IOS_27_1_DUO, IOS_27_2, IOS_27_2_DUO]
 # A Mac with only the iOS 27.2 runtimes: its simulator list shows the iPhone Duo's iOS 27.2 before the other one.
 RUNTIMES_27_2 = [IOS_27_2_DUO, IOS_27_2]
+
+
+# Settings of a made-up app that copied these scripts.
+OTHER_APP = {
+    "prefix": "DEMO",
+    "scheme": "Demo",
+    "project": "apps/ios/$scheme.xcodeproj",
+    "bundle_id": "com.example.demo",
+    "ipad": '"iPhone Duo"',
+}
+
+
+def settings(**changes):
+    with open(os.path.join(TOOLS, "ios_project.sh")) as f:
+        text = f.read()
+    for key, value in changes.items():
+        text, count = re.subn(rf"(?m)^{key}=.*$", f"{key}={value}", text)
+        assert count == 1, key
+    return text
 
 
 class ScratchSimulators(unittest.TestCase):
@@ -837,6 +858,110 @@ class TwoAtOnce(LineOfRuns):
         self.reads(booted(BUSY_UDID))
         self.assertEqual(waiting.stdout.readline(), "started\n")
         self.assert_ends(waiting)
+
+
+# Two apps on one Mac (issue #1400; docs/IOS-RUNS.md said of the scripts other apps copy: "two apps on one Mac can each
+# reach" the limit of two). The limit is there for the Mac's memory, so every app's simulators count, and a run may shut
+# down another app's simulator that only waits, never one in use.
+
+
+class TwoApps(LineOfRuns):
+    """PraiseLineup's script and the copy of an app whose simulators are DEMO-<task id>, for one home folder."""
+
+    DEMO_ONE, DEMO_TWO = "0badc0de", "0ddba115"
+    ONE_UDID, TWO_UDID = "B0A1D8E2-7C4F-4E0B-8F6A-1D2C3B4A5E60", "C1B2E9F3-8D50-4F1C-9A7B-2E3D4C5B6F71"
+
+    def setUp(self):
+        super().setUp()
+        tools = os.path.join(self.tmp.name, "demo", "ios", "Tools")
+        self.demo_script = self.copy_scripts(tools)
+        with open(os.path.join(tools, "ios_project.sh"), "w") as f:
+            f.write(settings(**OTHER_APP))
+        self.env["DEMO_SIM_POLL"] = "0.1"
+        self.pl_script = self.script
+        self.listed = (LINE_LIST + f"    DEMO-{self.DEMO_ONE} iPhone 18 Pro ({self.ONE_UDID}) (Shutdown)\n"
+                       f"    DEMO-{self.DEMO_TWO} iPhone 18 Pro ({self.TWO_UDID}) (Shutdown)\n")
+        self.reads(self.listed)
+
+    def demo(self, call, *words):
+        """The same call, made by the other app's copy."""
+        self.script = self.demo_script
+        try:
+            return call(*words)
+        finally:
+            self.script = self.pl_script
+
+    def demo_run_ended(self, task, udid, seconds_ago):
+        result = self.demo(self.run_command, "run", "--task", task, *self.PROGRAM_ENDS)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        ended = time.time() - seconds_ago
+        os.utime(self.waiting_record(udid), (ended, ended))
+        open(self.marks, "w").close()
+
+    def test_a_run_waits_while_two_of_any_app_run_and_takes_the_place_of_the_one_that_ends(self):
+        demo = self.demo(self.start, "run", self.DEMO_ONE, *self.PROGRAM)
+        self.assertEqual(demo.stdout.readline(), "started\n")
+        ours = self.start("run", BUSY_ID, *self.PROGRAM)
+        self.assertEqual(ours.stdout.readline(), "started\n")
+        third = self.start("run", TASK, *self.PROGRAM)
+        self.assertEqual(third.stderr.readline(),
+                         "waiting in line: at most 2 task simulators run at once on this Mac, and these are running: "
+                         f"PL-{BUSY_ID} iPhone 18 Pro, DEMO-{self.DEMO_ONE} iPhone 18 Pro\n")
+        self.assertEqual(self.boots(), [self.ONE_UDID, BUSY_UDID])
+        self.assert_ends(demo)
+        self.assertEqual(third.stdout.readline(), "started\n")
+        self.assertEqual(self.shutdowns(), [self.ONE_UDID])
+        self.assert_ends(ours)
+        self.assert_ends(third)
+
+    def test_runs_of_two_apps_wait_in_one_line(self):
+        # With a line for each app, the first of both would see the same free place and take it.
+        self.reads(self.listed.replace(LINE_LIST, booted(OPEN_UDID, BUSY_UDID)))
+        # Its first command on this Mac makes the other app's copy count PraiseLineup's simulators.
+        self.assertEqual(self.run_command("up", "--task", BUSY_ID).returncode, 0)
+        front = self.demo(self.start, "run", self.DEMO_ONE, *self.PROGRAM)
+        self.assertIn("these are running", front.stderr.readline())
+        behind = self.start("run", TASK, *self.PROGRAM)
+        self.assertEqual(behind.stderr.readline(), "waiting in line: another run is ahead\n")
+        self.shuts_down(OPEN_UDID)
+        self.assertEqual(front.stdout.readline(), "started\n")
+        self.assertIn(f"DEMO-{self.DEMO_ONE} iPhone 18 Pro", behind.stderr.readline())
+        self.assertEqual(self.boots(), [self.ONE_UDID])
+        self.assert_ends(front)
+        self.assertEqual(behind.stdout.readline(), "started\n")
+        self.assert_ends(behind)
+
+    def test_a_run_makes_room_with_another_apps_waiting_simulator_and_never_with_one_in_use(self):
+        test_on_one = [(70001, "xcodebuild", f"xcodebuild -destination id={self.ONE_UDID} test")]
+        for in_use, processes in (("a test runs on it", test_on_one), ("up booted it", [])):
+            with self.subTest(in_use):
+                self.reads(self.listed)
+                self.runs([])
+                if processes:
+                    self.demo_run_ended(self.DEMO_ONE, self.ONE_UDID, 120)
+                else:
+                    self.assertEqual(self.demo(self.run_command, "up", "--task", self.DEMO_ONE).returncode, 0)
+                # It ended last, so the other one would go first if it counted as waiting.
+                self.demo_run_ended(self.DEMO_TWO, self.TWO_UDID, 0)
+                self.runs(processes)
+                result = self.run_command("run", "--task", TASK, *self.PROGRAM_ENDS)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual((self.shutdowns(), self.boots()), ([self.TWO_UDID], [UDID]))
+
+    def test_another_apps_simulator_that_waited_ten_minutes_is_shut_down(self):
+        self.demo_run_ended(self.DEMO_TWO, self.TWO_UDID, 9 * 60)
+        self.demo_run_ended(self.DEMO_ONE, self.ONE_UDID, 10 * 60 + 1)
+        self.assertEqual(self.run_command("expire").returncode, 0)
+        self.assertEqual(self.shutdowns(), [self.ONE_UDID])
+
+    def test_another_apps_running_simulator_the_list_left_out_keeps_its_place(self):
+        self.assertEqual(self.demo(self.run_command, "up", "--task", self.DEMO_ONE).returncode, 0)
+        self.assertEqual(self.run_command("up", "--task", BUSY_ID).returncode, 0)
+        self.record(self.ONE_UDID, f"DEMO-{self.DEMO_ONE} iPhone 18 Pro", 3)
+        with open(self.list_file) as f:
+            self.reads("".join(line for line in f if self.ONE_UDID not in line))
+        waiting = self.start("up", TASK)
+        self.assertIn(f"DEMO-{self.DEMO_ONE} iPhone 18 Pro", waiting.stderr.readline())
 
 
 if __name__ == "__main__":
