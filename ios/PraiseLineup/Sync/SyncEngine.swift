@@ -530,7 +530,8 @@ final class SyncEngine {
     }
 
     /// Takes a song out of the library with the leader's last words, for the dates that play it. Refused over this phone's own save whose
-    /// answer was lost, it goes again on the version that save made; refused over anyone else's, the removal ends and their song stays.
+    /// answer was lost, it goes again on the version that save made. Refused over anyone else's, the removal ends and the phone takes their
+    /// copy from the answer: a pull that ran while the removal waited skipped it, and the next one asks only for what changed since.
     private func archiveSong(_ id: String, in g: GroupScope) async throws {
         guard
             let body = g.on({ s -> SongBody? in
@@ -546,12 +547,16 @@ final class SyncEngine {
             let dto: SongDTO = try await api.value(.put, "\(g.path)/songs/\(id)", body: body)
             g.on { $0.applySaved(dto, replacing: id) }
         } catch let error as APIError where error.isConflict {
-            guard let data = error.body, let conflict = APIClient.decode(SongConflictDTO.self, from: data), g.on({ $0.takeOwnSave(conflict.server) }) == true
-            else {
-                g.on { $0.finishRemovingSong(id) }
+            guard let data = error.body, let conflict = APIClient.decode(SongConflictDTO.self, from: data) else { throw error }
+            if g.on({ $0.takeOwnSave(conflict.server) }) == true {
+                try await archiveSong(id, in: g)
                 return
             }
-            try await archiveSong(id, in: g)
+            g.on { $0.applySaved(conflict.server, replacing: id) }
+            // Their copy is still in the library, so the removal is refused like any other change, which shows the song again
+            // (`Store.refuseSending`), in words of the app's own: this answer names no reason. A copy they archived is already what the
+            // leader asked for.
+            if !conflict.server.archived { throw APIError(status: 409, message: String(localized: "\(conflict.server.title) changed on the server")) }
         }
     }
 

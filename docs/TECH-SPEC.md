@@ -721,6 +721,7 @@ Only the account and sync code call `APIClient`.
     A group song's deletion goes through `OutboxOp.removeSong(id)` (`Sync/SyncEngine.swift` `sendRemoveSong`).
     The app tries to delete it with `DELETE /churches/{id}/songs/{id}`; if the server answers 409 (in a lineup), the app archives it instead with `PUT` and `archived: true`, so it leaves the library and the lineup keeps playing it.
     When the server refuses that archive because it holds the leader's own last save, whose answer was lost, the app sends the archive again on the version that save made, with the leader's last words (`SavedState.takeOwnSave`).
+    When it refuses that archive over a teammate's newer version, the removal ends and the phone keeps their copy: still in the library, it is a refused change like any other (section 6), so the song shows again and Settings says so; already archived by them, it stays only for the dates that play it.
 
 ---
 
