@@ -50,11 +50,11 @@ final class PadChartColumnUITests: UITestCase {
     func testTheEmptyColumnsHintHasEnoughContrast() throws {
         let app = launch(route: "sunday", state: "announce=0")
         let editSetlist = app.buttons["Edit setlist"]
-        XCTAssertTrue(editSetlist.waitForExistence(timeout: 15), "This Sunday did not open")
+        XCTAssertTrue(editSetlist.appears(within: 15), "This Sunday did not open")
         editSetlist.tap()
         remove("Holy, Holy, Holy", in: app)
         let hint = "Pick a song from the setlist to see its chart."
-        XCTAssertTrue(app.staticTexts[hint].waitForExistence(timeout: 5), "the chart column is not empty")
+        XCTAssertTrue(app.staticTexts[hint].appears(within: 5), "the chart column is not empty")
         shoot("empty-setlist-column")
         var findings: [String] = []
         try app.performAccessibilityAudit(for: .contrast) { issue in
