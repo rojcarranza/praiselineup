@@ -59,6 +59,7 @@ Lint:
 - `python3 ios/Tools/secret_scan.py`
 - `python3 ios/Tools/check_presentations.py`
 - `python3 ios/Tools/check_test_actors.py`
+- `python3 ios/Tools/check_test_fanout.py`
 - `python3 ios/Tools/check_folder_order.py`
 - `python3 ios/Tools/check_doc_facts.py`
 - `python3 ios/Tools/doc_blocks.py`
@@ -85,6 +86,7 @@ Tests of the scripts:
 - `python3 ios/Tools/test_dutch_words.py`
 - `python3 ios/Tools/test_known_findings.py`
 - `python3 ios/Tools/test_check_test_actors.py`
+- `python3 ios/Tools/test_check_test_fanout.py`
 - `python3 ios/Tools/test_check_folder_order.py`
 - `python3 ios/Tools/test_check_ui_waits.py`
 - `python3 ios/Tools/test_slow_proxy.py`
