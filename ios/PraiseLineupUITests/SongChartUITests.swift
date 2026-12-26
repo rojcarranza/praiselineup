@@ -363,21 +363,24 @@ final class SongChartUITests: UITestCase {
         XCTAssertTrue(app.buttons["Click, 72"].exists, "the Click button did not show the tempo while the bar was hidden")
         XCTAssertEqual(heading.frame, fit.heading, "the chart moved when the bar hid")
 
-        // A tap on the Click button brings the bar back, and each touch on the bar starts its 3 seconds again:
-        // three touches about 2 seconds apart keep it up longer than 3 seconds. The first touch comes as soon as the bar is
-        // back: with a second's wait before it, the test's own steps took it about 3 seconds past the tap and it raced the hiding.
+        // A tap on the Click button brings the bar back, and each touch on the bar starts its 3 seconds again: touches over 5
+        // seconds keep it up. Nothing waits between two touches: with a second's wait there, a busy Mac put 3.4 seconds between
+        // them, and the bar rightly hid.
         app.buttons["Click, 72"].tap()
         XCTAssertTrue(stop.appears(within: 5), "a tap on the Click button did not bring the bar back")
-        for _ in 0..<3 {
+        let back = Date()
+        var tempo = 72
+        while Date().timeIntervalSince(back) < 5 {
             app.buttons["Faster"].tap()
-            XCTAssertFalse(stop.waitForNonExistence(timeout: 1), "the bar hid within 3 seconds of a touch")
+            tempo += 1
         }
+        XCTAssertTrue(stop.exists, "the bar hid within 3 seconds of a touch")
         // It hides again, and the Click button shows the tempo you now hear.
         XCTAssertTrue(stop.waitForNonExistence(timeout: 6), "the bar did not hide after the last touch")
-        XCTAssertTrue(app.buttons["Click, 75"].exists, "the Click button did not show the new tempo")
+        XCTAssertTrue(app.buttons["Click, \(tempo)"].exists, "the Click button did not show the new tempo")
 
         // With the bar back, its pause stops the click and the bar goes.
-        app.buttons["Click, 75"].tap()
+        app.buttons["Click, \(tempo)"].tap()
         XCTAssertTrue(stop.appears(within: 5))
         stop.tap()
         XCTAssertTrue(app.buttons["Click"].appears(within: 5), "the Click button did not go back to its icon")
