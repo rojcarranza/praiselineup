@@ -322,7 +322,11 @@ final class StoreAreasTests: XCTestCase {
     func testAFileSavedWithTwoGroupsSavesBackWithTheSameValues() throws {
         let (store, fixture) = try storeFromFixture()
         store.save()
-        let read = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fixture)) as? NSDictionary)
+        let read = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fixture), options: .mutableContainers) as? NSMutableDictionary)
+        // The one field added since that release: each group's sync row gains it, empty.
+        for row in ["sync", "parked.\(bandID.uuidString).rows.sync"] {
+            try XCTUnwrap(read.value(forKeyPath: row) as? NSMutableDictionary, row)["unheardSongSaves"] = [String: Any]()
+        }
         let written = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: dir.appendingPathComponent("church.json"))) as? NSDictionary)
         XCTAssertEqual(Set(written.allKeys.compactMap { $0 as? String }), Set(read.allKeys.compactMap { $0 as? String }))
         for key in read.allKeys.compactMap({ $0 as? String }) {
