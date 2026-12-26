@@ -178,7 +178,7 @@ final class SongEditDuringSaveTests: SyncTestCase {
         XCTAssertTrue(server.archived, "the song leaves the team's library")
         XCTAssertEqual(server.words, "[D]Holy mine", "and the date plays the leader's last words")
         XCTAssertNotEqual(store.song(song)?.archived, false, "it does not come back on the leader's phone")
-        XCTAssertFalse(store.libraryEntries.contains { $0.id == song })
+        XCTAssertFalse(store.librarySongs.contains { $0.id == song }, "and the leader's library does not list it")
         XCTAssertTrue(store.conflicts.isEmpty, "nobody else changed the song")
         XCTAssertEqual(store.outbox, [], "nothing is left to send")
     }
@@ -197,7 +197,7 @@ final class SongEditDuringSaveTests: SyncTestCase {
         await reopened.syncNow()
         XCTAssertTrue(server.archived)
         XCTAssertEqual(server.words, "[D]Holy second", "the date plays the last words the leader saved")
-        XCTAssertFalse(store.libraryEntries.contains { $0.id == song })
+        XCTAssertFalse(store.librarySongs.contains { $0.id == song }, "and the leader's library does not list it")
         XCTAssertEqual(store.outbox, [])
     }
 
