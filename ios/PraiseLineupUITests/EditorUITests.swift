@@ -344,6 +344,20 @@ final class EditorUITests: UITestCase {
         app.terminate()
     }
 
+    /// Intent (issue #1291): at the largest text size the Paste button stood about 16 points higher than + Verse. The test above reads the row at
+    /// the default size only, where the button and the chips are equally tall and no alignment shows.
+    func testPasteStandsLevelWithTheChipsAtTheLargestTextSize() {
+        let app = launch(route: "song-editor", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let paste = app.descendants(matching: .any)["paste-chordpro"].firstMatch
+        XCTAssertTrue(paste.waitForExistence(timeout: 10), "the song editor did not open")
+        let verse = app.buttons["Add verse"].frame
+        XCTAssertGreaterThan(verse.minX, paste.frame.maxX, "+ Verse is not beside Paste, so their heights compare nothing")
+        XCTAssertGreaterThan(abs(verse.height - paste.frame.height), 2, "Paste is as tall as the chips, so no alignment shows")
+        XCTAssertEqual(paste.frame.midY, verse.midY, accuracy: 1, "Paste does not stand level with the chips")
+        shoot("paste-row-largest", app)
+        app.terminate()
+    }
+
     /// Intent (PRD 6.1 J, piece 2, and PLS-1190's plan: one editor that reads chords above the words, ChordPro and a mix): text with chords on
     /// the line above the words becomes ChordPro, with a preview to check before saving, a line saying how many chords were read, and a list of
     /// the lines the app could not read.

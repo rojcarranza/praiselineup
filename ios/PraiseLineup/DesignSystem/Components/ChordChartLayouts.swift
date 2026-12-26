@@ -34,15 +34,13 @@ struct PLChartColumnsLayout: Layout {
     private func columnWidth(_ width: CGFloat, count: Int) -> CGFloat { max((width - gaps(count)) / CGFloat(max(count, 1)), 0) }
 }
 
-/// Wraps its children onto new lines, aligning each line to its bottom edge (so chords sit above their syllable).
+/// Wraps its children onto new lines. The children of each line stand by `alignment`, as an HStack of that alignment stands its own.
 struct PLFlowLayout: Layout {
     var alignment: VerticalAlignment = .bottom
     var spacing: CGFloat = 8
     var lineSpacing: CGFloat = 0
     /// Each line centred under the widest, rather than starting at the left edge.
     var centersLines = false
-    /// Each child centred on its line, rather than standing on the line's bottom edge.
-    var centersItems = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         arrange(width: proposal.width ?? .infinity, subviews: subviews).size
@@ -57,31 +55,37 @@ struct PLFlowLayout: Layout {
 
     private func arrange(width: CGFloat, subviews: Subviews) -> (size: CGSize, frames: [CGRect]) {
         var frames: [CGRect] = []
+        /// How far below its top each child has the alignment's guide. The guides of a line stand level.
+        var guides: [CGFloat] = []
         var x: CGFloat = 0
         var y: CGFloat = 0
-        var rowH: CGFloat = 0
+        var aboveGuide: CGFloat = 0
+        var belowGuide: CGFloat = 0
         var maxW: CGFloat = 0
         var rowStart = 0
         var rows: [Range<Int>] = []
         func closeRow() {
-            for i in rowStart..<frames.count { frames[i].origin.y = y + (rowH - frames[i].height) * (centersItems ? 0.5 : 1) }
-            y += rowH
+            for i in rowStart..<frames.count { frames[i].origin.y = y + aboveGuide - guides[i] }
+            y += aboveGuide + belowGuide
             rows.append(rowStart..<frames.count)
             rowStart = frames.count
         }
         for s in subviews {
-            var sz = s.sizeThatFits(.unspecified)
+            var sz = s.dimensions(in: .unspecified)
             // A child wider than the line takes the line's width and wraps, so it cannot push the page past the screen (PREB-49). A chart syllable is fixed and keeps its own.
-            if sz.width > width { sz = s.sizeThatFits(ProposedViewSize(width: width, height: nil)) }
+            if sz.width > width { sz = s.dimensions(in: ProposedViewSize(width: width, height: nil)) }
             if x > 0 && x + sz.width > width + 0.5 {
                 closeRow()
                 y += lineSpacing
                 x = 0
-                rowH = 0
+                aboveGuide = 0
+                belowGuide = 0
             }
             frames.append(CGRect(x: x, y: 0, width: sz.width, height: sz.height))
+            guides.append(sz[alignment])
             x += sz.width + spacing
-            rowH = max(rowH, sz.height)
+            aboveGuide = max(aboveGuide, sz[alignment])
+            belowGuide = max(belowGuide, sz.height - sz[alignment])
             maxW = max(maxW, x - spacing)
         }
         closeRow()

@@ -345,7 +345,7 @@ struct StageView: View {
                         PLIcon(name: practice ? "play" : "cloud-off", size: 14, color: PLColor.textSecondary)
                         Text(practice ? "Practice" : "Offline ready").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.textSecondary)
                     }
-                    // As tall as the buttons beside it, so the line's foot keeps it level with their middle.
+                    // As tall as the buttons beside it, so the bar's line is as tall where this wraps onto one of its own.
                     .frame(minHeight: PLLayout.hitMin)
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier(practice ? "stage-practice" : "stage-offline")

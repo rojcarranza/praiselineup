@@ -265,8 +265,6 @@ struct SongEditorScreen: View {
                     reveal.ask(caret: hadChart ? draft.text.utf16.count : nil)
                 }
                 .buttonBorderShape(.capsule).tint(PLColor.accent).labelStyle(.titleAndIcon)
-                // The row lines its items up at the bottom: at the chips' height, the button stands level with them.
-                .frame(minHeight: PLLayout.hitMin)
                 .accessibilityIdentifier("paste-chordpro")
                 sectionChip("Verse") { reveal.ask(caret: draft.addSection("verse")) }
                 sectionChip("Chorus") { reveal.ask(caret: draft.addSection("chorus")) }
