@@ -97,6 +97,7 @@ Tests of the scripts:
 - `python3 ios/Tools/test_gate_unit_tests.py`
 - `python3 ios/Tools/test_sanitizer_crash.py`
 - `python3 ios/Tools/test_nightly_uncounted_crash.py`
+- `python3 ios/Tools/test_nightly_chart_fit.py`
 - `python3 ios/Tools/test_build_in_checkout.py`
 - `python3 ios/Tools/test_mac_smoke.py`
 - `python3 ios/Tools/test_check_doc_facts.py`
@@ -170,7 +171,7 @@ flowchart TD
     start["Started by hand before a TestFlight upload,<br/>on the Mac the release is cut from"] --> check{"Newest origin/main already has a result on this Mac,<br/>or a run holds the lock?"}
     check -- "yes" --> idle["Stop: nothing to do"]
     check -- "no" --> ff["Fast-forward a clean clone of main"]
-    ff --> stages["Stages: live sync tests, two-person journey,<br/>speed stage, unsigned release archive,<br/>Mac smoke check, Thread Sanitizer stages, every UI suite on an iPhone and an iPad"]
+    ff --> stages["Stages: live sync tests, two-person journey,<br/>speed stage, unsigned release archive,<br/>Mac smoke check, Thread Sanitizer stages, the chart fit on every song without the sanitizer,<br/>every UI suite on an iPhone and an iPad"]
     stages --> result["result file: passed or failed, with the commit<br/>summary.md in the run folder"]
     result --> notify["macOS notification, a comment on issue 690<br/>with the failing test ids and the commit range,<br/>and a commit status on the tested commit"]
     result --> upload["release.py upload reads the result<br/>for the commit it builds"]
@@ -184,7 +185,7 @@ flowchart TD
 - It tests the newest `origin/main` once: it stops when that commit already has a result (unless given `--again`), or when a run holds the lock.
   Merges made during a run are not in it.
   (Fact: the script, `test_nightly_stop.py`.)
-- The stages are listed in `docs/TECH-SPEC.md` section 16 ("Full run" and the other rows): the live sync tests, the two-person journey, the speed stage, the unsigned release archive (`ios/Tools/check_archive.py build`: the upload's id writers, then checks that the three ids are not empty, the live server address, the privacy manifest, that the ChordDiagrams resource bundle holds both chord shape files and their licence and the StarterSongs bundle the starter songs, the three extensions, that `Payments.releaseEnabled` is false, and that neither the binary nor its dSYM holds the name of a test seed or stand-in such as `seedTwoGroups` or `FakeStorefront`; PLS-813, part 3), the Mac smoke check (`ios/Tools/mac_smoke.py`, on a Mac whose nightly folder holds `mac-smoke-signing`), both Thread Sanitizer stages, and every UI suite on an iPhone 18 Pro and an iPad Pro 11-inch, one simulator each by default (`PL_NIGHTLY_UI_WORKERS`).
+- The stages are listed in `docs/TECH-SPEC.md` section 16 ("Full run" and the other rows): the live sync tests, the two-person journey, the speed stage, the unsigned release archive (`ios/Tools/check_archive.py build`: the upload's id writers, then checks that the three ids are not empty, the live server address, the privacy manifest, that the ChordDiagrams resource bundle holds both chord shape files and their licence and the StarterSongs bundle the starter songs, the three extensions, that `Payments.releaseEnabled` is false, and that neither the binary nor its dSYM holds the name of a test seed or stand-in such as `seedTwoGroups` or `FakeStorefront`; PLS-813, part 3), the Mac smoke check (`ios/Tools/mac_smoke.py`, on a Mac whose nightly folder holds `mac-smoke-signing`), both Thread Sanitizer stages, the chart fit on every song without the sanitizer (the one test that takes a sample of them under it), and every UI suite on an iPhone 18 Pro and an iPad Pro 11-inch, one simulator each by default (`PL_NIGHTLY_UI_WORKERS`).
 - The run writes `result` (`passed <commit>` or `failed <commit>`) and `summary.md` in its folder under `~/Library/Application Support/PraiseLineup/nightly/runs`.
   It posts the summary to GitHub issue #690 (`PL_NIGHTLY_ISSUE`, default 690) and shows a macOS notification.
   (Fact: `nightly_ui_tests.sh`, `docs/RELEASING.md`.)

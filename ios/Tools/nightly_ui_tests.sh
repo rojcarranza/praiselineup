@@ -25,7 +25,8 @@
 #      After it, on a Mac that holds the file mac-smoke-signing in PL_NIGHTLY_HOME, the Mac smoke check (ios/Tools/mac_smoke.py):
 #      the app as a Mac runs it, every page and panel, failing on a crash no simulator shows. It signs with that Mac's development
 #      certificate, so the file is its owner's yes to that; a Mac without it has no such row. --only mac runs it without the file.
-#   5. the app's unit tests under the Thread Sanitizer (ios/Tools/tsan_unit_tests.sh),
+#   5. the app's unit tests under the Thread Sanitizer (ios/Tools/tsan_unit_tests.sh), then, without it, the chart fit test that takes
+#      only one song in five under it, on every song,
 #   6. the server's tests under the Thread Sanitizer (the backend's scripts/test-tsan.sh, built in the kept folder PL_TEST_SCRATCH,
 #      default ~/Library/Caches/PraiseLineup/server-tests), and
 #   7. every UI suite on an iPhone 18 Pro and then, once that has ended, every UI suite on an iPad Pro 11-inch, each from its own copy of the build.
@@ -40,7 +41,7 @@
 # port, a throwaway database), never the shared test server; the UI suites' FirstRunUITests, LineupServerGroupUITests, OwnerAdminUITests
 # and LicensedCatalogUITests take its address. When both UI stages run, the iPad's has a second server of its own (see use_ipad_server).
 # Nothing is retried: a test that fails once is a failure in the result, and the run never passes -retry-tests-on-failure. The one
-# exception is stage 5, which tsan_unit_tests.sh runs again whole after a crash of Xcode's sanitizer itself; the summary then says so.
+# exception is stage 5's sanitized run, which tsan_unit_tests.sh runs again whole after a crash of Xcode's sanitizer itself; the summary then says so.
 # A skipped test is counted and shown, never counted as a pass; the journey phases count only when their one test passed.
 #
 # It tests origin/main in a checkout of its own (--ref picks another ref, --here the working copy this script is in), so the
@@ -821,12 +822,29 @@ if wanted mac; then
   fi
 fi
 
-# --- The Thread Sanitizer runs: the app's unit tests, then the server's tests ---
+# --- The Thread Sanitizer runs, the app's unit tests and then the server's, with the chart fit on every song between them ---
 if wanted tsan; then
   log "app unit tests under the Thread Sanitizer"
   # The counts come from the result bundle: the log's own totals leave out every test of a test process a race report ended.
   bounded "$run/tsan-app.log" sh "$src/ios/Tools/tsan_unit_tests.sh" -resultBundlePath "$run/tsan-app.xcresult"
   record_script "App unit tests, Thread Sanitizer" "$run/tsan-app.log" "$run/tsan-app.xcresult"
+  # Under the sanitizer ChartFitTests' fit on every measured screen takes a sample of the songs, so it runs once more here, on every
+  # song, from the run's own build.
+  chart_row="Chart fit on every song, no sanitizer"
+  if [ $built -eq 0 ]; then
+    log "chart fit on every song"
+    chart_sim=$(new_sim chartfit "$phone_base" 'iPhone 18 Pro')
+    remove_app "$chart_sim"
+    export TEST_RUNNER_PL_SLOW_TESTS=all
+    xcb "$run/chart-fit.xcresult" "$run/chart-fit.log" "$chart_sim" test-without-building \
+      -only-testing:PraiseLineupTests/ChartFitTests/testAutoNeverNeedsMorePagesThanOneColumnAndNeverBreaksAWordOnEveryMeasuredScreen
+    unset TEST_RUNNER_PL_SLOW_TESTS
+    # Exactly one passed and none skipped: a renamed or skipped test must not pass the stage.
+    record "$chart_row" "$run/chart-fit.xcresult" "$run/chart-fit.log" 1
+    shut_down "$chart_sim"
+  else
+    printf '%s\tnot run\t0\t0\t0\tthe app or its tests did not build\n' "$chart_row" >> "$rows"
+  fi
   if [ -f "$backend_src/scripts/test-tsan.sh" ]; then
     log "server tests under the Thread Sanitizer"
     # The run's backend checkout is new each run and its own .build empty, so a build there fetched every package from GitHub again.
@@ -841,7 +859,7 @@ if wanted tsan; then
   fi
 fi
 
-# --- The UI suites on an iPhone and then an iPad (side by side with PL_NIGHTLY_UI_LANES=together); the Thread Sanitizer runs above need no build, these do ---
+# --- The UI suites on an iPhone and then an iPad (side by side with PL_NIGHTLY_UI_LANES=together) ---
 # The two xcodebuild runs each take derived data of their own, so they could run at once: the iPad's is a copy of the build's, an APFS clone where it can be.
 if [ $built -eq 0 ] && { wanted phones || wanted ipad; }; then
   if wanted phones; then

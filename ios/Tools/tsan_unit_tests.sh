@@ -11,7 +11,7 @@
 # that ends it, and when to remove this). xcodebuild runs the other tests in a new process, so only that test is lost. A run that failed
 # only by that crash is still run again whole, on a fresh simulator copy, and the last run's result is the script's: xcodebuild can name
 # the test before the one that crashed, so running only the named one could miss the test that never ended. A third crash fails the
-# script: the full run's 9000 seconds a stage hold three runs of about 35 minutes. It takes the result bundle to tell, so a run without
+# script: the full run's 9000 seconds a stage hold three runs of the stage. It takes the result bundle to tell, so a run without
 # -resultBundlePath is not run again. A crashed run's bundle is kept beside the last one's, as <name>-sanitizer-crash-<n>.xcresult.
 set -u
 
