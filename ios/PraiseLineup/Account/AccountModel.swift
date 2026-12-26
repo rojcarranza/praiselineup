@@ -34,9 +34,9 @@ final class AccountModel {
     /// Names the create request for the server, so it can tell a repeat from a second group (an older server ignores it). It lives as long as the
     /// request does: the same kind and name again sends the same one, a different request gets its own.
     private var madeClientID = UUID()
-    /// How many groups this person joined or made here. It counts as the server's answer comes, not as the request leaves: a list of groups
-    /// asked for in between can still be from before the join.
-    private var joins = 0
+    /// How many times this person joined, made or left a group here. It counts as the server's answer comes, not as the request leaves: a
+    /// list of groups asked for in between can still be from before the join or leave.
+    private var groupChanges = 0
 
     /// The made group is loaded, or the person it was made for is gone: the next create is a new request.
     private func forgetMade() {
@@ -389,12 +389,13 @@ final class AccountModel {
         }
     }
 
-    /// The server's list of this person's groups; nil when they joined or made a group while it was on its way. That group may not be in it,
-    /// and would leave the phone, so the list is dropped and the next round asks again (#1358).
+    /// The server's list of this person's groups; nil when they joined, made or left a group while it was on its way. A joined group may not be in
+    /// it and would leave the phone, and one they left may still be in it and would come back, so the list is dropped and the next round asks
+    /// again (#1358, #1391).
     private func listGroups() async throws -> [GroupDTO]? {
-        let asked = joins
+        let asked = groupChanges
         let churches: [GroupDTO] = try await client.value(.get, "churches")
-        return joins == asked ? churches : nil
+        return groupChanges == asked ? churches : nil
     }
 
     /// Just the server's list of groups, read again: a blocked group is listed as blocked, and one the owner unblocked as open.
@@ -502,7 +503,7 @@ final class AccountModel {
         madeRequest = asked
         if madeGroup == nil {
             madeGroup = try await request(madeClientID)
-            joins += 1
+            groupChanges += 1
         }
         if let made = madeGroup {
             store.enrollGuide(group: made.id)
@@ -552,7 +553,7 @@ final class AccountModel {
         await perform {
             try await self.confirmAge()
             let church: GroupDTO = try await self.client.value(.post, "invites/\(Self.plain(code))/accept")
-            self.joins += 1
+            self.groupChanges += 1
             // A group this person is already in keeps its card as it was; one they join now gets the Getting started card.
             if !self.store.groups.contains(where: { $0.id == church.id }) { self.store.enrollGuide(group: church.id) }
             try await self.load(church)
@@ -731,6 +732,7 @@ final class AccountModel {
         guard let id = id ?? snapshot?.church?.id else { return false }
         return await perform {
             try await self.client.run(.post, "churches/\(id.uuidString)/leave")
+            self.groupChanges += 1
             self.store.removeGroup(id)
         }
     }
