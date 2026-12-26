@@ -110,11 +110,11 @@ struct PictureCheckScreen: View {
         .background(PLColor.surfaceCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
-    /// How a line is played, "2x", in the colors the song page gives a note. It stands under its line, not at the end of it, where a long
-    /// line would push it off the screen.
+    /// How a line is played, "2x". Gray, because the song page's note color is the orange that marks a chord to check here; under its line,
+    /// because at the end of it a long line would push it off the screen.
     private func noteChip(_ text: String) -> some View {
-        Text(text).plText(.footnote, color: PLColor.note)
-            .padding(.horizontal, 8).padding(.vertical, 1).background(PLColor.noteBg, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        Text(text).plText(.footnote, color: PLColor.textSecondary)
+            .padding(.horizontal, 8).padding(.vertical, 1).background(PLColor.surfaceSunken, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             .padding(.vertical, 2)
             .accessibilityIdentifier("check-note")
     }
