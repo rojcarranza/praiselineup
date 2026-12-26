@@ -337,7 +337,8 @@ struct SettingsScreen: View {
                     PLListGroup(
                         header: "Sign-ins",
                         footer:
-                            "Link both sign-ins and either one opens this account and its library. Linking adds a sign-in to this account; it never merges two accounts."
+                            "Link both sign-ins and either one opens this account and its library. Linking adds a sign-in to this account; it never merges two accounts.",
+                        separatorInset: 58
                     ) {
                         linkRow(.apple, signedIn)
                         if SignInRequest.offersGoogle || signedIn.isLinked(.google) { linkRow(.google, signedIn) }
@@ -399,16 +400,26 @@ struct SettingsScreen: View {
     }
 }
 
+extension SignInProvider {
+    /// The company's mark on the provider's row.
+    fileprivate var brand: PLSignInBrand {
+        switch self {
+        case .apple: .apple
+        case .google: .google
+        }
+    }
+}
+
 extension SettingsScreen {
     /// One sign-in of the signed-in account: linked, or a row that links it.
     @ViewBuilder fileprivate func linkRow(_ provider: SignInProvider, _ signedIn: AccountSnapshot) -> some View {
         let id = "link-\(provider.rawValue)"
         if signedIn.isLinked(provider) {
-            PLListRow(title: String(localized: "Sign in with \(provider.name)"), detail: "Linked", accessory: .check)
+            PLListRow(signIn: provider.brand, title: String(localized: "Sign in with \(provider.name)"), detail: "Linked", accessory: .check, wholeWords: true)
                 .accessibilityElement(children: .combine).accessibilityIdentifier(id)
         } else {
             PLListRow(
-                title: String(localized: "Link \(provider.name) sign-in"), accessory: .chevron,
+                signIn: provider.brand, title: String(localized: "Link \(provider.name) sign-in"), accessory: .chevron, wholeWords: true,
                 action: {
                     Task {
                         switch provider {

@@ -220,12 +220,8 @@ private struct GoogleButton: View {
             }
             .foregroundStyle(dark ? Color(red: 0xE3 / 255, green: 0xE3 / 255, blue: 0xE3 / 255) : Color(red: 0x1F / 255, green: 0x1F / 255, blue: 0x1F / 255))
             .frame(maxWidth: .infinity, minHeight: 56)
-            .background(dark ? Color(red: 0x13 / 255, green: 0x13 / 255, blue: 0x14 / 255) : .white, in: Capsule())
-            .overlay(
-                Capsule().strokeBorder(
-                    dark ? Color(red: 0x8E / 255, green: 0x91 / 255, blue: 0x8F / 255) : Color(red: 0x74 / 255, green: 0x77 / 255, blue: 0x75 / 255),
-                    lineWidth: 1)
-            )
+            .background(PLSignInBrand.google.ground(dark: dark), in: Capsule())
+            .overlay(Capsule().strokeBorder(PLSignInBrand.google.edge(dark: dark), lineWidth: 1))
             .contentShape(Capsule())
         }
         .buttonStyle(PLPressStyle(dims: true))

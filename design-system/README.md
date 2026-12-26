@@ -153,6 +153,8 @@ These files are ahead of the Claude Design page, which still has to be brought i
   Mark ready (`PLReadyCheck`) keeps its words on one line at the default text size, also in the song page's narrow chart column; from the accessibility sizes it may wrap between words.
 - Source buttons (issue #1260): `components/lists/SourceFilter.prompt.md` and `source-filter.card.html` come from the Claude Design page, where they were designed first, with two pointers to them in `GroupChips.prompt.md` and `combine-song-sheet.card.html`.
   The app builds them in `Screens/Library/SongPickerList.swift`.
+- Sign-in rows (issue #1269): the rule in `components/lists/ListRow.prompt.md` for Apple's and Google's own marks comes from the Claude Design page, which holds it in ListRow's guidelines and draws the rows in ListRow's preview; `sign-in-rows.card.html` is the same drawing for this export.
+  The app draws the tile with `PLSignInTile` in `DesignSystem/Components/Lists.swift` and shows it in Settings, Sign-ins.
 - Combine songs' song pickers (the songs read model task): the app opens a large sheet with one search and every listed song as song rows, drawn lazily, instead of a dropdown with an entry for every song.
   `delivered/components/lists/combine-song-sheet.card.html` draws the sheet, and `ui_kits/ios/MergeScreen.jsx`'s `SongPick` opens it, built from the kit's own `Sheet` (large, grabber, X), `SearchField`, `ListGroup` and `SongRow`.
   A row reads title, then artist, time signature and tempo, with the key as a chip, and the list includes the song in the other slot, as in the app.

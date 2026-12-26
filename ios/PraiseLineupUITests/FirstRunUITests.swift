@@ -497,7 +497,13 @@ final class FirstRunUITests: UITestCase {
 
     /// Intent (PLS-265, "link Google and Apple in Settings"): a signed-in person adds their other sign-in, and Settings then lists both
     /// as linked. The local server's test-only link stands in for Apple's and Google's own pages, which are checked by hand.
-    func testLinkingTheOtherSignInInSettings() {
+    ///
+    /// Intent (issue #1269): each row starts with its company's mark, before and after it is linked, in light and dark mode.
+    func testLinkingTheOtherSignInInSettings() throws {
+        let device = XCUIDevice.shared
+        let phone = device.appearance
+        addTeardownBlock { device.appearance = phone }
+        device.appearance = .light
         let leaderID = "ui-link-\(UUID().uuidString.prefix(8))"
         let leader = signInThroughAPI(leaderID, name: "Anna Visser")
         _ = makeChurch(for: leader)
@@ -512,12 +518,37 @@ final class FirstRunUITests: UITestCase {
         XCTAssertTrue(link.isHittable, "Settings offers to link the sign-in that is not linked yet")
         XCTAssertEqual(link.label, "Link Google sign-in")
         XCTAssertTrue(app.descendants(matching: .any)["link-apple"].label.contains("Linked"), "the sign-in used is shown as linked")
+        try expectSignInMarks(app, apple: "#000000", google: "#FFFFFF", "in light mode, Google not linked")
         shoot(app, "settings-sign-ins-before")
+        device.appearance = .dark
+        try expectSignInMarks(app, apple: "#FFFFFF", google: "#131314", "in dark mode, Google not linked")
+        shoot(app, "settings-sign-ins-before-dark")
+        device.appearance = .light
         link.tap()
         let linked = app.descendants(matching: .any)["link-google"]
         let both = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS 'Linked'"), object: linked)
         XCTAssertEqual(XCTWaiter().wait(for: [both], timeout: 15), .completed, "after linking, Google reads Linked")
+        try expectSignInMarks(app, apple: "#000000", google: "#FFFFFF", "in light mode, both linked")
         shoot(app, "settings-sign-ins-after")
+    }
+
+    /// Each Sign-ins row starts with a tile on its company's own ground, which tells Apple's from Google's; `SignInTileTests` owns what a
+    /// tile draws. The rows are read again for up to ten seconds, since the page fades between its light and dark looks and that switch can
+    /// also move it. The iPhone's tab bar covers the foot of a tile under it, so Google's row, the lower one, is brought clear of the bar.
+    private func expectSignInMarks(_ app: XCUIApplication, apple: String, google: String, _ look: String) throws {
+        let grounds = ["link-apple": apple, "link-google": google]
+        let (lower, bar) = (app.descendants(matching: .any)["link-google"], app.tabBars.firstMatch)
+        let deadline = Date().addingTimeInterval(10)
+        var read: [String: String] = [:]
+        repeat {
+            if bar.exists, bar.frame.minY > app.frame.midY, lower.frame.maxY > bar.frame.minY { app.swipeUp() }
+            let tiles = try RowTileReading.tiles(on: XCUIScreen.main.screenshot(), of: app)
+            for id in grounds.keys {
+                let row = app.descendants(matching: .any)[id].frame
+                read[id] = tiles.first { row.contains($0.frame) && $0.frame.minX - row.minX < 30 }?.hex
+            }
+        } while read != grounds && Date() < deadline
+        XCTAssertEqual(read, grounds, "\(look): the tile each row starts with, by its ground")
     }
 
     /// Intent (PREB-23): "In a church on the server with no leader set for this Sunday, the empty lineup card reads 'The leader
