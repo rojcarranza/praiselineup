@@ -179,6 +179,25 @@ class ReleaseTests(ReleaseCase):
         self.assertIn(self.passed[:8], self.repo.git("tag", "-n1", "v0.2.0-b1"))
         self.assertNotIn("override", self.repo.git("tag", "-n1", "v0.2.0-b1"))
 
+    def test_a_commit_a_rerun_passed_uploads_and_its_tag_names_both_runs(self):
+        """Intent (PL-116): "marks that failed commit passed, and the summary and the upload's tag name both runs"."""
+        self.ready_repo(passed=False)
+        self.pass_nightly(status="failed")
+        rerun = os.path.join(self.nightly, "runs", "2026-12-26-101500")
+        os.makedirs(rerun)
+        calls, runner = self.fake_xcodebuild()
+        # A line that does not name two runs is no result nightly_ui_tests.sh writes, so it covers nothing.
+        for words in ("rerun 2026-12-25-011602", "after 2026-12-25-011602 2026-12-26-101500"):
+            with open(os.path.join(rerun, "result"), "w") as f:
+                f.write(f"passed {self.passed} {words}\n")
+            with self.assertRaises(release.ReleaseError, msg=words):
+                self.upload(False, lambda v, b, c: True, runner)
+        with open(os.path.join(rerun, "result"), "w") as f:
+            f.write(f"passed {self.passed} rerun 2026-12-25-011602 2026-12-26-101500\n")
+        self.assertEqual(self.upload(False, lambda v, b, c: True, runner), ["v0.2.0-b1"])
+        self.assertIn(f"full run 2026-12-25-011602 failed and rerun 2026-12-26-101500 passed on {self.passed[:8]}",
+                      self.repo.git("tag", "-n1", "v0.2.0-b1"))
+
     def test_upload_refuses_what_it_cannot_ship_and_builds_nothing(self):
         self.ready_repo()
         calls, runner = self.fake_xcodebuild()

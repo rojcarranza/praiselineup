@@ -68,7 +68,7 @@ Commands run from the repository root; the working copy may be on any branch and
    `upload` reads them from the newest `origin/main` (or `origin/release/X.Y`), not from the commit it builds, so notes merged after the last passing run need no new run.
    `upload` refuses when they are missing.
 3. **Upload.**
-   Check `latest/summary.md` in the nightly folder (see below) says `Nightly passed`; the full run is started by hand before the upload.
+   Check `latest/summary.md` in the nightly folder (see below) says `Nightly passed`, or, after a passing rerun, that the rerun's own `summary.md` in `runs/` does (`latest` stays on the failed full run); the full run is started by hand before the upload.
    `python3 ios/Tools/release.py upload` (add `--release` when this build goes to the App Store; `--commit <sha>` for a passed commit other than the default, the newest passed commit on `origin/main`) is the one upload step.
    It refuses a commit that is not passed, not on `origin/main` (or the matching `origin/release/X.Y`), without notes, or with a version at or below a tag or below the proposal, and a tag that already holds the build number.
    It makes a clean clone of the commit in a temporary folder, stamps the version and the next build number into the clone, and writes the Google and Spotify client ids and the TelemetryDeck app id from Infisical into the clone's git-ignored `ios/Config/Google.local.xcconfig`, `ios/Config/Spotify.local.xcconfig` and `ios/Config/TelemetryDeck.local.xcconfig` (the `ios/Tools/write_*_config.sh` writers), and stops, building nothing, if Infisical cannot give any one of them: sign in with `infisical login` if it is signed out, or set the key in Infisical if it is empty there ([SECRETS.md](SECRETS.md)), then run it again.
@@ -106,18 +106,19 @@ Tests: `python3 ios/Tools/test_release.py`, `python3 ios/Tools/test_release_chan
 ## Build only from a passed full run
 
 `release.py upload` refuses a commit that the full run has not passed itself (PLS-565 option B, piece 4; PLS-813 part 2).
-The full run (`ios/Tools/nightly_ui_tests.sh`), started by hand before an upload and never on a schedule, writes a `result` file, `passed <commit>` or `failed <commit>`, in its folder under `~/Library/Application Support/PraiseLineup/nightly/runs` for every full run of `origin/main` or of a `--ref`; a `--here` or `--only` trial writes none.
+The full run (`ios/Tools/nightly_ui_tests.sh`), started by hand before an upload and never on a schedule, writes a `result` file, `passed <commit>` or `failed <commit>`, in its folder under `~/Library/Application Support/PraiseLineup/nightly/runs` for every full run of `origin/main` or of a `--ref`; a `--here` or `--only` trial writes none, and neither does a run whose `PL_NIGHTLY_UI_SELECTION` is narrower than the whole UI bundle.
 `upload` accepts only a commit with a `passed` result of its own: a commit on top of a passed one is not covered, release files only or not.
+The one other way to a `passed` result is a rerun of a failed full run with test-only fixes ("Rerun what failed" below), which passes the failed commit itself.
 A failed run and a missing run refuse before anything is built.
 A commit that already has a `result` is not run again, so to test a failed commit again run `nightly_ui_tests.sh --again` (`ios/README.md`).
 
 - **A full run on another Mac.** `PL_NIGHTLY_REMOTES` (space-separated ssh destinations, such as `ci@build-mac`) names Macs whose `result` files `upload` also reads, over `ssh` with keys only (`BatchMode`) through the ssh agent (the one launchd keeps when the run has no `SSH_AUTH_SOCK`, step 3a), in the same folder (`~/Library/Application Support/PraiseLineup/nightly/runs/*/result`).
-  Only a line `passed <full 40-character commit>` counts; a Mac that cannot be reached, a failed run or any other text covers nothing (`upload` prints why ssh failed, and the refusal names the Macs it read), and the usual refusal and override apply.
+  Only a line `passed <full 40-character commit>`, or a rerun's `passed <commit> rerun <full run> <rerun>`, counts; a Mac that cannot be reached, a failed run or any other text covers nothing (`upload` prints why ssh failed, and the refusal names the Macs it read), and the usual refusal and override apply.
   When `PL_NIGHTLY_REMOTES` is not set, `release.py` reads the same destinations from the file `remotes` in the nightly folder (`~/Library/Application Support/PraiseLineup/nightly/remotes`, one or more destinations on a line, `#` comments and blank lines ignored), so the Mac you cut releases on keeps the other Mac's address without an exported variable and no computer name goes into the repository; a set `PL_NIGHTLY_REMOTES`, even empty, wins over the file.
   With neither, nothing is run over ssh.
   A run's folder keeps only its `result` and `summary.md` once it is 14 days old (derived data goes when the run ends), which still counts for an upload.
 - **Override.** `release.py upload --override "reason"` builds anyway, only after the captain types `override` at a second prompt (before the usual `Type yes`), or, in a login run, when `--confirm` names it exactly (3a).
-  The tag's message then reads `override by the captain, no passing full run on <commit>: <reason>`; a covered build's message names the passed commit instead.
+  The tag's message then reads `override by the captain, no passing full run on <commit>: <reason>`; a covered build's message names the passed commit instead, and after a rerun both runs.
   Read it with `git tag -n1 vX.Y.Z-bN`.
 - **A fix branch** (`release/X.Y`) is tested by `nightly_ui_tests.sh --ref origin/release/X.Y`, which leaves the same `result` for the branch's newest commit; without it the upload needs the override.
 - **Rhythm.**
@@ -125,6 +126,39 @@ A commit that already has a `result` is not run again, so to test a failed commi
   When a passed commit is the one to ship, run `release.py upload`.
   When the commit to ship has no passed run yet, start the full run on the Mac the release is cut from: `sh ios/Tools/nightly_ui_tests.sh`, about 7.5 to 8 hours by the December 2026 stage times (the UI stages run one after the other; the run stops at 9), or use the override.
   It tests the newest `main`; start it only once the fixes the upload is waiting for are merged.
+
+## Rerun what failed
+
+When a full run finished and failed only because tests or approved pictures were wrong, merge the fix to `main`, then run the failed commit's own app code with the fix's tests, on the Mac that made the full run:
+
+```sh
+sh ios/Tools/nightly_ui_tests.sh --rerun <failed commit> --fix <fix commit on main> [--fix <another>]
+```
+
+- **What it builds.**
+  The failed commit, plus each fix's own changes to test files (`ios/PraiseLineupTests` and `ios/PraiseLineupUITests`, not their `Support` folders) and to approved pictures (`ios/ShotBaselines`).
+  A fix's changes to documents are left out.
+  A test file main changed before the fix takes only the fix's own lines.
+  The backend is the commit the full run tested against.
+- **What it runs.**
+  Every failed test, every test in a changed test file, and for a changed picture every test of the harness it belongs to, on the devices they belong to.
+  The chart fit test that takes only a sample of the songs under the Thread Sanitizer also runs on every song without it, whenever its file changed.
+  A changed `TwoDeviceJourney` or `PerformanceUITests` runs its whole stage.
+- **When all pass.**
+  It writes `passed <failed commit> rerun <full run> <rerun>` in its own folder, which `release.py upload` accepts for the failed commit and never for the fix's.
+  The summary, the commit status and the upload's tag name both runs.
+  A rerun that fails writes no result, so the commit stays failed.
+- **When it refuses**, before anything is built, and asks for a whole run (`--again`):
+  - a fix changes app code, a package, a project file, the run's own scripts, a shared test helper (a `Support` file, a test file with no test, a declaration other test files use, or tests another suite inherits), a document a test reads (`docs/PRIVACY-POLICY.md`), any other file that is no document, or deletes a test file;
+  - the full run was cut short, or is from before the run could be rerun;
+  - a stage failed without naming a test: the build, a server, the release archive, the Mac smoke check, a speed measurement, a package test, a race report, or a test process that died;
+  - a failed test's own code, the code around the tests in its file and its approved pictures are as they were when it failed, since nothing is retried;
+  - no approved picture or test file changes, or the commit has passed already;
+  - a fix renames or removes the chart fit test the run asks for by name.
+- **What it does not check.**
+  The planner reads Swift as text, not as the compiler does, and refuses when it cannot tell whether a declaration is shared.
+  It does not check that Xcode, the simulators or the Mac's settings are as they were in the full run.
+  The app's code is the failed commit's, but the run's own scripts are those of the clone it is started from, normally `main`'s newest.
 
 ## Switch to a shipped build
 

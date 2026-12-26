@@ -55,7 +55,8 @@ always typed by hand. `upload` refuses a version below the proposal.
 the line's newest App Store tag vX.Y.Z, or its newest upload if the line never reached the App Store, only when a released build needs a fix that cannot wait; the fix merges to main first). While origin/release/X.Y
 exists, a commit of main that is not on it cannot ship as X.Y.Z: main ships X.(Y+1).0 then. It also builds only a commit that the full run passed itself
 (PLS-565 option B, piece 4): the full run writes `result` ("passed <commit>") in its folder. A commit on top of a passed one,
-even with release files only, is not covered. docs/release-notes/<version>/en.txt and nl.txt must already be on that branch's newest
+even with release files only, is not covered. A rerun of a failed full run with test-only fixes (nightly_ui_tests.sh --rerun) passes the
+failed commit itself, never the fix's, and the tag's message then names both runs. docs/release-notes/<version>/en.txt and nl.txt must already be on that branch's newest
 commit (merged ahead, like any document). `PL_NIGHTLY_REMOTES` (ssh destinations, space separated), or else
 the file `remotes` in the nightly folder, lets the `result` of another Mac's full run, read over ssh, count too. A run with no
 SSH_AUTH_SOCK, such as one Infinitary's secret-approval card starts, uses the ssh agent launchd keeps for this Mac's login
@@ -750,7 +751,8 @@ def cmd_upload(root, commit, version, release, confirm, runner=run, archives=ARC
     label = f"{commit[:8]} {subject}"
     tag_message = f"PraiseLineup {version} ({build}), uploaded; switches: {describe_switches(switches)}"
     if commit in passed:
-        tag_message += f"; full run passed on {commit[:8]}"
+        how = passed[commit] or "full run passed"
+        tag_message += f"; {how} on {commit[:8]}"
     else:
         if not override:
             remotes_hint = f"; also read over ssh from {', '.join(nightly_remotes)}" if nightly_remotes else ""

@@ -303,7 +303,7 @@ Whether the live server can send pushes to TestFlight phones has not been tried.
 ### Each update: archive and upload
 
 1. **Check what ships.**
-   The What's New text for the version the project file holds is merged to `main`, and `latest/summary.md` in the nightly folder says a commit passed (`docs/RELEASING.md`).
+   The What's New text for the version the project file holds is merged to `main`, and `latest/summary.md` in the nightly folder, or a passing rerun's own `summary.md`, says a commit passed (`docs/RELEASING.md`).
 2. **Run `python3 ios/Tools/release.py upload`** from the repository root (the newest passed commit on `origin/main` by default; `--commit <sha>` for another).
    It makes a clean clone of that commit, stamps the next build number, writes the ids from Infisical, and asks `Type yes` before it builds anything.
 3. **Type yes** to archive and upload to TestFlight.
