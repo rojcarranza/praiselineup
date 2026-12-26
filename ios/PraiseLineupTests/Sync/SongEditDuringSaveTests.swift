@@ -6,8 +6,8 @@ import XCTest
 /// A leader's song save that is still on its way, or whose answer was lost. Saving again meanwhile, neither answer of the first save may
 /// put its words back (issue #1345: an accepted save) or offer them as the leader's version (issue #1346: a refused one). After a lost
 /// answer, the server's refusal of the repeat never makes the app ask the leader about their own edit (issue #1348), and a song the leader
-/// then removes leaves the team's library. The rules are SongSync's LastWordsStay, AskHoldsLastWords, AsksAboutOthers and RemovedSongLeaves
-/// (docs/state-machines/SongSync.tla).
+/// then removes leaves the team's library. A removal the server refuses over a teammate's change leaves their song on the phone (issue #1392).
+/// The rules are SongSync's LastWordsStay, AskHoldsLastWords, AsksAboutOthers, RemovedSongLeaves and PhonesAgree (docs/state-machines/SongSync.tla).
 @MainActor
 final class SongEditDuringSaveTests: SyncTestCase {
     /// The server's one song, as the backend's `updateSong` answers: a save on an older version is a 409 with the stored song.
@@ -223,6 +223,62 @@ final class SongEditDuringSaveTests: SyncTestCase {
         XCTAssertTrue(server.archived, "the removal goes after the save")
         XCTAssertEqual(server.words, "[D]Holy mine")
         XCTAssertTrue(store.conflicts.isEmpty, "nobody else changed the song")
+        XCTAssertEqual(store.outbox, [])
+    }
+
+    // MARK: A removal over a teammate's change
+
+    /// The leader taps Remove while the pull that brings the teammate's change is on its way, so the phone skips their song and moves past it:
+    /// asked for what changed since, the server then sends its dates and no song.
+    private func removeWhileThePullBringsTheirs(_ server: SongServer, _ store: Store, _ engine: SyncEngine) async {
+        let pull = "GET churches/\(church)/changes"
+        var pulls = 0
+        SyncStub.routes[pull] = { _ in
+            pulls += 1
+            if pulls == 1 { store.removeSong(self.song) }
+            let whole = SyncStub.log.last { $0.key == pull }?.query?.contains("since=") != true
+            let songs = pulls == 1 || whole ? self.song(server) : ""
+            return (
+                200,
+                #"{"notes":[],"serverTime":"2026-10-30T10:55:55Z","prefs":[],"sundays":\#(server.sundays),"readyMarks":[],"songs":[\#(songs)]}"#
+            )
+        }
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [.removeSong(song)], "the removal waits for the next round")
+    }
+
+    func testARemovalRefusedOverATeammatesChangeShowsTheirSong() async {
+        let server = SongServer()
+        let (store, engine) = await leader(server)
+        server.version = 2
+        server.words = "[D]Holy theirs"
+        await removeWhileThePullBringsTheirs(server, store, engine)
+        addDateThePhoneHasNotRead(server)
+        await engine.syncNow()
+        XCTAssertFalse(server.archived, "the team still has the song")
+        XCTAssertTrue(store.librarySongs.contains { $0.id == song }, "so the leader's library lists it")
+        XCTAssertEqual(words(store.song(song)?.chordPro), "[D]Holy theirs")
+        XCTAssertNotNil(store.lastRefusal, "Settings says the server did not take the removal")
+        XCTAssertEqual(store.outbox, [])
+        edit(store, "[D]Holy after")
+        await engine.syncNow()
+        XCTAssertEqual(server.words, "[D]Holy after", "the next edit is a change on the teammate's version")
+        XCTAssertTrue(store.conflicts.isEmpty)
+    }
+
+    func testARemovalRefusedOverATeammatesRemovalKeepsTheChartForTheDateThatPlaysIt() async {
+        let server = SongServer()
+        let (store, engine) = await leader(server)
+        server.version = 2
+        server.words = "[D]Holy theirs"
+        server.archived = true
+        addDateThePhoneHasNotRead(server)
+        await removeWhileThePullBringsTheirs(server, store, engine)
+        await engine.syncNow()
+        XCTAssertEqual(store.lineup(for: sunday).entries.map(\.songID), [song])
+        XCTAssertEqual(words(store.song(song)?.chordPro), "[D]Holy theirs", "the date plays the teammate's words")
+        XCTAssertFalse(store.librarySongs.contains { $0.id == song }, "the song is out of the library, as both leaders asked")
+        XCTAssertNil(store.lastRefusal, "nothing is left to say")
         XCTAssertEqual(store.outbox, [])
     }
 }

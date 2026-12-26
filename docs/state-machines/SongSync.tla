@@ -55,6 +55,7 @@ CONSTANTS
     KnowsOwnSave,      \* TRUE: a refusal that holds this phone's own earlier save is taken as saved (as built)
     MayRemove,         \* TRUE: a leader may remove the song on their phone, and a date none of the phones know may play it
     ArchivesOverOwn,   \* TRUE: a removal refused over this phone's own earlier save goes on, on the version that save made (as built)
+    KeepsTheirs,       \* TRUE: a removal refused over a teammate's version leaves the phone holding their song (as built)
     RereadsAll         \* TRUE: after a refusal the next pull reads the whole group (as built)
 
 Edits == 1..MaxEdits
@@ -285,14 +286,15 @@ HearStale(p) ==
        THEN \* The server holds what this phone sent before: words saved since go as a change on it.
             /\ waiting' = [waiting EXCEPT ![p] = ~removing[p] /\ lib[p] # wire[p].theirs]
             /\ last' = [last EXCEPT ![p] = IF @ = wire[p].theirs THEN 0 ELSE @]
-            /\ UNCHANGED <<lib, ask>>
+            /\ UNCHANGED <<lib, here, ask>>
        ELSE LET mine == IF KeepsNewerEdit THEN lib[p] ELSE wire[p].text
             IN  /\ ask' = [ask EXCEPT ![p] = [open |-> TRUE, mine |-> mine, theirs |-> wire[p].theirs, who |-> wire[p].who,
                                               ver |-> wire[p].ver, gone |-> FALSE]]
                 /\ lib' = [lib EXCEPT ![p] = wire[p].theirs]
+                /\ here' = [here EXCEPT ![p] = ~wire[p].out]
                 /\ waiting' = IF KeepsNewerEdit THEN [waiting EXCEPT ![p] = FALSE] ELSE waiting
                 /\ last' = last
-    /\ UNCHANGED <<server, edits, by, drops, here, since, editor, shown, unseen, stayed, removing>>
+    /\ UNCHANGED <<server, edits, by, drops, since, editor, shown, unseen, stayed, removing>>
 
 \* 404: the change is dropped, Settings says so, and the next pull reads the whole group.
 HearMissing(p) ==
@@ -323,9 +325,10 @@ Finish(p) ==
 
 HearRemoved(p) == wire[p].is = "removed" /\ Finish(p) /\ UNCHANGED stayed
 
-\* The archive is refused too.  Over this phone's own save it goes again on the version that save made; over a
-\* teammate's the removal ends, and a pull brings their song, unless one read it already while the removal waited
-\* (issue #1392, the run today-removal-over-teammate).
+\* The archive is refused too.  Over this phone's own save it goes again on the version that save made.  Over a
+\* teammate's the removal ends and the phone takes their copy from the answer, since a pull may have read past it
+\* while the removal waited.  Their copy still in the library makes it a refused change like any other
+\* (Store.refuseSending): the song shows again and the next pull reads the whole group.
 HearRemovalStale(p) ==
     /\ wire[p].is = "stale" /\ wire[p].rem
     /\ IF ArchivesOverOwn /\ Own(p)
@@ -335,8 +338,17 @@ HearRemovalStale(p) ==
             /\ unheard' = [unheard EXCEPT ![p] = {}]
             /\ UNCHANGED <<server, edits, by, drops, lib, here, since, waiting, ask, editor,
                            last, shown, unseen, stayed, removing>>
-       ELSE /\ Finish(p)
-            /\ stayed' = (stayed \/ (~wire[p].out /\ wire[p].who = p))
+       ELSE /\ stayed' = (stayed \/ (~wire[p].out /\ wire[p].who = p))
+            /\ IF KeepsTheirs
+               THEN /\ wire' = [wire EXCEPT ![p] = Idle]
+                    /\ removing' = [removing EXCEPT ![p] = FALSE]
+                    /\ unheard' = [unheard EXCEPT ![p] = {}]
+                    /\ lib' = [lib EXCEPT ![p] = wire[p].theirs]
+                    /\ base' = [base EXCEPT ![p] = wire[p].ver]
+                    /\ here' = [here EXCEPT ![p] = ~wire[p].out]
+                    /\ since' = IF RereadsAll /\ ~wire[p].out THEN [since EXCEPT ![p] = 0] ELSE since
+                    /\ UNCHANGED <<server, edits, by, drops, waiting, ask, editor, last, shown, unseen>>
+               ELSE Finish(p)
 
 (***************************************************************************)
 (* A pull reads what changed since the last one.  It runs in the same      *)
