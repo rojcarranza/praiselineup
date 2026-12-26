@@ -1,4 +1,4 @@
-// the Settings rows that open a page (Notifications, Design system and its groups, upright and on its side)
+// the Settings rows that open a page (Notifications, Design system and its groups, upright and on its side), and Settings keeping its place when the phone switches between light and dark
 
 import XCTest
 
@@ -104,6 +104,44 @@ final class SettingsRowsUITests: UITestCase {
         XCTAssertTrue(app.navigationBars["Notifications"].waitForExistence(timeout: 10), "Notifications did not open again")
         app.buttons["BackButton"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "one Back did not return to Settings")
+    }
+
+    /// Intent (issue #1422): "Settings stays where the person scrolled it when the iPhone switches between light and dark mode". A church
+    /// admin's page is the longest, and shorter ones never moved. Each place has its own launch: only the first switch after one moved the page.
+    func testSettingsStaysWhereItWasScrolledWhenThePhoneSwitchesBetweenLightAndDark() throws {
+        let device = XCUIDevice.shared
+        let phone = device.appearance
+        addTeardownBlock { device.appearance = phone }
+        for (place, swipes, id) in [("part way", 1, "language-row"), ("at its end", 6, "link-apple")] {
+            device.appearance = .light
+            let app = launch(LaunchScenario(route: "settings", state: "events=solo-admin", arguments: ["-appearance", "Automatic"], freshRoot: true))
+            XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15), "Settings did not open")
+            for _ in 0..<swipes { app.swipeUp() }
+            let row = app.descendants(matching: .any)[id].firstMatch
+            app.waitUntilIdle()
+            let scrolled = row.frame
+            XCTAssertTrue(row.isHittable, "\(place): \(id) is not on the screen")
+            shoot("settings-\(place)-1-light")
+            for (step, look) in [("2-dark", XCUIDevice.Appearance.dark), ("3-light-again", .light)] {
+                let ground = try pageColor(of: app)
+                device.appearance = look
+                let deadline = Date().addingTimeInterval(10)
+                while try pageColor(of: app) == ground, Date() < deadline {}
+                XCTAssertNotEqual(try pageColor(of: app), ground, "\(place), \(step): the page kept its look")
+                let moved = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in row.frame != scrolled }, object: nil)
+                moved.isInverted = true
+                let result = XCTWaiter().wait(for: [moved], timeout: 2)
+                shoot("settings-\(place)-\(step)")
+                if result != .completed { problems.append("\(place), \(step): \(id) went from \(scrolled.minY) to \(row.frame.minY)") }
+            }
+            app.terminate()
+        }
+        XCTAssertEqual(problems, [], "Settings moved when the phone switched its look")
+    }
+
+    /// The page's colour beside the status bar's clock.
+    private func pageColor(of app: XCUIApplication) throws -> String {
+        try StatusBarClockReading(XCUIScreen.main.screenshot(), above: 50, of: app).pageHex
     }
 
     /// Intent (PLS-325, the captain's ask "switch Dutch in the app"): Settings has a Language row that shows the language in use and,

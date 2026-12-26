@@ -533,15 +533,15 @@ final class FirstRunUITests: UITestCase {
     }
 
     /// Each Sign-ins row starts with a tile on its company's own ground, which tells Apple's from Google's; `SignInTileTests` owns what a
-    /// tile draws. The rows are read again for up to ten seconds, since the page fades between its light and dark looks and that switch can
-    /// also move it. The iPhone's tab bar covers the foot of a tile under it, so Google's row, the lower one, is brought clear of the bar.
+    /// tile draws. The rows are read again for up to ten seconds, since the page fades between its light and dark looks. The iPhone's tab bar
+    /// covers the foot of a tile under it, so Google's row, the lower one, is first brought clear of the bar.
     private func expectSignInMarks(_ app: XCUIApplication, apple: String, google: String, _ look: String) throws {
         let grounds = ["link-apple": apple, "link-google": google]
         let (lower, bar) = (app.descendants(matching: .any)["link-google"], app.tabBars.firstMatch)
+        if bar.exists, bar.frame.minY > app.frame.midY, lower.frame.maxY > bar.frame.minY { app.swipeUp() }
         let deadline = Date().addingTimeInterval(10)
         var read: [String: String] = [:]
         repeat {
-            if bar.exists, bar.frame.minY > app.frame.midY, lower.frame.maxY > bar.frame.minY { app.swipeUp() }
             let tiles = try RowTileReading.tiles(on: XCUIScreen.main.screenshot(), of: app)
             for id in grounds.keys {
                 let row = app.descendants(matching: .any)[id].frame
