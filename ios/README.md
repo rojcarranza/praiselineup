@@ -284,6 +284,7 @@ The UI test classes in `ios/PraiseLineupUITests`:
 - `MicrophoneListenUITests`
 - `NewReleasesUITests`
 - `NotificationSettingsUITests`
+- `OpenSongUITests`
 - `OwnerAdminUITests`
 - `PadChartColumnUITests`
 - `PadLibrarySearchUITests`

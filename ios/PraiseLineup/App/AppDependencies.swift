@@ -15,6 +15,9 @@ struct AppDependencies {
     let appStatus: AppStatusModel
     let recentlyOpened: RecentlyOpened
     let libraryNav: LibraryNav
+    /// Where leaving a screen that holds unsaved work is asked.
+    let leaveGate: LeaveGate
+    let nav: AppNav
     let push: PushModel
     let calendar: CalendarSync
     let spotify: SpotifyAccount
@@ -98,10 +101,12 @@ struct AppDependencies {
             chordTimer: chordTimer, recentlyOpened: recentlyOpened, settings: settings, metronome: .shared, stageFocus: .shared, calendar: calendar,
             push: push, spotify: spotify, playback: playback, appStatus: appStatus, analytics: .shared)
         store.onWiped = { erase.run() }
+        let leaveGate = LeaveGate()
+        let facts = NavFacts(store: store, gate: leaveGate)
         return AppDependencies(
             settings: settings, store: store, account: account, sync: sync, plus: plus, appStatus: appStatus, recentlyOpened: recentlyOpened,
-            libraryNav: LibraryNav(), push: push, calendar: calendar, spotify: spotify, playback: playback, appleMusic: appleMusic,
-            recordings: recordings, chordTimer: chordTimer, diagnostics: makeDiagnostics(),
+            libraryNav: LibraryNav(), leaveGate: leaveGate, nav: AppNav(AppPlace(route, facts: facts), facts: facts), push: push, calendar: calendar,
+            spotify: spotify, playback: playback, appleMusic: appleMusic, recordings: recordings, chordTimer: chordTimer, diagnostics: makeDiagnostics(),
             songLaunch: SongLaunch(
                 songID: route.songID, playing: launch.flag("playing") == true, loopSection: launch.int("loop"), ladder: launch.flag("ladder") == true,
                 focus: launch.flag("focus") == true, page: launch.int("page"), edit: launch["edit"], sheet: launch["sheet"]),

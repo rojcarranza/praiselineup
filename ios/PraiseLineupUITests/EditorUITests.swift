@@ -195,9 +195,14 @@ final class EditorUITests: UITestCase {
         let beforeBridge = (editor.value as? String) ?? ""
         app.buttons["Add bridge"].tap()
         XCTAssertTrue(((editor.value as? String) ?? "").hasSuffix("{start_of_bridge: Bridge}\n\n{end_of_bridge}\n"))
+        // A second Undo would take out "Glory" too, so only a finished read may say the first did nothing: one read of this chart takes over 2
+        // seconds on an iPad, and an `XCTWaiter` that ends during a read answers no.
         editor.press(XCUIKeyboardKey(rawValue: "z"), modifiers: .command, until: "Undo takes out the added section and nothing else") {
-            let undone = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in editor.value as? String == beforeBridge }, object: nil)
-            return XCTWaiter.wait(for: [undone], timeout: 3) == .completed
+            let deadline = Date().addingTimeInterval(10)
+            repeat {
+                if editor.value as? String == beforeBridge { return true }
+            } while Date() < deadline
+            return false
         }
         app.terminate()
     }

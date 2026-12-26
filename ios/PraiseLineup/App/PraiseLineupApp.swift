@@ -56,6 +56,8 @@ private struct SharedObjects: ViewModifier {
             .environment(PracticeModel.shared)
             .environment(deps.recentlyOpened)
             .environment(deps.libraryNav)
+            .environment(deps.leaveGate)
+            .environment(deps.nav)
             .environment(deps.push)
             .environment(deps.calendar)
             .environment(deps.spotify)

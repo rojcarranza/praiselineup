@@ -664,6 +664,27 @@
         { "from": "lineup empty", "to": "free", "why": "the page opens with no side picked yet and the next date has no songs on this phone, or the player is Just me", "by": "Tools" },
         { "from": "free", "to": "song loaded", "why": "the page opens with no side picked yet and the next date now has songs on this phone, such as after a sync while the person was away from Tools", "by": "Tools" }
       ]
+    },
+    {
+      "name": "where a person is",
+      "in": "App shell",
+      "about": "One place for the iPhone and the iPad: the section, the first tab's pages and open song, the Library's pages, the tool and Settings. AppNav holds it, a value for each section, and AppPlace.after is the one function every move goes through; the iPhone's stacks and the iPad's columns are read out of it, so turning a large iPhone moves nothing. The open song is checked against its setlist on every read. The states here are the first tab's and what covers it; AppPlace's own comment says what each section keeps when it is left.",
+      "states": ["first tab", "song the iPad picked", "song open", "Settings", "another section"],
+      "moves": [
+        { "from": "first tab", "to": "song the iPad picked", "why": "the iPad fills the chart's column with the first song still to practise; an iPhone shows no page for it", "by": "App shell" },
+        { "from": "first tab", "to": "song open", "why": "the person taps a song of a setlist or of Practice", "by": "App shell" },
+        { "from": "song the iPad picked", "to": "song open", "why": "the person taps its row, or Next or Previous", "by": "App shell" },
+        { "from": "song open", "to": "song open", "why": "Next or Previous moves the page to another song, or the person taps another row", "by": "Song page" },
+        { "from": "song open", "to": "first tab", "why": "the person goes back, or taps a push for a date", "by": "App shell" },
+        { "from": "song open", "to": "first tab", "why": "the song leaves the setlist it was opened from, or another group opens, with no unsaved edits on it", "by": "Store" },
+        { "from": "song the iPad picked", "to": "first tab", "why": "the song leaves the setlist, or another group opens", "by": "Store" },
+        { "from": "first tab", "to": "Settings", "why": "the person taps the avatar, the name card or Settings; an open song waits under it", "by": "App shell" },
+        { "from": "Settings", "to": "first tab", "why": "the person goes back on an iPhone, or picks the section on an iPad", "by": "App shell" },
+        { "from": "Settings", "to": "another section", "why": "the person picks a section; an iPad closes Settings, an iPhone keeps it under the first tab", "by": "App shell" },
+        { "from": "first tab", "to": "another section", "why": "the person picks Library, Tools or Groups; the pages and the song wait", "by": "App shell" },
+        { "from": "another section", "to": "first tab", "why": "the person picks the first tab again, or taps a push for a date", "by": "App shell" },
+        { "from": "another section", "to": "first tab", "why": "the person signs out or starts over, which closes every page of every section", "by": "Account" }
+      ]
     }
   ]
 }

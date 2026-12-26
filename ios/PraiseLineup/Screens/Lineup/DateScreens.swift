@@ -152,6 +152,7 @@ struct DatePageScreen: View {
     @Environment(Store.self) private var store
     @Environment(\.startStage) private var startStage
     @Environment(\.openDateSong) private var openDateSong
+    @Environment(\.openLineupPage) private var openLineupPage
     @Environment(\.dismiss) private var dismiss
     @State private var editing = false
     @State private var editingParts = false
@@ -160,7 +161,7 @@ struct DatePageScreen: View {
     @State private var confirmingRemove: GroupDate?
     /// The setlist editor, pushed over the page in its own column: on iPad it keeps the chart's column beside the page.
     @State private var editingSetlist = false
-    /// The song a tap on the setlist opened for practice, pushed over the page where no chart's column beside it takes it.
+    /// The song a tap on the setlist opened for practice, pushed over the page on the Team tab, whose stack is its own.
     @State private var openedSong: String?
 
     private var service: GroupDate? { store.service(serviceID) ?? past }
@@ -303,7 +304,13 @@ struct DatePageScreen: View {
     /// iPad's Sunday columns open the song in the chart's column beside the page, asking first when the chart there holds unsaved work;
     /// elsewhere the chart is pushed over the page.
     private func open(_ songID: String, on service: GroupDate) {
-        if let openDateSong { openDateSong.open(songID, service.id) } else { openedSong = songID }
+        if let openDateSong {
+            openDateSong.open(songID, service.id)
+        } else if let openLineupPage {
+            openLineupPage(.song(songID, from: .date(service.id)))
+        } else {
+            openedSong = songID
+        }
     }
 
     /// The song is the one open in the chart's column beside the page, from this date's setlist.

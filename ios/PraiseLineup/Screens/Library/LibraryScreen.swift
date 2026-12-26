@@ -58,10 +58,10 @@ struct LibraryScreen: View {
                     }
                 }
                 AddSongSheet(
-                    onWrite: add { onOpen(.songEditor(nil)) },
+                    onWrite: add { onOpen(.newSong(store.addTarget)) },
                     onPastedText: { text in
                         showAdd = false
-                        if canAdd() { onOpen(.pastedSong(text)) } else { showPlus = true }
+                        if canAdd() { onOpen(.newSong(store.addTarget, pasted: text)) } else { showPlus = true }
                     },
                     onPasted: { pasted in
                         showAdd = false
@@ -79,7 +79,7 @@ struct LibraryScreen: View {
                         showAdd = false
                         if canAdd() { importScan(pages) } else { showPlus = true }
                     },
-                    onCombine: add { onOpen(.combine) }, onClose: { showAdd = false },
+                    onCombine: add { onOpen(.combine(store.addTarget)) }, onClose: { showAdd = false },
                     freeSongs: Payments.enabled && (store.newSongIsMine || store.hasSeveralGroups) && !store.hasPlus ? store.ownSongCount : nil)
             }
             .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }

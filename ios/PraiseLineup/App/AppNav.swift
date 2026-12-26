@@ -1,0 +1,92 @@
+import Domain
+import Observation
+import SwiftUI
+
+/// The one owner of where a person is (`AppPlace`), made once for the app and read by both shells. Each section is a property of its own, so a
+/// move in one redraws no screen of another: a hidden tab is not drawn again because the metronome went to its next song.
+@MainActor @Observable
+final class AppNav {
+    private(set) var tab: AppSection
+    private(set) var settings: [SettingsRoute]?
+    private(set) var lineup: LineupPages
+    private(set) var library: LibraryPages
+    private(set) var tools: ToolsPlace
+    private(set) var groupPage: Bool
+    @ObservationIgnored private let facts: NavFacts
+
+    init(_ place: AppPlace = AppPlace(), facts: NavFacts) {
+        tab = place.tab
+        settings = place.settings
+        lineup = place.lineup
+        library = place.library
+        tools = place.tools
+        groupPage = place.groupPage
+        self.facts = facts
+    }
+
+    var place: AppPlace { AppPlace(tab: tab, settings: settings, lineup: lineup, library: library, tools: tools, groupPage: groupPage) }
+
+    /// Every move goes through here. A section the move left as it was is not written, since writing it would redraw what reads it.
+    func send(_ event: AppPlace.Event) {
+        let next = place.after(event, facts)
+        if tab != next.tab { tab = next.tab }
+        if settings != next.settings { settings = next.settings }
+        if lineup != next.lineup { lineup = next.lineup }
+        if library != next.library { library = next.library }
+        if tools != next.tools { tools = next.tools }
+        if groupPage != next.groupPage { groupPage = next.groupPage }
+    }
+
+    // MARK: What the shells draw
+
+    // Each reads only its own sections' properties, so a view that asks is drawn again only when those move.
+    func section(on shell: Shell) -> AppSection { AppPlace(tab: tab, settings: settings).section(on: shell) }
+    var phonePath: [PageRoute] { AppPlace(settings: settings, lineup: lineup).phonePath(facts) }
+    /// The first tab's stack on an iPad, where Settings is a section of its own.
+    var lineupStack: [PageRoute] { lineup.stack(facts) }
+    var padColumns: (pages: [PageRoute], song: OpenSong?) { lineup.padColumns(facts) }
+    var openSong: OpenSong? { lineup.resolve(facts) }
+    var libraryStack: [LibraryRoute] { library.stack(facts) }
+    var openGroup: UUID? { AppPlace(groupPage: groupPage).openGroup(facts) }
+    /// A page that was open shows no more; the root view answers with `pagesLeft`.
+    var hasPagesThatLeft: Bool { lineup.settled(facts) != lineup || libraryStack.count != library.routes.count || (groupPage && openGroup == nil) }
+
+    func showsSong(_ id: String, from setlist: SongScreen.Setlist?) -> Bool { lineup.shows(id, from: setlist, facts) }
+    func showsInLibrary(_ route: LibraryRoute) -> Bool { library.shows(route, facts) }
+
+    /// What a page of the first tab calls to open the next one: the same value on every redraw, as `ShellActions` has it.
+    @ObservationIgnored private(set) lazy var openPage: @MainActor @Sendable (DateRoute) -> Void = { [unowned self] in send(.opened($0)) }
+}
+
+extension NavFacts {
+    init(store: Store, gate: LeaveGate) {
+        self.init(
+            home: { LineupHome(store) },
+            group: { store.account?.church?.id },
+            nextDate: { store.nextDate.id },
+            currentSongID: { store.currentSongID($0) },
+            songExists: { store.song($0) != nil },
+            setlistHolds: { songID, dateID in
+                switch store.lookup(dateID) {
+                case .gone: false
+                // Its setlist is still on its way from the server, so it says nothing about the song yet.
+                case .arriving: true
+                case .here, .ended: store.lineup(for: dateID).entries.contains { store.currentSongID($0.songID) == songID }
+                }
+            },
+            holdsSongWork: { gate.holdsChartEdit || gate.holdsSongEditor })
+    }
+}
+
+extension AppPlace {
+    /// Where a launch opens the app, on either layout.
+    @MainActor init(_ route: LaunchRoute, facts: NavFacts) {
+        self.init()
+        var moves: [Event] = [.tab(route.section)]
+        if route.section == .settings { moves = [.section(.settings), .settingsPages(route.settingsPath.map(PageRoute.settings))] }
+        moves += route.sundayPath.map(Event.opened)
+        moves += route.libraryPath.map { .libraryOpened($0, onTop: true) }
+        if let segment = route.toolSegment { moves.append(.toolSegment(segment)) }
+        self = moves.reduce(self) { $0.after($1, facts) }
+    }
+}

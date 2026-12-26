@@ -1,7 +1,7 @@
 import ChordKit
 import SwiftUI
 
-enum GalleryGroup: String, CaseIterable, Identifiable, Hashable, Codable {
+enum GalleryGroup: String, CaseIterable, Identifiable, Hashable {
     case foundations, core, forms, lists, navigation, music, feedback, feed
     var id: String { rawValue }
     var title: String {
@@ -35,7 +35,7 @@ struct GalleryScreen: View {
         ScrollView {
             PLListGroup(footer: "27 components in seven groups, each shown in light and dark.") {
                 ForEach(GalleryGroup.allCases) { g in
-                    NavigationLink(value: SettingsRoute.group(g)) {
+                    NavigationLink(value: PageRoute.settings(.group(g))) {
                         PLListRow(title: g.title, subtitle: g.summary, accessory: .chevron)
                     }
                     .buttonStyle(PLRowPressStyle())

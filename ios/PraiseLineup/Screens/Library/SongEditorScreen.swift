@@ -13,7 +13,8 @@ struct SongEditorScreen: View {
     var starting: Song?
     /// Text the editor opens with, as Paste in Add song hands it over: a new song whose chart box already holds it, read.
     var pasted: String?
-    /// Where a new song goes: given by the picture check's review, else what the store holds when the editor opens (`startedFor`).
+    /// Where a new song goes: where Add to stood when the page was opened. nil for a saved song, which stays where it is; saved again as a
+    /// new song, once it was removed, it goes where Add to stood when the editor opened (`startedFor`).
     var target: AddTarget?
     /// Where a new song goes once saved (its chart); an edited song goes back to where it was opened.
     var onSaved: (Song) -> Void = { _ in }

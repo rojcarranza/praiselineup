@@ -5,6 +5,8 @@ import UIKit
 
 /// Combine songs (design MergeScreen): sections from two songs in one order, played in one key, credits from both kept.
 struct CombineScreen: View {
+    /// Where the combined song goes: where Add to stood when the page was opened.
+    let target: AddTarget
     var onSaved: (Song) -> Void
     var onBack: (() -> Void)?
 
@@ -18,9 +20,6 @@ struct CombineScreen: View {
     @State private var picks: [Store.CombinePick] = []
     @State private var key = ""
     @State private var seeded = false
-    /// Where the combined song goes, taken when the page opened: on iPad the Library's plus button beside this page sets the store's pick
-    /// before it opens its sheet, and Save must not follow it (PLS-1204, the editor's `startedFor`).
-    @State private var startedFor: AddTarget = .mine
     /// The song picker that is open, and for which of the two.
     @State private var picking: Slot?
     private enum Slot: String, Identifiable {
@@ -90,7 +89,6 @@ struct CombineScreen: View {
     private func seed() {
         guard !seeded else { return }
         seeded = true
-        startedFor = store.addTarget
         defer { seedState = draftState }
         let songs = store.songs
         guard songs.count >= 2 else { return }
@@ -110,7 +108,7 @@ struct CombineScreen: View {
     private func save() {
         guard let first, let second else { return }
         let song = Store.combined(name: name, first: first, second: second, picks: picks, key: key)
-        store.add(song, to: startedFor)
+        store.add(song, to: target)
         onSaved(song)
     }
 

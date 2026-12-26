@@ -56,7 +56,6 @@ test-actors	ios/PraiseLineupTests/App/DisplaySettingsTests.swift	1
 test-actors	ios/PraiseLineupTests/App/KeepKeysOnScreenTests.swift	1
 test-actors	ios/PraiseLineupTests/App/PlayAlongLeftoversTests.swift	1
 test-actors	ios/PraiseLineupTests/App/PraiseLineupIdentityTests.swift	1
-test-actors	ios/PraiseLineupTests/App/ShellCarryTests.swift	1
 test-actors	ios/Packages/Domain/Tests/DomainTests/ChordShapesTests.swift	1
 test-actors	ios/PraiseLineupTests/ChordKit/BarRowTests.swift	1
 test-actors	ios/Packages/Domain/Tests/DomainTests/BeatGuessTests.swift	1
