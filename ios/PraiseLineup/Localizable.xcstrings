@@ -2911,6 +2911,116 @@
         }
       }
     },
+    "Icons and colors": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iconen en kleuren"
+          }
+        }
+      }
+    },
+    "Any color": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elke kleur"
+          }
+        }
+      }
+    },
+    "Hold a library to change its icon and color, or to rename Mine.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Houd een bibliotheek ingedrukt om het icoon en de kleur te wijzigen, of om Van mij een andere naam te geven."
+          }
+        }
+      }
+    },
+    "The app darkens or lightens your color so the icon stays readable.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De app maakt je kleur donkerder of lichter, zodat het icoon leesbaar blijft."
+          }
+        }
+      }
+    },
+    "No other library wears this color.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen andere bibliotheek heeft deze kleur."
+          }
+        }
+      }
+    },
+    "%@ wears this color too.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ heeft deze kleur ook."
+          }
+        }
+      }
+    },
+    "%@ wear this color too.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hebben deze kleur ook."
+          }
+        }
+      }
+    },
+    "Only you see this look, on your iPhone and iPad.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alleen jij ziet deze weergave, op je iPhone en iPad."
+          }
+        }
+      }
+    },
+    "Use the original look": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De oorspronkelijke weergave gebruiken"
+          }
+        }
+      }
+    },
+    "Only you see these looks.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alleen jij ziet deze weergaven."
+          }
+        }
+      }
+    },
+    "Only you see these looks. Other people in your groups keep their own.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alleen jij ziet deze weergaven. Anderen in je groepen houden hun eigen weergave."
+          }
+        }
+      }
+    },
     "Import songs": {
       "localizations": {
         "nl": {
@@ -11595,16 +11705,6 @@
         }
       }
     },
-    "How %@ looks to you": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hoe %@ er voor jou uitziet"
-          }
-        }
-      }
-    },
     "Rename the band": {
       "localizations": {
         "nl": {
@@ -13397,6 +13497,171 @@
           "stringUnit": {
             "state": "translated",
             "value": "Golf"
+          }
+        }
+      }
+    },
+    "Green": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groen"
+          }
+        }
+      }
+    },
+    "Teal": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blauwgroen"
+          }
+        }
+      }
+    },
+    "Sky": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hemelsblauw"
+          }
+        }
+      }
+    },
+    "Indigo": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indigo"
+          }
+        }
+      }
+    },
+    "Violet": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Violet"
+          }
+        }
+      }
+    },
+    "Berry": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bessenrood"
+          }
+        }
+      }
+    },
+    "Gold": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Goud"
+          }
+        }
+      }
+    },
+    "Earth": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aardebruin"
+          }
+        }
+      }
+    },
+    "Gray": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grijs"
+          }
+        }
+      }
+    },
+    "Person": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Persoon"
+          }
+        }
+      }
+    },
+    "Sheet music": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bladmuziek"
+          }
+        }
+      }
+    },
+    "Open book": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open boek"
+          }
+        }
+      }
+    },
+    "Books": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boeken"
+          }
+        }
+      }
+    },
+    "Folder": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Map"
+          }
+        }
+      }
+    },
+    "Bookmark": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bladwijzer"
           }
         }
       }
@@ -16445,16 +16710,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jouw groepen"
-          }
-        }
-      }
-    },
-    "Hold Mine to give it your own name.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Houd Van mij ingedrukt om er je eigen naam aan te geven."
           }
         }
       }

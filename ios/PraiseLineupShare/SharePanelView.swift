@@ -59,11 +59,16 @@ struct SharePanelView: View {
     @ViewBuilder private var addTo: some View {
         if let snapshot = model.snapshot, snapshot.asksWhere {
             PLListGroup(header: "Add to", inset: false) {
-                PLListRow(title: snapshot.libraryName, accessory: model.target == .mine ? .check : .none, verbatim: true) { model.send(.pick(.mine)) }
-                    .accessibilityIdentifier("share-add-to-mine")
+                let mine = PLLibraryMark.Drawing(
+                    snapshot.libraryLook.flatMap { GroupLook(iconKey: $0.icon, colorKey: $0.color) }, original: LookLibrary.mine.original)
+                PLListRow(
+                    icon: mine.icon, tile: mine.tile, look: mine.look, title: snapshot.libraryName, accessory: model.target == .mine ? .check : .none,
+                    verbatim: true
+                ) { model.send(.pick(.mine)) }
+                .accessibilityIdentifier("share-add-to-mine")
                 ForEach(snapshot.groups) { group in
                     PLListRow(
-                        look: GroupLook(icon: GroupIcon(rawValue: group.icon) ?? .church, color: GroupColor(rawValue: group.color) ?? .green),
+                        look: GroupLook(icon: GroupIcon(rawValue: group.icon) ?? .church, color: LookColor(key: group.color) ?? .named(.green)),
                         title: group.name, subtitle: group.isBand ? "Band" : "Church", accessory: model.target == .group(group.id) ? .check : .none
                     ) {
                         model.send(.pick(.group(group.id)))

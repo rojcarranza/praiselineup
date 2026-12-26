@@ -18,10 +18,10 @@ extension Store {
         mutate { state in
             if state.account?.church?.id == id {
                 state.account?.church?.icon = look.icon.rawValue
-                state.account?.church?.color = look.color.rawValue
+                state.account?.church?.color = look.color.key
             } else {
                 state.parked[id.uuidString]?.church.icon = look.icon.rawValue
-                state.parked[id.uuidString]?.church.color = look.color.rawValue
+                state.parked[id.uuidString]?.church.color = look.color.key
             }
         }
     }
@@ -51,9 +51,9 @@ extension GroupLook {
         var looks: [UUID: GroupLook] = [:]
         var taken: [GroupColor] = []
         for church in churches {
-            guard let color = church.color.flatMap(GroupColor.init(rawValue:)) else { continue }
+            guard let color = church.color.flatMap(LookColor.init(key:)) else { continue }
             looks[church.id] = GroupLook(icon: church.icon.flatMap(GroupIcon.init(rawValue:)) ?? icon(for: church.kind), color: color)
-            taken.append(color)
+            if case .named(let name) = color { taken.append(name) }
         }
         let waiting = churches.sorted { $0.id.uuidString < $1.id.uuidString }.filter { looks[$0.id] == nil }
         func give(_ color: GroupColor, to church: GroupDTO) {

@@ -367,6 +367,8 @@ struct PLSongRow: View {
     var tempo: Int?
     var time: String?
     var starter = false
+    /// The look this person gave the Songbook: its badge then shows that icon and colour.
+    var starterLook: GroupLook?
     var combined = false
     /// Whose song this is when the person is in a group: the library's name, "Mine" by default, or a group's name.
     var owner: String?
@@ -424,7 +426,13 @@ struct PLSongRow: View {
                     // At the accessibility text sizes the badges go under the title, so neither shares the width with the other (PREB-42).
                     // Fixed vertically because a badge's height gives way first, down to a line through its word.
                     let badges = Group {
-                        if starter { PLBadge(text: "Songbook", tone: .starter, icon: "file-music", compact: true) }
+                        if starter {
+                            if let starterLook {
+                                PLGroupTag(look: starterLook, name: String(localized: "Songbook"))
+                            } else {
+                                PLBadge(text: "Songbook", tone: .starter, icon: "file-music", compact: true)
+                            }
+                        }
                         if combined { PLBadge(text: "Combined", tone: .accent, icon: "layers", compact: true) }
                         if let owner {
                             if let ownerLook {

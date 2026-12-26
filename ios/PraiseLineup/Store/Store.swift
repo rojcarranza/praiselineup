@@ -41,6 +41,8 @@ struct SavedState: Codable {
     var libraryName: String?
     /// The one-time line under the Library tabs that says the tab can be renamed has been shown.
     var libraryNameHintSeen = false
+    /// The icons and colours this person gave Mine, the catalog and the Songbook, and which of them the server has not heard yet.
+    var libraryLooks = LibraryLooks()
     /// What the Getting started card on Practice remembers (PLS-435).
     var guide = GettingStartedState()
     /// What each group's Getting started card remembers on this device, by group id (PLS-442); the sample group's is under "sample".
@@ -84,7 +86,7 @@ extension SavedState {
         case customSongs, deletedOwnSongs, prefs, ready, readyByDate, teamBpm, services, memberName, dismissedAnnouncement, team, lineups, revisions
         case account, sessionState, sync, justMe, plus, setlist, showStarterSongs, songbookPicks, libraryName, libraryNameHintSeen, guide, groupGuide
         case starterSongsUnsent, parked, myAway, starterPrefsUnsent, localParts, ink, sharedInk, lineNotes, sharedLineNotes, membersByAccount
-        case heldChordsCounted
+        case heldChordsCounted, libraryLooks
     }
 
     /// Every key keeps its name. A key a file from an earlier build lacks reads as its default; the keys the app has always written stay required,
@@ -114,6 +116,7 @@ extension SavedState {
         songbookPicks = try c.decode(.songbookPicks, default: [])
         libraryName = try c.decodeIfPresent(String.self, forKey: .libraryName)
         libraryNameHintSeen = try c.decode(.libraryNameHintSeen, default: false)
+        libraryLooks = try c.decode(.libraryLooks, default: LibraryLooks())
         guide = try c.decode(.guide, default: GettingStartedState())
         groupGuide = try c.decode(.groupGuide, default: [:])
         starterSongsUnsent = try c.decodeIfPresent(Bool.self, forKey: .starterSongsUnsent)
@@ -176,6 +179,7 @@ extension SavedState {
         try c.encode(songbookPicks, forKey: .songbookPicks)
         try c.encodeIfPresent(libraryName, forKey: .libraryName)
         try c.encode(libraryNameHintSeen, forKey: .libraryNameHintSeen)
+        try c.encode(libraryLooks, forKey: .libraryLooks)
         try c.encode(guide, forKey: .guide)
         try c.encode(groupGuide, forKey: .groupGuide)
         try c.encodeIfPresent(starterSongsUnsent, forKey: .starterSongsUnsent)

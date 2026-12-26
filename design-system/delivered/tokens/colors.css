@@ -90,6 +90,10 @@
 --look-earth-glyph:#ffffff;
 --look-earth-soft:#f6eee8;
 --look-earth-text:#6b4429;
+--look-gray-solid:#666960;
+--look-gray-glyph:#ffffff;
+--look-gray-soft:#ecebe3;
+--look-gray-text:#51534b;
 --bg-app:var(--linen-50);
 --bg-grouped:var(--linen-50);
 --surface-card:var(--linen-0);
@@ -173,6 +177,10 @@
 --look-earth-glyph:#0b120e;
 --look-earth-soft:rgba(217,180,143,.16);
 --look-earth-text:#ebd5be;
+--look-gray-solid:#a5b2a6;
+--look-gray-glyph:#0b120e;
+--look-gray-soft:rgba(165,178,166,.16);
+--look-gray-text:#d3dbd3;
 --bg-app:var(--night-900);
 --bg-grouped:var(--night-900);
 --surface-card:var(--night-800);

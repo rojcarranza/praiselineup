@@ -57,7 +57,7 @@ final class AccessibilityAuditTests: UITestCase {
     // editor and the lineup editor (song-editor, lineup-editor).
     private static let routes = [
         "sunday", "schedule", "lineup-editor", "stage", "stage-drums", "library", "song-grace", "song-holy", "song-edit", "combine", "song-editor", "tools",
-        "tools-tuner", "team", "team-schedule", "team-members", "settings", "profile", "notifications", "welcome", "join", "gallery",
+        "tools-tuner", "team", "team-schedule", "team-members", "settings", "profile", "library-looks", "notifications", "welcome", "join", "gallery",
         "gallery-foundations", "gallery-core", "gallery-forms", "gallery-lists",
         "gallery-navigation", "gallery-music", "gallery-feedback", "gallery-feed",
     ]
@@ -535,7 +535,7 @@ final class AccessibilityAuditTests: UITestCase {
             Page(
                 name: "settings", route: "settings", extra: ["-plDesignSystem", "1"], open: { row($0, "Smallest text size") },
                 rows: [
-                    "Smallest text size", "Songbook", "Stage Focus setup", "Add my services to Calendar", "Notifications",
+                    "Smallest text size", "Songbook", "Icons and colors", "Stage Focus setup", "Add my services to Calendar", "Notifications",
                     "Design system",
                 ], scrolls: true),
             // Add song shows one list at a time under its row, so each list is read on its own page.

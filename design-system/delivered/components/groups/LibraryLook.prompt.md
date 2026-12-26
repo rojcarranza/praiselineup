@@ -1,0 +1,13 @@
+Icon and color for every group and library: one sheet, opened by holding a library or from a list in Settings.
+- Status: built in the app (issue #1270); `library-look.card.html` draws it.
+- Where it opens: holding a row on Library's first screen (also a VoiceOver action named Icon and color), holding a group on Groups, and Settings, Library, Icons and colors. The Church section of Settings has no Icon and color row.
+- Icons and colors lists every group under Your groups, Mine under Your songs, and the Songbook and the Catalog, when a church has it, under More songs. Its footer: Only you see these looks. Other people in your groups keep their own.
+- Library's footer: Hold a library to change its icon and color, or to rename Mine.
+- The sheet, from the top: the tile (44 points), the name and the tag; the nine colors and any color; the 24 icons; who sees the look; Save, Cancel and, for a library that has another look now, Use the original look, which fills the sheet with the original for Save to keep.
+- Colors: green, teal, sky, indigo, violet, berry, gold, earth and gray (`--look-*`). The last swatch opens the system color picker for any color.
+- Any color is kept as picked and drawn shifted. Light: the tile is mixed towards black in steps of 5% until white reads on it at 4.5:1; the tag is the color mixed 90% with white, its text darkened to 6:1. Dark: the tile is mixed towards white until night-900 reads on it at 4.5:1; the tag is that fill at 16%, its text lightened to 9:1 on night-900.
+- The line under the colors: X wears this color too, X and Y wear this color too, No other library wears this color, or, for any color, The app darkens or lightens your color so the icon stays readable.
+- Icons new to the set: Person, Sheet music, Open book, Books, Folder and Bookmark.
+- Originals: Mine is Person in gray, the Catalog an open book on night-500, the Songbook Sheet music on the light sky in both modes.
+- The look shows wherever the library's tile does: Library, the source buttons, Settings, Add song, the share panel and the Songbook badge. Stage mode does not change.
+- A look belongs to the person's account and shows on each device they sign in to. Signed out, it stays on the device until they sign in.

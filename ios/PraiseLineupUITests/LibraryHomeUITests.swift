@@ -113,6 +113,71 @@ final class LibraryHomeUITests: UITestCase {
         app.terminate()
     }
 
+    /// Intent (issue #1270, the owner's answer "A Settings list, and holding a library" and "Those nine, plus any color you like"):
+    /// holding a library on Library's home opens its icon and colour; a saved pick, a colour of one's own included, shows in the sheet and
+    /// on the row's tile, and the original look is one tap away.
+    func testHoldingALibraryGivesItAnIconAndAnyColorAndItsOriginalLookBack() throws {
+        let app = launch(state: "groups=2")
+        let songbook = library("Starter", in: app)
+        XCTAssertTrue(songbook.waitForExistence(timeout: 15), "the Songbook is one of the libraries")
+        let original = try tileColor(of: songbook, in: app)
+
+        openIconAndColor(of: songbook, in: app)
+        XCTAssertTrue(app.buttons["look-color-sky"].isSelected, "the Songbook starts sky")
+        XCTAssertFalse(app.buttons["look-original"].exists, "it wears its original look already")
+        app.buttons["look-color-gray"].tap()
+        app.buttons["look-icon-bookmark"].tap()
+        app.buttons["look-cancel"].tap()
+        XCTAssertTrue(app.buttons["look-save"].waitForNonExistence(timeout: 5), "Cancel closes the sheet")
+        XCTAssertTrue(ScreenColors.alike(try tileColor(of: songbook, in: app), original), "Cancel changed the tile")
+
+        openIconAndColor(of: songbook, in: app)
+        app.buttons["look-icon-bookmark"].tap()
+        app.buttons["look-color-any"].tap()
+        pickAColorOfTheirOwn(in: app)
+        XCTAssertTrue(app.buttons["look-color-any"].isSelected, "the picked colour is the sheet's")
+        shoot(app, "7-look-sheet-any-color")
+        app.buttons["look-save"].tap()
+        XCTAssertTrue(app.buttons["look-save"].waitForNonExistence(timeout: 5), "Save closes the sheet")
+        shoot(app, "8-look-saved")
+        let own = try tileColor(of: songbook, in: app)
+        XCTAssertFalse(ScreenColors.alike(own, original), "the tile on Library's home did not change colour")
+
+        openIconAndColor(of: songbook, in: app)
+        XCTAssertTrue(app.buttons["look-color-any"].isSelected && app.buttons["look-icon-bookmark"].isSelected, "the saved pick is the one shown")
+        app.buttons["look-original"].tap()
+        app.buttons["look-save"].tap()
+        XCTAssertTrue(app.buttons["look-save"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(ScreenColors.alike(try tileColor(of: songbook, in: app), original), "the original look is not back")
+        app.terminate()
+    }
+
+    private func openIconAndColor(of row: XCUIElement, in app: XCUIApplication) {
+        row.press(forDuration: 1.2)
+        let item = app.buttons["Icon and color"].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "holding a library offers Icon and color")
+        item.tap()
+        XCTAssertTrue(app.buttons["look-save"].waitForExistence(timeout: 5), "Icon and color did not open")
+    }
+
+    /// Taps a colour in the middle of the system's grid, then closes the picker.
+    private func pickAColorOfTheirOwn(in app: XCUIApplication) {
+        let picker = app.otherElements["UIColorPickerView"].firstMatch
+        let close = picker.buttons.matching(NSPredicate(format: "label ==[c] 'close'")).firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 10), "Any color did not open a colour picker with a Close button: \(app.debugDescription)")
+        picker.otherElements["Color Spectrum"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.5)).tap()
+        shoot(app, "7-any-color-picker")
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5), "the colour picker did not close")
+    }
+
+    /// The colour of the tile at the row's left edge, read just inside the tile's own left edge where no icon reaches.
+    private func tileColor(of row: XCUIElement, in app: XCUIApplication) throws -> [Int] {
+        app.waitUntilIdle()
+        let colors = try ScreenColors(app.screenshot(), of: app)
+        return colors.color(at: CGPoint(x: row.frame.minX + 16 + 4, y: row.frame.midY))
+    }
+
     func testPlayingAloneOpensStraightOnMine() {
         let app = launch(state: nil)
         // A fresh store has no account yet: the first run asks how the person plays, which this test skips by choosing Just me.

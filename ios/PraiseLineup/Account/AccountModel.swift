@@ -10,7 +10,7 @@ enum LeaveChoice { case keepSongs, erase }
 @Observable
 @MainActor
 final class AccountModel {
-    private let store: Store
+    let store: Store
     /// The practice log, which names no person itself, so it is told who signs in.
     private let practice: PracticeModel?
     private let storage: SessionStorage
@@ -204,6 +204,8 @@ final class AccountModel {
         store.startSession(AccountSnapshot(user: session.user, signedInWith: provider))
         if wasJustMe { store.keepDeviceStarterSongs() }
         await followStarterSongs(session.user)
+        store.libraryLooksSignedIn(session.user)
+        await sendLibraryLooks()
         try await readGroups()
     }
 
@@ -231,11 +233,14 @@ final class AccountModel {
         // The person may sign out or open another group while a request waits; an answer then belongs to nobody and is dropped.
         func current() -> Bool { storage.token == token }
         do {
+            let looksAsked = store.libraryLooks.clock
             let user: UserDTO = try await newest(.me, "me")
             guard current(), var now = snapshot else { return }
             now.user = user
             store.setAccount(now)
             await followStarterSongs(user)
+            store.adoptLibraryLooks(from: user, asked: looksAsked)
+            await sendLibraryLooks()
             guard let churches = try await listGroups(), current() else { return }
             store.reconcileGroups(churches)
             // The group that is open now stays open: the one the person switched to since launch, or the next one when theirs was left elsewhere. A new
@@ -259,6 +264,8 @@ final class AccountModel {
     }
 
     private var sendingStarterSongs = false
+    /// Written only by `sendLibraryLooks`.
+    var sendingLibraryLooks = false
 
     /// One send at a time: it keeps sending the switch's latest value until the server has the one the switch holds, so the last flip wins.
     private func sendStarterSongs() async {
@@ -725,7 +732,7 @@ final class AccountModel {
         do {
             // Not signed in (a test or screenshot run): there is no membership on a server to keep it, so it stays on this phone.
             if isSignedIn {
-                try await client.run(.put, "churches/\(id.uuidString)/look", body: GroupLookBody(icon: look.icon.rawValue, color: look.color.rawValue))
+                try await client.run(.put, "churches/\(id.uuidString)/look", body: GroupLookBody(icon: look.icon.rawValue, color: look.color.key))
             }
         } catch let error as APIError where error.isNotFound {
             // An older server: the pick stays on this phone.
@@ -836,7 +843,9 @@ final class AccountModel {
             storage.token = nil
             photos.eraseAll()
             switch leaving {
-            case .keepSongs: store.dropGroups()
+            case .keepSongs:
+                store.dropGroups()
+                store.forgetLibraryLooks()
             case .erase: store.wipe()
             }
         }

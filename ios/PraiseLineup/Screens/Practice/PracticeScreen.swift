@@ -32,7 +32,8 @@ struct PracticeScreen: View {
                         ForEach(store.practisingSongs) { song in
                             PLSongRow(
                                 title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time,
-                                starter: song.starter, combined: song.combined, ready: store.isReady(song.id)
+                                starter: song.starter, starterLook: store.pickedLook(of: .songbook), combined: song.combined,
+                                ready: store.isReady(song.id)
                             ) { onOpen(song.id) }.progress(store.shownProgress(song.id))
                         }
                     }

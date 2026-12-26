@@ -56,6 +56,8 @@ struct UserDTO: Codable, Hashable {
     var signIns: [String]?
     /// The version of this person's profile photo (PLS-569); nil when there is none, or from a server that does not send it yet.
     var photoVersion: Int?
+    /// The looks this person gave Mine, the catalog and the Songbook; a library not listed has its original look. nil from a server that keeps none yet.
+    var libraryLooks: [LibraryLookKeys]?
 }
 /// `POST /me/links/test` (test servers only): links a stand-in sign-in of this kind, as the tests' `-plTestSignIn` does for signing in.
 struct TestLinkBody: Encodable {
