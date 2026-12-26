@@ -6,20 +6,29 @@
    - RunHasItsSimulator: a simulator a run's program is using is never shut down.
    - AtMostTwo: no more than two task simulators run at once, of both apps together.
    - UpKeepsItsPlace: a simulator up booted stays booted until down.
+   - KeepsItsPlace: no command boots a simulator ahead of one that joined the line before it, also when that one finds its place
+     taken and waits again, unless that one gave up its turn to a run that holds the Mac's memory (Yield).
+   - NoStandstill: while a place is free, the commands never all wait for each other.
 
    A step is what the script does under its lock, or one thing it does outside it. Commands of both apps wait their turn in one
    line to boot a simulator that is not running, and stay at its front until theirs has booted. A simulator a run left booted
    has an idle record; it may be shut down once it has waited ten minutes (Expire), or for room when two others run.
+   A run given sizes ("sized") also needs the Mac's line for heavy runs, here memory for one run at a time: with a place in sight it
+   turns to that line and stays at the front of this one (keep_ticket); the run that line lets in takes the place, or gives the
+   memory back when it is gone, and waits again where it stood. A run put inside the Mac's line by hand ("inside") holds that
+   memory while it waits here, so a sized run ahead of it lets go of its turn (Yield), the one way to lose it.
+   With Broken = "leaves" a sized run leaves this line when it turns to the Mac's line, as before it kept its turn, and with
+   "noYield" it never lets go of it.
    With Broken = "appCount" an app counts only its own simulators, and with "appLine" each app has a line of its own, as before
    the limit was shared: either alone lets a third simulator run.
    Not modelled: how an app's copy knows the other app's simulators, programs run outside the script, a command killed
-   outright, deleted simulators, sweep and the heavy-run line.
+   outright, deleted simulators, sweep, and how long the script waits before it yields.
    Run it with python3 ios/Tools/check_specs.py TaskSimulators. *)
 EXTENDS Naturals, Sequences, FiniteSets, TLC
 
-CONSTANTS Tasks, Commands, TaskOf, Broken
+CONSTANTS Tasks, Commands, TaskOf, Kinds, Broken
 
-VARIABLES on, idle, old, mark, pinned, pc, kind, seen, line
+VARIABLES on, idle, old, mark, pinned, pc, kind, seen, line, came, inner
 
 \* Two commands of one task, and one each of two others.
 CONSTANTS ta, tb, tc, a1, a2, b1, z1
@@ -27,7 +36,7 @@ Assigned == a1 :> ta @@ a2 :> ta @@ b1 :> tb @@ z1 :> tc
 \* One app's task, and two of the other's.
 AppOf == ta :> "one" @@ tb :> "two" @@ tc :> "two"
 
-vars == <<on, idle, old, mark, pinned, pc, kind, seen, line>>
+vars == <<on, idle, old, mark, pinned, pc, kind, seen, line, came, inner>>
 
 Init ==
   /\ on = [t \in Tasks |-> FALSE]      \* the simulator is booted
@@ -39,13 +48,20 @@ Init ==
   /\ kind = [c \in Commands |-> "run"]
   /\ seen = [c \in Commands |-> FALSE] \* the command saw its simulator booted
   /\ line = <<>>
+  /\ came = <<>>                       \* the commands that wait for a place, in the order they joined the line
+  \* A sized run in the Mac's line: "no" until that line lets it in, then "kept" with the turn it kept in this line, "none"
+  \* without one, or "own" with one it took itself.
+  /\ inner = [c \in Commands |-> "no"]
 
 \* A run holds its simulator from its claim to its end, and up from its claim until it answers.
 Held(t) == \E c \in Commands : TaskOf[c] = t /\ pc[c] \in {"boot", "answer", "running"}
 InUse(t) == Broken # "inUse" /\ Held(t)
 Running == {t \in Tasks : on[t]}
 InLine(c) == \E i \in 1..Len(line) : line[i] = c
-Leave(c) == SelectSeq(line, LAMBDA d : d # c)
+Without(q, c) == SelectSeq(q, LAMBDA d : d # c)
+Outer(c) == kind[c] = "sized" /\ inner[c] = "no"
+HoldsMemory(c) == inner[c] # "no" \/ (kind[c] = "inside" /\ pc[c] # "start")
+MemoryFree == \A c \in Commands : ~HoldsMemory(c)
 SameApp(t, u) == AppOf[t] = AppOf[u]
 \* c is at the front of the line; the others that run and take a place, as c's copy of the script counts them.
 AtFront(c) == Head(SelectSeq(line, LAMBDA d : Broken # "appLine" \/ SameApp(TaskOf[d], TaskOf[c]))) = c
@@ -53,39 +69,82 @@ OthersCounted(t) == {u \in Running \ {t} : Broken # "appCount" \/ SameApp(u, t)}
 
 Start(c) ==
   /\ pc[c] = "start"
-  /\ \E k \in {"run", "up"} : kind' = [kind EXCEPT ![c] = k]
+  /\ \E k \in Kinds : (k = "inside" => MemoryFree) /\ kind' = [kind EXCEPT ![c] = k]
   /\ pc' = [pc EXCEPT ![c] = "place"]
   /\ seen' = [seen EXCEPT ![c] = FALSE]
-  /\ UNCHANGED <<on, idle, old, mark, pinned, line>>
+  /\ UNCHANGED <<on, idle, old, mark, pinned, line, came, inner>>
 
-\* A booted simulator needs no turn in the line; any other command joins its end.
+\* c turns to the Mac's line, keeping its turn in this one if it has one.
+ToMacsLine(c) ==
+  /\ pc' = [pc EXCEPT ![c] = "heavy"]
+  /\ line' = IF Broken = "leaves" THEN Without(line, c) ELSE line
+  /\ UNCHANGED <<on, idle, seen, came, inner>>
+
+\* The run the Mac's line let in found no place: it gives the memory back, and a turn it took itself only a moment ago.
+GiveBack(c) ==
+  /\ pc' = [pc EXCEPT ![c] = "place"]
+  /\ inner' = [inner EXCEPT ![c] = "no"]
+  /\ IF inner[c] = "own"
+       THEN line' = Without(line, c) /\ came' = Without(came, c)
+       ELSE UNCHANGED <<line, came>>
+  /\ UNCHANGED <<on, idle, seen>>
+
+\* A booted simulator needs no turn in the line; any other command joins its end, but a run in the Mac's line that kept no turn
+\* waits behind nobody here, as it holds memory.
 Place(c) ==
   /\ pc[c] = "place"
   /\ IF on[TaskOf[c]]
-       THEN /\ seen' = [seen EXCEPT ![c] = TRUE]
-            /\ pc' = [pc EXCEPT ![c] = "claim"]
-            /\ UNCHANGED line
-       ELSE /\ line' = IF InLine(c) THEN line ELSE Append(line, c)
-            /\ pc' = [pc EXCEPT ![c] = "look"]
-            /\ UNCHANGED seen
-  /\ UNCHANGED <<on, idle, old, mark, pinned, kind>>
+       THEN IF Outer(c)
+         THEN ToMacsLine(c)
+         ELSE /\ seen' = [seen EXCEPT ![c] = TRUE]
+              /\ pc' = [pc EXCEPT ![c] = "claim"]
+              /\ UNCHANGED <<on, idle, line, came, inner>>
+       ELSE IF inner[c] = "none" /\ line # <<>>
+         THEN GiveBack(c)
+         ELSE /\ line' = IF InLine(c) THEN line ELSE Append(line, c)
+              /\ came' = IF \E i \in 1..Len(came) : came[i] = c THEN came ELSE Append(came, c)
+              /\ inner' = [inner EXCEPT ![c] = IF @ = "none" THEN "own" ELSE @]
+              /\ pc' = [pc EXCEPT ![c] = "look"]
+              /\ UNCHANGED <<on, idle, seen>>
+  /\ UNCHANGED <<old, mark, pinned, kind>>
 
 Look(c) ==
   /\ pc[c] = "look" /\ AtFront(c)
-  /\ LET t == TaskOf[c] IN
-     IF on[t]
+  /\ LET t == TaskOf[c]
+         place == Broken = "cap" \/ Cardinality(OthersCounted(t)) < 2
+         waiting == {w \in Tasks : idle[w] /\ on[w] /\ ~InUse(w)}
+     IN
+     IF Outer(c)
+       THEN (on[t] \/ place \/ waiting # {}) /\ ToMacsLine(c)
+     ELSE IF on[t]
        THEN /\ seen' = [seen EXCEPT ![c] = TRUE]
             /\ pc' = [pc EXCEPT ![c] = "claim"]
-            /\ UNCHANGED <<on, idle>>
-       ELSE IF Broken = "cap" \/ Cardinality(OthersCounted(t)) < 2
-         THEN /\ pc' = [pc EXCEPT ![c] = "claim"]
-              /\ UNCHANGED <<on, idle, seen>>
-         ELSE \E w \in Tasks :   \* make room; the script takes the longest waiting, any waiting one here
-              /\ idle[w] /\ on[w] /\ ~InUse(w)
-              /\ on' = [on EXCEPT ![w] = FALSE]
-              /\ idle' = [idle EXCEPT ![w] = FALSE]
-              /\ UNCHANGED <<pc, seen>>
-  /\ UNCHANGED <<old, mark, pinned, kind, line>>
+            /\ UNCHANGED <<on, idle, line, came, inner>>
+     ELSE IF place
+       THEN /\ pc' = [pc EXCEPT ![c] = "claim"]
+            /\ UNCHANGED <<on, idle, seen, line, came, inner>>
+     ELSE IF waiting = {} /\ inner[c] # "no"
+       THEN GiveBack(c)
+     ELSE \E w \in waiting :   \* make room; the script takes the longest waiting, any waiting one here
+            /\ on' = [on EXCEPT ![w] = FALSE]
+            /\ idle' = [idle EXCEPT ![w] = FALSE]
+            /\ UNCHANGED <<pc, seen, line, came, inner>>
+  /\ UNCHANGED <<old, mark, pinned, kind>>
+
+\* The Mac's line lets the run in, which then looks for its place itself.
+Admit(c) ==
+  /\ pc[c] = "heavy" /\ MemoryFree
+  /\ pc' = [pc EXCEPT ![c] = "place"]
+  /\ inner' = [inner EXCEPT ![c] = IF InLine(c) THEN "kept" ELSE "none"]
+  /\ UNCHANGED <<on, idle, old, mark, pinned, kind, seen, line, came>>
+
+Yield(c) ==
+  /\ Broken # "noYield"
+  /\ pc[c] = "heavy" /\ InLine(c)
+  /\ \E d \in Commands : InLine(d) /\ kind[d] = "inside"
+  /\ line' = Without(line, c)
+  /\ came' = Without(came, c)
+  /\ UNCHANGED <<on, idle, old, mark, pinned, pc, kind, seen, inner>>
 
 Claim(c) ==
   /\ pc[c] = "claim"
@@ -98,14 +157,15 @@ Claim(c) ==
             /\ mark' = [mark EXCEPT ![t] = IF kind[c] = "up" THEN TRUE ELSE (mark[t] /\ on[t])]
             /\ pc' = [pc EXCEPT ![c] = "boot"]
             /\ UNCHANGED seen
-  /\ UNCHANGED <<on, old, pinned, kind, line>>
+  /\ UNCHANGED <<on, old, pinned, kind, line, came, inner>>
 
 Boot(c) ==
   /\ pc[c] = "boot"
   /\ on' = [on EXCEPT ![TaskOf[c]] = TRUE]
-  /\ line' = Leave(c)
+  /\ line' = Without(line, c)
+  /\ came' = Without(came, c)
   /\ pc' = [pc EXCEPT ![c] = IF kind[c] = "up" THEN "answer" ELSE "running"]
-  /\ UNCHANGED <<idle, old, mark, pinned, kind, seen>>
+  /\ UNCHANGED <<idle, old, mark, pinned, kind, seen, inner>>
 
 \* up marks the simulator again once it booted, as a down may have come meanwhile, forgets that a run which ended meanwhile
 \* left it waiting, and prints its id.
@@ -115,7 +175,7 @@ Answer(c) ==
   /\ pinned' = [pinned EXCEPT ![TaskOf[c]] = on[TaskOf[c]]]
   /\ idle' = [idle EXCEPT ![TaskOf[c]] = FALSE]
   /\ pc' = [pc EXCEPT ![c] = "start"]
-  /\ UNCHANGED <<on, old, kind, seen, line>>
+  /\ UNCHANGED <<on, old, kind, seen, line, came, inner>>
 
 \* A run ends: it records that it left the simulator booted, unless up booted it.
 Finish(c) ==
@@ -126,7 +186,8 @@ Finish(c) ==
        ELSE /\ idle' = [idle EXCEPT ![t] = TRUE]
             /\ old' = [old EXCEPT ![t] = FALSE]
   /\ pc' = [pc EXCEPT ![c] = "start"]
-  /\ UNCHANGED <<on, mark, pinned, kind, seen, line>>
+  /\ inner' = [inner EXCEPT ![c] = "no"]
+  /\ UNCHANGED <<on, mark, pinned, kind, seen, line, came>>
 
 Down(t) ==
   /\ mark' = [mark EXCEPT ![t] = FALSE]
@@ -135,22 +196,25 @@ Down(t) ==
        THEN UNCHANGED <<on, idle>>
        ELSE /\ on' = [on EXCEPT ![t] = FALSE]
             /\ idle' = [idle EXCEPT ![t] = FALSE]
-  /\ UNCHANGED <<old, pc, kind, seen, line>>
+  /\ UNCHANGED <<old, pc, kind, seen, line, came, inner>>
 
 TenMinutesPass(t) ==
   /\ idle[t] /\ ~old[t]
   /\ old' = [old EXCEPT ![t] = TRUE]
-  /\ UNCHANGED <<on, idle, mark, pinned, pc, kind, seen, line>>
+  /\ UNCHANGED <<on, idle, mark, pinned, pc, kind, seen, line, came, inner>>
 
 \* Another command, the full run's look at the Mac among them, shuts down a simulator that waited ten minutes.
 Expire(t) ==
   /\ idle[t] /\ old[t] /\ on[t] /\ ~InUse(t)
   /\ on' = [on EXCEPT ![t] = FALSE]
   /\ idle' = [idle EXCEPT ![t] = FALSE]
-  /\ UNCHANGED <<old, mark, pinned, pc, kind, seen, line>>
+  /\ UNCHANGED <<old, mark, pinned, pc, kind, seen, line, came, inner>>
+
+\* The next step of a command that has started.
+Step(c) == Place(c) \/ Look(c) \/ Admit(c) \/ Yield(c) \/ Claim(c) \/ Boot(c) \/ Answer(c) \/ Finish(c)
 
 Next ==
-  \/ \E c \in Commands : Start(c) \/ Place(c) \/ Look(c) \/ Claim(c) \/ Boot(c) \/ Answer(c) \/ Finish(c)
+  \/ \E c \in Commands : Start(c) \/ Step(c)
   \/ \E t \in Tasks : Down(t) \/ TenMinutesPass(t) \/ Expire(t)
 
 Spec == Init /\ [][Next]_vars
@@ -158,9 +222,14 @@ Spec == Init /\ [][Next]_vars
 RunHasItsSimulator == \A c \in Commands : pc[c] = "running" => on[TaskOf[c]]
 AtMostTwo == Cardinality(Running) <= 2
 UpKeepsItsPlace == \A t \in Tasks : pinned[t] => on[t]
+KeepsItsPlace == \A c \in Commands : pc[c] = "boot" /\ ~on[TaskOf[c]] => Head(came) = c
+NoStandstill ==
+  Cardinality(Running) < 2 /\ (\E c \in Commands : pc[c] # "start") => \E c \in Commands : ENABLED Step(c)
 
 \* Expected to fail: shows that two runs do get to run at once after a third simulator was shut down for one of them.
 NothingHappens ==
   ~ \E c, d \in Commands : /\ TaskOf[c] # TaskOf[d] /\ pc[c] = "running" /\ pc[d] = "running"
                            /\ \E t \in Tasks : ~on[t] /\ old[t]
+\* Expected to fail: shows that a sized run gets to run in the place whose turn it kept.
+SizedNeverRuns == ~ \E c \in Commands : inner[c] = "kept" /\ pc[c] = "running"
 =============================================================================

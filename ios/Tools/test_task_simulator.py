@@ -31,6 +31,8 @@ import unittest
 import uuid
 from datetime import datetime, timezone
 
+from simulator_stand_ins import LOAD_AXI, PS, XCODEBUILD, XCRUN
+
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 
 TASK = "5ca1ab1e"
@@ -63,74 +65,6 @@ LIST_NO_DEVICES = """== Devices ==
 -- iOS 27.2 --
 -- iOS 27.2 --
 """
-
-XCRUN = """#!/bin/sh
-# Stands in for xcrun simctl: prints $PL_LIST for `simctl list devices` (or fails as simctl does when
-# $PL_LIST_STATUS is set) and $PL_RUNTIMES for `simctl list -j runtimes available`, and notes every other simctl
-# command in $PL_MARKS. create, clone, boot and shutdown change the list as simctl's would: a new simulator is listed shut down,
-# and boot and shutdown change its state, one change at a time, as runs at the same time share the list.
-change() {
-  lockf -k "$PL_LIST.lock" sh -c 'sed "$1" "$2" > "$2.new" && mv "$2.new" "$2"' sh "$1" "$PL_LIST"
-}
-case "$1 $2 $3" in
-  "simctl list devices")
-    if [ -n "$PL_LIST_STATUS" ]; then
-      echo "Provided set path does not exist: $HOME/Library/Developer/CoreSimulator/Devices" >&2
-      exit "$PL_LIST_STATUS"
-    fi
-    cat "$PL_LIST"
-    exit 0 ;;
-  "simctl list -j")
-    cat "$PL_RUNTIMES"
-    exit 0 ;;
-  "simctl list devicetypes")
-    echo "iPhone 18 Pro (com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro)"
-    echo "iPhone 18 Pro Max (com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro-Max)"
-    echo "iPhone Duo (com.apple.CoreSimulator.SimDeviceType.iPhone-Duo)"
-    exit 0 ;;
-esac
-echo "$*" >> "$PL_MARKS"
-case "$1 $2" in
-  "simctl create")
-    case "$3" in *"-base "*) made=$PL_BASE_UDID ;; *) made=$PL_NEW_UDID ;; esac
-    echo "    $3 ($made) (Shutdown) " >> "$PL_LIST"
-    echo "$made" ;;
-  "simctl clone")
-    echo "    $4 ($PL_NEW_UDID) (Shutdown) " >> "$PL_LIST"
-    echo "$PL_NEW_UDID" ;;
-  "simctl boot") change "s/($3) (Shutdown)/($3) (Booted)/" ;;
-  "simctl shutdown") change "s/($3) (Booted)/($3) (Shutdown)/" ;;
-  "simctl spawn") case "$*" in *"launchctl print"*) exit 1 ;; esac ;;
-esac
-exit 0
-"""
-
-XCODEBUILD = """#!/bin/sh
-# Stands in for xcodebuild: notes its arguments in $PL_MARKS and exits with $PL_XCODEBUILD_STATUS (default 0). With
-# $PL_XCODEBUILD_SIGNAL set it first sends that signal to its process group, as the load line does to stop a run.
-echo "xcodebuild $*" >> "$PL_MARKS"
-if [ -n "$PL_XCODEBUILD_SIGNAL" ]; then
-  kill -s "$PL_XCODEBUILD_SIGNAL" 0
-  sleep 5
-fi
-exit "${PL_XCODEBUILD_STATUS:-0}"
-"""
-
-PS = """#!/bin/sh
-# Stands in for ps: reads the processes in $PL_PS, one "<pid><tab><program><tab><command line>" line each, and prints
-# what task_simulator.sh asks for: every process's id and program (argv[0], as macOS ps prints comm), or one's command line.
-case "$*" in
-  "-axww -o pid=,comm=") awk -F '\\t' '{ printf "%5d %s\\n", $1, $2 }' "$PL_PS" ;;
-  "-axww -o args=")
-    awk -F '\\t' '{ print $3 }' "$PL_PS"
-    # With $PL_PS_REAL set, the Mac's own processes too: the holder a run really starts, which no reading stands in for.
-    [ -z "$PL_PS_REAL" ] || /bin/ps -axww -o args= ;;
-  "-axww -o pid=,ppid=,time=,args=") ;;
-  "-ww -o args= -p "*) awk -F '\\t' -v p="$5" '$1 == p { print $3; found = 1 } END { exit !found }' "$PL_PS" ;;
-  *) echo "ps stand-in: unexpected arguments: $*" >&2; exit 2 ;;
-esac
-"""
-
 
 # Readings of `xcrun simctl list -j runtimes available` on Xcode 27.2, each runtime's supported device types cut to the ones
 # these tests make and its paths left out. Only the iPhone Duo's own runtimes, iOS 27.1 and its iOS 27.2, make an iPhone Duo.
@@ -175,14 +109,14 @@ def settings(**changes):
 
 
 class ScratchSimulators(unittest.TestCase):
-    """Stand-ins for xcrun, ps and xcodebuild on PATH and a scratch HOME whose device set holds the records."""
+    """Stand-ins for xcrun, ps, xcodebuild and infinitary-load-axi on PATH and a scratch HOME whose device set holds the records."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         bins = os.path.join(self.tmp.name, "bin")
         os.mkdir(bins)
-        for name, text in (("xcrun", XCRUN), ("ps", PS), ("xcodebuild", XCODEBUILD)):
+        for name, text in (("xcrun", XCRUN), ("ps", PS), ("xcodebuild", XCODEBUILD), ("infinitary-load-axi", LOAD_AXI)):
             with open(os.path.join(bins, name), "w") as f:
                 f.write(text)
             os.chmod(os.path.join(bins, name), 0o755)
@@ -204,12 +138,13 @@ class ScratchSimulators(unittest.TestCase):
             PL_LIST=self.list_file,
             PL_PS=self.ps_file,
             PL_RUNTIMES=self.runtimes_file,
+            PL_TAKEN=os.path.join(self.tmp.name, "taken.txt"),
             PL_NEW_UDID=NEW_UDID,
             PL_BASE_UDID=BASE_UDID,
             PL_SIM_POLL="0.1",
         )
-        for name in ("PL_LIST_STATUS", "PL_XCODEBUILD_STATUS", "PL_XCODEBUILD_SIGNAL",
-                     "PL_PS_REAL", "PL_SIM_RUNTIME"):
+        for name in ("PL_LIST_STATUS", "PL_XCODEBUILD_STATUS", "PL_XCODEBUILD_SIGNAL", "PL_PS_REAL", "PL_SIM_RUNTIME",
+                     "PL_LINE_SECONDS", "PL_LINE_STATUS", "PL_LINE_UNTIL", "INFINITARY_LOAD_HOLD"):
             self.env.pop(name, None)
 
     def reads(self, text):
@@ -717,6 +652,7 @@ class LineOfRuns(TaskWorkingCopy):
     PROGRAM = ("--", "sh", "-c", "echo started; cat")
     # One that ends at once.
     PROGRAM_ENDS = ("--", "xcodebuild", "test")
+    SIZES = ("--processors", "4", "--memory-mib", "4000")
 
     def start(self, command, task, *options):
         process = subprocess.Popen(["sh", self.script, command, "--task", task, *options], env=self.env, text=True,
@@ -738,6 +674,11 @@ class LineOfRuns(TaskWorkingCopy):
         """Another task's simulator shuts down, while no command here changes the list."""
         with open(self.list_file) as f:
             self.reads(f.read().replace(f"({udid}) (Booted)", f"({udid}) (Shutdown)"))
+
+    def taken_in_the_macs_line(self, *udids):
+        """These simulators boot while the next run that asks for the Mac's line stands in it."""
+        with open(self.env["PL_TAKEN"], "w") as f:
+            f.write(" ".join(udids))
 
     def boots(self):
         return [line.split()[2] for line in self.changes().splitlines() if line.startswith("simctl boot ")]
@@ -799,6 +740,25 @@ class TwoAtOnce(LineOfRuns):
             self.assertEqual(self.boots(), [UDID, CLOSED_UDID, LAST_UDID][:place + 1])
         for process in line[1:]:
             self.assert_ends(process)
+
+    def test_a_run_with_sizes_that_finds_its_place_taken_stays_ahead_of_later_runs(self):
+        # Issue #1420: it came to the front twice in an hour and started nothing, as later runs took its place each time.
+        self.env["PL_LINE_SECONDS"] = "1"
+        self.reads(booted(OPEN_UDID, BUSY_UDID))
+        front = self.start("run", TASK, *self.SIZES, *self.PROGRAM)
+        self.assertIn("these are running", front.stderr.readline())
+        behind = self.start("run", LAST_ID, *self.PROGRAM)
+        self.assertIn("another run is ahead", behind.stderr.readline())
+        self.taken_in_the_macs_line(OPEN_UDID)
+        self.shuts_down(OPEN_UDID)
+        self.assertIn("leaving the Mac's line", front.stderr.readline())
+        self.assertEqual(self.boots(), [])
+        self.shuts_down(OPEN_UDID)
+        self.assertEqual(front.stdout.readline(), "started\n")
+        self.assertEqual(self.boots(), [UDID])
+        self.assert_ends(front)
+        self.assertEqual(behind.stdout.readline(), "started\n")
+        self.assert_ends(behind)
 
     def test_a_stopped_run_leaves_the_line_and_changes_nothing(self):
         self.reads(booted(OPEN_UDID, BUSY_UDID))

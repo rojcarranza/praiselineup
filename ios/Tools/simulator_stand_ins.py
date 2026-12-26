@@ -1,0 +1,87 @@
+"""The programs ScratchSimulators (test_task_simulator.py) puts on PATH in place of the Mac's own, so no test of task_simulator.sh
+changes a real simulator or takes the Mac's line for heavy runs."""
+
+XCRUN = """#!/bin/sh
+# Stands in for xcrun simctl: prints $PL_LIST for `simctl list devices` (or fails as simctl does when
+# $PL_LIST_STATUS is set) and $PL_RUNTIMES for `simctl list -j runtimes available`, and notes every other simctl
+# command in $PL_MARKS. create, clone, boot and shutdown change the list as simctl's would: a new simulator is listed shut down,
+# and boot and shutdown change its state, one change at a time, as runs at the same time share the list.
+change() {
+  lockf -k "$PL_LIST.lock" sh -c 'sed "$1" "$2" > "$2.new" && mv "$2.new" "$2"' sh "$1" "$PL_LIST"
+}
+case "$1 $2 $3" in
+  "simctl list devices")
+    if [ -n "$PL_LIST_STATUS" ]; then
+      echo "Provided set path does not exist: $HOME/Library/Developer/CoreSimulator/Devices" >&2
+      exit "$PL_LIST_STATUS"
+    fi
+    cat "$PL_LIST"
+    exit 0 ;;
+  "simctl list -j")
+    cat "$PL_RUNTIMES"
+    exit 0 ;;
+  "simctl list devicetypes")
+    echo "iPhone 18 Pro (com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro)"
+    echo "iPhone 18 Pro Max (com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro-Max)"
+    echo "iPhone Duo (com.apple.CoreSimulator.SimDeviceType.iPhone-Duo)"
+    exit 0 ;;
+esac
+echo "$*" >> "$PL_MARKS"
+case "$1 $2" in
+  "simctl create")
+    case "$3" in *"-base "*) made=$PL_BASE_UDID ;; *) made=$PL_NEW_UDID ;; esac
+    echo "    $3 ($made) (Shutdown) " >> "$PL_LIST"
+    echo "$made" ;;
+  "simctl clone")
+    echo "    $4 ($PL_NEW_UDID) (Shutdown) " >> "$PL_LIST"
+    echo "$PL_NEW_UDID" ;;
+  "simctl boot") change "s/($3) (Shutdown)/($3) (Booted)/" ;;
+  "simctl shutdown") change "s/($3) (Booted)/($3) (Shutdown)/" ;;
+  "simctl spawn") case "$*" in *"launchctl print"*) exit 1 ;; esac ;;
+esac
+exit 0
+"""
+
+XCODEBUILD = """#!/bin/sh
+# Stands in for xcodebuild: notes its arguments in $PL_MARKS and exits with $PL_XCODEBUILD_STATUS (default 0). With
+# $PL_XCODEBUILD_SIGNAL set it first sends that signal to its process group, as the load line does to stop a run.
+echo "xcodebuild $*" >> "$PL_MARKS"
+if [ -n "$PL_XCODEBUILD_SIGNAL" ]; then
+  kill -s "$PL_XCODEBUILD_SIGNAL" 0
+  sleep 5
+fi
+exit "${PL_XCODEBUILD_STATUS:-0}"
+"""
+
+PS = """#!/bin/sh
+# Stands in for ps: reads the processes in $PL_PS, one "<pid><tab><program><tab><command line>" line each, and prints
+# what task_simulator.sh asks for: every process's id and program (argv[0], as macOS ps prints comm), or one's command line.
+case "$*" in
+  "-axww -o pid=,comm=") awk -F '\\t' '{ printf "%5d %s\\n", $1, $2 }' "$PL_PS" ;;
+  "-axww -o args=")
+    awk -F '\\t' '{ print $3 }' "$PL_PS"
+    # With $PL_PS_REAL set, the Mac's own processes too: the holder a run really starts, which no reading stands in for.
+    [ -z "$PL_PS_REAL" ] || /bin/ps -axww -o args= ;;
+  "-axww -o pid=,ppid=,time=,args=") ;;
+  "-ww -o args= -p "*) awk -F '\\t' -v p="$5" '$1 == p { print $3; found = 1 } END { exit !found }' "$PL_PS" ;;
+  *) echo "ps stand-in: unexpected arguments: $*" >&2; exit 2 ;;
+esac
+"""
+
+LOAD_AXI = """#!/bin/sh
+# Stands in for infinitary-load-axi run --processors <n> --memory-mib <n> -- <program>: notes the request in $PL_MARKS, waits
+# $PL_LINE_SECONDS and until the file $PL_LINE_UNTIL is there, the first time then boots the simulators the file $PL_TAKEN names,
+# as runs that got their places while this one stood in the Mac's line, and runs the program. With $PL_LINE_STATUS set it exits
+# with that status and starts nothing, as its cancel command ends a run that waits.
+echo "line $2 $3 $4 $5" >> "$PL_MARKS"
+[ -z "$PL_LINE_STATUS" ] || exit "$PL_LINE_STATUS"
+sleep "${PL_LINE_SECONDS:-0}"
+while [ -n "$PL_LINE_UNTIL" ] && [ ! -e "$PL_LINE_UNTIL" ]; do sleep 0.1; done
+taken=$(cat "$PL_TAKEN" 2> /dev/null)
+rm -f "$PL_TAKEN"
+for udid in $taken; do
+  lockf -k "$PL_LIST.lock" sh -c 'sed "$1" "$2" > "$2.new" && mv "$2.new" "$2"' sh "s/($udid) (Shutdown)/($udid) (Booted)/" "$PL_LIST"
+done
+shift 6
+exec "$@"
+"""
