@@ -6,7 +6,9 @@ import XCTest
 /// Whose words the church and the phone hold once a new song's first save has lost its answer, and whether the leader is asked. Each test
 /// plays an order of `docs/state-machines/FirstSave.tla` on the app's own code: AsksAboutEdits, "A leader is asked which words of a new song
 /// to keep only when they changed the song after its first save left", OthersKept and LastWordsReach. An edit that meets another leader's
-/// change is asked about: `SyncSaveTests.testAnEditMadeAfterTheAppGaveUpAsksWhenTheStoredSongHasMovedOn`.
+/// change is asked about: `SyncSaveTests.testAnEditMadeAfterTheAppGaveUpAsksWhenTheStoredSongHasMovedOn`. A removal made before the answer
+/// came is RemovalReaches: "A new song a setlist uses, removed on the phone, is out of the library on the phone and on the server once nothing
+/// waits" (issue #1405).
 @MainActor
 final class SongEditAfterTimeoutTests: SyncTestCase {
     private let id = "BBBBBBBB-0000-4000-8000-000000000001"
@@ -20,6 +22,9 @@ final class SongEditAfterTimeoutTests: SyncTestCase {
         var fields: [String: Any]?
         var json: String { fields.map { String(decoding: try! JSONSerialization.data(withJSONObject: $0), as: UTF8.self) } ?? "" }
         var chart: String? { fields?["chordpro"] as? String }
+        var archived: Bool? { fields?["archived"] as? Bool }
+        /// The songs on the setlist of the server's one date.
+        var setlist: [String] = []
         var version: Int { fields?["version"] as? Int ?? 0 }
 
         func store(_ json: String) { fields = try! JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] }
@@ -32,13 +37,30 @@ final class SongEditAfterTimeoutTests: SyncTestCase {
         }
     }
 
+    /// The server's one date, with the songs its setlist holds.
+    private func date(_ server: StoredSong) -> String {
+        let songs = server.setlist.map {
+            #"{"notes":"","tempo":92,"songID":"\#($0)","id":"\#(lineupSong)","links":[],"key":"D","arrangement":[],"position":0,"timeSignature":"4\/4"}"#
+        }
+        return
+            #"{"notes":"","roles":[],"teamID":"\#(team)","id":"\#(sunday)","title":"","serviceAt":"2036-11-08T09:00:00Z","scriptNote":"","songs":[\#(songs.joined(separator: ","))]}"#
+    }
+
     /// A leader's phone against the backend's `createSong`, which answers a repeated first save with the song it holds, and `updateSong`,
     /// which answers a change on an older version 409.
     private func leader() async -> (Store, SyncEngine, StoredSong) {
         let server = StoredSong()
         let (store, _, engine) = await signedIn(role: "leader")
         SyncStub.routes["GET churches/\(church)/changes"] = { _ in
-            (200, #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(server.json)]}"#)
+            (
+                200,
+                #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(self.date(server))],"readyMarks":[],"songs":[\#(server.json)]}"#
+            )
+        }
+        SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/songs"] = { body in
+            let sent = (try! JSONSerialization.jsonObject(with: body) as! [String: Any])["songs"] as! [[String: Any]]
+            server.setlist = sent.map { $0["songID"] as! String }
+            return (200, self.date(server))
         }
         SyncStub.routes[post] = { [id] body in
             if server.fields == nil { server.store(storedSong(from: body, id: id)) }
@@ -124,5 +146,44 @@ final class SongEditAfterTimeoutTests: SyncTestCase {
         XCTAssertEqual(store.song(id)?.chordPro, typed.chordPro)
         XCTAssertEqual(store.conflicts.count, 0, "nobody else changed the song")
         XCTAssertEqual(store.outbox, [])
+    }
+
+    // MARK: A removal before the first save is answered
+
+    private func putOnTheSetlist(_ store: Store) {
+        store.saveLineup(Lineup(entries: [LineupEntry(songID: typed.id)]), for: sunday)
+    }
+
+    private func expectOutOfTheLibrary(_ store: Store, _ server: StoredSong, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(server.archived, true, "the song leaves the team's library", file: file, line: line)
+        XCTAssertFalse(store.librarySongs.contains { $0.song.title == typed.title }, "the leader's library does not list it", file: file, line: line)
+        XCTAssertEqual(server.setlist, [id], "the setlist keeps the song", file: file, line: line)
+        XCTAssertEqual(store.song(id)?.chordPro, typed.chordPro, "and plays it on this phone", file: file, line: line)
+        XCTAssertEqual(server.chart, typed.chordPro, file: file, line: line)
+        XCTAssertEqual(store.conflicts.count, 0, "nobody else changed the song", file: file, line: line)
+        XCTAssertEqual(store.outbox, [], file: file, line: line)
+    }
+
+    func testASongASetlistUsesRemovedAfterALostAnswerStaysOutOfTheLibrary() async {
+        let (store, engine, server) = await leader()
+        await typeWithALostAnswer(store, engine, server)
+        putOnTheSetlist(store)
+        XCTAssertEqual(store.removeSong(typed.id), true, "a setlist uses the song, so it is archived")
+        await engine.syncNow()
+        expectOutOfTheLibrary(store, server)
+    }
+
+    func testASongASetlistUsesRemovedWhileItsFirstSaveIsOnItsWayStaysOutOfTheLibrary() async {
+        let (store, engine, server) = await leader()
+        let stored = SyncStub.routes[post]!
+        SyncStub.routes[post] = { [typed] body in
+            let answer = stored(body)
+            XCTAssertEqual(store.removeSong(typed.id), true)
+            return answer
+        }
+        store.add(typed)
+        putOnTheSetlist(store)
+        await engine.syncNow()
+        expectOutOfTheLibrary(store, server)
     }
 }

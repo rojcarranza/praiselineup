@@ -22,6 +22,9 @@
 (*                    left.                                                *)
 (*   EditsReachOrAsk  The last words a leader typed on a new song reach    *)
 (*                    the server or stand in that question.                *)
+(*   RemovalReaches   A new song a setlist uses, removed on the phone, is   *)
+(*                    out of the library on the phone and on the server    *)
+(*                    once nothing waits, unless another leader changed it.*)
 (*   SavesSettle      With the network there, everything waiting is sent.  *)
 (*                                                                         *)
 (* It covers FirstSave and SyncState.firstSave, SyncEngine.sendSong,       *)
@@ -33,6 +36,11 @@
 (* The spec follows one of a date's words, such as its script note.  The   *)
 (* app sends a date whole, so an edit to anything else on it (EditBeside)  *)
 (* sends this word too.                                                    *)
+(*                                                                         *)
+(* A song a setlist uses is archived, not deleted: it stays on the phone   *)
+(* and the server, out of the library.  That is one more change to the     *)
+(* song (Archive), the last one made on it here, and its words stay the    *)
+(* ones before it.                                                         *)
 (*                                                                         *)
 (* A song goes with the version it is a change on, and the server refuses  *)
 (* one on an older version (ChecksVersion).  The phone takes a refusal     *)
@@ -57,7 +65,9 @@ CONSTANTS
     AdoptsAnswer,  \* TRUE: words not edited here since the first save left become the answer's at once.  As built this
                    \* is TRUE for songs and dates; an event leaves them to the pull
     ChecksVersion, \* TRUE: the server refuses a change on an older version.  As built this is TRUE for songs only
-    DeleteFollows  \* TRUE: a delete waits for a first save that may have reached the server
+    DeleteFollows, \* TRUE: a delete waits for a first save that may have reached the server
+    MayArchive,    \* TRUE: a setlist may use the thing, so removing it archives it.  As built this is TRUE for songs only
+    SeesRemoval    \* TRUE: an answer with the same words that is still in the library differs from a song archived here (as built)
 
 VARIABLES
     words,     \* the phone's copy: which words it holds, 0 once deleted or never made
@@ -78,13 +88,14 @@ VARIABLES
     ver,       \* the version of the server's copy, 0 where the server checks none
     held,      \* the newest typed words the server ever held
     asked,     \* how many words were typed when the phone last asked whose to keep, 0 before
+    removal,   \* the number of the change that archived the song here, 0 for none
     tookBack,  \* the phone's words replaced another leader's, with nothing typed since the first save left
     made, drops, closes
 
 phone == <<words, typed, known, started, leaving, edited, beside, base>>
 queue == <<save, del>>
 server == <<copies, made, ver>>
-history == <<others, atFirst, besides, told, held, asked, tookBack>>
+history == <<others, atFirst, besides, told, held, asked, removal, tookBack>>
 limits == <<drops, closes>>
 vars == <<phone, queue, req, server, history, limits>>
 
@@ -99,29 +110,37 @@ Init ==
     /\ save = FALSE /\ del = FALSE /\ req = NoReq
     /\ copies = [c \in 1..MaxCopies |-> 0] /\ made = 0 /\ drops = 0 /\ closes = 0
     /\ others = 0 /\ atFirst = 0 /\ besides = 0 /\ told = 0 /\ tookBack = FALSE
-    /\ ver = 0 /\ held = 0 /\ asked = 0
+    /\ ver = 0 /\ held = 0 /\ asked = 0 /\ removal = 0
 
 Make ==
     /\ typed = 0
     /\ typed' = 1 /\ words' = 1 /\ save' = TRUE
     /\ UNCHANGED <<known, started, leaving, edited, beside, base, del, req, server, history, limits>>
 
+\* An archived song is on no list to edit or remove it from.
 Edit ==
-    /\ words # 0 /\ typed <= MaxEdits
+    /\ words # 0 /\ removal = 0 /\ typed <= MaxEdits
     /\ typed' = typed + 1 /\ words' = typed + 1 /\ save' = TRUE
     /\ edited' = (edited \/ (started /\ known = 0))
     /\ UNCHANGED <<known, started, leaving, beside, base, del, req, server, history, limits>>
+
+\* The phone counts it as an edit of the song.
+Archive ==
+    /\ MayArchive /\ words # 0 /\ removal = 0 /\ typed <= MaxEdits
+    /\ typed' = typed + 1 /\ words' = typed + 1 /\ removal' = typed + 1 /\ save' = TRUE
+    /\ edited' = (edited \/ (started /\ known = 0))
+    /\ UNCHANGED <<known, started, leaving, beside, base, del, req, server, others, atFirst, besides, told, held, asked, tookBack, limits>>
 
 \* Something else on the same date is edited here, and the date goes whole.
 EditBeside ==
     /\ words # 0 /\ besides < MaxBesides
     /\ besides' = besides + 1 /\ save' = TRUE
     /\ beside' = (beside \/ (started /\ known = 0))
-    /\ UNCHANGED <<words, typed, known, started, leaving, edited, base, del, req, server, others, atFirst, told, held, asked, tookBack, limits>>
+    /\ UNCHANGED <<words, typed, known, started, leaving, edited, base, del, req, server, others, atFirst, told, held, asked, removal, tookBack, limits>>
 
 \* One the server never heard of is only dropped.
 Delete ==
-    /\ words # 0
+    /\ words # 0 /\ removal = 0
     /\ words' = 0
     /\ IF known = 0 /\ ~(DeleteFollows /\ started)
        THEN save' = FALSE /\ UNCHANGED <<leaving, del>>
@@ -135,7 +154,7 @@ OtherEdit ==
     /\ others < MaxOthers
     /\ \E c \in 1..MaxCopies : copies[c] # 0 /\ copies' = [copies EXCEPT ![c] = MaxEdits + 2 + others]
     /\ others' = others + 1 /\ ver' = Newer(ver)
-    /\ UNCHANGED <<phone, queue, req, made, atFirst, besides, told, held, asked, tookBack, limits>>
+    /\ UNCHANGED <<phone, queue, req, made, atFirst, besides, told, held, asked, removal, tookBack, limits>>
 
 (***************************************************************************)
 (* The queue: one request at a time, a save before the delete behind it.   *)
@@ -145,7 +164,7 @@ SendSave ==
     /\ save' = FALSE /\ started' = (started \/ known = 0)
     /\ req' = [is |-> "sent", kind |-> "save", words |-> IF words # 0 THEN words ELSE leaving, copy |-> known, ver |-> base]
     /\ atFirst' = IF atFirst = 0 THEN typed ELSE atFirst
-    /\ UNCHANGED <<words, typed, known, leaving, edited, beside, base, del, server, others, besides, told, held, asked, tookBack, limits>>
+    /\ UNCHANGED <<words, typed, known, leaving, edited, beside, base, del, server, others, besides, told, held, asked, removal, tookBack, limits>>
 
 SendDelete ==
     /\ del /\ ~save /\ req.is = "none" /\ known # 0
@@ -173,22 +192,26 @@ ServerTakes ==
        ELSE /\ made' = made + 1 /\ copies' = [copies EXCEPT ![made + 1] = req.words]
             /\ ver' = Newer(ver) /\ held' = Holding(req.words)
             /\ req' = [req EXCEPT !.is = "answered", !.copy = made + 1, !.ver = Newer(ver)] /\ UNCHANGED tookBack
-    /\ UNCHANGED <<phone, queue, others, atFirst, besides, told, asked, limits>>
+    /\ UNCHANGED <<phone, queue, others, atFirst, besides, told, asked, removal, limits>>
+
+\* The answer holds the words of a song archived here and is still in the library.
+OnlyRemoved == removal # 0 /\ words = removal /\ req.words = removal - 1
 
 \* An edit the answer does not hold goes as a change on the version the first save made, never on a newer one of another leader's.
 Hear ==
     /\ req.is = "answered"
     /\ req' = NoReq
     /\ IF req.kind = "save" /\ known = 0
-       THEN LET takes == AdoptsAnswer /\ ~edited /\ words # 0 IN
+       THEN LET overlooks == ~SeesRemoval /\ OnlyRemoved
+                takes == words # 0 /\ (overlooks \/ (AdoptsAnswer /\ ~edited)) IN
             /\ known' = req.copy /\ started' = FALSE /\ leaving' = 0 /\ edited' = FALSE /\ beside' = FALSE
             /\ told' = req.words
             /\ words' = IF takes THEN req.words ELSE words
             /\ base' = IF takes \/ words = req.words THEN req.ver ELSE Newer(0)
-            /\ save' = (save \/ (words # 0 /\ (beside \/ (ChecksAnswer /\ (NotesEdit => edited) /\ words # req.words))))
+            /\ save' = (save \/ (words # 0 /\ (beside \/ (ChecksAnswer /\ ~overlooks /\ (NotesEdit => edited) /\ words # req.words))))
        ELSE /\ base' = IF req.kind = "save" THEN req.ver ELSE base
             /\ UNCHANGED <<words, known, started, leaving, edited, beside, told, save>>
-    /\ UNCHANGED <<typed, del, server, others, atFirst, besides, held, asked, tookBack, limits>>
+    /\ UNCHANGED <<typed, del, server, others, atFirst, besides, held, asked, removal, tookBack, limits>>
 
 \* The server holds a newer version.  One of this phone's own is its lost answer; about another leader's the phone asks, and shows theirs.
 HearRefused ==
@@ -199,7 +222,7 @@ HearRefused ==
        ELSE IF IsOthers(req.words)
        THEN words' = req.words /\ save' = FALSE /\ asked' = typed
        ELSE save' = (save \/ words # req.words) /\ UNCHANGED <<words, asked>>
-    /\ UNCHANGED <<typed, known, started, leaving, edited, beside, del, server, others, atFirst, besides, told, held, tookBack, limits>>
+    /\ UNCHANGED <<typed, known, started, leaving, edited, beside, del, server, others, atFirst, besides, told, held, removal, tookBack, limits>>
 
 \* No network, or the app is closed: the change goes back to the front of the queue.
 Requeue ==
@@ -218,7 +241,7 @@ Pull ==
     /\ UNCHANGED <<typed, known, started, leaving, edited, beside, queue, req, server, history, limits>>
 
 Next ==
-    \/ Make \/ Edit \/ EditBeside \/ Delete \/ OtherEdit \/ SendSave \/ SendDelete \/ ServerTakes \/ Hear \/ HearRefused \/ LoseAnswer \/ CloseApp \/ Pull
+    \/ Make \/ Edit \/ Archive \/ EditBeside \/ Delete \/ OtherEdit \/ SendSave \/ SendDelete \/ ServerTakes \/ Hear \/ HearRefused \/ LoseAnswer \/ CloseApp \/ Pull
 
 Fair == WF_vars(SendSave) /\ WF_vars(SendDelete) /\ WF_vars(ServerTakes) /\ WF_vars(Hear) /\ WF_vars(HearRefused)
 
@@ -250,6 +273,8 @@ AsksAboutEdits == asked # 0 => asked > atFirst
 
 EditsReachOrAsk == words # 0 /\ Nothing => held = typed \/ asked = typed
 
+RemovalReaches == removal # 0 /\ others = 0 /\ Nothing => words = removal /\ known # 0 /\ copies[known] = removal
+
 SavesSettle == []<>(typed # 0 => Nothing)
 
 (***************************************************************************)
@@ -259,4 +284,7 @@ NotSavedAfterLoss == ~(drops = 1 /\ typed = 2 /\ words = 2 /\ Nothing /\ known #
 
 \* Also possible: a leader edited the new song, another leader changed it too, and the phone asks.
 NeverAsks == asked = 0
+
+\* Also possible: a song removed after its first save lost its answer ends out of the library on the server.
+NotRemovedAfterLoss == ~(drops = 1 /\ removal # 0 /\ atFirst = 1 /\ Nothing /\ known # 0 /\ copies[known] = removal)
 =============================================================================
