@@ -130,14 +130,15 @@ final class JoinDuringSyncTests: XCTestCase {
     }
 
     /// #1391: the sync asked for the list before she left. The next list was asked for after it, so a group on that one is hers again.
-    func testAGroupLeftWhileAnOlderListIsOnItsWayStaysAway() async {
+    func testAGroupLeftWhileAnOlderListIsOnItsWayStaysAway() async throws {
         let refresh = await holding(list) { await self.account.refreshGroups() }
         await leaveNewLife()
         StubServer.release(list)
         await refresh.value
         XCTAssertEqual(names, ["Praise Church"], "the list is older than the leave")
 
-        await account.refreshGroups()
+        // With one group left `refreshGroups` asks for no list, so this one is read as the check for a blocked group reads it.
+        try await account.refreshGroupList()
         XCTAssertEqual(names, ["New Life", "Praise Church"], "a leader added her again since")
     }
 
