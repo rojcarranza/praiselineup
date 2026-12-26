@@ -8,9 +8,9 @@ import Foundation
 /// One value holds the state and `after(_:from:)` makes every move (docs/state-machines/build-plan.md, rules 1 and 2): `SyncState` keeps
 /// the values in a table only `SyncState.firstSave(_:for:)` writes.
 ///
-/// States: waiting (no value yet: nothing was sent), `started`, `deletedHere` (deleted here after it started; the thing is kept so the delete
-/// can follow it). The two endings leave no value: the server answered, or refused it (a refused first save never reached the server, so a
-/// later delete only drops the thing here).
+/// States: waiting (no value yet: nothing was sent), `started`, `editedHere` (an event's words changed here after it started, so the server may
+/// hold older ones), `deletedHere` (deleted here after it started; the thing is kept so the delete can follow it). The two endings leave no
+/// value: the server answered, or refused it (a refused first save never reached the server, so a later delete only drops the thing here).
 struct FirstSave: Codable, Equatable {
     enum Kind: String, Codable { case song, sunday, event }
 
@@ -20,11 +20,13 @@ struct FirstSave: Codable, Equatable {
         case event(GroupEvent)
     }
 
-    enum Phase: Equatable { case started, deletedHere }
+    enum Phase: Equatable { case started, editedHere, deletedHere }
 
     enum Event {
         /// The first save is about to go (or went again). A value that exists keeps its key.
         case start(Kind, key: String)
+        /// An event was edited here while its first save is not answered. Songs and dates do not send this.
+        case editedHere
         /// The thing was deleted here while its first save is not answered: it is kept for the delete to follow it.
         case deletedHere(Leaving)
         /// The server answered the first save.
@@ -38,14 +40,20 @@ struct FirstSave: Codable, Equatable {
     let key: String
     /// Set exactly while the phase is `deletedHere`.
     private(set) var leaving: Leaving?
+    /// Optional because a value saved by 0.7.0 or earlier has no such field, and must still read.
+    private(set) var edited: Bool?
 
-    var phase: Phase { leaving == nil ? .started : .deletedHere }
+    var phase: Phase { leaving != nil ? .deletedHere : edited == true ? .editedHere : .started }
 
     /// The value after `event`, or nil when the first save is over (or never started).
     static func after(_ event: Event, from current: FirstSave?) -> FirstSave? {
         switch event {
         case .start(let kind, let key):
             return current ?? FirstSave(kind: kind, key: key)
+        case .editedHere:
+            guard var current else { return nil }
+            current.edited = true
+            return current
         case .deletedHere(let leaving):
             guard var current else { return nil }
             current.leaving = leaving

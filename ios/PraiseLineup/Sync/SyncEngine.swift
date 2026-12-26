@@ -310,7 +310,7 @@ final class SyncEngine {
 
     /// Creates a church event or saves a change to it, from the store as it stands now. A new one goes with its local id as the key, so a first
     /// save the phone gave up on is answered with the event the server already has instead of making a second; the local id then becomes the
-    /// server's. An event the server no longer has (404) is dropped here too.
+    /// server's, and an edit made since goes as a change (`Store.applyEventSaved`). An event the server no longer has (404) is dropped here too.
     private func sendEvent(_ id: String, in g: GroupScope) async throws {
         guard let event = g.on({ $0.eventToSend(id) }) ?? nil else { return }
         if event.isOnServer {

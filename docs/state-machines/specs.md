@@ -46,12 +46,13 @@ Each has an issue that holds the test.
 | `SessionGroups`, OnlyTheirOwn | Fixed: an answer the last person asked for arrived after the next person signed in, and its groups, role and song settings became theirs. | [#1356](https://github.com/rojcarranza/praiselineup/issues/1356) |
 | `SessionGroups`, SignInStays | Fixed: the server refused a late request of the last person, and the next person was signed out. | [#1357](https://github.com/rojcarranza/praiselineup/issues/1357) |
 | `SessionGroups`, JoinedStays | Fixed: a person joined a group while an older list of their groups was on its way, and the joined group left the phone until the next full sync. | [#1358](https://github.com/rojcarranza/praiselineup/issues/1358) |
-| `FirstSave`, LastWordsReach | A church event is edited after its first save lost its answer: the edit never reaches the server, and the next sync takes it off the phone. | [#1359](https://github.com/rojcarranza/praiselineup/issues/1359) |
+| `FirstSave`, LastWordsReach | Fixed: a church event was edited after its first save lost its answer, and the edit never reached the server; the next sync took it off the phone. | [#1359](https://github.com/rojcarranza/praiselineup/issues/1359) |
 
 `AddSongIntake` came with the change that built what it plans, so its `today` runs show Add song as it was before.
 `SoundSession` broke none of its rules.
 The three faults `FollowTheLeader` found ([#1353](https://github.com/rojcarranza/praiselineup/issues/1353), [#1354](https://github.com/rojcarranza/praiselineup/issues/1354), [#1355](https://github.com/rojcarranza/praiselineup/issues/1355)) are fixed in the app and the server's live route: the spec now shows them as `broken-*` runs, each with a guard taken out.
 So does `SessionGroups` for [#1356](https://github.com/rojcarranza/praiselineup/issues/1356), [#1357](https://github.com/rojcarranza/praiselineup/issues/1357) and [#1358](https://github.com/rojcarranza/praiselineup/issues/1358): the app drops an answer asked with a sign-in the phone no longer holds, and a list of groups asked for before a join.
+`FirstSave` shows [#1359](https://github.com/rojcarranza/praiselineup/issues/1359) the same way, and a second `broken-*` run for the fix itself: an event's words go again only when they were edited on this phone after its first save left, so a phone nobody edited never takes back what another leader changed.
 
 These orders look like faults and are not:
 

@@ -263,6 +263,9 @@ Only the account and sync code call `APIClient`.
   - A new Sunday's first save carries a `clientID` the same way.
     The server answers a repeated key with the Sunday it stored.
     If that copy's link or script note is older than the phone's, they go as an ordinary `PATCH`.
+  - A new church event's first save carries its local id as the `clientID`.
+    The server answers a repeated key with the event it holds, which another leader may have changed since.
+    An event edited on the phone after that save first left (`FirstSave` phase `editedHere`) goes as an ordinary `PATCH` when the answer differs from it; one nobody edited there takes the server's words with the pull.
   - A new group's `POST churches` carries a `clientID` the same way, kept while the same kind and name are asked for, until the group loads, so a server that knows the key can answer a repeat with the group it made; an older server ignores the field (the server side is unverified here).
     When the group was made and only its load failed, Try again loads it without a second request.
   - A date's setlist goes as `PUT sundays/{id}/songs`.
