@@ -63,6 +63,8 @@ half() {
     xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup -destination "platform=iOS Simulator,id={udid}" \
     -parallel-testing-enabled NO $(only "$looks" "$@") test-without-building > "$log" 2>&1
 }
+# A run's output, a wait for a simulator or for the Mac's line included, goes to its log alone, so name the logs before the wait.
+echo "running both halves; each writes its progress and any wait in line to its own log: $PWD/$logs/light.log and $PWD/$logs/dark.log"
 half light "" "LightDefault LightLargest" "$@" &
 light=$!
 half dark --second "DarkDefault DarkLargest" "$@" &

@@ -98,7 +98,7 @@ env PL_SHOTS_DIR=<evidence folder> sh ios/Tools/compare_screenshots.sh check --t
 It builds once, then takes the light looks on the task's simulator and the dark looks on its second one, at the same time.
 It takes both task simulator places and waits in the Mac's line itself, so never put it inside `task_simulator.sh run` or `infinitary-load-axi run`; with one place free the two halves run one after the other.
 Shut down a simulator of your own that `up` holds first, such as a hot reload session's.
-It takes about 20 minutes.
+With both places free it is estimated to take about 20 minutes (unverified: not yet timed).
 A change meant to move the layout looks at each failed picture in `<evidence folder>/failed`, records the states that moved (`PL_SHOTS_ONLY=<name>,<name>` with `record` in place of `check`), looks at the new pictures and commits them with the change.
 
 The pictures are for the iOS version `ios/ShotBaselines/ios-version` names, and the check refuses a simulator on another one.

@@ -31,7 +31,7 @@ enum ShotVariant: String, CaseIterable {
 /// Each harness has one test for each look, so that `compare_screenshots.sh` can run different looks on two simulators at once.
 /// A photograph run takes each state once, in `testLightDefault`, and the other three skip.
 ///
-/// Both need the iOS version `ios/ShotBaselines/ios-version` names: iOS versions draw a symbol or place a line a fraction of a point
+/// Check and record need the iOS version `ios/ShotBaselines/ios-version` names: iOS versions draw a symbol or place a line a fraction of a point
 /// apart, which one set of pictures cannot pass.
 struct ShotRun {
     enum Mode { case photograph, check, record }

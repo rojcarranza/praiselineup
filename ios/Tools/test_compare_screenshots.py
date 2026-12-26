@@ -10,7 +10,9 @@ Run with: python3 ios/Tools/test_compare_screenshots.py
 import itertools
 import os
 import shutil
+import signal
 import subprocess
+import time
 import unittest
 
 import test_task_simulator as sims
@@ -23,6 +25,7 @@ SECOND_UDID = "4E0B7C21-9A8D-4F3E-B1C2-5D6E7F8A9B0C"
 OTHER_UDID = sims.BUSY_UDID
 
 # Notes its arguments, then does what $PL_HALF says for a test run: "fail:<test>" fails the run that was asked for that test;
+# "stay" writes the run's process id and goes on until stopped;
 # "meet" ends well only when the other run started while this one ran; "alone" fails when the other run is running.
 XCODEBUILD = """#!/bin/sh
 echo "xcodebuild $*" >> "$PL_MARKS"
@@ -33,6 +36,9 @@ other=dark
 [ "$half" = light ] || other=light
 case "$PL_HALF" in
   fail:*) case "$*" in *"/${PL_HALF#fail:}"*) echo "error: a picture no longer matches"; exit 65 ;; esac ;;
+  stay)
+    echo $$ > "$PL_MARKS.$half"
+    exec sleep 60 ;;
   meet)
     : > "$PL_MARKS.$half"
     for _ in $(seq 100); do [ -e "$PL_MARKS.$other" ] && exit 0; sleep 0.1; done
@@ -126,6 +132,58 @@ class TwoSimulators(sims.ScratchSimulators):
                 self.assertIn("error: a picture no longer matches", result.stdout)
                 # The other run still ran to its end.
                 self.assertEqual(len(self.builds()), 3)
+
+    def alive(self, pid):
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return False
+        return True
+
+    def test_a_stopped_script_stops_both_runs_and_has_named_their_logs(self):
+        # Ctrl-C signals the whole process group, a plain kill the script alone.
+        for name, send, number in (("interrupt", os.killpg, signal.SIGINT), ("kill", os.kill, signal.SIGTERM)):
+            with self.subTest(name):
+                self.env["PL_HALF"] = "stay"
+                self.mac()
+                markers = [self.marks + ".light", self.marks + ".dark"]
+                for marker in markers:
+                    if os.path.exists(marker):
+                        os.remove(marker)
+                # A test run started in the background inherits an ignored interrupt, which a shell cannot trap.
+                script = subprocess.Popen(
+                    ["sh", self.script, "check", "--two"], env=self.env, text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                    start_new_session=True, preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
+                self.addCleanup(script.communicate)
+                self.addCleanup(self.kill_group, script.pid)
+                named = script.stdout.readline()
+                self.assertIn("DerivedData/compare_screenshots/light.log", named)
+                self.assertIn("DerivedData/compare_screenshots/dark.log", named)
+                runs = [int(self.read_when_written(marker)) for marker in markers]
+                send(script.pid, number)
+                deadline = time.time() + 20
+                while any(self.alive(pid) for pid in runs) and time.time() < deadline:
+                    time.sleep(0.1)
+                self.assertEqual([pid for pid in runs if self.alive(pid)], [])
+                script.wait(timeout=20)
+                self.kill_group(script.pid)
+
+    def kill_group(self, pid):
+        try:
+            os.killpg(pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
+
+    def read_when_written(self, path):
+        deadline = time.time() + 30
+        while time.time() < deadline:
+            if os.path.exists(path):
+                with open(path) as f:
+                    text = f.read()
+                if text.endswith("\n"):
+                    return text
+            time.sleep(0.1)
+        self.fail(f"{path} was never written")
 
     def test_each_run_declares_its_size_to_the_line(self):
         result = self.compare("check")
