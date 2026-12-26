@@ -242,21 +242,33 @@ extension Store {
         onSongRenamed?(old, new)
     }
 
-    func songClientID(for localID: String) -> String { firstSaveKey(.song, for: localID) }
+    /// `body` is what this send carries, kept with the key: it tells an edit made here since from another leader's (`applySongSaved`).
+    func songClientID(for localID: String, sending body: SongBody) -> String { firstSaveKey(.song, for: localID, song: body) }
     func sundayClientID(for localID: String) -> String { firstSaveKey(.sunday, for: localID) }
 
     /// The key a new song's or Sunday's first save goes with, saved before it is sent, so a send repeated after a timeout or a kill says it is the same save.
-    private func firstSaveKey(_ kind: FirstSave.Kind, for localID: String) -> String {
-        if let key = state.sync?.firstSaves[localID]?.key { return key }
-        let key = UUID().uuidString
-        mutate { $0.sync?.firstSave(.start(kind, key: key), for: localID) }
-        return state.sync?.firstSaves[localID]?.key ?? key
+    private func firstSaveKey(_ kind: FirstSave.Kind, for localID: String, song: SongBody? = nil) -> String {
+        let key = state.sync?.firstSaves[localID]?.key ?? UUID().uuidString
+        mutate { $0.sync?.firstSave(.start(kind, key: key, song: song), for: localID) }
+        return key
     }
 
-    /// The song here is newer than the server's answer to its first save, so it goes as a change.
-    func keepEdit(_ mine: Song, over dto: SongDTO) {
-        mutate { $0.keepEdit(mine, over: dto) }
-        enqueue(.song(dto.id.uuidString))
+    /// The server's answer to a new song's first save. A save sent again is answered with the song the server holds, so words edited here
+    /// since the first send go as a change. Where nobody edited it here, other words are another leader's: they are taken without asking.
+    func applySongSaved(_ dto: SongDTO, replacing localID: String) {
+        let mine = song(localID)
+        let body = mine.map { state.songBody($0, baseVersion: nil) }
+        let unedited = body.map { state.sync?.firstSaves[localID]?.isUnedited($0) == true } ?? true
+        applySaved(dto, replacing: localID)
+        guard let mine, let body, !body.isSaved(in: dto) else { return }
+        let id = dto.id.uuidString
+        if unedited {
+            // The person's own marks sit on the chart as it was.
+            reconcileMarks(id)
+        } else {
+            mutate { $0.keepEdit(mine, over: dto) }
+            enqueue(.song(id))
+        }
     }
 
     /// A bundled hymn becomes a church song when a lineup first uses it (the server's starter library has no seed data yet).

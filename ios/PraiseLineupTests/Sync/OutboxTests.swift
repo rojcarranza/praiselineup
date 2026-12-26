@@ -126,7 +126,9 @@ final class OutboxStoreTests: SyncTestCase {
     func testARefusedFirstSaveForgetsItWasStarted() async {
         let (store, _, engine) = await signedIn(changes: unusedChanges)
         await engine.syncNow()
-        _ = store.songClientID(for: "local-song")
+        let typed = Song(id: "local-song", title: "Holy", artist: "", key: "D", time: "4/4", bpm: 92, credits: [], chordPro: "[D]Holy")
+        let words = store.state.songBody(typed, baseVersion: nil)
+        _ = store.songClientID(for: "local-song", sending: words)
         store.enqueue(.song("local-song"))
         XCTAssertEqual(store.beginSending(), .song("local-song"))
         store.refuseSending(because: "no")

@@ -258,8 +258,9 @@ Only the account and sync code call `APIClient`.
   - Offline or a 5xx keeps the queue; a 401 ends the session (`Session.ended`: the open group's rows, its queue included, park under the person and stay hidden until the same person signs in again) and a 426 (too old) keeps the queue; other 4xx drops that change, the next pull reads the whole group once (the open group's `since` is cleared) so the phone shows the server's copy again, and Settings shows the refusal until a round ends with nothing refused.
     A song change queued by someone who is no longer a leader is refused the same way; a refused song removal shows the song again in Library.
   - A new song's first save carries `clientID`, a key of its own kept until the server answers, because the request can reach the server after the app's 20-second timeout.
-    The server answers a repeated key with the song it stored.
-    If that copy is older than the song on the phone, the phone's words go as an ordinary `PUT`.
+    The server answers a repeated key with the song it stored, which another leader may have changed since.
+    The phone keeps the words of each send (`FirstSave.sentSongs`), so it knows whether the song was edited on it after that save first left.
+    An edited song goes as an ordinary `PUT` on the version the first save made when the answer differs from it, so another leader's change answers 409 and the leader is asked; one nobody edited there takes the answer's words without asking (`Store.applySongSaved`).
   - A new Sunday's first save carries a `clientID` the same way.
     The server answers a repeated key with the Sunday it stored.
     Another leader may have changed that copy since, so the phone notes which of the date's words (link, script note, kind, time, place, sets) were edited on it after that save first left (`FirstSave.dateWords`).

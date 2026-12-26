@@ -23,9 +23,10 @@ struct FirstSave: Codable, Equatable {
     enum Phase: Equatable { case started, editedHere, deletedHere }
 
     enum Event {
-        /// The first save is about to go (or went again). A value that exists keeps its key.
-        case start(Kind, key: String)
-        /// An event was edited here while its first save is not answered. A song sends neither this nor the next: the server checks its version.
+        /// The first save is about to go (or went again). A value that exists keeps its key. A song's says the words this send carries.
+        case start(Kind, key: String, song: SongBody? = nil)
+        /// An event was edited here while its first save is not answered. A song sends neither this nor the next: the words each send carried
+        /// tell whether it was edited (`isUnedited`).
         case editedHere
         /// These words of a date were edited here while its first save is not answered.
         case dateEditedHere(Set<DateWord>)
@@ -46,14 +47,23 @@ struct FirstSave: Codable, Equatable {
     private(set) var edited: Bool?
     /// Which of a date's words were edited here. The others are the server's to say once it answers.
     private(set) var dateWords: Set<DateWord>?
+    /// The different words a song's sends carried, oldest first; the server may hold any of them. nil on a value saved before these were
+    /// kept: whether that song was edited here is then unknown, and stays so.
+    private(set) var sentSongs: [SongBody]?
+
+    /// Whether every send of a new song carried these words, so nobody edited it here since the first one left. Words put back as they were
+    /// after others went out are an edit: the server may hold the others.
+    func isUnedited(_ song: SongBody) -> Bool { sentSongs == [song] }
 
     var phase: Phase { leaving != nil ? .deletedHere : edited == true ? .editedHere : .started }
 
     /// The value after `event`, or nil when the first save is over (or never started).
     static func after(_ event: Event, from current: FirstSave?) -> FirstSave? {
         switch event {
-        case .start(let kind, let key):
-            return current ?? FirstSave(kind: kind, key: key)
+        case .start(let kind, let key, let song):
+            guard var current else { return FirstSave(kind: kind, key: key, sentSongs: song.map { [$0] }) }
+            if let song, current.sentSongs?.contains(song) == false { current.sentSongs?.append(song) }
+            return current
         case .editedHere:
             guard var current else { return nil }
             current.edited = true

@@ -249,7 +249,7 @@ extension SavedState {
             sync?.firstSave(.answered, for: localID)
         }
         // A save of this song queued behind the one the server just took holds newer words than `dto`: they stay, and go as a change on
-        // this version. A first save is left to its caller, which compares the words (`keepEdit`).
+        // this version. A first save is left to its caller, which compares the words (`Store.applySongSaved`).
         if localID == id, sync?.outbox.waiting.contains(.song(id)) == true {
             sync?.songHeard(id, version: dto.version)
         } else {

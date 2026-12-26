@@ -49,6 +49,7 @@ Each has an issue that holds the test.
 | `SessionGroups`, LeftStaysAway | Fixed: a person left a group while an older list of their groups was on its way, and the group came back to the phone until the next full sync. | [#1391](https://github.com/rojcarranza/praiselineup/issues/1391) |
 | `FirstSave`, LastWordsReach | Fixed: a church event was edited after its first save lost its answer, and the edit never reached the server; the next sync took it off the phone. | [#1359](https://github.com/rojcarranza/praiselineup/issues/1359) |
 | `FirstSave`, OthersKept | Fixed: a new date's first save lost its answer and another leader changed the script note or link; the phone, where nobody edited the date, sent its old words over theirs. | [#1396](https://github.com/rojcarranza/praiselineup/issues/1396) |
+| `FirstSave`, AsksAboutEdits | Fixed: a new song's first save lost its answer and another leader changed the song; the phone, where nobody edited it, asked its leader whose words to keep. | [#1399](https://github.com/rojcarranza/praiselineup/issues/1399) |
 
 `AddSongIntake` came with the change that built what it plans, so its `today` runs show Add song as it was before.
 `SoundSession` broke none of its rules.
@@ -56,6 +57,7 @@ The three faults `FollowTheLeader` found ([#1353](https://github.com/rojcarranza
 So does `SessionGroups` for [#1356](https://github.com/rojcarranza/praiselineup/issues/1356), [#1357](https://github.com/rojcarranza/praiselineup/issues/1357), [#1358](https://github.com/rojcarranza/praiselineup/issues/1358) and [#1391](https://github.com/rojcarranza/praiselineup/issues/1391): the app drops an answer asked with a sign-in the phone no longer holds, and a list of groups asked for before a join or a leave.
 `FirstSave` shows [#1359](https://github.com/rojcarranza/praiselineup/issues/1359) the same way, and a second `broken-*` run for the fix itself: an event's words go again only when they were edited on this phone after its first save left, so a phone nobody edited never takes back what another leader changed.
 A date does the same for each of its words ([#1396](https://github.com/rojcarranza/praiselineup/issues/1396)): `FirstSave-broken-answer-not-adopted` shows why the words nobody edited must become the server's, since a date is sent whole.
+A song takes the answer whole when nobody edited it on the phone ([#1399](https://github.com/rojcarranza/praiselineup/issues/1399)): `FirstSave-broken-song-asks-unedited` is the app before that, and an edit made there still goes or is asked about.
 
 These orders look like faults and are not:
 
