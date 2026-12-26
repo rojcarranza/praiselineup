@@ -554,8 +554,9 @@ final class SyncEngine {
             }
             g.on { $0.applySaved(conflict.server, replacing: id) }
             // Their copy is still in the library, so the removal is refused like any other change, which shows the song again
-            // (`Store.refuseSending`). A copy they archived is already what the leader asked for.
-            if !conflict.server.archived { throw error }
+            // (`Store.refuseSending`), in words of the app's own: this answer names no reason. A copy they archived is already what the
+            // leader asked for.
+            if !conflict.server.archived { throw APIError(status: 409, message: String(localized: "\(conflict.server.title) changed on the server")) }
         }
     }
 

@@ -247,7 +247,7 @@ final class SongEditDuringSaveTests: SyncTestCase {
         XCTAssertEqual(store.outbox, [.removeSong(song)], "the removal waits for the next round")
     }
 
-    func testARemovalRefusedOverATeammatesChangeShowsTheirSong() async {
+    func testARemovalRefusedOverATeammatesChangeShowsTheirSong() async throws {
         let server = SongServer()
         let (store, engine) = await leader(server)
         server.version = 2
@@ -257,8 +257,9 @@ final class SongEditDuringSaveTests: SyncTestCase {
         await engine.syncNow()
         XCTAssertFalse(server.archived, "the team still has the song")
         XCTAssertTrue(store.librarySongs.contains { $0.id == song }, "so the leader's library lists it")
-        XCTAssertEqual(words(store.song(song)?.chordPro), "[D]Holy theirs")
-        XCTAssertNotNil(store.lastRefusal, "Settings says the server did not take the removal")
+        let shown = try XCTUnwrap(store.song(song), "the phone holds the song")
+        XCTAssertEqual(words(shown.chordPro), "[D]Holy theirs")
+        XCTAssertEqual(store.lastRefusal, "Holy changed on the server", "Settings says why the server did not take the removal")
         XCTAssertEqual(store.outbox, [])
         edit(store, "[D]Holy after")
         await engine.syncNow()
