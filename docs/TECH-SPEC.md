@@ -1010,7 +1010,7 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
   Each `AddSongIntake-*.cfg` beside it is one run, and `python3 ios/Tools/check_specs.py AddSongIntake` runs them all with the TLC release it pins ([state-machines/specs.md](state-machines/specs.md) lists every spec).
   The `today-*` settings break rules 1, 2, 3 and 6 as the app was before PLS-1190; the planned settings hold all eight in the model, which checks the design and not the code.
   The app holds rules 1, 3 and 8 for files; rule 2 now holds because the one song editor keeps the text as written and always reads it through `ChordsAboveWords.convert` then `ChordPro.parse` (`Domain/SongTextReading.swift`).
-  Rule 6 holds because the editor and Combine songs each pin Add to when they open (`startedFor`).
+  Rule 6 holds because a new song's editor and Combine songs carry Add to in the route they open with, as it stood when their button was pressed.
   Add song reads the clipboard through the system Paste button (`Import/PastedClipboard.swift`: a PDF, then a picture, then text); a lone web address is not saved as it stands (rule 8).
   **Read this page** (PLS-1190 pasted-link): when the editor's chart box holds only a web address, typed or brought by Paste, the status line offers it.
   A tap loads the address on the device in the share panel's own hidden web view (`SharedPageWebView.read` with the link and the bundled `SharePage.js`, which the app target carries beside the share extension's copy), then reads the page as the panel does (`SharedPage.song`: the block with the most chord lines, `SongImport.textCandidate`, a complete chart only), and fills the title, writers, key and the chart box with it (`PageLinkReading`, `SongEditorDraft.fill`).
