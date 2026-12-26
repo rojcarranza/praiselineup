@@ -50,7 +50,8 @@ final class SundayUITests: UITestCase {
         XCTAssertTrue(element(app, "1 of 5 songs ready").appears(within: 10), "the ring did not show 1 of 5")
         element(app, "song-holy").tap()
         XCTAssertTrue(readyButton(app, "Ready").appears(within: 5), "Holy, Holy, Holy did not open as the song already marked ready")
-        if !element(app, "song-fount").isHittable {  // on an iPhone the song covers This Sunday
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            XCTAssertTrue(element(app, "song-fount").isCovered(within: 5), "the song did not open over This Sunday")
             let back = app.buttons["BackButton"]
             if back.appears(within: 2) { back.tap() } else { app.navigationBars.buttons.firstMatch.tap() }
         }

@@ -25,9 +25,8 @@ final class LineNoteUITests: UITestCase {
 
     private func write(_ text: String, in app: XCUIApplication) {
         let field = app.textViews["line-note-field"].exists ? app.textViews["line-note-field"] : app.textFields["line-note-field"]
-        XCTAssertTrue(field.appears(within: 5), "the note sheet did not open")
+        XCTAssertTrue(app.standsAboveKeys(field, within: 5), "the note sheet did not open with the keyboard")
         field.tap()
-        _ = app.keyboards.firstMatch.appears(within: 5)
         field.typeText(text)
         app.buttons["line-note-save"].tap()
     }
@@ -89,7 +88,9 @@ final class LineNoteUITests: UITestCase {
             origin.withOffset(point).tap()
             XCTAssertTrue(sheetTitle.appears(within: 5), "a tap \(place) did not open Verse 2's note")
             shot(app, "heading-tap-\(place.replacingOccurrences(of: " ", with: "-"))-opened")
-            app.buttons["Close"].firstMatch.tap()
+            let close = app.buttons["Close"].firstMatch
+            XCTAssertTrue(app.standsAboveKeys(close, within: 5), "Verse 2's note did not come to rest above the keyboard")
+            close.tap()
             XCTAssertTrue(sheetTitle.waitForNonExistence(timeout: 5), "Verse 2's note did not close")
         }
     }

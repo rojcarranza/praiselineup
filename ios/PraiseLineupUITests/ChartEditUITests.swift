@@ -38,10 +38,10 @@ final class ChartEditUITests: UITestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
     }
 
-    /// Types into a sheet's field once the keyboard is up.
+    /// Types into the field of a sheet that opens with the keyboard, once both are up.
     private func type(_ text: String, into field: XCUIElement, in app: XCUIApplication) {
+        XCTAssertTrue(app.standsAboveKeys(field, within: 5), "the sheet did not come to rest above the keyboard")
         field.tap()
-        _ = app.keyboards.firstMatch.appears(within: 5)
         app.type(text, into: field)
     }
 
@@ -156,6 +156,7 @@ final class ChartEditUITests: UITestCase {
         XCTAssertTrue(app.textFields["Any chord, like Dsus4"].appears(within: 5), "tapping the word did not open the chord picker")
         XCTAssertFalse(app.buttons["Edit the word"].exists, "the picker offers Edit the word to someone who cannot save it")
         shot(app, "add-picker")
+        XCTAssertTrue(app.standsAboveKeys(app.buttons["Chord Em"], within: 5), "the picker did not come to rest above the keyboard")
         app.buttons["Chord Em"].tap()
         let added = piece(app, startingWith: "chord Em, added by you")
         XCTAssertTrue(added.appears(within: 5), "the chord was not added over the word")
@@ -247,6 +248,7 @@ final class ChartEditUITests: UITestCase {
         XCTAssertTrue(app.buttons["Change chord"].appears(within: 5))
         app.buttons["Change chord"].tap()
         XCTAssertTrue(app.buttons["Chord D"].appears(within: 5), "the picker does not offer the plain chord")
+        XCTAssertTrue(app.standsAboveKeys(app.buttons["Chord D"], within: 5), "the picker did not come to rest above the keyboard")
         app.buttons["Chord D"].tap()
         XCTAssertTrue(app.staticTexts["chord Dsus4"].firstMatch.waitForNonExistence(timeout: 5), "the chord did not change")
         app.buttons["edit-done"].tap()

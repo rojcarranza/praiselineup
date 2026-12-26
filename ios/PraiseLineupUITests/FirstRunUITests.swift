@@ -281,7 +281,7 @@ final class FirstRunUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Nothing in the feed yet. Share a note with the band, or a leader can pin an announcement."].exists)
         app.buttons["New note"].tap()
         let text = app.descendants(matching: .any)["post-text"].firstMatch
-        XCTAssertTrue(text.appears(within: 5))
+        XCTAssertTrue(app.standsAboveKeys(text, within: 5), "New note did not open with the keyboard")
         text.tap()
         text.typeText("New intro for Rising Sun: four bars of guitar alone, then all in.")
         XCTAssertTrue(app.buttons["Post to The Wanderers"].isEnabled)

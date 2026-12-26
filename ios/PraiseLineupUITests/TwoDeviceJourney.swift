@@ -145,7 +145,7 @@ final class TwoDeviceJourney: UITestCase {
         wait(team.buttons["New post"], 20, "the Team feed opens")
         team.buttons["New post"].tap()
         let text = team.textViews["post-text"].exists ? team.textViews["post-text"] : team.textFields["post-text"]
-        wait(text, 5, "the new post sheet opens")
+        XCTAssertTrue(team.standsAboveKeys(text, within: 5), "the new post sheet opens with the keyboard")
         text.tap()
         text.typeText(request)
         team.buttons["Post to Sunday band"].tap()
@@ -174,7 +174,7 @@ final class TwoDeviceJourney: UITestCase {
         shoot("c2-leader-sees-the-post")
         XCTAssertTrue(waitForMark("member-waiting", 180), "the member's device is on its feed before the announcement goes out")
         team.buttons["New post"].tap()
-        wait(team.buttons["Announcement"], 5, "the leader may post an announcement")
+        XCTAssertTrue(team.standsAboveKeys(team.buttons["Announcement"], within: 5), "the leader may post an announcement")
         team.buttons["Announcement"].tap()
         let text = team.textViews["post-text"].exists ? team.textViews["post-text"] : team.textFields["post-text"]
         text.tap()

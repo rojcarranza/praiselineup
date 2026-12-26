@@ -15,7 +15,7 @@ final class TeamFeedUITests: UITestCase {
     /// Types into New post and posts, returning once the words are in the feed.
     private func post(_ words: String, in app: XCUIApplication) {
         let text = app.textViews["post-text"].exists ? app.textViews["post-text"] : app.textFields["post-text"]
-        XCTAssertTrue(text.appears(within: 3))
+        XCTAssertTrue(app.standsAboveKeys(text, within: 3), "New post did not open with the keyboard")
         text.tap()
         text.typeText(words)
         app.buttons["Post to Sunday band"].tap()
@@ -52,6 +52,7 @@ final class TeamFeedUITests: UITestCase {
         let text = member.descendants(matching: .any)["request-song-text"].firstMatch
         XCTAssertTrue(text.appears(within: 3))
         XCTAssertFalse(member.buttons["Send request"].isEnabled, "an empty request cannot be sent")
+        XCTAssertTrue(member.standsAboveKeys(text, within: 3), "Request a song did not come to rest above the keyboard")
         text.tap()
         text.typeText("Goodness of God, Bethel")
         member.buttons["Send request"].tap()

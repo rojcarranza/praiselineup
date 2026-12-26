@@ -14,6 +14,12 @@ extension XCUIElement {
     func appears(within timeout: TimeInterval) -> Bool {
         holds(within: timeout) { exists }
     }
+
+    /// True once the element is out of a tap's reach, within `timeout` seconds: gone, or covered by the page that opened over it. While that
+    /// page slides in, both pages exist and the one below still reads as hittable.
+    func isCovered(within timeout: TimeInterval) -> Bool {
+        holds(within: timeout) { !exists || !isHittable }
+    }
 }
 
 extension XCUIApplication {
@@ -21,6 +27,21 @@ extension XCUIApplication {
     /// it has them, and what is typed in between is dropped, so a test that types waits for both.
     func givesKeys(to field: XCUIElement, within timeout: TimeInterval) -> Bool {
         holds(within: timeout) { keyboards.firstMatch.exists && field.value(forKey: "hasKeyboardFocus") as? Bool == true }
+    }
+
+    /// True once the on-screen keys are up and `element` stands still above them, within `timeout` seconds. A sheet rises with the keys, both
+    /// when a field in it is tapped and when the field takes them as the sheet opens, and a tap sent while it rises lands where the element
+    /// was: a chord picked on the first look at its sheet was never taken.
+    func standsAboveKeys(_ element: XCUIElement, within timeout: TimeInterval) -> Bool {
+        let keys = otherElements.matching(identifier: "inputView").firstMatch
+        let screen = frame
+        var last = CGRect.null
+        return holds(within: timeout) {
+            guard keys.exists, element.exists else { return false }
+            let (top, now) = (keys.frame.minY, element.frame)
+            defer { last = now }
+            return now == last && top < screen.maxY && now.maxY <= top + 0.5
+        }
     }
 }
 

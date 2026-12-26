@@ -121,9 +121,7 @@ final class TodaysPracticeUITests: UITestCase {
         XCTAssertTrue(songs.firstMatch.label.contains("My song 1"))
         shot(app, "todays-practice-just-me")
         songs.firstMatch.tap()
-        XCTAssertFalse(
-            element(app, "todays-practice").appears(within: 2) && element(app, "todays-practice").isHittable,
-            "the song did not open over the Practice tab")
+        XCTAssertTrue(element(app, "todays-practice").isCovered(within: 2), "the song did not open over the Practice tab")
     }
 
     private static let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]

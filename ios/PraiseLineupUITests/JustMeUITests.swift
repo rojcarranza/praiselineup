@@ -243,7 +243,7 @@ final class JustMeUITests: UITestCase {
         XCTAssertTrue(field.appears(within: 5), "Listen opens its sheet")
         field.tap()
         field.typeText("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")
-        XCTAssertTrue(app.keyboards.firstMatch.appears(within: 5))  // the sheet rises with the keyboard; tap Save where it settles
+        XCTAssertTrue(app.standsAboveKeys(app.buttons["listen-save"], within: 5), "Listen did not come to rest above the keyboard")
         app.buttons["listen-save"].tap()
         XCTAssertTrue(app.buttons["listen-forget"].appears(within: 5), "the pasted link is kept")
         shoot(app, "start-over-listen-link-kept")

@@ -131,7 +131,7 @@ final class SongChartUITests: UITestCase {
         let field = app.textFields.firstMatch
         field.tap()
         field.typeText("not a link")
-        XCTAssertTrue(app.keyboards.firstMatch.appears(within: 5))  // the sheet rises with the keyboard; tap Save where it settles
+        XCTAssertTrue(app.standsAboveKeys(app.buttons["listen-save"], within: 5), "Listen did not come to rest above the keyboard")
         app.buttons["listen-save"].tap()
         XCTAssertTrue(app.staticTexts["That is not a Spotify link."].appears(within: 5))
         // A fresh sheet has an empty field.
@@ -140,7 +140,7 @@ final class SongChartUITests: UITestCase {
         XCTAssertTrue(app.buttons["listen-open"].appears(within: 5))
         field.tap()
         field.typeText("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc")
-        XCTAssertTrue(app.keyboards.firstMatch.appears(within: 5))
+        XCTAssertTrue(app.standsAboveKeys(app.buttons["listen-save"], within: 5), "Listen did not come to rest above the keyboard")
         app.buttons["listen-save"].tap()
         XCTAssertTrue(app.buttons["listen-forget"].appears(within: 5), "the pasted link was not kept")
         shot("listen-saved")
@@ -161,7 +161,7 @@ final class SongChartUITests: UITestCase {
         let field = app.textFields.firstMatch
         field.tap()
         field.typeText("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")
-        XCTAssertTrue(app.keyboards.firstMatch.appears(within: 5))
+        XCTAssertTrue(app.standsAboveKeys(app.buttons["listen-save"], within: 5), "Listen did not come to rest above the keyboard")
         app.buttons["listen-save"].tap()
         XCTAssertTrue(app.buttons["listen-forget"].appears(within: 5), "the pasted link was not kept")
         app.terminate()

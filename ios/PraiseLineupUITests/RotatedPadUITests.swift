@@ -250,7 +250,7 @@ final class RotatedPadUITests: UITestCase {
         XCTAssertTrue(app.buttons["New post"].appears(within: 10), "the Team tab did not open")
         app.buttons["New post"].tap()
         let text = app.textViews["post-text"].exists ? app.textViews["post-text"] : app.textFields["post-text"]
-        XCTAssertTrue(text.appears(within: 10), "New post did not open")
+        XCTAssertTrue(app.standsAboveKeys(text, within: 10), "New post did not open with the keyboard")
         text.tap()
         text.typeText("Please pray for my exam on Thursday.")
         let keyboard = app.otherElements.matching(identifier: "inputView").firstMatch
