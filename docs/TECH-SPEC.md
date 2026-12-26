@@ -714,6 +714,7 @@ Only the account and sync code call `APIClient`.
 13. **Delete or archive a song (PLS-277, PRD 6.1 B):** from Library or the song page, a leader can delete a group song and anyone can delete their own.
     A song a date's lineup or the Just me setlist uses is archived instead: the app hides it from the library but the setlist keeps playing it.
     A phone keeps every archived song it reads, for the open group (`SavedState.applyChanges`) and the others (`applyParkedSongs`), and no list shows it: the server sends the song once, and a date that plays it may come in a later answer, such as one published after the song was removed.
+    An app from before this rule dropped such songs, so once per group (`SyncState.removedSongsRead`) a pull leaves `since` out and reads the whole group again (`SyncEngine.pull`), which brings them back.
     Deleting an own song frees a place under the 30 free songs and, with Plus, syncs to the other devices so it never comes back.
     `Store/Store+JustMe.swift` holds `removeSong(_)`, which answers whether the song was archived.
     A song removed for good, here or by a Plus sync row with `deleted: true` for an own song held here, leaves nothing under its id (`SavedState.forgetSong` in `Sync/SavedState+Sync.swift`: settings, saved versions, ready mark, team tempo, drawings and line notes), so a new song that gets the same id from its title or CCLI number starts clean.

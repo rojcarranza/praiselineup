@@ -137,6 +137,7 @@ final class StoreAreaFieldsTests: XCTestCase {
             "SyncState.removedServices": { $0.sync?.removedServices.insert("f") },
             "SyncState.pastDatesRead": { $0.sync?.pastDatesRead.toggle() },
             "SyncState.eventsRead": { $0.sync?.eventsRead.toggle() },
+            "SyncState.removedSongsRead": { $0.sync?.removedSongsRead.toggle() },
             "SyncState.firstSaves": { _ = $0.sync?.firstSave(.start(.song, key: "k"), for: "f") },
             "SyncState.people": { $0.sync?.people.append(PersonDTO(id: someone, displayName: "f")) },
             "SyncState.reports": {

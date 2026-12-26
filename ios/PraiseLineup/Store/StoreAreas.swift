@@ -18,7 +18,7 @@ enum StoreArea: CaseIterable {
     case practice
     /// Prefs: this person's settings on each song.
     case prefs
-    /// Sync bookkeeping: the two times a sync round's end writes (`since`, `lastSyncedAt`). Only Settings' sync line draws them, so a reader
+    /// Sync bookkeeping: what a sync round's end writes (`since`, `lastSyncedAt`, `removedSongsRead`). Only Settings' sync line draws it, so a reader
     /// of `state` is not registered for this area: the end of a round redraws nothing else (PLS-567). The rest of the sync row is in `syncQueue`.
     case syncBookkeeping
     /// Sync queue: the outbox, conflicts, versions and the rest of a group's sync row. A screen that shows a pending count reads it through `state`.
@@ -175,7 +175,7 @@ struct GroupsArea: Equatable {
 
 struct SyncQueueArea: Equatable {
     var open: UUID?
-    /// The sync row with what the other areas hold and its two times taken out: the outbox, versions, conflicts and the rest.
+    /// The sync row with what the other areas hold taken out: the outbox, versions, conflicts and the rest.
     var rows: [String: Snapshot] = [:]
 
     init() {}
@@ -206,6 +206,7 @@ struct SyncQueueArea: Equatable {
             sync.reports = []
             sync.since = nil
             sync.lastSyncedAt = nil
+            sync.removedSongsRead = false
             return Snapshot(sync)
         }
     }
@@ -265,17 +266,20 @@ struct PrefsArea: Equatable {
 }
 
 struct SyncBookkeepingArea: Equatable {
-    struct Times: Equatable {
+    struct Round: Equatable {
         var since: Date?
         var lastSyncedAt: Date?
+        var removedSongsRead: Bool?
     }
 
     var open: UUID?
-    var times: [String: Times] = [:]
+    var rounds: [String: Round] = [:]
 
     init() {}
     init(_ s: SavedState) {
         open = s.openGroupID
-        times = rowsByGroup(s) { Times(since: $0.sync?.since, lastSyncedAt: $0.sync?.lastSyncedAt) }
+        rounds = rowsByGroup(s) {
+            Round(since: $0.sync?.since, lastSyncedAt: $0.sync?.lastSyncedAt, removedSongsRead: $0.sync?.removedSongsRead)
+        }
     }
 }

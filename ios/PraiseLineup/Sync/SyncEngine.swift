@@ -687,7 +687,8 @@ final class SyncEngine {
     /// meanwhile never takes another group's `since` and skips its own changes, and an answer with a date left out is asked for again.
     private func pull(_ g: GroupScope, full: Bool) async throws {
         var path = "\(g.path)/changes"
-        if let since = g.on({ $0.since }) ?? nil { path += "?since=\(APIClient.iso(since))" }
+        // Once per group the whole group is read again, for the removed songs an older app dropped (`SyncState.removedSongsRead`).
+        if let since = g.on({ $0.state.sync?.removedSongsRead == true ? $0.since : nil }) ?? nil { path += "?since=\(APIClient.iso(since))" }
         let changes: ChangesDTO = try await api.value(.get, path)
         guard let leftOutDate = g.on({ $0.applyChanges(changes) }) else { return }
         // Once per group: a phone that dropped its past dates before they were kept reads them back, so Lineup can show them.
