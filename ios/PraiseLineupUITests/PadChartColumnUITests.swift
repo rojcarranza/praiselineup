@@ -2,6 +2,7 @@ import XCTest
 
 /// Intent (follow-up to PLS-1124, filed as PLS-1135): on an iPad, when a leader takes the song whose chart is open beside a page out of the
 /// setlist, the chart column stops showing that song. Unsaved Edit chart work is kept until it is saved or discarded (LeaveGate's contract).
+/// The empty column's hint reads with enough contrast.
 final class PadChartColumnUITests: UITestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -42,6 +43,25 @@ final class PadChartColumnUITests: UITestCase {
         remove("Holy, Holy, Holy", in: app)
         XCTAssertTrue(app.staticTexts["Choose a song"].waitForExistence(timeout: 5), "the chart column kept showing a song taken out of the setlist")
         shoot("this-sunday-after-removal")
+    }
+
+    /// Intent: the empty column beside This Sunday shows its hint at 4.5:1 or more, as the Library's empty pane does. The page audit
+    /// (`AccessibilityAuditTests`) opens This Sunday with a chart in the column, and skips contrast there on the iPad, so it never reads it.
+    func testTheEmptyColumnsHintHasEnoughContrast() throws {
+        let app = launch(route: "sunday", state: "announce=0")
+        let editSetlist = app.buttons["Edit setlist"]
+        XCTAssertTrue(editSetlist.waitForExistence(timeout: 15), "This Sunday did not open")
+        editSetlist.tap()
+        remove("Holy, Holy, Holy", in: app)
+        let hint = "Pick a song from the setlist to see its chart."
+        XCTAssertTrue(app.staticTexts[hint].waitForExistence(timeout: 5), "the chart column is not empty")
+        shoot("empty-setlist-column")
+        var findings: [String] = []
+        try app.performAccessibilityAudit(for: .contrast) { issue in
+            if issue.element?.label == hint { findings.append(issue.detailedDescription) }
+            return true
+        }
+        XCTAssertTrue(findings.isEmpty, "\(hint) \(findings.joined(separator: "; "))")
     }
 
     func testTheChartColumnStopsShowingASongTakenOutOfADatesSetlist() {

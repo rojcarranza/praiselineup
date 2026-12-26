@@ -246,10 +246,12 @@ struct PadShell: View {
                         case .songEditor(let id): SongEditorScreen(songID: id, onSaved: { libraryPath = [.song($0.id)] })
                         case .pastedSong(let text): SongEditorScreen(songID: nil, pasted: text, onSaved: { libraryPath = [.song($0.id)] }).id(text)
                         case nil:
+                            // The system's description grey reads under 4.5:1 on white on iOS 27.3, so the hint takes the design's token.
                             ContentUnavailableView {
                                 Label("Choose a song", systemImage: "music.note.list")
                             } description: {
                                 Text("Pick a song from the list to see its chart.")
+                                    .foregroundStyle(PLColor.textSecondary)
                             }
                             .plScreenBackground(PLColor.surfaceCard)
                         }
@@ -325,10 +327,12 @@ struct PadShell: View {
                             SongScreen(songID: shown.songID, focus: focus($sundayColumns), setlist: shown.setlist, onShown: { chartShows = (shown.songID, $0) })
                                 .id(DateRoute.song(shown.songID, from: shown.setlist)).id(chartReopened)
                         } else {
+                            // The system's description grey reads under 4.5:1 on white on iOS 27.3, so the hint takes the design's token.
                             ContentUnavailableView {
                                 Label("Choose a song", systemImage: "music.note.list")
                             } description: {
                                 Text("Pick a song from the setlist to see its chart.")
+                                    .foregroundStyle(PLColor.textSecondary)
                             }
                             .plScreenBackground(PLColor.surfaceCard)
                         }
