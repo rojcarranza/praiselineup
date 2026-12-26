@@ -2,7 +2,7 @@
 (***************************************************************************)
 (* One phone, the people who sign in on it one after the other, and the    *)
 (* answers of a background sync that are still on their way when a person  *)
-(* signs out, signs in or joins a group.                                   *)
+(* signs out, signs in, joins a group or leaves one.                       *)
 (*                                                                         *)
 (* The rules, in plain words (docs/TECH-SPEC.md, Accounts and Groups:      *)
 (* signing out takes every group's songs, dates and feed off the phone;    *)
@@ -15,6 +15,8 @@
 (*                   somebody else's.                                      *)
 (*   JoinedStays     A group a person joined stays on the phone for as     *)
 (*                   long as the server has them in it.                    *)
+(*   LeftStaysAway   A group a person left on this phone stays off it      *)
+(*                   until they are in it again.                           *)
 (*   GroupsSettle    With the network there, the phone's groups become the *)
 (*                   server's groups for that person.                      *)
 (*                                                                         *)
@@ -22,9 +24,10 @@
 (* signOut, Store.reconcileGroups, SyncEngine.round and pull, GroupScope,  *)
 (* and the sign-in check in APIClient.                                     *)
 (*                                                                         *)
-(* A join is one step here. On the phone it counts as the server's answer  *)
-(* comes, never as the request leaves: a list asked for in between can     *)
-(* still be from before it (JoinDuringSyncTests plays that order).         *)
+(* A join is one step here, and so is a leave. On the phone each counts as *)
+(* the server's answer comes, never as the request leaves: a list asked    *)
+(* for in between can still be from before it (JoinDuringSyncTests plays   *)
+(* that order for both).                                                   *)
 (*                                                                         *)
 (* Left out: AccountModel.restore, refresh and read, which already drop an *)
 (* answer asked with another sign-in (restore reads the list through       *)
@@ -36,9 +39,10 @@ EXTENDS Naturals, FiniteSets
 CONSTANTS
     People, Groups,
     First,            \* the groups each person is in at the start
-    MaxSignIns, MaxJoins, MaxRemovals,
+    MaxSignIns, MaxJoins, MaxLeaves, MaxRemovals,
     ChecksSignIn,     \* TRUE: an answer is used only while the sign-in it was asked with is still the phone's
-    ChecksJoins       \* TRUE: a list asked for before a join is dropped, and the next round asks again
+    ChecksJoins,      \* TRUE: a list asked for before a join is dropped, and the next round asks again
+    ChecksLeaves      \* TRUE: the same for a list asked for before a leave
 
 Nobody == "nobody"
 
@@ -54,16 +58,17 @@ VARIABLES
     ending,    \* sign-ins the phone is telling the server to end
     held,      \* the groups on the phone: [group, by], by the sign-in that brought it
     rows,      \* per group on the phone: the sign-in its songs and dates were read with, 0 for not read
-    list,      \* the ask for the list of groups: [is, by, groups, joins]
+    list,      \* the ask for the list of groups: [is, by, groups, joins, leaves]
     pull,      \* the ask for one group's changes: [is, by, group]
-    joins, removals, signIns,
+    joins, leaves, removals, signIns,
     \* What only the rules read:
-    endedOther, lostJoined
+    left,      \* the groups each person left on the phone and has not joined again
+    endedOther, lostJoined, leftCameBack
 
-vars == <<members, alive, owner, who, token, ending, held, rows, list, pull, joins, removals, signIns,
-          endedOther, lostJoined>>
+vars == <<members, alive, owner, who, token, ending, held, rows, list, pull, joins, leaves, removals, signIns,
+          endedOther, left, lostJoined, leftCameBack>>
 
-NoList == [is |-> "none", by |-> 0, groups |-> {}, joins |-> 0]
+NoList == [is |-> "none", by |-> 0, groups |-> {}, joins |-> 0, leaves |-> 0]
 NoPull == [is |-> "none", by |-> 0, group |-> "none"]
 SignIns == 1..MaxSignIns
 OnPhone == {h.group : h \in held}
@@ -73,8 +78,9 @@ Init ==
     /\ who = Nobody /\ token = 0 /\ ending = {}
     /\ held = {} /\ rows = [g \in Groups |-> 0]
     /\ list = NoList /\ pull = NoPull
-    /\ joins = 0 /\ removals = 0 /\ signIns = 0
-    /\ endedOther = FALSE /\ lostJoined = FALSE
+    /\ joins = 0 /\ leaves = 0 /\ removals = 0 /\ signIns = 0
+    /\ left = [p \in People |-> {}]
+    /\ endedOther = FALSE /\ lostJoined = FALSE /\ leftCameBack = FALSE
 
 \* Signing in reads the person's groups before anything else shows, in one guarded read.
 SignIn(p) ==
@@ -83,7 +89,7 @@ SignIn(p) ==
     /\ alive' = alive \cup {signIns + 1} /\ owner' = [owner EXCEPT ![signIns + 1] = p]
     /\ held' = {[group |-> g, by |-> signIns + 1] : g \in members[p]}
     /\ rows' = [g \in Groups |-> 0]
-    /\ UNCHANGED <<members, ending, list, pull, joins, removals, endedOther, lostJoined>>
+    /\ UNCHANGED <<members, ending, list, pull, joins, leaves, removals, endedOther, left, lostJoined, leftCameBack>>
 
 Gone ==
     /\ who' = Nobody /\ token' = 0 /\ held' = {} /\ rows' = [g \in Groups |-> 0]
@@ -91,58 +97,70 @@ Gone ==
 \* The phone forgets the sign-in at once and tells the server after that.
 SignOut ==
     /\ who # Nobody /\ Gone /\ ending' = ending \cup {token}
-    /\ UNCHANGED <<members, alive, owner, list, pull, joins, removals, signIns, endedOther, lostJoined>>
+    /\ UNCHANGED <<members, alive, owner, list, pull, joins, leaves, removals, signIns,
+                   endedOther, left, lostJoined, leftCameBack>>
 
 ServerEndsSignIn(t) ==
     /\ t \in ending
     /\ ending' = ending \ {t} /\ alive' = alive \ {t}
-    /\ UNCHANGED <<members, owner, who, token, held, rows, list, pull, joins, removals, signIns,
-                   endedOther, lostJoined>>
+    /\ UNCHANGED <<members, owner, who, token, held, rows, list, pull, joins, leaves, removals, signIns,
+                   endedOther, left, lostJoined, leftCameBack>>
 
 Join(g) ==
     /\ who # Nobody /\ token \in alive /\ g \notin members[who] /\ joins < MaxJoins
-    /\ joins' = joins + 1
+    /\ joins' = joins + 1 /\ left' = [left EXCEPT ![who] = @ \ {g}]
     /\ members' = [members EXCEPT ![who] = @ \cup {g}]
     /\ held' = {h \in held : h.group # g} \cup {[group |-> g, by |-> token]}
     /\ rows' = [rows EXCEPT ![g] = 0]
-    /\ UNCHANGED <<alive, owner, who, token, ending, list, pull, removals, signIns, endedOther, lostJoined>>
+    /\ UNCHANGED <<alive, owner, who, token, ending, list, pull, leaves, removals, signIns,
+                   endedOther, lostJoined, leftCameBack>>
+
+Leave(g) ==
+    /\ who # Nobody /\ token \in alive /\ g \in OnPhone \cap members[who] /\ leaves < MaxLeaves
+    /\ leaves' = leaves + 1 /\ left' = [left EXCEPT ![who] = @ \cup {g}]
+    /\ members' = [members EXCEPT ![who] = @ \ {g}]
+    /\ held' = {h \in held : h.group # g}
+    /\ rows' = [rows EXCEPT ![g] = 0]
+    /\ UNCHANGED <<alive, owner, who, token, ending, list, pull, joins, removals, signIns,
+                   endedOther, lostJoined, leftCameBack>>
 
 \* A leader takes a person out of a group, on another phone.
 TakeOut(p, g) ==
     /\ g \in members[p] /\ removals < MaxRemovals
     /\ removals' = removals + 1
     /\ members' = [members EXCEPT ![p] = @ \ {g}]
-    /\ UNCHANGED <<alive, owner, who, token, ending, held, rows, list, pull, joins, signIns, endedOther, lostJoined>>
+    /\ UNCHANGED <<alive, owner, who, token, ending, held, rows, list, pull, joins, leaves, signIns,
+                   endedOther, left, lostJoined, leftCameBack>>
 
 (***************************************************************************)
 (* A round of sync: the list of groups, and one group's changes.           *)
 (***************************************************************************)
 AskList ==
     /\ who # Nobody /\ list.is = "none"
-    /\ list' = [is |-> "asked", by |-> token, groups |-> {}, joins |-> joins]
-    /\ UNCHANGED <<members, alive, owner, who, token, ending, held, rows, pull, joins, removals, signIns,
-                   endedOther, lostJoined>>
+    /\ list' = [is |-> "asked", by |-> token, groups |-> {}, joins |-> joins, leaves |-> leaves]
+    /\ UNCHANGED <<members, alive, owner, who, token, ending, held, rows, pull, joins, leaves, removals, signIns,
+                   endedOther, left, lostJoined, leftCameBack>>
 
 ServerList ==
     /\ list.is = "asked"
     /\ list' = IF list.by \in alive THEN [list EXCEPT !.is = "answered", !.groups = members[owner[list.by]]]
                ELSE [list EXCEPT !.is = "refused"]
-    /\ UNCHANGED <<members, alive, owner, who, token, ending, held, rows, pull, joins, removals, signIns,
-                   endedOther, lostJoined>>
+    /\ UNCHANGED <<members, alive, owner, who, token, ending, held, rows, pull, joins, leaves, removals, signIns,
+                   endedOther, left, lostJoined, leftCameBack>>
 
 AskPull(g) ==
     /\ who # Nobody /\ pull.is = "none" /\ g \in OnPhone
     /\ pull' = [is |-> "asked", by |-> token, group |-> g]
-    /\ UNCHANGED <<members, alive, owner, who, token, ending, held, rows, list, joins, removals, signIns,
-                   endedOther, lostJoined>>
+    /\ UNCHANGED <<members, alive, owner, who, token, ending, held, rows, list, joins, leaves, removals, signIns,
+                   endedOther, left, lostJoined, leftCameBack>>
 
 \* A person who is no longer in the group gets a 403 and nothing is written.
 ServerPull ==
     /\ pull.is = "asked"
     /\ pull' = IF pull.by \notin alive THEN [pull EXCEPT !.is = "refused"]
                ELSE IF pull.group \in members[owner[pull.by]] THEN [pull EXCEPT !.is = "answered"] ELSE NoPull
-    /\ UNCHANGED <<members, alive, owner, who, token, ending, held, rows, list, joins, removals, signIns,
-                   endedOther, lostJoined>>
+    /\ UNCHANGED <<members, alive, owner, who, token, ending, held, rows, list, joins, leaves, removals, signIns,
+                   endedOther, left, lostJoined, leftCameBack>>
 
 \* A 401 ends the sign-in on the phone.
 Refuse(by) ==
@@ -152,15 +170,17 @@ Refuse(by) ==
 HearList ==
     /\ list.is \in {"answered", "refused"}
     /\ list' = NoList
-    /\ IF list.is = "refused" THEN Refuse(list.by) /\ UNCHANGED lostJoined
+    /\ IF list.is = "refused" THEN Refuse(list.by) /\ UNCHANGED <<lostJoined, leftCameBack>>
        ELSE IF who = Nobody \/ (ChecksSignIn /\ list.by # token) \/ (ChecksJoins /\ list.joins # joins)
-       THEN UNCHANGED <<who, token, held, rows, endedOther, lostJoined>>
+               \/ (ChecksLeaves /\ list.leaves # leaves)
+       THEN UNCHANGED <<who, token, held, rows, endedOther, lostJoined, leftCameBack>>
        ELSE /\ held' = {h \in held : h.group \in list.groups}
                        \cup {[group |-> g, by |-> list.by] : g \in list.groups \ OnPhone}
             /\ rows' = [g \in Groups |-> IF g \in OnPhone \cap list.groups THEN rows[g] ELSE 0]
             /\ lostJoined' = (lostJoined \/ (list.by = token /\ \E g \in OnPhone \ list.groups : g \in members[who]))
+            /\ leftCameBack' = (leftCameBack \/ (list.groups \ OnPhone) \cap left[who] # {})
             /\ UNCHANGED <<who, token, endedOther>>
-    /\ UNCHANGED <<members, alive, owner, ending, pull, joins, removals, signIns>>
+    /\ UNCHANGED <<members, alive, owner, ending, pull, joins, leaves, removals, signIns, left>>
 
 HearPull ==
     /\ pull.is \in {"answered", "refused"}
@@ -169,12 +189,12 @@ HearPull ==
        ELSE /\ rows' = IF pull.group \in OnPhone /\ (~ChecksSignIn \/ pull.by = token)
                        THEN [rows EXCEPT ![pull.group] = pull.by] ELSE rows
             /\ UNCHANGED <<who, token, held, endedOther>>
-    /\ UNCHANGED <<members, alive, owner, ending, list, joins, removals, signIns, lostJoined>>
+    /\ UNCHANGED <<members, alive, owner, ending, list, joins, leaves, removals, signIns, left, lostJoined, leftCameBack>>
 
 Next ==
     \/ \E p \in People : SignIn(p) \/ \E g \in Groups : TakeOut(p, g)
     \/ SignOut \/ \E t \in SignIns : ServerEndsSignIn(t)
-    \/ \E g \in Groups : Join(g) \/ AskPull(g)
+    \/ \E g \in Groups : Join(g) \/ Leave(g) \/ AskPull(g)
     \/ AskList \/ ServerList \/ HearList \/ ServerPull \/ HearPull
 
 Fair == WF_vars(AskList) /\ WF_vars(ServerList) /\ WF_vars(HearList)
@@ -197,6 +217,8 @@ OnlyTheirOwn == (\A h \in held : By(h.by)) /\ (\A g \in Groups : rows[g] = 0 \/ 
 SignInStays == ~endedOther
 
 JoinedStays == ~lostJoined
+
+LeftStaysAway == ~leftCameBack
 
 GroupsSettle == <>[](who # Nobody => OnPhone = members[who])
 
