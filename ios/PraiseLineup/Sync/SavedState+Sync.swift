@@ -350,8 +350,9 @@ extension SavedState {
         let id = dto.id.uuidString
         guard sync?.unheardSongSaves[id]?.contains(where: { $0.made(dto) }) == true else { return false }
         let changedSince = customSong(id).map { !songBody($0, baseVersion: nil).made(dto) } ?? false
-        // A removal waiting to go takes the song whole, so nothing goes before it.
-        sync?.move(changedSince && !hasPending(.removeSong(id)) ? .enqueue(.song(id)) : .discard { $0 == .song(id) })
+        // A removal waiting to go takes the song whole, so no change goes before it.
+        let goesOn = changedSince && !hasPending(.removeSong(id))
+        sync?.move(goesOn ? .enqueue(.song(id)) : .discard { $0 == .song(id) })
         applySaved(dto, replacing: id)
         return true
     }
