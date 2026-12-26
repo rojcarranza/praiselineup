@@ -164,12 +164,29 @@ struct DateBody: Encodable {
     /// A new Sunday's first save only: the key that says a send repeated after a timeout or a kill is the same save (`SyncState.firstSaves`).
     var clientID: String?
 
-    /// Whether the server's copy has this body's link and script note. A Sunday's local id comes from its date, so a repeat cannot differ there.
-    func isSaved(in dto: DateDTO) -> Bool {
-        (notes ?? "") == dto.notes && (scriptNote ?? "") == dto.scriptNote && (place ?? "") == dto.place
-            && (sets ?? []) == dto.sets
+    /// The words in which this body differs from `other`. A request drops the part of a second a time has, so times are compared without it.
+    func words(otherThan other: DateBody) -> Set<DateWord> {
+        func second(_ date: Date?) -> TimeInterval? { date?.timeIntervalSince1970.rounded(.down) }
+        var words: Set<DateWord> = []
+        if (notes ?? "") != (other.notes ?? "") { words.insert(.link) }
+        if (scriptNote ?? "") != (other.scriptNote ?? "") { words.insert(.scriptNote) }
+        if kind != other.kind { words.insert(.kind) }
+        if second(serviceAt) != second(other.serviceAt) { words.insert(.time) }
+        if (place ?? "") != (other.place ?? "") { words.insert(.place) }
+        if (sets ?? []) != (other.sets ?? []) { words.insert(.sets) }
+        return words
     }
 }
+
+extension DateBody {
+    /// What the server's copy of a date says, to compare with the phone's.
+    init(_ dto: DateDTO) {
+        self.init(serviceAt: dto.serviceAt, notes: dto.notes, scriptNote: dto.scriptNote, kind: dto.kind, place: dto.place, sets: dto.sets)
+    }
+}
+
+/// The words of a date a leader edits and `DateBody` sends. The setlist and the parts go on their own.
+enum DateWord: String, Codable { case link, scriptNote, kind, time, place, sets }
 
 struct SetBody: Codable, Hashable {
     var name: String

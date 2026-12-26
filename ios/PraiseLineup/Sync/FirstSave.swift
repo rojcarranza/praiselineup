@@ -8,8 +8,8 @@ import Foundation
 /// One value holds the state and `after(_:from:)` makes every move (docs/state-machines/build-plan.md, rules 1 and 2): `SyncState` keeps
 /// the values in a table only `SyncState.firstSave(_:for:)` writes.
 ///
-/// States: waiting (no value yet: nothing was sent), `started`, `editedHere` (an event's words changed here after it started, so the server may
-/// hold older ones), `deletedHere` (deleted here after it started; the thing is kept so the delete can follow it). The two endings leave no
+/// States: waiting (no value yet: nothing was sent), `started`, `editedHere` (an event's or a date's words changed here after it started, so the
+/// server may hold older ones), `deletedHere` (deleted here after it started; the thing is kept so the delete can follow it). The two endings leave no
 /// value: the server answered, or refused it (a refused first save never reached the server, so a later delete only drops the thing here).
 struct FirstSave: Codable, Equatable {
     enum Kind: String, Codable { case song, sunday, event }
@@ -25,8 +25,10 @@ struct FirstSave: Codable, Equatable {
     enum Event {
         /// The first save is about to go (or went again). A value that exists keeps its key.
         case start(Kind, key: String)
-        /// An event was edited here while its first save is not answered. Songs and dates do not send this.
+        /// An event was edited here while its first save is not answered. A song sends neither this nor the next: the server checks its version.
         case editedHere
+        /// These words of a date were edited here while its first save is not answered.
+        case dateEditedHere(Set<DateWord>)
         /// The thing was deleted here while its first save is not answered: it is kept for the delete to follow it.
         case deletedHere(Leaving)
         /// The server answered the first save.
@@ -42,6 +44,8 @@ struct FirstSave: Codable, Equatable {
     private(set) var leaving: Leaving?
     /// Optional because a value saved by 0.7.0 or earlier has no such field, and must still read.
     private(set) var edited: Bool?
+    /// Which of a date's words were edited here. The others are the server's to say once it answers.
+    private(set) var dateWords: Set<DateWord>?
 
     var phase: Phase { leaving != nil ? .deletedHere : edited == true ? .editedHere : .started }
 
@@ -53,6 +57,11 @@ struct FirstSave: Codable, Equatable {
         case .editedHere:
             guard var current else { return nil }
             current.edited = true
+            return current
+        case .dateEditedHere(let words):
+            guard var current, !words.isEmpty else { return current }
+            current.edited = true
+            current.dateWords = (current.dateWords ?? []).union(words)
             return current
         case .deletedHere(let leaving):
             guard var current else { return nil }

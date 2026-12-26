@@ -597,8 +597,8 @@ final class SyncEngine {
     }
 
     /// Creates a new Sunday on the server or changes its date, script note and link. Answers the Sunday's server id. A first save the
-    /// phone gave up on may have reached the server: sent again with its key, it is answered with what the server stored, which an edit
-    /// made since has overtaken.
+    /// phone gave up on may have reached the server: sent again with its key, it is answered with what the server holds, which an
+    /// edit made here since, or another leader's, can have overtaken (`Store.applyDateSaved`).
     @discardableResult
     private func sendSunday(_ id: String, in g: GroupScope) async throws -> String {
         guard
@@ -617,12 +617,8 @@ final class SyncEngine {
         body.teamID = teamID
         body.clientID = g.on { $0.sundayClientID(for: id) }
         let dto: DateDTO = try await api.value(.post, "\(g.path)/sundays", body: body)
-        let sid = dto.id.uuidString
-        g.on { s in
-            s.renameService(id, to: sid)
-            if let now = s.savedService(sid), !s.state.sundayBody(now).isSaved(in: dto) { s.enqueue(.sunday(sid)) }
-        }
-        return sid
+        g.on { $0.applyDateSaved(dto, replacing: id) }
+        return dto.id.uuidString
     }
 
     /// Saves the lineup as ordered; every song in it is a church song on the server first. A song of the leader's own goes as the group's

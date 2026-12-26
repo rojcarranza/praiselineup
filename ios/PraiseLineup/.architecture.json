@@ -599,9 +599,9 @@
         { "from": "waiting", "to": "started", "why": "the first save is about to go: its key is kept so a repeat is the same save", "by": "Sync" },
         { "from": "started", "to": "deleted here", "why": "the thing is deleted here before the server answered: it is kept so the delete follows the save", "by": "Store" },
         { "from": "started", "to": "waiting", "why": "the server answered or refused the first save", "by": "Sync" },
-        { "from": "started", "to": "edited here", "why": "an event is edited here before the server answered: the answer may hold older words", "by": "Store" },
-        { "from": "edited here", "to": "waiting", "why": "the server answered, and words it does not hold go as a change, or it refused the save", "by": "Sync" },
-        { "from": "edited here", "to": "deleted here", "why": "the event is deleted here before the server answered", "by": "Store" },
+        { "from": "started", "to": "edited here", "why": "an event or a date is edited here before the server answered: the answer may hold older words", "by": "Store" },
+        { "from": "edited here", "to": "waiting", "why": "the server answered, and words edited here that it does not hold go as a change, or it refused the save", "by": "Sync" },
+        { "from": "edited here", "to": "deleted here", "why": "the event or date is deleted here before the server answered", "by": "Store" },
         { "from": "deleted here", "to": "waiting", "why": "the server answered, then the delete was sent, or the server refused the save", "by": "Sync" }
       ]
     },
