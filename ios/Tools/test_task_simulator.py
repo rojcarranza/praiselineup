@@ -139,12 +139,13 @@ class ScratchSimulators(unittest.TestCase):
             PL_PS=self.ps_file,
             PL_RUNTIMES=self.runtimes_file,
             PL_TAKEN=os.path.join(self.tmp.name, "taken.txt"),
+            PL_LINE_COMMANDS=os.path.join(self.tmp.name, "commands.txt"),
             PL_NEW_UDID=NEW_UDID,
             PL_BASE_UDID=BASE_UDID,
             PL_SIM_POLL="0.1",
         )
         for name in ("PL_LIST_STATUS", "PL_XCODEBUILD_STATUS", "PL_XCODEBUILD_SIGNAL", "PL_PS_REAL", "PL_SIM_RUNTIME",
-                     "PL_LINE_SECONDS", "PL_LINE_STATUS", "PL_LINE_UNTIL", "INFINITARY_LOAD_HOLD"):
+                     "PL_LINE_SECONDS", "PL_LINE_STATUS", "PL_LINE_UNTIL", "PL_LINE_ENDS", "INFINITARY_LOAD_HOLD"):
             self.env.pop(name, None)
 
     def reads(self, text):
@@ -759,6 +760,34 @@ class TwoAtOnce(LineOfRuns):
         self.assert_ends(front)
         self.assertEqual(behind.stdout.readline(), "started\n")
         self.assert_ends(behind)
+
+    def test_two_runs_with_sizes_of_one_simulator_both_run_their_program_after_both_lost_its_place(self):
+        # Issue #1431: one of two such runs ended with status 75 and ran nothing, once the other had read that the place was gone.
+        self.reads(booted(UDID, OPEN_UDID))
+        let_in, *ends = (os.path.join(self.tmp.name, name) for name in ("let-in", "first-ends", "second-ends"))
+        self.env["PL_LINE_UNTIL"] = let_in
+        both = []
+        for end in ends:
+            self.env["PL_LINE_ENDS"] = end
+            both.append(self.start("run", TASK, *self.SIZES, *self.PROGRAM_ENDS))
+        while self.changes().count("line ") < 2:
+            self.assertEqual([run.poll() for run in both], [None, None])
+            time.sleep(0.05)
+        # Their simulator, booted when they looked, is shut down while they stand in the Mac's line, and two others run.
+        self.reads(booted(OPEN_UDID, BUSY_UDID))
+        open(let_in, "w").close()
+        for run in both:
+            self.assertIn("leaving the Mac's line", run.stderr.readline())
+        for run, end in zip(both, ends):
+            open(end, "w").close()
+            self.assertIn("waiting in line", run.stderr.readline())
+        self.shuts_down(OPEN_UDID)
+        for run in both:
+            self.assert_ends(run)
+        self.assertEqual(self.changes().count("xcodebuild test\n"), 2)
+        # The command that stands in the Mac's line is the same each time, so it can rejoin its place there after a restart.
+        with open(self.env["PL_LINE_COMMANDS"]) as f:
+            self.assertEqual(len(set(f.read().splitlines())), 1)
 
     def test_a_stopped_run_leaves_the_line_and_changes_nothing(self):
         self.reads(booted(OPEN_UDID, BUSY_UDID))
