@@ -33,6 +33,7 @@ let package = Package(
         .executableTarget(
             name: "R24Replay",
             dependencies: ["PraiseLineup", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain")]),
+        .executableTarget(name: "R19Cases", dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
         .executableTarget(name: "R32Cases", dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
         .executableTarget(
             name: "SessionGroupsReplay",
