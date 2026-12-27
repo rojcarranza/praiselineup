@@ -5,8 +5,10 @@ A person's own key, capo, lyrics view or practice tempo never changes what the r
 
 This is a design of one song on one published date. A person's own settings, and where stage mode is on their phone, stand beside what the
 team shares: the song's key, tempo and chart, the date's key and tempo, the page the leader's turns send the team to, and the list of every
-change sent to the server for the team. Each change reaches every phone before the next one is made: changes that wait offline, or cross on
-their way, are not in it. `proofs/cases/R21.sh` plays the same cases on the app's own store, sync and stage code.
+change sent to the server for the team. A change to a setting, the date, the tempo or the chart reaches every phone before the next one is
+made: changes that wait offline, or cross on their way, are not in it. A leader's page turn is followed only as far as the server, so the
+page a teammate's stage mode then shows is not in it either. `proofs/cases/R21.sh` plays the same cases on the app's own store, sync and
+stage code.
 
 The theorem says two things of every person `p` and everyone else `q`:
 
@@ -15,8 +17,11 @@ The theorem says two things of every person `p` and everyone else `q`:
 2. Over any history, `q` hears the same whether or not `p` ever touched their own settings. So a key, a tempo or a chord that `p` later saves
    for the team never carries `p`'s own key, capo or tempo with it. Where `p` changed no chord of the team's chart, `q` also reads the same chart.
 
-The second part leaves out two things on purpose. A chord a leader picks while reading in another key keeps its sound, though its name can
+The second part leaves out two things. A chord a leader picks while reading in another key keeps its sound, though its name can
 come back as the same note's other name (F♯ as G♭). And a leader's page turn sends the page of their own layout, which is what leading does.
+
+A drawing a leader shares is in neither part. It goes to the team with the leader's own key, capo and lyrics view, and a teammate sees it
+only in that view, because the team is meant to see it in the key it was drawn in (`docs/PRD.md`, 6.1).
 -/
 
 /-! ## Notes and chords, as `ChordKit` moves them (`PitchSpelling.swift`, `Chord.swift`) -/
