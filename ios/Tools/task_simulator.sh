@@ -50,6 +50,8 @@
 # gives it back if another run took the place meanwhile, so no memory is held by a run that waits for a simulator. It keeps its
 # place in the line for simulators until its own has booted, as every other run does, also when it has to wait again: a later run
 # would otherwise take the free place each time this one turns to the Mac's line (keep_ticket).
+# Each xcodebuild that run's program starts counts its UI tests against the change's limit, is refused when they go over it, and stops
+# a hung test (ui_minutes.py); run refuses before it waits for a simulator when its program is that xcodebuild.
 # run and up also set the checkout's builds to stay inside it (build_in_checkout.sh), so they go when the checkout goes.
 # A simulator list that cannot be read stops every command with an error and changes nothing: under heavy load
 # simctl can print a list that leaves out a simulator, and that must never read as "there is no such simulator". Only a
@@ -722,6 +724,11 @@ run_in_line() {
 }
 
 cmd_run() {
+  # Refused before any wait where the program's own arguments already say its UI tests go over. A copy of this script in another
+  # project may come without ui_minutes.py, and then nothing is counted.
+  if [ -e "$here/ui_minutes.py" ] && [ -z "$placed" ]; then
+    python3 -I "$here/ui_minutes.py" check --device "$device" -- "$@" || exit $?
+  fi
   if [ -n "$processors" ]; then
     run_in_line "$@"
   fi
@@ -748,6 +755,9 @@ cmd_run() {
   done
   # For a run the program starts on this simulator.
   export task_simulator_inside="${task_simulator_inside:-} $udid"
+  if [ -e "$here/ui_minutes.py" ]; then
+    export task_simulator_device="$device" PATH="$here/limited:$PATH"
+  fi
   status=0
   "$@" || status=$?
   exit "$status"

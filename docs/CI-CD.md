@@ -64,6 +64,7 @@ Lint:
 - `python3 ios/Tools/check_doc_facts.py`
 - `python3 ios/Tools/doc_blocks.py`
 - `python3 ios/Tools/check_ui_waits.py`
+- `python3 ios/Tools/check_ui_times.py`
 - `python3 ios/Tools/check_lazy_lists.py`
 - `python3 ios/Tools/check_settings_reads.py`
 - `python3 ios/Tools/check_specs.py`, when the change touches code a TLA+ spec covers ([state-machines/specs.md](state-machines/specs.md))
@@ -90,6 +91,9 @@ Tests of the scripts:
 - `python3 ios/Tools/test_check_test_fanout.py`
 - `python3 ios/Tools/test_check_folder_order.py`
 - `python3 ios/Tools/test_check_ui_waits.py`
+- `python3 ios/Tools/test_check_ui_times.py`
+- `python3 ios/Tools/test_ui_minutes.py`
+- `python3 ios/Tools/test_nightly_ui_minutes.py`
 - `python3 ios/Tools/test_slow_proxy.py`
 - `python3 ios/Tools/test_check_lazy_lists.py`
 - `python3 ios/Tools/test_check_settings_reads.py`
