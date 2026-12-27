@@ -37,7 +37,7 @@ A fix for a fault below also removes that fault's `today` file, and the fixed co
 
 `sh scripts/proofs.sh` runs on each push, for each rule with files in `proofs/`: `R13.cfg` must hold, `R13.broken.cfg` must break the rule, and `proofs/cases/R13.sh` replays that order on the shipped code.
 Those two files use the smallest bounds that show the rule; the spec's other runs, which `check_specs.py` takes from both folders, check the same rules within larger ones.
-The replay needs Xcode and no simulator: `proofs/cases/AddSong/` is a Swift package that links to the app's own `Import` folder.
+The replay needs Xcode and no simulator: `proofs/cases/app/` is a Swift package that links to the app's own files.
 
 ## What the specs found
 

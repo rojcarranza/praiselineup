@@ -29,7 +29,10 @@ let package = Package(
                 "ActivityKit", "UIKit", "UserNotifications", .product(name: "ChordDiagrams", package: "ChordDiagrams"),
                 .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain"),
                 .product(name: "StarterSongs", package: "Domain"), .product(name: "PracticeAudio", package: "PracticeAudio"),
-            ]),
+            ],
+            // The import's reader looks at every pixel of a page: unoptimized, R14's replay takes four times as long, which is more than the
+            // optimizer adds to the build.
+            swiftSettings: [.unsafeFlags(["-O"])]),
         .executableTarget(
             name: "DatesAndFeedReplay",
             dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
