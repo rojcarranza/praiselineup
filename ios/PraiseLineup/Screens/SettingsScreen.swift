@@ -138,7 +138,7 @@ struct SettingsScreen: View {
                     }
                 }
                 if store.isJustMe {
-                    PLListGroup(header: "Groups", footer: String(localized: "A band, a church team or a code. Your own songs stay on this \(plDeviceName).")) {
+                    PLListGroup(header: "Groups", footer: "A band, a church team or a code. Your own songs stay yours.") {
                         PLListRow(icon: "users", tile: .sky, title: "Start or join a group", accessory: .chevron, action: { openFirstRun(.choose) })
                             .accessibilityIdentifier("start-or-join-group")
                     }
