@@ -1,6 +1,9 @@
+// The kernel's own task port, a C variable that is set once, has no concurrency marking.
+@preconcurrency import Darwin
 import PDFKit
 import UIKit
 import XCTest
+import os
 
 @testable import ChordKit
 @testable import PraiseLineup
@@ -109,6 +112,47 @@ final class PictureSheetTests: XCTestCase {
         XCTAssertEqual(review.pictureSongs.count, 1, "a scanned song opens on the check page")
     }
 
+    /// Intent (issue #1564: importing a 20-page scanned PDF stays well below the memory an iPhone allows an app, with the same chords
+    /// read): each page is drawn as a picture of about 31 MB, so an import that keeps the pages it has read runs a long scan into the limit.
+    /// The text reader needs hundreds of MB for one page, so the long scan is held against a scan of one page.
+    func testALongScannedPDFTakesLittleMoreMemoryThanOnePage() throws {
+        try SlowTests.imports.skipUnlessAsked()
+        try XCTSkipIf(ThreadSanitizer.isOn, "the sanitizer's own records of the pages read count as the app's memory")
+        // Reading nine pages takes about 45 seconds, and gate_unit_tests.sh gives a unit test 60.
+        executionTimeAllowance = 600
+        let pages = 8
+        let one = try importedScan(pages: 1)
+        let long = try importedScan(pages: pages)
+        XCTAssertEqual(one.candidate.chordCount, 6)
+        XCTAssertEqual(long.candidate.chordCount, 6 * pages, "every page's chords are on the chart")
+        let drawnPage = 2448 * 3168 * 4
+        XCTAssertLessThan(
+            long.peak - one.peak, drawnPage * (pages - 1) / 2,
+            "\(pages) pages took \(long.peak / 1_000_000) MB at once, one page \(one.peak / 1_000_000) MB")
+    }
+
+    /// A scan of `pages` pages imported as from Files, and the most memory the app held at once meanwhile.
+    private func importedScan(pages: Int) throws -> (candidate: ImportCandidate, peak: Int) {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("pl-import-\(UUID().uuidString)-scan.pdf")
+        let picture = ImportSampleFiles.image
+        try UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792)).writePDF(to: url) { context in
+            for _ in 0..<pages {
+                context.beginPage()
+                picture.draw(in: CGRect(x: 0, y: 0, width: 612, height: 459))
+            }
+        }
+        addTeardownBlock { try FileManager.default.removeItem(at: url) }
+        let peak = OSAllocatedUnfairLock(initialState: 0)
+        let sampler = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "footprint", qos: .userInteractive))
+        sampler.schedule(deadline: .now(), repeating: .milliseconds(10))
+        sampler.setEventHandler { peak.withLock { $0 = max($0, footprint()) } }
+        sampler.activate()
+        defer { sampler.cancel() }
+        let candidate = try XCTUnwrap(SongImport.read([url]).first)
+        XCTAssertTrue(candidate.isComplete, candidate.problems.joined(separator: ", "))
+        return (candidate, peak.withLock { $0 })
+    }
+
     /// Intent (PRD 6.1 B: the review "names any file the app could not read fully, which is never saved with chords missing"):
     /// a scan with no chords on it, such as the wrong side of the paper, is named in the review and never saved.
     func testAScanWithNoChordsIsNamedAndNeverSaved() throws {
@@ -182,4 +226,15 @@ final class PictureSheetTests: XCTestCase {
         XCTAssertEqual(marked, ["D"])
         XCTAssertTrue(sections[0].lines[1].chords!.runs.allSatisfy { $0.backgroundColor == nil })
     }
+}
+
+/// The app's memory in bytes as iOS counts it against the app's limit; the resident size also holds memory iOS can take back.
+private func footprint() -> Int {
+    var info = task_vm_info_data_t()
+    var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+    let status = withUnsafeMutablePointer(to: &info) { info in
+        info.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) }
+    }
+    precondition(status == KERN_SUCCESS)
+    return Int(info.phys_footprint)
 }

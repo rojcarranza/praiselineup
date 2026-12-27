@@ -493,8 +493,6 @@ final class ChartFitTests: XCTestCase {
     // MARK: Two columns by default (PLS-585 part 2)
 
     private static let bundledSongs = SampleGroup.songs + StarterLibrary.songs
-    /// Asked of the loaded process (the handle is `RTLD_DEFAULT`, which Swift does not import), so no setting can turn it on in an ordinary run.
-    private static let underThreadSanitizer = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "__tsan_init") != nil
 
     /// A screen the plan measured: the chart area as the song page or stage mode fits it.
     private struct Screen {
@@ -546,7 +544,7 @@ final class ChartFitTests: XCTestCase {
         let failures = NSMutableArray()
         // Under the Thread Sanitizer it takes one song in five, evenly spread, which keeps songs fitting side by side for the sanitizer to
         // watch. The full run fits every song once more without it (nightly_ui_tests.sh).
-        let songs = Self.underThreadSanitizer ? stride(from: 0, to: Self.bundledSongs.count, by: 5).map { Self.bundledSongs[$0] } : Self.bundledSongs
+        let songs = ThreadSanitizer.isOn ? stride(from: 0, to: Self.bundledSongs.count, by: 5).map { Self.bundledSongs[$0] } : Self.bundledSongs
         print("Chart fit on every measured screen: \(songs.count) of \(Self.bundledSongs.count) songs.")
         for screen in Self.screens {
             for (category, smallest) in looks {
