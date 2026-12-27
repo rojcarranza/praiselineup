@@ -75,7 +75,7 @@ final class ToolsTunerPageTests: XCTestCase {
         XCTAssertTrue(openedInFront, "the tuner listens again when the app is back")
     }
 
-    /// Whether the microphone is so within two closedBehinds. It waits with `await`: a run loop spun inside `setUp` holds the main queue, where the
+    /// Whether the microphone is so within two seconds. It waits with `await`: a run loop spun inside `setUp` holds the main queue, where the
     /// tuner's own work waits.
     private func becomes(open: Bool) async -> Bool {
         let end = Date().addingTimeInterval(2)
