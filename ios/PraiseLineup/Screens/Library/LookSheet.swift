@@ -121,10 +121,15 @@ struct LookSheet: View {
                     }
                 }
                 who.plText(.footnote, color: PLColor.textSecondary)
-                if let failure = account.failure { Text(failure).plText(.subhead, color: PLColor.danger) }
             }
         } footer: {
             VStack(spacing: PLSpace.s3) {
+                // Only a group's save can fail. The reason stands outside the scrolling part, which the icons fill on an iPad.
+                if let failure = account.failure {
+                    Text(failure).plText(.subhead, color: PLColor.danger).fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("look-failure")
+                }
                 PLButton(title: "Save", size: .lg, full: true, action: save)
                     .disabled(library == nil && account.busy)
                     .accessibilityIdentifier("look-save")

@@ -23,7 +23,10 @@ extension FirstRunUITests {
             app.revealBelowTheBar(list, bar: app.navigationBars["Settings"], swipes: 12)
             list.tap()
         }
-        let library = app.buttons["look-of-\(row)"]
+        // Mine, Songbook and Catalog are found by their id, a group by the name on its row.
+        let library = app.buttons.matching(
+            NSPredicate(format: "identifier == %@ OR (identifier BEGINSWITH 'look-of-' AND label BEGINSWITH %@)", "look-of-\(row)", row)
+        ).firstMatch
         XCTAssertTrue(library.waitForExistence(timeout: 10), "Icons and colors lists no \(row)", file: file, line: line)
         library.tap()
         XCTAssertTrue(app.buttons["look-save"].waitForExistence(timeout: 5), "\(row) did not open its sheet", file: file, line: line)
@@ -71,6 +74,7 @@ extension FirstRunUITests {
         openLook(of: "Starter", in: app)
         assertSheetShows(icon: "star", color: "berry", "a pick made without a connection does not show at once", in: app)
         shoot(app, "looks-2-no-connection")
+        assertAGroupsFailedSaveSaysWhyInView(in: app)
         app.terminate()
         XCTAssertNil(keptLook("songbook", me), "the server got a pick made without a connection")
 
@@ -98,6 +102,28 @@ extension FirstRunUITests {
         openLook(of: "Mine", in: app)
         XCTAssertFalse(app.buttons["look-original"].exists, "Mine wears its original look again")
         shoot(app, "looks-4-after-deleting")
+    }
+
+    /// Intent (review of issue #1270's change): a group's look is not kept without a connection, so the sheet stays open and the reason
+    /// stands above Save, in view without a scroll. On the iPad it was the last line of the scrolling part, below what shows.
+    private func assertAGroupsFailedSaveSaysWhyInView(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        openLook(of: "New Life Church", in: app)
+        app.buttons["look-color-berry"].tap()
+        let save = app.buttons["look-save"]
+        save.tap()
+        let reason = app.staticTexts.matching(NSPredicate(format: "identifier == 'look-failure'")).firstMatch
+        XCTAssertTrue(reason.waitForExistence(timeout: 30), "a group's save without a connection says nothing", file: file, line: line)
+        app.waitUntilIdle()
+        shoot(app, "looks-group-save-failed")
+        XCTAssertFalse(reason.label.isEmpty, file: file, line: line)
+        XCTAssertTrue(reason.isHittable, "something covers the reason", file: file, line: line)
+        XCTAssertLessThanOrEqual(reason.frame.maxY, save.frame.minY, "the reason is not in view above Save", file: file, line: line)
+        app.buttons["look-cancel"].tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5), file: file, line: line)
+        openLook(of: "New Life Church", in: app)
+        XCTAssertFalse(app.buttons["look-color-berry"].isSelected, "the group wears a look its server never got", file: file, line: line)
+        app.buttons["look-cancel"].tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 5), file: file, line: line)
     }
 
     private func backToSettings(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {

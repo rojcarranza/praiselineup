@@ -11,3 +11,4 @@ Icon and color for every group and library: one sheet, opened by holding a libra
 - Originals: Mine is Person in gray, the Catalog an open book on night-500, the Songbook Sheet music on the light sky in both modes.
 - The look shows wherever the library's tile does: Library, the source buttons, Settings, Add song, the share panel and the Songbook badge. Stage mode does not change.
 - A look belongs to the person's account and shows on each device they sign in to. Signed out, it stays on the device until they sign in.
+- A group's look needs a connection to save. When it cannot be saved the sheet stays open, and the reason stands above Save in the danger color, outside the part that scrolls.
