@@ -137,6 +137,10 @@ The first `start` of a release downloads it into `~/Library/Caches/praiselineup/
   The next `run` or `up` of any task, another app's included, shuts down one that has waited 10 minutes, and one that finds both places taken shuts down the longest-waiting one at once.
   Otherwise only `expire`, which the full run's speed stage runs before it measures (`mac_quiet.py`), shuts down one that has waited that long, so the last one stays booted until the next start or such a look; `sweep` frees it.
   A booted simulator carries over what the last run left in it: when tests fail in a way that looks like that, run `down` and try again.
+- One `run` at a time uses a simulator: a second one for it prints `waiting in line: another run is using` and its name, and starts once the first has ended, so it never removes the app the first is testing.
+  It gives up its turn in the line for simulators meanwhile, and one with sizes leaves the Mac's line too.
+  An `up`, and a `run` started inside a `run` on the same simulator, do not wait.
+  An `xcodebuild` started outside `run` is not waited for.
 - A new task simulator is a copy of `PL-base <runtime> <device>`, which the first such command on a Mac makes and leaves shut down; never run or test on it.
   `sweep` shuts down one left booted because its making was stopped, and the next new simulator makes it again.
 - When the task finishes, leave its simulator: `run` and `up` first delete every `PL-<task id>` simulator whose task has no working copy in Infinitary's worktrees folders on this Mac and that no build or test is using, so the next task to start a simulator on this Mac deletes yours once your task closes.
@@ -151,7 +155,7 @@ The first `start` of a release downloads it into `~/Library/Caches/praiselineup/
 - At most two task simulators run at once on a Mac, all tasks of all apps that use the script together (`docs/IOS-RUNS.md`); the simulators of `gate_unit_tests.sh` and the full run do not count.
   A third `run` or `up` that finds none waiting prints `waiting in line:` with the names of the running ones, waits first come, first served, and boots once one is free; one whose own simulator is already booted does not wait.
   `run --processors <n> --memory-mib <n>` waits there before it takes the Mac's line, and keeps its turn there until its simulator has booted, so the runs behind it wait for the Mac's line too.
-  When its place was taken meanwhile, it leaves the Mac's line and waits again where it stood: the inner run exits with 75 and leaves a file in `booted-simulators` that only its own outer run reads, and 75 without that file is the program's own status.
+  When its place was taken meanwhile, or another run uses its simulator, it leaves the Mac's line and waits again, for a place where it stood: the inner run exits with 75 and leaves a file in `booted-simulators` that only its own outer run reads, and 75 without that file is the program's own status.
   An `up`, and a `run` put inside `infinitary-load-axi run` by hand, keep the Mac's line's memory while they wait.
   A run with sizes that is ahead of one and still waits for the Mac's line gives up its turn after about 30 seconds, since each could wait for the other for good.
   A simulator booted with `up`, a hot reload session's included, keeps its place until `down`, so shut it down as soon as its work is done; a task that keeps one up while it starts another device can wait for itself.
