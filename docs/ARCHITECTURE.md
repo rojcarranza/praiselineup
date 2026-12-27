@@ -305,12 +305,18 @@ Nothing new is stored on the server or synced except the song's `createdAt`, rea
 
 Each rule is a sentence from the PRD (section 6.6) or `AGENTS.md`.
 R1 to R15 are about something a TLA+ spec in [state-machines](state-machines/specs.md) models.
+R21 has a Lean proof, `proofs/Rules/R21.lean`.
 The others have no spec or proof yet, and each one's piece writes it: a TLA+ spec where the rule turns on the order of events, a Lean proof where it must hold for every input.
 PRD rule 10 rests on two specs, so it is listed as two rules.
 PRD rule 23 is listed as four: songs, setlists, dates with church events, and the feed.
 `Covers` names the code whose change could break the rule.
-No rule is proved yet as `scripts/proofs.sh` means it: `ios/Tools/check_specs.py` runs the specs, which check the design, and that check is not tied to the shipped code.
-So a change to a file under `Covers` waits for the rule's piece in the [build plan](BUILD-PLAN.md).
+The rules `scripts/proofs.sh` holds are those whose piece is marked done in the [build plan](BUILD-PLAN.md).
+For the others, `ios/Tools/check_specs.py` runs the specs, which check the design, and that check is not tied to the shipped code.
+So a change to a file under `Covers` waits for the piece of each rule that covers it.
+R21's proof is of a design of one song on one date, and `proofs/cases/R21.sh` ties it to the app: it builds the app's own store, sync, stage and chart files for the Mac through the links in `proofs/cases/R21/`, plays the cases in `proofs/cases/R21.txt` on a leader's and a member's phone, and compares what both show and send.
+A file those folders gain is built with them, so a new type it takes from a screen needs a stand-in in `proofs/cases/R21/Sources/PraiseLineup/StandIns.swift`.
+Those cases do not reach the server's own code, which a pretend server stands in for, or the lines of a screen that call the store, which they repeat.
+The proof leaves two things as they are: a chord a leader picks while reading in another key keeps its sound but may come back under the note's other name (F♯ as G♭), and a leader's page turn sends the page of their own layout.
 R1, R3, R4, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.
 R4, R16, R17, R27 and R33 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 16, 22 and 30.
 Listing a rule does not show that the app keeps it.

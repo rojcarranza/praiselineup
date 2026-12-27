@@ -1,0 +1,6 @@
+# The project's Lean proofs, one module a rule (docs/ARCHITECTURE.md, "Rules to prove"). scripts/proofs.sh builds and checks each.
+name = "proofs"
+
+[[lean_lib]]
+name = "Rules"
+globs = ["Rules.+"]
