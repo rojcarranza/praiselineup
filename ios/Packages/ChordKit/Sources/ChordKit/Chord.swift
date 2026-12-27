@@ -40,7 +40,14 @@ public struct Chord: Hashable, Sendable {
     }
 
     public func transposed(_ t: Transposition) -> Chord {
-        Chord(root: t.apply(root), quality: quality, bass: bass.map(t.apply))
+        let root = t.root(root, diminished: isDiminished)
+        return Chord(root: root, quality: quality, bass: bass.map { t.bass($0, over: root) })
+    }
+
+    /// A minor third and a flat fifth: "dim", "°7", "m7b5" and "ø", but not "7b5#9", whose ♯9 sounds as a minor third.
+    private var isDiminished: Bool {
+        let tones = ChordQuality.read(quality)?.tones ?? []
+        return tones.contains(ChordTone(semitones: 3, letters: 2)) && tones.contains(ChordTone(semitones: 6, letters: 4))
     }
 
     /// What the quality's notes say: "m", "min", "m7b5" and "ø" are minor; "ma7" and "maj7" are not. Text the reader does not know keeps the old rule.
@@ -65,7 +72,7 @@ public struct ChordDisplay: Hashable, Sendable {
     public init(writtenKey: String, key: String, capo: Int = 0, nashville: Bool = false) {
         numbersIn = nashville ? KeyNames.note(writtenKey) : nil
         let shapeKey = KeyNames.shifted(key, by: -capo)
-        transposition = Transposition(from: KeyNames.note(writtenKey), to: KeyNames.note(shapeKey))
+        transposition = Transposition(from: SongKey(writtenKey), to: KeyNames.note(shapeKey))
     }
 
     public init(transposition: Transposition) { self.transposition = transposition }

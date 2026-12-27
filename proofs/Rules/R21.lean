@@ -14,12 +14,15 @@ The theorem says two things of every person `p` and everyone else `q`:
 
 1. In any state, a change `p` makes to their own settings leaves all the team shares as it was, sends the team nothing, and leaves what `q`
    sees as it was, to the last letter.
-2. Over any history, `q` hears the same whether or not `p` ever touched their own settings. So a key, a tempo or a chord that `p` later saves
-   for the team never carries `p`'s own key, capo or tempo with it. Where `p` changed no chord of the team's chart, `q` also reads the same chart.
+2. Over any history, `q` hears the same whether or not `p` ever touched their own settings, and reads the same chart, to the last letter, where
+   each chord `p` picked for it is named as the song's own key names it. So a key, a tempo or a chord that `p` later saves for the team never
+   carries `p`'s own key, capo or tempo with it.
 
-The second part leaves out two things. A chord a leader picks while reading in another key keeps its sound, though its name can
-come back as the same note's other name (F♯ as G♭): the app does not keep the rule there yet, as the PRD says under it. And a leader's page
-turn sends the page of their own layout, which is what leading does.
+How the song's own key names a chord is `Key.named`: a note of its scale by the scale, the root of a diminished chord as the note that leads up
+to the next one (G♯dim), any other root counted from the tonic, and a bass note counted from its chord's root (E/G♯). A chord wanted under
+another name, such as D/G♭ in G, keeps its sound and can come back as D/F♯, for a phone in F♯ shows both as C♯/F.
+
+The second part leaves out a leader's page turn, which sends the page of their own layout: that is what leading does.
 
 A drawing a leader shares is in neither part. It goes to the team with the leader's own key, capo and lyrics view, and a teammate sees it
 only in that view, because the team is meant to see it in the key it was drawn in (`docs/PRD.md`, 6.1).
@@ -105,6 +108,57 @@ def Key.note (k : Key) : Note :=
 /-- `k` as a chart in `song` plays it: a chosen key moves the tonic and keeps the song major or minor. -/
 def Key.inMode (k song : Key) : Key := ⟨k.tonic, song.minor⟩
 def Key.down (k : Key) (semitones : Nat) : Key := ⟨Fin.ofNat 12 (((k.tonic.val : Int) - semitones) % 12).toNat, k.minor⟩
+
+/-! ## How a song's own key names a chord (`SongKey` in `PitchSpelling.swift`) -/
+
+/-- The name of `pitch` counted up from `n`: the letter its step takes, with the black notes as ♭2 ♭3 ♯4 ♭6 ♭7. -/
+def Note.counted (n : Note) (pitch : Int) : Note :=
+  let step := (pitch - n.pitch) % 12
+  let letters : Int := match step.toNat with
+    | 0 => 0 | 1 | 2 => 1 | 3 | 4 => 2 | 5 | 6 => 3 | 7 => 4 | 8 | 9 => 5 | _ => 6
+  Transposition.apply ⟨letters, step⟩ n
+
+/-- `pitch` is in the key's scale, the natural minor one for a minor key. -/
+def Key.holds (k : Key) (pitch : Int) : Bool :=
+  let step := ((pitch - k.note.pitch) % 12).toNat
+  if k.minor then [0, 2, 3, 5, 7, 8, 10].contains step else [0, 2, 4, 5, 7, 9, 11].contains step
+
+/-- A chord with a minor third and a flat fifth. The app reads that from the quality's notes (`ChordQuality`), so it also knows ø and the like. -/
+def diminished (quality : String) : Bool := ["dim", "dim7", "m7b5"].contains quality
+
+/-- A root outside the scale: a diminished one leads up to the note a half step above, so it takes the letter below that note's. -/
+def Key.rootOutside (k : Key) (dim : Bool) (pitch : Int) : Note :=
+  if dim then Transposition.apply ⟨6, 11⟩ (k.note.counted (pitch + 1)) else k.note.counted pitch
+
+def Key.root (k : Key) (dim : Bool) (pitch : Int) : Note := if k.holds pitch then k.note.counted pitch else k.rootOutside dim pitch
+def Key.bass (k : Key) (root : Note) (pitch : Int) : Note := if k.holds pitch then k.note.counted pitch else root.counted pitch
+
+/-- The chord by its sound alone, under the name a song in `k` gives it. -/
+def Key.named (k : Key) : Chord → Chord
+  | .named root quality bass =>
+    let root := k.root (diminished quality) root.pitch
+    .named root quality (bass.map fun b => k.bass root b.pitch)
+  | .bassOnly bass => .bassOnly (k.root false bass.pitch)
+  | .words text => .words text
+
+/-- One note on the way back from a phone: `shown` there, `outside` its name when it is outside the scale and the letters are of no help. They
+are when the phone shows a plain note for a black one, as F for E♯: its letter is gone, and the way back would give G♭ for F♯. -/
+def Key.back (k : Key) (t : Transposition) (outside : Int → Note) (shown : Note) : Note :=
+  let moved := t.inverse.apply shown
+  if k.holds moved.pitch then k.note.counted moved.pitch
+  else if moved.accidental = 0 ∨ shown.accidental ≠ 0 then moved
+  else outside moved.pitch
+
+/-- A chord picked as a phone shows it, back in the song's own key (`Transposition.inverse`). Where the phone shows that key itself, the name
+stays as it was typed. -/
+def Key.writes (k : Key) (t : Transposition) (shown : Chord) : Chord :=
+  if t = ⟨0, 0⟩ then shown.transposed t.inverse
+  else match shown with
+    | .named root quality bass =>
+      let root := k.back t (k.rootOutside (diminished quality)) root
+      .named root quality (bass.map (k.back t root.counted))
+    | .bassOnly bass => .bassOnly (k.back t (k.rootOutside false) bass)
+    | .words text => .words text
 
 /-! ## What the team shares, and what is a person's own -/
 
@@ -196,7 +250,7 @@ def State.own (s : State Person) (p : Person) : Own → State Person
 /-- The chord as it is written into the song: what the person's phone shows, moved back (`SongPageSheets.picked`). -/
 def State.written (s : State Person) (p : Person) (wanted : Chord) : Chord :=
   let shows := (s.prefs p).display s.team.songKey s.team.key
-  (wanted.transposed shows).transposed shows.inverse
+  s.team.songKey.writes shows (wanted.transposed shows)
 
 def State.turnTo (s : State Person) (p : Person) (page : Nat) : State Person :=
   { s with
@@ -274,8 +328,9 @@ def withoutOwn (p : Person) (history : List (Person × Event)) : List (Person ×
     | (r, .own _) => r ≠ p
     | (_, .shared _) => true
 
-/-- `p` picked a chord for the team's chart somewhere in `history`. -/
-def EditsChart (p : Person) (history : List (Person × Event)) : Prop := ∃ place wanted, (p, .shared (.chord place wanted)) ∈ history
+/-- Every chord `p` picked for the team's chart in `history` is one the song's own key names so. -/
+def PicksNamedBy (k : Key) (p : Person) (history : List (Person × Event)) : Prop :=
+  ∀ place wanted, (p, .shared (.chord place wanted)) ∈ history → k.named wanted = wanted
 
 /-! ## A pick keeps its sound -/
 
@@ -304,17 +359,163 @@ private theorem pitch_apply (t : Transposition) (n : Note) : (t.apply n).pitch =
 private theorem pitch_back (t : Transposition) (n : Note) : (t.inverse.apply (t.apply n)).pitch = n.pitch := by
   rw [pitch_apply, pitch_apply]; simp only [Transposition.inverse, Note.pitch]; omega
 
-private theorem sound_back (t : Transposition) (c : Chord) : ((c.transposed t).transposed t.inverse).sound = c.sound := by
+private theorem pitch_range (n : Note) : 0 ≤ n.pitch ∧ n.pitch < 12 := by simp only [Note.pitch]; omega
+
+private theorem pitch_counted (n : Note) (p : Int) : (n.counted p).pitch = p % 12 := by
+  simp only [Note.counted, pitch_apply]; omega
+
+private theorem pitch_rootOutside (k : Key) (dim : Bool) (p : Int) : (k.rootOutside dim p).pitch = p % 12 := by
+  unfold Key.rootOutside
+  split
+  · simp only [pitch_apply, pitch_counted]; omega
+  · exact pitch_counted _ _
+
+private theorem pitch_takenBack (k : Key) (t : Transposition) (outside : Int → Note) (h : ∀ p, (outside p).pitch = p % 12) (n : Note) :
+    (k.back t outside (t.apply n)).pitch = n.pitch := by
+  have := pitch_range n
+  unfold Key.back
+  simp only [pitch_back]
+  split
+  · rw [pitch_counted]; omega
+  split
+  · exact pitch_back t n
+  · rw [h]; omega
+
+private theorem sound_back (k : Key) (t : Transposition) (c : Chord) : (k.writes t (c.transposed t)).sound = c.sound := by
+  unfold Key.writes
+  split
+  · cases c with
+    | named root quality bass => cases bass <;> simp [Chord.transposed, Chord.sound, pitch_back]
+    | bassOnly bass => simp [Chord.transposed, Chord.sound, pitch_back]
+    | words => rfl
+  · cases c with
+    | named root quality bass =>
+      cases bass <;> simp [Chord.transposed, Chord.sound, pitch_takenBack _ _ _ (pitch_rootOutside _ _), pitch_takenBack _ _ _ (pitch_counted _)]
+    | bassOnly bass => simp [Chord.transposed, Chord.sound, pitch_takenBack _ _ _ (pitch_rootOutside _ _)]
+    | words => rfl
+
+/-! ## A pick keeps its name -/
+
+/-- How charts write a note: no E♯, B♯, F♭ or C♭, and one sharp or flat at most. -/
+private def Note.plain (n : Note) : Prop := n.simplified 12 = n ∧ -1 ≤ n.accidental ∧ n.accidental ≤ 1
+
+private theorem plain_apply (t : Transposition) (n : Note) : (t.apply n).plain := by
+  have all : ∀ l : Fin 7, ∀ a : Fin 12, (Note.simplified ⟨l, (a.val : Int) - 6⟩ 12).plain := by unfold Note.plain; decide
+  unfold Transposition.apply
+  generalize movedLetter n.letter t.letters = l
+  have h := all l (Fin.ofNat 12 (accidentalFor l ((n.pitch + t.semitones) % 12) + 6).toNat)
+  have e : ((Fin.ofNat 12 (accidentalFor l ((n.pitch + t.semitones) % 12) + 6).toNat).val : Int) - 6
+      = accidentalFor l ((n.pitch + t.semitones) % 12) := by simp only [Fin.ofNat, accidentalFor]; omega
+  rwa [e] at h
+
+private theorem plain_counted (n : Note) (p : Int) : (n.counted p).plain := plain_apply _ _
+private theorem plain_root (k : Key) (dim : Bool) (p : Int) : (k.root dim p).plain := by
+  unfold Key.root Key.rootOutside; split <;> (try split) <;> exact plain_apply _ _
+private theorem plain_bass (k : Key) (r : Note) (p : Int) : (k.bass r p).plain := by
+  unfold Key.bass; split <;> exact plain_apply _ _
+
+/-- Every key a song can be in, every key of its mode a phone can show it in, and every note charts write: where the letters are used they give
+the note back. -/
+private theorem letters_back (k : Key) (shown : Fin 12) (n : Note) (hn : n.plain) :
+    let t := Transposition.between k.note (Key.note ⟨shown, k.minor⟩)
+    ¬ k.holds n.pitch → (t.inverse.apply (t.apply n)).accidental = 0 ∨ (t.apply n).accidental ≠ 0 → t.inverse.apply (t.apply n) = n := by
+  have all : ∀ minor : Bool, ∀ tonic shown : Fin 12, ∀ l : Fin 7, ∀ a : Fin 3, let n : Note := ⟨l, (a.val : Int) - 1⟩
+      n.simplified 12 = n →
+      let k : Key := ⟨tonic, minor⟩
+      let t := Transposition.between k.note (Key.note ⟨shown, minor⟩)
+      ¬ k.holds n.pitch → (t.inverse.apply (t.apply n)).accidental = 0 ∨ (t.apply n).accidental ≠ 0 → t.inverse.apply (t.apply n) = n := by
+    decide +kernel
+  obtain ⟨l, a⟩ := n
+  obtain ⟨hs, lo, hi⟩ := hn
+  have e : (((Fin.ofNat 3 (a + 1).toNat).val : Int) - 1) = a := by simp only [Fin.ofNat] at *; omega
+  have h := all k.minor k.tonic shown l (Fin.ofNat 3 (a + 1).toNat)
+  rw [e] at h
+  exact h hs
+
+private theorem note_back (k : Key) (shown : Fin 12) (outside : Int → Note) (n : Note) (hn : n.plain)
+    (name : n = if k.holds n.pitch then k.note.counted n.pitch else outside n.pitch) :
+    let t := Transposition.between k.note (Key.note ⟨shown, k.minor⟩)
+    k.back t outside (t.apply n) = n := by
+  intro t
+  unfold Key.back
+  simp only [pitch_back]
+  split
+  · rename_i h; simp only [h, ite_true] at name; exact name.symm
+  · rename_i h
+    simp only [h] at name
+    split
+    · rename_i settled; exact letters_back k shown n hn (by simpa using h) settled
+    · exact name.symm
+
+private theorem same_key {n : Note} (hn : n.plain) : Transposition.apply ⟨0, 0⟩ (Transposition.apply ⟨0, 0⟩ n) = n := by
+  have all : ∀ l : Fin 7, ∀ a : Fin 3, let n : Note := ⟨l, (a.val : Int) - 1⟩
+      n.simplified 12 = n → Transposition.apply ⟨0, 0⟩ (Transposition.apply ⟨0, 0⟩ n) = n := by decide
+  obtain ⟨l, a⟩ := n
+  obtain ⟨hs, lo, hi⟩ := hn
+  have e : (((Fin.ofNat 3 (a + 1).toNat).val : Int) - 1) = a := by simp only [Fin.ofNat] at *; omega
+  have h := all l (Fin.ofNat 3 (a + 1).toNat)
+  rw [e] at h
+  exact h hs
+
+private theorem name_back (k : Key) (shown : Fin 12) (c : Chord) (named : k.named c = c) :
+    let t := Transposition.between k.note (Key.note ⟨shown, k.minor⟩)
+    k.writes t (c.transposed t) = c := by
+  intro t
   cases c with
-  | named root quality bass => cases bass <;> simp [Chord.transposed, Chord.sound, pitch_back]
-  | bassOnly bass => simp [Chord.transposed, Chord.sound, pitch_back]
-  | words => rfl
+  | words => simp only [Key.writes, Chord.transposed]; split <;> rfl
+  | bassOnly bass =>
+    simp only [Key.named, Chord.bassOnly.injEq] at named
+    have hb : bass.plain := named ▸ plain_root _ _ _
+    simp only [Key.writes]
+    split
+    · rename_i h; simp only [h, Chord.transposed, Transposition.inverse]; exact congrArg _ (same_key hb)
+    · exact congrArg _ (note_back k shown _ bass hb named.symm)
+  | named root quality bass =>
+    simp only [Key.named, Chord.named.injEq, true_and] at named
+    obtain ⟨hr, hbass⟩ := named
+    have pr : root.plain := hr ▸ plain_root _ _ _
+    rw [hr] at hbass
+    have back := note_back k shown (k.rootOutside (diminished quality)) root pr hr.symm
+    simp only [Key.writes]
+    split
+    · rename_i h
+      simp only [h, Chord.transposed, Transposition.inverse]
+      cases bass with
+      | none => simpa using same_key pr
+      | some b =>
+        simp only [Option.map_some, Option.some.injEq] at hbass
+        have pb : b.plain := hbass ▸ plain_bass _ _ _
+        simpa using ⟨same_key pr, same_key pb⟩
+    · simp only [Chord.transposed]
+      rw [back]
+      cases bass with
+      | none => rfl
+      | some b =>
+        simp only [Option.map_some, Option.some.injEq] at hbass ⊢
+        have pb : b.plain := hbass ▸ plain_bass _ _ _
+        rw [note_back k shown root.counted b pb hbass.symm]
 
 private theorem sound_transposed (t : Transposition) {c d : Chord} (h : c.sound = d.sound) :
     (c.transposed t).sound = (d.transposed t).sound := by
   cases c <;> cases d <;> simp_all [Chord.transposed, Chord.sound, pitch_apply]
   rename_i b _ _ b'
   cases b <;> cases b' <;> simp_all [pitch_apply]
+
+/-- A phone shows a song in a key of the song's own mode, whatever the date, the person and the capo choose. -/
+private theorem shown_in_mode (prefs : Prefs) (team : Team) :
+    ∃ tonic, prefs.display team.songKey team.key = .between team.songKey.note (Key.note ⟨tonic, team.songKey.minor⟩) := by
+  have ht : team.key.minor = team.songKey.minor := by unfold Team.key; cases team.dateKey <;> rfl
+  have hp : (prefs.chartKey team.key).minor = team.songKey.minor := by unfold Prefs.chartKey; cases prefs.key <;> exact ht
+  exact ⟨((prefs.chartKey team.key).down prefs.capo).tonic, by simp only [Prefs.display, Key.down, hp]⟩
+
+omit [DecidableEq Person] in
+private theorem written_sound (s : State Person) (p : Person) (c : Chord) : (s.written p c).sound = c.sound := sound_back _ _ c
+
+omit [DecidableEq Person] in
+private theorem written_name (s : State Person) (p : Person) (c : Chord) (named : s.team.songKey.named c = c) : s.written p c = c := by
+  obtain ⟨tonic, h⟩ := shown_in_mode (s.prefs p) s.team
+  simp only [State.written, h]
+  exact name_back _ tonic c named
 
 /-! ## Two runs side by side -/
 
@@ -388,10 +589,10 @@ private theorem Alike.turnBoth (h : Alike look p s s') (r : Person) (page : Nat)
   dsimp only [State.turnTo]
   split <;> split <;> exact { h with stage := hs }
 
-/-- `keeps` is what a chord pick needs: `p`'s own is read back as `look` reads what they wanted. -/
+/-- `keeps` is what a chord pick needs: in any state of a song in this key, `p`'s own is written as `look` reads what they wanted. -/
 private theorem Alike.sharedBoth (h : Alike look p s s') (r : Person) (c : Shared)
-    (keeps : ∀ place wanted, c = .chord place wanted → r = p → ∀ t : Transposition,
-      look ((wanted.transposed t).transposed t.inverse) = look wanted) :
+    (keeps : ∀ place wanted, c = .chord place wanted → r = p → ∀ x : State Person, x.team.songKey = s.team.songKey →
+      look (x.written p wanted) = look wanted) :
     Alike look p (s.shared r c) (s'.shared r c) := by
   have hl : s.leads r = s'.leads r := by rw [h.leads]
   have hsk := h.songKey
@@ -410,7 +611,7 @@ private theorem Alike.sharedBoth (h : Alike look p s s') (r : Person) (c : Share
   | chord place wanted =>
     have hw : look (s.written r wanted) = look (s'.written r wanted) := by
       by_cases e : r = p
-      · simp only [State.written, keeps place wanted rfl e]
+      · subst e; rw [keeps place wanted rfl rfl s rfl, keeps place wanted rfl rfl s' hsk.symm]
       · simp only [State.written, h.prefs r e, hsk, h.key]
     have hc : (s.team.chart.set place (s.written r wanted)).map look = (s'.team.chart.set place (s'.written r wanted)).map look := by
       simp only [List.map_set, h.chart, hw]
@@ -451,14 +652,21 @@ private theorem Alike.sharedBoth (h : Alike look p s s') (r : Person) (c : Share
       · exact h.turnBoth r _
       · exact h
 
+private theorem songKey_after (s : State Person) (e : Person × Event) : (s.after e).team.songKey = s.team.songKey := by
+  obtain ⟨r, c | c⟩ := e
+  · cases c <;> rfl
+  · cases c <;> simp only [State.after, State.shared, State.turnTo] <;> (repeat' split) <;> rfl
+
 private theorem Alike.run (history : List (Person × Event)) (h : Alike look p s s')
-    (keeps : ∀ place wanted, (p, .shared (.chord place wanted)) ∈ history → ∀ t : Transposition,
-      look ((wanted.transposed t).transposed t.inverse) = look wanted) :
+    (keeps : ∀ place wanted, (p, .shared (.chord place wanted)) ∈ history → ∀ x : State Person, x.team.songKey = s.team.songKey →
+      look (x.written p wanted) = look wanted) :
     Alike look p (s.run history) (s'.run (withoutOwn p history)) := by
   induction history generalizing s s' with
   | nil => exact h
   | cons e rest ih =>
-    have later := fun place wanted m => keeps place wanted (List.mem_cons_of_mem e m)
+    have later : ∀ place wanted, (p, .shared (.chord place wanted)) ∈ rest → ∀ x : State Person,
+        x.team.songKey = (s.after e).team.songKey → look (x.written p wanted) = look wanted :=
+      fun place wanted m x hx => keeps place wanted (List.mem_cons_of_mem e m) x (hx.trans (songKey_after s e))
     obtain ⟨r, c | c⟩ := e
     · by_cases hr : r = p
       · subst hr
@@ -506,13 +714,14 @@ theorem R21 {Person : Type} [DecidableEq Person] (p q : Person) (other : q ≠ p
     (∀ (s : State Person) (change : Own), (s.own p change).team = s.team ∧ (s.own p change).sees q = s.sees q) ∧
     (∀ (s : State Person) (history : List (Person × Event)),
       (s.run history).hears q = (s.run (withoutOwn p history)).hears q ∧
-      (¬ EditsChart p history → (s.run history).sees q = (s.run (withoutOwn p history)).sees q)) := by
-  refine ⟨fun s change => ?_, fun s history => ⟨?_, fun none => ?_⟩⟩
+      (PicksNamedBy s.team.songKey p history → (s.run history).sees q = (s.run (withoutOwn p history)).sees q)) := by
+  refine ⟨fun s change => ?_, fun s history => ⟨?_, fun named => ?_⟩⟩
   · cases change <;> simp [State.own, State.sees, setAt, other]
-  · have h := (Alike.refl Chord.sound p s).run history fun _ _ _ t => sound_back t _
+  · have h := (Alike.refl Chord.sound p s).run history fun _ wanted _ x _ => written_sound x p wanted
     simp only [State.hears, State.sees, h.prefs q other, h.stage q other, h.key, h.tempo,
       map_sound_transposed _ (played_sound h.songKey h.key h.chart)]
-  · have h := (Alike.refl id p s).run history fun place wanted m => absurd ⟨place, wanted, m⟩ none
+  · have h := (Alike.refl id p s).run history fun place wanted m x hx =>
+      written_name x p wanted (by rw [hx]; exact named place wanted m)
     have hc : (s.run history).team.chart = (s.run (withoutOwn p history)).team.chart := by simpa using h.chart
     have hp : (s.run history).team.played = (s.run (withoutOwn p history)).team.played := by
       simp only [Team.played, h.songKey, h.key, hc]
@@ -532,6 +741,17 @@ example : (start.own true (.practice 60)).sees true ≠ start.sees true := by de
 example : (start.shared true (.dateKey ⟨9, false⟩)).sees false ≠ start.sees false := by decide
 example : (start.shared false (.dateTempo 80)).sees true ≠ start.sees true := by decide
 example : (start.shared true (.chord 0 (.named ⟨0, 0⟩ "" none))).hears false ≠ start.hears false := by decide
+
+/-! The names the theorem asks for are the ones charts use, in G and in G minor. -/
+
+private def dOverFSharp : Chord := .named ⟨1, 0⟩ "" (some ⟨3, 1⟩)
+private def gSharpDim : Chord := .named ⟨4, 1⟩ "dim" none
+
+example : ∀ c ∈ [dOverFSharp, gSharpDim, .named ⟨2, 0⟩ "" (some ⟨4, 1⟩), .named ⟨6, -1⟩ "" none, .bassOnly ⟨3, 1⟩], Key.named ⟨7, false⟩ c = c := by decide
+example : ∀ c ∈ [.named ⟨2, -1⟩ "" none, .named ⟨1, 0⟩ "7" (some ⟨3, 1⟩)], Key.named ⟨7, true⟩ c = c := by decide
+/-- The move back by letters alone, which the app made before: D/F♯, picked in F♯, came back as D/G♭. -/
+example : let t := Transposition.between (Key.note ⟨7, false⟩) (Key.note ⟨6, false⟩)
+    (dOverFSharp.transposed t).transposed t.inverse = .named ⟨1, 0⟩ "" (some ⟨4, -1⟩) ∧ Key.writes ⟨7, false⟩ t (dOverFSharp.transposed t) = dOverFSharp := by decide
 
 /-- Every accidental a chart or a move can hold is spelled out well within the steps given: none, one sharp or one flat is left. -/
 example : ∀ l : Fin 7, ∀ a : Fin 13, let n := Note.simplified ⟨l, (a.val : Int) - 6⟩ 12

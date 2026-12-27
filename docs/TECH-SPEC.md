@@ -641,6 +641,10 @@ Only the account and sync code call `APIClient`.
      Any other spelling a chart, an import, the server or an older version holds, such as "Dbm" or the "D♭m" and "A♭m" earlier versions saved, reads in these names (`KeyNames.normalized`, which every `Song` passes its key through, and `KeyNames.inMode` for a saved key); nothing saved is rewritten.
      The server stores a song's, a person's and a setlist's key as the app sends it, so an older version keeps showing its own spelling of the same key.
      Chart lines take ChordPro's ASCII spelling (`KeyNames.chordPro`: "Eb", "C#m"), and an imported or typed minor key stays minor (`SongImport.libraryKey`).
+   - A chord picked in Edit chart while reading in another key is written as the song's own key names it (`Transposition.inverse`): D/F♯ in a song in G, also when the reader's chart showed it as C♯/F.
+     A note of the song's scale takes the scale's name, and one outside it keeps the letter it was shown with.
+     Where that letter is no guide, because the reader's chart shows a plain note for a black one, a bass counts from its chord's root (E/G♯), a diminished root is written sharp (G♯dim) and any other root takes its Nashville degree's name (E♭ in G).
+     Read in the song's own key, a typed name is saved as typed.
 4. Each chord is a tappable element that knows its spelled name and, with a capo, its shape name, so the diagram sheet looks up the right fingering.
 5. Credits directives: `{title}`, `{artist}`, `{composer}`, `{lyricist}`, `{copyright}`, `{ccli}`.
    Import maps them to song fields instead of dropping them; the SongSelect PDF reader writes them from the sheet's header and footer (section 15).
