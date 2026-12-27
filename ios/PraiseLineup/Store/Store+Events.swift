@@ -79,10 +79,11 @@ extension Store {
 
     /// Deletes an event for good: it leaves now, and the delete is queued so a sync cannot bring it back. A new event that was never
     /// sent, or whose last send was refused, is only dropped here. One whose first save is not answered may have reached the server without
-    /// the answer reaching the phone: that save goes on (a copy is kept for it) and the delete follows it to the server's id.
+    /// the answer reaching the phone: that save goes on (a copy is kept for it) and the delete follows it to the server's id. An event the
+    /// open church does not hold, as when its page outlived its church, is left alone: the delete would be queued for the open one.
     func deleteGroupEvent(_ id: String) {
         let id = state.sync?.renamedEvents[id] ?? id
-        guard canDeleteEvent(id) else { return }
+        guard canDeleteEvent(id), state.sync?.events.contains(where: { $0.id == id }) == true else { return }
         let started = !GroupEvent.isServerID(id) && (state.sync?.firstSaveStarted(id) == true || outbox.sending == .event(id))
         mutate { state in
             if started, let event = state.sync?.events.first(where: { $0.id == id }) {

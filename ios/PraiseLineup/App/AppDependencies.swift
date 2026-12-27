@@ -105,9 +105,11 @@ struct AppDependencies {
         AppGroupLists().follow(store)
         let leaveGate = LeaveGate()
         let facts = NavFacts(store: store, gate: leaveGate)
+        var place = AppPlace(route, facts: facts)
+        if route.opensLineupEditor { place = place.after(.opened(.lineupEditor(FormGroup(store))), facts) }
         return AppDependencies(
             settings: settings, store: store, account: account, sync: sync, plus: plus, appStatus: appStatus, recentlyOpened: recentlyOpened,
-            libraryNav: LibraryNav(), leaveGate: leaveGate, nav: AppNav(AppPlace(route, facts: facts), facts: facts), push: push, calendar: calendar,
+            libraryNav: LibraryNav(), leaveGate: leaveGate, nav: AppNav(place, facts: facts), push: push, calendar: calendar,
             spotify: spotify, playback: playback, appleMusic: appleMusic, recordings: recordings, chordTimer: chordTimer, diagnostics: makeDiagnostics(),
             songLaunch: SongLaunch(
                 songID: route.songID, playing: launch.flag("playing") == true, loopSection: launch.int("loop"), ladder: launch.flag("ladder") == true,

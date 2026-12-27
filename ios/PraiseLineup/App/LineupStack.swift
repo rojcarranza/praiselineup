@@ -95,7 +95,7 @@ struct PageView: View {
                 let page = nav.openSong.flatMap { $0.opened == id && $0.setlist == setlist ? $0 : nil }
                 StackSongPage(opened: id, setlist: setlist, shown: page?.shown, move: { nav.send(.moved($0)) })
             case .lineup(.schedule): ScheduleScreen()
-            case .lineup(.lineupEditor): LineupEditorScreen()
+            case .lineup(.lineupEditor(let group)): LineupEditorScreen(subject: .nextDate(group))
             case .lineup(.date(let id)): DatePageScreen(serviceID: id)
             case .lineup(.event(let id)): GroupEventScreen(eventID: id)
             case .lineup(.earlier): EarlierDatesScreen(onOpen: { nav.open($0, in: store, account: account) })

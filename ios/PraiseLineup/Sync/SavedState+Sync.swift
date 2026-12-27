@@ -426,13 +426,29 @@ extension SavedState {
 
     // MARK: Sundays
 
+    /// The id a date made on this phone goes by until the server gives it one: the time it starts and the group it is in. A page keeps its
+    /// date's id while another group opens, so the id must never name a date of that group, and in one group two dates can start together
+    /// (a gig and its rehearsal). An id the server has replaced, or one of a removed date, is not used again: a page still open for the
+    /// earlier date would read and change the new one.
+    func newServiceID(for date: Date) -> String {
+        let start = "s-\(Int(date.timeIntervalSince1970))"
+        let base = currentGroupID.map { "\(start)-\($0.uuidString)" } ?? start
+        func isTaken(_ id: String) -> Bool {
+            services?.contains { $0.id == id } == true || sync?.renamedServices[id] != nil || sync?.removedServices.contains(id) == true
+        }
+        guard isTaken(base) else { return base }
+        var n = 2
+        while isTaken("\(base)-\(n)") { n += 1 }
+        return "\(base)-\(n)"
+    }
+
     /// The next Sunday at ten, for a church that has no Sunday on the server yet.
-    static func placeholderService(now: Date = PLClock.now, calendar: Calendar = .current) -> GroupDate {
+    private func placeholderService(now: Date, calendar: Calendar = .current) -> GroupDate {
         let next =
             calendar.nextDate(
                 after: calendar.startOfDay(for: now).addingTimeInterval(-1), matching: DateComponents(hour: 10, minute: 0, weekday: 1),
                 matchingPolicy: .nextTime) ?? now
-        return GroupDate(id: "s-\(Int(next.timeIntervalSince1970))", date: next)
+        return GroupDate(id: newServiceID(for: next), date: next)
     }
 
     /// The services shown, never none because This Sunday reads the first: the schedule saved from the server from today on, or one
@@ -441,7 +457,7 @@ extension SavedState {
     func serviceList(now: Date = PLClock.now) -> [GroupDate] {
         let today = Calendar.current.startOfDay(for: now)
         let shown = isSynced ? (services ?? []).filter { $0.date >= today }.sorted { $0.date < $1.date } : services ?? SampleGroup.schedule
-        return shown.isEmpty ? [Self.placeholderService(now: now)] : shown
+        return shown.isEmpty ? [placeholderService(now: now)] : shown
     }
 
     /// Records a removed date, so a page holding its id says it was removed.

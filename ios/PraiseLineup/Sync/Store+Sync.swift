@@ -422,6 +422,7 @@ extension Store {
     /// A date the server never heard of is only dropped, unless its first save is being sent right now, which then needs the delete after it.
     func removeService(_ id: String) {
         let id = state.currentServiceID(id)
+        guard holdsDate(id) else { return }
         // A first save that was started may have reached the server without the answer reaching the phone: it goes on, and the delete follows it.
         let started = !SavedState.isServerID(id) && (outbox.sending == .sunday(id) || state.sync?.firstSaveStarted(id) == true)
         mutate { state in
@@ -512,8 +513,8 @@ extension Store {
 
     /// Tells the leader this person cannot make a published date, or takes that back. Queued, so it goes when there is a connection.
     func setCantMake(_ cantMake: Bool, for service: GroupDate) {
-        guard isSynced else { return }
         let id = state.currentServiceID(service.id)
+        guard isSynced, holdsDate(id) else { return }
         mutate { state in
             var marks = state.sync?.cantMake ?? []
             if cantMake { marks.insert(id) } else { marks.remove(id) }

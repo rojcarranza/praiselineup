@@ -49,3 +49,8 @@ struct FormGroup: Equatable {
             : String(localized: "You are no longer in \(name), so this can't be saved.")
     }
 }
+
+/// A page's place in the navigation is a hashed value, and the setlist editor's holds its group.
+extension FormGroup: Hashable {
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
+}

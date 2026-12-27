@@ -10,8 +10,12 @@ import UIKit
 /// and a copy would keep the old ids, hide the songs and publish a lineup nobody can see. A song's sheet can be open when that
 /// happens, so it follows the song to its new id and keeps what the leader has changed.
 struct LineupEditorScreen: View {
-    /// The date being built; nil is this Sunday's, the first on the schedule.
-    var serviceID: String?
+    /// What the page was opened for: one date, or whichever date is next in one group.
+    enum Subject {
+        case date(String)
+        case nextDate(FormGroup)
+    }
+    let subject: Subject
     @Environment(Store.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
@@ -22,13 +26,22 @@ struct LineupEditorScreen: View {
     @State private var addFrom: String?
     @State private var editing: LineupEntry?
 
-    /// What the page finds for the date it was opened with. Only a page opened without a date reads This Sunday: a date that is gone
-    /// must not fall back to it, or the leader would edit another date's setlist (PLS-400). The editor draws only for a date that is here.
-    private var lookup: DateLookup { serviceID.map { store.lookup($0) } ?? .here(store.nextDate) }
-    private var service: GroupDate {
-        if case .here(let service) = lookup { return service }
-        return store.nextDate
+    /// What the page finds for the date it was opened with. Only a page opened for a group's next date reads This Sunday, and only while
+    /// that group is open: a date that is gone must not fall back to it, or the leader would edit another date's setlist (PLS-400).
+    private var lookup: DateLookup {
+        switch subject {
+        case .date(let id): store.lookup(id)
+        case .nextDate(let group): group.isOpen(in: store) ? .here(store.nextDate) : .gone
+        }
     }
+    /// The date a save goes to, asked again by each save. A text field sends its last words, and a sheet its pick, after the group has
+    /// changed and before the page is drawn without them; with no date here they are dropped.
+    private var dateToSave: GroupDate? {
+        if case .here(let service) = lookup { return service }
+        return nil
+    }
+    /// The date the editor draws, which it does only for one that is here.
+    private var service: GroupDate { dateToSave ?? store.nextDate }
     private var lineup: Lineup { store.lineup(for: service.id) }
 
     var body: some View {
@@ -37,10 +50,16 @@ struct LineupEditorScreen: View {
         case .arriving:
             lockedPage(id: "date-loading") { PendingPageCard(words: "Loading this date…", id: "date-loading") }
         case .gone:
-            lockedPage(String(localized: "This date was removed, so its setlist can't be changed."), id: "date-removed")
+            lockedPage(lostGroup ?? String(localized: "This date was removed, so its setlist can't be changed."), id: "date-removed")
         case .ended:
             lockedPage(String(localized: "This date has passed, so its setlist can't be changed."), id: "date-ended")
         }
+    }
+
+    /// Why a page opened for a group's next date cannot save: that group is no longer the open one.
+    private var lostGroup: String? {
+        guard case .nextDate(let group) = subject else { return nil }
+        return group.lock(in: store)
     }
 
     /// The page for a date that cannot be edited: it says why and changes nothing.
@@ -102,8 +121,9 @@ struct LineupEditorScreen: View {
                 besides: Set(lineup.songIDs), lastUsed: store.lastUsed(before: service), source: $addFrom, onClose: { showAdd = false }
             ) { song in
                 showAdd = false
-                // A song of the leader's own goes in as the group's copy, and theirs stays theirs (PRD L, PLS-517).
-                guard let id = store.setlistSongID(for: song.id) else { return }
+                // A song of the leader's own goes in as the group's copy, and theirs stays theirs (PRD L, PLS-517). Making the copy already
+                // adds a song to the open group, so it waits for the date too.
+                guard dateToSave != nil, let id = store.setlistSongID(for: song.id) else { return }
                 let set = min(addToSet, service.setCount - 1)
                 change { $0.entries.append(LineupEntry(songID: id, set: set == 0 ? nil : set)) }
             }
@@ -130,13 +150,15 @@ struct LineupEditorScreen: View {
 
     /// Every edit is kept at once as a draft, also one to a published setlist: the leader publishes again (PRD 6.1 D: the leader can leave and come back).
     private func change(_ edit: (inout Lineup) -> Void) {
-        var edited = lineup
+        guard let date = dateToSave else { return }
+        var edited = store.lineup(for: date.id)
         edit(&edited)
-        store.saveLineup(edited, for: service.id)
+        store.saveLineup(edited, for: date.id)
     }
 
     private func publish() {
-        store.saveLineup(lineup, for: service.id, publish: true)
+        guard let date = dateToSave else { return }
+        store.saveLineup(store.lineup(for: date.id), for: date.id, publish: true)
         Analytics.shared.signal(.setlistPublished)
     }
 
@@ -246,9 +268,10 @@ struct LineupEditorScreen: View {
     }
 
     private func editSets(_ edit: (inout [GigSet]) -> Void) {
-        var sets = service.sets
+        guard let date = dateToSave else { return }
+        var sets = date.sets
         edit(&sets)
-        store.updateDate(service.id, kind: service.kind, date: service.date, place: service.place, sets: sets)
+        store.updateDate(date.id, kind: date.kind, date: date.date, place: date.place, sets: sets)
     }
 
     private func row(_ i: Int, entry: LineupEntry, song: Song, used: [String: LastUsed]) -> some View {

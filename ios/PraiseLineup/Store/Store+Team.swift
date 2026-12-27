@@ -197,9 +197,16 @@ extension Store {
         enqueue(.post(id))
     }
 
+    /// Whether the open group holds this post, by the id it goes by now: on its feed, or in a report the server lists for its leader. A post's
+    /// menu can outlive its group, and a request about another group's post must not wait to be sent to this one.
+    private func holdsPost(_ id: String) -> Bool {
+        post(id) != nil || state.sync?.reports.contains { $0.postID.uuidString == id } == true
+    }
+
     /// Hidden from this person at once and listed for the leader.
     func report(_ id: String) {
         let id = state.currentPostID(id)
+        guard holdsPost(id) else { return }
         updateTeam { $0.reported.insert(id) }
         enqueue(.report(id))
     }
@@ -207,6 +214,7 @@ extension Store {
     /// The leader read the report and keeps the post: it leaves the list, and every open report on it is resolved on the server.
     func dismissReport(_ id: String) {
         let id = state.currentPostID(id)
+        guard holdsPost(id) else { return }
         let resolved = takeReports(on: id)
         updateTeam { $0.reported.remove(id) }
         for reportID in resolved { enqueue(.resolveReport(reportID)) }
@@ -224,6 +232,7 @@ extension Store {
             }
             return
         }
+        guard holdsPost(id) else { return }
         let resolved = takeReports(on: id)
         updateTeam {
             $0.removed.insert(id)

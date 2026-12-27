@@ -709,7 +709,7 @@ final class Store {
         var all = fullSchedule
         let last = all.last?.date ?? GroupDate.sunday(year: 2026, month: 11, day: 1)
         let date = Calendar.current.date(byAdding: .day, value: 7, to: last) ?? last
-        let service = GroupDate(id: "s-\(Int(date.timeIntervalSince1970))", date: date)
+        let service = GroupDate(id: state.newServiceID(for: date), date: date)
         all.append(service)
         persist(all)
         return service

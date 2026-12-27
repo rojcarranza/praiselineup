@@ -156,6 +156,9 @@ Only the account and sync code call `APIClient`.
   Opening a group moves that id and no row.
   `SavedState.services`, `team`, `sync` and the other names of the old open-group fields read and write the open group's rows (`currentRows`), and `Store.inGroup(_:_:)` points them at another group for one call (`SavedState.focus`), so no row is swapped.
   The store's own calls write to whichever group is open, so a form that does not name its group keeps the one it was opened for (`FormGroup`, held by `GroupForm` for as long as the sheet is up): once another group is open its Save is locked and says why, and `FormGroup.save(in:_:)` and `ask(in:_:)` then write and send nothing.
+  A page that is not a form, such as a date's page, keeps its date's id instead: a date made on the phone goes by its start time and its group's id until the server gives it one (`SavedState.newServiceID(for:)`), so the id finds no date of another group, and a write for a date the open group does not hold (`Store.holdsDate`) saves nothing.
+  Deleting a church event and reporting or removing a post ask the same of the event and the post.
+  The setlist editor of a group's next date has no date's id to keep, so its place in the navigation names the group (`DateRoute.lineupEditor`): an iPad makes the page again each time its section is chosen.
   The rows while no group is open (the sample church, Just me) are `looseRows`; the first group to open takes them, unless the server's list named it before it opened.
   A song that version 0.7.0 or earlier left there, shared to Mine while the Welcome pages showed, becomes the person's own when the file is read (`SavedState.claimLooseSongs`).
   The file keeps the shape every release has written, so a file from the current release reads and an older build can still read what this one saves.

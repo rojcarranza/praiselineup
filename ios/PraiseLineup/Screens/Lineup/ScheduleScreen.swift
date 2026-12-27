@@ -123,9 +123,9 @@ struct ScheduleList: View {
         }
         .plSheet(isPresented: $addingEvent, detent: .large, takesTyping: true) { GroupEventFormSheet(editing: nil, onClose: { addingEvent = false }) }
         .plSheet(isPresented: $planning, detent: .large, takesTyping: true) {
-            GroupForm(store) { _ in DateFormSheet(editing: nil, onClose: { planning = false }, onPlanned: { planned = $0 }) }
+            DateFormSheet(editing: nil, onClose: { planning = false }, onPlanned: { planned = $0 })
         }
-        .navigationDestination(item: $planned) { LineupEditorScreen(serviceID: $0.id) }
+        .navigationDestination(item: $planned) { LineupEditorScreen(subject: .date($0.id)) }
         .plSheet(isPresented: $markingAway, detent: .large) { AwayDatesSheet(onClose: { markingAway = false }) }
         .plSheet(item: $editing, detent: .large, smokeItems: Array(store.services.prefix(1))) { service in
             AssignSheet(

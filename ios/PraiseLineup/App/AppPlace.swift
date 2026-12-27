@@ -165,7 +165,8 @@ struct ToolsPlace: Equatable {
 /// `after(_:_:)` makes every move. What each section keeps when it is left, and what sends it back to its first page:
 /// - The first tab keeps its pages and its song. A song goes when it leaves the setlist it was opened from, unless Edit chart or the text
 ///   editor holds unsaved changes on it, also on an iPhone while another tab or Settings is in front. Another first page (a second group
-///   joined, the last group left) starts with no page open.
+///   joined, the last group left) starts with no page open. A setlist editor stays the one of the
+///   group it was opened for.
 /// - Library keeps its pages. A song page goes when no group on this phone holds the song, unless it holds unsaved changes in the same way.
 ///   An import review opened over a page closes alone, and opened from another tab it never takes the place of a song with unsaved changes.
 /// - A song page of either that shows a removed song the person brings back turns to the new song it is saved as.

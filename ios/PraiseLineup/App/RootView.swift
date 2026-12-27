@@ -412,6 +412,8 @@ struct LaunchRoute {
     var settingsPath: [SettingsRoute] = []
     var libraryPath: [LibraryRoute] = []
     var sundayPath: [DateRoute] = []
+    /// Not in `sundayPath`: the editor's page names the open group, which only the store knows.
+    var opensLineupEditor = false
     var stage = false
     var toolSegment: ToolSegment?
     var teamSegment: TeamSegment?
@@ -440,7 +442,7 @@ struct LaunchRoute {
         if raw.hasPrefix("gallery-"), let g = GalleryGroup(rawValue: String(raw.dropFirst(8))) {
             return LaunchRoute(section: .settings, settingsPath: [.gallery, .group(g)])
         }
-        if raw == "lineup-editor" { return LaunchRoute(section: .lineup, sundayPath: [.lineupEditor]) }
+        if raw == "lineup-editor" { return LaunchRoute(section: .lineup, opensLineupEditor: true) }
         if raw == "song-editor" { return LaunchRoute(section: .library, libraryPath: [.newSong(.mine)]) }
         if raw.hasPrefix("song-editor-") { return LaunchRoute(section: .library, libraryPath: [.songEditor(String(raw.dropFirst(12)))]) }
         if raw.hasPrefix("date-") { return LaunchRoute(section: .lineup, sundayPath: [.date(String(raw.dropFirst(5)))]) }
