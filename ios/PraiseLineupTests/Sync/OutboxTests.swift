@@ -122,22 +122,20 @@ final class OutboxStoreTests: SyncTestCase {
         XCTAssertNil(store.outbox.sending)
     }
 
-    /// Review finding: a refused first save never reached the server, so a later delete only drops the item here.
-    func testARefusedFirstSaveForgetsItWasStarted() async {
+    /// Review finding: a first save refused on its first send never reached the server, so a later delete only drops the item here. One that
+    /// was sent before keeps its key: `SongEditAfterTimeoutTests`, and the same for a date and an event.
+    func testAFirstSaveRefusedOnItsFirstSendForgetsItWasStarted() async {
         let (store, _, engine) = await signedIn(changes: unusedChanges)
         await engine.syncNow()
-        let typed = Song(id: "local-song", title: "Holy", artist: "", key: "D", time: "4/4", bpm: 92, credits: [], chordPro: "[D]Holy")
-        let words = store.state.songBody(typed, baseVersion: nil)
-        _ = store.songClientID(for: "local-song", sending: words)
-        store.enqueue(.song("local-song"))
-        XCTAssertEqual(store.beginSending(), .song("local-song"))
-        store.refuseSending(because: "no")
-        XCTAssertFalse(store.state.sync?.firstSaveStarted("local-song") ?? false)
+        for things in ["songs", "events"] { SyncStub.routes["POST churches/\(church)/\(things)"] = { _ in (403, #"{"error":true,"reason":"no"}"#) } }
+        store.add(Song(id: "local-song", title: "Holy", artist: "", key: "D", time: "4/4", bpm: 92, credits: [], chordPro: "[D]Holy"))
         store.enqueue(.event("local-event"))
-        XCTAssertEqual(store.beginSending(), .event("local-event"))
-        XCTAssertEqual(store.state.sync?.firstSaves["local-event"]?.kind, .event)
-        store.refuseSending(because: "no")
-        XCTAssertFalse(store.state.sync?.firstSaveStarted("local-event") ?? false)
+        store.mutate { $0.sync?.events = [GroupEvent(id: "local-event", title: "Picnic", startsAt: .now, endsAt: nil, place: "", note: "")] }
+        await engine.syncNow()
+        let sent = SyncStub.log.map(\.key).filter { ["POST churches/\(church)/songs", "POST churches/\(church)/events"].contains($0) }
+        XCTAssertEqual(sent.count, 2, "each went once and was refused")
+        XCTAssertNil(store.state.sync?.firstSaves["local-song"])
+        XCTAssertNil(store.state.sync?.firstSaves["local-event"])
     }
 
     /// Review finding: changes that waited behind a removal must not go to the song the server no longer has.

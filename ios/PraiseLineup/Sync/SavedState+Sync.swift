@@ -280,6 +280,8 @@ extension SavedState {
         renamed[old] = new
         sync?.renamedSongs = renamed
         let changedAt = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down))
+        // The whole read after a refusal can have brought the server's copy while the first save's answer was lost: this one takes its place.
+        if old != new, customSongs.contains(where: { $0.id == old }) { customSongs.removeAll { $0.id == new } }
         updateCustomSongs { song in
             if song.id == old { song.id = new }
             // An own song's link to a group's copy follows the copy to its server id, and goes to the person's other devices as a newer save of the song.
@@ -588,6 +590,8 @@ extension SavedState {
         var renamed = sync?.renamedServices ?? [:]
         renamed[old] = new
         sync?.renamedServices = renamed
+        // As with a song (`renameSong`): the date made here takes the place of the server's copy a pull brought before the answer.
+        if old != new, services?.contains(where: { $0.id == old }) == true { services?.removeAll { $0.id == new } }
         for i in (services ?? []).indices where services?[i].id == old { services?[i].id = new }
         if let l = lineups?.removeValue(forKey: old) { lineups?[new] = l }
         readyEvent(.dateRenamed(from: old, to: new))

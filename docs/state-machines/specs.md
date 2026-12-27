@@ -2,7 +2,7 @@
 
 A spec here describes one part of the app as a set of moves: a tap, a request that leaves, an answer that comes, comes late or is lost, a second phone, a sign-out.
 The checker TLC then plays every order of those moves within small bounds, such as two leaders and three edits, and tries to break the rules the spec states.
-A spec moves to `proofs/tla/` with the first [build plan](../BUILD-PLAN.md) piece that proves one of its rules, as [SongSync](../../proofs/tla/SongSync.tla), [SessionGroups](../../proofs/tla/SessionGroups.tla), [PushRegistration](../../proofs/tla/PushRegistration.tla), [GroupContent](../../proofs/tla/GroupContent.tla), [DatesAndFeed](../../proofs/tla/DatesAndFeed.tla), [SoundSession](../../proofs/tla/SoundSession.tla), [TaskSimulators](../../proofs/tla/TaskSimulators.tla) and [AddSongIntake](../../proofs/tla/AddSongIntake.tla) did; [StageOffline](../../proofs/tla/StageOffline.tla) and [StageQuiet](../../proofs/tla/StageQuiet.tla) were written there, and the others are in this folder.
+A spec moves to `proofs/tla/` with the first [build plan](../BUILD-PLAN.md) piece that proves one of its rules, as [SongSync](../../proofs/tla/SongSync.tla), [FirstSave](../../proofs/tla/FirstSave.tla), [SessionGroups](../../proofs/tla/SessionGroups.tla), [PushRegistration](../../proofs/tla/PushRegistration.tla), [GroupContent](../../proofs/tla/GroupContent.tla), [DatesAndFeed](../../proofs/tla/DatesAndFeed.tla), [SoundSession](../../proofs/tla/SoundSession.tla), [TaskSimulators](../../proofs/tla/TaskSimulators.tla) and [AddSongIntake](../../proofs/tla/AddSongIntake.tla) did; [StageOffline](../../proofs/tla/StageOffline.tla) and [StageQuiet](../../proofs/tla/StageQuiet.tla) were written there, and the others are in this folder.
 There, `R<n>.cfg` and `R<n>.broken.cfg` belong to `scripts/proofs.sh`, and `ios/Tools/check_specs.py` leaves them to it.
 Each `.tla` file opens with its rules in plain words, where each comes from, the code it covers and what it leaves out.
 
@@ -86,6 +86,7 @@ Each has an issue that holds the test or the order.
 | `FirstSave`, AsksAboutEdits | Fixed: a new song's first save lost its answer and another leader changed the song; the phone, where nobody edited it, asked its leader whose words to keep. | [#1399](https://github.com/rojcarranza/praiselineup/issues/1399) |
 | `FirstSave`, RemovalReaches | Fixed: a leader removed a new song a setlist uses before its first save was answered, the answer was still in the library, and the song came back for the whole team. | [#1405](https://github.com/rojcarranza/praiselineup/issues/1405) |
 | `AddSongIntake`, R14 | Fixed: a PDF with one page of text and one page that is a picture of the sheet was read as a whole song, and saved without the picture page's chords. So was a page the reader could make nothing of, and a document's picture. | [#1476](https://github.com/rojcarranza/praiselineup/issues/1476) |
+| `FirstSaves`, R1 | Fixed: a new song or date reached the server and its answer was lost, the server refused it when it was sent again, and the next edit made it there a second time. | [#1484](https://github.com/rojcarranza/praiselineup/issues/1484) |
 
 `AddSongIntake` came with the change that built what it plans, so its `today` runs show Add song as it was before.
 `SoundSession` broke none of its rules until it held the app going behind another one and the wait before a listen starts; the faults it then showed ([#1504](https://github.com/rojcarranza/praiselineup/issues/1504)) are fixed, and its runs `broken-start-waits` and `broken-open-behind` are the app before that.
@@ -96,6 +97,7 @@ So does `SessionGroups` for [#1356](https://github.com/rojcarranza/praiselineup/
 A date does the same for each of its words ([#1396](https://github.com/rojcarranza/praiselineup/issues/1396)): `FirstSave-broken-answer-not-adopted` shows why the words nobody edited must become the server's, since a date is sent whole.
 A song takes the answer whole when nobody edited it on the phone ([#1399](https://github.com/rojcarranza/praiselineup/issues/1399)): `FirstSave-broken-song-asks-unedited` is the app before that, and an edit made there still goes or is asked about.
 A song removed there before the answer came goes as an edit does ([#1405](https://github.com/rojcarranza/praiselineup/issues/1405)): `FirstSave-broken-removal-not-seen` is the app that compared only the words.
+A save refused after an earlier send lost its answer, by the server or by the phone itself, keeps its key: `FirstSaves-broken-refusal-forgets-key` is the app that forgot it. `FirstSaves` runs `FirstSave` as a song, a date and an event, each as it is built.
 
 These orders look like faults and are not:
 

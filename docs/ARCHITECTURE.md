@@ -462,6 +462,8 @@ R32's cases do not reach the real server's code, a refresh that fails for one gr
 R17's and R33's proofs share one design of a phone's libraries, `proofs/Rules/Songs.lean`, and `proofs/cases/R17.sh` and `R33.sh` tie it to the app: they play the cases on the app's own store through the links in `proofs/cases/app/`, and compare every song left, its library, whose words it has and whether the person may change it.
 Both leave out what the server changes, a change of the person's groups or role, and a save from the song editor or Edit chart; the editor does not keep R17 yet (PRD section 6.6, rule 2).
 The cases also leave out one song in both slots of Combine songs.
+R1's spec, `proofs/tla/FirstSaves.tla`, is checked for up to two edits, one lost answer, one app close and two refusals, by the server or by the phone itself, and `proofs/cases/R1.sh` plays each order of up to three such moves on the app's own store and sync in that same build, and counts what a pretend server made.
+Another leader deleting the new thing before its first save is answered is in neither.
 R1, R2, R3, R4, R5, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.
 R3, R4, R9, R10, R11, R16, R17, R19, R25, R26, R27, R28, R29 and R32 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 4, 14, 15, 16, 22, 23 and 29, and the paragraphs on R3, R9, R10, R11, R16, R19, R25, R26, R27, R28 and R29 above say.
 Listing a rule does not show that the app keeps it.

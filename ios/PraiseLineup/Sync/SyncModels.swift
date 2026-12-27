@@ -608,9 +608,9 @@ struct SyncState: Codable, Equatable {
     /// Whether this phone has read the whole group once with an app that keeps every removed song. An older app dropped a removed song no date
     /// here played, and the server sends a song again only when it changes, so until then a pull leaves `since` out.
     var removedSongsRead = false
-    /// Each new song's, date's or event's first save that started and is not answered, by local id: the key it goes with (a song's local id
-    /// comes from its title and a date's from its day, so neither can be the key itself) and, after a delete here, what is deleted. Written
-    /// only through `firstSave(_:for:)`.
+    /// Each new song's, date's or event's first save that started and is not answered, or was refused after an earlier send, by local id: the
+    /// key it goes with (a song's local id comes from its title and a date's from its day, so neither can be the key itself) and, after a
+    /// delete here, what is deleted. Written only through `firstSave(_:for:)`.
     private(set) var firstSaves: [String: FirstSave] = [:]
     /// The people without the app, as the server last said (linked ones stay, so their dates can still be named).
     var people: [PersonDTO] = []

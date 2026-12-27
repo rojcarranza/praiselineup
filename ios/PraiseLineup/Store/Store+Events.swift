@@ -73,9 +73,9 @@ extension Store {
         return true
     }
 
-    /// Deletes an event for good: it leaves now, and the delete is queued so a sync cannot bring it back. An event the server never heard of
-    /// is only dropped. One whose first save was started may have reached the server without the answer reaching the phone: that save goes on
-    /// (a copy is kept for it) and the delete follows it to the server's id.
+    /// Deletes an event for good: it leaves now, and the delete is queued so a sync cannot bring it back. A new event that was never
+    /// sent, or whose last send was refused, is only dropped here. One whose first save is not answered may have reached the server without
+    /// the answer reaching the phone: that save goes on (a copy is kept for it) and the delete follows it to the server's id.
     func deleteGroupEvent(_ id: String) {
         guard canEditEvents else { return }
         let id = state.sync?.renamedEvents[id] ?? id
@@ -87,7 +87,10 @@ extension Store {
             }
             state.sync?.events.removeAll { $0.id == id }
             state.noteRemoved(event: id)
-            if !started { state.sync?.move(.discard { $0 == .event(id) }) }
+            if !started {
+                state.sync?.firstSave(.dropped, for: id)
+                state.sync?.move(.discard { $0 == .event(id) })
+            }
         }
         if GroupEvent.isServerID(id) || started {
             // The first save is still to go when the answer was lost: it stays queued, behind it the delete.
@@ -114,8 +117,8 @@ extension Store {
     }
 
     /// The server's list of a church that is not open, kept in that church's own sync rows so Home, Calendar and its event page read one copy;
-    /// the open church's come with `/changes`. An event added, changed or deleted there and not sent yet stays as it was left, and so does one
-    /// the server never took, such as a refused one.
+    /// the open church's come with `/changes`. An event added, changed or deleted there and not sent yet stays as it was left, and so does a
+    /// refused one, beside the server's copy when an earlier send did reach it.
     func applyParkedEvents(_ dtos: [GroupEventDTO], to group: UUID) {
         mutate { state in
             guard let parked = state.parked[group.uuidString] else { return }

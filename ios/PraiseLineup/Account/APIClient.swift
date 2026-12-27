@@ -72,6 +72,9 @@ struct APIError: Error, Equatable, LocalizedError {
     var isUpdateRequired: Bool { status == Self.updateRequiredStatus }
     /// The owner blocked the group this request was about.
     var isGroupBlocked: Bool { code == Self.groupBlockedCode }
+    /// A refusal of the change that was sent, for good. Offline, a server fault, an ended sign-in, an app too old and a blocked group are not:
+    /// the change waits.
+    var refusesChange: Bool { !isOffline && !isUnauthorized && !isUpdateRequired && !isGroupBlocked && (400..<500).contains(status ?? 0) }
     /// The oldest version the server still serves, when it named one with the 426.
     var minimumAppVersion: String? {
         guard isUpdateRequired, let body else { return nil }

@@ -97,13 +97,10 @@ extension Store {
         case .song(let id)?:
             // A song save that archives is a removal a setlist used.
             if song(id)?.archived == true { showAgain(id) }
-            // A refused first save never reached the server: a later delete only drops the song here.
-            mutate { $0.sync?.firstSave(.refused, for: id) }
-        case .sunday(let id)?:
-            mutate { $0.sync?.firstSave(.refused, for: id) }
         case .event(let id)?:
-            // An event deleted while its first save was on the way has nothing left to delete. One the server never took stays on its
-            // leader's Schedule, marked, with Edit and Delete; one it has goes back to the server's copy with the pull.
+            // An event deleted while its first save was on the way has nothing left to delete. One without a server id stays
+            // on its leader's Schedule, marked, with Edit and Delete: when an earlier send did reach the server, the pull lists that copy
+            // beside it. One with a server id goes back to the server's copy with the pull.
             mutate {
                 $0.sync?.firstSave(.refused, for: id)
                 if !GroupEvent.isServerID(id) { $0.moveEvent(id, .refused(message)) }
@@ -248,6 +245,10 @@ extension Store {
     func songClientID(for localID: String, sending body: SongBody) -> String { firstSaveKey(.song, for: localID, song: body) }
     func sundayClientID(for localID: String) -> String { firstSaveKey(.sunday, for: localID) }
 
+    /// A song's or a date's first save that was refused, by the server or by the phone itself. Told where it is sent and not by the change on
+    /// its way, as an event's is (`refuseSending`), because a setlist sends its new date and its new songs first.
+    func firstSaveStopped(_ event: FirstSave.Event, for localID: String) { mutate { $0.sync?.firstSave(event, for: localID) } }
+
     /// The key a new song's or Sunday's first save goes with, saved before it is sent, so a send repeated after a timeout or a kill says it is the same save.
     private func firstSaveKey(_ kind: FirstSave.Kind, for localID: String, song: SongBody? = nil) -> String {
         let key = state.sync?.firstSaves[localID]?.key ?? UUID().uuidString
@@ -344,6 +345,7 @@ extension Store {
                 state.sync?.firstSave(.start(.sunday, key: UUID().uuidString), for: id)
                 state.sync?.firstSave(.deletedHere(.sunday(service)), for: id)
             }
+            if !started { state.sync?.firstSave(.dropped, for: id) }
             state.removeService(id, keepingFirstSave: started)
         }
         if SavedState.isServerID(id) || started {

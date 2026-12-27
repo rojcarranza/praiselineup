@@ -202,13 +202,23 @@ final class SyncEngine {
             do {
                 try await send(op, in: g)
                 g.on { $0.finishSending() }
-            } catch let error as APIError where error.refusesTheChange && !error.isGroupBlocked {
+            } catch let error as APIError where error.refusesChange {
                 if countsForRound { refusedInRound = true }
                 g.on { $0.refuseSending(because: error.message) }
             } catch {
                 g.on { $0.sendStopped() }
                 throw error
             }
+        }
+    }
+
+    /// Sends the first save of a new song or date, by its local id. Its refusal is told here (`Store.firstSaveStopped`).
+    private func sendFirstSave<Answer: Decodable>(
+        of id: String, to collection: String, body: some Encodable & Sendable, in g: GroupScope
+    ) async throws -> Answer {
+        do { return try await api.value(.post, "\(g.path)/\(collection)", body: body) } catch let error as APIError where error.refusesChange {
+            g.on { $0.firstSaveStopped(.refused, for: id) }
+            throw error
         }
     }
 
@@ -224,7 +234,7 @@ final class SyncEngine {
             do {
                 let _: PrefDTO = try await api.value(.put, "\(path)/songs/\(id)/prefs", body: body)
                 g.on { $0.prefsSettled(id, sent) }
-            } catch let error as APIError where error.refusesTheChange && !error.isGroupBlocked {
+            } catch let error as APIError where error.refusesChange {
                 g.on { $0.prefsSettled(id, sent) }
                 throw error
             }
@@ -419,7 +429,7 @@ final class SyncEngine {
         let saying = g.on { $0.state.cantMake(sid) } ?? false
         do {
             try await api.run(saying ? .put : .delete, path)
-        } catch let error as APIError where error.refusesTheChange {
+        } catch let error as APIError where error.refusesChange || error.isGroupBlocked {
             if saying { g.on { $0.dropCantMake(sid) } }
             throw error
         }
@@ -459,7 +469,7 @@ final class SyncEngine {
             store.awaySent(ranges, kept: kept)
         } catch let error as APIError where error.status == 404 {
             awayMissing = true
-        } catch let error as APIError where error.refusesTheChange {
+        } catch let error as APIError where error.refusesChange {
             refusedInRound = true
             store.awayRefused(because: error.message)
             if let uid = store.myUserID, let mine: [AwayRange] = try? await api.value(.get, "me/away") { store.adoptMyAway(mine, for: uid) }
@@ -479,7 +489,7 @@ final class SyncEngine {
             } catch let error as APIError where error.status == 404 {
                 starterPrefsMissing = true
                 return
-            } catch let error as APIError where error.refusesTheChange {
+            } catch let error as APIError where error.refusesChange {
                 refusedInRound = true
                 store.starterPrefRefused(id, sent, because: error.message)
             }
@@ -571,6 +581,7 @@ final class SyncEngine {
         guard let song = g.on({ $0.song(id) }) ?? nil else { return }
         // Only a leader changes a group's songs: say so, so the change is refused here and not finished as if the server had it.
         guard g.on({ $0.account?.church?.role.isLeader }) == true else {
+            g.on { $0.firstSaveStopped(.notSent, for: id) }
             throw APIError(status: 403, message: String(localized: "Only a leader can change the group's songs."))
         }
         let bundled = SampleGroup.bundled.contains { $0.id == id } && !(g.on { $0.state.customSongs.contains { $0.id == id } } ?? false)
@@ -595,7 +606,7 @@ final class SyncEngine {
             body.archived = nil
         }
         body.clientID = g.on { $0.songClientID(for: id, sending: words) }
-        let dto: SongDTO = try await api.value(.post, "\(g.path)/songs", body: body)
+        let dto: SongDTO = try await sendFirstSave(of: id, to: "songs", body: body, in: g)
         g.on { s in
             s.applySongSaved(dto, replacing: id)
             if bundled { s.markAdopted(id) }
@@ -619,11 +630,12 @@ final class SyncEngine {
             return id
         }
         guard let teamID = g.on({ $0.state.account?.teamID }) ?? nil else {
+            g.on { $0.firstSaveStopped(.notSent, for: id) }
             throw APIError(status: 400, message: String(localized: "This church has no team yet."))
         }
         body.teamID = teamID
         body.clientID = g.on { $0.sundayClientID(for: id) }
-        let dto: DateDTO = try await api.value(.post, "\(g.path)/sundays", body: body)
+        let dto: DateDTO = try await sendFirstSave(of: id, to: "sundays", body: body, in: g)
         g.on { $0.applyDateSaved(dto, replacing: id) }
         return dto.id.uuidString
     }
@@ -764,9 +776,4 @@ enum ServerVersions: Equatable {
     case list([SongRevision])
     case notOnServer
     case unreachable
-}
-
-extension APIError {
-    /// The server read the change and will not take it, as it is now or later: sending it again is no use.
-    fileprivate var refusesTheChange: Bool { !isOffline && !isUnauthorized && !isUpdateRequired && (400..<500).contains(status ?? 0) }
 }

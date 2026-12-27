@@ -298,10 +298,23 @@ final class GroupSyncTests: XCTestCase {
     func testAFirstSaveKeepsItsKeyThroughARepeatAndEndsWithTheAnswer() {
         var v = FirstSave.after(.start(.song, key: "k1"), from: nil)
         XCTAssertEqual(v?.key, "k1")
+        XCTAssertNil(FirstSave.after(.refused, from: v), "the server never had it")
         v = FirstSave.after(.start(.song, key: "k2"), from: v)
         XCTAssertEqual(v?.key, "k1", "a repeat is the same save")
         XCTAssertNil(FirstSave.after(.answered, from: v))
-        XCTAssertNil(FirstSave.after(.refused, from: v))
+        v = FirstSave.after(.refused, from: v)
+        XCTAssertEqual(v?.key, "k1", "the server may have it from the send before")
+        XCTAssertEqual(v?.phase, .refused)
+        XCTAssertEqual(FirstSave.after(.start(.song, key: "k3"), from: v)?.phase, .started, "the next edit sends it again")
+        XCTAssertNil(FirstSave.after(.dropped, from: v))
+    }
+
+    func testAFirstSaveThePhoneDoesNotSendKeepsTheKeyOfAnEarlierSend() {
+        XCTAssertNil(FirstSave.after(.notSent, from: nil), "nothing was ever sent")
+        let kept = FirstSave.after(.notSent, from: FirstSave.after(.start(.song, key: "k1"), from: nil))
+        XCTAssertEqual(kept?.key, "k1")
+        XCTAssertEqual(kept?.phase, .refused)
+        XCTAssertEqual(FirstSave.after(.refused, from: FirstSave.after(.start(.song, key: "k2"), from: kept))?.key, "k1")
     }
 
     func testADeleteAfterTheFirstSaveStartedIsKeptButOneBeforeItIsNot() {

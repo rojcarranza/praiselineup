@@ -596,14 +596,19 @@
       "name": "first save",
       "in": "Sync",
       "about": "Where the first save of one new song, date or event stands, by its local id. FirstSave.after is the one function every move goes through; SyncState.firstSaves is written only by SyncState.firstSave(_:for:).",
-      "states": ["waiting", "started", "edited here", "deleted here"],
+      "states": ["waiting", "started", "edited here", "refused", "deleted here"],
       "moves": [
         { "from": "waiting", "to": "started", "why": "the first save is about to go: its key is kept so a repeat is the same save", "by": "Sync" },
         { "from": "started", "to": "deleted here", "why": "the thing is deleted here before the server answered: it is kept so the delete follows the save", "by": "Store" },
-        { "from": "started", "to": "waiting", "why": "the server answered or refused the first save", "by": "Sync" },
+        { "from": "started", "to": "waiting", "why": "the server answered, or refused a save it was sent once", "by": "Sync" },
         { "from": "started", "to": "edited here", "why": "an event or a date is edited here before the server answered: the answer may hold older words", "by": "Store" },
-        { "from": "edited here", "to": "waiting", "why": "the server answered, and words edited here that it does not hold go as a change, or it refused the save", "by": "Sync" },
+        { "from": "edited here", "to": "waiting", "why": "the server answered, and words edited here that it does not hold go as a change, or it refused a save it was sent once", "by": "Sync" },
         { "from": "edited here", "to": "deleted here", "why": "the event or date is deleted here before the server answered", "by": "Store" },
+        { "from": "started", "to": "refused", "why": "the server refused a save it was sent before, or the phone may not send it: the key stays, since the server may hold the thing", "by": "Sync" },
+        { "from": "edited here", "to": "refused", "why": "the same, for one whose words were edited here", "by": "Sync" },
+        { "from": "refused", "to": "started", "why": "a later change sends it again with the same key", "by": "Sync" },
+        { "from": "refused", "to": "edited here", "why": "the same, for an event or a date whose words were edited here", "by": "Sync" },
+        { "from": "refused", "to": "waiting", "why": "the thing is deleted here: only this phone's copy goes, and the server's stays", "by": "Store" },
         { "from": "deleted here", "to": "waiting", "why": "the server answered, then the delete was sent, or the server refused the save", "by": "Sync" }
       ]
     },

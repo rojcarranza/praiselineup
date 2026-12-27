@@ -71,6 +71,7 @@ let package = Package(
             name: "SongSyncCases",
             dependencies: ["PraiseLineup", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain")]),
         .executableTarget(name: "SongCases", dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
+        .executableTarget(name: "R1Orders", dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
     ],
     swiftLanguageModes: [.v6]
 )
