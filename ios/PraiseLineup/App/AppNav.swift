@@ -37,6 +37,22 @@ final class AppNav {
         if groupPage != next.groupPage { groupPage = next.groupPage }
     }
 
+    // MARK: What Tools binds to
+
+    // Properties, so `ToolsPage` can bind to them from its state.
+    var toolSegment: ToolSegment {
+        get {
+            // Counted where Tools reads it, since `Screens/` uses nothing of `App/`.
+            TabSwitchTiming.drew(.tools)
+            return tools.segment
+        }
+        set { send(.toolSegment(newValue)) }
+    }
+    var metronomeWalk: MetronomeWalk {
+        get { tools.walk }
+        set { send(.walk(newValue)) }
+    }
+
     // MARK: What the shells draw
 
     // Each reads only its own sections' properties, so a view that asks is drawn again only when those move.

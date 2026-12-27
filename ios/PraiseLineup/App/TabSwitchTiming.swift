@@ -40,6 +40,17 @@ import os
         FrameEnd.after { end(section) }
     }
 
+    #if DEBUG
+        /// How often each tab was drawn: a hidden tab that a switch draws again shows nowhere but in the time the switch takes.
+        private(set) static var draws: [AppSection: Int] = [:]
+    #endif
+
+    static func drew(_ section: AppSection) {
+        #if DEBUG
+            draws[section, default: 0] += 1
+        #endif
+    }
+
     private static func end(_ section: AppSection) {
         guard let interval = open.removeValue(forKey: section) else { return }
         signposter.endInterval(name(to: section), interval.state)

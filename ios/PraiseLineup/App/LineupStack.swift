@@ -20,6 +20,7 @@ struct LineupStack: View {
     @Environment(AccountModel.self) private var account
 
     var body: some View {
+        let _ = TabSwitchTiming.drew(.lineup)
         let home = LineupHome(store)
         NavigationStack(path: Binding(get: { shell == .phone ? nav.phonePath : nav.lineupStack }, set: { nav.send(.stack($0, on: shell)) })) {
             first(home)
@@ -53,6 +54,13 @@ struct LineupStack: View {
                 onLibrary: { nav.send(shell == .phone ? .tab(.library) : .section(.library)) })
         }
     }
+}
+
+/// The shell hands Home new closures each time it is drawn, which is on every tab switch, and a closure cannot be compared, so a hidden Home was
+/// drawn again with each switch and looked up every song of its dates. They do the same each time, so Home is the same on the same layout, as
+/// `LibraryScreen` is for the same song; what Home reads from the store and the place still redraws it.
+extension LineupStack: Equatable {
+    nonisolated static func == (a: LineupStack, b: LineupStack) -> Bool { a.shell == b.shell }
 }
 
 extension AppNav {
