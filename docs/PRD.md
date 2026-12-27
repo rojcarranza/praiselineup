@@ -7,7 +7,7 @@ Status: approved 2026-12-27
 | **Product** | PraiseLineup (formerly named Jubal, Play Skillfully, Praise Everywhere and "WT Lineup 2.0"). |
 | **Platforms** | iPhone and iPad, native. A web app and Android come later, on the same server. |
 | **Owner** | Roj Carranza |
-| **Where it stands** | Requirements A to N are built (version 0.7.0, on TestFlight), except where a line says "not built yet". PraiseLineup is free for now: no purchase and no song limit, and payments are not decided (section 9). |
+| **Where it stands** | Requirements A to N are built and on TestFlight, except where a line says "not built yet". PraiseLineup is free for now: no purchase and no song limit, and payments are not decided (section 9). |
 | **Date** | 2026-12-27 (round 10: 2026-11-02; round 7: 2026-10-27) |
 | **Repositories** | `rojcarranza/praiselineup`: the iOS app (frontend) and this PRD. `rojcarranza/praiselineup-backend` (Q14): the Swift server. The owner renamed both on GitHub. |
 | **Companions** | [DESIGN-BRIEF.md](DESIGN-BRIEF.md), the brief for the design team; the wireframe [redesign/wireframe.html](redesign/wireframe.html); [TECH-SPEC.md](TECH-SPEC.md) (iOS app); the backend tech plan, `docs/TECH-SPEC.md` in the backend repository |
@@ -30,7 +30,7 @@ A person starts in one of three ways:
 
 - **Just me:** your own songs, charts, a click, a tuner and stage mode.
   No account needed.
-- **A band:** shared songs and setlists, gigs and rehearsals with a place and one or more sets, and a feed for announcements and notes.
+- **A band:** shared songs and setlists, gigs and rehearsals with a place and one or more sets, and a feed for announcements, notes and song requests.
 - **A church team:** everything the app already does for worship teams: This Sunday, the rota, CCLI details, SongSelect import, devotions and prayer requests.
 
 One person can be in any number of bands and churches.
@@ -165,7 +165,7 @@ The app is free so that real users can use it first.
 
 ## 6. Scope
 
-Requirements A to H are version 1 for church teams: scope A, the practice core (owner's answer, Q1), shipped in three releases because of the 5-hour week (decision Q11, section 12).
+Requirements A to H are version 1 for church teams: scope A, the practice core (owner's answer, Q1).
 Requirements I to N add the PraiseLineup shape, one per build piece (6.2, section 12).
 Where I to N change A to H, the later requirement wins.
 Requirements are P0 unless marked.
@@ -227,8 +227,8 @@ Bands, Just me and several groups at once come in 6.2.
 - A copied text opens the one editor and a copied picture or PDF starts an import (J), a person can share a chord page from Safari or Chrome (J, PLS-689), and with several groups the app asks where a new song goes: your own songs or one of your groups (L).
 - Leaders and church admins add songs to a group's library; members ask for songs through song requests (Q15).
 - Today only leaders and church admins change a group song for everyone; a member's changes to a chart stay their own.
-- Not built yet: any member can change a group song's chords, key, sections and timing for everyone, as VISION.md says (the owner's answer, 27 December 2026).
   A member's Add song makes a song of their own, kept apart from the group's songs (L).
+- Not built yet: any member can change a group song's chords, key, sections and timing for everyone, as VISION.md says (the owner's answer, 27 December 2026).
 - Every song keeps its credits: title, writers, copyright line, CCLI song number.
   The church's licence number is kept with the church; showing it on charts, and changing it, are not built yet.
 - Search by title, artist and key.
@@ -289,7 +289,6 @@ Stage mode keeps only what is needed while playing.
   - Auto-scroll: while the click plays, the chart can scroll by itself in time with the song, so the person's hands stay on the guitar.
     A tap pauses it.
     A scroll speed set per song is not built yet.
-    A tap pauses it.
   - The click keeps playing with the screen locked (area F).
   - Where a song has chord timing, each chord lights up as it is played (6.3).
 - **The whole song on one screen** (owner's request, round 7).
@@ -612,7 +611,6 @@ Add song asks Mine or a group the person leads.
   The last person in a group can leave, which deletes the group and its songs.
 - iPad: the sidebar lists Home, Library, Tools and Groups, with each group by name under Groups when there are two or more, and Settings.
   Your name at the bottom also opens Settings.
-  Settings sits behind the avatar.
 - Acceptance:
   - [x] Sync tests with two groups: nothing from one group shows in the other.
   - [x] One person in a band and a church sees both groups' dates on Home, soonest first.
@@ -725,6 +723,7 @@ The reasons and details are in the sections above, VISION.md and the technical d
 
 1. A group's songs, dates and feed are shown to nobody outside the group.
 2. A song in a group's library is never copied to another group or to the Songbook.
+   Not kept yet: Combine songs can still put a group's song into Mine or another group.
 3. A private note, drawing or chord mark is shown to nobody else until its author shares it with the group.
 4. A person's progress marks, practice days and practice tempos are never shown to a band, a church or its leader; a ready mark is the only practice signal a team shares.
 5. The app never lowers a person's progress mark.
@@ -732,7 +731,7 @@ The reasons and details are in the sections above, VISION.md and the technical d
 7. Only a group's leaders and church admins plan its dates, publish its setlists and change its events.
 8. Analytics are anonymous counts, sent only while signed in, and never carry a name, a group's song, post text or a note.
 9. Start over leaves none of the person's songs, choices or marks on the device.
-10. Signing out takes every group's songs, dates and feed off the phone, and pushes to that person on that phone stop.
+10. Signing out takes every group's songs, dates and feed off the phone, and pushes to that person on that phone stop; after a sign-out without a connection they stop once the server hears it, which it does not if the app is closed first.
 11. A phone shows a person only the groups and data read with their own sign-in.
 12. The tuner's microphone is open only while its page shows, and never during a call.
 13. Chord timing a phone works out stays on that phone until a member saves it to the group's chart.
@@ -750,7 +749,7 @@ The reasons and details are in the sections above, VISION.md and the technical d
 19. A new song, date or event is made once on the server, however often the phone sends it.
 20. The last words a leader saved stay on their phone, or in the question "your version or theirs", until the server has them, the leader lets them go, or the app says the server refused them.
 21. A save never replaces a teammate's version that the person who saved was not shown.
-22. The team never reads a setlist edit before a leader publishes it.
+22. The team never reads a setlist edit before a leader publishes it, except a key or tempo change for one song on a published setlist, which reaches the team at once.
 23. A phone with nothing left to send that has read the server since its last change shows what the server holds.
 24. Leaving a group keeps every song of your own.
 
@@ -765,6 +764,7 @@ The reasons and details are in the sections above, VISION.md and the technical d
 28. A song keeps its title, writers, copyright line and CCLI song number.
 29. A licensed catalog song is shown only to church groups and only while its licence runs, except on dates that already play it.
 30. Nobody in a group can change, delete or copy a licensed catalog song.
+    Not kept yet: Combine songs can still copy a licensed catalog song into a new song.
 
 **Money**
 
@@ -930,8 +930,7 @@ The wireframe draws the screens marked with a dagger (†).
     Leader actions: edit the date, edit the setlist.
     A date before today opens the same page read-only: a Passed badge, the setlist with each song's key and tempo, who played what and the notes, with a full-width tinted **Practise in stage mode** button at the top (PLS-886; greyed out when the date has no songs) and no Edit, Edit setlist, Assign or Roles (and no playlist button); its setlist editor stays locked.
     A leader (or church admin) sees a red Remove this service (gig, rehearsal) button under the notes on every date, coming or passed.
-    It asks once ("Its setlist and who plays are deleted for good."
-    This can't be undone."), deletes the date for everyone in the group and closes the page; members never see it.
+    It asks once ("Its setlist and who plays are deleted for good. This can't be undone."), deletes the date for everyone in the group and closes the page; members never see it.
     Practise in stage mode opens stage mode on that date's songs, in the date's own key, tempo, time and note, on this phone alone: no following the leader and no shared page turns, the top bar says Practice where it says Offline ready, and it works offline.
     This is how a leader cleans up a mistaken passed date.
     A page held open on a date that was removed says so ("This date was removed.").
@@ -949,7 +948,7 @@ The wireframe draws the screens marked with a dagger (†).
     A group's library holds only the group's songs, never the person's own (PLS-493).
     Mine is the person's own songs; they rename it, 1 to 20 characters of letters, numbers, spaces and ' ’ - . , & ( ), by holding its row on the home or in Settings > Library > Your library; the name stays on this device and may not match Songbook, a group's name or, with one group, its Church or Band name, and a name saved earlier that one of those has since taken shows as Mine until it is free again.
     While the Songbook switch is off (PLS-923) the Songbook library holds every Songbook song to browse and the person's picks go into their lists; it has Pick from the Songbook, and a Songbook song's page has Add to my songs, which then reads In my songs.
-    **Add song** (+) opens a sheet that with two or more groups first asks **Add to** (Mine or one of your groups), then offers Pick from the Songbook (a list of the Songbook with a search and a tick per row, whose button reads Add N songs; for a group, each ticked song becomes the group's own copy and a song the group already holds reads In the library) and two menus. **Import a chord sheet** opens Files (chord sheets of any kind, read by what is inside them; reviewed before saving), Photos and Scan with the camera (a picture of a chord sheet, or paper pages scanned as one song, read on the phone and checked against the picture before saving) and Paste (the system Paste button, so no Allow Paste prompt: copied text opens a new editor with the text already read, a copied picture or PDF starts an import). **Create a song** opens Write it (one editor for chords above the words and chords in square brackets; when the chart box holds only a web address, typed or pasted, **Read this page** reads that chord page on the phone, as the share panel does, and fills the title and chart with what it finds; with no connection or no chords on the page it says so and keeps the address) and Combine songs, with the free count "8 of 30 free songs used" under them.
+    **Add song** (+) opens a sheet that with two or more groups first asks **Add to** (Mine or one of your groups), then offers Pick from the Songbook (a list of the Songbook with a search and a tick per row, whose button reads Add N songs; for a group, each ticked song becomes the group's own copy and a song the group already holds reads In the library) and two menus. **Import a chord sheet** opens Files (chord sheets of any kind, read by what is inside them; reviewed before saving), Photos and Scan with the camera (a picture of a chord sheet, or paper pages scanned as one song, read on the phone and checked against the picture before saving) and Paste (the system Paste button, so no Allow Paste prompt: copied text opens a new editor with the text already read, a copied picture or PDF starts an import). **Create a song** opens Write it (one editor for chords above the words and chords in square brackets; when the chart box holds only a web address, typed or pasted, **Read this page** reads that chord page on the phone, as the share panel does, and fills the title and chart with what it finds; with no connection or no chords on the page it says so and keeps the address) and Combine songs.
     On a song of your own: Add to a group, which gives the group its own copy.
     State: an empty library says "No songs here yet.".
 11. **Song chart** (As today, two word changes).
@@ -968,7 +967,7 @@ The wireframe draws the screens marked with a dagger (†).
     The page also has Song order, drawing, loop a section with the tempo ladder, listen with a recording strip, song progress and Mark ready.
     States: capo on ("Capo 2: play G shapes, sounds in A"); "Not the team key" badge, which reads "Not the band's key" in a band; lyrics only; chord sheet open; metronome playing with auto-scroll; personal practice tempo ("Practising at 60, team tempo 72"); two columns fitted on iPad and iPhone; one column where a word would break or one column needs fewer pages; too long to fit (pages); notes shown and hidden; light and dark; a group's copy of your song.
 12. **Song editor** (As today; leader, or anyone for their own songs).
-    ChordPro text with a live preview; tags, with a field to add one and the library's other tags one tap away (PLS-330); required credit fields the original key, which can be looked up or found from a recording; singers' keys; (an edit never clears a credit the song has, and never asks for one a song came without, such as an imported sheet's missing copyright line); a Key menu with the 12 major and the 12 minor keys, the song's own mode first, so a song can be set to a key such as Em without a ChordPro key line; section markers; revision history with restore.
+    ChordPro text with a live preview; tags, with a field to add one and the library's other tags one tap away (PLS-330); required credit fields (an edit never clears a credit the song has, and never asks for one a song came without, such as an imported sheet's missing copyright line); the original key, which can be looked up or found from a recording; singers' keys; a Key menu with the 12 major and the 12 minor keys, the song's own mode first, so a song can be set to a key such as Em without a ChordPro key line; section markers; revision history with restore.
     Editing a group's copy never changes your own song.
     State: conflict ("your version or theirs").
 30. **Paste chords and lyrics** (New; since PLS-1190 the song editor itself, opened by Write it or by Paste).
@@ -1015,7 +1014,7 @@ Their numbers stay unused.
 18. **Feed** (Changed) †. A group's page has three parts: Feed, Schedule and Members, a band under its name and "Band · 4 people", a church under its team's name and the church's.
     A member can Request a song.
     Church feed as today: announcements pinned on top, then posts (a devotion, a prayer request or anything else), with no expiry and no reaction.
-    Band feed: announcements and notes only ("Note: New intro for Rising Sun: four bars of guitar alone, then all in.").
+    Band feed: announcements, notes and song requests ("Note: New intro for Rising Sun: four bars of guitar alone, then all in.").
     A menu to report or block.
     State: empty feed.
 19. **New post** (Changed).
@@ -1131,7 +1130,7 @@ The words follow the group's kind (owner's answers, rounds 8 to 10):
 | Songs for a date | Setlist | Setlist, in one or more sets | Setlist |
 | A date | Service | Gig or rehearsal, with a place | None |
 | Groups opens | The group's page | The group's page | Groups, with Play with others |
-| Feed | Announcements and posts | Announcements and notes | None |
+| Feed | Announcements and posts | Announcements, notes and song requests | None |
 | Add song | Songbook, files, photos, scan, paste, write, combine | The same | The same |
 | Key badge | Not the team key | Not the band's key | None |
 
@@ -1551,7 +1550,7 @@ Q18 is set aside: payments are not decided.
 7. The church's songs come from its SongSelect chord sheets, not from the old app, so nothing of the old app is read or touched (Q12).
 8. Chord code is written from scratch.
    The old web app's chord tests may be read as a checklist; no code is copied.
-9. Effort figures rebuild the technical research's 20 to 30 focused weeks for a fresh app and backend.
+9. Set aside: the release plan no longer gives effort figures.
 10. The design follows the design team's system in `design-system/` (delivered 28 October 2026).
     The PraiseLineup redesign builds on it (DESIGN-BRIEF.md).
 11. Sign in with Apple is enough for every iPhone and iPad user, who has an Apple Account; Sign in with Google is offered beside it for people who would rather use their Google account.
@@ -1572,7 +1571,7 @@ Q18 is set aside: payments are not decided.
 17. Church groups keep every church feature: CCLI, SongSelect import, prayer requests and This Sunday.
 18. Joining any group is free.
 19. The 16-or-older check applies to starting or joining any group.
-    Just me asks nothing, because nothing leaves the device.
+    Just me asks nothing, because nothing is sent to PraiseLineup.
 20. The server keeps the owner's church's existing rows; renames run as migrations.
 21. The iPhone wireframes stand for iPad too (7.2).
 22. Set aside until payments are decided.

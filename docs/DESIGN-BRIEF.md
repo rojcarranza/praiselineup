@@ -69,7 +69,7 @@ The tabs are **Home**, **Library**, **Tools** and **Groups** for everyone; the p
 - Anyone can join any group with a code or link, and leave from the group's Members page.
 - The words for each kind of group are in PRD 7.7.
 
-Prices (PRD section 9): the download is free; churches and joining stay free; **Plus** is one $14.99 purchase with no subscriptions, for unlimited songs of your own and sync between iPhone and iPad.
+Price (PRD section 9): the app is free for now, with no purchase and no song limit; the **Plus** purchase is built and switched off.
 
 ## The wireframe
 
@@ -173,5 +173,5 @@ In short:
 ## Not part of this brief
 
 - App Store listings and screenshots.
-- The Band purchase, which comes after the Android app (PRD 6.4, Q18).
+- Any band purchase: payments are not decided (PRD section 9).
 - Android.

@@ -35,9 +35,9 @@ It is a client of its own backend, `praiselineup-backend`, a Swift server on Vap
 6. **One door to the backend.**
    Features call `Store`.
    Only the account and sync code call `APIClient`.
-7. **One purchase, no subscriptions.**
-   Plus is a single non-consumable StoreKit 2 product (PRD section 9, section 22).
-   No subscription, trial or paywall code, and a church member never meets a purchase screen unless they open Plus.
+7. **Free for now, no subscriptions.**
+   Plus is a single non-consumable StoreKit 2 product, built and switched off while the app is free (PRD section 9, section 22).
+   No subscription, trial or paywall code, and nobody meets a purchase screen.
    Round 7 had no StoreKit at all.
 
 ---
@@ -1161,7 +1161,7 @@ The full run:
 ## 18. App work with effort
 
 Focused weeks are about 40 hours each (Inference).
-Backend milestones B1 to B4 are in the backend spec; the PRD's release totals include both.
+Backend milestones B1 to B4 are in the backend spec.
 
 | Release | App work | App focused weeks | With backend |
 |---|---|---|---|

@@ -2,6 +2,7 @@
 
 Status: approved 2026-12-27
 Size: large
+Joined: 2026-12-27
 
 `PraiseLineup` exists so that a musician or singer gets better at playing and singing the songs they play next, practises them in the right key and tempo, and plays them from a stage view that works offline.
 It serves a person playing alone and a music team, and it turns their own songs and their team's dates into charts, a click, a tuner and a lineup.
