@@ -408,7 +408,6 @@ private theorem plain_apply (t : Transposition) (n : Note) : (t.apply n).plain :
       = accidentalFor l ((n.pitch + t.semitones) % 12) := by simp only [Fin.ofNat, accidentalFor]; omega
   rwa [e] at h
 
-private theorem plain_counted (n : Note) (p : Int) : (n.counted p).plain := plain_apply _ _
 private theorem plain_root (k : Key) (dim : Bool) (p : Int) : (k.root dim p).plain := by
   unfold Key.root Key.rootOutside; split <;> (try split) <;> exact plain_apply _ _
 private theorem plain_bass (k : Key) (r : Note) (p : Int) : (k.bass r p).plain := by
@@ -749,7 +748,7 @@ private def gSharpDim : Chord := .named ⟨4, 1⟩ "dim" none
 
 example : ∀ c ∈ [dOverFSharp, gSharpDim, .named ⟨2, 0⟩ "" (some ⟨4, 1⟩), .named ⟨6, -1⟩ "" none, .bassOnly ⟨3, 1⟩], Key.named ⟨7, false⟩ c = c := by decide
 example : ∀ c ∈ [.named ⟨2, -1⟩ "" none, .named ⟨1, 0⟩ "7" (some ⟨3, 1⟩)], Key.named ⟨7, true⟩ c = c := by decide
-/-- The move back by letters alone, which the app made before: D/F♯, picked in F♯, came back as D/G♭. -/
+/-- Letters alone do not give the name back: D/F♯, picked in F♯, would come back as D/G♭. -/
 example : let t := Transposition.between (Key.note ⟨7, false⟩) (Key.note ⟨6, false⟩)
     (dOverFSharp.transposed t).transposed t.inverse = .named ⟨1, 0⟩ "" (some ⟨4, -1⟩) ∧ Key.writes ⟨7, false⟩ t (dOverFSharp.transposed t) = dOverFSharp := by decide
 
