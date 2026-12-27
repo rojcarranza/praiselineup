@@ -36,9 +36,10 @@ private let paper = CGRect(x: 0, y: 0, width: 612, height: 792)
 
 /// A PDF on the clipboard, as `PastedClipboard` hands it over: a file in a folder of its own, which the import removes.
 func pastedPDF(_ pages: [SheetPage], footerOnFirst: Bool = false) throws -> URL {
-    let url = try folder().appendingPathComponent("grace.pdf")
+    // Two files: a document written over a file that is there is now and then damaged, which failed about one replay in twenty.
+    let drawn = try folder().appendingPathComponent("drawn.pdf")
     var box = paper
-    let pdf = CGContext(url as CFURL, mediaBox: &box, nil)!
+    let pdf = CGContext(drawn as CFURL, mediaBox: &box, nil)!
     for (index, page) in pages.enumerated() {
         let lines = verses[index] + (footerOnFirst && index == 0 ? footer : [])
         // A sideways scan on a page as wide as the paper is tall.
@@ -68,11 +69,12 @@ func pastedPDF(_ pages: [SheetPage], footerOnFirst: Bool = false) throws -> URL 
         pdf.endPDFPage()
     }
     pdf.closePDF()
-    let document = PDFDocument(url: url)!
+    let document = PDFDocument(url: drawn)!
     for (index, page) in pages.enumerated() {
         if page == .turned { document.page(at: index)!.rotation = 90 }
         if page == .shifted { document.page(at: index)!.setBounds(CGRect(x: -200, y: -200, width: 812, height: 992), for: .mediaBox) }
     }
+    let url = drawn.deletingLastPathComponent().appendingPathComponent("grace.pdf")
     document.write(to: url)
     return url
 }
