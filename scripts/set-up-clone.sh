@@ -1,6 +1,6 @@
 #!/bin/sh
 # Set up a clone to push from: turn on the push hook, and keep the connection to GitHub alive while
-# the hook works. Run it once in each clone, from anywhere in it; its linked worktrees share the settings:
+# the hook works. Run it once in each clone; its linked worktrees share the settings:
 #   sh scripts/set-up-clone.sh
 cd "$(dirname "$0")/.." || exit 1
 git config core.hooksPath .githooks || exit 1

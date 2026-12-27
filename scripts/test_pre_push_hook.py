@@ -163,7 +163,7 @@ GITHUB_HELD_A_SILENT_PUSH = 330
 class SetUpClone(Clone):
     """scripts/set-up-clone.sh, run once in a new clone, is all a push over ssh needs.
 
-    Intent (PL-303, three pushes lost on 27 December 2026): a push whose hook runs its proofs for ten minutes still reaches
+    Intent (issue #1569, three pushes lost on 27 December 2026): a push whose hook runs its proofs for ten minutes still reaches
     GitHub, with nothing for the pusher to set by hand. The connection is git's own: a stand-in named ssh takes the command
     line git gives it and runs git's receiving end here, and the real ssh says what that command line means.
     """
