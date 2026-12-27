@@ -4,8 +4,9 @@ import PackageDescription
 // The app's own store, sync, push, import, stage, chart and chord timing files, and those that show a group in a widget, a reminder, the
 // calendar or on the Lock Screen (the links in Sources/PraiseLineup/Shipped), built for the Mac, so a rule's cases run on the shipped code
 // with no simulator.
-// A rule adds a program of its own; run.sh builds and runs one that answers cases. The app's Swift files stay where they are, since several
-// rules cover the same ones and the stage check holds those until each rule's piece is done.
+// A rule adds a program of its own, which run.sh builds and runs to answer cases; R13 and R14 play their orders as tests, which import.sh
+// runs. The app's Swift files stay where they are, since several rules cover the same ones and the stage check holds those until each rule's
+// piece is done.
 let package = Package(
     name: "AppCases",
     defaultLocalization: "en",
@@ -65,6 +66,7 @@ let package = Package(
         .executableTarget(
             name: "SongSyncCases",
             dependencies: ["PraiseLineup", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain")]),
+        .testTarget(name: "AddSongReplay", dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
     ],
     swiftLanguageModes: [.v6]
 )
