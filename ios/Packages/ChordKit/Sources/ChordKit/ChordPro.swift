@@ -466,7 +466,13 @@ public enum ChordPro: Sendable {
         guard line.hasPrefix("{"), line.hasSuffix("}") else { return nil }
         let split = line.dropFirst().dropLast().split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
         let name = split[0].trimmingCharacters(in: .whitespaces).lowercased()
-        return (name, split.count > 1 ? split[1].trimmingCharacters(in: .whitespaces) : nil)
+        guard split.count > 1 else { return (name, nil) }
+        let arg = split[1].trimmingCharacters(in: .whitespaces)
+        // `{meta: artist Jane Writer}` is ChordPro's long way to write `{artist: Jane Writer}`.
+        if name == "meta", let space = arg.firstIndex(of: " "), metaDirectives[arg[..<space].lowercased()] != nil {
+            return (arg[..<space].lowercased(), arg[space...].trimmingCharacters(in: .whitespaces))
+        }
+        return (name, arg)
     }
 
     /// The tags of a chart, read from its `{tag: ...}` lines alone: the Library reads every song's tags on every draw, and parsing whole charts
@@ -519,7 +525,7 @@ public enum ChordPro: Sendable {
                 let name = found.name
                 let arg = found.arg
                 if let key = metaDirectives[name] {
-                    if let arg { song.meta[key] = arg }
+                    if let arg { take(arg, for: key, into: &song.meta) }
                     continue
                 }
                 if name == singerKeyDirective {
@@ -612,7 +618,7 @@ public enum ChordPro: Sendable {
         return (lines, separators)
     }
 
-    private static func joining(_ lines: [String], _ separators: [String]) -> String {
+    static func joining(_ lines: [String], _ separators: [String]) -> String {
         var out = ""
         for (i, line) in lines.enumerated() {
             out += line

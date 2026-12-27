@@ -16,12 +16,19 @@ public struct Song: Identifiable, Hashable, Codable, Sendable {
     public var bpm: Int
     public var starter = false
     public var combined = false
-    /// Writers, copyright line, CCLI lines, printed under the chart.
-    public var credits: [String] = []
-    /// Sections, chords, lyrics and notes in ChordPro. Setting it reads the chart's tags again.
+    /// Writers, copyright line, CCLI lines, printed under the chart. The chart's own credit lines name the same (`SongCredits`), so they
+    /// change only with it.
+    public private(set) var credits: [String]
+    /// Sections, chords, lyrics and notes in ChordPro. Setting it reads the chart's credits and tags again.
     public var chordPro: String {
         didSet {
             if GodRule.chart(chordPro) != chordPro { chordPro = GodRule.chart(chordPro) }
+            if !isCatalog {
+                let named = ChordPro.credits(in: chordPro)
+                let settled = SongCredits(printed: credits, chart: ChordPro.credits(in: oldValue), replacedBy: named)
+                if settled.chart != named { chordPro = ChordPro.settingCredits(in: chordPro, to: settled.chart) }
+                credits = settled.printed
+            }
             tags = ChordPro.tags(in: chordPro)
             parsed = ParsedChart()
         }
@@ -65,8 +72,17 @@ public struct Song: Identifiable, Hashable, Codable, Sendable {
         self.bpm = bpm
         self.starter = starter
         self.combined = combined
-        self.credits = credits
-        self.chordPro = GodRule.chart(chordPro)
+        let chart = GodRule.chart(chordPro)
+        // Nobody in a group saves a catalog song, and its credits end with a line about its licence, so they stay as the server gave them.
+        if licence == nil {
+            let named = ChordPro.credits(in: chart)
+            let settled = SongCredits(printed: credits, chart: named, songbook: starter)
+            self.credits = settled.printed
+            self.chordPro = settled.chart == named ? chart : ChordPro.settingCredits(in: chart, to: settled.chart)
+        } else {
+            self.credits = credits
+            self.chordPro = chart
+        }
         tags = ChordPro.tags(in: self.chordPro)
         self.stageNote = stageNote.map(GodRule.text)
         self.feel = feel

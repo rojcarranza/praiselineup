@@ -71,7 +71,8 @@ struct CatalogSongBody: Encodable, Equatable {
         let meta = song.chart.meta
         title = song.title
         artist = meta["artist"] ?? ""
-        writers = [meta["composer"], meta["lyricist"]].compactMap { $0 }.joined(separator: ", ")
+        // The credits a church sees under the chart start with this field, so it names whoever the chart does.
+        writers = song.writersLine ?? ""
         copyright = meta["copyright"] ?? ""
         publisher = ""
         ccliSongNumber = read.ccliNumber
