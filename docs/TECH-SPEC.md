@@ -203,6 +203,9 @@ Only the account and sync code call `APIClient`.
     So the phone keeps what it sent until the server answers (`SyncState.unheardSongSaves`), takes a refusal whose copy says the same as one of those saves as that save's answer, and sends what was saved since as a change on it, without asking (`SavedState.takeOwnSave`).
     Use mine is sent as a change on the version the person was shown (`SongConflict.theirsVersion`), so a teammate's newer edit pulled while the question is up answers 409 and asks again.
     When a leader deleted the song meanwhile, or archived it while no date uses it, the question says it was removed and Bring mine back saves the person's version as a new song (`SongConflict.after(_:)`).
+    The new song gets what the person put on the old one: their settings, chord marks, added chords, typed notes and drawings, unsent and shared with nobody (`SavedState.takeMyPart`).
+    The song editor's Save as a new song, for a song removed while it was open, does the same (`Store.saveAgain`).
+    What a teammate shared stays on the old song, and nothing is sent for it.
     Edit chart keeps the song and the server version it opened on: Save for everyone on a song a teammate changed meanwhile, its tempo as much as its chart, asks the same question before anything is sent (`ChartEditSession.save`, `Store.saveChart`).
     A song a teammate removed meanwhile is asked about as removed, and its page stays open while Edit chart holds a change for everyone that is not saved (`SongPageModel.song`).
     The song editor does the same: it keeps the song and the server version it opened on, and Save on a song a teammate changed since asks that question; with nothing typed it leaves theirs and sends nothing (`Store.saveFromEditor`).

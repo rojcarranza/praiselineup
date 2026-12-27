@@ -426,6 +426,7 @@ extension SavedState {
             var song = conflict.mine
             song.id = newID
             customSongs.append(song)
+            takeMyPart(from: id, to: newID)
             return newID
         }
     }

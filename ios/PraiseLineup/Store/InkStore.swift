@@ -28,7 +28,7 @@ extension Store {
 
     /// Ink on one edited line follows its segments through `map` (ChartLineModel.segmentMap), in every key and view it was drawn in, so a chord
     /// added or taken away earlier in the line leaves each stroke by its word (PLS-112); the moved layers go to the server like any change.
-    func remapInk(_ songID: String, section: Int, line: Int, by map: [Int: Int]) {
+    func remapInk(_ songID: String, section: Int, line: Int, by map: [Int: Int], sends: Bool = true) {
         guard var layers = state.ink[songID], !map.isEmpty else { return }
         for l in layers.indices {
             layers[l].groups = layers[l].groups.map { group in
@@ -39,7 +39,7 @@ extension Store {
             }
         }
         mutate { $0.ink[songID] = layers }
-        queueInk(songID)
+        if sends { queueInk(songID) }
     }
 
     /// The layers drawn in some other key, capo or view, for the badge that takes you back to them: this person's own first, then a teammate's.
@@ -148,6 +148,15 @@ extension Store {
 
     func setAddedChords(_ added: [AddedChord], for songID: String) {
         update(songID) { $0.addedChords = added.isEmpty ? nil : added }
+    }
+
+    /// Marks and added chords made on a song a teammate has removed, held here for Bring mine back. Not queued: the server has no song to take
+    /// them for, and the person may still let it go.
+    func holdMarks(_ marks: [ChordMark], added: [AddedChord], ofRemoved songID: String) {
+        var held = prefs(songID)
+        held.marks = marks.isEmpty ? nil : marks
+        held.addedChords = added.isEmpty ? nil : added
+        mutate { $0.prefs[songID] = held }
     }
 
     /// The added chords for a chart of the song as `song` shows it: a Sunday's lineup key moves them as it moved the chart.

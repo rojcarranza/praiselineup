@@ -45,6 +45,9 @@ public struct InkLayer: Codable, Hashable, Sendable {
     public func shows(key: String, capo: Int, lyricsOnly: Bool) -> Bool {
         KeyNames.index(of: self.key) == KeyNames.index(of: key) && self.capo == capo && self.lyricsOnly == lyricsOnly
     }
+    /// This layer on another song that takes the place of this one; nil for one that was erased. It starts unsent and private, for the
+    /// reasons `LineNote.onNewSong` names.
+    public var onNewSong: InkLayer? { groups.isEmpty ? nil : InkLayer(key: key, capo: capo, lyricsOnly: lyricsOnly, groups: groups) }
     public func matches(_ other: InkLayer) -> Bool { matches(key: other.key, capo: other.capo, lyricsOnly: other.lyricsOnly) }
 
     /// The author's first name, for the badge over a teammate's drawing.

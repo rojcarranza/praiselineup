@@ -33,6 +33,10 @@ public struct LineNote: Codable, Hashable, Sendable {
     public var author: String?
 
     public var isHeading: Bool { line == Self.heading }
+
+    /// This note on another song that takes the place of this one; nil for one that was deleted. The server's copy cannot move to another
+    /// song, and a note is shared on one song of a date, so the new song's note starts unsent and private.
+    public var onNewSong: LineNote? { deleted == true ? nil : LineNote(section: section, line: line, text: text) }
     public func sits(at section: Int, _ line: Int) -> Bool { self.section == section && self.line == line }
 
     public init(

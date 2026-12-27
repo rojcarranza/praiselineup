@@ -11,6 +11,9 @@ author's next change there makes them one item.
 marks let others see: the pieces on the page when the author turned Share on, and the pieces added
 to a page where every item was already shared. The rule holds the second to the first.
 
+A song the group no longer has can be saved again as a new song. Its author's items go along, and
+the new song starts with nothing shared, whatever was shared on the old one.
+
 Not covered, by the theorem or its cases:
 - Undo and Redo of a drawing (`Store+InkSteps.swift`), which can turn Share on again after a Clear;
 - the note sheet's own save step (`SongPageSheets.swift`), which saves and then sets Share;
@@ -41,6 +44,8 @@ inductive Move where
   | share (kind : Kind) (place : Nat) (on : Bool)
   /-- A chart edit took a place out, and its items show at another. -/
   | moved (kind : Kind) (from' to : Nat)
+  /-- The group removed the song and the author saved it again as a new one: from here on, that one. -/
+  | savedAgain
 
 def Item.isAt (i : Item) (kind : Kind) (place : Nat) : Bool := i.kind == kind && i.place == place
 def Item.showsAt (i : Item) (kind : Kind) (place : Nat) : Bool := i.isAt kind place && !i.erased
@@ -67,6 +72,8 @@ def step (s : Song) : Move → Song
       shared := if on then (s.page kind place).flatMap (·.pieces) ++ s.shared else s.shared }
   | .moved kind from' to =>
     { s with items := s.items.map fun i => if i.isAt kind from' then { i with place := to } else i }
+  | .savedAgain =>
+    { items := (s.items.filter (!·.erased)).map fun i => { i with shared := false }, shared := [] }
 
 /-- What others are shown. -/
 def Song.seen (s : Song) : List Nat := (s.items.filter fun i => i.shared && !i.erased).flatMap (·.pieces)
@@ -110,6 +117,11 @@ theorem holds_step (s : Song) (m : Move) (h : Holds s) : Holds (step s m) := by
     have := h j hj
     simp only [step]
     grind
+  | savedAgain =>
+    intro i hi hs
+    simp only [step, List.mem_map] at hi
+    obtain ⟨j, _, rfl⟩ := hi
+    exact absurd hs (by simp)
 
 theorem holds_run (moves : List Move) (s : Song) (h : Holds s) : Holds (moves.foldl step s) := by
   induction moves generalizing s with
@@ -128,3 +140,7 @@ theorem R18 (moves : List Move) : ∀ p ∈ (run moves).seen, p ∈ (run moves).
 example : (run [.write .note 0 [1], .share .note 0 true]).seen = [1] := by decide
 example : (run [.write .note 0 [1], .share .note 0 true, .write .note 5 [2], .moved .note 5 0,
   .write .note 0 [1, 2]]).seen = [] := by decide
+
+/-- A shared note goes along to the song saved again, unseen until it is shared there too. -/
+example : (run [.write .note 0 [1], .share .note 0 true, .savedAgain]).seen = [] := by decide
+example : (run [.write .note 0 [1], .share .note 0 true, .savedAgain, .share .note 0 true]).seen = [1] := by decide

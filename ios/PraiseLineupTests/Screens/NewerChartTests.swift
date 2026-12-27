@@ -1,8 +1,8 @@
 // a newer team song while Edit chart is open (`NewerChartTests`: Save for everyone on a song a teammate changed
 // meanwhile, its chart or only its tempo, asks whose to keep and sends nothing, a song they archived or deleted is asked
-// about as removed and its page stays while a change is unsaved, Use mine goes on the teammate's version, the session's own
-// save answered is no clash, a first save answered during the edit adds no second song, and a person's marks find their
-// chords on a chart that a pull changed with no page open)
+// about as removed and its page stays while a change is unsaved, Bring mine back keeps what was marked in that edit, Use
+// mine goes on the teammate's version, the session's own save answered is no clash, a first save answered during the edit
+// adds no second song, and a person's marks find their chords on a chart that a pull changed with no page open)
 
 import XCTest
 
@@ -211,6 +211,29 @@ final class NewerChartTests: SyncTestCase {
         XCTAssertTrue(session.marksChanged)
         XCTAssertEqual(store.saveChart(&session), .asked)
         XCTAssertEqual(store.outbox, [])
+    }
+
+    /// Intent: "Bring mine back on a removed song gives the new song the person's chord marks, added chords, notes and drawings of the old one",
+    /// the ones made in the edit that asked included.
+    func testBringMineBackKeepsWhatWasMarkedInTheEditThatAsked() async throws {
+        let (store, _, first) = await editOverAPull(
+            firstPull: onlySong(songJSON.replacingOccurrences(of: "[D]Holy", with: "[D]Holy [G]Lord God")), mine: "[D]Ho[A]ly [G]Lord God",
+            was: #""archived":false"#, now: Self.deleted)
+        let onLord = InkGroup(anchor: InkAnchor(section: 0, line: 0, segment: 1), drawing: Data([1]))
+        store.mutate { $0.ink[self.song] = [InkLayer(key: "D", capo: 0, lyricsOnly: false, groups: [onLord])] }
+        var session = first
+        session.setSide(.me)
+        session.setMark(.play("C"), on: ChartChordTarget(anchor: InkAnchor(section: 0, line: 0, segment: 2), chord: "G", mark: nil, offset: 5))
+        session.addPersonalChord("Em", at: ChartWordTarget(anchor: InkAnchor(section: 0, line: 0, segment: 2), offset: 10, text: "God"))
+        XCTAssertEqual(store.saveChart(&session), .asked)
+
+        store.resolve(try XCTUnwrap(store.conflicts.first), choosing: .mine)
+        let new = try XCTUnwrap(store.state.customSongs.first { $0.chordPro.contains("Ho[A]ly") }).id
+        XCTAssertEqual(store.marks(new).map(\.chord), ["G"])
+        XCTAssertEqual(store.marks(new).map(\.kind), [.play("C")])
+        XCTAssertEqual(store.addedChords(new).map(\.chord), ["Em"])
+        XCTAssertEqual(store.inkLayers(new).flatMap(\.groups).map(\.anchor.segment), [2], "the drawing stays by Lord, now the line's third piece")
+        XCTAssertEqual(store.outbox, [.song(new)], "nothing is sent for the removed song")
     }
 
     func testUseMineAfterThatIsSentOnTheTeammatesVersion() async {

@@ -22,14 +22,18 @@ extension Store {
         let stored = song(id)
         let effect = session.save(stored: stored, version: state.sync?.songVersions[id])
         guard effect != .nothing else { return .nothing }
-        // Marks and drawings of a song the group no longer has would be sent for it, even when the person lets it go.
+        // What was marked on a song the group no longer has is held here for Bring mine back, and never sent for the removed song.
         let removed = stored == nil && effect == .conflict
-        if session.marksChanged, !removed {
-            setMarks(session.marks, for: id)
-            setAddedChords(session.added, for: id)
+        if session.marksChanged {
+            if removed {
+                holdMarks(session.marks, added: session.added, ofRemoved: id)
+            } else {
+                setMarks(session.marks, for: id)
+                setAddedChords(session.added, for: id)
+            }
         }
-        if effect == .saveSong || effect == .conflict, !removed {
-            for m in session.segmentMaps { remapInk(id, section: m.section, line: m.line, by: m.map) }
+        if effect == .saveSong || effect == .conflict {
+            for m in session.segmentMaps { remapInk(id, section: m.section, line: m.line, by: m.map, sends: !removed) }
         }
         var outcome = ChartSaveOutcome.savedMarks
         switch effect {

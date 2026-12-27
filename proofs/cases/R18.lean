@@ -9,6 +9,7 @@ def kindOf : String → Option Kind
 
 def move (text : String) : Option Move :=
   match (text.trimAscii.toString.splitOn " ") with
+  | ["again"] => some .savedAgain
   | [verb, kind, place, rest] => do
     let kind ← kindOf kind
     let place ← place.toNat?

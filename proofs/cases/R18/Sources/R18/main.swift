@@ -2,8 +2,8 @@ import ChordKit
 import Domain
 import Foundation
 
-// Runs R18's cases through the app's own code: `LineNotes` for notes and `InkView` for drawings, which the store calls. One case a line in,
-// what others are shown one line out. A case is moves with a semicolon between them, as proofs/cases/R18.lean reads them.
+// Runs R18's cases through the app's own code: `LineNotes` for notes, `InkView` for drawings, and `onNewSong` of both for a removed song saved
+// again as new, which the store calls. One case a line in, what others are shown one line out. A case is moves with a semicolon between them, as proofs/cases/R18.lean reads them.
 //
 // Place 0 is where a chart edit moves items to: a note's section heading, or the chart's own name for a drawing's key. A place above it is a
 // line of the section, or another key. A moved note stays stored on its line, and the section is cut to fewer lines, as the app has it.
@@ -21,6 +21,10 @@ func answer(_ line: String) -> String {
     var layers: [InkLayer] = []
     var count = lines
     for move in line.split(separator: ";") {
+        if move == "again" {
+            (notes, layers) = (notes.compactMap(\.onNewSong), layers.compactMap(\.onNewSong))
+            continue
+        }
         let word = move.split(separator: " ")
         guard word.count == 4, let place = Int(word[2]) else { return "unreadable case" }
         let at = place == 0 ? LineNote.heading : place - 1

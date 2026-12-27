@@ -344,12 +344,12 @@ extension Store {
     func recordConflict(mine: Song, theirs: SongDTO) { mutate { $0.recordConflict(mine: mine, theirs: theirs) } }
 
     /// The person picked: Theirs drops my edit; Mine is sent as a change on the version they were shown, and when a leader deleted the song
-    /// meanwhile it comes back as a new song.
+    /// meanwhile it comes back as a new song, with what this person put on the old one.
     func resolve(_ conflict: SongConflict, choosing choice: SongConflict.Choice) {
         let newID = newSongID(ccli: nil, title: conflict.mine.title)
         var queued: String?
         mutate { queued = $0.resolve(songID: conflict.id, choosing: choice, newID: newID) }
-        reconcileMarks(conflict.id)
+        reconcileMarks(queued ?? conflict.id)
         if let queued { enqueue(.song(queued)) }
     }
 
