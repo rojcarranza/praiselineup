@@ -12,8 +12,8 @@ A fact is a word of a code span (between backticks, or in a fenced block with no
                 Swift file of a test folder or a test_*.py file. A method is checked when the span names its class (Class/name), whatever the method is called.
   launch        a -pl launch argument: it must be written in a file that is not a document.
   setting       a PL_ build or environment setting: it must be written in a file that is not a document.
-A word with <, {, $, ~ or ... in it is a placeholder and is skipped. A document is every tracked Markdown file outside docs/PRD.md (a history of
-intent) and design-system/ (doc_blocks.py reads the same set). Only files that are not documents count as the tree, so one document never vouches for another.
+A word with <, {, $, ~ or ... in it is a placeholder and is skipped. A document is every tracked Markdown file outside
+design-system/ (doc_blocks.py reads the same set). Only files that are not documents count as the tree, so one document never vouches for another.
 Findings the project had when this check was added are listed in ios/Tools/known_findings.tsv, per file, and may shrink but not grow.
 
   check_doc_facts.py   list the stale facts of the working copy
@@ -32,7 +32,6 @@ from known_findings import new_findings  # noqa: E402
 
 ROOT = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, check=True,
                       cwd=os.path.dirname(os.path.abspath(__file__))).stdout.strip()
-SKIPPED_DOCS = {"docs/PRD.md"}
 SKIPPED_FOLDERS = {"design-system"}
 FILE_EXTENSIONS = r"(?:py|sh|swift|json|plist|yml|yaml|xcconfig|xcstrings|js|entitlements|pbxproj|xcscheme|xctestplan)"
 EXTENSION = re.compile(rf"\.{FILE_EXTENSIONS}$")
@@ -67,8 +66,8 @@ def read(root, path):
 
 
 def documents(paths):
-    """The documents read: every Markdown file of the tree except docs/PRD.md; doc_blocks.py reads the same set."""
-    return [p for p in paths if p.endswith(".md") and p not in SKIPPED_DOCS]
+    """The documents read: every Markdown file of the tree; doc_blocks.py reads the same set."""
+    return [p for p in paths if p.endswith(".md")]
 
 
 class Tree:

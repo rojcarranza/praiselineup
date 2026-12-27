@@ -108,12 +108,12 @@ class BlockTests(unittest.TestCase):
         self.assertEqual(run(tree(marked("made-up", "x\n")), "--write")[0], 1)
         self.assertEqual(run(tree("<!-- generated:ui-suites by ios/Tools/doc_blocks.py; run it with --write -->\n"), "--write")[0], 1)
 
-    def test_a_block_in_any_document_is_checked_but_not_in_the_prd(self):
+    def test_a_block_in_any_document_is_checked_the_prd_included(self):
         root = tree("", {"docs/state-machines/x.md": marked("ui-suites", "old\n"), "docs/PRD.md": marked("ui-suites", "old\n")})
         status, out = run(root)
         self.assertEqual(status, 1)
         self.assertIn("docs/state-machines/x.md:1:", out)
-        self.assertNotIn("PRD", out)
+        self.assertIn("docs/PRD.md:1:", out)
 
     def test_each_name_is_on_a_line_of_its_own(self):
         self.assertEqual(blocks.ui_suites(tree("")).count("\n"), 2)

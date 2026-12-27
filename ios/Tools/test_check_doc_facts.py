@@ -2,8 +2,8 @@
 """Tests ios/Tools/check_doc_facts.py, the check that fails a document naming something the tree does not have (PLS-1234, area 6).
 
 Intent: a code span in a document that names a repository path, a test class or method, a -pl launch argument or a PL_ setting that the tree
-lacks fails the lint, one finding each; the same words when the tree has them pass, also when a path is written from the app folder or a package; a placeholder, a URL, a glob that matches, a git-ignored
-file and docs/PRD.md are not findings; a document does not vouch for another. Run with: python3 ios/Tools/test_check_doc_facts.py
+lacks fails the lint, one finding each; the same words when the tree has them pass, also when a path is written from the app folder or a package; a placeholder, a URL, a glob that matches, and a
+git-ignored file are not findings; docs/PRD.md is read like every other document; a document does not vouch for another. Run with: python3 ios/Tools/test_check_doc_facts.py
 """
 
 import os
@@ -135,9 +135,11 @@ class FactTests(unittest.TestCase):
     def test_a_glob_that_matches_nothing_fails(self):
         self.assertEqual(len(stale("`ios/Tools/nothing_*.py`\n")), 1)
 
-    def test_the_prd_is_not_read(self):
-        root = tree({}, {"docs/PRD.md": "`ios/Tools/gone.py`\n", "docs/OTHER.md": "`ios/Tools/gone.py`\n"})
-        self.assertEqual([line.split(":")[0] for line in facts.findings(root)], ["docs/OTHER.md"])
+    def test_a_stale_path_in_the_prd_fails(self):
+        # The PRD is approved as a description of the app as it is, so its paths go stale like any other document's.
+        root = tree({}, {"docs/PRD.md": "The listing is in `ios/Tools/release.py`.\nIt was in `ios/Tools/gone.py`.\n"})
+        self.assertEqual(facts.findings(root),
+                         ["docs/PRD.md:2: path `ios/Tools/gone.py` is not in the tree; fix the document, or point to where it lives"])
 
     def test_a_skill_and_the_ios_readme_are_read(self):
         root = tree({}, {".claude/skills/x/SKILL.md": "`ios/Tools/gone.py`\n", "ios/README.md": "`Tools/release.py` `Tools/gone.py`\n"})
