@@ -10,8 +10,8 @@ import XCTest
 @testable import Domain
 @testable import PraiseLineup
 
-/// PRD 6.3 "New releases from artists in the church's library (Apple Music API)": a group sees what its artists released lately. A stand-in plays
-/// Apple Music's catalog; the real one needs a device with Apple Music.
+/// PRD 6.3 "New releases from the artists in your group's songs (Apple Music API)": a group sees what its artists released lately. A stand-in
+/// plays Apple Music's catalog; the real one needs a device with Apple Music.
 @MainActor
 final class ArtistReleasesTests: XCTestCase {
     final class FakeCatalog: AppleMusicReleases {

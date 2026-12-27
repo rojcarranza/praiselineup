@@ -4,9 +4,9 @@ import XCTest
 @testable import Domain
 @testable import PraiseLineup
 
-/// Intent (PLS-765, the approved plan from PLS-764): Library opens on the person's libraries with one search across them, behind a switch
-/// that stays off until the owner turns it on. A to Z puts songs under their first letter, Recently added lists the newest first, the
-/// shelf keeps the charts opened last, and a person in one group opens straight on that group.
+/// Intent (PLS-765, the approved plan from PLS-764): Library opens on the person's libraries with one search across them. A to Z puts songs
+/// under their first letter, Recently added lists the newest first, the shelf keeps the charts opened last, and a person in one group opens
+/// straight on that group.
 @MainActor
 final class LibraryHomeTests: XCTestCase {
     private func song(_ id: String, _ title: String, added: Date? = nil) -> LibrarySong {

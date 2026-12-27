@@ -37,7 +37,7 @@ enum AnalyticsPractice: String, CaseIterable, Sendable { case songClick, backing
 
 /// Sends signals to TelemetryDeck's HTTP intake (no SDK, so nothing is added to a signal that is not listed above). The person is
 /// a random number made on this install and hashed here: it is tied to no account, name or advertising id. Signals
-/// leave the phone only while a person is signed in, as diagnostics do: Just me keeps everything on the device (PRD 10).
+/// leave the phone only while a person is signed in, as diagnostics do: Just me sends nothing to PraiseLineup (PRD 10).
 final class Analytics: @unchecked Sendable {
     static let shared: Analytics = {
         if let echo = echoEndpoint {

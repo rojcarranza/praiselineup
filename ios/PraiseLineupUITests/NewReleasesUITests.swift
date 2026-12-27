@@ -2,7 +2,7 @@
 
 import XCTest
 
-/// PRD 6.3 "New releases from artists in the church's library": a launch with `-plState appleMusic=demo` stands in for Apple Music's catalog
+/// PRD 6.3 "New releases from the artists in your group's songs": a launch with `-plState appleMusic=demo` stands in for Apple Music's catalog
 /// (nothing is sent): every artist has one single from this month and an album from last year. With PL_SHOTS_DIR set it photographs the sheet.
 final class NewReleasesUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }

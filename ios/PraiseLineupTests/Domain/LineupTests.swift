@@ -6,7 +6,7 @@ import XCTest
 @testable import PraiseLineup
 
 /// Intent (captain's plan PRE-9, piece 6 done-when): "a lineup can be built, reordered and published, and a lineup tempo leaves
-/// the song's own tempo alone" (PRD 6.1 D: "a drummer's saved tempo change for one lineup does not change the song's master tempo").
+/// the song's own tempo alone" (PRD 6.1 D: "A drummer's saved tempo change for one setlist does not change the song's master tempo").
 @MainActor
 final class LineupTests: XCTestCase {
     private func makeStore() -> (Store, URL) {

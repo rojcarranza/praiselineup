@@ -2,9 +2,9 @@ import XCTest
 
 /// Intent (PLS-751's approved plan, part Today's practice): the first tab shows a Today's practice card under the next date with one or two
 /// songs to practise today, from the next date's songs not yet marked Ready (with no date, the person's own setlist), each opening the song
-/// page; this week's practice days against a weekly goal the person sets (default 3); an optional daily reminder with its own switch in
-/// Settings > Notifications, off until turned on; and all of it behind a feature switch that is off by default. The clock is Wednesday 11
-/// November 2026, so This Sunday is four days away. With PL_SHOTS_DIR set, each first tab is photographed there.
+/// page; this week's practice days against a weekly goal the person sets (default 3); and an optional daily reminder with its own switch in
+/// Settings > Notifications, off until turned on. The clock is Wednesday 11 November 2026, so This Sunday is four days away. With
+/// PL_SHOTS_DIR set, each first tab is photographed there.
 final class TodaysPracticeUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 

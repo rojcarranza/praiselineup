@@ -3,9 +3,9 @@ import XCTest
 @testable import Domain
 @testable import PraiseLineup
 
-/// Intent (PRD 6.2 I, piece 1 acceptance): "Adding a 31st song of your own offers Plus instead of saving; a song added to a group
-/// still saves", "Songbook and group songs never count", "A Just me player keeps their songs when they later start or join a
-/// group", and "Just me ... Its songs stay on the device".
+/// Intent (PRD 6.2 I): "A 31st song of your own saves like any other, and no purchase is shown", "A Just me player keeps their songs
+/// when they later start or join a group", and Just me's songs stay on the device. The 30-song limit belongs to Plus, which is built and
+/// switched off (PRD 9); the tests of the limit turn `Payments.enabled` on.
 @MainActor
 final class JustMeTests: XCTestCase {
     private func makeStore() -> Store {

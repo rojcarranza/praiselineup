@@ -27,7 +27,7 @@ final class DiagnosticsCollector: NSObject, MXMetricManagerSubscriber, @unchecke
         flush()
     }
 
-    /// Sends waiting reports when a person is signed in; Just me keeps everything on the device.
+    /// Sends waiting reports when a person is signed in; Just me sends nothing to PraiseLineup.
     func flush() {
         guard signedIn() else { return }
 

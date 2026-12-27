@@ -73,7 +73,7 @@ final class MetronomeToolUITests: UITestCase {
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Amazing Grace,'")).firstMatch.exists)
     }
 
-    /// Whether a row of the sample church's lineup shows (Holy, Holy, Holy first and Amazing Grace last, PRD 7.6).
+    /// Whether a row of the sample church's lineup shows (Holy, Holy, Holy first and Amazing Grace last, PRD 7.5).
     private func sampleChurchSongShown(_ app: XCUIApplication) -> Bool {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Holy, Holy, Holy,' OR label BEGINSWITH 'Amazing Grace,'")).firstMatch.exists
     }

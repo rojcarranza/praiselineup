@@ -3,7 +3,7 @@ import XCTest
 @testable import ChordKit
 @testable import Domain
 
-/// Intent (PRD 6.1 J, piece 2 acceptance): "Parser tests built from public-domain chord sheets put every chord over the right
+/// Intent (PRD 6.2 J, piece 2 acceptance): "Parser tests built from public-domain chord sheets put every chord over the right
 /// syllable", "Labels such as Verse 1 and Chorus become sections. A line of chords alone, such as an intro, stays a chord line",
 /// and "A pasted song with no title asks for one before it saves". The sheets are the public domain hymns as chord sheets lay them out.
 @MainActor

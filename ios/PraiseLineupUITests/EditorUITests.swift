@@ -363,7 +363,7 @@ final class EditorUITests: UITestCase {
         app.terminate()
     }
 
-    /// Intent (PRD 6.1 J, piece 2, and PLS-1190's plan: one editor that reads chords above the words, ChordPro and a mix): text with chords on
+    /// Intent (PRD 6.2 J, piece 2, and PLS-1190's plan: one editor that reads chords above the words, ChordPro and a mix): text with chords on
     /// the line above the words becomes ChordPro, with a preview to check before saving, a line saying how many chords were read, and a list of
     /// the lines the app could not read.
     func testChordsAboveWordsTypedIntoTheOneEditorShowTheChartAndSaveIt() {

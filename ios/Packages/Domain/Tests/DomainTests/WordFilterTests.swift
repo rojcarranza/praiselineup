@@ -2,9 +2,9 @@ import XCTest
 
 @testable import Domain
 
-/// Intent (PLS-277, PRD 6.1 G, App Store rule 1.2): "A post or announcement with a filtered word is held back with a plain message
-/// before it is sent." The failures it must catch: a filtered word passing (cased, spaced out in symbols, stretched), and a harmless
-/// post being held back by a word inside another word.
+/// Intent (PLS-277: "A post or announcement with a filtered word is held back with a plain message before it is sent"; PRD 6.1 G names a
+/// word filter, for App Store rule 1.2). The failures it must catch: a filtered word passing (cased, spaced out in symbols, stretched), and a
+/// harmless post being held back by a word inside another word.
 final class WordFilterTests: XCTestCase {
     func testFilteredWordsAreHeldBack() {
         for text in ["What the fuck", "SHIT happens", "you b1tch", "sh1t", "You are a kl00tzak", "fuuuuck this", "Ik zei: kut."] {

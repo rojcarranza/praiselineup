@@ -1,8 +1,8 @@
 import XCTest
 
-/// Intent (PRD 6.2 N, screen 34): "The Plus sheet shows what Plus gives, the price, Buy Plus and Restore purchase, and says that churches
-/// stay free", with the states buying, bought, "restore found nothing" and "no network". The App Store is the app's fake store
-/// (`-plStore`), which needs no Apple ID; the real StoreKit path is in `PlusTests`.
+/// Intent (PRD screen 34, built and switched off): the Plus sheet shows what Plus gives, the price, Buy Plus, Restore purchase and that
+/// churches stay free, with the states buying, bought, restore found nothing and no network. The launches pass `-plPayments`. The App Store is
+/// the app's fake store (`-plStore`), which needs no Apple ID; the real StoreKit path is in `PlusTests`.
 final class PlusUITests: UITestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
