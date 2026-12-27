@@ -12,6 +12,14 @@ extension Store {
         SongEditorOpening(song: song, version: songVersion(song.id))
     }
 
+    /// Where the song editor puts a new song. A song it opened that was removed before Save is saved again in the library it was in, whatever
+    /// the plus last picked; a song written here goes to `picked`, or to the store's own target.
+    func editorTarget(editing song: Song?, picked: AddTarget?) -> AddTarget {
+        guard let song else { return picked ?? addTarget }
+        guard song.own != true, let group = contentState.account?.church?.id else { return .mine }
+        return .group(group)
+    }
+
     /// The song editor's Save of a song that is in the library. A draft filled before a teammate's newer version arrived is never sent
     /// over it unasked: it goes to the question a save the server answered 409 asks (SongSync.tla, NoUnseenOverwrite).
     func saveFromEditor(_ song: Song, openedOn opening: SongEditorOpening) {

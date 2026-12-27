@@ -408,6 +408,37 @@ final class GroupsTests: XCTestCase {
         XCTAssertEqual(store.churchName, "The Wanderers")
     }
 
+    /// Intent (the review of this change): a song a teammate removed while its editor was open, saved again as a new song, goes back to the
+    /// library it was in, not where the plus last pointed.
+    func testARemovedSongSavedAsNewGoesBackToTheLibraryItWasIn() async throws {
+        let (_, store) = try await twoGroups()
+        store.mutate {
+            $0.account?.church?.role = .leader
+            $0.parked[churchID]?.church.role = .leader
+        }
+        store.open(group: UUID(uuidString: churchID)!)
+        let groups = "11111111-1111-1111-1111-111111111111"
+        store.addTarget = .mine
+        let mine = Song(id: "mine-1", title: "Wayfaring Stranger", artist: "Trad", key: "Em", time: "4/4", bpm: 72, chordPro: "[Em]I'm a poor")
+        XCTAssertTrue(store.add(mine))
+
+        func saveAsNew(_ id: String, afterThePlusPointedAt pick: AddTarget) throws -> Song? {
+            store.addTarget = pick
+            var song = try XCTUnwrap(store.song(id))
+            let target = store.editorTarget(editing: song, picked: nil)
+            store.mutate { $0.customSongs.removeAll { $0.id == id } }
+            song.id = "again-\(id)"
+            XCTAssertTrue(store.add(song, to: target))
+            return store.song(song.id)
+        }
+        let again = try saveAsNew(groups, afterThePlusPointedAt: .mine)
+        XCTAssertNotNil(again)
+        XCTAssertNil(again?.own, "the group's song is the group's again")
+        XCTAssertTrue(store.outbox.contains(.song("again-\(groups)")), "and goes to the group")
+        XCTAssertEqual(try saveAsNew("mine-1", afterThePlusPointedAt: .group(UUID(uuidString: bandID)!))?.own, true, "the person's own stays their own")
+        XCTAssertEqual(store.churchName, "New Life Church", "the open group stays open")
+    }
+
     func testAddingMySongToAGroupGivesTheGroupItsOwnCopyAndMineStays() async throws {
         let (_, store) = try await twoGroups()
         store.mutate { $0.account?.church?.role = .leader }

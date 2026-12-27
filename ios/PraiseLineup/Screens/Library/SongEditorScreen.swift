@@ -13,8 +13,8 @@ struct SongEditorScreen: View {
     var starting: Song?
     /// Text the editor opens with, as Paste in Add song hands it over: a new song whose chart box already holds it, read.
     var pasted: String?
-    /// Where a new song goes: where Add to stood when the page was opened. nil for a saved song, which stays where it is; saved again as a
-    /// new song, once it was removed, it goes where Add to stood when the editor opened (`startedFor`).
+    /// Where a new song goes: where Add to stood when the page was opened. nil for a saved song, which stays where it is, also
+    /// when it was removed and is saved again as a new song (`Store.editorTarget`).
     var target: AddTarget?
     /// Where a new song goes once saved (its chart); an edited song goes back to where it was opened.
     var onSaved: (Song) -> Void = { _ in }
@@ -151,7 +151,7 @@ struct SongEditorScreen: View {
     private func seed() {
         guard !seeded else { return }
         seeded = true
-        startedFor = target ?? store.addTarget
+        startedFor = store.editorTarget(editing: existing, picked: target)
         otherTags = store.library.tags(in: .listed(besides: existing.map { [$0.id] } ?? []))
         if let existing {
             opened = store.editorOpening(existing)
@@ -234,7 +234,7 @@ struct SongEditorScreen: View {
         let target = asNew ? nil : existing
         let id = target?.id ?? store.newSongID(ccli: draft.ccli, title: draft.title)
         let song = draft.song(existing: target, id: id)
-        // A new song goes where the person picked when the editor opened; an edited one keeps its place.
+        // Set again here, since a plus tap beside the open editor changes the store's target.
         if songID == nil || asNew { store.addTarget = startedFor }
         if target != nil, let opened { store.saveFromEditor(song, openedOn: opened) } else { store.saveEdited(song) }
         send(.written)
