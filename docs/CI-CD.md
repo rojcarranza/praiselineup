@@ -87,6 +87,7 @@ The test actors, folder order, doc facts and settings reads checks pass the find
 Tests of the scripts:
 
 - `python3 scripts/test_pre_push_hook.py`
+- `python3 scripts/test_proof_cases_sandbox.py`, on a Mac and outside any sandbox
 - `python3 ios/Tools/test_task_simulator.py`
 - `python3 ios/Tools/test_store_look.py`
 - `python3 ios/Tools/test_compare_screenshots.py`

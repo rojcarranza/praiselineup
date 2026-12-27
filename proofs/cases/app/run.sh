@@ -3,16 +3,11 @@
 # The cases run in three parts at once, since each waits on the files its phones save.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
-export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 work=$(mktemp -d "${TMPDIR:-/tmp}/cases.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 cat >"$work/cases"
 
-swift build --package-path "$here" --product "$1" -j 4 >"$work/build.log" 2>&1 || {
-  grep 'error:' "$work/build.log" | sort -u | tail -5 >&2
-  exit 1
-}
-program=$(swift build --package-path "$here" --show-bin-path)/$1
+program=$(sh "$here/build.sh" "$1")
 
 # The app's code reads its settings and folders from the home folder, so each part gets an empty one.
 part() {
