@@ -476,7 +476,7 @@ Only the account and sync code call `APIClient`.
   The number sits in a fixed 64 pt slot in tabular figures, is never animated (no fade or slide, Reduce Motion or not), and is hidden from VoiceOver, which keeps its once-a-second line from `spoken` and begins it with "Last reading" while held (the tag is hidden from VoiceOver); the meter's marker no longer carries the number.
   The trail draws whole at every change and is hidden from VoiceOver.
   `-plState tuner=demo`, `demo-held` and `demo-intune` show the live, held and in-tune screens with a 4-second trail without the microphone, on the second string of the chosen tuning; `demo-strum` shows the strum check with a result.
-  Design: `design-system/delivered/components/music/tuner.card.html`.
+  Design: `design-system/delivered/components/music/tuner-finish.card.html`, which the app does not follow yet (`design-system/README.md`), and `tuner.card.html` beside it for the picker and the strum check.
 - **Fixtures:** `TunerFixtureTests` plays 27 recorded acoustic guitar notes (NSynth, CC BY 4.0, `PraiseLineupTests/Fixtures/Tuner`) through the tap's window code at the recorded level, -30 dBFS and -42 dBFS with room noise at -66 dBFS.
   Done when no wrong string shows, blank time is under 5% of the ringing time, and an A 36 cents flat reads Tighten.
   One guitar of the recordings glides 20 to 40 cents sharp for about two seconds after a firm pluck, so "the first number is within 6 cents of the pitch a second later" is asserted only for the guitars that hold their pitch; the rest is piece 2's: the needle moves at once, and the fixed number shows only measured, settled readings and then changes at most 6 times a second.
