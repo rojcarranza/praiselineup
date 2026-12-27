@@ -9,8 +9,11 @@ extension Store {
 
     /// How this person's drawing stands in this view now.
     func inkState(_ songID: String, key: String, capo: Int, lyricsOnly: Bool) -> InkState {
-        guard let layer = ink(songID, key: key, capo: capo, lyricsOnly: lyricsOnly) else { return InkState() }
-        return InkState(groups: layer.groups, shared: layer.shared == true, lineupSongID: layer.lineupSongID)
+        let view = InkView(key: key, capo: capo, lyricsOnly: lyricsOnly)
+        let layers = inkLayers(songID)
+        guard let layer = view.shown(in: layers) else { return InkState() }
+        // Not `layer.shared`, which is true while any part is: Undo shares a cleared drawing again, and must not share a private part.
+        return InkState(groups: layer.groups, shared: view.staysShared(in: layers), lineupSongID: layer.lineupSongID)
     }
 
     /// The steps for this view, or nil when there are none or the drawing changed from elsewhere since (another device, a chord edit).

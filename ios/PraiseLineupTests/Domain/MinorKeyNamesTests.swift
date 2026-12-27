@@ -130,38 +130,21 @@ final class MinorKeyNamesTests: XCTestCase {
                 let live = [g, gm].compactMap { $0 }.filter { !$0.erased }
                 let expected = !live.isEmpty && !live.contains { !$0.shared }
                 let shown = store.ink("three-kings", key: "Gm", capo: 0, lyricsOnly: false)
-                XCTAssertEqual(shown?.shared == true, expected, "the Share switch, for G \(String(describing: g)) and Gm \(String(describing: gm))")
+                XCTAssertEqual(
+                    shown?.shared == true, live.contains { $0.shared },
+                    "the Share switch reads otherwise than what teammates see, for G \(String(describing: g)) and Gm \(String(describing: gm))")
                 let all = (shown?.groups ?? []) + [added]
                 store.setInk(all, for: "three-kings", key: "Gm", capo: 0, lyricsOnly: false)
                 let kept = store.inkLayers("three-kings").filter { !$0.groups.isEmpty }
                 XCTAssertEqual(kept.map(\.groups), [all], "the view keeps one drawing")
                 XCTAssertEqual(kept.first?.shared == true, expected, "after drawing, for G \(String(describing: g)) and Gm \(String(describing: gm))")
+
+                store.mutate { $0.ink = ["three-kings": layers] }
+                store.setInkShared(false, for: "three-kings", key: "Gm", capo: 0, lyricsOnly: false, lineupSongID: "lineup-song-1")
+                XCTAssertFalse(
+                    store.inkLayers("three-kings").contains { $0.shared == true && !$0.groups.isEmpty },
+                    "the switch off left a drawing shared, for G \(String(describing: g)) and Gm \(String(describing: gm))")
             }
         }
-    }
-
-    /// Intent (PRD 6.1, "Undo brings it back, including its Share drawing setting"), before the phone has sent the Clear; a drawing made
-    /// after the Clear is a new one and stays private, also when Redo brings it back.
-    func testUndoOfAClearNotYetSentSharesTheDrawingAgainAndTheNewOneStaysPrivate() {
-        let store = Store(directory: nil)
-        let old = drawing(0)
-        let new = drawing(20)
-        store.mutate {
-            $0.ink = [
-                "three-kings": [InkLayer(key: "Gm", capo: 0, lyricsOnly: false, groups: [old], noteID: "note-gm", lineupSongID: "lineup-song-1", shared: true)]
-            ]
-        }
-        func shown() -> InkLayer? { store.ink("three-kings", key: "Gm", capo: 0, lyricsOnly: false) }
-        store.clearInk(for: "three-kings", key: "Gm", capo: 0, lyricsOnly: false)
-        store.drawInk([new], for: "three-kings", key: "Gm", capo: 0, lyricsOnly: false)
-        XCTAssertNotEqual(shown()?.shared, true, "the new drawing took the cleared one's share")
-        store.undoInk(for: "three-kings", key: "Gm", capo: 0, lyricsOnly: false)
-        store.undoInk(for: "three-kings", key: "Gm", capo: 0, lyricsOnly: false)
-        XCTAssertEqual(shown()?.groups, [old])
-        XCTAssertEqual(shown()?.shared, true, "Undo of Clear did not bring the share back")
-        store.redoInk(for: "three-kings", key: "Gm", capo: 0, lyricsOnly: false)
-        store.redoInk(for: "three-kings", key: "Gm", capo: 0, lyricsOnly: false)
-        XCTAssertEqual(shown()?.groups, [new])
-        XCTAssertNotEqual(shown()?.shared, true, "Redo shared the private drawing")
     }
 }

@@ -1,6 +1,7 @@
 // Undo, Redo and Clear for a drawing (`InkStepsTests`: Undo and Redo step one line at a time, a new line after Undo
 // drops Redo, the oldest of more than 50 steps fall off, each key, capo, view and song keeps its own steps until the
-// song page closes, a drawing changed from elsewhere voids them, and Clear then Undo brings every mark back)
+// song page closes, a drawing changed from elsewhere voids them, Clear then Undo brings every mark back, with its
+// Share setting, and a private drawing cleared with a shared one comes back private)
 
 import PencilKit
 import XCTest
@@ -168,5 +169,46 @@ final class InkStepsTests: XCTestCase {
         XCTAssertTrue(redo(store))
         XCTAssertEqual(strokes(store), 2)
         XCTAssertEqual(shared(), false, "nor does Redo")
+    }
+
+    /// This person's drawing in the view, shared or not, kept under `key` as sync left it.
+    private func layer(_ groups: [InkGroup], key: String, shared: Bool) -> InkLayer {
+        InkLayer(
+            key: key, capo: 0, lyricsOnly: false, groups: groups, noteID: "note-\(key)", lineupSongID: shared ? "lineup-song-1" : nil, shared: shared)
+    }
+
+    /// Whether teammates see any of this person's drawing.
+    private func teamSees(_ store: Store) -> Bool { store.inkLayers(song).contains { $0.shared == true && !$0.groups.isEmpty } }
+
+    /// Intent (PRD 6.1, "Undo brings it back, including its Share drawing setting"), before the phone has sent the Clear; a drawing made
+    /// after the Clear is a new one and stays private, also when Redo brings it back.
+    func testUndoOfAClearNotYetSentSharesTheDrawingAgainAndTheNewOneStaysPrivate() {
+        let store = Store(directory: nil)
+        store.mutate { $0.ink = [song: [layer([line(1)], key: key, shared: true)]] }
+        store.clearInk(for: song, key: key, capo: 0, lyricsOnly: false)
+        draw(store, [line(2)])
+        XCTAssertFalse(teamSees(store), "the new drawing took the cleared one's share")
+        undo(store)
+        undo(store)
+        XCTAssertEqual(store.ink(song, key: key, capo: 0, lyricsOnly: false)?.groups, [line(1)])
+        XCTAssertTrue(teamSees(store), "Undo of Clear did not bring the share back")
+        redo(store)
+        redo(store)
+        XCTAssertEqual(store.ink(song, key: key, capo: 0, lyricsOnly: false)?.groups, [line(2)])
+        XCTAssertFalse(teamSees(store), "Redo shared the private drawing")
+    }
+
+    /// Intent (PRD 6.6 rule 3): Clear took away a shared drawing and a private one shown together, and Undo brings both back as one, which
+    /// stays private.
+    func testUndoOfAClearedSharedAndPrivateDrawingSharesNeither() {
+        for (first, second) in [(true, false), (false, true)] {
+            let store = Store(directory: nil)
+            store.mutate { $0.ink = [song: [layer([line(1)], key: "A", shared: first), layer([line(2)], key: "Am", shared: second)]] }
+            store.clearInk(for: song, key: key, capo: 0, lyricsOnly: false)
+            XCTAssertEqual(strokes(store), 0)
+            undo(store)
+            XCTAssertEqual(strokes(store), 2, "Undo did not bring both drawings back")
+            XCTAssertFalse(teamSees(store), "Undo shared the private drawing, with A \(first) and Am \(second)")
+        }
     }
 }

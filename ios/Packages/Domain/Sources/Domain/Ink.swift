@@ -159,12 +159,13 @@ public struct InkView: Hashable, Sendable {
     }
 
     /// This person's drawing in this view: the layer their changes go to, with the groups of any other layer of theirs in the same view after
-    /// its own, so a drawing kept under "G" and one kept under "Gm" on a song in Em both show.
+    /// its own, so a drawing kept under "G" and one kept under "Gm" on a song in Em both show. It reads as shared while teammates see any of
+    /// it, so the leader can stop sharing; what a change keeps shared is `staysShared`.
     public func shown(in layers: [InkLayer]) -> InkLayer? {
         guard let kept = target(in: layers) else { return nil }
         var layer = layers[kept]
         for i in layers.indices where i != kept && shows(layers[i]) { layer.groups += layers[i].groups }
-        layer.shared = stays(in: layers)
+        layer.shared = inked(in: layers).contains { $0.shared == true }
         return layer
     }
 
@@ -175,7 +176,7 @@ public struct InkView: Hashable, Sendable {
             return groups.isEmpty ? layers : layers + [InkLayer(key: key, capo: capo, lyricsOnly: lyricsOnly, groups: groups)]
         }
         // Read from the layers with ink, so an erased one still waiting for the server brings no shared mark back to a new drawing.
-        let stays = stays(in: layers)
+        let stays = staysShared(in: layers)
         var out = folded(into: i, layers)
         out[i].shared = stays
         out[i].groups = groups
@@ -198,7 +199,10 @@ public struct InkView: Hashable, Sendable {
 
     private func shows(_ layer: InkLayer) -> Bool { layer.shows(key: key, capo: capo, lyricsOnly: lyricsOnly) }
 
-    private func stays(in layers: [InkLayer]) -> Bool { NoteSharing.stays(layers.filter { shows($0) && !$0.groups.isEmpty }.map(\.shared)) }
+    /// Whether the one drawing made of all this view shows stays shared.
+    public func staysShared(in layers: [InkLayer]) -> Bool { NoteSharing.stays(inked(in: layers).map(\.shared)) }
+
+    private func inked(in layers: [InkLayer]) -> [InkLayer] { layers.filter { shows($0) && !$0.groups.isEmpty } }
 
     /// The layer a person's changes go to: one with ink before an erased one, since only it may name the lineup song a shared drawing needs,
     /// and among those the one kept under this very key.

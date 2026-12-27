@@ -105,7 +105,7 @@ final class LineNoteUITests: UITestCase {
     }
 
     /// Intent (PRD 6.6 rule 3): a private note is shown to nobody else until its author shares it. Verse 1's heading shows a shared note and a
-    /// private one whose line is gone, both in the one field, so Share with the team starts off and Save leaves it off.
+    /// private one whose line is gone, both in the one field, so Share with the team starts off and Save leaves it off. The team still sees the shared one, so Save works with nothing typed, to stop that.
     func testAPrivateNoteThatMovedToASharedNotesHeadingIsNotSharedBySavingThere() {
         let app = launch(route: "lineup-song-grace", state: "sharedInk=1,movedNote=1")
         let heading = app.chartHeading("Verse 1")
@@ -119,10 +119,13 @@ final class LineNoteUITests: UITestCase {
         XCTAssertEqual(field.value as? String, "build here\nwatch my left hand", "the field does not hold both notes")
         shot(app, "moved-note-sheet")
         XCTAssertEqual(share.value as? String, "0", "the switch says the private note is shared")
+        let save = app.buttons["line-note-save"]
+        XCTAssertTrue(save.isEnabled, "the leader cannot stop sharing the note the team sees")
         write(" softly", in: app)
         heading.tap()
         XCTAssertTrue(share.appears(within: 5), "the heading's note did not open again")
         shot(app, "moved-note-saved")
         XCTAssertEqual(share.value as? String, "0", "saving shared the private note")
+        XCTAssertFalse(save.isEnabled, "the sheet still says the team sees a note here")
     }
 }

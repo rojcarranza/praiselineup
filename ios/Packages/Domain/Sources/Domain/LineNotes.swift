@@ -104,16 +104,17 @@ public enum LineNotes: Sendable {
         dropping(shownAt(notes, section: section, line: line, lineCounts: lineCounts), from: notes, sent: sent)
     }
 
-    /// The notes after the Share switch for the note at a place. A note that named no lineup song, or another one, is made again, since the
+    /// The notes after the Share switch for a place, which acts on every note it shows. A note that named no lineup song, or another one, is made again, since the
     /// server cannot change which one a note names.
     public static func sharing(_ shared: Bool, in notes: [LineNote], section: Int, line: Int, lineCounts: [Int]?, lineupSongID: String) -> [LineNote] {
-        guard let i = shownAt(notes, section: section, line: line, lineCounts: lineCounts).first else { return notes }
         var out = notes
-        out[i].shared = shared
-        if shared && out[i].lineupSongID != lineupSongID {
-            out[i].replacesNoteID = out[i].noteID ?? out[i].replacesNoteID
-            out[i].noteID = nil
-            out[i].lineupSongID = lineupSongID
+        for i in shownAt(notes, section: section, line: line, lineCounts: lineCounts) {
+            out[i].shared = shared
+            if shared && out[i].lineupSongID != lineupSongID {
+                out[i].replacesNoteID = out[i].noteID ?? out[i].replacesNoteID
+                out[i].noteID = nil
+                out[i].lineupSongID = lineupSongID
+            }
         }
         return out
     }

@@ -10,6 +10,12 @@ author's next change there makes them one item.
 `shared` in `Song` is what the author chose to show others, kept apart from what the items' own
 marks let others see: the pieces on the page when the author turned Share on, and the pieces added
 to a page where every item was already shared. The rule holds the second to the first.
+
+Not covered, by the theorem or its cases:
+- Undo and Redo of a drawing (`Store+InkSteps.swift`), which can turn Share on again after a Clear;
+- the note sheet's own save step (`SongPageSheets.swift`), which saves and then sets Share;
+- notes and drawings arriving from the server, and what the server shows to others.
+A chord mark is in the theorem, where no move shares one, but no case runs one through the app.
 -/
 
 inductive Kind where
