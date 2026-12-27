@@ -84,7 +84,7 @@ struct PrivacyPolicyScreen: View {
             String(localized: "Where it is kept"),
             String(
                 localized:
-                    "Our server and database are in the European Union. Only the app's owner can reach the data, it is not browsed, and access is logged. We have a data processing agreement with our hosting provider."
+                    "Our server runs in the Netherlands, on Google Cloud, and our database in Frankfurt, on Neon, both in the European Union. Only the app's owner can reach the data, it is not browsed, and access is logged. We have a data processing agreement with our hosting provider."
             )
         ),
         (
@@ -134,7 +134,7 @@ struct PrivacyPolicyScreen: View {
             String(localized: "Safety"),
             String(localized: "You can report a post, block a member, and a leader can remove posts. Write to the contact address if something is wrong.")
         ),
-        (String(localized: "Contact"), String(localized: "Write to \(PLContact.contactAddress) with any question about your data.")),
+        (String(localized: "Contact"), String(localized: "Write to \(PLContact.contactAddress) with any question about your data, or to ask for a copy of it or a correction.")),
     ]
 
     var body: some View {

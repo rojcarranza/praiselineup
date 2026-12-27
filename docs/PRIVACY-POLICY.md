@@ -79,7 +79,7 @@ Photos other people send are kept on your device so they show without a connecti
 
 ## Where it is kept
 
-Our server and database are in the European Union.
+Our server runs in the Netherlands, on Google Cloud, and our database in Frankfurt, on Neon, both in the European Union.
 Only the app's owner can reach the data, it is not browsed, and access is logged.
 We have a data processing agreement with our hosting provider.
 
@@ -139,5 +139,5 @@ Write to the contact address if something is wrong.
 
 ## Contact
 
-Write to rojjamescarranza@gmail.com with any question about your data.
+Write to rojjamescarranza@gmail.com with any question about your data, or to ask for a copy of it or a correction.
 

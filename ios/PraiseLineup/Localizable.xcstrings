@@ -10915,12 +10915,12 @@
         }
       }
     },
-    "Our server and database are in the European Union. Only the app's owner can reach the data, it is not browsed, and access is logged. We have a data processing agreement with our hosting provider.": {
+    "Our server runs in the Netherlands, on Google Cloud, and our database in Frankfurt, on Neon, both in the European Union. Only the app's owner can reach the data, it is not browsed, and access is logged. We have a data processing agreement with our hosting provider.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Onze server en database staan in de Europese Unie. Alleen de eigenaar van de app kan bij de gegevens, ze worden niet doorgebladerd en toegang wordt gelogd. We hebben een verwerkersovereenkomst met onze hostingpartij."
+            "value": "Onze server draait in Nederland, bij Google Cloud, en onze database in Frankfurt, bij Neon, allebei in de Europese Unie. Alleen de eigenaar van de app kan bij de gegevens, ze worden niet doorgebladerd en toegang wordt gelogd. We hebben een verwerkersovereenkomst met onze hostingpartij."
           }
         }
       }
@@ -11025,12 +11025,12 @@
         }
       }
     },
-    "Write to %@ with any question about your data.": {
+    "Write to %@ with any question about your data, or to ask for a copy of it or a correction.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schrijf naar %@ met elke vraag over je gegevens."
+            "value": "Schrijf naar %@ met elke vraag over je gegevens, of om een kopie of correctie ervan te vragen."
           }
         }
       }
