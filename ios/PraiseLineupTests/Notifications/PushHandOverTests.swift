@@ -42,6 +42,7 @@ final class PushHandOverTests: XCTestCase {
             let person = request.value(forHTTPHeaderField: "Authorization")?.replacingOccurrences(of: "Bearer ", with: "")
             Self.state.withLockUnchecked { s in
                 s.log.append("\(request.httpMethod ?? "") as \(person ?? "nobody")")
+                guard request.url!.path.hasPrefix("/devices/") else { return }
                 if request.httpMethod == "PUT" { s.owner = person } else if s.owner == person { s.owner = nil }
             }
             let response = HTTPURLResponse(url: request.url!, statusCode: 204, httpVersion: nil, headerFields: nil)!

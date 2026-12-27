@@ -136,7 +136,7 @@ The parts where people, phones, late answers or a restart can come between two m
 | Spotify tokens | Keychain, marked "this device only" | Nothing reaches the server. Erasing the phone removes them. |
 | This Sunday, the share panel's list and reminder songs | App Group `group.com.rojcarranza.praiselineup`: `this-sunday.json`, `add-to.json`, `reminder-songs.json` | Written by the app, read by the widget, the share extension and the notification extension. Erasing the phone deletes them, and so does a group that leaves it (`AppGroupLists`, TECH-SPEC section 7); the app then writes them again from its store. |
 | Diagnostics waiting to go | A folder in Application Support | Removed once the server answers 2xx, or 400, 404, 413 or 422. Any other answer keeps it for the next launch or sign-in. |
-| Small settings | User defaults | Includes the server override `plServer` (a launch argument `-plServer` sets it for tests) and the owner flag per account. |
+| Small settings | User defaults | Includes this phone's push token while a person is signed in, the server override `plServer` (a launch argument `-plServer` sets it for tests) and the owner flag per account. |
 
 ## Which server a build talks to
 
@@ -186,7 +186,7 @@ Full rules: [TECH-SPEC.md](TECH-SPEC.md) section 6.
 
 1. The app asks for notification permission when the person taps Turn on in Settings.
 2. It sends its APNs token to `PUT /devices/{token}` with `environment` (`sandbox` in a debug build, `production` otherwise) and the list of muted kinds.
-   It removes the token with `DELETE` on sign-out.
+   It removes the token with `DELETE` on sign-out, and has the server end the sign-in only after that.
 3. The backend sends a push for each kind the person has not muted.
    The push asks the app to fetch changes; a tap opens the right screen.
 4. Day-before reminders arrive with a title and a count.
@@ -315,9 +315,8 @@ R6 is checked on the spec `proofs/tla/SetlistSongChange.tla`, which adds a chang
 R21 has a Lean proof, `proofs/Rules/R21.lean`.
 R23 has a Lean proof, `proofs/Rules/R23.lean`.
 R31 has a Lean proof, `proofs/Rules/R31.lean`.
-R2 and R5 are checked on the spec `proofs/tla/SongSync.tla`, and R4 on `proofs/tla/SetlistSync.tla`.
+R2 and R5 are checked on the spec `proofs/tla/SongSync.tla`, R4 on `proofs/tla/SetlistSync.tla`, and R10 on `proofs/tla/PushRegistration.tla`.
 R9 and R11 are stated in the spec `proofs/tla/SessionGroups.tla`, and wait for a fix.
-R10 is stated in the spec `proofs/tla/PushRegistration.tla`, and waits for a fix.
 R12 is checked on the spec `proofs/tla/SoundSession.tla`.
 R15 is checked on the spec `proofs/tla/TaskSimulators.tla`.
 R16 is stated in the spec `proofs/tla/GroupContent.tla`, and waits for a fix.
@@ -426,10 +425,9 @@ The spec keeps both rules once those copies leave with the rest, for every order
 The program `SessionGroupsReplay` in `proofs/cases/app/` plays the orders in `proofs/cases/app/session-groups.txt` on the app's own store, sign-in and sync, with a pretend server: it holds back each request of a sync, a refresh, a reopening, a join, a leave and a change of the open group in turn, ends the sign-in, and lets the answer come before or after the next person signs in.
 `sh proofs/cases/app/replay.sh SessionGroupsReplay < proofs/cases/app/session-groups.txt` runs it by hand, and it fails until the fix; the fix adds each rule's own script to `proofs/cases/`, which runs its lines on every push.
 It does not read a store file the app set aside as unreadable, or the real server's code.
-R10 does not hold today ([#1498](https://github.com/rojcarranza/praiselineup/issues/1498)): the server keeps pushing to a person who signed out when their unregister is lost and the sign-in is ended all the same, and when they sign out of an app just opened again, before Apple has given it the push token.
-The spec keeps the rule once the phone has the server end a sign-in only after its unregister, and keeps its token across launches: for every order of the sign-ins, mutes, lost answers and restarts that `proofs/tla/R10.cfg` allows.
-The program `PushReplay` in `proofs/cases/app/` plays the orders in `proofs/cases/app/push-registration.txt` on the app's own store, sign-in and push registration, with a pretend server, and holds the rule after every step with no request on its way.
-`sh proofs/cases/app/replay.sh PushReplay < proofs/cases/app/push-registration.txt` runs it by hand, and it fails until the fix; the fix adds the rule's own script to `proofs/cases/`, which runs its lines on every push.
+R10 holds in the spec for every order of the sign-ins, mutes, lost answers and restarts that `proofs/tla/R10.cfg` allows, because the phone has the server end a sign-in only after its unregister, and keeps its push token while a person is signed in.
+The rule lets go of an unregister the phone still owed when the app was closed: the old sign-in is kept in memory only, on purpose.
+`proofs/cases/R10.sh` ties it to the app: the program `PushReplay` in `proofs/cases/app/` plays the orders that break the rule in the spec, and other orders like them, on the app's own store, sign-in and push registration, with a pretend server, and holds the rule after every step with no request on its way.
 It repeats the lines of `AppDependencies` and `RootView` that tell the push registration of a sign-in, a sign-out, a launch and a return to the app, and it does not reach the real server's code or Apple's.
 R16 does not hold today: a practice reminder can name a group's songs after the person left the group ([#1523](https://github.com/rojcarranza/praiselineup/issues/1523)), and the Lock Screen goes on showing a group's song when the person is removed during stage mode ([#1524](https://github.com/rojcarranza/praiselineup/issues/1524)).
 In this rule, a person is outside a group for their phone once the phone heard so: its list of groups came without the group, they left the group on it, or their sign-in ended.
@@ -480,7 +478,7 @@ The cases also leave out one song in both slots of Combine songs.
 R1's spec, `proofs/tla/FirstSaves.tla`, is checked for up to two edits, one lost answer, one app close and two refusals, by the server or by the phone itself, and `proofs/cases/R1.sh` plays each order of up to three such moves on the app's own store and sync in that same build, and counts what a pretend server made.
 Another leader deleting the new thing before its first save is answered is in neither.
 R1, R2, R3, R4, R5, R6, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.
-R3, R4, R9, R10, R11, R16, R17, R19, R25, R26, R27, R28, R29 and R32 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 4, 14, 15, 16, 22, 23 and 29, and the paragraphs on R3, R9, R10, R11, R16, R19, R25, R26, R27, R28 and R29 above say.
+R3, R4, R9, R11, R16, R17, R19, R25, R26, R27, R28, R29 and R32 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 4, 14, 15, 16, 22, 23 and 29, and the paragraphs on R3, R9, R11, R16, R19, R25, R26, R27, R28 and R29 above say.
 Listing a rule does not show that the app keeps it.
 Three rules of PRD section 6.6 are not listed, and this check does not hold them:
 

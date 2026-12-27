@@ -155,6 +155,13 @@ struct APIClient: Sendable {
         _ = try await raw(method, path, body)
     }
 
+    /// Has the server end `session`, asked with that session. Asked once: when the server is not reached, the session runs out on its own.
+    func endSession(_ session: String) async {
+        var ending = self
+        ending.token = { session }
+        try? await ending.run(.delete, "me/session")
+    }
+
     /// A request whose answer is the bytes themselves, such as a profile photo.
     /// `fresh` skips the phone's web cache: a picture that changed must not come back as the old bytes the cache kept.
     func bytes(_ method: Method, _ path: String, fresh: Bool = false) async throws -> Data {

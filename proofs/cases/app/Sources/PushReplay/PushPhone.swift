@@ -29,7 +29,7 @@ final class PushPhone {
         config.protocolClasses = [PushServerLink.self]
         let account = AccountModel(
             store: store, storage: signIn, baseURL: URL(string: "https://push.invalid")!, session: URLSession(configuration: config))
-        let push = PushModel(settings: NotificationSettings(defaults: settings))
+        let push = PushModel(settings: NotificationSettings(defaults: settings), signedIn: account.isSignedIn)
         push.client = {
             var client = account.api
             let signIn = client.token()
@@ -52,6 +52,7 @@ final class PushPhone {
     }
 
     var person: String? { account.isSignedIn ? account.snapshot?.user.displayName : nil }
+    var session: String? { signIn.token }
 
     private func start(_ work: @escaping @MainActor () async -> Void) {
         running += 1

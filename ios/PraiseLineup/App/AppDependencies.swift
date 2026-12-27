@@ -77,7 +77,7 @@ struct AppDependencies {
         // The licensed catalog follows its switch, the group's own setting first (TECH-SPEC section 13).
         sync.catalogSwitch = { [weak appStatus] group in appStatus?.isEnabled(SongLicence.switchKey, in: group) ?? false }
         let plus = makePlus(store: store, account: account)
-        let push = PushModel()
+        let push = PushModel(signedIn: account.isSignedIn)
         push.onPush = { [weak sync] in await sync?.syncNow() }
         // Push keeps track of whose phone this is by itself and has to hear how its request ended: its client keeps the sign-in it was taken with.
         push.client = {

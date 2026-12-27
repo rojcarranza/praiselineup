@@ -271,14 +271,15 @@ final class AccountModel {
 
     /// How a sign-in ends, told to the push registration so this phone stops getting that person's notifications.
     enum SessionEnd: Equatable {
-        /// The person signed out and the session is still alive: the server can be told, with that session.
+        /// The person signed out and the session is still alive: whoever hears this tells the server what it needs with that session, and then
+        /// has the server end it.
         case signedOut(session: String)
         /// The server ended the session, or the account is deleted: nothing can be told.
         case gone
     }
 
-    /// Runs as a sign-in ends; the task it returns is awaited before the server is told to end the session, because the push
-    /// unregister needs that session.
+    /// Runs as a sign-in ends; a sign-out waits for the task it returns. The push registration ends the session itself, because an unregister
+    /// that did not get through needs it alive to go again.
     var onSessionEnd: ((SessionEnd) -> Task<Void, Never>)?
 
     /// The server ended the session (a 401): there is no live session to tell anything with.
@@ -299,7 +300,8 @@ final class AccountModel {
         return (old, pushEnded)
     }
 
-    /// Sign out from a person's own tap: the device forgets the sign-in at once, and the server is told to end that session (offline, it runs out on its own).
+    /// Sign out from a person's own tap: the device forgets the sign-in at once, and the server is told to end that session once this phone's
+    /// push unregister is through; a session the server is never told of runs out on its own.
     /// Keeping songs, their own songs, setlist and settings stay and every group's rows leave; erasing, the iPhone goes back to a new install.
     func signOut(_ leaving: LeaveChoice) async {
         let (old, pushEnded) = forgetToken(live: true)
@@ -308,13 +310,7 @@ final class AccountModel {
         case .keepSongs: store.dropGroups()
         case .erase: store.wipe()
         }
-        // The phone's push unregister uses this session, so it goes first.
-        await pushEnded?.value
-        if let old {
-            var ending = client
-            ending.token = { old }
-            try? await ending.run(.delete, "me/session")
-        }
+        if let pushEnded { await pushEnded.value } else if let old { await client.endSession(old) }
     }
 
     // MARK: Church

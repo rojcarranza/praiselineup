@@ -91,7 +91,6 @@ test-actors	ios/PraiseLineupTests/Import/PictureSheetRowWalkTests.swift	1
 test-actors	ios/PraiseLineupTests/Import/PictureSheetTests.swift	1
 test-actors	ios/PraiseLineupTests/Listen/LRCLibTests.swift	1
 test-actors	ios/PraiseLineupTests/Listen/RecordingTempoTests.swift	1
-test-actors	ios/PraiseLineupTests/Notifications/PushDeviceTests.swift	1
 test-actors	ios/PraiseLineupTests/Notifications/PushKindTests.swift	1
 test-actors	ios/Packages/PracticeAudio/Tests/PracticeAudioTests/NoteFollowerTests.swift	1
 test-actors	ios/Packages/PracticeAudio/Tests/PracticeAudioTests/PitchDetectorTests.swift	1
