@@ -203,7 +203,8 @@ struct SongImportContentTests {
     /// Intent (PRD section 6.6, rule 26): "A file the app could not read fully is never saved with chords missing." A PDF with the sheet as text on
     /// one page and as a picture on another was read off its text alone and saved without the picture page's chords.
     @Test(arguments: [
-        ([true, false], "Page 2 could not be read fully"), ([false, true], "Page 1 could not be read fully"), ([true, false, false], "Pages 2, 3 could not be read fully"),
+        ([true, false], "Page 2 could not be read fully"), ([false, true], "Page 1 could not be read fully"),
+        ([true, false, false], "Pages 2, 3 could not be read fully"),
     ])
     func aPDFWithTextPagesAndPicturePagesIsNamedAndNotSaved(_ isText: [Bool], _ line: String) throws {
         let scratch = try Scratch()
