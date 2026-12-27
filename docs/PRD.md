@@ -600,7 +600,7 @@ Add song asks Mine or a group the person leads.
 - Adding your song to a group gives the group its own copy.
   Example: the band plays its copy of Wayfaring Stranger in Dm, and your copy stays in Em.
 - Groups (screen 32) lists your groups and offers Start a group (band or church team) and Join with a code.
-  With one group, Groups opens that group's page, under its own title.
+  With one group, Groups opens that group's page, under its own title, and a + in the page's title bar offers Start a group and Join with a code.
 - Join any group at any time with a code or link (screen 4).
   Joining is free.
 - Leave from the group's Members page (screens 21 and 33).
@@ -873,7 +873,7 @@ The wireframe draws the screens marked with a dagger (†).
    Showing who invited you is not built yet.
    Action: Sign in and join (the sign-in sheet, Apple or Google), or Join for a person already signed in.
    Joining is free.
-   States: invite expired; already a member; joining a second group (from an invite link).
+   States: invite expired; already a member; joining a second group (from an invite link, or from the + on the page of a person's one group).
 5. **Invite** (Changed) †. The title follows the group ("Invite your band", "Invite your team").
    A 6-character code valid for a week and a Share invite link button.
 24. **Start your band** (New) †. Band name, your part, "I am 16 or older", and "Your bandmates join free."
@@ -1013,7 +1013,7 @@ Their numbers stay unused.
     A card, Play with others: "Start a group, or join one with a code.
     Joining is always free.", with Start a group (a sheet that asks With my band or With my church team) and Join with a code; the same card on Practice, Groups and Groups for Just me.
     For Just me, only that card.
-    With one group, the tab opens that group directly.
+    With one group, the tab opens that group directly, and a + in its title bar, on Feed, Schedule and Members, opens a menu with Start a group (the same sheet) and Join with a code.
 18. **Feed** (Changed) †. A group's page has three parts: Feed, Schedule and Members, a band under its name and "Band · 4 people", a church under its team's name and the church's.
     A member can Request a song.
     Church feed as today: announcements pinned on top, then posts (a devotion, a prayer request or anything else), with no expiry and no reaction.
@@ -1061,7 +1061,7 @@ Their numbers stay unused.
 10. **Just me starts** (new): Welcome, Get started, Just me, What do you play?; Practice opens with no songs under Keep practising and the player picks two from the Songbook through Getting started's first step; the player adds Scarborough Fair with Write it, makes the setlist "Open mic, Friday" and starts stage mode.
     No sign-in at any step.
 11. **A band starts** (new): Get started, With my band, Start your band ("The Wanderers", drums), sign in; Invite your band shows the code K7Q-4MD; Lotte joins with the code and lands on Next gig.
-12. **Join a second group** (new): Ruth, already in Riverside Church, taps The Wanderers' invite link, sees "The Wanderers · Band" and joins.
+12. **Join a second group** (new): Ruth, already in Riverside Church, opens Groups, taps the + in the title bar, then Join with a code, enters K7Q-4MD, sees "The Wanderers · Band" and joins; The Wanderers' invite link leads to the same page.
     The tabs keep their names; Home, titled This Sunday until now, is titled Home and shows Friday's gig above Sunday's service, and Groups lists both groups.
 13. **Leave a group** (new): Groups, The Wanderers, Members, Leave The Wanderers, Leave.
     Home shows This Sunday again and Groups opens Riverside Church's page; Ruth's own songs stay.
