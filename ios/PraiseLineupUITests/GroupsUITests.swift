@@ -467,8 +467,9 @@ final class GroupsUITests: UITestCase {
         shoot("combine-\(device)-page-band")
         app.buttons["Save"].tap()
         XCTAssertTrue(app.buttons["Save"].waitForNonExistence(timeout: 5))
-        // The Library was left on The Wanderers' own list; its home counts every library's songs.
-        app.section("Library").tap()
+        // The Library was left on The Wanderers' own list; its home counts every library's songs. On iPad that list is still beside the song,
+        // and opening the sidebar would cover its way back.
+        if !isPad { app.section("Library").tap() }
         XCTAssertTrue(app.buttons["library-back"].appears(within: 5))
         app.buttons["library-back"].tap()
         let band = libraryRow("The Wanderers", in: app)
