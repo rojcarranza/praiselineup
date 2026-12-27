@@ -105,14 +105,15 @@ final class TunerPhone {
         isOpen ? "listening" : "not listening, \(tuner.phase)"
     }
 
-    /// Lets every waiting question and note go, so the next order starts on a phone with nothing waiting.
-    func close() {
+    /// Leaves the page and lets every waiting question and note go, so the next order starts on a phone with nothing waiting. False when the tuner
+    /// kept the microphone or the audio session all the same.
+    func close() -> Bool {
         if call { make("end") }
         make("leave")
         rest()
         make("refuse")
         make("note ends")
         rest()
-        precondition(!isOpen && PlaybackSession.shared.state == .inactive, "the tuner kept the microphone or the audio session")
+        return !isOpen && PlaybackSession.shared.state == .inactive
     }
 }

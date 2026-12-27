@@ -30,10 +30,10 @@ typealias Step = (name: String, waits: Bool)
         }
         if broken != nil { break }
     }
-    let result = (broken ?? phone.ending, phone.everOpen, phone.next, broken != nil)
-    // A tuner that broke the rule may keep the microphone or the session, which the next order would start with, so none is played after it.
-    if broken == nil { phone.close() }
-    return result
+    let result = (phone.ending, phone.everOpen, phone.next)
+    // What a broken tuner keeps, the next order would start with, so none is played after it.
+    if broken == nil, !phone.close() { broken = "R12 broken, or the audio session kept, after the page was left at the end" }
+    return (broken ?? result.0, result.1, result.2, broken != nil)
 }
 
 @MainActor func every(_ depth: Int, after start: [Step]) -> String {
