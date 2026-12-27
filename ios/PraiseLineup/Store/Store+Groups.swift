@@ -693,6 +693,17 @@ enum AddTarget: Hashable {
 }
 
 extension Store {
+    /// Where Add song puts the next new song (PRD L): the pick, or for a person nobody asked, the one group they lead when they are in no
+    /// other, else Mine. A screen that saves later keeps the value it opened with, since the person may leave a group before Save.
+    var addTarget: AddTarget {
+        get {
+            if let addPick { return addPick }
+            guard !hasSeveralGroups, let only = groupsToAddTo.first else { return .mine }
+            return .group(only.id)
+        }
+        set { addPick = newValue }
+    }
+
     /// Adds a song to the target a run or editor took when it started. `add(_:)` reads the store's own target, so it is set just before the save.
     @discardableResult
     func add(_ song: Song, to target: AddTarget) -> Bool {
@@ -729,9 +740,9 @@ extension Store {
     /// the group can edit or delete it and the server sends it to every member. Add song's target is left as it was. nil when `add`
     /// refuses it (the limit).
     func addGroupCopy(of song: Song, group id: UUID) -> Song? {
-        let previous = addTarget
+        let previous = addPick
         addTarget = .group(id)
-        defer { addTarget = previous }
+        defer { addPick = previous }
         var copy = song
         copy.id = "copy-\(UUID().uuidString.prefix(8).lowercased())"
         copy.starter = false

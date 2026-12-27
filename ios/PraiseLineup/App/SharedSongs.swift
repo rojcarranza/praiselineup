@@ -56,7 +56,7 @@ extension Store {
             if review.alreadyCount == 0 {
                 let target: AddTarget
                 if case .group(let id) = shareTarget { target = .group(id) } else { target = .mine }
-                let previous = addTarget
+                let previous = addPick
                 // A group that is not open takes the song through its own rows, so `add` finds out whether the song is new in the library it
                 // goes to, and the group the person has open stays open: the pickup shows nothing.
                 let saved: Bool
@@ -65,7 +65,7 @@ extension Store {
                 } else {
                     saved = add(file.song, to: target)
                 }
-                addTarget = previous
+                addPick = previous
                 guard saved else { continue }
                 added += 1
             }

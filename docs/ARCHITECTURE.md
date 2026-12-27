@@ -316,6 +316,7 @@ R19, R21 and R23 have Lean proofs, `proofs/Rules/R19.lean`, `proofs/Rules/R21.le
 R31 has a Lean proof, `proofs/Rules/R31.lean`.
 R2, R3 and R5 are checked on the spec `proofs/tla/SongSync.tla`, R4 on `proofs/tla/SetlistSync.tla`, R10 on `proofs/tla/PushRegistration.tla`, and R28 and R29 on `proofs/tla/DatesAndFeed.tla`.
 R9 and R11 are checked on the spec `proofs/tla/SessionGroups.tla`.
+R30 has its own spec, `proofs/tla/OwnSongsStay.tla`.
 R12 is checked on the spec `proofs/tla/SoundSession.tla`.
 R15 is checked on the spec `proofs/tla/TaskSimulators.tla`.
 R16 is stated in the spec `proofs/tla/GroupContent.tla`, and waits for a fix.
@@ -347,6 +348,12 @@ The whole proof check runs from nothing before every release ([RELEASE.md](RELEA
 `python3 proofs/cases/app/test_build.py` checks the copy and the turns; run it after a change to either script.
 R24's spec plays every order of timings, edits, saves and syncs of two phones, up to two timings on each phone and two edits in all, and `proofs/cases/R24.sh` ties it to the app: it builds the app's own timer, song page reading, store and sync for the Mac through the links in `proofs/cases/app/`, and plays the order that breaks the rule and its neighbours on two phones with a pretend server.
 The replay does not reach the lines of `SongPageHooks`, `SongPageSheets` and `SongChartPane` that call the timer and the store, which it repeats, or the server's own code.
+R30's spec plays every order of picking where a song goes, saving and deleting it, and up to five moves: a group left, a group joined, the server ending the sign-in, the person signing in again; with two groups the person leads and two songs.
+`proofs/cases/R30.sh` ties it to the app: the program `R30Replay` in `proofs/cases/app/` makes a new song in the song editor, in an import up to its review or in Combine songs, for Mine or for a group, or takes one the share panel saved to Mine.
+It leaves both groups in every order around that song's save, with one other thing among them: an edit, a copy to a group, a switch of group, a sync, a relaunch, a delete, an ended sign-in with the save before, during or after it, or a group joined again; and it holds the rule after every step.
+It runs the app's own import run, file reader, share hand-over, store, sign-in and sync, and a pretend server answers.
+It repeats the lines of the Library, song editor, import review and Combine songs screens that call them, so it does not reach those screens' own lines, the reading of a picture or a PDF, or the share panel; the import and Combine songs orders leave out joining a group again and a leader taking the person out.
+`GroupsTests` and `SharedSongsTests` hold the pick the library and the share panel pass on.
 R21's proof is of a design of one song on one date, where a change to the date's key or tempo, or to the song's tempo or chart, reaches every phone before the next one is made, and `proofs/cases/R21.sh` ties it to the app: it builds the app's own store, sync, stage and chart files through the same links, plays the cases in `proofs/cases/R21.txt` on a leader's and a member's phone, and compares what both show and send.
 Those cases do not reach the server's own code, which a pretend server stands in for, or the lines of a screen that call the store, which they repeat.
 They follow a leader's page turn only as far as the server, so neither the proof nor the cases cover the page a teammate's stage mode then shows.

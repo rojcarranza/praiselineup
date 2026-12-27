@@ -359,6 +359,117 @@ final class GroupsTests: XCTestCase {
         XCTAssertTrue(store.feed().isEmpty, "the band's feed is gone from this device")
     }
 
+    /// Leaves the open group; the server then lists `rest`.
+    private func leave(_ id: String, rest: [String], _ account: AccountModel) async {
+        StubServer.routes["POST churches/\(id)/leave"] = (204, "")
+        StubServer.routes["GET churches"] = (200, "[\(rest.joined(separator: ","))]")
+        let left = await account.leaveChurch(UUID(uuidString: id)!)
+        XCTAssertTrue(left, account.failure ?? "")
+    }
+    private func leadBoth(_ store: Store) {
+        store.mutate {
+            $0.account?.church?.role = .leader
+            $0.parked[churchID]?.church.role = .leader
+        }
+    }
+    private let shenandoah = Song(
+        id: "shenandoah", title: "Shenandoah", artist: "Trad", key: "D", time: "4/4", bpm: 72, chordPro: "[D]Oh Shenandoah")
+
+    /// Intent (docs/ARCHITECTURE.md rule R30, "Leaving a group keeps every song of your own"): Mine was picked while there were two groups, and one
+    /// was left before Save. The song went to the group that was left over, and off the phone with it.
+    func testASongPickedForMineStaysMineWhenAGroupIsLeftBeforeSave() async throws {
+        let (account, store) = try await twoGroups()
+        leadBoth(store)
+        store.addTarget = .mine
+        let picked = store.addTarget
+        await leave(bandID, rest: [church], account)
+        XCTAssertTrue(store.add(shenandoah, to: picked))
+        XCTAssertEqual(store.song("shenandoah")?.own, true)
+        XCTAssertFalse(store.outbox.contains(.song("shenandoah")), "the group's server never hears of it")
+        await leave(churchID, rest: [], account)
+        XCTAssertEqual(store.song("shenandoah")?.chordPro, "[D]Oh Shenandoah")
+    }
+
+    /// Intent (R30): the group picked for a song was left before Save. The song is the person's own, never another group's.
+    func testASongPickedForAGroupThatWasLeftBecomesMine() async throws {
+        let (account, store) = try await twoGroups()
+        leadBoth(store)
+        await leave(bandID, rest: [church], account)
+        XCTAssertTrue(store.add(shenandoah, to: .group(UUID(uuidString: bandID)!)))
+        XCTAssertEqual(store.song("shenandoah")?.own, true)
+        XCTAssertFalse(store.outbox.contains(.song("shenandoah")))
+    }
+
+    /// Intent (R30; PRD screen 10, "with two or more groups first asks Add to"): a leader of one group is not asked, and the song is the group's;
+    /// the plus inside the library Mine is a pick, and the song is theirs.
+    func testALeaderOfOneGroupAddsToItUnlessTheyPickMine() async throws {
+        let (account, store) = try await twoGroups()
+        leadBoth(store)
+        await leave(bandID, rest: [church], account)
+        store.addPick = nil
+        XCTAssertEqual(store.addTarget, .group(UUID(uuidString: churchID)!))
+        XCTAssertEqual(store.newSongGroup, UUID(uuidString: churchID))
+        XCTAssertTrue(store.add(shenandoah))
+        XCTAssertNil(store.song("shenandoah")?.own)
+        XCTAssertTrue(store.outbox.contains(.song("shenandoah")))
+        store.addTarget = .mine
+        XCTAssertNil(store.newSongGroup, "the Songbook picks on that sheet are the person's own too")
+        XCTAssertTrue(store.add(Song(id: "own", title: "Own", artist: "Ruth", key: "D", time: "4/4", bpm: 72, chordPro: "[D]Own")))
+        XCTAssertEqual(store.song("own")?.own, true)
+    }
+
+    /// Intent (R30): with no group left a new song is the person's own, so the next group they join does not take it.
+    func testASongSavedWithNoGroupLeftIsNotTakenByTheNextGroup() async throws {
+        let (account, store) = try await twoGroups()
+        await leave(bandID, rest: [church], account)
+        await leave(churchID, rest: [], account)
+        XCTAssertTrue(store.add(shenandoah))
+        StubServer.routes["GET churches"] = (200, "[\(band)]")
+        let joined = await account.join(code: "K7Q-4MD")
+        XCTAssertTrue(joined, account.failure ?? "")
+        XCTAssertEqual(store.song("shenandoah")?.own, true)
+        await leave(bandID, rest: [], account)
+        XCTAssertEqual(store.song("shenandoah")?.title, "Shenandoah")
+    }
+
+    /// Intent (R30): the share panel saves to Mine while the server has ended the sign-in. Signed in again, the song is still the person's own,
+    /// and leaving their groups keeps it.
+    func testASongSharedToMineWhileTheSignInIsEndedStaysMine() async throws {
+        let (account, store) = try await twoGroups()
+        account.signOut()
+        XCTAssertEqual(store.state.session, .ended(user: UUID(uuidString: userID)!))
+        try shareToMine(shenandoah, store)
+        await account.signInForTest(id: "ruth", name: "Ruth Jansen")
+        XCTAssertEqual(store.groups.count, 2, "both groups came back")
+        await leave(bandID, rest: [church], account)
+        await leave(churchID, rest: [], account)
+        XCTAssertEqual(store.song("shenandoah")?.chordPro, "[D]Oh Shenandoah")
+        XCTAssertEqual(store.song("shenandoah")?.own, true)
+    }
+
+    /// Intent (R30): the same for a person who has never signed in on this phone and leads the group their sign-in finds.
+    func testASongSharedToMineBeforeTheFirstSignInStaysMine() async throws {
+        StubServer.routes["POST auth/test"] = (200, #"{"user":\#(user),"token":"tok"}"#)
+        StubServer.routes["GET churches"] = (200, "[\(church.replacingOccurrences(of: "member", with: "leader"))]")
+        stubChurch(churchID, team: churchTeam, name: "Sunday band", part: "Drums")
+        let (account, store) = model()
+        try shareToMine(shenandoah, store)
+        await account.signInForTest(id: "ruth", name: "Ruth Jansen")
+        XCTAssertEqual(store.groups.count, 1)
+        XCTAssertFalse(store.outbox.contains(.song("shenandoah")), "the group's server never hears of it")
+        await leave(churchID, rest: [], account)
+        XCTAssertEqual(store.song("shenandoah")?.chordPro, "[D]Oh Shenandoah")
+        XCTAssertEqual(store.song("shenandoah")?.own, true)
+    }
+
+    /// The share panel hands the app a song saved to Mine, and the app picks it up.
+    private func shareToMine(_ song: Song, _ store: Store) throws {
+        let folder = dir.appendingPathComponent("shared", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try ShareHandOff.write(SharedSongFile(song: song, target: .mine, savedAt: Date(timeIntervalSince1970: 1)), in: folder)
+        XCTAssertEqual(store.pickUpSharedSongs(in: folder), 1)
+    }
+
     func testAnOnlyChurchAdminIsRefusedAndStaysInTheGroup() async throws {
         let (account, store) = try await twoGroups()
         StubServer.routes["POST churches/\(bandID)/leave"] = (409, #"{"error":true,"reason":"Hand over the church before leaving"}"#)

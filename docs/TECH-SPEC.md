@@ -869,8 +869,8 @@ Only the account and sync code call `APIClient`.
 - **Share a chord page (PLS-649):** the `PraiseLineupShare` extension (`com.rojcarranza.praiselineup.share`, same app group) accepts one web URL, one web page and text.
   Safari's preprocessing script (`SharePage.js`, `NSExtensionJavaScriptPreprocessingFile`) returns the page's title, address, selection, every `<pre>` or `<textarea>` block with the `data-key` it sits under, the page's text and its schema.org song details; Chrome hands only the link, which the panel loads in a hidden `WKWebView` and reads with the same script (a connection is needed; with none the panel says so and saves nothing).
   `SharedPage` takes the selection if the person made one, else the block with the most chord lines, writes the page's title, artist and key in as ChordPro directives where the block does not already state them, and reads the text with `SongImport.textCandidate` (the same reader as the song editor's chart box).
-  The panel waits for Save, then writes a `SharedSongFile` (song and target) to `shared-songs/` in the app group and remembers the pick; it never opens the app.
-  The app, on launch and each return to the front (`RootView`), adds each file with `Store.add(_:to:)`, through `inGroup(_:_:)` for a group that is not open so the open group stays open (a group the person no longer leads takes it into their own songs; a song the picked library already holds, by `SongImport.isHeld` against `heldSongs(for:)`, is skipped), deletes the file, and shows nothing.
+  The panel waits for Save, then writes a `SharedSongFile` (song and target) to `shared-songs/` in the app group, and remembers the pick when it asked where the song goes; a leader of one group is not asked, and the file names that group. It never opens the app.
+  The app, on launch and each return to the front (`RootView`), adds each file with `Store.add(_:to:)`, through `inGroup(_:_:)` for a group that is not open so the open group stays open (a song for Mine, for a group the person no longer leads, or picked up while nobody is signed in goes into their own songs; a song the picked library already holds, by `SongImport.isHeld` against `heldSongs(for:)`, is skipped), deletes the file, and shows nothing.
   A group's song goes up at the next sync.
   The app keeps `add-to.json` current for the panel (`AddToSnapshot`).
   No feature switch: a share sheet entry cannot follow a server switch.
@@ -1056,7 +1056,8 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
   `LeaveGate` asks only about work on screen.
   A page that no longer shows is then let go (`pagesLeft`), so a song put back on the setlist opens no page by itself.
   The song the iPad fills its chart column with is not pushed on an iPhone, since nobody opened it.
-  A page that makes songs (Combine, a new song, an import review) carries the library it adds to in its route; `store.addTarget` is only the Add song panel's pick.
+  A page that makes songs (Combine, a new song, an import review) carries the library it adds to in its route.
+  `store.addPick` is what the person picked, in the Add song panel or by the plus inside a library, and nil when nobody asked; `store.addTarget` reads as that pick, else as the one group a person leads when they are in no other, else as Mine.
   Combine songs works out from it where Save puts the song (`Store.newSongHome`, Mine for someone who does not lead the group), opens that group so its songs can be picked, and offers and saves only songs that may go there (`LibrarySong.mayGo(into:)`, asked again by `Store.saveMix`).
   Sign-out, and a phone that no longer knows who the person is (Start over, or their last group gone), send every section back to its first page; first run opened from inside the app keeps them, so closing it returns to the page it was opened from, such as Settings.
   The Groups tab's Schedule still pushes its own date and song pages, which this place does not hold.

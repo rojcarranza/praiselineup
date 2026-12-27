@@ -1,6 +1,5 @@
 // the temporary copy of a pasted PDF is removed once the import is done with it (`PastedPDFCleanupTests`)
 
-import UIKit
 import XCTest
 
 @testable import PraiseLineup
@@ -12,9 +11,9 @@ final class PastedPDFCleanupTests: XCTestCase {
     private func pastedCopy() throws -> URL {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("pl-pasted-test-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let data = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 200, height: 200)).pdfData { $0.beginPage() }
         let copy = folder.appendingPathComponent("Pasted PDF.pdf")
-        try data.write(to: copy)
+        // A page with text: one without goes to the picture reader, whose first start took over 20 seconds on a busy computer.
+        try ImportSampleFiles.textPDF.write(to: copy)
         addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
         return copy
     }

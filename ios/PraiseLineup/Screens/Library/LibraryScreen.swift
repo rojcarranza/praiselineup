@@ -136,7 +136,7 @@ struct LibraryScreen: View {
             }
         } else {
             addItem {
-                store.addTarget = .mine
+                store.addPick = nil
                 showAdd = true
             }
         }
@@ -190,7 +190,7 @@ struct LibraryScreen: View {
     /// A Getting started step asked for Add song: it opens on the group the step names, or on the person's own songs.
     private func openPendingAddSong() {
         store.pendingAddSong = false
-        store.addTarget = store.pendingAddGroup.map { .group($0) } ?? .mine
+        store.addPick = store.pendingAddGroup.map { .group($0) }
         store.pendingAddGroup = nil
         showAdd = true
     }

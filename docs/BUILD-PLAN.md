@@ -42,7 +42,7 @@ How to move a spec and write its proof is in the new-project skill's page on a p
 | [ ] | 28 | Prove R27: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R27 | `sh scripts/proofs.sh R27` | independent | the check passes |
 | [x] | 29 | Prove R28: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R28 | `sh scripts/proofs.sh R28` | independent | the check passes |
 | [x] | 30 | Prove R29: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R29 | `sh scripts/proofs.sh R29` | independent | the check passes |
-| [ ] | 31 | Prove R30: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R30 | `sh scripts/proofs.sh R30` | independent | the check passes |
+| [x] | 31 | Prove R30: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R30 | `sh scripts/proofs.sh R30` | independent | the check passes |
 | [x] | 32 | Prove R31: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R31 | `sh scripts/proofs.sh R31` | independent | the check passes |
 | [x] | 33 | Prove R32: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R32 | `sh scripts/proofs.sh R32` | independent | the check passes |
 | [x] | 34 | Prove R33: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R33 | `sh scripts/proofs.sh R33` | independent | the check passes |

@@ -31,6 +31,19 @@ final class SharedSongsTests: XCTestCase {
 
     // MARK: The panel
 
+    /// Intent (docs/ARCHITECTURE.md rule R30): with one group the panel asks nothing, so the song names the group it is for. Saved as Mine, it
+    /// could not be told from a song the person picked for Mine before they left another group.
+    func testWithOneGroupThePanelNamesThatGroup() {
+        let only = UUID()
+        func snapshot(_ groups: [UUID], asks: Bool) -> AddToSnapshot {
+            AddToSnapshot(
+                libraryName: "Mine", groups: groups.map { .init(id: $0, name: "Hillside Band", isBand: true, icon: "", color: "") }, asksWhere: asks, held: [])
+        }
+        XCTAssertEqual(snapshot([only], asks: false).valid(.mine), .group(only))
+        XCTAssertEqual(snapshot([], asks: false).valid(nil), .mine, "a member's song is their own")
+        XCTAssertEqual(snapshot([only], asks: true).valid(.mine), .mine, "asked, the pick holds")
+    }
+
     func testNothingIsHandedOverUntilSave() {
         var panel = ShareImport()
         XCTAssertEqual(panel.handle(.read(song, heldIn: [])), [])

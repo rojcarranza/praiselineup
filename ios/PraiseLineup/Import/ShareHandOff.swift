@@ -49,8 +49,12 @@ struct AddToSnapshot: Codable, Equatable {
 
     func targets() -> [ShareTarget] { [.mine] + groups.map { .group($0.id) } }
 
-    /// A last pick that is no longer on offer falls back to the person's own songs.
-    func valid(_ pick: ShareTarget?) -> ShareTarget { pick.flatMap { targets().contains($0) ? $0 : nil } ?? .mine }
+    /// A last pick that is no longer on offer falls back to the person's own songs. With no list to pick from, a leader's song is for their
+    /// one group, named here because the person may leave it before the app adds the song.
+    func valid(_ pick: ShareTarget?) -> ShareTarget {
+        guard asksWhere else { return groups.first.map { .group($0.id) } ?? .mine }
+        return pick.flatMap { targets().contains($0) ? $0 : nil } ?? .mine
+    }
 
     func write(in folder: URL? = ShareHandOff.folder()) throws {
         guard let folder else { return }

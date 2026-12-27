@@ -53,6 +53,8 @@ Each has an issue that holds the test or the order, or stands in the file of ord
 | `SongSync`, R3 | Fixed: a leader saved an order in the Song order sheet after a teammate saved another one while it was open: nothing was said, and the teammate's order was lost. | None; the order is in [`R3.sh`](../../proofs/cases/R3.sh) |
 | `SessionGroups`, R9 | Fixed: a person who saved a group's song signed out and kept their own songs, and the song's saved versions stayed on the phone. | [#1496](https://github.com/rojcarranza/praiselineup/issues/1496) |
 | `SessionGroups`, R11 | Fixed: another person of that group then signed in on the phone, which still held what the first person had saved of the song, and the song opened with the first person's capo. | [#1496](https://github.com/rojcarranza/praiselineup/issues/1496) |
+| `OwnSongsStay`, R30 | Fixed: a person picked Mine for a new song and left one of their two groups before Save: the song went into the other group, and off the phone when they left that one too. | [#1508](https://github.com/rojcarranza/praiselineup/issues/1508) |
+| `OwnSongsStay`, R30 | Fixed: a person saved a song to Mine from the share panel while the server had ended their sign-in: the song went into the first group that opened after they signed in again, and off the phone when they left it. | [#1508](https://github.com/rojcarranza/praiselineup/issues/1508) |
 | `SetlistSync`, TeamSaveKeepsEdits | Fixed: a leader saved a tempo for the team before their phone had read another leader's setlist edit, and that edit was taken back. | [#1349](https://github.com/rojcarranza/praiselineup/issues/1349) |
 | `SetlistSync`, TeamSaveKeepsEdits | Fixed: the same for a key saved for the team. | [#1367](https://github.com/rojcarranza/praiselineup/issues/1367) |
 | `SetlistSync`, PhonesAgree | Fixed: a person taps Ready while a leader's change to that date is on its way, and their phone did not show that change until somebody changed the date again. | [#1350](https://github.com/rojcarranza/praiselineup/issues/1350) |
@@ -158,6 +160,7 @@ The names are the ones in the map files (`ios/PraiseLineup/.architecture.json` a
 | `SoundSession`, in `proofs/tla/` | audio session, audio run, tuner microphone, click owner |
 | `AddSongIntake` | import run, picture check walk |
 | `ChordTimingStays`, in `proofs/tla/` | chord timing, for where a timing may go |
+| `OwnSongsStay`, in `proofs/tla/` | session and group rows, for where a new song goes and what leaving takes |
 
 `AwayDates` and `AwayFirstRead` cover no machine of the map files: they are the marks that say a person's away dates still wait to be sent, and that a phone has not read them yet.
 `ProgressMark`, in `proofs/tla/`, covers no machine of the app: it is a person's progress mark on a song, which goes to their other phones with their song settings (rule R20).
