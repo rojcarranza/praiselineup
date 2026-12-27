@@ -70,7 +70,10 @@ final class CatalogPhone {
         let all = letters(library.songs(in: "All").map(\.song.id))
         precondition(all == letters(library.songs(in: "Catalog").map(\.song.id)), "All and Catalog list other songs")
         precondition(all == letters(library.rows(in: .library("All"), query: "Anthem").ids), "a search finds other songs than All lists")
-        precondition(all.isEmpty != store.libraryEntries.contains { $0.kind == .catalog }, "Library has a Catalog with no song, or none with one")
+        let hasCatalog = store.libraryEntries.contains { $0.kind == .catalog }
+        // A licence that ended between the two reads makes them differ: the case is then late, and is played again.
+        let ended = library.until.map { $0 <= .now } ?? false
+        precondition(ended || all.isEmpty != hasCatalog, "Library has a Catalog with no song, or none with one")
         return all
     }
 
