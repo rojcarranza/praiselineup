@@ -1,4 +1,4 @@
-// Add song reads a file by what is inside it, never by its name (PLS-1190, part read-by-content; model AddSongIntake.tla, rules 1, 3 and 8):
+// Add song reads a file by what is inside it, never by its name (PLS-1190, part read-by-content; spec proofs/tla/AddSongIntake.tla, rules 1, 3 and 8):
 // the same sheet reads the same under any file name and in any folder, a file that is no chord sheet is named and never saved, a Word file over
 // 25 MB is named without being opened, a folder's files are all counted, the Files picker offers every file, and the reading overlay
 // tells a PDF, a picture or a folder from a text file by its first bytes. One sheet, Amazing Grace, is written as each kind of file
@@ -196,6 +196,30 @@ struct SongImportContentTests {
         let candidate = SongImport.candidate(for: large)
         #expect(candidate.song == nil)
         #expect(candidate.problems == [NotSaved.unreadable])
+    }
+
+    // MARK: R14: a file read in part is never saved
+
+    /// Intent (PRD section 6.6, rule 26): "A file the app could not read fully is never saved with chords missing." A PDF with the sheet as text on
+    /// one page and as a picture on another was read off its text alone and saved without the picture page's chords.
+    @Test(arguments: [
+        ([true, false], "Page 2 could not be read"), ([false, true], "Page 1 could not be read"), ([true, false, false], "Pages 2, 3 could not be read"),
+    ])
+    func aPDFWithTextPagesAndPicturePagesIsNamedAndNotSaved(_ isText: [Bool], _ line: String) throws {
+        let scratch = try Scratch()
+        let c = SongImport.candidate(for: try scratch.write(ImportSampleFiles.pdf(pagesAsText: isText), named: "grace.pdf"))
+        #expect(c.song == nil)
+        #expect(c.problems == [line])
+        #expect(SongImport.review([c], existing: []).unreadable.map(\.fileName) == ["grace.pdf"])
+    }
+
+    /// The other side: a page with nothing the reader left out does not hold the song back, whatever its box or turn.
+    @Test(arguments: ImportSampleFiles.SecondPage.allCases)
+    func aPageWithNoChordsToReadDoesNotKeepASheetFromBeingSaved(_ second: ImportSampleFiles.SecondPage) throws {
+        let scratch = try Scratch()
+        let c = SongImport.candidate(for: try scratch.write(ImportSampleFiles.textPDF(then: second), named: "grace.pdf"))
+        #expect(c.isComplete, "\(second): \(c.problems.joined(separator: ", "))")
+        #expect(c.song?.chart.chords == ImportSampleFiles.chords, "\(second)")
     }
 
     // MARK: Rule 3: nothing brought is lost without a word

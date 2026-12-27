@@ -5,6 +5,7 @@ import SwiftUI
 /// `ImportReviewBar`; the review itself opens on the Library stack.
 struct ImportRunOverlay: View {
     @Environment(ImportRunHost.self) private var imports
+    @Environment(Store.self) private var store
 
     var body: some View {
         ZStack {
@@ -26,6 +27,7 @@ struct ImportRunOverlay: View {
             }
         }
         .animation(nil, value: imports.run)
+        .onAppear { imports.add = { store.add($0, to: $1) } }
     }
 }
 

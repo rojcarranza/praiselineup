@@ -155,13 +155,15 @@ extension SongImport {
             }
             // Every PDF with selectable text is read by where its text sits on the page, SongSelect's or any other chord sheet's: a title
             // and chords are enough. A sheet the position reader finds no chart in goes through the same reader as a pasted text.
-            if reading.hasChart || reading.ccliNumber != nil { return candidate(from: reading, url: url) }
+            let unread = UnreadPages.among(reading.pagesWithoutChords, of: url)
+            if reading.hasChart || reading.ccliNumber != nil { return candidate(from: reading, url: url).leavingOut(pages: unread) }
             if let text {
                 // Some viewers print a bare "Page 1" first line; it is not the song's title.
                 let sheet = text.replacingOccurrences(of: #"\A\s*Page \d+[ \t]*\n"#, with: "", options: .regularExpression)
                 return textCandidate(url: url, kind: .songSelectPDF, text: sheet, emptyProblem: String(localized: "No text to read; the pages may be pictures"))
+                    .leavingOut(pages: unread)
             }
-            return candidate(from: reading, url: url)
+            return candidate(from: reading, url: url).leavingOut(pages: unread)
         case .picture:
             return pictureCandidate(url: url, kind: .picture, reading: PictureSheet.read(image: url))
         case .text, .rtf, .rtfd, .word:
@@ -211,7 +213,7 @@ extension SongImport {
         if let key = reading.key { chart.meta["key"] = key }
         var c = chartCandidate(url: url, kind: kind, chart: chart, saidKey: nil)
         c.picture = PictureCheck(pages: reading.previews, unsureChords: reading.unsureChords)
-        return c
+        return c.leavingOut(pages: reading.unreadPages)
     }
 
     static func candidate(from reading: SongSelectReading, url: URL) -> ImportCandidate {

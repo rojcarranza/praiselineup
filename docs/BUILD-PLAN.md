@@ -25,8 +25,8 @@ How to move a spec and write its proof is in the new-project skill's page on a p
 | [ ] | 11 | Prove R10: move `PushRegistration` into `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R10 | `sh scripts/proofs.sh R10` | independent | the check passes |
 | [ ] | 12 | Prove R11: add the rule's two configs and replay it on the shipped code | 10 | R11 | `sh scripts/proofs.sh R11` | independent | the check passes |
 | [x] | 13 | Prove R12: move `SoundSession` into `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R12 | `sh scripts/proofs.sh R12` | independent | the check passes |
-| [ ] | 14 | Prove R13: move `AddSongIntake` into `proofs/tla/`, write the rule into the spec, add the step that saves before Save for the broken config to turn on, add the rule's two configs and replay it on the shipped code | 1 | R13 | `sh scripts/proofs.sh R13` | independent | the check passes |
-| [ ] | 15 | Prove R14: add the rule's two configs and replay it on the shipped code | 14 | R14 | `sh scripts/proofs.sh R14` | independent | the check passes |
+| [x] | 14 | Prove R13: move `AddSongIntake` into `proofs/tla/`, write the rule into the spec, add the step that saves before Save for the broken config to turn on, add the rule's two configs and replay it on the shipped code | 1 | R13 | `sh scripts/proofs.sh R13` | independent | the check passes |
+| [x] | 15 | Prove R14: add the rule's two configs and replay it on the shipped code | 14 | R14 | `sh scripts/proofs.sh R14` | independent | the check passes |
 | [x] | 16 | Prove R15: move `TaskSimulators` into `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R15 | `sh scripts/proofs.sh R15` | independent | the check passes |
 | [ ] | 17 | Prove R16: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R16 | `sh scripts/proofs.sh R16` | independent | the check passes |
 | [ ] | 18 | Prove R17: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R17 | `sh scripts/proofs.sh R17` | independent | the check passes |

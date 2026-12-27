@@ -4,7 +4,7 @@
 // a long chart in its box of 300 points, where added sections and a second paste show, ready to type, with Paste level with the section
 // chips, and the box's whole border staying between the top bar and the keyboard; only Back leaving once a field has the keyboard;
 // a picture sheet with no writers or copyright line renamed and saved, and saved from its check page's Edit, over the
-// Other Sources folder read in place)
+// Other Sources folder read in place; an import of a typed sheet and one with a scanned page, where Save keeps the first alone)
 
 import XCTest
 
@@ -522,6 +522,62 @@ final class EditorUITests: UITestCase {
         let first = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Song 001'")).firstMatch
         XCTAssertTrue(first.appears(within: 120), "the import review did not open on a folder of 120 songs")
         app.terminate()
+    }
+
+    /// Intent (docs/PRD.md, section 6.6, rules 25 and 26): "Nothing a person brings to Add song is saved before they tap Save" and "A file the
+    /// app could not read fully is never saved with chords missing", for a typed sheet and one whose second page is a scan.
+    func testSaveKeepsTheWholeSheetAndNotTheOneWithAnUnreadPage() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("part-read-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let first = "Key: G\n\nVerse 1\nG         G7        C      G\nAmazing grace, how sweet the sound\nEm       D\nThat saved a wretch like me"
+        let second = "Verse 2\nG         C         G\nTwas grace that taught my heart to fear\nAm        D7        G\nAnd grace my fears relieved"
+        try sheet(["Whole Grace\n\(first)", second], scanned: []).write(to: folder.appendingPathComponent("Whole Grace.pdf"))
+        try sheet(["Half Grace\n\(first)", second], scanned: [1]).write(to: folder.appendingPathComponent("Half Grace.pdf"))
+
+        let app = launch(route: "import", extra: ["-plImport", folder.path])
+        XCTAssertTrue(app.navigationBars["Import songs"].appears(within: 120), "the import review did not open")
+        shoot("import-part-read", app)
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Half Grace.pdf' AND label CONTAINS 'Page 2 could not be read'"))
+                .firstMatch.appears(within: 5), "the sheet with a scanned page is not named with its page")
+        let save = app.buttons["Save 1 song"]
+        XCTAssertTrue(save.appears(within: 5), "the review does not offer the whole sheet alone")
+        save.tap()
+
+        XCTAssertTrue(app.librarySearch.appears(within: 10), "the library did not open after the save")
+        app.librarySearch.tap()
+        app.librarySearch.typeText("Grace")
+        let songs = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'song-' AND label CONTAINS 'Grace'"))
+        XCTAssertTrue(songs.matching(NSPredicate(format: "label BEGINSWITH 'Whole Grace'")).firstMatch.appears(within: 10), "Save did not save the whole sheet")
+        XCTAssertFalse(songs.matching(NSPredicate(format: "label BEGINSWITH 'Half Grace'")).firstMatch.exists, "the half read sheet was saved")
+        shoot("library-after-part-read", app)
+        app.terminate()
+    }
+
+    /// A PDF with these pages, the scanned ones as a picture of the page.
+    private func sheet(_ pages: [String], scanned: Set<Int>) -> Data {
+        let paper = CGRect(x: 0, y: 0, width: 612, height: 792)
+        func write(_ page: String) {
+            for (index, line) in page.components(separatedBy: "\n").enumerated() {
+                let place = CGPoint(x: 40, y: 40 + 18 * index)
+                (line as NSString).draw(at: place, withAttributes: [.font: UIFont.monospacedSystemFont(ofSize: 13, weight: .regular)])
+            }
+        }
+        return UIGraphicsPDFRenderer(bounds: paper).pdfData { pdf in
+            for (index, page) in pages.enumerated() {
+                pdf.beginPage()
+                if scanned.contains(index) {
+                    UIGraphicsImageRenderer(bounds: paper).image { context in
+                        UIColor.white.setFill()
+                        context.fill(paper)
+                        write(page)
+                    }.draw(in: paper)
+                } else {
+                    write(page)
+                }
+            }
+        }
     }
 
     /// The same sheet before it is saved: the check page's Edit opens the editor on it, and the editor saves it without the credits

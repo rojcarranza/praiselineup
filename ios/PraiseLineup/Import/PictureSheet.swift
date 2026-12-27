@@ -69,6 +69,8 @@ enum PictureSheet {
         var unsureChords: Set<Int> = []
         /// The pages as small pictures for the check page; never saved.
         var previews: [CGImage] = []
+        /// Pages that hold writing no line could be read from, or that could not be drawn, counted from 0.
+        var unreadPages: [Int] = []
         var chordCount: Int { sections.reduce(0) { $0 + $1.lines.reduce(0) { $0 + $1.segments.filter { $0.chord != nil }.count } } }
     }
 
@@ -79,12 +81,18 @@ enum PictureSheet {
         guard let document = PDFDocument(url: url), document.pageCount > 0 else { return nil }
         var pages: [(lines: [Line], size: CGSize)] = []
         var previews: [CGImage] = []
+        var unread: [Int] = []
         for index in 0..<document.pageCount {
-            guard let page = document.page(at: index), let image = render(page) else { continue }
-            pages.append((readLines(image), CGSize(width: image.width, height: image.height)))
+            guard let page = document.page(at: index), let image = render(page) else {
+                unread.append(index)
+                continue
+            }
+            let lines = readLines(image)
+            if lines.isEmpty, UnreadPages.holdsWriting(image, outside: []) { unread.append(index) }
+            pages.append((lines, CGSize(width: image.width, height: image.height)))
             if let small = preview(image) { previews.append(small) }
         }
-        return chart(pages: pages, previews: previews)
+        return chart(pages: pages, previews: previews, unread: unread)
     }
 
     /// The chart of a picture file, or nil when no text could be recognised.
@@ -104,17 +112,23 @@ enum PictureSheet {
     static func read(pages: [CGImage], progress: (Int) -> Void = { _ in }, isStopped: () -> Bool = { false }) -> Reading? {
         var read: [(lines: [Line], size: CGSize)] = []
         var previews: [CGImage] = []
+        var unread: [Int] = []
         for (index, page) in pages.enumerated() {
             // A page already being read finishes; the next one is not started.
             if isStopped() { return nil }
             autoreleasepool {
-                guard let image = fitted(page, longest: CGFloat(readSize)) else { return }
-                read.append((readLines(image), CGSize(width: image.width, height: image.height)))
+                guard let image = fitted(page, longest: CGFloat(readSize)) else {
+                    unread.append(index)
+                    return
+                }
+                let lines = readLines(image)
+                if lines.isEmpty, UnreadPages.holdsWriting(image, outside: []) { unread.append(index) }
+                read.append((lines, CGSize(width: image.width, height: image.height)))
                 if let small = preview(image) { previews.append(small) }
             }
             progress(index + 1)
         }
-        return chart(pages: read, previews: previews)
+        return chart(pages: read, previews: previews, unread: unread)
     }
 
     private static func read(source: CGImageSource) -> Reading? {
@@ -142,7 +156,7 @@ enum PictureSheet {
         context.setFillColor(CGColor(gray: 1, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         context.scaleBy(x: scale, y: scale)
-        context.translateBy(x: -box.minX, y: -box.minY)
+        // PDFKit moves the box's corner to the origin itself; moving it here too cuts a strip off a page whose box starts elsewhere.
         page.draw(with: .mediaBox, to: context)
         return context.makeImage()
     }
@@ -460,9 +474,9 @@ enum PictureSheet {
     // MARK: Chart
 
     /// Runs, lines, columns and chord placement as the SongSelect PDF reader does them, on the recognised lines of every page.
-    static func chart(pages: [(lines: [Line], size: CGSize)], previews: [CGImage]) -> Reading? {
+    static func chart(pages: [(lines: [Line], size: CGSize)], previews: [CGImage], unread: [Int] = []) -> Reading? {
         var builder = SongSelectPDF.ChartBuilder()
-        var reading = Reading(previews: previews)
+        var reading = Reading(previews: previews, unreadPages: unread)
         for (pageIndex, page) in pages.enumerated() {
             guard page.size.width > 0 else { continue }
             let scale = 612 / page.size.width

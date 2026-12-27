@@ -97,6 +97,26 @@ final class ImportRunTests: XCTestCase {
         XCTAssertTrue(run.isIdle)
     }
 
+    /// Intent (PRD section 6.6, rule 25): "Nothing a person brings to Add song is saved before they tap Save." `proofs/cases/R13.sh` plays the
+    /// orders on a real sheet; here, Save takes only songs the review holds, puts them where Add to stood, and says which had room.
+    func testSaveOnTheOpenReviewPutsItsSongsInTheLibraryAndLeavesTheReviewOpen() {
+        let songs = ["one", "two"].map { Song(id: $0, title: $0, artist: "", key: "G", time: "4/4", bpm: 80, chordPro: "[G]Hello") }
+        let other = Song(id: "other", title: "other", artist: "", key: "G", time: "4/4", bpm: 80, chordPro: "[G]Hello")
+        let host = ImportRunHost()
+        var added: [(id: String, target: AddTarget)] = []
+        host.add = { song, target in
+            added.append((song.id, target))
+            return song.id == "one"
+        }
+        XCTAssertEqual(host.send(.save(songs)), [], "no review is open")
+        host.send(.launched(review: ImportReview(songs: songs.map { ImportSong(song: $0, files: []) }), target: target))
+        XCTAssertEqual(added.count, 0, "opening the review saves nothing")
+        XCTAssertEqual(host.send(.save(songs + [other])).map(\.id), ["one"], "the free songs ran out after one")
+        XCTAssertEqual(added.map(\.id), ["one", "two"])
+        XCTAssertEqual(added.map(\.target), [target, target])
+        XCTAssertFalse(host.run.isIdle, "the Plus offer opens over the review")
+    }
+
     func testNotNowOnAHeldReviewEndsTheRunSoAnotherCanStart() {
         var run = reading()
         _ = run.handle(.finished(id: run1, review: review, opensNow: false))

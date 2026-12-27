@@ -7,7 +7,7 @@ struct ImportReviewScreen: View {
     /// Where the songs go: what the person picked when the import started, not what a later plus tap left in the store.
     var target: AddTarget
     var onSaved: ([Song]) -> Void
-    @Environment(Store.self) private var store
+    @Environment(ImportRunHost.self) private var imports
     @Environment(LeaveGate.self) private var gate
     @State private var review: ImportReview
     @State private var showPlus = false
@@ -73,7 +73,7 @@ struct ImportReviewScreen: View {
             if !newSongs.isEmpty {
                 PLButton(title: String(localized: "Save \(newSongs.count) songs"), size: .lg, icon: "check", full: true) {
                     // A Just me player saves up to their 30 free songs; the rest wait behind the Plus offer.
-                    let saved = newSongs.filter { store.add($0, to: target) }
+                    let saved = imports.send(.save(newSongs))
                     if saved.count < newSongs.count { showPlus = true } else { onSaved(saved) }
                 }
                 .padding(.horizontal, PLLayout.screenMargin).padding(.vertical, PLSpace.s4)

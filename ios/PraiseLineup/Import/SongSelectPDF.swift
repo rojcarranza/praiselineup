@@ -40,6 +40,8 @@ struct SongSelectReading {
     var guessedLigatures = 0
     /// Why the reading is not complete, in plain words; empty when it is.
     var problems: [String] = []
+    /// The song's pages the text layer gave no chord for, counted from 0: `UnreadPages` looks whether they hold writing it left out.
+    var pagesWithoutChords: [Int] = []
 
     var chordCount: Int { sections.reduce(0) { $0 + $1.lines.reduce(0) { $0 + $1.segments.filter { $0.chord != nil }.count } } }
     var isComplete: Bool { problems.isEmpty }
@@ -80,8 +82,14 @@ enum SongSelectPDF {
         var builder = ChartBuilder()
         var footer = FooterState()
         for index in 0..<document.pageCount where !footer.closed {
-            guard let page = document.page(at: index) else { continue }
-            readPage(runs: runs(on: page), bounds: page.bounds(for: .mediaBox), pageIndex: index, into: &reading, builder: &builder, footer: &footer)
+            let before = builder.chordLines
+            guard let page = document.page(at: index) else {
+                reading.pagesWithoutChords.append(index)
+                continue
+            }
+            let isSongs = readPage(
+                runs: runs(on: page), bounds: page.bounds(for: .mediaBox), pageIndex: index, into: &reading, builder: &builder, footer: &footer)
+            if isSongs, builder.chordLines == before { reading.pagesWithoutChords.append(index) }
         }
         reading.sections = builder.finish()
         reading.chordLines = builder.chordLines
@@ -239,16 +247,17 @@ enum SongSelectPDF {
         return String(text[..<range.lowerBound]).trimmingCharacters(in: .whitespaces)
     }
 
+    /// False for a page that starts the same song in another key, which is not read.
     private static func readPage(
         runs allRuns: [Run], bounds: CGRect, pageIndex: Int, into reading: inout SongSelectReading,
         builder: inout ChartBuilder, footer: inout FooterState
-    ) {
+    ) -> Bool {
         // A later page that opens with another key is the same song printed in that key; the first key is the one kept.
         if pageIndex > 0, let written = reading.writtenKey,
             let other = allRuns.lazy.filter({ isFactsRun($0.text) }).compactMap({ capture(keyPattern, in: $0.text) }).first, other != written
         {
             footer.closed = true
-            return
+            return false
         }
         // Single runs that are not part of the chart: the facts line, the web address, "Page 1 of 2", chord diagrams.
         var runs: [Run] = []
@@ -272,7 +281,7 @@ enum SongSelectPDF {
             }
             runs.append(run)
         }
-        guard !runs.isEmpty else { return }
+        guard !runs.isEmpty else { return true }
         var boundary = columnBoundary(runs + diagram, pageWidth: bounds.width)
         if boundary == nil, let known = footer.boundary, !runs.contains(where: { $0.minX < known - 3 && $0.maxX > known + 3 }) { boundary = known }
         if let boundary { footer.boundary = boundary }
@@ -394,6 +403,7 @@ enum SongSelectPDF {
                 }
             }
         }
+        return true
     }
 
     /// A page's top line on a later page of a SongSelect sheet: "Title - 2", or "Page 2".

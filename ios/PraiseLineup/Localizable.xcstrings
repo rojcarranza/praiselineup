@@ -4495,6 +4495,26 @@
         }
       }
     },
+    "Page %@ could not be read": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagina %@ kon niet worden gelezen"
+          }
+        }
+      }
+    },
+    "Pages %@ could not be read": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagina's %@ konden niet worden gelezen"
+          }
+        }
+      }
+    },
     "Paste ChordPro": {
       "extractionState": "manual",
       "localizations": {

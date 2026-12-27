@@ -99,6 +99,47 @@ enum ImportSampleFiles {
         }
     }
 
+    /// The sheet once on each page, as text or as a picture of it, as a scan added to a typed sheet makes.
+    static func pdf(pagesAsText: [Bool]) -> Data {
+        let picture = image
+        return UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792)).pdfData { context in
+            for isText in pagesAsText {
+                context.beginPage()
+                if isText { drawText(amazingGrace) } else { picture.draw(in: CGRect(x: 0, y: 0, width: 612, height: 459)) }
+            }
+        }
+    }
+
+    /// What can follow a sheet's last chords.
+    enum SecondPage: CaseIterable, Sendable {
+        case blank, logo, words, turnedWords, wordsInAShiftedBox
+    }
+
+    static func textPDF(then second: SecondPage) -> Data {
+        let data = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792)).pdfData { context in
+            context.beginPage()
+            drawText(amazingGrace)
+            context.beginPage()
+            switch second {
+            case .blank: break
+            case .logo: UIBezierPath(ovalIn: CGRect(x: 280, y: 700, width: 40, height: 40)).fill()
+            case .words, .turnedWords, .wordsInAShiftedBox: drawText("Sing the last line twice\nThen end softly and hold")
+            }
+        }
+        let document = PDFDocument(data: data)!
+        let page = document.page(at: 1)!
+        if second == .turnedWords { page.rotation = 90 }
+        if second == .wordsInAShiftedBox { page.setBounds(CGRect(x: -40, y: -40, width: 692, height: 832), for: .mediaBox) }
+        return document.dataRepresentation()!
+    }
+
+    private static func drawText(_ text: String) {
+        for (index, line) in text.components(separatedBy: "\n").enumerated() {
+            (line as NSString).draw(
+                at: CGPoint(x: 40, y: 40 + 16 * CGFloat(index)), withAttributes: [.font: UIFont.monospacedSystemFont(ofSize: 12, weight: .regular)])
+        }
+    }
+
     /// The sheet drawn as a picture.
     static var image: UIImage {
         let font = UIFont.monospacedSystemFont(ofSize: 40, weight: .regular)
