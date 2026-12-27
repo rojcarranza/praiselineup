@@ -19,7 +19,7 @@ extension FirstRunUITests {
     private func openLook(of row: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let list = app.buttons["library-looks-row"]
         if !app.navigationBars["Icons and colors"].exists {
-            XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 20), "Settings did not open", file: file, line: line)
+            XCTAssertTrue(app.navigationBars["Settings"].appears(within: 20), "Settings did not open", file: file, line: line)
             app.revealBelowTheBar(list, bar: app.navigationBars["Settings"], swipes: 12)
             list.tap()
         }
@@ -27,9 +27,9 @@ extension FirstRunUITests {
         let library = app.buttons.matching(
             NSPredicate(format: "identifier == %@ OR (identifier BEGINSWITH 'look-of-' AND label BEGINSWITH %@)", "look-of-\(row)", row)
         ).firstMatch
-        XCTAssertTrue(library.waitForExistence(timeout: 10), "Icons and colors lists no \(row)", file: file, line: line)
+        XCTAssertTrue(library.appears(within: 10), "Icons and colors lists no \(row)", file: file, line: line)
         library.tap()
-        XCTAssertTrue(app.buttons["look-save"].waitForExistence(timeout: 5), "\(row) did not open its sheet", file: file, line: line)
+        XCTAssertTrue(app.buttons["look-save"].appears(within: 5), "\(row) did not open its sheet", file: file, line: line)
     }
 
     private func save(icon: String, color: String, in app: XCUIApplication) {
@@ -97,7 +97,7 @@ extension FirstRunUITests {
         app.reveal(delete)
         delete.tap()
         app.buttons.matching(identifier: "delete-erase").firstMatch.tap()
-        XCTAssertTrue(app.buttons["Get started"].waitForExistence(timeout: 20), "deleting the account shows Welcome")
+        XCTAssertTrue(app.buttons["Get started"].appears(within: 20), "deleting the account shows Welcome")
         app.openSettingsAsJustMe()
         openLook(of: "Mine", in: app)
         XCTAssertFalse(app.buttons["look-original"].exists, "Mine wears its original look again")
@@ -112,7 +112,7 @@ extension FirstRunUITests {
         let save = app.buttons["look-save"]
         save.tap()
         let reason = app.staticTexts.matching(NSPredicate(format: "identifier == 'look-failure'")).firstMatch
-        XCTAssertTrue(reason.waitForExistence(timeout: 30), "a group's save without a connection says nothing", file: file, line: line)
+        XCTAssertTrue(reason.appears(within: 30), "a group's save without a connection says nothing", file: file, line: line)
         app.waitUntilIdle()
         shoot(app, "looks-group-save-failed")
         XCTAssertFalse(reason.label.isEmpty, file: file, line: line)
@@ -128,7 +128,7 @@ extension FirstRunUITests {
 
     private func backToSettings(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         app.navigationBars["Icons and colors"].buttons.firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "Icons and colors leads back to Settings", file: file, line: line)
+        XCTAssertTrue(app.navigationBars["Settings"].appears(within: 10), "Icons and colors leads back to Settings", file: file, line: line)
     }
 
     /// Intent (issue #1270, the approved plan: signed out a pick stays on the device until the sign-in, and goes to the account where it has
@@ -153,7 +153,7 @@ extension FirstRunUITests {
         app.reveal(startOver)
         startOver.tap()
         app.buttons.matching(identifier: "start-over-confirm").firstMatch.tap()
-        XCTAssertTrue(app.buttons["Get started"].waitForExistence(timeout: 20), "Start over shows Welcome")
+        XCTAssertTrue(app.buttons["Get started"].appears(within: 20), "Start over shows Welcome")
 
         app.openSettingsAsJustMe()
         openLook(of: "Mine", in: app)
@@ -180,7 +180,7 @@ extension FirstRunUITests {
         delete.tap()
         app.buttons.matching(identifier: "delete-keep").firstMatch.tap()
         let settings = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Settings'")).firstMatch
-        XCTAssertTrue(settings.waitForExistence(timeout: 20), "a player who began alone is back on their own songs")
+        XCTAssertTrue(settings.appears(within: 20), "a player who began alone is back on their own songs")
         settings.tap()
         openLook(of: "Mine", in: app)
         XCTAssertFalse(app.buttons["look-original"].exists, "the deleted account left Mine its look")

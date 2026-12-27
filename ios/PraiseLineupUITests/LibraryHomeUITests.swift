@@ -137,7 +137,7 @@ final class LibraryHomeUITests: UITestCase {
         let app = launch(state: "groups=2", appearance: "Automatic")
         let mine = library("Mine", in: app)
         let group = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'library-A1B2C3D4'")).firstMatch
-        XCTAssertTrue(mine.waitForExistence(timeout: 15) && group.exists, "Library lists Mine and the band")
+        XCTAssertTrue(mine.appears(within: 15) && group.exists, "Library lists Mine and the band")
         for (row, across) in [(mine, 0.125), (group, 0.96)] {
             openIconAndColor(of: row, in: app)
             app.buttons["look-color-any"].tap()
@@ -162,7 +162,7 @@ final class LibraryHomeUITests: UITestCase {
     func testVoiceOverReadsTheColoursInDutch() {
         let app = launch(state: "groups=2", extra: ["-AppleLanguages", "(nl)", "-AppleLocale", "nl_NL"])
         let mine = library("Mine", in: app)
-        XCTAssertTrue(mine.waitForExistence(timeout: 15))
+        XCTAssertTrue(mine.appears(within: 15))
         openIconAndColor(of: mine, in: app, named: "Icoon en kleur")
         let names = [
             "green": "Groen", "teal": "Blauwgroen", "sky": "Hemelsblauw", "indigo": "Indigo", "violet": "Violet", "berry": "Bessenrood",
@@ -178,7 +178,7 @@ final class LibraryHomeUITests: UITestCase {
     func testHoldingALibraryGivesItAnIconAndAnyColorAndItsOriginalLookBack() throws {
         let app = launch(state: "groups=2")
         let songbook = library("Starter", in: app)
-        XCTAssertTrue(songbook.waitForExistence(timeout: 15), "the Songbook is one of the libraries")
+        XCTAssertTrue(songbook.appears(within: 15), "the Songbook is one of the libraries")
         let original = try tileColor(of: songbook, in: app)
 
         openIconAndColor(of: songbook, in: app)
@@ -214,9 +214,9 @@ final class LibraryHomeUITests: UITestCase {
     private func openIconAndColor(of row: XCUIElement, in app: XCUIApplication, named name: String = "Icon and color") {
         row.press(forDuration: 1.2)
         let item = app.buttons[name].firstMatch
-        XCTAssertTrue(item.waitForExistence(timeout: 5), "holding a library offers Icon and color")
+        XCTAssertTrue(item.appears(within: 5), "holding a library offers Icon and color")
         item.tap()
-        XCTAssertTrue(app.buttons["look-save"].waitForExistence(timeout: 5), "Icon and color did not open")
+        XCTAssertTrue(app.buttons["look-save"].appears(within: 5), "Icon and color did not open")
     }
 
     /// Taps `spot` on the system picker's grid, then closes the picker. The grid's top row goes from white on the left to black on the right.
@@ -224,7 +224,7 @@ final class LibraryHomeUITests: UITestCase {
     private func pickAColorOfTheirOwn(at spot: CGVector = CGVector(dx: 0.12, dy: 0.5), in app: XCUIApplication) {
         let picker = app.otherElements["UIColorPickerView"].firstMatch
         let close = picker.buttons.matching(NSPredicate(format: "label ==[c] 'close'")).firstMatch
-        XCTAssertTrue(close.waitForExistence(timeout: 10), "Any color did not open a colour picker with a Close button: \(app.debugDescription)")
+        XCTAssertTrue(close.appears(within: 10), "Any color did not open a colour picker with a Close button: \(app.debugDescription)")
         picker.otherElements["Color Spectrum"].firstMatch.coordinate(withNormalizedOffset: spot).tap()
         shoot(app, "7-any-color-picker")
         close.tap()

@@ -282,10 +282,10 @@ final class LicensedCatalogUITests: UITestCase {
         app.buttons["library-back"].tap()
         let catalog = app.descendants(matching: .any)["library-Catalog"].firstMatch
         func openLook() {
-            XCTAssertTrue(catalog.waitForExistence(timeout: 10))
+            XCTAssertTrue(catalog.appears(within: 10))
             catalog.press(forDuration: 1.2)
             app.buttons["Icon and color"].firstMatch.tap()
-            XCTAssertTrue(app.buttons["look-save"].waitForExistence(timeout: 5), "holding the Catalog opens Icon and color")
+            XCTAssertTrue(app.buttons["look-save"].appears(within: 5), "holding the Catalog opens Icon and color")
         }
         openLook()
         XCTAssertEqual(app.staticTexts["look-color-note"].label, "No other library wears this color.", "nobody picked its original colour")
