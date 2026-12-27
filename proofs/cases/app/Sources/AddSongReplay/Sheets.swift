@@ -3,7 +3,7 @@ import PDFKit
 import UniformTypeIdentifiers
 
 /// A page of a PDF chord sheet as programs, scanners and phones write it.
-enum SheetPage: String, CaseIterable, Sendable {
+enum SheetPage: String, Sendable {
     case text, picture, blank
     /// Pictures of the sheet that are harder to read: light on dark, gray on white, so far out of focus that nothing
     /// is read, a little less so that some of it is, lying on its side, lying on its side with the
@@ -13,9 +13,6 @@ enum SheetPage: String, CaseIterable, Sendable {
     case mixed
     /// A scan with its words as invisible text over it, as scanner apps save one, whose text lacks a row of chords.
     case searchable
-
-    static let plain: [SheetPage] = [.text, .picture, .blank]
-    static let hard: [SheetPage] = [.dark, .pale, .blurred, .soft, .sideways, .turned, .shifted, .mixed, .searchable]
 }
 
 /// The sheet's two pages.
@@ -80,7 +77,7 @@ func pastedPDF(_ pages: [SheetPage], footerOnFirst: Bool = false) throws -> URL 
 }
 
 /// Where the song's second verse can stand as text after its first, other than plainly on the next page.
-enum SecondVerse: CaseIterable, Sendable {
+enum SecondVerse: String, Sendable {
     case underTheFooter, onThePageAfterTheFooter, inAnotherKey, overAFooterOfItsOwn
 }
 
@@ -105,7 +102,7 @@ func pastedPDF(_ verse: SecondVerse) throws -> URL {
 }
 
 /// A file of more than one part picked in Files: its first page as text with a picture of its second, or one picture file of both.
-enum SheetFile: CaseIterable, Sendable {
+enum SheetFile: String, Sendable {
     case textWithAPicture, richTextWithAPicture, pictureOfTwoPages
 }
 

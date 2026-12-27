@@ -33,6 +33,7 @@ let package = Package(
             // The import's reader looks at every pixel of a page: unoptimized, R14's replay takes four times as long, which is more than the
             // optimizer adds to the build.
             swiftSettings: [.unsafeFlags(["-O"])]),
+        .executableTarget(name: "AddSongReplay", dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
         .executableTarget(
             name: "DatesAndFeedReplay",
             dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
@@ -69,7 +70,6 @@ let package = Package(
         .executableTarget(
             name: "SongSyncCases",
             dependencies: ["PraiseLineup", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain")]),
-        .testTarget(name: "AddSongReplay", dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
     ],
     swiftLanguageModes: [.v6]
 )
