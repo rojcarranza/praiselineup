@@ -722,6 +722,7 @@ The reasons and details are in the sections above, VISION.md and the technical d
 **Groups and privacy**
 
 1. A group's songs, dates and feed are shown to nobody outside the group.
+   Not kept yet: a person removed from a group can still get a push when a leader moves or removes a past date they had a part on.
 2. A song in a group's library stays in that group: it is never copied to a person's own songs, another group or the Songbook.
    Not kept yet: Combine songs can still put a group's song into Mine or another group.
 3. A private note, drawing or chord mark is shown to nobody else until its author shares it with the group.
@@ -751,6 +752,7 @@ The reasons and details are in the sections above, VISION.md and the technical d
 20. The last words a leader saved stay on their phone, or in the question "your version or theirs", until the server has them, the leader lets them go, or the app says the server refused them.
 21. A save never replaces a teammate's version of a song that the person who saved was not shown; for setlists, dates and events the last save wins.
 22. The team never reads a setlist edit before a leader publishes it, except that a key or tempo change for one song, or a change to the sets, on a published setlist reaches the team at once, and an edit made while it says Publishing goes to the team with that publish.
+    Not kept yet: while a leader's edit waits, the server can send members part of it: a song's notes and links when a member saves its key or tempo for the team, and a shared note on a song the edit added.
 23. A phone with nothing left to send that has read the server since its last change shows what the server holds.
 24. Leaving a group keeps every song of your own.
 
