@@ -38,8 +38,9 @@ final class ChurchServer {
         for (id, title) in [(Self.song, "Holy"), (Self.other, "Grace")] {
             songs[id] = [
                 "id": id, "title": title, "artist": "", "writers": "", "copyright": "Public domain", "publisher": "", "source": "public_domain",
+                // The app writes a song's credits into its chart, so a chart without them would not be the one a phone holds.
                 "chordpro":
-                    "{title: \(title)}\n{start_of_verse: Verse 1}\n[D]Holy [G]holy\n{end_of_verse}\n{start_of_chorus: Chorus}\n[A]Lord\n{end_of_chorus}",
+                    "{title: \(title)}\n{copyright: Public domain}\n{start_of_verse: Verse 1}\n[D]Holy [G]holy\n{end_of_verse}\n{start_of_chorus: Chorus}\n[A]Lord\n{end_of_chorus}",
                 "key": "D", "tempo": 80, "timeSignature": "4/4", "stageNote": "", "feel": "", "countIn": true, "starter": false, "archived": false,
                 "version": 1,
             ]

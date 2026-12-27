@@ -373,6 +373,7 @@ R2 and R5 hold in the spec for every order of two leaders' phones, two edits, on
 `proofs/cases/R2.sh` and `R5.sh` tie them to the app: the program `SongSyncCases` in `proofs/cases/app/` plays the order that breaks each rule in the spec, and other orders like it, on two phones, and holds the rule after every step.
 It makes the calls the screens make, and a pretend server answers.
 That server lists a deleted song, marked as deleted, also when a phone reads the whole group again, as the real one does; R5 rests on it.
+The song it holds names its credits in its chart, as the app saves it; a song saved before the app did so gets those lines on the phone at once, and on the server with its next save.
 R12 holds in the spec for every order of a page shown or left, the app behind another one or back, the answer to the microphone question, calls, Hear the note, also during a call, and the click, within the bounds in `proofs/tla/R12.cfg`.
 `proofs/cases/R12.sh` ties it to the app: the program `SoundReplay` in `proofs/cases/app/` plays the orders that broke the rule, others like them and every short order after a few of them on the app's own tuner and sound session, and holds the rule after every step.
 A tuner that never listened again would keep R12, so the program also holds the spec's `TunerComesBack` after every order: a tuner a call stopped listens again once the call ends, if its page still shows.
