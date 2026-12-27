@@ -215,21 +215,15 @@ Boot(c) ==
   /\ pc' = [pc EXCEPT ![c] = IF kind[c] = "up" THEN "answer" ELSE "running"]
   /\ UNCHANGED <<idle, old, mark, pinned, kind, seen, inner, gone>>
 
-\* The simulator did not boot in the last try either. The command ends with no program started and gives up its turn. A run then leaves
-\* the record of a simulator left booted. That counts only when an up that boots the same simulator still gets it to boot: the script
-\* takes no simulator that does not run as waiting, and the next claim removes the record.
+\* The simulator did not boot in the last try either. The command ends with no program started and gives up its turn. The idle record
+\* a run then leaves is not here: the script takes no simulator that does not run as waiting, and the next claim removes the record.
 GiveUp(c) ==
   /\ pc[c] = "boot" /\ ~on[TaskOf[c]]
-  /\ LET t == TaskOf[c] IN
-     IF kind[c] # "up" /\ ~mark[t] /\ \E d \in Commands \ {c} : TaskOf[d] = t /\ pc[d] = "boot"
-       THEN /\ idle' = [idle EXCEPT ![t] = TRUE]
-            /\ old' = [old EXCEPT ![t] = FALSE]
-       ELSE UNCHANGED <<idle, old>>
   /\ line' = Without(line, c)
   /\ came' = Without(came, c)
   /\ pc' = [pc EXCEPT ![c] = "start"]
   /\ inner' = [inner EXCEPT ![c] = "no"]
-  /\ UNCHANGED <<on, mark, pinned, kind, seen, gone>>
+  /\ UNCHANGED <<on, idle, old, mark, pinned, kind, seen, gone>>
 
 BootLeaves(c) ==
   /\ Broken = "bootLeaves"
@@ -292,6 +286,13 @@ Next ==
   \/ \E t \in Tasks : Down(t) \/ TenMinutesPass(t) \/ Expire(t)
 
 Spec == Init /\ [][Next]_vars
+
+\* For VIEW, so that TLC takes two states that differ only in what no later step reads as one: Start sets kind again, a new idle
+\* record sets old, and only Claim reads seen. came and pinned are read by rules alone, so a setup that checks one of those
+\* takes WithHistory.
+ReadLater == <<on, idle, [t \in Tasks |-> idle[t] /\ old[t]], mark, pc, [c \in Commands |-> IF pc[c] = "start" THEN "none" ELSE kind[c]],
+               [c \in Commands |-> pc[c] = "claim" /\ seen[c]], line, inner, gone>>
+WithHistory == <<ReadLater, came, pinned>>
 
 R15 == Cardinality(Running) <= 2
 

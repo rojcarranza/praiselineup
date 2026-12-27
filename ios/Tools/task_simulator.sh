@@ -362,7 +362,7 @@ prune_closed_tasks() {
 
 # Boots the simulator with id $1, named $2, and boots it again after a pause when that fails, keeping this command's turn, its
 # simulator and its memory. After $boot_tries tries it ends the command with simctl's status. simctl also fails on a simulator that is
-# booted already, as when an up and a run boot one at the same time: that one needs no other try.
+# booted already, as when a person opened it in the Simulator app meanwhile: that one needs no other try.
 boot() {
   tries=1
   while :; do
@@ -372,6 +372,11 @@ boot() {
     ! read_list 2> /dev/null || [ "$(state_of "$1")" != Booted ] || return 0
     if [ "$tries" -ge "$boot_tries" ]; then
       echo "$2 did not boot in $boot_tries tries, so nothing was started on it" >&2
+      # A new one was never set up for tests, and the next command would take it for one that was.
+      if [ -n "$new" ]; then
+        xcrun simctl shutdown "$1" 2> /dev/null || true
+        xcrun simctl delete "$1" && udid=""
+      fi
       exit "$failure"
     fi
     echo "$2 did not boot (try $tries of $boot_tries): keeping its turn and booting it again in $boot_pause seconds" >&2

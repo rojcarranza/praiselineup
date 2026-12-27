@@ -17,7 +17,7 @@ python3 ios/Tools/check_specs.py SongSync   # one spec
 ```
 
 It needs Java 11 or later, and downloads the version of TLC it pins once.
-Every run together takes about 20 minutes, most of it two large runs of `AddSongIntake`; `TaskSimulators` takes about four, `DatesAndFeed` about five, `SessionGroups` about two, `GroupContent` one to three, and any other spec under a minute.
+Every run together takes about 20 minutes, most of it two large runs of `AddSongIntake`; `TaskSimulators` takes about five, `DatesAndFeed` about five, `SessionGroups` about two, `GroupContent` one to three, and any other spec under a minute.
 Each `<Spec>-<run>.cfg` is one run, and its first line says what the run must answer; the script fails on any other answer and on no answer.
 
 | The run's name starts with | What it shows |

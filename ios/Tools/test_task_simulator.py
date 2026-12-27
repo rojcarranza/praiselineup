@@ -956,6 +956,28 @@ class FailedBoot(LineOfRuns):
                     self.assertEqual(self.boots(), [UDID] * 2)
                     self.assertEqual(self.changes().count("xcodebuild test\n"), 1)
 
+    def test_a_run_killed_between_two_boots_gives_its_turn_to_the_next(self):
+        # Longer than start lets a command run, so a pause that kept the turn would fail the test.
+        self.env["PL_SIM_BOOT_PAUSE"] = "300"
+        self.boots_fail("Shutdown")
+        front, behind = self.run_with_one_behind()
+        while subprocess.run(["pgrep", "-g", str(front.pid), "-f", "^sleep 300"], stdout=subprocess.DEVNULL).returncode:
+            self.assertIsNone(front.poll())
+        self.addCleanup(os.killpg, front.pid, signal.SIGKILL)  # the pause outlives the run
+        front.kill()
+        self.assertEqual(behind.stdout.readline(), "started\n")
+        self.assert_ends(behind)
+
+    def test_a_new_simulator_that_never_boots_is_made_again_by_the_next_run(self):
+        self.reads(LIST_WITHOUT)
+        self.assertEqual(self.run_script("up").returncode, 0)
+        self.reads(LIST_WITHOUT + CopiedSimulator.BASE_LINE)
+        self.boots_fail(*["Shutdown"] * 5)
+        self.assertEqual(self.run_script("run", *self.PROGRAM_ENDS).returncode, 60)
+        open(self.marks, "w").close()
+        self.assertEqual(self.run_script("run", *self.PROGRAM_ENDS).returncode, 0)
+        self.assertIn(f"simctl spawn {NEW_UDID} defaults write -g plKeepKeysOnScreen", self.changes())
+
     def test_a_base_simulator_that_does_not_boot_boots_again(self):
         self.reads(LIST_WITHOUT)
         self.boots_fail("Shutdown")
@@ -963,8 +985,7 @@ class FailedBoot(LineOfRuns):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.boots(), [BASE_UDID, BASE_UDID, NEW_UDID])
 
-    def test_a_simulator_another_command_booted_meanwhile_is_used_as_it_is(self):
-        # An up does not wait for a run on its simulator, so both can boot it at once, and the later boot fails.
+    def test_a_simulator_booted_meanwhile_outside_the_script_is_used_as_it_is(self):
         self.reads(LINE_LIST)
         self.boots_fail("Booted")
         result = self.run_script("up")

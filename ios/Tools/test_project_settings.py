@@ -40,7 +40,7 @@ class ScratchOtherApp(ScratchSimulators):
             f.write(settings(**changes))
 
     def also_used_by(self, prefixes):
-        """The other apps that used the scripts on this Mac, as task_simulator.sh notes them; test_task_simulator.py's TwoApps has a
+        """The other apps that used the scripts on this Mac, as task_simulator.sh notes them; test_booted_simulators.py's TwoApps has a
         second app note itself."""
         caches = os.path.join(self.home, "Library", "Caches", "praiselineup")
         os.makedirs(caches, exist_ok=True)
