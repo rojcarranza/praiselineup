@@ -104,11 +104,11 @@ final class RotatedPadUITests: UITestCase {
             app.buttons["BackButton"].tap()
         }
 
-        open("Sunday", title: "This Sunday")
+        open("Home", title: "This Sunday")
         push("Edit team", title: "Schedule")
         push("Edit setlist", title: "Setlist editor")
         open("Tools", title: "Tools")
-        open("Team", title: "Sunday band")
+        open("Groups", title: "Sunday band")
         open("Settings", title: "Settings")
         push("Notifications", title: "Notifications")
         push("Design system", title: "Design system")
@@ -127,7 +127,7 @@ final class RotatedPadUITests: UITestCase {
 
     func testTheScriptNoteRisesAboveTheKeyboardOnAnIPadRotatedAfterLaunch() {
         let app = chartOfASongTypedAfterRotating()
-        app.collectionViews["Sidebar"].staticTexts["Sunday"].tap()
+        app.collectionViews["Sidebar"].staticTexts["Home"].tap()
         XCTAssertTrue(app.navigationBars["This Sunday"].appears(within: 10), "This Sunday did not open")
         app.buttons["Edit setlist"].tap()
         typeInTheScriptNote(app)

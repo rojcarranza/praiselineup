@@ -14,7 +14,7 @@ private struct OpenLineupPageKey: EnvironmentKey { static let defaultValue: (@Ma
 
 extension EnvironmentValues {
     /// Opens the next page of the first tab in the stack or the column this page stands in. nil where a page pushes its own, as those of
-    /// the Team tab's Schedule do.
+    /// the Groups tab's Schedule do.
     var openLineupPage: (@MainActor @Sendable (DateRoute) -> Void)? {
         get { self[OpenLineupPageKey.self] }
         set { self[OpenLineupPageKey.self] = newValue }

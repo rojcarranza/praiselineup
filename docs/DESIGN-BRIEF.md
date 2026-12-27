@@ -29,13 +29,13 @@ The structure is settled and drawn as a wireframe; the look, the mark and the de
 5. **New components.**
    - The four choice cards on How will you play?
    - Group tags (Church, Band and the person's own library, Mine by default) and group chips for Library.
-   - Date rows with weekday, day, title, group and a kind tag, for Lineup and Schedule.
+   - Date rows with weekday, day, title, group and a kind tag, for Home and Schedule.
    - Set headers ("Set 1 · 5 songs") and the stage mode set marker ("Set 1 · Song 1 of 5").
    - The free-songs counter ("8 of 30 free songs").
    - The Add to chooser in Add song.
    - The Plus sheet and the Leave sheet.
 6. **iPad.**
-   A sidebar listing Lineup (or the first tab's name), Library, Tools and each group by name, with Settings behind the avatar. iPad works in landscape on a music stand.
+   A sidebar listing Home, Library, Tools and each group by name, with Settings behind the avatar. iPad works in landscape on a music stand.
 
 ## What stays
 
@@ -43,7 +43,6 @@ The structure is settled and drawn as a wireframe; the look, the mark and the de
 - The song chart, its five-button dock, stage mode and Tools.
   They change only in words ("setlist", "Stage Focus") and in stage mode running across sets.
 - Every church feature: This Sunday, CCLI details, SongSelect import, devotions and prayer requests.
-  A person in one church only still sees today's four tabs: Sunday, Library, Tools and Team.
 
 ## The product on one page
 
@@ -54,16 +53,16 @@ A person starts in one of three ways, and can add more groups later:
 - **A band:** shared songs and setlists, gigs and rehearsals with a place and one or more sets, and a feed for announcements and notes.
 - **A church team:** everything the app does for worship teams today.
 
-The first and fourth tabs follow who is using the app (PRD 7.2):
+The tabs are **Home**, **Library**, **Tools** and **Groups** for everyone; the pages under Home and Groups follow who is using the app (PRD 7.2):
 
-| Who is using it | Tab 1 | Tab 2 | Tab 3 | Tab 4 |
-|---|---|---|---|---|
-| Just me | Practice | Library | Tools | Groups |
-| One band | Gigs | Library | Tools | Band |
-| One church | Sunday | Library | Tools | Team |
-| Two or more groups | Lineup | Library | Tools | Groups |
+| Who is using it | Home opens | Groups opens |
+|---|---|---|
+| Just me | Practice | Groups |
+| One band | Next gig | The band's page |
+| One church | This Sunday | The team's page |
+| Two or more groups | Home | Groups |
 
-- **Lineup** lists every group's coming dates, soonest first.
+- **Home** shows only what is next for the person, and repeats no action of another tab; with two or more groups it lists every group's coming dates, soonest first.
 - A date's songs are its **setlist**, in churches too ("Setlist · 5 songs").
 - **Library** holds every song the person can see, with a chip for each group.
 - Adding your song to a group gives the group its own copy.
@@ -86,7 +85,7 @@ Improve the layout, hierarchy and detail freely; keep the screens, their content
 
 ![First run: Welcome, How will you play?, Start your band, Create a church, Join a group and Invite](redesign/first-run.png)
 
-![The first tab for each person: Practice, Next gig, This Sunday and Lineup, then stage mode](redesign/first-tab.png)
+![The first tab for each person: Practice, Next gig, This Sunday and every group's dates (titled Lineup in this picture, now Home), then stage mode](redesign/first-tab.png)
 
 ![Library, Add song, Tools and the Plus sheet](redesign/library-tools-plus.png)
 
@@ -121,7 +120,7 @@ Numbers are stable because the app's code refers to them; 13 and 14 were removed
 | 24 | Start your band | New | Yes | |
 | 25 | Practice | New | Yes | No songs; 30 of 30; with Plus |
 | 26 | Next gig | New | Yes | Nothing planned; a rehearsal |
-| 27 | Lineup | New | Yes | Nothing planned; offline |
+| 27 | Home, two or more groups | New | Yes | Nothing planned; offline |
 | 28 | Date page | New | No | Gig, rehearsal and service |
 | 29 | New date | New | No | Gig and rehearsal |
 | 30 | Paste chords and lyrics | New | No | Nothing pasted; lines not understood |
@@ -137,7 +136,7 @@ The new ones matter most:
 
 - 10, Just me starts, with no sign-in.
 - 11, a band starts and invites.
-- 12, joining a second group turns Sunday into Lineup.
+- 12, joining a second group: Home lists both groups' dates.
 - 13, leaving a group.
 - 14, planning a gig.
 - 15, gig night across sets.

@@ -1,17 +1,14 @@
 import Foundation
 
-/// The words that follow a group's kind (PRD 7.7): a church team reads Sunday, Team and posts; a band reads Gigs, Band and notes.
+/// The words that follow a group's kind (PRD 7.7): a church team reads This Sunday and posts; a band reads Next gig and notes.
 /// A band never reads CCLI, SongSelect, devotion or prayer.
 public struct GroupWords: Equatable, Sendable {
     public var kind: GroupKind
 
     public var isBand: Bool { kind == .band }
 
-    /// The first tab, and the title of its page.
-    public var homeTab: String { isBand ? String(localized: "Gigs") : String(localized: "Sunday") }
+    /// The title of the page under Home, whose tab has one name for everyone.
     public var homeTitle: String { isBand ? String(localized: "Next gig") : String(localized: "This Sunday") }
-    /// The fourth tab.
-    public var groupTab: String { isBand ? String(localized: "Band") : String(localized: "Team") }
     /// "this Sunday" or "this gig", for a sentence about the date that the setlist is for.
     public var thisDate: String { isBand ? String(localized: "this gig") : String(localized: "this Sunday") }
     /// "church" or "band", for a sentence about the whole group.

@@ -70,7 +70,7 @@ struct SongControlsLayer: ViewModifier {
                 .animation(reduceMotion ? nil : PLMotion.easeOut, value: model.practiceLoop.state)
             }
             .background(PLColor.surfaceCard)
-            // On an iPhone the pen button the tools fold into floats over the tab bar's first tab, Sunday, so the bar starts beside it while Draw is on.
+            // On an iPhone the pen button the tools fold into floats over the tab bar's first tab, Home, so the bar starts beside it while Draw is on.
             .tabBarBesidePenButton(onTop)
             // The inset keeps one height on either edge, so the chart's measured area, which feeds the fit, does not change when Draw moves the controls.
             .safeAreaInset(edge: onTop ? .top : .bottom, spacing: 0) {

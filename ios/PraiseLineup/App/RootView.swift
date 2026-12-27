@@ -6,26 +6,19 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable {
     case lineup = "sunday"
     case library, tools, team, settings
     var id: String { rawValue }
+    /// One name for everyone, whatever groups a person is in (PRD 7.2); the page under a tab keeps its own title.
     var title: String {
         switch self {
-        case .lineup: String(localized: "Sunday")
+        case .lineup: String(localized: "Home")
         case .library: String(localized: "Library")
         case .tools: String(localized: "Tools")
-        case .team: String(localized: "Team")
+        case .team: String(localized: "Groups")
         case .settings: String(localized: "Settings")
-        }
-    }
-    /// The first and fourth tab follow who is using the app (PRD 7.2): a Just me player sees Practice and Groups.
-    func title(justMe: Bool) -> String {
-        switch self {
-        case .lineup where justMe: String(localized: "Practice")
-        case .team where justMe: String(localized: "Groups")
-        default: title
         }
     }
     var icon: String {
         switch self {
-        case .lineup: "sun"
+        case .lineup: "house"
         case .library: "library-big"
         case .tools: "audio-lines"
         case .team: "users"
@@ -251,7 +244,7 @@ struct RootView: View {
             .onChange(of: account.isSignedIn, initial: true) { _, signedIn in if signedIn { Task { await push.handle(.signedIn) } } }
             .onChange(of: push.settings.muted, initial: true) { _, _ in Task { await push.mutesChanged() } }
             // A tapped push opens the part of the app it is about. A report or a moved date first opens the group it is in, as a tap on
-            // Lineup or Groups does, then its page. Initial, for a tap that launched the app.
+            // Home or Groups does, then its page. Initial, for a tap that launched the app.
             .onChange(of: push.opened, initial: true) { _, _ in openPush() }
             // Add my services to Calendar: written again whenever the schedule or this person's parts change.
             .task(

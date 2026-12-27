@@ -34,7 +34,7 @@ final class StarterSongsUITests: UITestCase {
             if app.buttons["library-back"].appears(within: 5) { app.buttons["library-back"].tap() }
         }
         func openSettings() {
-            app.tabBars.buttons["Sunday"].tap()
+            app.tabBars.buttons["Home"].tap()
             app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Settings")).firstMatch.tap()
             XCTAssertTrue(app.switches["Songbook"].appears(within: 10))
         }

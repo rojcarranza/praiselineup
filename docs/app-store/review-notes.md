@@ -87,7 +87,7 @@ Stage mode is unchanged.
 ## Today's practice
 
 On for everyone, signed in or not.
-The first tab (This Sunday, Next gig, Lineup or Practice) shows a Today's practice card under the next date with one or two songs to practise today, chosen from the date's songs the person has not marked Ready yet (with no date, from the songs they marked Learning, else their own setlist).
+The tabs are Home, Library, Tools and Groups. Home (titled This Sunday, Next gig, Practice, or Home with two or more groups) shows only what is next for the person, and repeats no action of another tab. It shows a Today's practice card under the next date with one or two songs to practise today, chosen from the date's songs the person has not marked Ready yet (with no date, from the songs they marked Learning, else their own setlist).
 A tap opens the song's page.
 The card also shows this week's practice days against a weekly goal the person picks (3 days a week until changed).
 A day counts once the click, the band or a section loop plays on one song's page for 2 minutes.

@@ -50,7 +50,7 @@ struct NavFacts {
     }
 }
 
-/// The first tab: This Sunday, Lineup with several groups, or Practice for Just me.
+/// Home, the first tab: This Sunday or Next gig, every group's dates with several groups, or Practice for Just me.
 struct LineupPages: Equatable {
     /// The first page these were opened over: another one shows none of them.
     fileprivate(set) var home: LineupHome = .thisSunday

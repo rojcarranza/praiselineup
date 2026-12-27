@@ -3,7 +3,7 @@ import UIKit
 
 extension View {
     /// While `on` (Draw is on where Apple's tool picker floats), the tab bar steps aside from the picker's pen button, which floats over the
-    /// bar's leading end on an iPhone and would hide its first tab, Sunday: the bar narrows to start beside the button, or to end beside it
+    /// bar's leading end on an iPhone and would hide its first tab, Home: the bar narrows to start beside the button, or to end beside it
     /// when a person drags the button to the bottom right corner, keeping its own margin as the gap. Off, or when the page goes, the bar
     /// takes its whole width again. Where no tab bar holds the page, as in the iPad's split view, or where the button sits clear of the
     /// tabs, as on an iPhone on its side, nothing moves. The button is up only once the picker has shown, which can be after Draw turns on,

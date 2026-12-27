@@ -2,7 +2,7 @@ import XCTest
 
 /// Labels, rows and stage mode's pages that keep every word whole at the larger text sizes.
 extension AccessibilityAuditTests {
-    /// PREB-39: "At the largest system text size the iPad sidebar shows Sunday, Library, Tools, Team and Settings without breaking
+    /// PREB-39: "At the largest system text size the iPad sidebar shows every section's name without breaking
     /// a word across lines." A sidebar row reports its own frame for its text. At these three sizes, where words broke, a row holds
     /// its icon above its name, so a row as tall as the icon and two lines of the page's body text has broken its word. At these sizes a name
     /// and Stage mode are whole-word text, an element holding one text for each word, so a one-word name matches twice: the first is the whole.
@@ -15,7 +15,7 @@ extension AccessibilityAuditTests {
             XCTAssertTrue(bodyLine.appears(within: 10), "Settings did not open")
             let sidebar = app.collectionViews["Sidebar"]
             let iconHeight = sidebar.images["gearshape"].frame.height
-            for title in ["Sunday", "Library", "Tools", "Team", "Settings"] {
+            for title in ["Home", "Library", "Tools", "Groups", "Settings"] {
                 let row = sidebar.staticTexts[title].firstMatch
                 XCTAssertTrue(row.exists, "the sidebar does not show \(title) at \(category)")
                 XCTAssertLessThan(row.frame.height, iconHeight + bodyLine.frame.height * 2, "\(title) broke across lines at \(category)")
@@ -39,7 +39,7 @@ extension AccessibilityAuditTests {
             XCUIDevice.shared.orientation = orientation
             let app = launch(route: "sunday", extra: ["-plState", "groups=2", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"])
             let sidebar = app.collectionViews["Sidebar"]
-            XCTAssertTrue(sidebar.staticTexts["Lineup"].firstMatch.appears(within: 10), "Lineup did not open \(name)")
+            XCTAssertTrue(sidebar.staticTexts["Home"].firstMatch.appears(within: 10), "Home did not open \(name)")
             func keep(_ step: String) throws {
                 if let shots { try XCUIScreen.main.screenshot().pngRepresentation.write(to: shots.appendingPathComponent("sidebar-\(step)-\(name).png")) }
             }
@@ -616,7 +616,7 @@ extension AccessibilityAuditTests {
         if UIDevice.current.userInterfaceIdiom == .pad {
             try keep("sidebar")
             let sidebar = app.collectionViews.containing(.staticText, identifier: "Instellingen").firstMatch
-            for name in ["Zondag", "Bibliotheek", "Gereedschap", "Team", "Instellingen"] {
+            for name in ["Home", "Bibliotheek", "Gereedschap", "Groepen", "Instellingen"] {
                 try assertShowsWhole([name], in: sidebar.staticTexts[name].firstMatch, of: app)
             }
         }

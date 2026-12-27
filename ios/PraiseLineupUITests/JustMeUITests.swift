@@ -47,7 +47,7 @@ final class JustMeUITests: UITestCase {
         XCTAssertEqual(app.staticTexts["free-songs-count"].label, "0 of 30 free songs")
         // An iPad's sidebar rows are read below, on Groups: upright, the sidebar comes out over the page, and here Practice still has buttons to tap.
         if !isPad {
-            XCTAssertTrue(app.tabBars.buttons["Practice"].exists && app.tabBars.buttons["Groups"].exists, "the first and fourth tab read Practice and Groups")
+            XCTAssertTrue(app.tabBars.buttons["Home"].exists && app.tabBars.buttons["Groups"].exists, "the first and fourth tab read Home and Groups")
         }
         XCTAssertTrue(
             app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "A Mighty Fortress Is Our God")).firstMatch.exists, "the starter songs are there")
@@ -75,8 +75,8 @@ final class JustMeUITests: UITestCase {
         if isPad {
             XCTAssertTrue(groups.navigationBars["Groups"].appears(within: 10))
             XCTAssertTrue(
-                groups.section("Practice").appears(within: 5) && groups.section("Groups").exists,
-                "the sidebar's first and fourth rows read Practice and Groups")
+                groups.section("Home").appears(within: 5) && groups.section("Groups").exists,
+                "the sidebar's first and fourth rows read Home and Groups")
         }
         groups.section("Groups").tap()
         XCTAssertTrue(groups.buttons["Start a group"].appears(within: 5))
@@ -138,7 +138,7 @@ final class JustMeUITests: UITestCase {
     /// This leaves Settings for Practice the way a person does: the iPhone's back button, which names Practice, or the iPad's sidebar.
     private func leaveSettingsForPractice(_ app: XCUIApplication) {
         if isPad {
-            app.section("Practice").tap()
+            app.section("Home").tap()
             return
         }
         let back = app.navigationBars["Settings"].buttons["BackButton"]
@@ -249,7 +249,7 @@ final class JustMeUITests: UITestCase {
         shoot(app, "start-over-listen-link-kept")
         app.buttons["Close"].tap()
 
-        app.section("Practice").tap()
+        app.section("Home").tap()
         let settings = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Settings'")).firstMatch
         XCTAssertTrue(settings.appears(within: 5), "Practice's avatar opens Settings")
         settings.tap()
@@ -390,7 +390,9 @@ final class JustMeUITests: UITestCase {
         XCTAssertEqual(app.staticTexts["guide-count"].label, "1 of 4 done")
         shoot(app, "11-practice-getting-started")
         app.buttons["guide-where"].tap()
-        XCTAssertTrue(app.staticTexts["Groups"].appears(within: 5), "Where things are names the places")
+        for name in ["Home", "Groups"] {
+            XCTAssertTrue(app.whereThingsRow(name).appears(within: 5), "Where things are does not name \(name)")
+        }
         shoot(app, "12-where-things-are")
         app.buttons["Close"].tap()
         app.buttons["guide-buildSetlist"].tap()

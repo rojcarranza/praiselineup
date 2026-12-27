@@ -97,7 +97,7 @@ final class MetronomeToolUITests: UITestCase {
         XCTAssertFalse(app.descendants(matching: .any)["metronome-date"].exists, "a Just me player sees the sample church's date")
         XCTAssertFalse(sampleChurchSongShown(app), "a Just me player sees the sample church's songs")
 
-        app.section("Practice").tap()
+        app.section("Home").tap()
         app.buttons["build-setlist"].tap()
         app.textFields["setlist-name"].tap()
         app.textFields["setlist-name"].typeText("Open mic, Friday\n")
@@ -133,7 +133,7 @@ final class MetronomeToolUITests: UITestCase {
                     "-smallestTextSize", "14",
                 ], freshRoot: true))
         XCTAssertTrue(app.staticTexts["Free tempo"].appears(within: 10), "the metronome did not open on Free")
-        app.section("Practice").tap()
+        app.section("Home").tap()
         app.buttons["build-setlist"].tap()
         app.textFields["setlist-name"].tap()
         app.textFields["setlist-name"].typeText("Hymns\n")

@@ -161,7 +161,7 @@ struct DatePageScreen: View {
     @State private var confirmingRemove: GroupDate?
     /// The setlist editor, pushed over the page in its own column: on iPad it keeps the chart's column beside the page.
     @State private var editingSetlist = false
-    /// The song a tap on the setlist opened for practice, pushed over the page on the Team tab, whose stack is its own.
+    /// The song a tap on the setlist opened for practice, pushed over the page on the Groups tab, whose stack is its own.
     @State private var openedSong: String?
 
     private var service: GroupDate? { store.service(serviceID) ?? past }

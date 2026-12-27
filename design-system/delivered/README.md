@@ -21,12 +21,14 @@ The line under the mark: **Make a joyful noise.** (Psalm 100:1). The brand itsel
 
 One product: the **iOS / iPadOS app** (SwiftUI). No website; Android later. UI kit: `ui_kits/ios/` (iPhone `index.html`, iPad `ipad.html`).
 
-The first and fourth tabs follow who is using the app (PRD 7.2):
+The tabs are **Home · Library · Tools · Groups** for everyone, and Home's icon is `house`. The pages under Home and Groups follow who is using the app (PRD 7.2):
 
-- Just me: Practice · Library · Tools · Groups
-- One band: Gigs · Library · Tools · Band
-- One church: Sunday · Library · Tools · Team
-- Two or more groups: Lineup · Library · Tools · Groups
+- Just me: Practice, and Groups
+- One band: Next gig, and the band's page
+- One church: This Sunday, and the team's page
+- Two or more groups: Home (every group's dates), and Groups
+
+Home shows only what is next for the person, and repeats no action of another tab.
 
 A date's songs are its **setlist**, in churches too. Library opens on the person's libraries (each group, Mine, the Songbook, and the licensed catalog for churches) with one search across all of them; each library lists its songs A to Z. Plus is one $14.99 purchase (unlimited own songs, iPhone/iPad sync); churches and joining stay free. In the UI kit, the host's **Who is using it** switch changes the mode.
 
@@ -40,7 +42,7 @@ Plain and calm, like a good band leader: clear, warm, never hype. The brand mome
 - **Calm states:** offline is normal, never an error: "Offline. Showing the setlist saved on this iPhone." Empty states point somewhere: "No songs yet. The 30 starter songs are ready to use."
 - **No gamification:** no streaks, scores, confetti or exclamation marks. "3 of 5 teammates ready", not "60% complete!".
 - **Faith language** only inside a church group, with no verse on Welcome. Psalm 33:3 appears in full once, at the foot of a church group's Team feed; bands and Just me never see scripture. Band and Just me copy never assumes faith. Church says "Pray" / "Praying · 6", never "Like".
-- **Group words (PRD 7.7):** Church: service, run-through, Sunday, Team. Band: gig, rehearsal, load-in, sets, Band. Just me: Practice. Two or more groups: Lineup and Groups.
+- **Group words (PRD 7.7):** Church: service, run-through, This Sunday. Band: gig, rehearsal, load-in, sets, Next gig. Just me: Practice. The tabs read Home and Groups for everyone.
 - **Say what the app is:** "Charts, a click and a stage view that works without Wi-Fi." Not a lessons app.
 - **Emoji:** never in UI. Users may type them in posts.
 - **Numbers:** keys with real accidentals (B♭, F♯), "72 BPM", "3/4". Dates day-first: "Sun 1 Nov", "Sunday 1 November".
@@ -80,11 +82,11 @@ The name is the product (praise, and the lineup); the verse is the mission.
 
 ## ICONOGRAPHY
 
-- The app uses **SF Symbols**. They can't ship on the web, so this system uses the icons of the Praise Lineup export in `assets/icons/` (83 SVGs plus the Lucide licence): **Lucide** 0.460.0 (ISC), 2px rounded outline strokes. **This is a substitution**; in SwiftUI use the matching SF Symbol.
+- The app uses **SF Symbols**. They can't ship on the web, so this system uses the icons of the Praise Lineup export in `assets/icons/` (84 SVGs plus the Lucide licence): **Lucide** 0.460.0 (ISC), 2px rounded outline strokes. **This is a substitution**; in SwiftUI use the matching SF Symbol.
 - **Metronome** comes from Tabler Icons (MIT), `assets/icons/metronome.svg`.
 - **Ukulele** and **Bass** (`assets/icons/ukulele.svg`, `bass.svg`) are drawn for PraiseLineup in the Lucide style; Lucide has no icon for either.
 - Use the `Icon` component. It reads `components/core/iconData.js`, generated from `assets/icons/*.svg`, so it needs no network and tints with `currentColor`. Only those names render. Sizes: 20 in rows/buttons, 23–24 in tab bars, 12–14 in badges.
-- Core set: sun, library-big, audio-lines, users, metronome, guitar, mic-vocal, type, music-2, play/pause, check, hand-heart (pray), book-open (devotion), megaphone, cloud-off, repeat-2, calendar, bell, chevron-left/right, plus, minus, x, ellipsis.
+- Core set: house, library-big, audio-lines, users, metronome, guitar, mic-vocal, type, music-2, play/pause, check, hand-heart (pray), book-open (devotion), megaphone, cloud-off, repeat-2, calendar, bell, chevron-left/right, plus, minus, x, ellipsis.
 - No emoji, no unicode glyphs as icons, except real accidentals ♯ ♭ and × for muted strings in chord diagrams.
 - Chord diagrams are drawn by `ChordDiagram` from data.
 - **Logo** (`assets/logos/`, see its README): the songbook-in-raised-hands mark, lockups and outlined wordmark (Newsreader Medium, opsz 48, outlined, so no font is needed). One ink: `green-700` on light, white on dark; lineup lines and note are cut out. The app icon is the same mark in white on a `green-400` to `green-900` gradient.
@@ -95,7 +97,7 @@ The name is the product (praise, and the lineup); the verse is the mission.
 - `styles.css`: entry point (imports only)
 - `tokens/`: `fonts.css`, `colors.css` (incl. dark), `typography.css`, `spacing.css` (spacing, radii, shadows, motion), `base.css`
 - `fonts/`: Newsreader Medium, Italic, Medium Italic; Figtree Regular, Medium, SemiBold, Bold; JetBrains Mono Medium; OFL texts
-- `assets/logos/`: mark, lockups, wordmark (both inks), app icons; `assets/icons/` (83 SVGs + Lucide licence)
+- `assets/logos/`: mark, lockups, wordmark (both inks), app icons; `assets/icons/` (84 SVGs + Lucide licence)
 - `guidelines/`: foundation cards (Brand, Colors, Type, Spacing)
 - `components/`: React primitives with `.jsx`, `.d.ts`, `.prompt.md` and one card per folder
 - `ui_kits/ios/`: click-through iPhone (`index.html`) and iPad (`ipad.html`); its README maps screens to PRD numbers

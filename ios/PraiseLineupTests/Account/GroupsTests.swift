@@ -105,12 +105,19 @@ final class GroupsTests: XCTestCase {
         XCTAssertFalse(store.add(Song(id: "m31", title: "Mine 31", artist: "Me", key: "G", time: "4/4", bpm: 90, chordPro: "[G]La")))
     }
 
-    func testJoiningASecondGroupKeepsTheFirstAndTheTabsBecomeLineupAndGroups() async throws {
+    /// Intent (issue #1268, the owner's choice: "Home for everyone" and "Groups for everyone"): the tabs have one name each, whatever groups a
+    /// person is in, while the values that launch routes and usage counts keep stay as they were.
+    func testTheTabsHaveOneNameForEveryoneAndKeepTheirSavedValues() {
+        XCTAssertEqual(AppSection.tabs.map(\.title), ["Home", "Library", "Tools", "Groups"])
+        XCTAssertEqual(AppSection.tabs.map(\.rawValue), ["sunday", "library", "tools", "team"])
+        XCTAssertEqual(AppSection.lineup.icon, "house")
+    }
+
+    func testJoiningASecondGroupKeepsTheFirst() async throws {
         let (_, store) = try await twoGroups()
         XCTAssertEqual(store.groups.map(\.church.name), ["New Life Church", "The Wanderers"])
         XCTAssertEqual(store.churchName, "The Wanderers", "the group just joined is the open one")
         XCTAssertEqual(store.kind, .band)
-        XCTAssertEqual([AppSection.lineup, .library, .tools, .team].map { $0.title(store) }, ["Lineup", "Library", "Tools", "Groups"])
         XCTAssertEqual(store.groups.map(\.summary), ["Church · 1 person · drums", "Band · 2 people · drums"])
     }
 
@@ -333,7 +340,7 @@ final class GroupsTests: XCTestCase {
         XCTAssertNil(store.group(holdingDate: "5E5E5E5E-4019-42AF-B2B2-5CA463ED2D9A", team: UUID()), "nothing of this person's")
     }
 
-    func testLeavingAKeepsYourOwnSongsAndTakesTheGroupAwayThenTheTabsGoBack() async throws {
+    func testLeavingAKeepsYourOwnSongsAndTakesTheGroupAway() async throws {
         let (account, store) = try await twoGroups()
         store.addTarget = .mine
         XCTAssertTrue(store.add(Song(id: "mine-1", title: "Wayfaring Stranger", artist: "Trad", key: "Em", time: "4/4", bpm: 72, chordPro: "[Em]I'm a poor")))
@@ -345,7 +352,6 @@ final class GroupsTests: XCTestCase {
         XCTAssertEqual(store.groups.map(\.church.name), ["New Life Church"])
         XCTAssertEqual(store.churchName, "New Life Church", "the other group opens")
         XCTAssertFalse(store.hasSeveralGroups)
-        XCTAssertEqual([AppSection.lineup, .team].map { $0.title(store) }, ["Sunday", "Team"])
         XCTAssertEqual(store.song("mine-1")?.title, "Wayfaring Stranger")
         XCTAssertNotNil(store.song("11111111-1111-1111-1111-111111111111"), "New Life's songs came back")
         XCTAssertTrue(store.feed().isEmpty, "the band's feed is gone from this device")

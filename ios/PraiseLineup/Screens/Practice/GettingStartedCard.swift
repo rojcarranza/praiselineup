@@ -80,7 +80,7 @@ struct WhereThingsSheet: View {
     var body: some View {
         PLSheetContent(title: "Where things are", onClose: onClose) {
             PLListGroup(inset: false) {
-                PLListRow(icon: "sun", title: "Practice", subtitle: "Your songs to keep practising, your setlist and stage mode.", wholeWords: true)
+                PLListRow(icon: "house", title: "Home", subtitle: "Your songs to keep practising, your setlist and stage mode.", wholeWords: true)
                 PLListRow(icon: "library-big", title: "Library", subtitle: "Every song. Search, add your own and open a chart.", wholeWords: true)
                 PLListRow(icon: "audio-lines", title: "Tools", subtitle: "A metronome and a tuner.", wholeWords: true)
                 PLListRow(icon: "users", title: "Groups", subtitle: "Start a band or a church team, or join one with a code.", wholeWords: true)

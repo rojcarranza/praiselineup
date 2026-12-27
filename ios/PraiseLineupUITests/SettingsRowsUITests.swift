@@ -96,8 +96,8 @@ final class SettingsRowsUITests: UITestCase {
         notifications.tap()
         XCTAssertTrue(app.navigationBars["Notifications"].appears(within: 10), "Notifications did not open")
         let sidebar = app.collectionViews["Sidebar"]
-        sidebar.staticTexts["Team"].tap()
-        XCTAssertTrue(app.navigationBars["Sunday band"].appears(within: 10), "Team did not open")
+        sidebar.staticTexts["Groups"].tap()
+        XCTAssertTrue(app.navigationBars["Sunday band"].appears(within: 10), "the group's page did not open")
         sidebar.staticTexts["Settings"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].appears(within: 10), "coming back did not show Settings")
         notifications.tap()

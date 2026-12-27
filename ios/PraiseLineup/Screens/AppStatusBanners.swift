@@ -16,7 +16,7 @@ struct AppStatusBanners: View {
                         tone: .danger, title: "This group is blocked",
                         message: String(
                             localized:
-                                "\(store.churchName) cannot sync. Its songs and any changes you have not sent stay on this \(plDeviceName), and nothing sends until the block ends. You can leave the group from Team."
+                                "\(store.churchName) cannot sync. Its songs and any changes you have not sent stay on this \(plDeviceName), and nothing sends until the block ends. You can leave the group from Groups."
                         )
                     )
                     .accessibilityIdentifier("group-blocked-banner")

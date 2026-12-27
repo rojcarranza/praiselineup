@@ -45,7 +45,7 @@ struct LineupScreen: View {
         }
         .plScreenBackground()
         .plRefreshable { await sync.syncNow() }
-        .navigationTitle("Lineup")
+        .navigationTitle("Home")
     }
 
     /// A song of Today's practice opens in its date's group, as that date's setlist plays it.

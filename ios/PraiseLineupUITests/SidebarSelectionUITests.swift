@@ -24,7 +24,7 @@ final class SidebarSelectionUITests: UITestCase {
         let app = launch(LaunchScenario(arguments: arguments, freshRoot: true))
         let sidebar = app.collectionViews["Sidebar"]
         XCTAssertTrue(sidebar.appears(within: 15), "the sidebar did not show")
-        let names = ["Library", "Tools", "Team", "Settings", "Sunday"]
+        let names = ["Library", "Tools", "Groups", "Settings", "Home"]
         var problems: [String] = []
         for name in names {
             sidebar.staticTexts[name].tap()

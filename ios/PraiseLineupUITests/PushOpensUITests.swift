@@ -92,7 +92,7 @@ final class PushOpensUITests: UITestCase {
         shoot("push-reminder-date-page")
     }
 
-    /// Ruth is in New Life Church (open) and The Wanderers: a push about the band opens the band first, as a tap on Lineup or Groups does.
+    /// Ruth is in New Life Church (open) and The Wanderers: a push about the band opens the band first, as a tap on Home or Groups does.
     func testInSeveralGroupsAPushOpensItsOwnGroupFirst() {
         var app = launch(
             ["-plState", "groups=2"],

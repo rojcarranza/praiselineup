@@ -144,14 +144,14 @@ struct GroupWhereThingsSheet: View {
         PLSheetContent(title: "Where things are", onClose: onClose) {
             PLListGroup(inset: false) {
                 PLListRow(
-                    icon: "sun", title: store.words.homeTab,
+                    icon: "house", title: "Home",
                     subtitle: band
                         ? String(localized: "The next gig: who plays, the setlist and stage mode.")
                         : String(localized: "This Sunday: who plays, the setlist and stage mode."), wholeWords: true)
                 PLListRow(icon: "library-big", title: "Library", subtitle: "Every song. Search, add your own and open a chart.", wholeWords: true)
                 PLListRow(icon: "audio-lines", title: "Tools", subtitle: "A metronome and a tuner.", wholeWords: true)
                 PLListRow(
-                    icon: "users", title: store.words.groupTab,
+                    icon: "users", title: "Groups",
                     subtitle: band
                         ? String(localized: "Notes, the schedule and the members of your band. Invite people here.")
                         : String(localized: "The feed, the schedule and the members of your team. Invite people here."), wholeWords: true)
