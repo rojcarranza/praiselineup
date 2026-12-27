@@ -60,9 +60,9 @@ struct SongCredits: Equatable, Sendable {
 
     /// The server's own words for a song sent with no credit at all (`SavedState.songBody`). It says nothing, so it is never put in a chart.
     static let notStatedLine = "Copyright not stated"
+    /// How the first line of a song combined from two starts (the app's `Store.combined`). The line names nobody, so it is printed and never
+    /// put in a chart.
     private static let combinedTag = "Combined from "
-    /// The line that says which songs a song was combined from. It names nobody, so it is printed and never put in a chart.
-    static func combinedLine(_ first: String, _ second: String) -> String { "\(combinedTag)\(first) and \(second)" }
 
     private struct Sorted {
         var writers: [String] = []
@@ -181,9 +181,6 @@ struct SongCredits: Equatable, Sendable {
 }
 
 extension Song {
-    /// The first credit line of a song combined from two.
-    public static func combinedLine(_ first: Song, _ second: Song) -> String { SongCredits.combinedLine(first.title, second.title) }
-
     /// Everyone the chart names as a writer, on one line; nil when it names nobody.
     public var writersLine: String? { SongCredits.writersField(of: ChartCredits(meta: chart.meta)) }
 }

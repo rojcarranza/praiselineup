@@ -715,7 +715,7 @@ final class Store {
         return Song(
             id: id, title: name, artist: [first.artist, second.artist].joined(separator: " / "), key: key, time: time, bpm: first.bpm,
             starter: false, combined: true,
-            credits: [Song.combinedLine(first, second)] + first.credits + second.credits.filter { !first.credits.contains($0) },
+            credits: ["Combined from \(first.title) and \(second.title)"] + first.credits + second.credits.filter { !first.credits.contains($0) },
             chordPro: ChordPro.write(chart), countInBars: first.countInBars)
     }
 }
