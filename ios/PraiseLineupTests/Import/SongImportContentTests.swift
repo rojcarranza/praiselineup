@@ -241,10 +241,11 @@ private struct NotSheet: Sendable {
         #expect(c.problems == (isSaved ? [] : ["A picture in it could not be read"]))
     }
 
-    /// Two pages taken with the camera, the second out of focus: the reader finds nothing on it, which is not the same as an empty page.
-    @Test
-    func aScanWithAPageOutOfFocusIsNamedAndNotSaved() throws {
-        let pages = [ImportSampleFiles.image, ImportSampleFiles.blurredImage].map { $0.cgImage! }
+    /// Two pages taken with the camera, the second out of focus. The reader finds some of the chords of the first blur, which were saved without
+    /// the rest, and nothing at the second, which is not the same as an empty page.
+    @Test(arguments: [14.0, 28.0])
+    func aScanWithAPageOutOfFocusIsNamedAndNotSaved(_ blur: Double) throws {
+        let pages = [ImportSampleFiles.image, ImportSampleFiles.image(blurredBy: blur)].map { $0.cgImage! }
         let c = SongImport.candidate(scan: pages, name: "Scanned sheet")
         #expect(c.song == nil)
         #expect(c.problems == ["Page 2 could not be read fully"])

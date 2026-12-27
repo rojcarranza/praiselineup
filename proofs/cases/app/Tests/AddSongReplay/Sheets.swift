@@ -5,16 +5,17 @@ import UniformTypeIdentifiers
 /// A page of a PDF chord sheet as programs, scanners and phones write it.
 enum SheetPage: String, CaseIterable, Sendable {
     case text, picture, blank
-    /// Pictures of the sheet that are harder to read: light on dark, gray on white, out of focus, lying on its side, lying on its side with the
+    /// Pictures of the sheet that are harder to read: light on dark, gray on white, so far out of focus that nothing
+    /// is read, a little less so that some of it is, lying on its side, lying on its side with the
     /// PDF saying to turn it, and in a page box that does not start at zero.
-    case dark, pale, blurred, sideways, turned, shifted
+    case dark, pale, blurred, soft, sideways, turned, shifted
     /// The first line of chords and words as text, the rest a picture under it.
     case mixed
     /// A scan with its words as invisible text over it, as scanner apps save one, whose text lacks a row of chords.
     case searchable
 
     static let plain: [SheetPage] = [.text, .picture, .blank]
-    static let hard: [SheetPage] = [.dark, .pale, .blurred, .sideways, .turned, .shifted, .mixed, .searchable]
+    static let hard: [SheetPage] = [.dark, .pale, .blurred, .soft, .sideways, .turned, .shifted, .mixed, .searchable]
 }
 
 /// The sheet's two pages.
@@ -49,7 +50,8 @@ func pastedPDF(_ pages: [SheetPage], footerOnFirst: Bool = false) throws -> URL 
         case .picture, .shifted: pdf.draw(picture(of: lines), in: paper)
         case .dark: pdf.draw(picture(of: lines, ink: .white, on: .black), in: paper)
         case .pale: pdf.draw(picture(of: lines, ink: NSColor(white: 0.72, alpha: 1)), in: paper)
-        case .blurred: pdf.draw(blurred(picture(of: lines)), in: paper)
+        case .blurred: pdf.draw(blurred(picture(of: lines), by: 14), in: paper)
+        case .soft: pdf.draw(blurred(picture(of: lines, scale: 5), by: 7), in: paper)
         case .sideways, .turned:
             pdf.draw(changed(CIImage(cgImage: picture(of: lines)).oriented(.left)), in: page == .turned ? wide : paper)
         case .searchable:
@@ -140,30 +142,30 @@ private func folder() throws -> URL {
     return folder
 }
 
-private func picture(of lines: [String], ink: NSColor = .black, on paper: NSColor = .white) -> CGImage {
+private func picture(of lines: [String], scale: CGFloat = 3, ink: NSColor = .black, on paper: NSColor = .white) -> CGImage {
     let context = CGContext(
         data: nil, width: 1836, height: 2376, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
     context.setFillColor(paper.cgColor)
     context.fill(CGRect(x: 0, y: 0, width: 1836, height: 2376))
-    draw(lines, scale: 3, ink: ink, in: context)
+    draw(lines, scale: scale, height: 2376, ink: ink, in: context)
     return context.makeImage()!
 }
 
-private func blurred(_ image: CGImage) -> CGImage {
+private func blurred(_ image: CGImage, by sigma: Double) -> CGImage {
     let sharp = CIImage(cgImage: image)
-    return changed(sharp.clampedToExtent().applyingGaussianBlur(sigma: 14).cropped(to: sharp.extent))
+    return changed(sharp.clampedToExtent().applyingGaussianBlur(sigma: sigma).cropped(to: sharp.extent))
 }
 
 private func changed(_ image: CIImage) -> CGImage { CIContext().createCGImage(image, from: image.extent)! }
 
-private func draw(_ lines: [String], scale: CGFloat, ink: NSColor = .black, in context: CGContext) {
+private func draw(_ lines: [String], scale: CGFloat, height: CGFloat = paper.height, ink: NSColor = .black, in context: CGContext) {
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
     let font = NSFont(name: "Menlo", size: 12 * scale)!
     for (index, line) in lines.enumerated() {
         (line as NSString).draw(
-            at: CGPoint(x: 40 * scale, y: (732 - CGFloat(index) * 16) * scale), withAttributes: [.font: font, .foregroundColor: ink])
+            at: CGPoint(x: 40 * scale, y: height - (60 + CGFloat(index) * 16) * scale), withAttributes: [.font: font, .foregroundColor: ink])
     }
     NSGraphicsContext.restoreGraphicsState()
 }

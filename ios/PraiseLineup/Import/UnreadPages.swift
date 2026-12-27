@@ -1,8 +1,10 @@
 import Accelerate
 import CoreGraphics
+import CryptoKit
 import Foundation
 import ImageIO
 import PDFKit
+import os
 
 /// Parts of a sheet that hold chords no reader read. A PDF, Word or RTF file can carry some of a song as text and the rest as pictures of it:
 /// the text alone reads as a whole song, and the chords in the pictures would be missing with nothing said. What the text leaves is looked at
@@ -22,26 +24,60 @@ enum UnreadPages {
                 // Most sheets leave only a logo, and reading the whole page for it takes a second or more.
                 let part = rest.ink.insetBy(dx: -margin, dy: -margin).intersection(CGRect(x: 0, y: 0, width: rest.page.width, height: rest.page.height))
                 guard part.width * part.height * 4 < CGFloat(rest.page.width * rest.page.height), let piece = rest.page.cropping(to: part) else {
-                    return holdsUnreadChords(rest.page, besideChords: true, typed: typed)
+                    return holdsUnreadChords(rest.page, besideChords: true, typed: typed, read: readOnce)
                 }
                 return holdsUnreadChords(
                     piece, besideChords: true,
-                    typed: typed.map { TypedLine(box: $0.box.offsetBy(dx: -part.minX, dy: -part.minY), isWords: $0.isWords) })
+                    typed: typed.map { TypedLine(box: $0.box.offsetBy(dx: -part.minX, dy: -part.minY), isWords: $0.isWords) },
+                    read: readOnce)
             }
         }
     }
 
     /// Whether a picture holds a chord sheet's chords, or writing too poor to tell. `besideChords`: the text around it has chords of its own, so
     /// a row of chord names with no words under it, in the picture or `typed`, is taken for the names over chord diagrams.
-    static func holdsUnreadChords(_ image: CGImage, besideChords: Bool, typed: [TypedLine] = []) -> Bool {
-        guard let lines = PictureSheet.readLines(image) else { return true }
-        let read = PictureSheet.chart(pages: [(lines, CGSize(width: image.width, height: image.height))], previews: [])
+    static func holdsUnreadChords(
+        _ image: CGImage, besideChords: Bool, typed: [TypedLine] = [], read: (CGImage) -> [PictureSheet.Line]? = { PictureSheet.readLines($0) }
+    ) -> Bool {
+        guard let lines = read(image) else { return true }
+        let chart = PictureSheet.chart(pages: [(lines, CGSize(width: image.width, height: image.height))], previews: [])
         if besideChords {
-            let rows = read?.sections.flatMap(\.lines) ?? []
+            let rows = chart?.sections.flatMap(\.lines) ?? []
             return rows.contains { row in row.segments.contains { $0.chord != nil } && row.segments.contains { $0.text.contains(where: \.isLetter) } }
                 || lines.contains { isChordRow($0, over: typed) }
         }
-        return (read?.chordCount ?? 0) > 0 || isTooPoor(image, lines: lines)
+        return (chart?.chordCount ?? 0) > 0 || isTooPoor(image, lines: lines)
+    }
+
+    /// What was read of the last pages, by their pixels: a folder of sheets from one source leaves the same logo on every page, and reading it
+    /// takes longer than the rest of the sheet.
+    private static let readings = OSAllocatedUnfairLock(initialState: [SHA256Digest: [PictureSheet.Line]]())
+    private static let mostReadings = 32
+
+    /// `PictureSheet.readLines` for a page in gray, read once for the same pixels. A failure is not kept.
+    private static func readOnce(_ page: CGImage) -> [PictureSheet.Line]? {
+        guard let gray = GrayPage(page) else { return PictureSheet.readLines(page) }
+        var hash = SHA256()
+        hash.update(data: Data("\(gray.width)x\(gray.height)".utf8))
+        hash.update(bufferPointer: UnsafeRawBufferPointer(start: gray.pixels, count: gray.width * gray.height))
+        let key = hash.finalize()
+        if let known = readings.withLock({ $0[key] }) { return known }
+        guard let lines = PictureSheet.readLines(page) else { return nil }
+        readings.withLock {
+            if $0.count >= mostReadings { $0.removeAll() }
+            $0[key] = lines
+        }
+        return lines
+    }
+
+    /// Whether a page read as a picture has chords the app cannot name: it gave none and is too poor to tell, or it is so far out of focus that
+    /// words the reader found no longer stand out from the paper. It finds some of the chords there, and nothing shows which it left.
+    static func isUnread(_ image: CGImage, lines: [PictureSheet.Line]) -> Bool {
+        let chart = PictureSheet.chart(pages: [(lines, CGSize(width: image.width, height: image.height))], previews: [])
+        guard (chart?.chordCount ?? 0) > 0 else { return isTooPoor(image, lines: lines) }
+        guard isOutOfFocus(image) else { return false }
+        let ink = Ink(image)
+        return lines.flatMap(\.covered).contains { !ink.isDark(in: $0) }
     }
 
     /// Whether the line is chords standing right over typed words: a scan whose text layer missed the row, or chords drawn or written in by hand.
@@ -103,6 +139,7 @@ enum UnreadPages {
         }
         let contrast = reached(apart)
         let step = reached(steps)
+        print("PROBE   focus size", image.width, image.height, "paper", page.paper, "contrast", contrast, "step", step)
         return contrast > leastContrast && step * 10 < contrast * 3 && step * 40 >= contrast
     }
 

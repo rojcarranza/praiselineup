@@ -184,9 +184,9 @@ enum ImportSampleFiles {
     }
 
     /// The sheet's picture out of focus, as a hand that moved takes it.
-    static var blurredImage: UIImage {
+    static func image(blurredBy sigma: Double) -> UIImage {
         let sharp = CIImage(image: image)!
-        let soft = sharp.clampedToExtent().applyingGaussianBlur(sigma: 14).cropped(to: sharp.extent)
+        let soft = sharp.clampedToExtent().applyingGaussianBlur(sigma: sigma).cropped(to: sharp.extent)
         return UIImage(cgImage: CIContext().createCGImage(soft, from: soft.extent)!)
     }
 

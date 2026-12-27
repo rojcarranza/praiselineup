@@ -142,7 +142,7 @@ enum PictureSheet {
                 if let image = drawn, let lines = readLines(image) {
                     let page = (lines: lines, size: CGSize(width: image.width, height: image.height))
                     pages.append(page)
-                    if (chart(pages: [page], previews: [])?.chordCount ?? 0) == 0, UnreadPages.isTooPoor(image, lines: page.lines) { unread.append(index) }
+                    if UnreadPages.isUnread(image, lines: lines) { unread.append(index) }
                     if let small = preview(image) { previews.append(small) }
                 } else {
                     unread.append(index)
@@ -830,6 +830,13 @@ struct Ink {
             }
         }
         dark = pixels.map { Int($0) < paper - 70 }
+    }
+
+    /// Whether any ink stands in this part of the page.
+    func isDark(in part: CGRect) -> Bool {
+        let part = part.intersection(CGRect(x: 0, y: 0, width: width, height: height))
+        guard !part.isEmpty else { return false }
+        return (Int(part.minY)..<Int(part.maxY)).contains { y in dark[(y * width + Int(part.minX))..<(y * width + Int(part.maxX))].contains(true) }
     }
 
     /// Clusters of ink the recognised boxes do not cover: connected marks, joined when close on one row.
