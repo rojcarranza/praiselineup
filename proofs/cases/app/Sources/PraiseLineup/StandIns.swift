@@ -58,21 +58,45 @@ final class ProfilePhotos {
     func eraseAll() {}
 }
 
-enum DeviceKeys {
-    static func renameSong(from old: String, to new: String, in defaults: UserDefaults) {}
-    static func renameDate(from old: String, to new: String, in defaults: UserDefaults) {}
-    static func forgetAll(in defaults: UserDefaults) {}
+/// The light theme, without the colours screens read. `DisplaySettings` keeps its id.
+final class PLLightThemeState {
+    nonisolated(unsafe) static let shared = PLLightThemeState()
+    var id: String = PLLightTheme.defaultID
+}
+enum PLLightTheme {
+    static var defaultID: String { DesignTokens.lightThemes.first { $0.isDefault }!.id }
+    static func resolved(_ id: String?) -> PLLightThemeToken {
+        DesignTokens.lightThemes.first { $0.id == id } ?? DesignTokens.lightThemes.first { $0.isDefault }!
+    }
+}
+extension PLLightThemeToken {
+    /// iOS keeps the icon's name; R23's cases hand the erase a closure of their own.
+    @MainActor func useAppIcon() {}
 }
 
-/// This phone's Apple Music pick, as Listen keeps it. R24's replay hands the timer its recording, so nothing is picked or searched here.
-struct AppleMusicTrack: Codable, Equatable {
+extension PracticeModel {
+    /// R23's cases hand the erase a model of their own.
+    @MainActor static let shared = PracticeModel(defaults: DataRoot.defaults)
+}
+
+/// Spotify's own player, which needs its iOS kit. It keeps nothing on the device.
+@MainActor
+final class SpotifyPlayback {
+    func stop() {}
+}
+
+/// An Apple Music song, as Listen keeps a pick of one.
+struct AppleMusicTrack: Codable, Equatable, Identifiable {
     var id: String, title: String, artist: String, duration: TimeInterval
 }
-
-enum RecordingMode { case recording }
-
-struct RememberedRecordings {
-    func appleTrack(for songID: String, mode: RecordingMode) -> AppleMusicTrack? { nil }
+struct AppleMusicPlaylist: Codable, Equatable {
+    var id: String
+}
+@MainActor
+protocol AppleMusicLibrary: AnyObject {
+    func search(title: String) async throws -> [AppleMusicTrack]
+    func tracks(ids: [String]) async throws -> [AppleMusicTrack]
+    func savePlaylist(replacing id: String?, name: String, description: String, trackIDs: [String]) async throws -> AppleMusicPlaylist
 }
 
 @MainActor
@@ -83,14 +107,6 @@ final class AppleMusicPlayback {
     }
     let access = Access.unknown, library = Library()
     func refreshAccess() async {}
-}
-
-/// No date here has a link.
-enum SpotifyListen {
-    static func parse(_ text: String) -> URL? { nil }
-}
-extension ReferenceLink {
-    var appleMusicSongID: String? { nil }
 }
 
 extension FileManager {

@@ -121,10 +121,11 @@ struct ChordTimingMachine: Equatable {
     }
 
     /// Whether a run's answer counts: always, except for the run under way when this device was erased, whose song must have been wanted since.
+    func wantsAnswer(_ key: Key) -> Bool { state.runBeforeErase != key || state.latest[key.songID] == key }
+
     private mutating func answered(_ key: Key) -> Bool {
-        guard state.runBeforeErase == key else { return true }
-        state.runBeforeErase = nil
-        return state.latest[key.songID] == key
+        defer { if state.runBeforeErase == key { state.runBeforeErase = nil } }
+        return wantsAnswer(key)
     }
 
     private mutating func enqueue(_ key: Key, _ priority: Priority) {

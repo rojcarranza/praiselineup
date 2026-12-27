@@ -92,16 +92,22 @@ extension ReferenceLink {
 }
 
 /// The playlist this device made for each date, by the date's id, so making it again changes that playlist rather than adding another.
-/// Kept on this device only, like the picks in Listen.
+/// Kept on this device only, like the picks in Listen, and only until this device is erased.
 struct RememberedPlaylists {
     private static let prefix = "appleMusicPlaylist."
     private let defaults: UserDefaults
-    init(defaults: UserDefaults = DataRoot.defaults) { self.defaults = defaults }
+    private let sinceErase: SinceErase
+    init(defaults: UserDefaults = DataRoot.defaults) {
+        self.defaults = defaults
+        sinceErase = SinceErase(defaults)
+    }
 
     func id(for serviceID: String) -> String? { defaults.string(forKey: Self.prefix + serviceID) }
 
     func set(_ id: String?, for serviceID: String) {
-        if let id { defaults.set(id, forKey: Self.prefix + serviceID) } else { defaults.removeObject(forKey: Self.prefix + serviceID) }
+        sinceErase.write {
+            if let id { defaults.set(id, forKey: Self.prefix + serviceID) } else { defaults.removeObject(forKey: Self.prefix + serviceID) }
+        }
     }
 }
 

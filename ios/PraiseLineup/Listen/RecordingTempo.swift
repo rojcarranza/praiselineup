@@ -100,9 +100,16 @@ enum RecordingTempo {
     /// Kept on this phone only, never synced, per recording: its title, first performer and length.
     struct Store {
         private let defaults: UserDefaults
+        private let sinceErase: SinceErase
         static let key = "recordingTempo.v1"
 
-        init(defaults: UserDefaults = DataRoot.defaults) { self.defaults = defaults }
+        init(defaults: UserDefaults = DataRoot.defaults) {
+            self.defaults = defaults
+            sinceErase = SinceErase(defaults)
+        }
+
+        /// False once this device was erased since this store was made: nothing is kept any more.
+        var isWanted: Bool { sinceErase.holds }
 
         static func id(for recording: Recording) -> String {
             return [plain(recording.title), recording.firstPerformer, String(Int((recording.duration ?? 0).rounded()))].joined(separator: "|")
@@ -118,18 +125,20 @@ enum RecordingTempo {
         func keep(_ entry: Entry, for recording: Recording) {
             var entries = all()
             entries[Self.id(for: recording)] = entry
-            if let data = PLLog.encoded(entries, "The recording tempo answers", in: PLLog.listen) { defaults.set(data, forKey: Self.key) }
+            if let data = PLLog.encoded(entries, "The recording tempo answers", in: PLLog.listen) {
+                sinceErase.write { defaults.set(data, forKey: Self.key) }
+            }
         }
     }
 
     /// The recording's tempo, nil when there is none. A kept tempo is used as it is; a kept miss is used for a day, then asked again. Any failure
-    /// (no connection, an error answer, an answer that cannot be read) throws `Unreadable` and keeps nothing. `send` is the network, so a test
-    /// hands it an answer.
+    /// (no connection, an error answer, an answer that cannot be read) throws `Unreadable` and keeps nothing. An erase of this device
+    /// meanwhile throws `CancellationError` and keeps nothing. `send` is the network, so a test hands it an answer.
     static func lookup(
         for recording: Recording,
         store: Store = Store(),
         now: Date = Date(),
-        send: (URLRequest) async throws -> (Data, URLResponse) = { try await URLSession.shared.data(for: $0) }
+        send: (URLRequest) async throws -> (Data, URLResponse) = { try await URLSession.keepingNoAnswers.data(for: $0) }
     ) async throws -> Double? {
         // A song with no title or no artist is not looked up: nothing is sent and nothing is kept.
         guard !Recording.plain(recording.title).isEmpty, !recording.firstPerformer.isEmpty else { return nil }
@@ -139,6 +148,7 @@ enum RecordingTempo {
             return body
         }
         let search = try await read(searchRequest(for: recording))
+        guard store.isWanted else { throw CancellationError() }
         var tempo: Double?
         let ids = try candidates(from: search, for: recording)
         if !ids.isEmpty { tempo = try Self.tempo(from: try await read(featuresRequest(ids: ids)), preferring: ids) }

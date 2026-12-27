@@ -108,7 +108,7 @@ final class AppleMusicPlayback {
     init(
         service: AppleMusicService? = nil, library: AppleMusicLibrary? = nil, releases: AppleMusicReleases? = nil,
         session: RecordingSession = RecordingSession(),
-        loadImage: @escaping (URL) async -> UIImage? = { url in (try? await URLSession.shared.data(from: url)).flatMap { UIImage(data: $0.0) } }
+        loadImage: @escaping (URL) async -> UIImage? = { url in (try? await URLSession.keepingNoAnswers.data(from: url)).flatMap { UIImage(data: $0.0) } }
     ) {
         self.session = session
         self.loadImage = loadImage

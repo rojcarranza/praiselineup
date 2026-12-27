@@ -96,11 +96,12 @@ extension TimingPick {
     /// Apple Music's catalog is read only once Apple Music is allowed, so timing never brings up Apple's permission sheet.
     @MainActor static func resolved(for song: Song, in store: Store, apple: AppleMusicPlayback) async -> TimingPick? {
         let links = lineupLinks(of: song.id, in: store)
+        let answers = RecordingFinder.Store()
         if apple.access == .unknown, links.contains(where: { $0.appleMusicSongID != nil }) { await apple.refreshAccess() }
         let catalog: (([String]) async throws -> [AppleMusicTrack])? = apple.access == .ready ? { try await apple.library.tracks(ids: $0) } : nil
         return await resolved(
             for: song.id, title: song.title, artist: song.artist, links: links,
-            finder: RecordingFinder(appleTracks: catalog))
+            finder: RecordingFinder(store: answers, appleTracks: catalog))
     }
 }
 
@@ -198,6 +199,8 @@ final class ChordTimer {
             // Nothing is kept: the song is timed as it is, and asked again when it is next shown or on the next lineup.
             return follow(machine.handle(.failed(key)))
         }
+        // The tempo lookup keeps its own answer, with the song's title, so it is not asked for a phone erased since.
+        guard machine.wantsAnswer(key) else { return follow(machine.handle(.failed(key))) }
         var recordingTempo: Double?
         do { recordingTempo = try await tempo(request.recording) } catch { tempoFailed = true }
         if let found {

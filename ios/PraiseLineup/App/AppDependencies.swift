@@ -68,7 +68,7 @@ struct AppDependencies {
         store.onSongRenamed = { old, new in recordings.handle(.songRenamed(from: old, to: new)) }
         let (spotify, playback) = makeSpotify(launch, route: route, recordings: recordings)
         let appleMusic = makeAppleMusic(launch, route: route, recordings: recordings)
-        let account = AccountModel(store: store, storage: sessionStorage())
+        let account = AccountModel(store: store, storage: sessionStorage(), session: .keepingNoAnswers)
         SessionMirror.shared.set(account.isSignedIn)
         let appStatus = AppStatusModel(account: account)
         appStatus.forcedOn = LaunchState.switchedOn

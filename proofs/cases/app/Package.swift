@@ -10,8 +10,8 @@ let package = Package(
     defaultLocalization: "en",
     platforms: [.macOS("27.0")],
     dependencies: [
-        .package(path: "../../../ios/Packages/ChordKit"), .package(path: "../../../ios/Packages/Domain"),
-        .package(path: "../../../ios/Packages/PracticeAudio"),
+        .package(path: "../../../ios/Packages/ChordDiagrams"), .package(path: "../../../ios/Packages/ChordKit"),
+        .package(path: "../../../ios/Packages/Domain"), .package(path: "../../../ios/Packages/PracticeAudio"),
     ],
     targets: [
         // The Mac has no UIKit; stage mode's session asks it only for the names of a pedal's keys, and the push code for a push token.
@@ -23,7 +23,8 @@ let package = Package(
         .target(
             name: "PraiseLineup",
             dependencies: [
-                "ActivityKit", "UIKit", "UserNotifications", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain"),
+                "ActivityKit", "UIKit", "UserNotifications", .product(name: "ChordDiagrams", package: "ChordDiagrams"),
+                .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain"),
                 .product(name: "StarterSongs", package: "Domain"), .product(name: "PracticeAudio", package: "PracticeAudio"),
             ]),
         .executableTarget(
@@ -36,6 +37,12 @@ let package = Package(
         .executableTarget(
             name: "R21Cases",
             dependencies: ["PraiseLineup", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain")]),
+        .executableTarget(
+            name: "R23Cases",
+            dependencies: [
+                "PraiseLineup", .product(name: "ChordDiagrams", package: "ChordDiagrams"), .product(name: "Domain", package: "Domain"),
+                .product(name: "PracticeAudio", package: "PracticeAudio"),
+            ]),
         .executableTarget(
             name: "R24Replay",
             dependencies: ["PraiseLineup", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain")]),
