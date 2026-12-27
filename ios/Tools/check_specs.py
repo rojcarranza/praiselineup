@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check run by hand (docs/CI-CD.md): every TLA+ spec in docs/state-machines still gives the answer its settings file names (issue #1267).
+"""Check run by hand (docs/CI-CD.md): every TLA+ spec in docs/state-machines and proofs/tla still gives the answer its settings file names (issue #1267).
 
 Each `<Spec>-<run>.cfg` is one run of the model checker TLC on `<Spec>.tla`, and its first line says what the run must answer:
 - `\\* expect: holds`: every rule the file lists holds in every order of events within its bounds;
@@ -13,6 +13,8 @@ spec with no run at all. After a change to code a spec covers, change the spec t
   check_specs.py SongSync-planned         run this one file
   --out <folder>    keep each run's whole output there, the failing order of a broken rule among it
   --jobs <n>        how many runs go at once (4)
+A spec that states a rule of docs/ARCHITECTURE.md lives in proofs/tla, where `scripts/proofs.sh` runs that rule's own two files, `R13.cfg` and
+`R13.broken.cfg`, on each push; those files are not this script's.
 Needs Java 11 or later. TLC comes from its release once, into ~/Library/Caches/praiselineup/tla, and is refused when its SHA-256 differs.
 """
 
@@ -30,7 +32,7 @@ import time
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SPECS = os.path.join(ROOT, "docs", "state-machines")
+FOLDERS = [os.path.join(ROOT, "docs", "state-machines"), os.path.join(ROOT, "proofs", "tla")]
 # Not the newer v1.8.0: upstream uploads that release's files again under the same tag, so a hash of one stops matching.
 VERSION = "1.7.4"
 URL = f"https://github.com/tlaplus/tlaplus/releases/download/v{VERSION}/tla2tools.jar"
@@ -39,6 +41,7 @@ CACHE = os.path.expanduser("~/Library/Caches/praiselineup/tla")
 # The two largest runs, both of AddSongIntake, take about 12 minutes each on a 12-core Mac; one that passes this limit has grown past a check by hand.
 LIMIT_SECONDS = 1200
 
+RULE = re.compile(r"R\d+(\.broken)?")
 EXPECT = re.compile(r"\\\* expect: (holds|(?:violates|reaches) \w+)\s*$")
 BROKEN = re.compile(r"^Error: Invariant (\w+) is violated\.", re.M)
 NEVER = re.compile(r"^Error: Temporal properties were violated\.", re.M)
@@ -109,7 +112,7 @@ def tlc():
     return jar
 
 
-def run(jar, name, folder=SPECS):
+def run(jar, name, folder):
     """TLC on one settings file: its exit status and whole output. A folder of its own holds TLC's working files, so runs do not meet."""
     with tempfile.TemporaryDirectory(prefix="pl-tlc-") as work:
         command = ["java", "-XX:+UseParallelGC", "-Xmx3g", f"-Djava.io.tmpdir={work}", "-cp", jar, "tlc2.TLC", "-workers", "1",
@@ -123,21 +126,28 @@ def run(jar, name, folder=SPECS):
     return done.returncode, done.stdout
 
 
-def names_in(folder, asked):
-    """The runs asked for, and what is wrong with the folder: a spec with no run, a run with no spec, or a name that fits nothing."""
-    specs = {os.path.basename(p)[:-4] for p in glob.glob(os.path.join(folder, "*.tla"))}
-    runs = sorted(os.path.basename(p)[:-4] for p in glob.glob(os.path.join(folder, "*.cfg")))
-    problems = [f"{spec}.tla has no settings file, so nothing checks it" for spec in sorted(specs - {r.split("-")[0] for r in runs})]
-    problems += [f"{r}.cfg names no spec beside it" for r in runs if r.split("-")[0] not in specs]
-    if not specs:
-        problems.append(f"no spec in {folder}")
+def names_in(folders, asked):
+    """The runs asked for, each as (folder, name), and what is wrong with the folders: a spec with no run, a run with no spec, a name in both, or
+    a name that fits nothing."""
+    specs, runs, problems = {}, [], []
+    for folder in folders:
+        here = {os.path.basename(p)[:-4] for p in glob.glob(os.path.join(folder, "*.tla"))}
+        names = sorted(n for n in (os.path.basename(p)[:-4] for p in glob.glob(os.path.join(folder, "*.cfg"))) if not RULE.fullmatch(n))
+        problems += [f"{spec}.tla has no settings file, so nothing checks it" for spec in sorted(here - {n.split("-")[0] for n in names})]
+        problems += [f"{n}.cfg names no spec beside it" for n in names if n.split("-")[0] not in here]
+        problems += [f"{spec}.tla is in two folders" for spec in sorted(here & specs.keys())]
+        if not here:
+            problems.append(f"no spec in {folder}")
+        specs.update(dict.fromkeys(here, folder))
+        runs += [(folder, n) for n in names if n.split("-")[0] in here]
     if asked:
-        problems += [f"no spec or run is called {a}" for a in asked if a not in runs and a not in specs]
-        runs = [r for r in runs if r in asked or r.split("-")[0] in asked]
-    return [r for r in runs if r.split("-")[0] in specs], problems
+        known = {n for _, n in runs} | specs.keys()
+        problems += [f"no spec or run is called {a}" for a in asked if a not in known]
+        runs = [(folder, n) for folder, n in runs if n in asked or n.split("-")[0] in asked]
+    return runs, problems
 
 
-def check(name, runner, folder=SPECS, out=None):
+def check(name, runner, folder, out=None):
     """One run as (passed, the line to print)."""
     with open(os.path.join(folder, f"{name}.cfg"), encoding="utf-8") as fh:
         cfg_text = fh.read()
@@ -159,12 +169,12 @@ def check(name, runner, folder=SPECS, out=None):
 
 
 def main(arguments):
-    parser = argparse.ArgumentParser(description="Reruns the TLA+ specs in docs/state-machines.")
+    parser = argparse.ArgumentParser(description="Reruns the TLA+ specs in docs/state-machines and proofs/tla.")
     parser.add_argument("names", nargs="*")
     parser.add_argument("--out")
     parser.add_argument("--jobs", type=int, default=4)
     asked = parser.parse_args(arguments)
-    names, problems = names_in(SPECS, asked.names)
+    runs, problems = names_in(FOLDERS, asked.names)
     if not shutil.which("java") or subprocess.run(["java", "-version"], capture_output=True, check=False).returncode:
         raise SystemExit("check_specs: no Java on this Mac's PATH; TLC needs Java 11 or later")
     jar = tlc()
@@ -174,11 +184,11 @@ def main(arguments):
     for problem in problems:
         print(f"FAIL  {problem}")
     with concurrent.futures.ThreadPoolExecutor(asked.jobs) as pool:
-        for passed, line in pool.map(lambda name: check(name, lambda n: run(jar, n), out=asked.out), names):
+        for passed, line in pool.map(lambda r: check(r[1], lambda n: run(jar, n, r[0]), r[0], out=asked.out), runs):
             print(line, flush=True)
             failed += not passed
-    print(f"{len(names)} runs of TLC {VERSION}, {failed} failed")
-    return 1 if failed or not names else 0
+    print(f"{len(runs)} runs of TLC {VERSION}, {failed} failed")
+    return 1 if failed or not runs else 0
 
 
 if __name__ == "__main__":

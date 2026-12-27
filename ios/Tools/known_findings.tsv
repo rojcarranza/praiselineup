@@ -1,5 +1,6 @@
 # Findings each check had when it was added: check, tab, path, tab, how many. A count may shrink but not grow.
 doc-facts	docs/ARCHITECTURE.md	4
+doc-facts	docs/BUILD-PLAN.md	1
 doc-facts	docs/CI-CD.md	8
 doc-facts	docs/RELEASE.md	2
 doc-facts	docs/SERVICES.md	2

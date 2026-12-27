@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests ios/Tools/check_specs.py, which reruns the TLA+ specs in docs/state-machines.
+"""Tests ios/Tools/check_specs.py, which reruns the TLA+ specs in docs/state-machines and proofs/tla.
 
 Intent (issue #1267, "the invariants are written and checked"): a spec whose run answers anything but what its settings file says fails the
 check, and so does a run with no answer to read, so a green check always means every rule was looked at. The outputs below are lines TLC 1.7.4
@@ -92,16 +92,29 @@ class SpecChecks(unittest.TestCase):
 
     def test_a_spec_with_no_run_and_a_run_with_no_spec_are_named(self):
         folder = self.folder({"SongSync.tla": "", "SongSync-planned.cfg": "", "SetlistSync.tla": "", "Outbox-planned.cfg": ""})
-        names, problems = check_specs.names_in(folder, [])
-        self.assertEqual(names, ["SongSync-planned"])
+        runs, problems = check_specs.names_in([folder], [])
+        self.assertEqual(runs, [(folder, "SongSync-planned")])
         self.assertEqual(problems, ["SetlistSync.tla has no settings file, so nothing checks it", "Outbox-planned.cfg names no spec beside it"])
-        self.assertEqual(check_specs.names_in(folder, ["SongSink"])[1][-1], "no spec or run is called SongSink")
+        self.assertEqual(check_specs.names_in([folder], ["SongSink"])[1][-1], "no spec or run is called SongSink")
+
+    def test_the_specs_of_both_folders_run_and_a_rules_own_files_are_left_to_the_proof_check(self):
+        """Intent (docs/BUILD-PLAN.md): a piece that moves a spec to proofs/tla points this script at its new place, so its runs are not lost."""
+        docs = self.folder({"SongSync.tla": "", "SongSync-planned.cfg": ""})
+        proofs = self.folder({"AddSongIntake.tla": "", "AddSongIntake-planned.cfg": "", "R13.cfg": "", "R13.broken.cfg": "", "R13x.cfg": ""})
+        runs, problems = check_specs.names_in([docs, proofs], [])
+        self.assertEqual(runs, [(docs, "SongSync-planned"), (proofs, "AddSongIntake-planned")])
+        self.assertEqual(problems, ["R13x.cfg names no spec beside it"])
+        self.assertEqual(check_specs.names_in([docs, proofs], ["AddSongIntake"])[0], [(proofs, "AddSongIntake-planned")])
+
+    def test_a_spec_left_behind_in_the_old_folder_is_named(self):
+        old, new = (self.folder({"SongSync.tla": "", "SongSync-planned.cfg": ""}) for _ in range(2))
+        self.assertEqual(check_specs.names_in([old, new], [])[1], ["SongSync.tla is in two folders"])
 
     def test_every_settings_file_in_the_repository_says_what_to_expect(self):
-        names, problems = check_specs.names_in(check_specs.SPECS, [])
+        runs, problems = check_specs.names_in(check_specs.FOLDERS, [])
         self.assertEqual(problems, [])
-        for name in names:
-            with open(os.path.join(check_specs.SPECS, f"{name}.cfg"), encoding="utf-8") as fh:
+        for folder, name in runs:
+            with open(os.path.join(folder, f"{name}.cfg"), encoding="utf-8") as fh:
                 self.assertIsNotNone(check_specs.expected(fh.read()), name)
 
 

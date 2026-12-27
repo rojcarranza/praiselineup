@@ -85,12 +85,13 @@ The names are the ones in the map files (`ios/PraiseLineup/.architecture.json` a
 | `FollowTheLeader` | follow the leader |
 | `SoundSession` | audio session, audio run, tuner microphone, click owner |
 | `AddSongIntake` | import run, picture check walk |
+| `ChordTimingStays`, in `proofs/tla/` | chord timing, for where a timing may go |
 
 `TaskSimulators` covers no machine of the app: it is the sharing of simulators between tasks on one Mac, in `ios/Tools/task_simulator.sh`.
 
 The others have none, and unit tests pin their moves:
 
 - One phone, with nobody and nothing between two moves: edit chart side, edit chart focus, chart follow, stage run, practice loop, tools metronome, note follower, strum check, first run, drawing undo, song editor sitting, review list request, calendar link, share panel, who can make it.
-- Waits for an answer and drops a late one itself, by a number, a key or an address: recording, recording picker, congregation link, chord timing, read this page, versions load.
+- Waits for an answer and drops a late one itself, by a number, a key or an address: recording, recording picker, congregation link, chord timing (which song is timed when), read this page, versions load.
 - Holds only what the last answer said, one request at a time: sync status, group block, apple music access, owner admin read.
 - Follows a first save, which `FirstSave` covers, and adds a new id or a sent mark to it: date identity, event identity, post delivery, event delivery.
