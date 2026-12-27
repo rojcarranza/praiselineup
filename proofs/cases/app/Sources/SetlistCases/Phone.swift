@@ -1,3 +1,4 @@
+import ChordKit
 import Domain
 import Foundation
 
@@ -71,9 +72,17 @@ final class Phone {
         case "songtempo": store.saveTeamTempo(Int(change[1])!, for: song, from: .library)  // Save for team in the library
         case "songkey":  // The song editor, with the chords retyped in the new key
             var edited = store.song(song)!
-            edited.chordPro = edited.chordPro.replacingOccurrences(of: "[\(edited.key)]", with: "[\(change[1])]")
+            let moved = Transposition(from: KeyNames.note(edited.key), to: KeyNames.note(change[1]))
+            edited.chordPro = ChordPro.write(ChordPro.transposed(edited.chart, by: moved))
             edited.key = change[1]
             store.saveEdited(edited)
+        case "keyname":  // The song editor's Key menu, which leaves the chords
+            let opened = store.editorOpening(store.song(song)!)
+            var draft = SongEditorDraft(song: opened.song)
+            draft.key = change[1]
+            store.saveFromEditor(draft.song(existing: opened.song, id: song), openedOn: opened)
+        case "mine": store.resolve(store.conflicts[0], choosing: .mine)  // The question a teammate's newer song raises
+        case "theirs": store.resolve(store.conflicts[0], choosing: .theirs)
         case "songtime":  // The song editor
             var edited = store.song(song)!
             edited.time = change[1]
@@ -105,7 +114,8 @@ final class Phone {
             rows: lineup.entries.map {
                 let song = store.lineupSong($0)!
                 return .init(
-                    id: $0.lineupSongID ?? "", songID: $0.songID, set: $0.set ?? 0, key: song.key, tempo: song.bpm, time: song.time, notes: $0.note ?? "")
+                    id: $0.lineupSongID ?? "", songID: $0.songID, set: $0.set ?? 0, key: song.key, tempo: song.bpm, time: song.time, notes: $0.note ?? "",
+                    chords: SetlistServer.chords(song.chordPro))
             }, scriptNote: lineup.scriptNote ?? "", link: lineup.link ?? "",
             sets: service.sets.map { ["name": $0.name, "minutes": $0.minutes] })
     }

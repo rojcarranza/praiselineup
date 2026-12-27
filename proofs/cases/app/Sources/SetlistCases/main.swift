@@ -1,3 +1,4 @@
+import ChordKit
 import Domain
 import Foundation
 
@@ -19,6 +20,8 @@ defer { try? FileManager.default.removeItem(at: folder) }
     var words = setlist.rows.map { row in
         "\(SetlistServer.songs.first { $0.value == row.songID }!.key)/\(row.key)/\(row.tempo)/set\(row.set + 1)"
             + (row.time == "4/4" ? "" : "/\(row.time)") + (row.notes.isEmpty ? "" : "/\(row.notes)")
+            // The chart starts on the chord its key is named after, until a leader corrects the name.
+            + (row.chords.hasPrefix(KeyNames.chordPro(row.key) + " ") ? "" : " plays \(row.chords)")
     }
     if words.isEmpty { words = ["no songs"] }
     if !setlist.scriptNote.isEmpty { words.append("note \(setlist.scriptNote)") }

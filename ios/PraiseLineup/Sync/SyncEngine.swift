@@ -204,7 +204,11 @@ final class SyncEngine {
     /// Every step acts on this group's rows, wherever the group is by then.
     private func flush(_ g: GroupScope, countsForRound: Bool = true) async throws {
         var attempts = 0
-        while attempts < 500, let op = g.on({ $0.beginSending() }) ?? nil {
+        while attempts < 500 {
+            // The dates' keys follow a corrected name out, so they are read right before it goes: a key a teammate saved meanwhile is corrected,
+            // not taken back (KeyNameCorrection.tla, TeammatesKeyStays).
+            if g.on({ $0.state.sendsCorrectedNameNext }) == true { try await pull(g, full: false) }
+            guard let op = g.on({ $0.beginSending() }) ?? nil else { break }
             attempts += 1
             do {
                 try await send(op, in: g)
@@ -230,7 +234,7 @@ final class SyncEngine {
             guard g.on({ $0.song(id)?.own != true }) == true else { return }
             try await sendSong(id, in: g)
         case .prefs(let id):
-            guard SavedState.isServerID(id), let (sent, body) = g.on({ ($0.prefs(id), $0.state.prefBody($0.prefs(id))) }) else { return }
+            guard SavedState.isServerID(id), let (sent, body) = g.on({ ($0.prefs(id), $0.state.prefBody($0.prefs(id), of: id)) }) else { return }
             do {
                 let _: PrefDTO = try await api.value(.put, "\(path)/songs/\(id)/prefs", body: body)
                 g.on { $0.prefsSettled(id, sent) }
@@ -277,8 +281,10 @@ final class SyncEngine {
                 let key = entry.key ?? g.on({ $0.song(songID)?.key }) ?? nil
                 guard let key else { return }
                 // This route refuses a key written with ♭ or ♯, and a refused change is dropped.
-                let body = KeyBody(key: KeyNames.chordPro(key))
+                guard let named = g.on({ $0.state.serverKey(key, of: songID) }) else { return }
+                let body = KeyBody(key: KeyNames.chordPro(named))
                 let _: LineupSongDTO = try await api.value(.put, "\(date)/songs/\(lineupSongID)/key", body: body)
+                g.on { $0.keysSent(on: id) }
             }
         case .ready(let id, let songID):
             try await sendToSong(id, songID, in: g) { date, lineupSongID, _ in
@@ -623,9 +629,11 @@ final class SyncEngine {
                 g.on { $0.applySaved(dto, replacing: id) }
             } catch let error as APIError where error.isConflict {
                 guard let data = error.body, let conflict = APIClient.decode(SongConflictDTO.self, from: data) else { throw error }
-                g.on { s in
-                    if !s.takeOwnSave(conflict.server) { s.recordConflict(mine: song, theirs: conflict.server) }
-                }
+                if g.on({ $0.takeOwnSave(conflict.server) }) == true { return }
+                // The dates here take the name on a teammate's copy, so the ones that already have it are read first. `since` stays, because this
+                // pull leaves out the song that is being asked about.
+                if g.on({ $0.state.movesKeyName(conflict.server) }) == true { try await pull(g, full: false, keepsSince: true) }
+                g.on { $0.recordConflict(mine: song, theirs: conflict.server) }
             }
             return
         }
@@ -773,7 +781,8 @@ final class SyncEngine {
                 let songs = s.state.lineup(for: sid).entries.compactMap { e -> LineupSongBody? in
                     guard let song = UUID(uuidString: e.songID) else { return nil }
                     return LineupSongBody(
-                        id: e.lineupSongID.flatMap { UUID(uuidString: $0) }, songID: song, setIndex: e.set ?? 0, key: e.key, tempo: e.bpm,
+                        id: e.lineupSongID.flatMap { UUID(uuidString: $0) }, songID: song, setIndex: e.set ?? 0,
+                        key: e.key.map { s.state.serverKey($0, of: e.songID) }, tempo: e.bpm,
                         timeSignature: e.time, notes: ReferenceLink.serverNotes(note: e.note, links: e.links))
                 }
                 return (songs, s.state.services?.first { $0.id == sid }?.lineup.keepsPublishedOnSend == true)
@@ -781,7 +790,10 @@ final class SyncEngine {
         else { return }
         let body = LineupBody(songs: songs, keepPublished: keep ? true : nil)
         let dto: DateDTO = try await api.value(.put, "\(g.path)/sundays/\(sid)/songs", body: body)
-        g.on { $0.adoptLineupIDs(dto, for: sid) }
+        g.on {
+            $0.adoptLineupIDs(dto, for: sid)
+            $0.keysSent(on: sid)
+        }
     }
 
     /// A song's place in a server Sunday, saving the lineup first when the server does not know it yet.
@@ -825,7 +837,7 @@ final class SyncEngine {
     /// Asks for what changed in the round's group. The answer is written to that group's rows wherever the group is by then (the open one,
     /// or parked if the person opened another meanwhile), and `since` moves only for a group whose whole answer was taken: a group opened
     /// meanwhile never takes another group's `since` and skips its own changes, and an answer with a date left out is asked for again.
-    private func pull(_ g: GroupScope, full: Bool) async throws {
+    private func pull(_ g: GroupScope, full: Bool, keepsSince: Bool = false) async throws {
         var path = "\(g.path)/changes"
         // Once per group the whole group is read again, for what an older app dropped (`SyncState.readsOnlyChanges`).
         if let since = g.on({ $0.state.sync?.readsOnlyChanges == true ? $0.since : nil }) ?? nil { path += "?since=\(APIClient.iso(since))" }
@@ -868,7 +880,7 @@ final class SyncEngine {
             await pullReports(g)
             await pullAway(g)
         }
-        g.on { $0.recordSync(at: .now, since: leftOutDate ? nil : changes.serverTime) }
+        g.on { $0.recordSync(at: .now, since: leftOutDate || keepsSince ? nil : changes.serverTime) }
     }
 }
 

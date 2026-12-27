@@ -312,6 +312,7 @@ R1 to R15 are about something a TLA+ spec in [state-machines](state-machines/spe
 R24 has its own spec, `proofs/tla/ChordTimingStays.tla`.
 R17 and R33 have Lean proofs, `proofs/Rules/R17.lean` and `R33.lean`.
 R6 is checked on the spec `proofs/tla/SetlistSongChange.tla`, which adds a change of the song itself to `proofs/tla/SetlistSync.tla`.
+`proofs/tla/KeyNameCorrection.tla` states what a corrected key name does to a planned date (PRD 6.1 D), the one change of a song that dates follow.
 R19, R21, R23 and R27 have Lean proofs, `proofs/Rules/R19.lean`, `proofs/Rules/R21.lean`, `proofs/Rules/R23.lean` and `proofs/Rules/R27.lean`.
 R31 has a Lean proof, `proofs/Rules/R31.lean`.
 R2, R3 and R5 are checked on the spec `proofs/tla/SongSync.tla`, R4 on `proofs/tla/SetlistSync.tla`, R10 on `proofs/tla/PushRegistration.tla`, and R28 and R29 on `proofs/tla/DatesAndFeed.tla`.
@@ -425,6 +426,9 @@ A lost answer and a second leader (with a tempo saved for the date and no key) a
 Among them are the order that breaks the rule in the spec, the same for a key and for a time signature, keys named with ♭ or ♯, and phones that still hold a date as an older app kept it.
 The pretend server keeps a date's key, tempo and time signature when the song changes, as the real one's code does; R6 rests on it.
 The full run asks the real one, in `SyncLiveTests.testADateKeepsItsPlanOnTheServerAndEveryPhoneAfterItsSongChanges`.
+The orders with `keyname` correct the name of the song's key, and compare the chords the date then plays as well as its key.
+`KeyNameCorrection` holds that for two leaders' phones and a member's, one or two corrections, a lost answer, a change of the date's setlist or its key, a change of the chords, and a teammate's save that asks whose version to keep.
+It does not hold while a correction is on its way: the song and each date's key are separate saves, so between the two, a leader's phone that reads and then changes the date's setlist sends the key by its old name (the run `KeyNameCorrection-today-read-between`).
 A leader whose app is older still sends a setlist's song without the values that were the song's own when that phone read it, and the server fills in the song's new ones, so a date is sure to keep its plan only once every leader has updated and synced once.
 The replay makes the calls the screens make, and does not reach the screens' own lines or the real server's code.
 R19's proof is of a design of one group's people, phones and server, where a phone lets go of the last person's practice when another signs in, and it compares every history with the same one without a person's practice: nobody else can tell the two apart.

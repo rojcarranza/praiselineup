@@ -22,6 +22,8 @@ final class SetlistServer {
 
     struct Row: Equatable {
         var id: String, songID: String, set = 0, key = "G", tempo = 90, time = "4/4", notes = ""
+        /// The chords the chart shows in that key, filled in only where a setlist is read.
+        var chords = ""
     }
     /// What of a date an edit changes and a publish shows.
     struct Setlist: Equatable {
@@ -35,8 +37,10 @@ final class SetlistServer {
         }
     }
 
-    /// The songs' own keys, tempos and times, which a leader's edit in the library changes. No date is touched by it.
-    private var library = SetlistServer.songs.mapValues { (id: $0, key: "G", tempo: 90, time: "4/4", version: 1, changedAt: 1, deleted: false) }
+    /// The songs as a leader's edit in the library leaves them. No date is touched by it.
+    private var library = SetlistServer.songs.mapValues {
+        (id: $0, chart: "[G]la [C]la [D]la", key: "G", tempo: 90, time: "4/4", version: 1, changedAt: 1, deleted: false)
+    }
 
     private(set) var setlist = Setlist(rows: [Row(id: UUID().uuidString, songID: songs["Holy"]!)])
     /// The setlist members read while an edit waits; nil while it is published.
@@ -55,8 +59,26 @@ final class SetlistServer {
 
     /// The setlist this person reads; nil when the server shows them no such date.
     func reads(_ person: String) -> Setlist? {
-        guard Self.people[person]!.role == "member" else { return setlist }
-        return seen ? copy ?? setlist : nil
+        guard Self.people[person]!.role == "member" else { return shown(setlist) }
+        return seen ? shown(copy ?? setlist) : nil
+    }
+
+    /// The setlist with each song's chart moved from the song's key to the date's. A key of the other mode reads as a phone names it, in the
+    /// song's; any other stays as the server holds it, which a sent "B♭" must reach as "Bb".
+    private func shown(_ setlist: Setlist) -> Setlist {
+        var shown = setlist
+        for i in shown.rows.indices {
+            let song = library.values.first { $0.id == shown.rows[i].songID }!
+            if KeyNames.isMinor(song.key) != KeyNames.isMinor(shown.rows[i].key) { shown.rows[i].key = KeyNames.inMode(shown.rows[i].key, of: song.key) }
+            let moved = Transposition(from: KeyNames.note(song.key), to: KeyNames.note(shown.rows[i].key))
+            shown.rows[i].chords = Self.chords(ChordPro.write(ChordPro.transposed(ChordPro.parse(song.chart), by: moved)))
+        }
+        return shown
+    }
+
+    /// The chords of a chart in the order it writes them.
+    static func chords(_ chart: String) -> String {
+        chart.matches(of: /\[([^\]]+)\]/).map { String($0.output.1) }.joined(separator: " ")
     }
 
     /// How far the setlist is, for this person.
@@ -98,7 +120,7 @@ final class SetlistServer {
         let song = library[title]!
         var dto: [String: Any] = [
             "id": song.id, "title": title, "artist": "", "writers": "", "copyright": "Public domain", "publisher": "", "source": "public_domain",
-            "chordpro": "{title: \(title)}\n[\(song.key)]la", "key": song.key, "tempo": song.tempo, "timeSignature": song.time, "stageNote": "", "feel": "",
+            "chordpro": song.chart, "key": song.key, "tempo": song.tempo, "timeSignature": song.time, "stageNote": "", "feel": "",
             "countIn": true, "starter": false, "archived": false, "version": song.version,
         ]
         if song.deleted { dto["deletedAt"] = "2026-10-30T10:57:00Z" }
@@ -156,7 +178,11 @@ final class SetlistServer {
             return (200, songDTO(title))
         case _ where request.hasPrefix("PUT \(church)/songs/") && words.count == 4:
             guard let title = library.first(where: { $0.value.id == words[3] })?.key else { return (404, [:]) }
+            guard body["baseVersion"] as? Int == library[title]!.version else {
+                return (409, ["message": "The song changed on the server", "server": songDTO(title)])
+            }
             clock += 1
+            library[title]!.chart = body["chordpro"] as! String
             library[title]!.key = body["key"] as! String
             library[title]!.tempo = body["tempo"] as! Int
             library[title]!.time = body["timeSignature"] as! String

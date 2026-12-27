@@ -353,6 +353,9 @@ extension Store {
     /// The licensed catalog songs the server sent the open church; nil when it sent none (`SavedState.applyCatalog`).
     func applyCatalog(_ dtos: [SongDTO]?, switchOn: Bool, now: Date = Date()) { mutate { $0.applyCatalog(dtos, switchOn: switchOn, now: now) } }
 
+    /// The server took the keys of a date's songs from this phone, which has not read the date since.
+    func keysSent(on date: String) { mutate { $0.sync?.keysSentUnread.insert($0.currentServiceID(date)) } }
+
     func songSent(_ body: SongBody, for id: String) { mutate { $0.sync?.songSent(body, for: id) } }
 
     func takeOwnSave(_ dto: SongDTO) -> Bool {
@@ -385,8 +388,11 @@ extension Store {
     func applyChanges(_ changes: ChangesDTO) -> Bool {
         let charts = chartsWithMarks()
         var leftOutDate = false
+        let waiting = outbox.count
         mutate { leftOutDate = $0.applyChanges(changes) }
         matchMarks(to: charts)
+        // A corrected key name gave this phone the dates' keys to send.
+        if outbox.count > waiting { onOutboxChange?() }
         return leftOutDate
     }
     /// Whether the group's whole date list is still to be read; it then counts as asked for.

@@ -598,6 +598,7 @@ final class Store {
         // Through `mutate`, which refreshes the songs area: Library builds its list again after that change, and playing alone or
         // before sign-in no sync write follows the save to show it (issue #1000).
         mutate { state in
+            if let old = state.song(song.id) { state.correctKeyName(from: old, to: song) }
             state.customSongs.removeAll { $0.id == song.id }
             state.customSongs.append(song)
         }

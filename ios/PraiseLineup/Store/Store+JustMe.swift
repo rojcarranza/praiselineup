@@ -156,6 +156,7 @@ extension Store {
                 song.own = true
                 song.changedAt = item.updatedAt
                 if let local {
+                    state.correctKeyName(from: state.customSongs[local], to: song)
                     state.customSongs[local] = song
                 } else if !state.holdsSong(song.id) {
                     // While a group's unsent song has this id the own song waits for a later round: beside it, that song would not be sent.

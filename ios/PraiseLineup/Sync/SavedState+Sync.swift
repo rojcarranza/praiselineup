@@ -182,13 +182,17 @@ extension SavedState {
         (lineups ?? [:]).values.contains { $0.contains(id) } || (setlist?.songIDs.contains(id) ?? false)
     }
 
-    mutating func upsertSong(_ dto: SongDTO) {
+    /// Answers how far the copy moves the name of the song's key, for the keys held here that count from it.
+    mutating func upsertSong(_ dto: SongDTO) -> KeyNameMove {
         let id = dto.id.uuidString
-        var song = self.song(from: dto, keeping: customSong(id))
+        let mine = customSong(id)
+        var song = self.song(from: dto, keeping: mine)
+        let move = readKeyName(of: song, over: mine)
         // A song deleted here while its save was on the way stays hidden until the delete is sent; the answer must not show it again.
         if hasPending(.removeSong(id)) { song.archived = true }
         if !replaceCustomSong(song) { appendCustomSong(song) }
         sync?.songHeard(id, version: dto.version)
+        return move
     }
 
     /// The server's copy of a song just saved: a new song's local id becomes the server's.
@@ -200,11 +204,16 @@ extension SavedState {
         }
         // A save of this song queued behind the one the server just took holds newer words than `dto`: they stay, and go as a change on
         // this version. A first save is left to its caller, which compares the words (`Store.applySongSaved`).
+        var move: KeyNameMove
         if localID == id, sync?.outbox.waiting.contains(.song(id)) == true {
+            move = readKeyName(of: song(from: dto), over: customSong(id), waits: true, ownSave: true)
             sync?.songHeard(id, version: dto.version)
         } else {
-            upsertSong(dto)
+            move = upsertSong(dto)
         }
+        // No date on the server plays a song it did not have.
+        if localID != id { move.server = 0 }
+        takeKeyName(move, of: id)
     }
 
     /// The server answered a first save with an older copy than the song here: my words stay, as a change on the version that save made.
@@ -214,8 +223,9 @@ extension SavedState {
         var song = mine
         song.id = id
         song.starter = dto.starter
-        _ = replaceCustomSong(song)
         sync?.songVersions[id] = 1
+        if let theirs = customSong(id) { correctKeyName(from: theirs, to: song) }
+        _ = replaceCustomSong(song)
     }
 
     /// The id a song goes by now: a screen opened just before a song's first save was answered still holds the local id the server then
@@ -329,8 +339,10 @@ extension SavedState {
             mine: mine, theirs: song(from: theirs, keeping: mine), theirsVersion: theirs.version, myChords: prefs[mine.id]?.chords ?? MyChords())
         sync?.record(conflict)
         keepBoth(conflict)
+        let move = readKeyName(of: conflict.theirs, over: mine)
         if let i = customSongs.firstIndex(where: { $0.id == mine.id }) { customSongs[i] = conflict.theirs }
         sync?.songHeard(mine.id, version: theirs.version)
+        takeKeyName(move, of: mine.id)
     }
 
     /// An edit made on a song a teammate has since changed (Edit chart's and the song editor's Save): the same question as a save the server
@@ -370,7 +382,10 @@ extension SavedState {
         case .stillAsking, .keepTheirs: return nil
         case .sendMine(let version):
             sync?.songVersions[id] = version
-            if let i = customSongs.firstIndex(where: { $0.id == id }) { customSongs[i] = conflict.mine }
+            if let i = customSongs.firstIndex(where: { $0.id == id }) {
+                correctKeyName(from: customSongs[i], to: conflict.mine)
+                customSongs[i] = conflict.mine
+            }
             takeBack(conflict.myChords, on: id)
             return id
         case .bringBack:
@@ -387,9 +402,10 @@ extension SavedState {
 
     /// A person's settings on a song as a save sends them. The progress mark, chord marks and added chords go only when they were changed
     /// here and the server has not taken that change: it keeps its own when they are left out.
-    func prefBody(_ p: SongPrefs) -> PrefBody {
+    /// `id` is the song's where it may have a corrected key name the server does not have yet.
+    func prefBody(_ p: SongPrefs, of id: String? = nil) -> PrefBody {
         PrefBody(
-            viewKey: p.key, capo: p.capo, lyricsOnly: p.lyricsOnly, textSize: p.size, fitOn: p.fit,
+            viewKey: id.map { id in p.key.map { serverKey($0, of: id) } } ?? p.key, capo: p.capo, lyricsOnly: p.lyricsOnly, textSize: p.size, fitOn: p.fit,
             columns: p.columns == 0 ? "auto" : String(p.columns), showNotes: p.showNotes, practiceTempo: p.practiceBpm,
             chordMarks: p.isUnsent(.marks) ? p.marks ?? [] : nil, addedChords: p.isUnsent(.addedChords) ? p.addedChords ?? [] : nil,
             showDiagrams: p.showDiagrams, progress: p.isUnsent(.progress) ? p.progress?.rawValue ?? "" : nil)
@@ -400,7 +416,7 @@ extension SavedState {
     /// The server's copy of a person's settings on a song replaces this phone's; a value an older server leaves out stays as it is here.
     mutating func applyPref(_ dto: some SongPrefValues, to id: String) {
         var p = prefs[id] ?? SongPrefs()
-        p.key = dto.viewKey
+        p.key = dto.viewKey.map { heldKey($0, of: id) }
         p.capo = dto.capo
         if dto.lyricsOnly { p.lyricsOnly = true } else if p.lyricsOnly == true { p.lyricsOnly = false }
         p.size = dto.textSize
@@ -467,6 +483,7 @@ extension SavedState {
         removed.insert(id)
         sync.removedServices = removed
         sync.dateHeard(Set(DateWord.allCases), sets: 0, for: id)
+        sync.keysSentUnread.remove(id)
         self.sync = sync
     }
 
@@ -586,7 +603,8 @@ extension SavedState {
         let entries = d.songs.sorted { $0.position < $1.position }.map { s -> LineupEntry in
             let words = ReferenceLink.split(serverNotes: s.notes)
             return LineupEntry(
-                songID: s.songID.uuidString, key: KeyNames.normalized(s.key), bpm: s.tempo, time: s.timeSignature, note: words.note, links: words.links,
+                songID: s.songID.uuidString, key: heldKey(KeyNames.normalized(s.key), of: s.songID.uuidString), bpm: s.tempo, time: s.timeSignature,
+                note: words.note, links: words.links,
                 set: s.setIndex == 0 ? nil : s.setIndex, lineupSongID: s.id.uuidString)
         }
         let lineup = Lineup(entries: entries, scriptNote: d.scriptNote.isEmpty ? nil : d.scriptNote, link: d.notes.isEmpty ? nil : d.notes)
@@ -666,22 +684,27 @@ extension SavedState {
         applyPeople(c.people ?? [])
         applyEvents(c.events ?? [])
         let playedByDatesInAnswer = Set(c.sundays.filter { $0.deletedAt == nil }.flatMap { $0.songs.map(\.songID) })
-        for dto in c.songs where !dto.starter && !hasPending(.song(dto.id.uuidString)) && !hasPending(.removeSong(dto.id.uuidString)) {
+        let (heldLineups, heldPrefs) = (lineups ?? [:], prefs)
+        var keyNames: [String: KeyNameMove] = [:]
+        for dto in c.songs where !dto.starter {
             let id = dto.id.uuidString
-            if dto.deletedAt != nil {
+            if hasPending(.song(id)) || hasPending(.removeSong(id)) {
+                if dto.deletedAt == nil { keyNames[id] = readKeyName(of: song(from: dto), over: customSong(id), waits: true) }
+            } else if dto.deletedAt != nil {
                 customSongs.removeAll { $0.id == id }
                 sync?.songHeard(id, version: nil)
                 sync?.songDeleted(id)
             } else {
                 // Archived or not: the server sends an archived song once, and a date that plays it may come in any later answer (a draft its
                 // leader publishes). No list shows it.
-                upsertSong(dto)
+                keyNames[id] = upsertSong(dto)
                 if dto.archived, !isUsed(id), !playedByDatesInAnswer.contains(dto.id) { sync?.songDeleted(id) }
             }
         }
         for dto in c.prefs where !hasPendingPrefs(dto.songID.uuidString) { applyPref(dto) }
         for dto in c.starterPrefs ?? [] where !hasUnsentStarterPrefs(dto.songID) { applyPref(dto, to: dto.songID) }
         let leftOutDate = takeDates(c.sundays)
+        takeKeyNames(keyNames, in: c, over: heldLineups, and: heldPrefs)
         for m in c.readyMarks { sync?.readyMarks[m.lineupSongID.uuidString, default: [:]][m.userID.uuidString] = m.ready }
         for n in c.notes ?? [] { applyNote(n) }
         refreshMyReady()

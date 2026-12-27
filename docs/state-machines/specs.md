@@ -106,6 +106,7 @@ Each has an issue that holds the test or the order, or stands in the file of ord
 | `AddSongIntake`, R14 | Fixed: a PDF with one page of text and one page that is a picture of the sheet was read as a whole song, and saved without the picture page's chords. So was a page the reader could make nothing of, and a document's picture. | [#1476](https://github.com/rojcarranza/praiselineup/issues/1476) |
 | `FirstSaves`, R1 | Fixed: a new song or date reached the server and its answer was lost, the server refused it when it was sent again, and the next edit made it there a second time. | [#1484](https://github.com/rojcarranza/praiselineup/issues/1484) |
 | `SetlistSongChange`, R6 | Fixed: a leader changed a song's own key, tempo or time signature after a date was planned with it, and phones that had read the date played the new one while the server, and every phone that read the date later, kept the planned one. | The orders with `songtempo`, `songkey` and `songtime` in [R6.txt](../../proofs/cases/R6.txt) |
+| `KeyNameCorrection`, CorrectionMovesNoChord | Fixed: a leader corrected the name of a song's key, and every date planned with the song played its chords in another key. | The orders with `keyname` in [R6.txt](../../proofs/cases/R6.txt) |
 | `NewInAClosedGroup`, StandsOnce | Fixed: a new song or church event lost the answer to its first save and its leader opened another group; the read of the first group put the server's copy beside it. A song kept both rows after the answer. | [#1538](https://github.com/rojcarranza/praiselineup/issues/1538) |
 | `NewInAClosedGroup`, RemovedStaysAway | Fixed: a new song or church event removed on the phone after that lost answer came back with the same read, until the removal was sent. | [#1538](https://github.com/rojcarranza/praiselineup/issues/1538) |
 | `NewInAClosedGroup`, RefusedStays | Fixed: the server refused a new song and its leader opened another group; the read of the first group took the song off the phone, and what they had typed was lost. | [#1550](https://github.com/rojcarranza/praiselineup/issues/1550) |
@@ -155,6 +156,7 @@ The names are the ones in the map files (`ios/PraiseLineup/.architecture.json` a
 | `SetlistSync`, in `proofs/tla/` | setlist, ready marks, team tempo and key, and the outbox for one date |
 | `FirstSave` | first save |
 | `SetlistSongChange`, in `proofs/tla/` | the same with a change of the song itself, which a planned date does not follow |
+| `KeyNameCorrection`, in `proofs/tla/` | outbox, song conflict, and the keys of the dates and people that count from a song's |
 | `SetlistRefused`, in `proofs/tla/` | the same as `SetlistSync` with saves the server refuses, over a song another leader took out or for a reason of its own |
 | `NewInAClosedGroup` | first save, for what the phone lists while its group is read and not open |
 | `SessionGroups`, in `proofs/tla/` | session, group rows, and what the phone keeps of songs beside them: saved versions, settings, drawings and notes |
