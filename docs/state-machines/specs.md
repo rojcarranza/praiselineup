@@ -2,18 +2,20 @@
 
 A spec here describes one part of the app as a set of moves: a tap, a request that leaves, an answer that comes, comes late or is lost, a second phone, a sign-out.
 The checker TLC then plays every order of those moves within small bounds, such as two leaders and three edits, and tries to break the rules the spec states.
-A spec moves to `proofs/tla/` with the first [build plan](../BUILD-PLAN.md) piece that proves one of its rules, as [SongSync](../../proofs/tla/SongSync.tla) did; the others are in this folder.
+A spec moves to `proofs/tla/` with the first [build plan](../BUILD-PLAN.md) piece that proves one of its rules, as [SongSync](../../proofs/tla/SongSync.tla) and [FollowTheLeader](../../proofs/tla/FollowTheLeader.tla) did; the others are in this folder.
 There, `R<n>.cfg` and `R<n>.broken.cfg` belong to `scripts/proofs.sh`, and `ios/Tools/check_specs.py` leaves them to it.
 Each `.tla` file opens with its rules in plain words, where each comes from, the code it covers and what it leaves out.
 
 A spec checks the design, not the code.
 A rule that holds here can still be broken by code that does something else than the spec says, so each order that breaks a rule is also played on the app's own code before it counts as a fault.
+A spec in `proofs/tla/` is tied closer: `scripts/proofs.sh` checks its rules and plays its orders on the app's own code, step by step.
 
 ## Run them
 
 ```sh
 python3 ios/Tools/check_specs.py            # every run
 python3 ios/Tools/check_specs.py SongSync   # one spec
+sh scripts/proofs.sh R7 R8                  # the rules proved with FollowTheLeader
 ```
 
 It needs Java 11 or later, and downloads the version of TLC it pins once.
@@ -57,7 +59,8 @@ Each has an issue that holds the test or the order.
 
 `AddSongIntake` came with the change that built what it plans, so its `today` runs show Add song as it was before.
 `SoundSession` broke none of its rules.
-The three faults `FollowTheLeader` found ([#1353](https://github.com/rojcarranza/praiselineup/issues/1353), [#1354](https://github.com/rojcarranza/praiselineup/issues/1354), [#1355](https://github.com/rojcarranza/praiselineup/issues/1355)) are fixed in the app and the server's live route: the spec now shows them as `broken-*` runs, each with a guard taken out.
+`FollowTheLeader-today-tap-on-its-way` shows that a tap on Lead the team that is slow on its way counts as made later than it was, so it can take the lead from a later tap; it does so on the app's own code too.
+The three faults `FollowTheLeader` found ([#1353](https://github.com/rojcarranza/praiselineup/issues/1353), [#1354](https://github.com/rojcarranza/praiselineup/issues/1354), [#1355](https://github.com/rojcarranza/praiselineup/issues/1355)) are fixed in the app and the server's live route: the spec now shows them as `R7.broken`, `R8.broken` and `broken-*` runs, each with a guard taken out.
 So does `SessionGroups` for [#1356](https://github.com/rojcarranza/praiselineup/issues/1356), [#1357](https://github.com/rojcarranza/praiselineup/issues/1357), [#1358](https://github.com/rojcarranza/praiselineup/issues/1358) and [#1391](https://github.com/rojcarranza/praiselineup/issues/1391): the app drops an answer asked with a sign-in the phone no longer holds, and a list of groups asked for before a join or a leave.
 `FirstSave` shows [#1359](https://github.com/rojcarranza/praiselineup/issues/1359) the same way, and a second `broken-*` run for the fix itself: an event's words go again only when they were edited on this phone after its first save left, so a phone nobody edited never takes back what another leader changed.
 A date does the same for each of its words ([#1396](https://github.com/rojcarranza/praiselineup/issues/1396)): `FirstSave-broken-answer-not-adopted` shows why the words nobody edited must become the server's, since a date is sent whole.
@@ -85,7 +88,7 @@ The names are the ones in the map files (`ios/PraiseLineup/.architecture.json` a
 | `FirstSave` | first save |
 | `SessionGroups` | session, group rows |
 | `PushRegistration` | push device |
-| `FollowTheLeader` | follow the leader |
+| `FollowTheLeader`, in `proofs/tla/` | follow the leader |
 | `SoundSession` | audio session, audio run, tuner microphone, click owner |
 | `AddSongIntake` | import run, picture check walk |
 | `ChordTimingStays`, in `proofs/tla/` | chord timing, for where a timing may go |

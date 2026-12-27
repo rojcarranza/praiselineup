@@ -307,7 +307,7 @@ Each rule is a sentence from the PRD (section 6.6) or `AGENTS.md`.
 R1 to R15 are about something a TLA+ spec in [state-machines](state-machines/specs.md) models.
 R24 has its own spec, `proofs/tla/ChordTimingStays.tla`.
 R21 has a Lean proof, `proofs/Rules/R21.lean`.
-R2 and R5 are checked on the spec `proofs/tla/SongSync.tla`.
+R2 and R5 are checked on the spec `proofs/tla/SongSync.tla`, and R7 and R8 on `proofs/tla/FollowTheLeader.tla`.
 The others have no spec or proof yet, and each one's piece writes it: a TLA+ spec where the rule turns on the order of events, a Lean proof where it must hold for every input.
 PRD rule 10 rests on two specs, so it is listed as two rules.
 PRD rule 23 is listed as four: songs, setlists, dates with church events, and the feed.
@@ -331,6 +331,10 @@ R2 and R5 hold in the spec for every order of two leaders' phones, two edits, on
 It makes the calls the screens make, and a pretend server answers.
 That server lists a deleted song, marked as deleted, also when a phone reads the whole group again, as the real one does; R5 rests on it.
 R3 does not hold today: Edit chart's Save sends the whole song, and does not ask when a teammate changed only its tempo ([#1485](https://github.com/rojcarranza/praiselineup/issues/1485)).
+R7 and R8 are checked for two leaders in every order of two taps on Lead the team, one page turn, two openings of stage mode and one lost answer.
+`proofs/cases/R7.sh` and `proofs/cases/R8.sh` tie that spec to the app: they play the orders in the text file beside each on two phones made of the app's own stage mode, store and sync files, and compare what each phone shows and who leads with the spec after every step.
+Those orders do not reach the server's own code, which a pretend server stands in for, or the lines of `RootView` and the stage view that start and end a run, which they repeat.
+The spec of R7 and R8 leaves out stepping out to another song, a position over four hours old, an older app that does not say how it leads, and stage mode opened again while a send of the last run is still on its way.
 R1, R2, R3, R4, R5, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.
 R3, R4, R16, R17, R21, R27 and R33 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 6, 16, 22 and 30 and the paragraph on R3 above says.
 Listing a rule does not show that the app keeps it.

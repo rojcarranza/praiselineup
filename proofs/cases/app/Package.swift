@@ -30,6 +30,7 @@ let package = Package(
         .executableTarget(
             name: "SongSyncCases",
             dependencies: ["PraiseLineup", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain")]),
+        .executableTarget(name: "FollowReplay", dependencies: ["PraiseLineup"]),
     ],
     swiftLanguageModes: [.v6]
 )

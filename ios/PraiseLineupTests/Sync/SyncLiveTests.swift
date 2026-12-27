@@ -69,7 +69,7 @@ final class SyncLiveTests: XCTestCase {
         func read() async throws -> LivePosition? { try await server.read() }
     }
 
-    /// Intent (docs/state-machines/FollowTheLeader.tla, issues #1353, #1354 and #1355): a late page turn, tap or exit never takes over or
+    /// Intent (proofs/tla/FollowTheLeader.tla, issues #1353, #1354 and #1355): a late page turn, tap or exit never takes over or
     /// ends the next leader's set, and two phones never both say they lead. Three phones signed in as one leader are three leaders to the
     /// server, which tells them apart by sign-in.
     func testALateTurnTapOrExitLeavesTheNextLeaderLeading() async throws {
