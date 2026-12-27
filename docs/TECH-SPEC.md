@@ -893,6 +893,7 @@ Only the account and sync code call `APIClient`.
   No feature switch: a share sheet entry cannot follow a server switch.
   The free-song check is not applied while payment is on hold.
 - **Live Activity:** `StageActivity` (app) starts the "now and next" Live Activity when stage mode opens, updates it on each song change and ends it when stage mode closes; `StageActivityAttributes` (shared by both targets) holds its state, and `StageActivityWidget` in the `PraiseLineupWidget` extension draws it on the Lock Screen and in the Dynamic Island.
+  It also ends once stage mode has no song at its place in the set, as when a leader removes the person from the group during the set, so the Lock Screen never keeps a song that left the phone (issue #1524); a song that comes back starts it again.
   Updates run one after another, so the Lock Screen ends on the song stage mode shows, and launch ends any activity a stopped app left behind.
   Launch asks Live Activities nothing unless an earlier run started an activity (a mark in the app's settings, set just before the request and cleared once none can be showing): the app's first request to Live Activities makes iOS fetch a push-to-start token for it, and a token that arrives while the app is stopped makes iOS start the app in the background, outside any launch a person or a test asked for (issue #937).
   It needs no network and does nothing when Live Activities are off for the app.

@@ -1,6 +1,6 @@
 // the Live Activity's now and next song and place in the setlist, and a launch asking Live Activities nothing unless
 // an earlier run started one and left it showing, and a data root
-// launch starting a stand-in (`StageActivityTests`)
+// launch starting a stand-in, and the activity ending when the set has no song left (`StageActivityTests`)
 
 import XCTest
 
@@ -58,6 +58,69 @@ extension StageActivityTests {
         let state = try XCTUnwrap(StageActivityAttributes.state(songs: songs, index: 0))
         let activities = LiveActivities.forLaunch(hasDataRoot: true)
         XCTAssertEqual(activities.start(StageActivityAttributes(groupName: "Band"), state), "stand-in")
+    }
+}
+
+/// Intent (PRD 6.6 rule 1, issue #1524): once a group's songs left the phone, as when a leader removed the person during stage mode, the
+/// Lock Screen shows none of them.
+extension StageActivityTests {
+    @MainActor
+    func testASetThatLosesItsSongsEndsTheActivity() async {
+        let asked = Asked()
+        let marks = freshMarks()
+        let activity = StageActivity(liveActivities: recording(asked), marks: marks)
+        activity.show(groupName: "Grace Church", songs: songs, index: 1)
+        activity.show(groupName: "Grace Church", songs: [], index: 0)
+        await activity.finishQueuedChanges()
+        XCTAssertEqual(asked.calls, ["enabled", "start", "end all but none", "end activity-1"])
+
+        let launchAsked = Asked()
+        let launch = StageActivity(liveActivities: recording(launchAsked), marks: marks)
+        launch.endLeftoversAtLaunch()
+        await launch.finishQueuedChanges()
+        XCTAssertEqual(launchAsked.calls, [], "an ended activity leaves nothing for the next launch to end")
+    }
+
+    @MainActor
+    func testClosingStageModeAfterTheSetLostItsSongsEndsNothingTwice() async {
+        let asked = Asked()
+        let activity = StageActivity(liveActivities: recording(asked), marks: freshMarks())
+        activity.show(groupName: "Grace Church", songs: songs, index: 0)
+        activity.show(groupName: "Grace Church", songs: [], index: 0)
+        activity.end()
+        await activity.finishQueuedChanges()
+        XCTAssertEqual(asked.calls.filter { $0 == "end activity-1" }.count, 1)
+    }
+
+    /// The set's public songs stay on the phone when the group goes, so the place in the set can lie past the songs left.
+    @MainActor
+    func testLosingTheSongOnScreenButNotTheWholeSetEndsTheActivity() async {
+        let asked = Asked()
+        let activity = StageActivity(liveActivities: recording(asked), marks: freshMarks())
+        activity.show(groupName: "Grace Church", songs: songs, index: 2)
+        activity.show(groupName: "Grace Church", songs: [songs[0]], index: 2)
+        await activity.finishQueuedChanges()
+        XCTAssertEqual(asked.calls.last, "end activity-1")
+    }
+
+    @MainActor
+    func testASetWithNoSongsStartsNoActivity() async {
+        let asked = Asked()
+        let activity = StageActivity(liveActivities: recording(asked), marks: freshMarks())
+        activity.show(groupName: "Grace Church", songs: [], index: 0)
+        await activity.finishQueuedChanges()
+        XCTAssertEqual(asked.calls, [])
+    }
+
+    @MainActor
+    func testSongsThatComeBackShowOnTheLockScreenAgain() async {
+        let asked = Asked()
+        let activity = StageActivity(liveActivities: recording(asked), marks: freshMarks())
+        activity.show(groupName: "Grace Church", songs: songs, index: 0)
+        activity.show(groupName: "Grace Church", songs: [], index: 0)
+        activity.show(groupName: "Grace Church", songs: songs, index: 0)
+        await activity.finishQueuedChanges()
+        XCTAssertEqual(asked.calls.filter { $0 == "start" }.count, 2)
     }
 }
 

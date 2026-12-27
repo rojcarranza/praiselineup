@@ -22,9 +22,10 @@ final class StageActivity {
         self.marks = marks
     }
 
-    /// Shows song `index` of `songs`; starts the activity the first time and updates it afterwards.
+    /// Shows song `index` of `songs`; starts the activity the first time and updates it afterwards. With no song there it ends, since the
+    /// song it shows can have left the phone with its group (issue #1524).
     func show(groupName: String, songs: [(title: String, key: String)], index: Int) {
-        guard let state = StageActivityAttributes.state(songs: songs, index: index) else { return }
+        guard let state = StageActivityAttributes.state(songs: songs, index: index) else { return end() }
         if let id = activityID {
             enqueue { [liveActivities] in await liveActivities.update(id, state) }
             return

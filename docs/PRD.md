@@ -679,6 +679,7 @@ Stage mode shows the set and the song's place in it, with "After the break" befo
   The earlier idea of splitting a recording on the device (Meta's Demucs, 13.5 dB measured) is on the backlog, not built.
 - Now and next on the Lock Screen (Live Activity): built.
   Stage mode starts it, each song change updates it, and leaving stage mode ends it.
+  It also ends when the song it shows leaves the phone with its group, as when the person is removed from the group during the set.
   It shows the song and its key, the next song, and the place in the setlist, on the Lock Screen and in the Dynamic Island, and a tap opens stage mode.
 
 ### 6.4 Later
