@@ -168,7 +168,7 @@ final class NotificationTests: XCTestCase {
 
     func testThePhoneIsGivenToTheServerWithItsMutedKindsAgainWhenTheyChangeAndRemovedOnSignOut() async throws {
         let token = String(repeating: "ab", count: 32)
-        StubServer.routes = ["PUT devices/\(token)": (204, ""), "DELETE devices/\(token)": (204, "")]
+        StubServer.routes = ["PUT devices/\(token)": (204, ""), "DELETE devices/\(token)": (204, ""), "DELETE me/session": (204, "")]
         let settings = NotificationSettings(defaults: suite)
         let push = PushModel(settings: settings)
         push.client = { self.api() }
@@ -191,7 +191,7 @@ final class NotificationTests: XCTestCase {
         XCTAssertEqual(second?["muted"] as? [String], ["announcement", "rota"])
 
         await push.handle(.signedOut(session: "tok"))
-        XCTAssertEqual(StubServer.log.last, "DELETE devices/\(token)")
+        XCTAssertEqual(StubServer.log.dropFirst(2), ["DELETE devices/\(token)", "DELETE me/session"])
         XCTAssertEqual(push.device.phase, .unsent)
     }
 
