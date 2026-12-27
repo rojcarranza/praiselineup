@@ -340,8 +340,9 @@ extension SavedState {
 
     /// A song removed for good leaves nothing under its id: a new song with the same title or CCLI number gets the same id, and must not
     /// inherit the old one's saved versions, drawings, line notes or ready mark. Beside `renameSong`, which moves the same tables: a new
-    /// table keyed by song id is added in both places.
-    mutating func forgetSong(_ id: String) {
+    /// table keyed by song id is added in both places. Answers what the person had put on it, for an editor still open on it (`Store.deletedMarkup`).
+    mutating func forgetSong(_ id: String) -> SongMarkup {
+        let mine = markup(on: id)
         customSongs.removeAll { $0.id == id }
         prefs[id] = nil
         revisions?[id] = nil
@@ -351,6 +352,7 @@ extension SavedState {
         sharedInk[id] = nil
         lineNotes[id] = nil
         sharedLineNotes[id] = nil
+        return mine
     }
 
     /// The server refused a change because it holds a newer version. When that version is one of this phone's own saves, whose answer was

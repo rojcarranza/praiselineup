@@ -205,6 +205,7 @@ Only the account and sync code call `APIClient`.
     When a leader deleted the song meanwhile, or archived it while no date uses it, the question says it was removed and Bring mine back saves the person's version as a new song (`SongConflict.after(_:)`).
     The new song gets what the person put on the old one: their settings, chord marks, added chords, typed notes and drawings, unsent and shared with nobody (`SavedState.takeMyPart`).
     The song editor's Save as a new song, for a song removed while it was open, does the same (`Store.saveAgain`).
+    A person's own song has no copy left to read from, since its delete wipes what was on it at once, so `Store.deletedMarkup` holds that in memory, until the app closes or Start over, and the new song gets it from there.
     What a teammate shared stays on the old song, and nothing is sent for it.
     Edit chart keeps the song and the server version it opened on: Save for everyone on a song a teammate changed meanwhile, its tempo as much as its chart, asks the same question before anything is sent (`ChartEditSession.save`, `Store.saveChart`).
     A song a teammate removed meanwhile is asked about as removed, and its page stays open while Edit chart holds a change for everyone that is not saved (`SongPageModel.song`).
@@ -784,6 +785,7 @@ Only the account and sync code call `APIClient`.
     Deleting an own song frees a place under the 30 free songs and, with Plus, syncs to the other devices so it never comes back.
     `Store/Store+JustMe.swift` holds `removeSong(_)`, which answers whether the song was archived.
     A song removed for good, here or by a Plus sync row with `deleted: true` for an own song held here, leaves nothing under its id (`SavedState.forgetSong` in `Sync/SavedState+Sync.swift`: settings, saved versions, ready mark, team tempo, drawings and line notes), so a new song that gets the same id from its title or CCLI number starts clean.
+    Only the song editor's Save as a new song, on an editor that was open on that song, gives a new song what was on it (section 6, `Store.saveAgain`).
     **Sync:** own songs that this device deleted are stored in `SavedState.deletedOwnSongs` with the time, and sent in `ownSongsForSync()` as `OwnSongDTO` rows with `deleted: true`; a song the server still has comes back only if this device deleted it later (`mergeOwnSongs`).
     A group song's deletion goes through `OutboxOp.removeSong(id)` (`Sync/SyncEngine.swift` `sendRemoveSong`).
     The app tries to delete it with `DELETE /churches/{id}/songs/{id}`; if the server answers 409 (in a lineup), the app archives it instead with `PUT` and `archived: true`, so it leaves the library and the lineup keeps playing it.

@@ -112,6 +112,7 @@ extension Store {
             $0.membersByAccount = true
             $0.team = TeamState(posts: SampleTeam.posts(now: PLClock.now))
         }
+        deletedMarkup = [:]
         DeviceKeys.forgetAll(in: listenDefaults)
         onWiped?()
     }

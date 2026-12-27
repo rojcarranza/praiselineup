@@ -100,7 +100,7 @@ extension Store {
                 state.customSongs[i].archived = true
                 if own { state.customSongs[i].changedAt = Self.now() }
             } else {
-                state.forgetSong(id)
+                deletedMarkup[id] = state.forgetSong(id)
                 if own { state.deletedOwnSongs = state.deletedOwnSongs.merging([id: Self.now()]) { _, new in new } }
             }
         }
@@ -141,7 +141,7 @@ extension Store {
                 let localTime = local.flatMap { state.customSongs[$0].changedAt } ?? deletedHere ?? Date(timeIntervalSince1970: local == nil ? 0 : 1)
                 guard item.updatedAt > localTime else { continue }
                 if item.deleted {
-                    if local != nil { state.forgetSong(item.id) }
+                    if local != nil { deletedMarkup[item.id] = state.forgetSong(item.id) }
                     continue
                 }
                 state.deletedOwnSongs[item.id] = nil

@@ -124,11 +124,12 @@ final class BroughtBackSongTests: SyncTestCase {
 
     func testTheEditorsSaveAsANewSongGivesItWhatIPutOnTheOldOne() async {
         let (store, engine) = await leader()
-        let draft = SongEditorDraft(song: store.song(song)!)
+        let opening = store.editorOpening(store.song(song)!)
+        let draft = SongEditorDraft(song: opening.song)
         await remove(teamSong, by: .deleted, engine)
         XCTAssertNil(store.song(song), "the song left the library under the editor")
 
-        store.saveAgain(draft.song(existing: nil, id: store.newSongID(ccli: draft.ccli, title: draft.title)), inPlaceOf: song)
+        store.saveAgain(draft.song(existing: nil, id: store.newSongID(ccli: draft.ccli, title: draft.title)), openedOn: opening)
         await assertServerHearsOfTheNewSongOnly(engine, "Save as a new song")
         assertHoldsMyPart(store, created, "Save as a new song")
     }
@@ -142,15 +143,158 @@ final class BroughtBackSongTests: SyncTestCase {
         let typed = store.newSongID(ccli: nil, title: "Holy")
         store.saveEdited(Song(id: typed, title: "Holy", artist: "", key: "D", time: "4/4", bpm: 92, chordPro: "[D]Holy holy"))
         putMyPart(on: typed, in: store)
-        let draft = SongEditorDraft(song: store.song(typed)!)
+        let opening = store.editorOpening(store.song(typed)!)
+        let draft = SongEditorDraft(song: opening.song)
         await engine.syncNow()
         XCTAssertEqual(store.currentSongID(typed), created, "the first save was answered under the editor")
         await remove(teamSong.replacingOccurrences(of: song, with: created), by: .deleted, engine)
 
         let again = store.newSongID(ccli: draft.ccli, title: draft.title)
         XCTAssertEqual(again, typed)
-        store.saveAgain(draft.song(existing: nil, id: again), inPlaceOf: typed)
+        store.saveAgain(draft.song(existing: nil, id: again), openedOn: opening)
         assertHoldsMyPart(store, again, "Save as a new song")
+    }
+
+    /// Intent: "When a person's own song is deleted on their other device while its editor is open here, and they pick Save as a new song, the
+    /// new song has the chord marks, added chords, notes and drawings they had on it." A delete in this device's Library, beside the open
+    /// editor on an iPad, wipes them the same way.
+    func testAnOwnSongDeletedUnderTheEditorAndSavedAsANewSongHasWhatIPutOnIt() {
+        for deletedHere in [false, true] {
+            for title in ["Own", "Another title"] {
+                let way = "deleted \(deletedHere ? "here" : "on the other device"), saved as \(title)"
+                let store = Store(directory: nil)
+                store.startJustMe()
+                let id = OwnSong.id
+                store.add(OwnSong.typed())
+                let opening = store.editorOpening(store.song(id)!)
+                var draft = SongEditorDraft(song: opening.song)
+                draft.title = title
+                putMyPart(on: id, in: store)
+                if deletedHere { store.removeSong(id) } else { store.mergeOwnSongs([OwnSong.fromTheOtherDevice(minutes: 1, deleted: true)]) }
+                XCTAssertNil(store.song(id), way)
+                XCTAssertNil(store.state.prefs[id], "the delete leaves nothing under its id, \(way)")
+
+                let new = store.newSongID(ccli: draft.ccli, title: draft.title)
+                XCTAssertEqual(new == id, title == "Own", way)
+                store.saveAgain(draft.song(existing: nil, id: new), openedOn: opening)
+                XCTAssertEqual(store.song(new)?.own, true, way)
+                assertHoldsMyPart(store, new, way)
+            }
+        }
+    }
+
+    /// Rule: whatever the order of marking a song, opening its editor, deleting it on either device, getting it back, typing its title again,
+    /// starting over and saving, Save as a new song gives the new song what was on the old one at its last delete, and every other song under
+    /// that id starts with nothing. Every order of up to five steps, leaving out a step that would do nothing where it stands.
+    func testInEveryOrderOnlySaveAsANewSongGivesBackWhatWasOnADeletedSong() {
+        enum Step { case put, open, deleteHere, deleteThere, comesBack, typeAgain, startOver, saveAgain }
+        let pens = (1...5).map { n in InkGroup(anchor: pen.anchor, drawing: pen.drawing + Data([UInt8(n)])) }
+        func put(_ n: Int, _ store: Store) {
+            store.setMarks([ChordMark(anchor: mark.anchor, chord: "D", word: "Holy holy", kind: .play("D/\(n)"))], for: OwnSong.id)
+            store.setAddedChords([AddedChord(sectionIndex: 0, lineIndex: 0, offset: 5, chord: "A/\(n)", word: "holy")], for: OwnSong.id)
+            store.setLineNote("note \(n)", for: OwnSong.id, section: 0, line: 0)
+            store.setInk([pens[n - 1]], for: OwnSong.id, key: "D", capo: 0, lyricsOnly: false)
+        }
+        func held(_ store: Store) -> [String] {
+            store.marks(OwnSong.id).map { "\($0.kind)" } + store.addedChords(OwnSong.id).map(\.chord)
+                + store.lineNotes(OwnSong.id).map(\.text)
+                + store.inkLayers(OwnSong.id).flatMap(\.groups).map { "drawing \($0.drawing.last ?? 0)" }
+        }
+        func all(_ n: Int) -> [String] { n == 0 ? [] : ["\(ChordMarkKind.play("D/\(n)"))", "A/\(n)", "note \(n)", "drawing \(n)"] }
+
+        /// Every order of `count` steps that can each be taken there: a song in the library or not, and an editor open on it or not.
+        func orders(of count: Int, there: Bool, open: Bool) -> [[Step]] {
+            guard count > 0 else { return [[]] }
+            let next: [Step] =
+                there
+                ? [.put, .open, .deleteHere, .deleteThere, .startOver]
+                : [.comesBack, .typeAgain, .startOver] + (open ? [.saveAgain] : [])
+            return next.flatMap { step in
+                let left = [.deleteHere, .deleteThere, .startOver].contains(step)
+                return orders(of: count - 1, there: !left, open: step == .open || (open && step != .saveAgain)).map { [step] + $0 }
+            }
+        }
+
+        var savedAgain = 0
+        func follow(_ steps: [Step]) {
+            let store = Store(directory: nil)
+            store.startJustMe()
+            store.add(OwnSong.typed())
+            // What is on the song in the library, nil when there is none, and what was on it at its last delete: 0 is nothing.
+            var (on, atDelete): (Int?, Int) = (0, 0)
+            var opening: SongEditorOpening?
+            for (i, step) in steps.enumerated() {
+                switch step {
+                case .put:
+                    put(i + 1, store)
+                    on = i + 1
+                case .open:
+                    opening = store.editorOpening(store.song(OwnSong.id)!)
+                case .deleteHere:
+                    store.removeSong(OwnSong.id)
+                    (on, atDelete) = (nil, on ?? 0)
+                case .deleteThere:
+                    store.mergeOwnSongs([OwnSong.fromTheOtherDevice(minutes: i + 1, deleted: true)])
+                    (on, atDelete) = (nil, on ?? 0)
+                case .comesBack:
+                    store.mergeOwnSongs([OwnSong.fromTheOtherDevice(minutes: i + 1, deleted: false)])
+                    on = 0
+                case .typeAgain:
+                    store.saveEdited(OwnSong.typed())
+                    on = 0
+                case .startOver:
+                    store.wipe()
+                    store.startJustMe()
+                    (on, atDelete) = (nil, 0)
+                case .saveAgain:
+                    store.saveAgain(SongEditorDraft(song: opening!.song).song(existing: nil, id: OwnSong.id), openedOn: opening!)
+                    (on, opening) = (atDelete, nil)
+                    savedAgain += 1
+                }
+                XCTAssertEqual(store.song(OwnSong.id) != nil, on != nil, "\(steps)")
+                XCTAssertEqual(held(store), all(on ?? 0), "\(steps), after step \(i + 1)")
+            }
+        }
+        // Every shorter order is the start of one of these, and each step is checked.
+        let five = orders(of: 5, there: true, open: false)
+        five.forEach(follow)
+        XCTAssertGreaterThan(five.count, 1000)
+        XCTAssertGreaterThan(savedAgain, 100)
+    }
+
+    /// A full library refuses the new song, and then nothing is left under the id it would have had.
+    func testARefusedSaveAsANewSongLeavesNothing() {
+        Payments.enabled = true
+        defer { Payments.enabled = false }
+        let store = Store(directory: nil)
+        store.startJustMe()
+        store.add(OwnSong.typed())
+        putMyPart(on: OwnSong.id, in: store)
+        let opening = store.editorOpening(store.song(OwnSong.id)!)
+        store.mergeOwnSongs([OwnSong.fromTheOtherDevice(minutes: 1, deleted: true)])
+        var n = 0
+        while store.add(OwnSong.typed(id: "typed-\(n)")) { n += 1 }
+
+        store.saveAgain(SongEditorDraft(song: opening.song).song(existing: nil, id: OwnSong.id), openedOn: opening)
+        XCTAssertNil(store.song(OwnSong.id))
+        XCTAssertNil(store.state.prefs[OwnSong.id])
+        XCTAssertNil(store.state.ink[OwnSong.id])
+        XCTAssertNil(store.state.lineNotes[OwnSong.id])
+    }
+
+    /// A song of the person's own, and what their other device sends about it.
+    private enum OwnSong {
+        static let id = "typed-own"
+
+        static func typed(id: String = id) -> Song {
+            Song(id: id, title: "Own", artist: "Ruth", key: "D", time: "4/4", bpm: 92, chordPro: "[D]Holy holy\n[G]Lord God")
+        }
+
+        @MainActor static func fromTheOtherDevice(minutes: Int, deleted: Bool) -> OwnSongDTO {
+            let body = deleted ? Data("{}".utf8) : try! JSONEncoder().encode(typed())
+            return OwnSongDTO(
+                id: id, body: String(decoding: body, as: UTF8.self), updatedAt: Store.now().addingTimeInterval(Double(minutes) * 60), deleted: deleted)
+        }
     }
 
     /// Every mix of what one person can hold on a song, and of what a teammate shared there.

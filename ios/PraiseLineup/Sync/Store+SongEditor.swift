@@ -49,12 +49,16 @@ extension Store {
         if !asked { saveEdited(song) }
     }
 
-    /// The song editor's Save as a new song, of `removed`, which left the library while the editor was open.
-    func saveAgain(_ song: Song, inPlaceOf removed: String) {
+    /// The song editor's Save as a new song, of a song that left the library while the editor was open.
+    func saveAgain(_ song: Song, openedOn opening: SongEditorOpening) {
         // Read before the save: a song the editor opened on before its first save was answered had this same local id, which then names the new one.
-        let old = state.currentSongID(removed)
+        let old = state.currentSongID(opening.song.id)
         saveEdited(song)
-        mutate { $0.takeMyPart(from: old, to: song.id) }
+        if opening.song.own == true {
+            if let mine = deletedMarkup[old] { mutate { $0.takeMyPart(mine, to: song.id) } }
+        } else {
+            mutate { $0.takeMyPart(from: old, to: song.id) }
+        }
         reconcileMarks(song.id)
     }
 }
@@ -64,13 +68,18 @@ extension SavedState {
     /// copied, since an archived song still stands on the dates that played it. A teammate's shared notes and drawings stay behind: they are
     /// shared on the old song only.
     mutating func takeMyPart(from old: String, to new: String) {
+        guard old != new else { return }
+        takeMyPart(markup(on: old), to: new)
+    }
+
+    mutating func takeMyPart(_ mine: SongMarkup, to new: String) {
         // A full library takes no new song, and then there is none to give anything to.
-        guard old != new, customSong(new) != nil else { return }
+        guard customSong(new) != nil else { return }
         // The new song's first save gives it the server's id, and `renameSong` then counts its marks as unsent.
-        if let mine = prefs[old] { prefs[new] = mine }
-        let drawn = (ink[old] ?? []).compactMap(\.onNewSong)
+        if let settings = mine.prefs { prefs[new] = settings }
+        let drawn = mine.ink.compactMap(\.onNewSong)
         if !drawn.isEmpty { ink[new] = drawn }
-        let noted = (lineNotes[old] ?? []).compactMap(\.onNewSong)
+        let noted = mine.lineNotes.compactMap(\.onNewSong)
         if !noted.isEmpty { lineNotes[new] = noted }
     }
 }

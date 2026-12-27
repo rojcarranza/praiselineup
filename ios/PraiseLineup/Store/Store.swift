@@ -349,6 +349,9 @@ final class Store {
     @ObservationIgnored var launchOptions = StoreLaunchOptions()
     /// Called after a song's id changes, so a recording playing under the old id follows it.
     @ObservationIgnored var onSongRenamed: ((_ old: String, _ new: String) -> Void)?
+    /// What was on each own song at its delete since the app opened, here or on the person's other device: an editor open on the song then can
+    /// still save it as a new song, and `forgetSong` has left nothing under its id. In memory only, since that editor goes with the app.
+    @ObservationIgnored var deletedMarkup: [String: SongMarkup] = [:]
     /// Called after this device is erased (`wipe`), so the choices and records kept outside the store forget themselves too (`DeviceErase`).
     @ObservationIgnored var onWiped: (() -> Void)?
     /// Moves each time a sync round ends, for the pages that show when it did; the one screen that reads it is the only one that redraws.
