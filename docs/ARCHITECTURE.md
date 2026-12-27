@@ -305,12 +305,17 @@ Nothing new is stored on the server or synced except the song's `createdAt`, rea
 
 Each rule is a sentence from the PRD (section 6.6) or `AGENTS.md`.
 R1 to R15 are about something a TLA+ spec in [state-machines](state-machines/specs.md) models.
+R24 has its own spec, `proofs/tla/ChordTimingStays.tla`.
 The others have no spec or proof yet, and each one's piece writes it: a TLA+ spec where the rule turns on the order of events, a Lean proof where it must hold for every input.
 PRD rule 10 rests on two specs, so it is listed as two rules.
 PRD rule 23 is listed as four: songs, setlists, dates with church events, and the feed.
 `Covers` names the code whose change could break the rule.
-No rule is proved yet as `scripts/proofs.sh` means it: `ios/Tools/check_specs.py` runs the specs, which check the design, and that check is not tied to the shipped code.
-So a change to a file under `Covers` waits for the rule's piece in the [build plan](BUILD-PLAN.md).
+The rules `scripts/proofs.sh` holds are those whose piece is marked done in the [build plan](BUILD-PLAN.md).
+For the others, `ios/Tools/check_specs.py` runs the specs there are, which check the design, and that check is not tied to the shipped code.
+So a change to a file under `Covers` waits for the piece of each rule that covers it.
+R24's spec plays every order of timings, edits, saves and syncs of two phones, and `proofs/cases/R24.sh` ties it to the app: it builds the app's own timer, song page reading, store and sync for the Mac through the links in `proofs/cases/R24/`, and plays the order that breaks the rule and its neighbours on two phones with a pretend server.
+A file those folders gain is built with them, so a new type it takes from a screen needs a stand-in in `proofs/cases/R24/Sources/PraiseLineup/StandIns.swift`.
+The replay does not reach the lines of `SongPageHooks`, `SongPageSheets` and `SongChartPane` that call the timer and the store, which it repeats, or the server's own code.
 R1, R3, R4, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.
 R4, R16, R17, R27 and R33 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 16, 22 and 30.
 Listing a rule does not show that the app keeps it.
