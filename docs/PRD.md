@@ -723,6 +723,7 @@ The reasons and details are in the sections above, VISION.md and the technical d
 
 1. A group's songs, dates and feed are shown to nobody outside the group.
    Not kept yet: a person removed from a group can still get a push when a leader moves or removes a past date they had a part on.
+   Also not kept yet: a practice reminder planned just before a person leaves a group can still name its songs, and the Lock Screen keeps showing a group's song when the person is removed while stage mode plays it.
 2. A song in a group's library stays in that group: it is never copied to a person's own songs, another group or the Songbook.
    Not kept yet: Combine songs can still put a group's song into Mine or another group.
 3. A private note, drawing or chord mark is shown to nobody else until its author shares it with the group.
