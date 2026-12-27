@@ -159,8 +159,9 @@ final class OpenSongUITests: UITestCase {
         let push = #"{"kind":"moved","teamID":"7E0481C8-C4FA-45E4-A5F3-32083E14130E","sundayID":"gig-1"}"#
         let app = launchWithAnUnsavedChord(state: ",pushOn=tools", push: push)
         app.tabBars.buttons["Tools"].tap()
-        XCTAssertTrue(app.alerts["Discard your changes?"].appears(within: 10), "the push closed the unsaved chord without a word")
-        shoot("push-asks-over-tools")
+        let asks = app.alerts["Discard your changes?"].appears(within: 10)
+        shoot("push-under-tools")
+        XCTAssertTrue(asks, "the push closed the unsaved chord without a word")
         answer("Keep editing", in: app, "the push did not ask")
         expectTheUnsavedChord(in: app, "Keep editing did not go back to the chord")
         shoot("push-keep-editing")
@@ -204,6 +205,8 @@ final class OpenSongUITests: UITestCase {
         let kind = app.buttons["start-group-band"]
         XCTAssertTrue(kind.appears(within: 5))
         kind.tap()
+        _ = app.alerts["Discard your changes?"].appears(within: 5)
+        shoot("start-a-group")
         answer("Keep editing", in: app, "Start a group closed the unsaved chord without a word")
         expectTheUnsavedChord(in: app, "Keep editing did not go back to the chord")
 
