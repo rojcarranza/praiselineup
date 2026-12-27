@@ -24,7 +24,7 @@ final class ToolsTunerPageTests: XCTestCase {
             },
             start: { [unowned self] _ in isOpen = true },
             stop: { [unowned self] _ in isOpen = false })
-        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.closed)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "ToolsTunerPageTests"))
         let store = Store(directory: nil)
@@ -79,7 +79,7 @@ final class ToolsTunerPageTests: XCTestCase {
     /// tuner's own work waits.
     private func becomes(open: Bool) async -> Bool {
         let end = Date().addingTimeInterval(2)
-        while isOpen != open, Date() < end { try? await Task.sleep(for: .milliclosedBehinds(20)) }
+        while isOpen != open, Date() < end { try? await Task.sleep(for: .milliseconds(20)) }
         return isOpen == open
     }
 }
