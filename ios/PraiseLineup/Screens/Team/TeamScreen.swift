@@ -7,7 +7,7 @@ enum TeamSegment: String, CaseIterable, Hashable {
     case members = "Members"
 }
 
-/// The Team tab (PRD 7.3 screens 20 to 22, design TeamScreen): the feed of announcements and posts, the schedule,
+/// A group's page, which the Groups tab opens (PRD 7.3 screens 20 to 22, design TeamScreen): the feed of announcements and posts, the schedule,
 /// and the members. The nav bar names the church under the team.
 struct TeamScreen: View {
     @Environment(Store.self) private var store

@@ -263,8 +263,8 @@ final class FirstRunUITests: UITestCase {
         XCTAssertEqual(code.count, 6, "the invite shows the server's code")
         app.buttons["Done"].tap()
         XCTAssertTrue(app.navigationBars["Next gig"].appears(within: 10), "a band lands on its own first page")
-        XCTAssertTrue(app.section("Gigs").appears(within: 5) && app.section("Band").exists, "the tabs, or an iPad's sidebar, follow the band")
-        XCTAssertFalse(app.section("Sunday").exists || app.section("Team").exists)
+        XCTAssertTrue(app.section("Home").appears(within: 5) && app.section("Groups").exists, "the tabs, or an iPad's sidebar, read Home and Groups")
+        XCTAssertFalse(app.section("Gigs").exists || app.section("Band").exists, "no tab is named for the band")
 
         // A bandmate joins with the code, through the API, and is listed with their part.
         let ruth = signInThroughAPI("ui-bandmate-\(UUID().uuidString.prefix(8))", name: "Ruth Jansen")
@@ -273,7 +273,7 @@ final class FirstRunUITests: UITestCase {
         XCTAssertEqual(preview?["kind"] as? String, "band")
         XCTAssertEqual(api("POST", "invites/\(code)/accept", token: ruth.token).0, 200)
 
-        app.section("Band").tap()
+        app.section("Groups").tap()
         XCTAssertTrue(app.staticTexts["The Wanderers"].appears(within: 5))
         XCTAssertTrue(app.staticTexts["Band · 1 person"].appears(within: 5), "the band starts with its starter")
         pull(app)
@@ -451,13 +451,23 @@ final class FirstRunUITests: UITestCase {
         waitForExpectations(timeout: 20)
         XCTAssertEqual(api("GET", "churches/\(church.id)", token: member.token).0, 404, "the server took Daniel out of the church")
 
+        // With nobody left to hand the church to, the sheet names the tab that invites people (issue #1268).
+        app.buttons["hand-over"].tap()
+        let nobodyElse = app.staticTexts["Nobody else is in the church yet. Invite someone from Groups, then hand it over."]
+        XCTAssertTrue(nobodyElse.appears(within: 5), "the hand-over sheet does not say to invite someone from Groups")
+        shoot(app, "hand-over-alone")
+        // The sheet has no Close button: a person drags it down.
+        let title = app.staticTexts["Hand over Praise"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        title.press(forDuration: 0.05, thenDragTo: title.withOffset(CGVector(dx: 0, dy: 700)))
+        XCTAssertTrue(nobodyElse.waitForNonExistence(timeout: 5), "the hand-over sheet stayed up")
+
         // Every place the app names the church reads Praise, and Members lists only the people left.
         app.swipeDown()
         app.swipeDown()
         app.swipeDown()
         XCTAssertTrue(profileRow(app, endsWith: "Praise · Leader"), "Settings names the church Praise")
         shoot(app, "settings-renamed")
-        app.section("Team").tap()
+        app.section("Groups").tap()
         app.buttons["Members"].tap()
         XCTAssertTrue(app.staticTexts["1 member"].appears(within: 5), "Members counts only the people left")
         XCTAssertFalse(app.staticTexts["Daniel Bakker"].exists)

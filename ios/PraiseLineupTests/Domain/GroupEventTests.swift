@@ -1,4 +1,4 @@
-// `GroupEventTests` covers arrival and tombstones, outbox sends and retries, validation, Lineup across churches and
+// `GroupEventTests` covers arrival and tombstones, outbox sends and retries, validation, Home across churches and
 // the calendar plan;
 
 import XCTest
@@ -7,7 +7,7 @@ import XCTest
 @testable import PraiseLineup
 
 /// Church events (PLS-309, direction 1): what a leader or church admin adds for the whole church, which every member of a church group sees
-/// on the Schedule and Lineup and in their own calendar. Intent: the server's events arrive with `/changes` and a deleted one leaves; an
+/// on the Schedule and Home and in their own calendar. Intent: the server's events arrive with `/changes` and a deleted one leaves; an
 /// event added, edited or deleted here goes through the outbox with the server's own rules (a local id as the key, a missing end sent as
 /// null) and a pull never undoes what waits to be sent; a band never has events; a tapped event push opens the event and is muted with
 /// announcements; the Add my services to Calendar switch also writes church events.
@@ -188,7 +188,7 @@ final class GroupEventTests: SyncTestCase {
         XCTAssertEqual(store.churchEvent(second.id)?.deliveryState, .refused("Too many events"), "the mark shows the latest refusal")
     }
 
-    /// Regression: a refused event of a church that is not open stays on Lineup and on its Schedule when the server's list for that church
+    /// Regression: a refused event of a church that is not open stays on Home and on its Schedule when the server's list for that church
     /// is read, though no change of it waits to be sent.
     func testARefusedEventOfAParkedChurchStaysAfterItsListIsRead() {
         let store = Store(directory: dir)
@@ -327,7 +327,7 @@ final class GroupEventTests: SyncTestCase {
             "an event cannot end before it starts")
     }
 
-    // MARK: Lineup
+    // MARK: Home
 
     func testLineupListsEveryChurchsComingEventsSoonestFirstAndLeavesOutABand() {
         let store = Store(directory: dir)
@@ -358,7 +358,7 @@ final class GroupEventTests: SyncTestCase {
         XCTAssertEqual(LineupItem.merged(dates: [], events: store.lineupEvents()).count, 2)
     }
 
-    /// Regression: a parked church's event that Lineup lists is the one its page finds once the church opens, and a pull for the parked
+    /// Regression: a parked church's event that Home lists is the one its page finds once the church opens, and a pull for the parked
     /// church keeps what its leader added, changed or deleted there and has not sent yet.
     func testAParkedChurchsEventsAreTheOnesItsEventPageFindsAndKeepItsUnsentChanges() {
         let store = Store(directory: dir)
@@ -390,7 +390,7 @@ final class GroupEventTests: SyncTestCase {
             parked, ["Harvest supper", "Prayer night (new time)", "Picnic"], "unsent changes stay; a delete waiting to be sent and a deleted event stay out")
         XCTAssertEqual(Set(store.calendarGroups.first { $0.church == "Harvest Church" }?.events.map(\.title) ?? []), parked)
         store.open(group: second.id)
-        XCTAssertEqual(store.churchEvent(supper.uuidString)?.title, "Harvest supper", "the event Lineup listed opens, not \"This event was removed\"")
+        XCTAssertEqual(store.churchEvent(supper.uuidString)?.title, "Harvest supper", "the event Home listed opens, not \"This event was removed\"")
         XCTAssertEqual(store.churchEvent("local-picnic")?.title, "Picnic")
         XCTAssertEqual(store.outbox, [.event("local-picnic"), .event(edited.uuidString), .removeEvent(removed.uuidString)])
     }
@@ -459,7 +459,7 @@ final class GroupEventTests: SyncTestCase {
         XCTAssertTrue(settings.allows(userInfo: payload))
         settings.setMuted(.announcement, true)
         XCTAssertFalse(settings.allows(userInfo: payload), "the Announcements switch silences it, as the server does")
-        XCTAssertEqual(PushDestination(userInfo: ["kind": "event"]), .section(.lineup), "an event push with no event opens Sunday")
+        XCTAssertEqual(PushDestination(userInfo: ["kind": "event"]), .section(.lineup), "an event push with no event opens Home")
     }
 
     // MARK: Calendar link

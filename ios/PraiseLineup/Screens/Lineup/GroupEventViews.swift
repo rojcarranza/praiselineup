@@ -207,7 +207,7 @@ struct GroupEventFormSheet: View {
     }
 }
 
-/// A church event on Lineup: weekday and day, its title with its church's tag, and "Church event" with the time.
+/// A church event on Home: weekday and day, its title with its church's tag, and "Church event" with the time.
 struct LineupEventRow: View {
     let item: LineupEvent
     var action: () -> Void

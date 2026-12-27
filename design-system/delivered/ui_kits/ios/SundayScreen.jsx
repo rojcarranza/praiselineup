@@ -7,7 +7,7 @@ function SundayScreen({ go, ready, offline, announce, myRoles, nextMine, leader,
   const M = window.PL.MODES.Church;
   return (
     <div>
-      <NavBar safeTop={54} eyebrow={window.PL.MODES.Church.eyebrow} title="This Sunday" backLabel={back ? "Lineup" : undefined} onBack={back}
+      <NavBar safeTop={54} eyebrow={window.PL.MODES.Church.eyebrow} title="This Sunday" backLabel={back ? "Home" : undefined} onBack={back}
         trailing={<button onClick={() => go('settings')} style={{ border: 0, background: 'none', padding: 0, cursor: 'pointer' }}><Avatar name={me} size={34} /></button>} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '0 16px 120px' }}>
         {offline && <Banner tone="offline" title="Offline">Showing the lineup saved on this iPhone.</Banner>}

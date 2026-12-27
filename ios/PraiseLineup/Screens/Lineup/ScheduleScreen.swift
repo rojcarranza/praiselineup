@@ -1,7 +1,7 @@
 import Domain
 import SwiftUI
 
-/// The schedule (design ScheduleView) on its own screen from This Sunday; the Team tab's Schedule segment shows the same list.
+/// The schedule (design ScheduleView) on its own screen from This Sunday; the Groups tab's Schedule segment shows the same list.
 struct ScheduleScreen: View {
     var body: some View {
         ScrollView {
@@ -31,7 +31,7 @@ struct ScheduleList: View {
     @State private var opened: Set<String>?
     /// The date just planned, whose setlist the leader builds next.
     @State private var planned: GroupDate?
-    /// The page opened from the list where no place takes it: the Team tab's Schedule pushes it on that tab's own stack.
+    /// The page opened from the list where no place takes it: the Groups tab's Schedule pushes it on that tab's own stack.
     @State private var openedPage: DateRoute?
     @State private var addingEvent = false
 
@@ -108,7 +108,7 @@ struct ScheduleList: View {
                     }
                 }
             }
-            // A person in one group has no Lineup page, so the Earlier list ends their Schedule.
+            // A person in one group has no page of every group's dates, so the Earlier list ends their Schedule.
             if store.isSynced, !store.hasSeveralGroups, store.account?.church != nil {
                 EarlierDatesBlock(onOpen: { open(.date($0.date.id)) }, onAll: { open(.earlier) })
             }

@@ -32,7 +32,7 @@ A person starts in one of three ways:
 - **A church team:** everything the app already does for worship teams: This Sunday, the rota, CCLI details, SongSelect import, devotions and prayer requests.
 
 One person can be in any number of bands and churches.
-With two or more groups, one **Lineup** tab lists every group's dates, soonest first.
+With two or more groups, the **Home** tab lists every group's dates, soonest first.
 
 - Free to download.
   Churches stay free, and anyone joins any group free.
@@ -330,7 +330,7 @@ Song chart, practice song and stage mode share one toolbar.
   - Apple Pencil draws on the chart at once; a finger draws after tapping Draw in the song page's top bar, which also shows Apple's pen, marker, eraser, lasso and colours.
     Done (the Draw button, now a tick) puts the tools away.
   - Apple's tools float at the bottom of the screen, where the dock sits (on an iPad the palette, on an iPhone a pen button that opens it), so while Draw is on the dock moves up under the top bar and Key, Capo, Click, Lyrics and Display stay in reach; Done puts it back under the chart.
-    On an iPhone the pen button sits over the tab bar's first tab, so while Draw is on the tab bar starts beside the button, or ends beside it when the person drags the button to the bottom right corner, and Sunday, Library, Tools and Team stay in sight and can be tapped; Done gives the bar its whole width back.
+    On an iPhone the pen button sits over the tab bar's first tab, so while Draw is on the tab bar starts beside the button, or ends beside it when the person drags the button to the bottom right corner, and Home, Library, Tools and Groups stay in sight and can be tapped; Done gives the bar its whole width back.
   - While Draw is on the top bar reads Undo, Redo, Clear drawing and Done; Add to a group, Share chart as text, More, Listen and Edit chart return on Done.
     Undo and Redo step back and forward through the person's own drawing, one touch of a tool a step (one line, one eraser rub, one lasso move, one Clear), at least 50 steps, back to how the drawing stood when the song page opened.
     The steps stay on the device, are kept for each key, capo and lyrics view so a change of any of them and back still undoes, and end when the song page closes; they are never sent.
@@ -441,9 +441,9 @@ Song chart, practice song and stage mode share one toolbar.
 - The evening before a date, a push lists the songs the member has not marked Ready yet (PLS-331).
   It has its own switch in Settings > Notifications.
 - **Today's practice (PLS-751's plan; on for everyone since 0.6.0, signed in or not).**
-  The first tab (This Sunday, Next gig, Lineup or Practice) shows a Today's practice card under the next date with one or two songs to practise today.
+  Home (This Sunday, Next gig, every group's dates or Practice) shows a Today's practice card under the next date with one or two songs to practise today.
   They come from the next date's songs not yet marked Ready, spread over the days left before it, so each gets its turn: a song never played or played longest ago comes first, at least one a day and never more than two.
-  With several groups the date is Lineup's next date whose songs this device knows; a group this device never opened knows only how many songs its date has.
+  With several groups the date is Home's next date whose songs this device knows; a group this device never opened knows only how many songs its date has.
   With no date (Just me, or a band with nothing planned) the songs come from the ones the person marked Learning (song progress marks), else from their own setlist.
   A tap opens the song's page as the date plays it, ready to play.
   The card also shows this week's practice days against a weekly goal the person picks (1 to 7 days, Every day; 3 until changed), as one circle for each day of the week, starting on the first weekday of the person's region.
@@ -554,16 +554,15 @@ Screen numbers point to 7.3.
 
 **K. Bands as a kind of group (piece 3, needs I)**
 
-Built in task PLS-11: the server stores a kind on each group and a part on each membership; the app starts a band from the choose step (Start a band), reads the group's kind in tab names, titles, key badge, feed, Settings and Library, and says Setlist for a date's songs in churches too.
+Built in task PLS-11: the server stores a kind on each group and a part on each membership; the app starts a band from the choose step (Start a band), reads the group's kind in titles, key badge, feed, Settings and Library, and says Setlist for a date's songs in churches too.
 The server's group list is `GET /churches`, which now carries each group's kind.
 The tables keep their church names.
-The Lineup tab (L) is a later piece, so a band's first tab is Gigs.
 
 - A group is a church or a band.
   Every existing church stays a church; the server renames run as migrations that keep the rows.
 - Start your band (screen 24): band name, your part, "I am 16 or older", then the sign-in sheet (Apple or Google).
   No country and no CCLI licence.
-- Words follow the group's kind everywhere a person reads them: tab names, titles, feed kinds, invites and push notifications (7.7).
+- Words follow the group's kind everywhere a person reads them, apart from the tab names, which are the same for everyone (7.2): titles, feed kinds, invites and push notifications (7.7).
 - A band's feed holds announcements and notes.
   Bands see no devotions, prayer requests, CCLI or SongSelect.
 - The server's `/me` lists every group a person is in.
@@ -574,20 +573,20 @@ The Lineup tab (L) is a later piece, so a band's first tab is Gigs.
   - [x] A UI test starts a band, invites a member and posts a note.
   - [x] A band never shows CCLI, SongSelect, devotion, prayer or Sunday words.
 
-**L. Several groups, one Lineup, joining and leaving (piece 4, needs K)**
+**L. Several groups, one Home, joining and leaving (piece 4, needs K)**
 
 Built in task PLS-12 with no server change (the server already lists every group at `GET /churches`, takes a second invite, lists a group's dates and lets a person leave).
 The app holds every group's rows the same way, the open group's too, and names the open group by its id; opening a group moves that id and no rows.
-Lineup lists the open group's dates and each parked group's dates, which a sync round refreshes from `GET /churches/{id}/sundays`.
+Home lists the open group's dates and each parked group's dates, which a sync round refreshes from `GET /churches/{id}/sundays`.
 A date row opens the date page (screen 28), which shows that date's setlist and details for any group.
 Add song asks Mine or a group the person leads, since only a leader adds to a group's library.
 Settings still hands over the open group only.
 
 - One person can be in any number of groups.
   The app keeps each group's songs, dates and feed apart.
-- The first tab follows the group: Practice for Just me, Gigs for a band, Sunday for a church, and Lineup for two or more groups (7.2).
-  The owner chose this in round 10.
-- Lineup (screen 27) lists every group's coming dates, soonest first, each tagged with its group's kind.
+- The first tab is Home for everyone; its page follows the group: Practice for Just me, Next gig for a band, This Sunday for a church, and every group's dates for two or more groups (7.2).
+  In round 10 the tab's name followed the group too; the owner's later choice of one name replaced that (section 14).
+- Home with two or more groups (screen 27) lists every group's coming dates, soonest first, each tagged with its group's kind.
   Under Coming up, an Earlier list shows each group's last 2 dates before today, newest first, with the group and the song count, and an All earlier dates row opens every past date under month headings; a tap opens that date's read-only page.
   With no past date there is no Earlier heading.
 - Library (screen 10) opens on the person's libraries: each group, Mine (under a name they choose) and Songbook (a sheet music icon), with one search across them.
@@ -595,7 +594,7 @@ Settings still hands over the open group only.
 - Adding your song to a group gives the group its own copy.
   Example: the band plays its copy of Wayfaring Stranger in Dm, and your copy stays in Em.
 - Groups (screen 32) lists your groups and offers Start a group (band or church team) and Join with a code.
-  With one group, the fourth tab opens that group and is named Band or Team.
+  With one group, Groups opens that group's page, under its own title.
 - Join any group at any time with a code or link (screen 4).
   Joining is free.
 - Leave from the group's Members page (screens 21 and 33).
@@ -604,12 +603,11 @@ Settings still hands over the open group only.
   The group's songs, dates and feed leave the device.
   An only leader hands the group over first.
   The server already supports leaving; no screen offers it yet (TECH-SPEC section 22).
-- A person in one church only keeps today's four tabs: Sunday, Library, Tools and Team.
-- iPad: the sidebar lists Lineup, Library, Tools and each group by name.
+- iPad: with two or more groups, the sidebar lists Home, Library, Tools and Groups, with each group by name under Groups.
   Settings sits behind the avatar.
 - Acceptance:
   - [x] Sync tests with two groups: nothing from one group shows in the other.
-  - [x] One person in a band and a church sees both groups' dates on Lineup, soonest first.
+  - [x] One person in a band and a church sees both groups' dates on Home, soonest first.
   - [x] Leaving a group keeps every song of your own and removes that group's songs, dates and feed from the device.
   - [x] An only leader cannot leave until they hand the group to another member.
 
@@ -699,7 +697,7 @@ Stage mode keeps one flat song list and shows "Set 1 · Song 1 of 5" per song, w
 ### 6.4a Church events
 
 A church group (never a band) has church events: a title, a start, an optional end, a place and a note.
-Leaders and church admins add, change and delete them on the Schedule; every member reads them on the Schedule and in Lineup's Coming up.
+Leaders and church admins add, change and delete them on the Schedule; every member reads them on the Schedule and in Home's Coming up.
 They are kept on the device for offline use and sent like dates.
 A new event sends a push that names only the church, muted with announcements.
 With Add my services to Calendar on, church events are written to the calendar too.
@@ -736,8 +734,8 @@ Each screen is marked **New**, **Changed** or **As today**.
 - **The design team's look** (delivered 28 October 2026, `design-system/`): Figtree for text and Newsreader for large titles, both bundled under the SIL Open Font License; SF Symbols; standard iOS controls tinted from the design tokens; light and dark mode, with a choice in Settings (assumption 10).
   The green system stays for PraiseLineup.
   The app shows the PraiseLineup lockup (logo and reversed logo; PLS-214); its app icon follows the light theme (PLS-455).
-- **Where the design differs from this PRD, the design wins** (owner's decision, PRE-9): four tabs (Sunday, Library, Tools, Team) with Settings behind the avatar; no Practice tab; This Sunday and the setlist on one screen; a five-button song dock (Key, Capo, Click, Lyrics, Display); stage mode exits by press-and-hold, with taps on the right 70% going forward and the left 30% back; no stage click except the drummer's locked tempo panel; My part as seven tiles over three screens (Chords, Drums, Vocals); Combine songs instead of Move from Worship Lineup.
-  PraiseLineup keeps these; only the first and fourth tab names now follow the group (7.2).
+- **Where the design differs from this PRD, the design wins** (owner's decision, PRE-9): four tabs (now named Home, Library, Tools and Groups, 7.2) with Settings behind the avatar; no Practice tab; This Sunday and the setlist on one screen; a five-button song dock (Key, Capo, Click, Lyrics, Display); stage mode exits by press-and-hold, with taps on the right 70% going forward and the left 30% back; no stage click except the drummer's locked tempo panel; My part as seven tiles over three screens (Chords, Drums, Vocals); Combine songs instead of Move from Worship Lineup.
+  PraiseLineup keeps these; the first and fourth tabs are now named Home and Groups for everyone (7.2).
 - **Three audiences, one app.**
   The words follow the group (7.7).
   Faith words appear only inside a church group; a Just me player or a band never reads them.
@@ -765,31 +763,32 @@ Each screen is marked **New**, **Changed** or **As today**.
 ### 7.2 Navigation
 
 Four tabs on iPhone.
-The first and fourth tab names follow who is using the app (owner's answer, round 10):
+The four tabs have the same names for everyone: **Home**, **Library**, **Tools** and **Groups** (owner's answer after round 10, section 14).
+Home's icon is a house.
+What Home and Groups open follows who is using the app:
 
-| Who is using it | Tab 1 | Tab 2 | Tab 3 | Tab 4 |
-|---|---|---|---|---|
-| Just me | **Practice** | Library | Tools | **Groups** |
-| One band | **Gigs** | Library | Tools | **Band** |
-| One church | **Sunday** | Library | Tools | **Team** |
-| Two or more groups | **Lineup** | Library | Tools | **Groups** |
-
-A person in one church only sees exactly today's four tabs.
+| Who is using it | Home opens | Groups opens |
+|---|---|---|
+| Just me | Practice | Groups, with Play with others |
+| One band | Next gig or Next rehearsal | The band's page, under its name |
+| One church | This Sunday | The team's page, under its name |
+| Two or more groups | Home: every group's dates, soonest first | Groups: a list of them |
 
 | Tab | Holds |
 |---|---|
-| **Practice, Gigs, Sunday or Lineup** | Practice (Just me), Next gig (band), This Sunday (church) or Lineup (two or more groups); date page, setlist, setlist editor, new date, stage mode |
+| **Home** | Practice (Just me), Next gig (band), This Sunday (church) or every group's dates (two or more groups); date page, setlist, setlist editor, new date, stage mode |
 | **Library** | Every song the person can see, song chart, song editor, Add song (paste, type, import, combine) |
 | **Tools** | Tuner, metronome |
-| **Groups, Band or Team** | Groups list; each group's Feed, Schedule and Members; invite; leave |
+| **Groups** | Groups list; each group's Feed, Schedule and Members; invite; leave |
 | **Settings** (behind the avatar) | Account, Plus, notifications, calendar, Stage Focus setup, appearance, rename a group, remove someone from it, hand over a group, owner admin |
 
-- The tab name is short; the screen title can be longer.
-  The Gigs tab is titled "Next gig" or "Next rehearsal", and the Sunday tab "This Sunday".
-- When a Just me player starts or joins their first group, tabs 1 and 4 take that group's words.
-  At a second group they become Lineup and Groups.
+- Home shows only what is next for the person, and repeats no action of another tab, so it does not grow into a page of everything.
+  One card from before this rule still does: Play with others on Practice offers the two buttons that Groups has for a Just me player.
+- A tab's name never changes; the title of the page under it can.
+  When a Just me player starts or joins their first group, Home shows that group's next date and Groups opens that group.
+  At a second group Home lists every group's dates and Groups lists the groups.
   Leaving a group reverses it.
-- **iPad:** the sidebar lists Lineup (or the first tab's name), Library, Tools and each group by name; Settings sits behind the avatar.
+- **iPad:** the sidebar lists Home, Library, Tools and Groups, with each group by name under Groups when there are two or more; Settings sits behind the avatar.
   The iPhone wireframes stand for iPad too (assumption 21).
 - **First run** comes before the tabs: Welcome, How will you play?, then Just me straight to Practice, or start a band, create a church, or join with a code.
   The sign-in sheet (Apple or Google) appears only on a step that starts or joins a group, or buys Plus.
@@ -825,7 +824,7 @@ The wireframe draws the screens marked with a dagger (†).
     No country and no CCLI licence.
     Next: invite.
 
-**First tab** (named Practice, Gigs, Sunday or Lineup, 7.2)
+**First tab** (named Home, 7.2)
 
 6. **This Sunday** (Changed) †. As today: next service date and time, team, my role; the setlist's songs with key and tempo, headed "Setlist · 5 songs"; ready progress (mine, and the team's for leaders); an announcement banner; a large "Start stage mode" button.
    States: no church yet; no setlist yet (leader sees "Build setlist"); offline.
@@ -863,7 +862,7 @@ The wireframe draws the screens marked with a dagger (†).
     Where things are opens a sheet in the group's words, Hide removes the card for this group, and a Settings row brings it back (a person already in the group sees no card until they turn it on there); it leaves by itself once every step is done, and a finished card stays gone for good, even when a step is undone later (a setlist edited back to draft, an emptied setlist, the next date's cleared ready marks).
     A band leader's steps are Invite your band, Add your songs, Plan a gig, Build its setlist and Publish it to the band; a member's four are the same as a church member's.
     With the `practice-today` switch on, a Today's practice card (E) sits under the date's card.
-27. **Lineup** (New; two or more groups) †. "This week": the next date in any group as a large card with its kind ("Friday 6 November · 20:30 · Gig"), my practice progress and Start stage mode.
+27. **Home** (New; two or more groups; titled Lineup until 0.7.0) †. "This week": the next date in any group as a large card with its kind ("Friday 6 November · 20:30 · Gig"), my practice progress and Start stage mode.
     "Coming up": every group's dates soonest first, each row with weekday and day, title, group and place or my part, and a tag with the group's kind (Church, Band).
     Tap a row: the date page.
     States: nothing planned in any group; a date with no setlist yet; offline.
@@ -937,14 +936,14 @@ Their numbers stay unused.
     Tempo with tap tempo, time signature, accent, count-in; this setlist's saved tempos.
     It opens on Free (72 BPM, 4/4) when the next date has no songs on the phone, when there is no date, and for a Just me player; a side the person picks, or starts the click on, stays while the app runs (PLS-888).
     The switch reads Lineup | Free.
-    A date row under it shows the date that plays (the next date until another is picked) with a Change button for a person in a group; Change opens Choose a lineup: each group's next date, then every earlier date of every group, newest first under month headings, in Lineup's rows, a date with no songs on the phone greyed (except the open group's next date, which stays pickable as the way back from an earlier date).
+    A date row under it shows the date that plays (the next date until another is picked) with a Change button for a person in a group; Change opens Choose a lineup: each group's next date, then every earlier date of every group, newest first under month headings, in Home's rows, a date with no songs on the phone greyed (except the open group's next date, which stays pickable as the way back from an earlier date).
     A date of another group opens that group.
     An earlier date plays its own songs, tempos, times and count-ins, with the person's practice tempo on top, offers no Save for team and sends nothing to the team; it works offline (PLS-888 piece 2).
     A Just me player has no dates and never sees the sample church's: the Lineup side plays their setlist, as Start stage mode does, under a row with no Change that names it and its size ("Open mic, Friday", "5 songs · about 20 minutes"), and Save for team writes where their chart from the Library does; with no songs in the setlist it reads "No songs in your setlist yet.
     Free plays any tempo."
     (issue #948).
 
-**Groups** (the fourth tab, named Groups, Band or Team, 7.2)
+**Groups** (the fourth tab, 7.2)
 
 32. **Groups** (New) †. Each group I am in, with its kind, size and my part ("The Wanderers · Band · 4 people · drums"; "Riverside Church · Church · Sunday band · drums").
     A card, Play with others: "Start a group, or join one with a code.
@@ -961,7 +960,7 @@ Their numbers stay unused.
     Text only.
 20. **Schedule** (Changed; was Rota) †. The group's dates by month, each with a kind tag, the place and sets for a band, and my part; my dates highlighted.
     Leader actions: plan a date (screen 29), assign people from the group's own parts list.
-    A person in one group, who has no Lineup page, finds the same Earlier list at the end of the Schedule.
+    A person in one group, whose Home shows only that group's next date, finds the same Earlier list at the end of the Schedule.
 21. **Members** (Changed) †. Members with their parts and roles; invite; change a role (leader); edit the group's parts list (leader); the review queue of reported posts (leader); at the bottom, **Leave** followed by the group's name.
 33. **Leave a group** (New sheet) †. "Leave The Wanderers?" and what happens: your own songs stay yours; songs you added stay with the group, as its copies; its songs, dates and feed leave this phone (this iPad on an iPad); an only leader hands over first, unless nobody else is left.
     Actions: Leave; Close.
@@ -984,10 +983,10 @@ Their numbers stay unused.
 ### 7.4 Key flows
 
 1. **A leader's first Sunday:** Welcome, Get started, With my church team, create a church and sign in, invite the team, add or import songs, build the setlist, publish.
-2. **A member joins:** tap the invite link, see the group and who invited them, confirm age, sign in, land on This Sunday (or on Lineup when already in another group).
+2. **A member joins:** tap the invite link, see the group and who invited them, confirm age, sign in, land on This Sunday (or on every group's dates when already in another group).
 3. **Practice:** a "setlist published" notification opens This Sunday; the member practises a song with the click, then marks it ready; the leader sees the progress on This Sunday.
 4. **Sunday:** This Sunday, Start stage mode, the pedal turns pages, the next song follows, a deliberate exit.
-5. **Prayer:** Team, New post, a prayer request as a post; teammates get "New post in Sunday band" and read it in the feed.
+5. **Prayer:** Groups, New post, a prayer request as a post; teammates get "New post in Sunday band" and read it in the feed.
 6. **Add a song:** Library, Add song, Create a song, Write it, type or paste the chart, fill the credits, save; the song appears in search and can join a setlist.
 7. **Play it your way:** open a song, Key, choose A; Capo 2 to play G shapes; tap C to see its fingering; the vocalist turns on Lyrics only.
 8. **Practise with the beat:** a guitarist opens Amazing Grace, taps Metronome, slows it from 72 to 60 to learn the changes, hears one bar of count-in, and plays along while the beat lights flash and the chart scrolls by itself.
@@ -995,11 +994,11 @@ Their numbers stay unused.
 10. **Just me starts** (new): Welcome, Get started, Just me; Practice opens with no songs under Keep practising and the player picks two from the Songbook through Getting started's first step; the player adds Scarborough Fair with Write it, makes the setlist "Open mic, Friday" and starts stage mode.
     No sign-in at any step.
 11. **A band starts** (new): Get started, With my band, Start your band ("The Wanderers", drums), sign in; Invite your band shows the code K7Q-4MD; Lotte joins with the code and lands on Next gig.
-12. **Join a second group** (new): Ruth, already in Riverside Church, opens Team, then Join with a code, enters K7Q-4MD, sees "The Wanderers, Band.
+12. **Join a second group** (new): Ruth, already in Riverside Church, opens Groups, then Join with a code, enters K7Q-4MD, sees "The Wanderers, Band.
     Sam Mulder invited you." and joins.
-    Sunday becomes Lineup and Team becomes Groups; Lineup shows Friday's gig above Sunday's service.
+    The tabs keep their names; Home, titled This Sunday until now, is titled Home and shows Friday's gig above Sunday's service, and Groups lists both groups.
 13. **Leave a group** (new): Groups, The Wanderers, Members, Leave The Wanderers, Leave.
-    Lineup goes back to Sunday and Groups back to Team; Ruth's own songs stay.
+    Home shows This Sunday again and Groups opens Riverside Church's page; Ruth's own songs stay.
 14. **Plan a gig** (new): Sam opens Next gig, taps Plan a gig, picks Gig, Friday 6 November at 20:30, De Kroeg in Utrecht, two sets of 45 minutes; assigns parts; builds Set 1 and Set 2; publishes, and the band gets a notification.
 15. **Gig night across sets** (new): Next gig, Start stage mode; the pedal turns pages through Set 1; after its last song the screen names Set 2, and stage mode carries on into it; hold to exit.
 16. **Buy Plus, then restore** (new): a Just me player with 30 songs adds a 31st; the Plus sheet opens; Buy Plus, sign in, Apple's purchase sheet; the song saves.
@@ -1062,11 +1061,11 @@ The words follow the group's kind (owner's answers, rounds 8 to 10):
 
 | | Church team | Band | Just me |
 |---|---|---|---|
-| First tab | This Sunday (tab: Sunday) | Next gig or Next rehearsal (tab: Gigs) | Practice |
-| First tab, two or more groups | Lineup | Lineup | Lineup |
+| Home's title | This Sunday | Next gig or Next rehearsal | Practice |
+| Home's title, two or more groups | Home | Home | Home |
 | Songs for a date | Setlist | Setlist, in one or more sets | Setlist |
 | A date | Service | Gig or rehearsal, with a place | None |
-| Fourth tab | Team | Band | Groups |
+| Groups opens | The group's page | The group's page | Groups, with Play with others |
 | Feed | Announcements and posts | Announcements and notes | None |
 | Add song | SongSelect PDF, ChordPro, paste | ChordPro, paste | ChordPro, paste |
 | Key badge | Not the team key | Not the band's key | None |
@@ -1077,6 +1076,8 @@ Renamed everywhere:
 |---|---|---|
 | The app's round 7 name | The app's round 8 name | Round 8 |
 | Next up (proposed tab name) | Lineup | Round 10 |
+| Practice, Gigs, Sunday or Lineup (first tab) | Home | One name for everyone (section 14) |
+| Groups, Band or Team (fourth tab) | Groups | One name for everyone (section 14) |
 | Lineup (a service's songs), lineup editor | Setlist, setlist editor | Round 10: "Lineup" is the tab, so one word never means two things |
 | Rota (screen title) | Schedule | Bands have no rota (Inference) |
 | Worship Focus | Stage Focus | One name for everyone (round 10) |
@@ -1385,7 +1386,7 @@ Effort is not estimated yet (section 16).
 | 1. Start as Just me | The new name; How will you play?; Just me with no sign-in; 30 songs of your own; starter folk songs | App | Nothing | I |
 | 2. Paste chords and lyrics | Chords-above-words text becomes ChordPro | App | Nothing | J |
 | 3. Bands as a kind of group | Church or band kind; Start your band; words, feed and pushes by kind; setlist replaces lineup | Server and app | 1 | K |
-| 4. Several groups, one Lineup | Groups kept apart; Lineup; Library chips; Groups tab; join and leave | App | 3 | L |
+| 4. Several groups, one Home | Groups kept apart; Home; Library chips; Groups tab; join and leave | App | 3 | L |
 | 5. Gigs, rehearsals and sets | Date kinds, places and sets; parts per group; stage mode across sets | Server and app | 3 | M |
 | 6. Plus purchase and sync | One $14.99 purchase; Restore; the server checks Apple's signed purchase; sync of your songs | Server, app and App Store Connect | 1 | N |
 
@@ -1487,6 +1488,15 @@ Effort is not estimated yet (section 16).
 | What are a date's songs called? | Lineup is the tab; a date's songs are its setlist, for churches too ("Setlist · 5 songs") |
 | How does paying once work? | Free download; Plus is one $14.99 purchase with no subscriptions. Churches and joining stay free |
 
+**The first and last tab's names (issue #1268, December 2026)**
+
+These replace round 10's answer to "What is the first tab called?" and the names Lineup, Band and Team for a tab.
+
+| Question | Owner's answer |
+|---|---|
+| What is the first tab called? | Home for everyone. The titles This Sunday, Next gig and Practice stay, and the page of two or more groups is titled Home |
+| What is the last tab called? | Groups for everyone. With one group it still opens that group's page |
+
 **Open.
 The recommended answer is used in this draft until answered.**
 
@@ -1540,7 +1550,7 @@ The recommended answer is used in this draft until answered.**
 19. The 16-or-older check applies to starting or joining any group.
     Just me asks nothing, because nothing leaves the device.
 20. The server keeps the owner's church's existing rows; renames run as migrations.
-21. The iPhone wireframes stand for iPad too: the iPad sidebar lists Lineup, Library, Tools and each group by name.
+21. The iPhone wireframes stand for iPad too: the iPad sidebar lists Home, Library, Tools and Groups, with each group by name under Groups when there are two or more.
 22. Band, when it is sold, is one $49.99 purchase per band (Q18).
 23. In the app, only the name people see changes.
     The bundle identifier and the code's type names stay, so TestFlight builds and existing installs carry on (Inference; TECH-SPEC section 22).

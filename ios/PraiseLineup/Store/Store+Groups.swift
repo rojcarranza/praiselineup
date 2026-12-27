@@ -39,7 +39,7 @@ extension GroupRows {
 }
 
 /// One group on this phone (PRD 6.2 L), open or not: who is in it and its rows, its songs, dates, lineups, ready marks, feed and where the server stands.
-/// Dates of a parked group are refreshed by sync (`GET churches/{id}/sundays`), so Lineup lists them without opening the group.
+/// Dates of a parked group are refreshed by sync (`GET churches/{id}/sundays`), so Home lists them without opening the group.
 /// A group is also parked, under the person it belongs to, when the server ends a session: its rows stay on the phone, hidden, and come
 /// back when the same person signs in again.
 struct ParkedGroup: Codable {
@@ -182,7 +182,7 @@ struct GroupInfo: Identifiable, Hashable {
     }
 }
 
-/// A date on Lineup with the group it belongs to.
+/// A date on Home with the group it belongs to.
 struct LineupDate: Identifiable, Hashable {
     var group: GroupInfo
     var date: GroupDateSummary
@@ -366,7 +366,7 @@ extension SavedState {
         team = next
     }
 
-    /// Sets the open group aside before another opens (or the session ends): its dates are listed from its schedule for Lineup and Calendar,
+    /// Sets the open group aside before another opens (or the session ends): its dates are listed from its schedule for Home and Calendar,
     /// and a change on its way does not stay on its way as if it were still being sent: it waits again. Opening another group while a
     /// round sends it (`keepingSend`) leaves it on its way: the round owns the group and finishes or refuses it there.
     mutating func setAsideOpenGroup(keepingSend: Bool = false) {
@@ -451,7 +451,7 @@ extension Store {
         return all.sorted { $0.church.name.localizedCaseInsensitiveCompare($1.church.name) == .orderedAscending }
     }
 
-    /// Two or more groups: Lineup and Groups take the first and fourth tab (PRD 7.2).
+    /// Two or more groups: Home and Groups list them all (PRD 7.2).
     var hasSeveralGroups: Bool { contentState.groupCount >= 2 }
 
     /// Opens another group of this person's: only the id of the open group moves, no row does.
@@ -476,7 +476,7 @@ extension Store {
         return parked.first { $0.teamID == team }?.church.id
     }
 
-    // MARK: Lineup
+    // MARK: Home
 
     /// Every group's coming dates, soonest first, each with its group (PRD screen 27). Dates before today are not listed.
     func builtLineupDates(now: Date) -> [LineupDate] {
@@ -484,7 +484,7 @@ extension Store {
         return allGroupDates().filter { $0.date.date >= start }.sorted { ($0.date.date, $0.group.church.name) < ($1.date.date, $1.group.church.name) }
     }
 
-    /// The dates before today, newest first, for Lineup's Earlier list and its "All earlier dates" page. `perGroup` keeps only each group's
+    /// The dates before today, newest first, for Home's Earlier list and its "All earlier dates" page. `perGroup` keeps only each group's
     /// latest few. A removed date is not on the schedule, so it never shows.
     func builtEarlierDates(perGroup: Int?, now: Date) -> [LineupDate] {
         let start = Calendar.current.startOfDay(for: now)
@@ -500,7 +500,7 @@ extension Store {
         return all
     }
 
-    /// Every date of every group this person is in, the open group's from its own rows and a parked group's from the list kept for Lineup.
+    /// Every date of every group this person is in, the open group's from its own rows and a parked group's from the list kept for Home.
     private func allGroupDates() -> [LineupDate] {
         var all: [LineupDate] = []
         for group in groups {
@@ -780,7 +780,7 @@ extension Store {
 extension Store {
     #if DEBUG || PL_SPEED
         /// Ruth Jansen, a drummer in New Life Church (open) and in The Wanderers, a band (parked), with coming dates in both, a song of her own and
-        /// one song in each group. PRD 7.9's story; `-plState groups=2` runs it. New Life's Sundays follow the band's first gig, so Lineup shows
+        /// one song in each group. PRD 7.9's story; `-plState groups=2` runs it. New Life's Sundays follow the band's first gig, so Home shows
         /// Friday's gig above Sunday's service (PRD journey 12) whatever day of the week it runs.
         func seedTwoGroups(now: Date = PLClock.now, repro: String? = nil) {
             let me = UUID(uuidString: "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A")!
@@ -854,7 +854,7 @@ extension Store {
                     assignments: sameName ? ["Drums": .account(me), "Keys": .account(other)] : ["Drums": .account(me)]),
                 GroupDate(id: "sun-2", date: next(1, hour: 10, weeks: 1, after: gig)),
             ]
-            // Test seed: `repro=church-*` puts New Life's Sunday today at 10:00 with nobody assigned, so it tops Lineup
+            // Test seed: `repro=church-*` puts New Life's Sunday today at 10:00 with nobody assigned, so it tops Home
             // as in the report; `church-songs` gives it one song, `church-missing` one song id the library does not hold.
             var lineups: [String: Lineup]?
             if let repro, repro.hasPrefix("church") {
@@ -887,7 +887,7 @@ extension Store {
     #endif
 
     #if DEBUG
-        /// `earlier=1`: three past Sundays of New Life Church, each with a song, and a past gig of The Wanderers, so Lineup's Earlier list has
+        /// `earlier=1`: three past Sundays of New Life Church, each with a song, and a past gig of The Wanderers, so Home's Earlier list has
         /// something to show. Run after `seedTwoGroups`.
         func seedEarlierDates(now: Date = PLClock.now) {
             let calendar = Calendar.current

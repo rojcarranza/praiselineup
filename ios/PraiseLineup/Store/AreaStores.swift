@@ -73,7 +73,7 @@ import Foundation
     func isParkedSong(_ id: String) -> Bool { store.reading(.songs, .groups, .practice) { $0.song(id) == nil } && song(id) != nil }
 }
 
-/// The dates and lineups of the open group (VISION: "one Lineup lists every group's dates, soonest first").
+/// The dates and lineups of the open group (VISION: "one page, Home, lists every group's dates, soonest first").
 @MainActor struct LineupStore {
     unowned let store: Store
 

@@ -115,7 +115,7 @@ final class FirstSongsUITests: UITestCase {
         app.buttons["songbook-pick-praise-to-the-lord"].tap()
         XCTAssertEqual(app.buttons["songbook-picker-add"].label, "Save")
         app.buttons["songbook-picker-add"].tap()
-        app.section("Practice").tap()
+        app.section("Home").tap()
         XCTAssertTrue(row(app, "A Mighty Fortress Is Our God").appears(within: 5))
         XCTAssertFalse(row(app, "Praise to the Lord, the Almighty").exists, "the unticked song left Keep practising")
     }
@@ -260,7 +260,7 @@ final class FirstSongsUITests: UITestCase {
         XCTAssertTrue(app.buttons["Save"].isEnabled)
         app.buttons["Save"].tap()
         XCTAssertTrue(app.buttons["Key, G"].appears(within: 10), "the song's chart opened")
-        app.section("Practice").tap()
+        app.section("Home").tap()
         XCTAssertTrue(app.staticTexts["Keep practising"].appears(within: 5))
         XCTAssertTrue(row(app, "Zion Morning").exists, "the song is listed under Keep practising")
         XCTAssertEqual(app.staticTexts["guide-count"].label, "2 of 4 done", "a song of their own ticks step one, and saving it opened its chart")
@@ -276,7 +276,7 @@ final class FirstSongsUITests: UITestCase {
         app.searchSongbookPicker("fortress")
         app.buttons["songbook-pick-mighty-fortress"].tap()
         app.buttons["songbook-picker-add"].tap()
-        app.section("Practice").tap()
+        app.section("Home").tap()
         let pick = row(app, "A Mighty Fortress Is Our God")
         XCTAssertTrue(pick.appears(within: 5), "the pick is listed under Keep practising")
         XCTAssertLessThan(row(app, "Zion Morning").frame.minY, pick.frame.minY, "the song of their own is listed first")
@@ -292,7 +292,7 @@ final class FirstSongsUITests: UITestCase {
         button.tap()
         XCTAssertEqual(button.label, "In my songs")
         shoot(app, "8-song-in-my-songs")
-        app.section("Practice").tap()
+        app.section("Home").tap()
         XCTAssertTrue(row(app, "A Mighty Fortress Is Our God").appears(within: 5), "the song joined Keep practising")
     }
 

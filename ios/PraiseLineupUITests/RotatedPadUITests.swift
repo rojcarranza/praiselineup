@@ -104,11 +104,11 @@ final class RotatedPadUITests: UITestCase {
             app.buttons["BackButton"].tap()
         }
 
-        open("Sunday", title: "This Sunday")
+        open("Home", title: "This Sunday")
         push("Edit team", title: "Schedule")
         push("Edit setlist", title: "Setlist editor")
         open("Tools", title: "Tools")
-        open("Team", title: "Sunday band")
+        open("Groups", title: "Sunday band")
         open("Settings", title: "Settings")
         push("Notifications", title: "Notifications")
         push("Design system", title: "Design system")
@@ -127,7 +127,7 @@ final class RotatedPadUITests: UITestCase {
 
     func testTheScriptNoteRisesAboveTheKeyboardOnAnIPadRotatedAfterLaunch() {
         let app = chartOfASongTypedAfterRotating()
-        app.collectionViews["Sidebar"].staticTexts["Sunday"].tap()
+        app.collectionViews["Sidebar"].staticTexts["Home"].tap()
         XCTAssertTrue(app.navigationBars["This Sunday"].appears(within: 10), "This Sunday did not open")
         app.buttons["Edit setlist"].tap()
         typeInTheScriptNote(app)
@@ -200,7 +200,7 @@ final class RotatedPadUITests: UITestCase {
         XCUIDevice.shared.orientation = turnedAfterLaunch ? .portrait : .landscapeLeft
         let app = launch(LaunchScenario(arguments: ["-plRoute", "team", "-myPart", "Chords", "-smallestTextSize", "14"], freshRoot: true))
         if turnedAfterLaunch { XCUIDevice.shared.orientation = .landscapeLeft }
-        XCTAssertTrue(app.buttons["New post"].appears(within: 10), "the Team tab did not open")
+        XCTAssertTrue(app.buttons["New post"].appears(within: 10), "the group's page did not open")
         app.buttons["New post"].tap()
         let keyboard = app.otherElements.matching(identifier: "inputView").firstMatch
         let title = app.staticTexts["New post"]
@@ -247,7 +247,7 @@ final class RotatedPadUITests: UITestCase {
     func testAPostTypedWithTheKeyboardUpReachesTheFeedOnAnIPadOnItsSide() {
         XCUIDevice.shared.orientation = .landscapeLeft
         let app = launch(LaunchScenario(arguments: ["-plRoute", "team", "-myPart", "Chords", "-smallestTextSize", "14"], freshRoot: true))
-        XCTAssertTrue(app.buttons["New post"].appears(within: 10), "the Team tab did not open")
+        XCTAssertTrue(app.buttons["New post"].appears(within: 10), "the group's page did not open")
         app.buttons["New post"].tap()
         let text = app.textViews["post-text"].exists ? app.textViews["post-text"] : app.textFields["post-text"]
         XCTAssertTrue(app.standsAboveKeys(text, within: 10), "New post did not open with the keyboard")

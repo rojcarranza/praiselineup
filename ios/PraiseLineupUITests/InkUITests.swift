@@ -227,19 +227,19 @@ final class InkUITests: UITestCase {
         app.terminate()
     }
 
-    /// Intent (issue #658): on an iPhone, while Draw is on, the tab bar's Sunday tab stays in sight and can be tapped beside Apple's pen
+    /// Intent (issue #658): on an iPhone, while Draw is on, the tab bar's Home tab stays in sight and can be tapped beside Apple's pen
     /// button, which the drawing tools fold into at the bottom left; dragged to the bottom right, or with the phone turned on its side and
     /// back, the button leaves every tab in sight too. Done gives the bar its whole width back, and so does leaving the song by a tab.
-    /// Fails before the fix: the pen button covered Sunday, so only Library, Tools and Team showed. An iPad has no tab bar.
-    func testTheSundayTabStaysBesideThePenButtonWhileDrawing() throws {
+    /// Fails before the fix: the pen button covered the first tab, so only the other three showed. An iPad has no tab bar.
+    func testTheHomeTabStaysBesideThePenButtonWhileDrawing() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "an iPad shows a sidebar, not a tab bar")
         let app = launch(route: "song-grace", reset: true)
         let draw = app.buttons["song-draw"]
         XCTAssertTrue(draw.appears(within: 10))
-        let tabs = ["Sunday", "Library", "Tools", "Team"].map { app.tabBars.buttons[$0] }
-        let sunday = tabs[0]
-        XCTAssertTrue(sunday.appears(within: 5), "no Sunday tab")
-        let whole = sunday.frame
+        let tabs = ["Home", "Library", "Tools", "Groups"].map { app.tabBars.buttons[$0] }
+        let home = tabs[0]
+        XCTAssertTrue(home.appears(within: 5), "no Home tab")
+        let whole = home.frame
         draw.tap()
         let pen = app.descendants(matching: .any).matching(identifier: "Drawing-Palette").firstMatch
         XCTAssertTrue(pen.appears(within: 5), "Draw did not show Apple's drawing tools")
@@ -270,20 +270,20 @@ final class InkUITests: UITestCase {
         // A sheet over the page and back keeps the room.
         app.buttons["Display"].firstMatch.tap()
         app.buttons["Close"].tap()
-        XCTAssertTrue(clear(sunday), "after the Display sheet Sunday is under the pen button")
+        XCTAssertTrue(clear(home), "after the Display sheet Home is under the pen button")
         draw.tap()
         XCTAssertTrue(pen.waitForNonExistence(timeout: 5), "Done left the drawing tools up")
-        XCTAssertTrue(settles { sunday.frame == whole }, "Done did not give the tab bar its whole width back")
+        XCTAssertTrue(settles { home.frame == whole }, "Done did not give the tab bar its whole width back")
 
-        // Sunday, tapped while drawing, opens This Sunday, and the bar there is whole.
+        // Home, tapped while drawing, opens This Sunday, and the bar there is whole.
         draw.tap()
         XCTAssertTrue(pen.appears(within: 5))
-        XCTAssertTrue(clear(sunday), "on Draw again Sunday is under the pen button")
-        sunday.tap()
-        XCTAssertTrue(app.navigationBars["This Sunday"].appears(within: 5), "Sunday did not open This Sunday")
+        XCTAssertTrue(clear(home), "on Draw again Home is under the pen button")
+        home.tap()
+        XCTAssertTrue(app.navigationBars["This Sunday"].appears(within: 5), "Home did not open This Sunday")
         XCTAssertTrue(pen.waitForNonExistence(timeout: 5), "the drawing tools stayed up after leaving the song")
-        shot(app, "ink-tabs-after-sunday")
-        XCTAssertTrue(settles { sunday.frame == whole }, "the tab bar stayed narrow after leaving the song")
+        shot(app, "ink-tabs-after-home")
+        XCTAssertTrue(settles { home.frame == whole }, "the tab bar stayed narrow after leaving the song")
         app.terminate()
     }
 

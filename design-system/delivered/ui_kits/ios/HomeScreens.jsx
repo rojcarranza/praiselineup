@@ -76,7 +76,7 @@ function LineupScreen({ go, ready }) {
   const g = window.PL.gig, left = g.sets.flat().filter(id => !ready[id]).length;
   return (
     <div>
-      <NavBar safeTop={54} eyebrow="This week" title="Lineup" trailing={avatar(go)} />
+      <NavBar safeTop={54} eyebrow="This week" title="Home" trailing={avatar(go)} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '0 16px 120px' }}>
         <ReadyCard eyebrow="Friday 6 November · 20:30 · Gig" title="The Wanderers at De Kroeg" sub={left + " songs left · you're on drums"} left={left} total={g.sets.flat().length} onStage={() => { window.PL.stageSet = { sets: g.sets }; go('stage'); }} />
         <ListGroup inset={false} header="Coming up">

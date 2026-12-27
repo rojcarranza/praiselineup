@@ -1,7 +1,7 @@
 import Domain
 import SwiftUI
 
-/// Lineup's Earlier list under Coming up (and the end of Schedule for a person in one group): each group's last two dates before today,
+/// Home's Earlier list under Coming up (and the end of Schedule for a person in one group): each group's last two dates before today,
 /// newest first, and a row that opens every earlier date. A tap opens that date's read-only page. Nothing shows when no group has one.
 struct EarlierDatesBlock: View {
     var onOpen: (LineupDate) -> Void
@@ -33,7 +33,7 @@ struct EarlierDatesBlock: View {
 
 /// Every date before today of every group, newest first under month headings. The year joins a month of another year, as Schedule does.
 struct EarlierDatesScreen: View {
-    /// Lineup opens the date's group and pushes its page itself; nil (Schedule) lets this page push the date's page above it.
+    /// Home opens the date's group and pushes its page itself; nil (Schedule) lets this page push the date's page above it.
     var onOpen: ((LineupDate) -> Void)?
 
     @Environment(Store.self) private var store

@@ -10,4 +10,10 @@ extension XCUIApplication {
         if !sidebar.exists && show.exists { show.tap() }
         return sidebar.staticTexts[name]
     }
+
+    /// A row of the sheet Where things are. The row reads its name and its sentence as one element, so a tab or a sidebar row behind the
+    /// sheet, which holds the name alone, is not taken for it.
+    func whereThingsRow(_ name: String) -> XCUIElement {
+        staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "\(name), ")).firstMatch
+    }
 }

@@ -187,6 +187,6 @@ final class TodaysPracticeTests: XCTestCase {
 
     func testATapOnTheReminderOpensTheFirstTab() {
         XCTAssertEqual(PushDestination(userInfo: ["kind": "practice"]), .section(.lineup), "Today's practice is on the first tab")
-        XCTAssertEqual(PushDestination(userInfo: ["kind": "something-new"]), .section(.team), "a server kind this build does not know still opens Team")
+        XCTAssertEqual(PushDestination(userInfo: ["kind": "something-new"]), .section(.team), "a server kind this build does not know still opens Groups")
     }
 }

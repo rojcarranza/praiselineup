@@ -6,11 +6,12 @@
 
 import XCTest
 
-/// Intent (PLS-12, PRD L "Several groups"): "With two or more groups the first tab is Lineup and lists every group's coming dates soonest
+/// Intent (PLS-12, PRD L "Several groups"): "With two or more groups the first tab lists every group's coming dates soonest
 /// first, each tagged with its group's kind; Groups lists your groups and offers Start a group and Join with a code;
-/// Library has chips for each group and Add song asks where the song goes; Leave is on the group's Members page." Ruth Jansen, a drummer
-/// in New Life Church and The Wanderers, is seeded by `-plState groups=2`; no server stands behind her. With PL_SHOTS_DIR set the
-/// journey also photographs each step, for the pictures that go with the change.
+/// Library has chips for each group and Add song asks where the song goes; Leave is on the group's Members page." The tabs read Home and
+/// Groups whatever groups a person is in (issue #1268). Ruth Jansen, a drummer in New Life Church and The Wanderers, is
+/// seeded by `-plState groups=2`; no server stands behind her. With PL_SHOTS_DIR set the journey also photographs each step, for the
+/// pictures that go with the change.
 /// Intent (PLS-618, "On an iPad, every sentence outside Settings and the account questions that names the device says this iPad, and an
 /// iPhone keeps its words"): the Leave sheet and Add song's Photos row names the device the test runs on.
 final class GroupsUITests: UITestCase {
@@ -42,7 +43,7 @@ final class GroupsUITests: UITestCase {
 
     func testLineupListsBothGroupsDatesSoonestFirstWithTheirKinds() {
         let app = launch()
-        XCTAssertTrue(section("Lineup", in: app).appears(within: 8), "the first tab is Lineup")
+        XCTAssertTrue(section("Home", in: app).appears(within: 8), "the first tab is Home")
         XCTAssertTrue(section("Groups", in: app).appears(within: 3), "the fourth tab is Groups")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "This week")).firstMatch.exists)
         XCTAssertTrue(app.staticTexts["Coming up"].appears(within: 3))
@@ -55,7 +56,7 @@ final class GroupsUITests: UITestCase {
         shoot("lineup")
     }
 
-    /// Intent (the captain: "see the last 2 sundays line up"): Lineup lists each group's last two past dates under Earlier without a tap, a
+    /// Intent (the captain: "see the last 2 sundays line up"): Home lists each group's last two past dates under Earlier without a tap, a
     /// tap opens that date's songs as a read-only page, and "All earlier dates" lists every one.
     func testEarlierListsPastDatesAndOpensAReadOnlyPage() {
         let app = launch(
@@ -114,7 +115,7 @@ final class GroupsUITests: UITestCase {
             // The band's dates are first under Coming up and, on a Saturday or a Sunday, under Earlier (issue #857).
             let rows = app.buttons.matching(
                 NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS 'Church'", passed ? "earlier-date-" : "lineup-date-"))
-            XCTAssertTrue(app.staticTexts["Coming up"].appears(within: 8), "Lineup did not open")
+            XCTAssertTrue(app.staticTexts["Coming up"].appears(within: 8), "Home did not open")
             for _ in 0..<6 where !rows.firstMatch.isHittable { app.swipeUp() }
             rows.firstMatch.tap()
             let parts = app.staticTexts["Who plays what"]
@@ -171,7 +172,7 @@ final class GroupsUITests: UITestCase {
                     "-plRoute", "sunday", "-plState", "groups=2,earlier=1,lastused=1", "-smallestTextSize", "14", "-myPart", "Drums", "-appearance",
                     "Light", "-showStarterSongs", "1",
                 ], freshRoot: true))
-        // The first New Life Sunday on Lineup (the band's Friday gig is sooner).
+        // The first New Life Sunday on Home (the band's Friday gig is sooner).
         let sunday = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-date-' AND label CONTAINS 'Church'")).firstMatch
         XCTAssertTrue(sunday.appears(within: 8))
         sunday.tap()
@@ -241,13 +242,13 @@ final class GroupsUITests: UITestCase {
         XCTAssertEqual(app.wordsNamingAnotherDevice.count, 0, "no words on the Leave sheet name another device")
     }
 
-    /// Intent (PRD 6.2 L, PLS-277): "iPad: the sidebar lists Lineup, Library, Tools and each group by name." Opening a group's row opens
+    /// Intent (PRD 6.2 L, PLS-277): "iPad: the sidebar lists Home, Library, Tools and each group by name." Opening a group's row opens
     /// that group's own Feed, Schedule and Members.
     func testPadSidebarListsEachGroupByNameAndOpensItsPage() throws {
         try XCTSkipUnless(isPad, "only the iPad has the sidebar")
         let app = launch()
         let sidebar = app.collectionViews["Sidebar"]
-        XCTAssertTrue(sidebar.staticTexts["Lineup"].appears(within: 8))
+        XCTAssertTrue(sidebar.staticTexts["Home"].appears(within: 8))
         XCTAssertTrue(sidebar.staticTexts["Library"].exists && sidebar.staticTexts["Tools"].exists)
         XCTAssertTrue(sidebar.staticTexts["New Life Church"].firstMatch.exists, "the church is listed by name")
         let band = sidebar.staticTexts["The Wanderers"].firstMatch

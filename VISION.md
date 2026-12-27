@@ -8,7 +8,8 @@ It owns exactly one thing: the path from "what do I play next" to playing it wel
 
 Just me and a music team are one app, never separate products.
 A music team is a band, a church team or a teacher with students, and the app calls each one a group.
-A person is in any number of groups, and one Lineup lists every group's dates, soonest first.
+A person is in any number of groups, and one page, Home, lists every group's dates, soonest first.
+Home shows only what is next for the person, and repeats no action of another tab.
 A group is private by default, and its leader may make it public so people can find it by its name; its songs, dates and feed stay with its members.
 A person joins a group with an invite or by finding a public group, and the leader approves who belongs.
 Leaders and members see the same screens, and any member can change a group song's chords, key, sections and timing for everyone.

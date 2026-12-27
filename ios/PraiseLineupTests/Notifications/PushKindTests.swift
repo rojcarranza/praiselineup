@@ -7,7 +7,7 @@ import XCTest
 /// Intent (PLS-529 change F, notice kinds): every kind of push the server sends has a mute and a place a tap goes, and the app and the
 /// server agree on both. The server saves one payload per kind with the mute it files it under (backend `PushTests`,
 /// `PushPayloads/<name>.payload`, copied by `ios/Tools/sync_contract.sh`); this reads those same files with the app's own types, so a kind
-/// the server adds, or a payload it changes, fails here by name instead of opening Team on a phone.
+/// the server adds, or a payload it changes, fails here by name instead of opening Groups on a phone.
 final class PushKindTests: XCTestCase {
     private struct Saved {
         var mute: String?

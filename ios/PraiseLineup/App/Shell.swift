@@ -12,7 +12,7 @@ struct PhoneShell: View {
     var body: some View {
         TabView(selection: Binding(get: { nav.tab }, set: { nav.send(.tab($0)) }).timed()) {
             ForEach(AppSection.tabs) { s in
-                Tab(s.title(store), systemImage: PLIcon.symbols[s.icon] ?? s.icon, value: s) {
+                Tab(s.title, systemImage: PLIcon.symbols[s.icon] ?? s.icon, value: s) {
                     Group {
                         if s == .library {
                             LibraryStack()
@@ -398,7 +398,7 @@ struct PadSidebar: View {
     /// words whole, and a word too wide scales down to fit.
     @ViewBuilder private func sectionLabel(_ s: AppSection, open: Bool) -> some View {
         // The name and icon follow the selection: white on the green row in light, near-black on lime in dark.
-        let title = PLWholeWords(s.title(store)).plText(.body, color: open ? PLColor.textOnAccent : PLColor.textPrimary)
+        let title = PLWholeWords(s.title).plText(.body, color: open ? PLColor.textOnAccent : PLColor.textPrimary)
         let icon = PLIcon(name: s.icon, size: 20, color: open ? PLColor.textOnAccent : PLColor.textPrimary)
         if typeSize >= .accessibility3 {
             VStack(alignment: .leading, spacing: PLSpace.s3) {
@@ -506,7 +506,7 @@ struct PlaceholderScreen: View {
             .padding(.horizontal, PLLayout.screenMargin)
         }
         .background(PLColor.bgApp)
-        .navigationTitle(section == .lineup ? store.words.homeTitle : section.title(store.words))
+        .navigationTitle(section == .lineup ? store.words.homeTitle : section.title)
     }
 }
 

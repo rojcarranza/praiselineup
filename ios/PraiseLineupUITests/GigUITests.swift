@@ -104,11 +104,11 @@ final class GigUITests: UITestCase {
         shoot("date-page")
     }
 
-    /// Intent (found in the review of the later-date song fix): the Team tab's Schedule still opens a band date's page from its card.
+    /// Intent (found in the review of the later-date song fix): the Groups tab's Schedule still opens a band date's page from its card.
     func testTheTeamSchedulesOpenGigOpensTheDatePage() {
         let app = launch(route: "team-schedule")
         let open = app.buttons["Open gig"]
-        XCTAssertTrue(open.appears(within: 10), "the Team tab's Schedule shows no Open gig")
+        XCTAssertTrue(open.appears(within: 10), "the Groups tab's Schedule shows no Open gig")
         open.tap()
         XCTAssertTrue(app.staticTexts["The Pavilion, Utrecht"].appears(within: 10), "Open gig did not open the gig's date page")
     }

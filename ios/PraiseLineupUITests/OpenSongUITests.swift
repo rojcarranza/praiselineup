@@ -36,10 +36,10 @@ final class OpenSongUITests: UITestCase {
         open.tap()
     }
 
-    /// The leader takes a song out of a date's setlist from the Band tab, as another leader's change would arrive while the chart is open.
+    /// The leader takes a song out of a date's setlist from the Groups tab, as another leader's change would arrive while the chart is open.
     private func remove(_ title: String, from label: String, in app: XCUIApplication) {
-        app.tabBars.buttons["Band"].tap()
-        XCTAssertTrue(app.buttons["Schedule"].appears(within: 10), "Band did not open")
+        app.tabBars.buttons["Groups"].tap()
+        XCTAssertTrue(app.buttons["Schedule"].appears(within: 10), "the band's page did not open")
         app.buttons["Schedule"].tap()
         openDate(label, in: app)
         let edit = element(app, "edit-setlist")

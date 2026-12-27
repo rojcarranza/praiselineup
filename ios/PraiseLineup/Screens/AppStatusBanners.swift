@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The banners at the top of the home screens (This Sunday, Practice, Lineup; PRD 6.1 H, screen 6): the owner's maintenance message and every
+/// The banners at the top of every page Home opens (PRD 6.1 H, screen 6): the owner's maintenance message and every
 /// announcement running now.
 /// An announcement closes for good on this phone; the maintenance message stays while the owner keeps it.
 struct AppStatusBanners: View {
@@ -16,7 +16,7 @@ struct AppStatusBanners: View {
                         tone: .danger, title: "This group is blocked",
                         message: String(
                             localized:
-                                "\(store.churchName) cannot sync. Its songs and any changes you have not sent stay on this \(plDeviceName), and nothing sends until the block ends. You can leave the group from Team."
+                                "\(store.churchName) cannot sync. Its songs and any changes you have not sent stay on this \(plDeviceName), and nothing sends until the block ends. You can leave the group from Groups."
                         )
                     )
                     .accessibilityIdentifier("group-blocked-banner")

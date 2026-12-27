@@ -1,4 +1,4 @@
-Small outlined tag for whose a song or date is, in Library, Lineup and Schedule rows.
+Small outlined tag for whose a song or date is, in Library, Home and Schedule rows.
 ```jsx
 <GroupTag kind="band">The Wanderers</GroupTag>
 <GroupTag kind="church" />

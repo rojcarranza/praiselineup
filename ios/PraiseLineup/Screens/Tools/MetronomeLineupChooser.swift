@@ -53,7 +53,7 @@ struct MetronomeSetlistRow: View {
 }
 
 /// Choose a lineup: each group's next date, then every earlier date of every group, newest first under month headings, in the rows
-/// Lineup uses. A date with no songs on this phone is greyed, except the open group's next date. A date of another group opens that group, as Lineup does.
+/// Home uses. A date with no songs on this phone is greyed, except the open group's next date. A date of another group opens that group, as Home does.
 struct MetronomeLineupChooser: View {
     /// The date shown now, by the id its page goes by.
     let current: String

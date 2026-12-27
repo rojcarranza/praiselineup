@@ -1,15 +1,15 @@
 import Domain
 import SwiftUI
 
-/// What the first tab opens on, which follows the groups this person is in.
+/// What Home, the first tab, opens on, which follows the groups this person is in.
 enum LineupHome {
     case thisSunday, severalGroups, practice
 
     @MainActor init(_ store: Store) { self = store.hasSeveralGroups ? .severalGroups : store.isJustMe ? .practice : .thisSunday }
 }
 
-/// The first tab as one stack: This Sunday, Lineup or Practice with its pages and an open song over it, and on an iPhone Settings over
-/// those. The iPad draws Lineup and Practice with it; its This Sunday has columns (`PadShell`).
+/// Home as one stack: This Sunday, every group's dates or Practice with its pages and an open song over it, and on an iPhone Settings over
+/// those. The iPad draws the last two with it; its This Sunday has columns (`PadShell`).
 struct LineupStack: View {
     let shell: Shell
     var onStage: () -> Void

@@ -90,14 +90,13 @@ final class MetronomeToolUITests: UITestCase {
                     "-smallestTextSize", "14",
                 ], freshRoot: true))
         XCTAssertTrue(app.staticTexts["Free tempo"].appears(within: 10), "the metronome did not open on Free")
-        let switchSides = app.buttons.matching(identifier: "Lineup").allElementsBoundByIndex.sorted { $0.frame.minY < $1.frame.minY }
-        switchSides[0].tap()
+        app.buttons["Lineup"].tap()
         shoot("justme-no-setlist")
         XCTAssertTrue(app.staticTexts["No songs in your setlist yet. Free plays any tempo."].appears(within: 5), "the empty setlist is not named")
         XCTAssertFalse(app.descendants(matching: .any)["metronome-date"].exists, "a Just me player sees the sample church's date")
         XCTAssertFalse(sampleChurchSongShown(app), "a Just me player sees the sample church's songs")
 
-        app.section("Practice").tap()
+        app.section("Home").tap()
         app.buttons["build-setlist"].tap()
         app.textFields["setlist-name"].tap()
         app.textFields["setlist-name"].typeText("Open mic, Friday\n")
@@ -133,7 +132,7 @@ final class MetronomeToolUITests: UITestCase {
                     "-smallestTextSize", "14",
                 ], freshRoot: true))
         XCTAssertTrue(app.staticTexts["Free tempo"].appears(within: 10), "the metronome did not open on Free")
-        app.section("Practice").tap()
+        app.section("Home").tap()
         app.buttons["build-setlist"].tap()
         app.textFields["setlist-name"].tap()
         app.textFields["setlist-name"].typeText("Hymns\n")
@@ -141,8 +140,7 @@ final class MetronomeToolUITests: UITestCase {
         app.buttons["save-setlist"].tap()
         XCTAssertTrue(app.staticTexts["Hymns"].appears(within: 5))
         app.section("Tools").tap()
-        let switchSides = app.buttons.matching(identifier: "Lineup").allElementsBoundByIndex.sorted { $0.frame.minY < $1.frame.minY }
-        switchSides[0].tap()
+        app.buttons["Lineup"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["metronome-setlist"].appears(within: 10), "the Lineup side does not name the setlist")
         XCTAssertFalse(app.descendants(matching: .any)["metronome-date"].exists, "a Just me player sees the sample church's date")
         XCTAssertEqual(panelTempo(app), "84")
@@ -175,9 +173,7 @@ final class MetronomeToolUITests: UITestCase {
                 ], freshRoot: true))
         // The next date of this set-up has no songs, so the page opens on Free.
         XCTAssertTrue(app.staticTexts["Free tempo"].appears(within: 10))
-        // The switch's Lineup is the one above the page; the other is the Lineup tab at the bottom.
-        let switchSides = app.buttons.matching(identifier: "Lineup").allElementsBoundByIndex.sorted { $0.frame.minY < $1.frame.minY }
-        switchSides[0].tap()
+        app.buttons["Lineup"].tap()
         let dateRow = app.descendants(matching: .any)["metronome-date"]
         XCTAssertTrue(dateRow.appears(within: 10), "the Lineup side opens with a date row")
         XCTAssertTrue(dateRow.label.hasPrefix("Next date"), dateRow.label)
@@ -213,8 +209,7 @@ final class MetronomeToolUITests: UITestCase {
                     "-smallestTextSize", "14", "-myPart", "Drums", "-showStarterSongs", "1",
                 ], freshRoot: true))
         XCTAssertTrue(app.staticTexts["Free tempo"].appears(within: 10), "the next date has no songs, so the page opens on Free")
-        let switchSides = app.buttons.matching(identifier: "Lineup").allElementsBoundByIndex.sorted { $0.frame.minY < $1.frame.minY }
-        switchSides[0].tap()
+        app.buttons["Lineup"].tap()
         let dateRow = app.descendants(matching: .any)["metronome-date"]
         XCTAssertTrue(dateRow.appears(within: 10))
         app.buttons["metronome-date-change"].tap()

@@ -86,7 +86,7 @@ final class StoreAreasTests: XCTestCase {
         store.open(group: bandID)
         XCTAssertEqual(store.nextDate.id, "gig-1", "the band's first date is the open group's now")
         XCTAssertTrue(store.lineup(for: "sun-1").entries.isEmpty, "New Life's lineup is not the band's")
-        XCTAssertEqual(Set(store.lineupDates().map(\.group.church.name)), ["New Life Church", "The Wanderers"], "Lineup lists both groups' dates")
+        XCTAssertEqual(Set(store.lineupDates().map(\.group.church.name)), ["New Life Church", "The Wanderers"], "Home lists both groups' dates")
         store.open(group: churchID)
         XCTAssertEqual(store.lineup(for: "sun-1").entries.map(\.songID), [churchSong], "and it is there again when New Life opens")
         XCTAssertEqual(store.lineupSongs(for: "sun-1").map(\.id), [churchSong])

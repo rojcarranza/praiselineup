@@ -355,7 +355,7 @@ final class Store {
     var pendingAddSong = false
     /// Set with it by a group's Getting started step: the group the new song goes to (nil: the person's own songs). Not saved.
     var pendingAddGroup: UUID?
-    /// Set by a group's Getting started step: the Team tab opens on Members when it next shows. Not saved.
+    /// Set by a group's Getting started step: the Groups tab opens on Members when it next shows. Not saved.
     var pendingMembers = false
     /// The steps Undo and Redo take on the drawing, one InkSteps for each song, key, capo and view drawn in since the song page opened
     /// (PLS-461). Only keepInkSteps writes it; the rest of the app reads it through InkSteps.swift. Not saved, never sent.
@@ -500,7 +500,7 @@ final class Store {
         return name
     }
     /// The names another tab already has, which the library's name may not take: All, Starter, every group's full and tab name, and with one
-    /// group the Church or Band tab that sits beside it (PLS-493).
+    /// group the Church or Band chip that sits beside it (PLS-493).
     var libraryNamesTaken: [String] {
         let groupTab = isJustMe || hasSeveralGroups ? [] : [words.libraryChip]
         return ["All", "Songbook", plLocalizedString("All"), plLocalizedString("Songbook")] + groupTab

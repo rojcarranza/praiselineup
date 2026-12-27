@@ -62,7 +62,6 @@ final class BandTests: XCTestCase {
         XCTAssertEqual(store.people.map(\.role), ["Leader · Drums"])
         XCTAssertEqual(store.me.roleLabel, "Leader")
         XCTAssertEqual(account.inviteLink?.absoluteString, "https://pe.test/join/RT4MWL")
-        XCTAssertEqual([AppSection.lineup, .library, .tools, .team].map { $0.title(store.words) }, ["Gigs", "Library", "Tools", "Band"])
         XCTAssertEqual(Store(directory: dir).kind, .band, "the band shows after a relaunch")
     }
 
@@ -77,14 +76,13 @@ final class BandTests: XCTestCase {
         XCTAssertEqual(band.kind, .band)
         let store = Store(directory: dir)
         XCTAssertEqual(store.kind, .church)
-        XCTAssertEqual([AppSection.lineup, .team].map { $0.title(store.words) }, ["Sunday", "Team"])
     }
 
     func testABandNeverReadsChurchWords() {
         let band = GroupWords(kind: .band)
         let church = GroupWords(kind: .church)
         let bandWords = [
-            band.homeTab, band.homeTitle, band.groupTab, band.thisDate, band.group, band.notGroupKey, band.title(of: .post), band.title(of: .announcement),
+            band.homeTitle, band.thisDate, band.group, band.notGroupKey, band.title(of: .post), band.title(of: .announcement),
             band.postPrompt, band.emptyFeed, band.libraryChip, band.noun, band.nounTitle,
         ]
         for word in ["Sunday", "church", "Church", "team", "Team", "devotion", "prayer", "CCLI", "SongSelect", "Pray"] {

@@ -19,7 +19,7 @@ struct DeviceBody: Encodable {
 }
 
 /// The kinds of push the server sends, read once from a payload's `kind` (backend `PushKind`, the same raw values). A kind this build
-/// does not know reads as nil: it is never muted and a tap opens Team (the device's own practice reminder opens the first tab).
+/// does not know reads as nil: it is never muted and a tap opens Groups (the device's own practice reminder opens the first tab).
 /// Both questions a kind answers, which switch mutes it
 /// (`NotificationKind.of`) and where a tap goes (`PushDestination.init`), switch over this enum with no default, so a kind added here
 /// does not compile until both say what it means. The server's saved payloads (`PushPayloads/`) are checked against both in `PushKindTests`.
@@ -34,7 +34,7 @@ enum PushKind: String, CaseIterable {
 
 /// Where a tapped push goes. The server's payload names the kind, the team and, for a date, the date's id (backend `PushPayload`).
 enum PushDestination: Equatable {
-    /// Sunday or Team, for a new post, a published setlist or rota change that names no date, or a kind this build does not know.
+    /// Home or Groups, for a new post, a published setlist or rota change that names no date, or a kind this build does not know.
     case section(AppSection)
     /// "A post was reported": the leader's review list, on Members, in the group whose team the push names.
     case reports(team: UUID?)

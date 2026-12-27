@@ -256,6 +256,14 @@ final class SundayUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["guide-count"].label.hasSuffix("of 5 done"), "a leader has five steps")
         XCTAssertEqual(element(app, "guide-buildSetlist").value as? String, "Done", "the sample Sunday has songs in its setlist")
         XCTAssertEqual(element(app, "guide-addSongs").value as? String, "", "the group has no songs of its own yet")
+        // The sheet names the tabs as the tab bar does, whatever the group's kind (issue #1268).
+        app.buttons["guide-where"].tap()
+        for name in ["Home", "Library", "Tools", "Groups"] {
+            XCTAssertTrue(app.whereThingsRow(name).appears(within: 5), "Where things are does not name \(name)")
+        }
+        shoot("group-where-things-are")
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.whereThingsRow("Home").waitForNonExistence(timeout: 5), "Where things are stayed up")
         app.buttons["guide-hide"].tap()
         XCTAssertFalse(app.staticTexts["guide-count"].exists, "Hide removes the card")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Settings")).firstMatch.tap()
@@ -263,7 +271,7 @@ final class SundayUITests: UITestCase {
         XCTAssertTrue(show.appears(within: 5), "Settings has the row")
         show.tap()
         // Back to This Sunday: the iPhone's Settings sheet closes from its bar; an iPad leaves Settings by its sidebar.
-        if UIDevice.current.userInterfaceIdiom == .pad { app.section("Sunday").tap() } else { app.navigationBars.buttons.firstMatch.tap() }
+        if UIDevice.current.userInterfaceIdiom == .pad { app.section("Home").tap() } else { app.navigationBars.buttons.firstMatch.tap() }
         XCTAssertTrue(app.staticTexts["guide-count"].appears(within: 5), "Show Getting started brings the card back")
     }
 

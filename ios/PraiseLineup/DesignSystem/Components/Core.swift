@@ -5,7 +5,7 @@ import SwiftUI
 /// Icons are SF Symbols (the design system uses Lucide names as a stand-in, mapped here).
 struct PLIcon: View {
     static let symbols: [String: String] = [
-        "sun": "sun.max", "library-big": "books.vertical", "audio-lines": "waveform", "users": "person.2",
+        "house": "house", "library-big": "books.vertical", "audio-lines": "waveform", "users": "person.2",
         "metronome": "metronome", "guitar": "guitars", "mic-vocal": "music.mic", "type": "textformat.size",
         "music-2": "music.note", "play": "play.fill", "pause": "pause.fill", "check": "checkmark",
         "hand-heart": "hands.sparkles", "book-open": "book", "megaphone": "megaphone", "cloud-off": "icloud.slash",

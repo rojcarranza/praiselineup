@@ -1,13 +1,13 @@
 import Domain
 import SwiftUI
 
-/// Lineup: the next date in any group as a large card, then every group's dates soonest first, each tagged with its group's kind.
+/// Home with two or more groups: the next date in any group as a large card, then every group's dates soonest first, each tagged with its group's kind.
 struct LineupScreen: View {
     var onOpen: (LineupDate) -> Void
     /// A church event's row: opens its church, then the event's page.
     var onOpenEvent: (LineupEvent) -> Void = { _ in }
     var onAll: () -> Void = {}
-    /// A Getting started step's page, pushed over Lineup.
+    /// A Getting started step's page, pushed over Home.
     var onRoute: (DateRoute) -> Void = { _ in }
 
     @Environment(\.startStage) private var startStage
@@ -45,7 +45,7 @@ struct LineupScreen: View {
         }
         .plScreenBackground()
         .plRefreshable { await sync.syncNow() }
-        .navigationTitle("Lineup")
+        .navigationTitle("Home")
     }
 
     /// A song of Today's practice opens in its date's group, as that date's setlist plays it.

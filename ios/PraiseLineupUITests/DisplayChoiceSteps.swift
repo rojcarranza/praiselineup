@@ -80,7 +80,7 @@ extension XCUIApplication {
         XCTAssertTrue(drums.appears(within: 10), "Tools shows the metronome's sounds", file: file, line: line)
         drums.tap()
         XCTAssertTrue(drums.isSelected, "Drum beat took", file: file, line: line)
-        section(UIDevice.current.userInterfaceIdiom == .pad ? "Settings" : "Practice").tap()
+        section(UIDevice.current.userInterfaceIdiom == .pad ? "Settings" : "Home").tap()
     }
 
     /// In Tools: the metronome on Click, a new install's sound.

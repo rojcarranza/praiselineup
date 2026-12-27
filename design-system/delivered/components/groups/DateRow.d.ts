@@ -1,5 +1,5 @@
 import * as React from 'react';
-/** One coming date in Lineup (27) and Schedule (20): weekday + day tile, title, kind (Gig, Rehearsal, Service), subtitle and a group tag. Use inside ListGroup. */
+/** One coming date in Home (27) and Schedule (20): weekday + day tile, title, kind (Gig, Rehearsal, Service), subtitle and a group tag. Use inside ListGroup. */
 export interface DateRowProps {
   /** "Fri" */
   weekday: string;

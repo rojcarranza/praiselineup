@@ -183,7 +183,7 @@ struct CoreGallery: View {
             }
             label("Icons")
             HStack(spacing: PLSpace.s6) {
-                ForEach(["sun", "library-big", "audio-lines", "users", "metronome", "guitar"], id: \.self) {
+                ForEach(["house", "library-big", "audio-lines", "users", "metronome", "guitar"], id: \.self) {
                     PLIcon(name: $0, size: 24, color: PLColor.textPrimary)
                 }
             }
@@ -253,14 +253,14 @@ struct NavigationGallery: View {
             label("NavBar")
             VStack(spacing: 0) {
                 PLNavBar(title: "This Sunday", eyebrow: "Sunday 1 November") { PLAvatar(name: "Anna Visser", size: 32) }
-                PLNavBar(title: "Come Thou Fount", large: false, backLabel: "Sunday", onBack: {}) { PLIconButton(icon: "ellipsis", label: "More") }
+                PLNavBar(title: "Come Thou Fount", large: false, backLabel: "This Sunday", onBack: {}) { PLIconButton(icon: "ellipsis", label: "More") }
             }
             .background(PLColor.bgApp)
             label("TabBar")
             PLTabBar(
                 tabs: [
-                    PLTabItem(id: "sunday", label: "Sunday", icon: "sun"), PLTabItem(id: "library", label: "Library", icon: "library-big"),
-                    PLTabItem(id: "tools", label: "Tools", icon: "audio-lines"), PLTabItem(id: "team", label: "Team", icon: "users", badge: 2),
+                    PLTabItem(id: "sunday", label: "Home", icon: "house"), PLTabItem(id: "library", label: "Library", icon: "library-big"),
+                    PLTabItem(id: "tools", label: "Tools", icon: "audio-lines"), PLTabItem(id: "team", label: "Groups", icon: "users", badge: 2),
                 ], selection: $tab)
             label("Sheet")
             PLButton(title: "Open the Key sheet", variant: .tinted) { showSheet = true }

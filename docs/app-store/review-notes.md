@@ -12,6 +12,7 @@ The paragraphs before the first `## ` heading are pasted into Notes for Review t
 
 PraiseLineup is free.
 Anyone can sign in with Apple, which creates a church on the live server, so no demo account is needed.
+The tabs are Home, Library, Tools and Groups for everyone; the page under Home is titled This Sunday for a church, Next gig for a band, Practice for a person without a group, and Home for a person in two or more groups.
 
 A song's Listen sheet plays its recording from Apple Music, or from Spotify for a person who connects a Spotify Premium account in Settings or in Listen.
 The app is on Spotify's development tier, which lets only the accounts the owner adds connect, so a reviewer's own Spotify account will not connect; Apple Music and Open in Spotify work for anyone.
@@ -87,7 +88,7 @@ Stage mode is unchanged.
 ## Today's practice
 
 On for everyone, signed in or not.
-The first tab (This Sunday, Next gig, Lineup or Practice) shows a Today's practice card under the next date with one or two songs to practise today, chosen from the date's songs the person has not marked Ready yet (with no date, from the songs they marked Learning, else their own setlist).
+Home shows a Today's practice card under the next date with one or two songs to practise today, chosen from the date's songs the person has not marked Ready yet (with no date, from the songs they marked Learning, else their own setlist).
 A tap opens the song's page.
 The card also shows this week's practice days against a weekly goal the person picks (3 days a week until changed).
 A day counts once the click, the band or a section loop plays on one song's page for 2 minutes.

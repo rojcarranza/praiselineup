@@ -2687,17 +2687,6 @@
         }
       }
     },
-    "Gigs": {
-      "extractionState": "manual",
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Optredens"
-          }
-        }
-      }
-    },
     "Google did not accept the sign-in. Try again.": {
       "extractionState": "manual",
       "localizations": {
@@ -2777,6 +2766,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Voor mij verbergen"
+          }
+        }
+      }
+    },
+    "Home": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home"
           }
         }
       }
@@ -6504,17 +6504,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tempo tikken"
-          }
-        }
-      }
-    },
-    "Team": {
-      "extractionState": "manual",
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Team"
           }
         }
       }
@@ -11706,22 +11695,22 @@
         }
       }
     },
-    "Nobody else is in the band yet. Invite someone from Band, then hand it over.": {
+    "Nobody else is in the band yet. Invite someone from Groups, then hand it over.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Er zit nog niemand anders in de band. Nodig iemand uit via Band en draag de band daarna over."
+            "value": "Er zit nog niemand anders in de band. Nodig iemand uit via Groepen en draag de band daarna over."
           }
         }
       }
     },
-    "Nobody else is in the church yet. Invite someone from Team, then hand it over.": {
+    "Nobody else is in the church yet. Invite someone from Groups, then hand it over.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Er zit nog niemand anders in de kerk. Nodig iemand uit via Team en draag de kerk daarna over."
+            "value": "Er zit nog niemand anders in de kerk. Nodig iemand uit via Groepen en draag de kerk daarna over."
           }
         }
       }
@@ -14380,16 +14369,6 @@
         }
       }
     },
-    "Text size, My part and Songbook. Tap your name at the top of Practice, or use the sidebar on iPad.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tekstgrootte, Mijn partij en Songbook. Tik op je naam bovenaan Oefenen, of gebruik de zijbalk op iPad."
-          }
-        }
-      }
-    },
     "Add a song first": {
       "localizations": {
         "nl": {
@@ -14850,12 +14829,12 @@
         }
       }
     },
-    "Brings the Getting started card back to the top of Lineup.": {
+    "Brings the Getting started card back to the top of Home.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zet de kaart Aan de slag weer bovenaan Programma."
+            "value": "Zet de kaart Aan de slag weer bovenaan Home."
           }
         }
       }
@@ -16297,12 +16276,12 @@
         }
       }
     },
-    "%@ cannot sync. Its songs and any changes you have not sent stay on this %@, and nothing sends until the block ends. You can leave the group from Team.": {
+    "%@ cannot sync. Its songs and any changes you have not sent stay on this %@, and nothing sends until the block ends. You can leave the group from Groups.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ kan niet synchroniseren. De nummers en de wijzigingen die je nog niet hebt verstuurd blijven op deze %@, en er wordt niets verstuurd tot de blokkade voorbij is. Je kunt de groep verlaten via Team."
+            "value": "%@ kan niet synchroniseren. De nummers en de wijzigingen die je nog niet hebt verstuurd blijven op deze %@, en er wordt niets verstuurd tot de blokkade voorbij is. Je kunt de groep verlaten via Groepen."
           }
         }
       }

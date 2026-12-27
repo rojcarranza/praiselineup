@@ -139,7 +139,7 @@ final class LateAnswerSignInTests: XCTestCase {
         XCTAssertNil(store.since, "Ben has read no changes yet, so none may be skipped")
     }
 
-    /// #1356 for Lineup: the dates of a group that is not open name the part of the person who is signed in.
+    /// #1356 for Home: the dates of a group that is not open name the part of the person who is signed in.
     func testALateReadOfAnotherGroupKeepsTheNextPersonsPartOnItsDates() async {
         let date = { (person: String, part: String) in
             #"[{"id":"D0D0D0D0-4019-42AF-B2B2-5CA463ED2D9A","teamID":"\#(self.team)","serviceAt":"2026-11-08T09:00:00Z","title":"","notes":"","scriptNote":"","kind":"service","place":"","sets":[],"songs":[],"roles":[{"userID":"\#(person)","roleName":"\#(part)"}]}]"#

@@ -30,7 +30,7 @@ final class PushOpensUITests: UITestCase {
                 #"{"aps":{"alert":{"body":"A post was reported in Sunday band"}},"kind":"report","teamID":"3B0481C8-C4FA-45E4-A5F3-32083E14130E","postID":"6D1F5E0A-3C2B-4A8E-9F7D-2B1C0E9A8D7F"}"#
         )
         let list = app.staticTexts["Reported posts"]
-        XCTAssertTrue(list.appears(within: 8), "the tap opened Team on Members, where the review list is")
+        XCTAssertTrue(list.appears(within: 8), "the tap opened the group on Members, where the review list is")
         XCTAssertTrue(app.buttons["Members"].isSelected)
         XCTAssertTrue(app.staticTexts[prayer].exists, "Esther's prayer request is in it")
         XCTAssertTrue(app.buttons["Keep"].waitUntilHittable(timeout: 5), "the review list is scrolled into view")
@@ -92,7 +92,7 @@ final class PushOpensUITests: UITestCase {
         shoot("push-reminder-date-page")
     }
 
-    /// Ruth is in New Life Church (open) and The Wanderers: a push about the band opens the band first, as a tap on Lineup or Groups does.
+    /// Ruth is in New Life Church (open) and The Wanderers: a push about the band opens the band first, as a tap on Home or Groups does.
     func testInSeveralGroupsAPushOpensItsOwnGroupFirst() {
         var app = launch(
             ["-plState", "groups=2"],

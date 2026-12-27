@@ -187,7 +187,7 @@ struct SettingsScreen: View {
                     PLListGroup(
                         header: "Help",
                         footer: store.hasSeveralGroups
-                            ? String(localized: "Brings the Getting started card back to the top of Lineup.")
+                            ? String(localized: "Brings the Getting started card back to the top of Home.")
                             : String(localized: "Brings the Getting started card back to the top of \(store.words.homeTitle).")
                     ) {
                         PLListRow(icon: "info", tile: .sky, title: "Show Getting started", action: { store.showGroupGuide() })
@@ -451,8 +451,8 @@ private struct HandOverSheet: View {
             if others.isEmpty {
                 Text(
                     verbatim: store.words.isBand
-                        ? String(localized: "Nobody else is in the band yet. Invite someone from Band, then hand it over.")
-                        : String(localized: "Nobody else is in the church yet. Invite someone from Team, then hand it over.")
+                        ? String(localized: "Nobody else is in the band yet. Invite someone from Groups, then hand it over.")
+                        : String(localized: "Nobody else is in the church yet. Invite someone from Groups, then hand it over.")
                 ).plText(.callout, color: PLColor.textSecondary)
             } else {
                 Text(

@@ -40,10 +40,10 @@ final class SourceFilterUITests: UITestCase {
         return app
     }
 
-    /// Opens the setlist editor of the first date on Lineup whose row names `group`, and its Add from library.
+    /// Opens the setlist editor of the first date on Home whose row names `group`, and its Add from library.
     private func openAddFromLibrary(forADateOf group: String, in app: XCUIApplication) {
         let date = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-date-' AND label CONTAINS %@", group)).firstMatch
-        XCTAssertTrue(date.appears(within: 20), "Lineup shows no date of \(group)")
+        XCTAssertTrue(date.appears(within: 20), "Home shows no date of \(group)")
         for _ in 0..<6 where !date.isHittable { app.swipeUp() }
         date.tap()
         let edit = app.buttons["edit-setlist"]
@@ -97,7 +97,7 @@ final class SourceFilterUITests: UITestCase {
         app.buttons["Close"].firstMatch.tap()
 
         // Another group's date: that group's button in the first place, All picked, and no song of the church.
-        // Back from the editor to the date's page, and from there to Lineup.
+        // Back from the editor to the date's page, and from there to Home.
         for _ in 0..<2 where !app.buttons["lineup-date-gig-perf-100"].appears(within: 3) { app.buttons["BackButton"].firstMatch.tap() }
         openAddFromLibrary(forADateOf: "The Wanderers", in: app)
         XCTAssertEqual(sources(in: app).names, ["All", "The Wanderers", "Mine", "Songbook"])

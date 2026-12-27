@@ -89,7 +89,7 @@ final class LicensedCatalogUITests: UITestCase {
         } else {
             for _ in 0..<4 where !app.tabBars.buttons.firstMatch.isHittable { app.navigationBars.buttons.firstMatch.tap() }
             app.tabBars.buttons.element(boundBy: 0).tap()
-            // The Sunday tab keeps its pages, so Owner admin is still open there when the test comes back to it.
+            // The Home tab keeps its pages, so Owner admin is still open there when the test comes back to it.
             if app.navigationBars["Owner admin"].appears(within: 3) { return }
             let settings = app.buttons["Settings, \(name)"]
             XCTAssertTrue(settings.appears(within: 30))
