@@ -5,7 +5,8 @@ A person's own key, capo, lyrics view or practice tempo never changes what the r
 
 This is a design of one song on one published date. A person's own settings, and where stage mode is on their phone, stand beside what the
 team shares: the song's key, tempo and chart, the date's key and tempo, the page the leader's turns send the team to, and the list of every
-change sent to the server for the team. `proofs/cases/R21.sh` plays the same cases on the app's own store, sync and stage code.
+change sent to the server for the team. Each change reaches every phone before the next one is made: changes that wait offline, or cross on
+their way, are not in it. `proofs/cases/R21.sh` plays the same cases on the app's own store, sync and stage code.
 
 The theorem says two things of every person `p` and everyone else `q`:
 
