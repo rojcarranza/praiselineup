@@ -56,6 +56,7 @@ final class HoldsUnsavedWorkTests: XCTestCase {
     /// The song page turns to Song not found when its song is gone, and Edit chart goes with it.
     func testWorkWhoseScreenGivesWayInAnOpenPageIsLetGo() async {
         place.home.work = true
+        await expect(onScreen: true, home: false, library: false, "the page is up")
         place.tab = .tools
         await expect(onScreen: false, home: true, library: false, "Tools is in front")
         place.home.isFound = false
