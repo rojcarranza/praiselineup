@@ -2,7 +2,7 @@
 
 A spec here describes one part of the app as a set of moves: a tap, a request that leaves, an answer that comes, comes late or is lost, a second phone, a sign-out.
 The checker TLC then plays every order of those moves within small bounds, such as two leaders and three edits, and tries to break the rules the spec states.
-A spec moves to `proofs/tla/` with the first [build plan](../BUILD-PLAN.md) piece that proves one of its rules, as [SongSync](../../proofs/tla/SongSync.tla), [SessionGroups](../../proofs/tla/SessionGroups.tla), [PushRegistration](../../proofs/tla/PushRegistration.tla) and [DatesAndFeed](../../proofs/tla/DatesAndFeed.tla) did; the others are in this folder.
+A spec moves to `proofs/tla/` with the first [build plan](../BUILD-PLAN.md) piece that proves one of its rules, as [SongSync](../../proofs/tla/SongSync.tla), [SessionGroups](../../proofs/tla/SessionGroups.tla), [PushRegistration](../../proofs/tla/PushRegistration.tla), [DatesAndFeed](../../proofs/tla/DatesAndFeed.tla) and [SoundSession](../../proofs/tla/SoundSession.tla) did; the others are in this folder.
 There, `R<n>.cfg` and `R<n>.broken.cfg` belong to `scripts/proofs.sh`, and `ios/Tools/check_specs.py` leaves them to it.
 Each `.tla` file opens with its rules in plain words, where each comes from, the code it covers and what it leaves out.
 
@@ -59,13 +59,15 @@ Each has an issue that holds the test or the order.
 | `SessionGroups`, SignInStays | Fixed: the server refused a late request of the last person, and the next person was signed out. | [#1357](https://github.com/rojcarranza/praiselineup/issues/1357) |
 | `SessionGroups`, JoinedStays | Fixed: a person joined a group while an older list of their groups was on its way, and the joined group left the phone until the next full sync. | [#1358](https://github.com/rojcarranza/praiselineup/issues/1358) |
 | `SessionGroups`, LeftStaysAway | Fixed: a person left a group while an older list of their groups was on its way, and the group came back to the phone until the next full sync. | [#1391](https://github.com/rojcarranza/praiselineup/issues/1391) |
+| `SoundSession`, R12 | Fixed: a person left the Tuner page in the moment before its listen began, and the microphone opened with the page gone. | [#1504](https://github.com/rojcarranza/praiselineup/issues/1504) |
+| `SoundSession`, R12 | Fixed: a person put the app behind another one or locked the phone on the Tuner page, and the microphone stayed open, or opened when a call ended there. | [#1504](https://github.com/rojcarranza/praiselineup/issues/1504) |
 | `FirstSave`, LastWordsReach | Fixed: a church event was edited after its first save lost its answer, and the edit never reached the server; the next sync took it off the phone. | [#1359](https://github.com/rojcarranza/praiselineup/issues/1359) |
 | `FirstSave`, OthersKept | Fixed: a new date's first save lost its answer and another leader changed the script note or link; the phone, where nobody edited the date, sent its old words over theirs. | [#1396](https://github.com/rojcarranza/praiselineup/issues/1396) |
 | `FirstSave`, AsksAboutEdits | Fixed: a new song's first save lost its answer and another leader changed the song; the phone, where nobody edited it, asked its leader whose words to keep. | [#1399](https://github.com/rojcarranza/praiselineup/issues/1399) |
 | `FirstSave`, RemovalReaches | Fixed: a leader removed a new song a setlist uses before its first save was answered, the answer was still in the library, and the song came back for the whole team. | [#1405](https://github.com/rojcarranza/praiselineup/issues/1405) |
 
 `AddSongIntake` came with the change that built what it plans, so its `today` runs show Add song as it was before.
-`SoundSession` broke none of its rules.
+`SoundSession` broke none of its rules until it held the app going behind another one and the wait before a listen starts; both faults it then showed ([#1504](https://github.com/rojcarranza/praiselineup/issues/1504)) are fixed, and its runs `broken-start-waits` and `broken-open-behind` are the app before that.
 The three faults `FollowTheLeader` found ([#1353](https://github.com/rojcarranza/praiselineup/issues/1353), [#1354](https://github.com/rojcarranza/praiselineup/issues/1354), [#1355](https://github.com/rojcarranza/praiselineup/issues/1355)) are fixed in the app and the server's live route: the spec now shows them as `broken-*` runs, each with a guard taken out.
 So does `SessionGroups` for [#1356](https://github.com/rojcarranza/praiselineup/issues/1356), [#1357](https://github.com/rojcarranza/praiselineup/issues/1357), [#1358](https://github.com/rojcarranza/praiselineup/issues/1358) and [#1391](https://github.com/rojcarranza/praiselineup/issues/1391): the app drops an answer asked with a sign-in the phone no longer holds, and a list of groups asked for before a join or a leave.
 `FirstSave` shows [#1359](https://github.com/rojcarranza/praiselineup/issues/1359) the same way, and a second `broken-*` run for the fix itself: an event's words go again only when they were edited on this phone after its first save left, so a phone nobody edited never takes back what another leader changed.
@@ -96,7 +98,7 @@ The names are the ones in the map files (`ios/PraiseLineup/.architecture.json` a
 | `PushRegistration`, in `proofs/tla/` | push device, and when the server ends a sign-in |
 | `DatesAndFeed`, in `proofs/tla/` | outbox, for dates, church events and posts, and what a read brings |
 | `FollowTheLeader` | follow the leader |
-| `SoundSession` | audio session, audio run, tuner microphone, click owner |
+| `SoundSession`, in `proofs/tla/` | audio session, audio run, tuner microphone, click owner |
 | `AddSongIntake` | import run, picture check walk |
 | `ChordTimingStays`, in `proofs/tla/` | chord timing, for where a timing may go |
 

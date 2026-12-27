@@ -21,10 +21,11 @@ struct ToolsScreen: View {
     @State private var tuner = Tuner.restored()
     @Environment(DisplaySettings.self) private var settings
     @Environment(Store.self) private var store
+    @Environment(\.scenePhase) private var scenePhase
     @State private var shown = false
 
-    /// The tuner listens exactly while its page shows; it closes the microphone when the page is left, and listens again on return.
-    /// The app going to the background is not part of this: stage mode covers Tools without leaving it and must never be interrupted.
+    /// The tuner listens exactly while its page shows and the app is in front; it closes the microphone when either ends, and listens again
+    /// on return. Stage mode covers Tools, so it has ended the listen already and the app's own moves change nothing under it.
     private var wantsTuner: Bool { segment == .tuner && shown }
 
     var body: some View {
@@ -48,12 +49,14 @@ struct ToolsScreen: View {
                 MetronomeEngine.shared.stop()
                 if Tuner.demoState == nil {
                     store.countPracticeStart(.tuner)
-                    Task { await tuner.start() }
+                    tuner.page(shows: true)
                 }
             } else {
-                tuner.stop()
+                tuner.page(shows: false)
             }
         }
+        // Inactive is still on screen: the microphone question itself, a banner or Control Center over the page.
+        .onChange(of: scenePhase == .background, initial: true) { _, behind in tuner.app(inFront: !behind) }
         .onAppear {
             shown = true
             tuner.adoptPart(settings.plays)
@@ -61,7 +64,7 @@ struct ToolsScreen: View {
         }
         .onDisappear {
             shown = false
-            tuner.stop()
+            tuner.page(shows: false)
             MetronomeEngine.shared.stop(for: .tools)
         }
     }
