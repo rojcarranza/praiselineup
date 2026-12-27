@@ -1,0 +1,11 @@
+anna add Grace; anna syncs; ben syncs; ruth syncs => anna agrees; ben agrees; ruth agrees
+anna add Grace; anna publish; anna syncs; ben syncs; ruth syncs => anna agrees; ben agrees; ruth agrees
+ben add Grace; ben publish; ben syncs; ruth during /changes ready; ruth syncs; ruth syncs; anna syncs => anna agrees; ben agrees; ruth agrees
+ben add Grace; ben syncs; anna during /changes tempo 100; anna syncs; anna syncs; ben syncs; ruth syncs => anna agrees; ben agrees; ruth agrees
+anna tempo 100; anna key A; anna syncs; ben syncs; ruth syncs => anna agrees; ben agrees; ruth agrees
+anna refused; anna add Grace; anna publish; anna syncs; ben syncs; ruth syncs => anna agrees; ben agrees; ruth agrees
+anna add Grace; anna publish; anna loses /publish; anna syncs; anna add Worthy; anna syncs; ben syncs; ruth syncs => anna agrees; ben agrees; ruth agrees
+anna sets 2; anna syncs; ben syncs; ruth syncs => anna agrees; ben agrees; ruth agrees
+anna songtempo 100; anna syncs; ben syncs; ruth syncs => anna agrees; ben agrees; ruth agrees
+anna songkey A; anna syncs; ben syncs; ruth syncs => anna agrees; ben agrees; ruth agrees
+anna tempo 100; anna syncs; anna tempo 90; anna syncs; anna songtempo 120; anna syncs; ben syncs; ruth syncs => anna agrees; ben agrees; ruth agrees
