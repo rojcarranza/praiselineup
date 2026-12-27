@@ -3,8 +3,9 @@ import Rules.SongCases -- the check builds this file alone, and its cases need t
 /-!
 R33: Nobody in a group can change, delete or copy a licensed catalog song.
 
-Whoever the person is and whatever they do, in any order, the catalog's songs stay as they were, none
-fewer and none changed, and no other song has their words.
+Whoever the person is, and in whatever order they do the actions of Rules/Songs.lean, the catalog's
+songs stay as they were, none fewer and none changed, and no other song has their words. That file says
+what is no action there.
 -/
 
 open Songs

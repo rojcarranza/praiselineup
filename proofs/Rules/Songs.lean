@@ -2,8 +2,13 @@
 What a person can do with the songs on their phone, and who owns each song.
 `R17` and `R33` (docs/PRD.md section 6.6, rules 2 and 30) are proved of these definitions.
 
-Left out: what the server and its catalog change by themselves, and the song editor, whose text a
-person types.
+Left out:
+- what the server and its catalog change by themselves;
+- a change of the person's groups or role, which stay as they are from the first action to the last;
+- a save from the song editor or Edit chart. The editor does not keep R17 yet: rule 2 in the PRD says
+  when.
+
+The proofs hold for one song in both slots of Combine songs, but no case tries it on the app.
 -/
 
 namespace Songs
