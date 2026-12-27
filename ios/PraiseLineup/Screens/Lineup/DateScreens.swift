@@ -222,7 +222,7 @@ struct DatePageScreen: View {
         }
         // Each date's song opens as that date's lineup plays it.
         .navigationDestination(item: $openedSong) { SongScreen(songID: $0, setlist: .date(serviceID)) }
-        .navigationDestination(isPresented: $editingSetlist) { LineupEditorScreen(serviceID: serviceID) }
+        .plPush(isPresented: $editingSetlist) { LineupEditorScreen(serviceID: serviceID) }
         .plSheet(isPresented: $editing, detent: .large, takesTyping: true) {
             if let service { DateFormSheet(editing: service, onClose: { editing = false }) }
         }
