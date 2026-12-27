@@ -384,7 +384,7 @@ private struct TunerStage: View {
             .accessibilityLabel(words.spoken)
             .accessibilityIdentifier("tuner-status")
             if case .allDone = round.phase {
-                PLButton(title: "Strum all strings", action: strum).padding(.top, 12)
+                PLButton(title: "Strum all strings", action: strum).multilineTextAlignment(.center).padding(.top, 12)
                     .accessibilityIdentifier("tuner-strum-check")
             }
         }

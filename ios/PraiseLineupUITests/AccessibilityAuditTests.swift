@@ -295,6 +295,29 @@ final class AccessibilityAuditTests: UITestCase {
         }
     }
 
+    /// Intent (the tuner's finished string, design `TunerFinish`): the large tick, the call to the next string and the all-done page pass the audit
+    /// every page passes, each in the look where it is hardest: the call in light, the tick in dark, the all-done page at accessibility XL.
+    func testTheTunersFinishedStringPassesTheAccessibilityAudit() throws {
+        continueAfterFailure = true
+        for (state, look, size) in [("demo-call", "Light", ""), ("demo-finish", "Dark", ""), ("demo-all", "Light", "AccessibilityXL")] {
+            let app = launch(
+                route: "tools-tuner",
+                extra: ["-plState", "tuner=\(state)", "-appearance", look]
+                    + (size.isEmpty ? [] : ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]))
+            XCTAssertTrue(app.descendants(matching: .any)["tuner-status"].appears(within: 10), "\(state) did not show")
+            let name = "tuner \(state) in \(look)" + (size.isEmpty ? "" : " at accessibility XL")
+            try XCTContext.runActivity(named: "Audit \(name)") { _ in
+                // As in testTheTunerStrumResultPassesTheAccessibilityAudit.
+                let sidebarCard = UIDevice.current.userInterfaceIdiom == .pad && !size.isEmpty
+                let types: XCUIAccessibilityAuditType =
+                    sidebarCard ? .all.subtracting([.contrast, .textClipped, .dynamicType]) : .all.subtracting([.contrast, .textClipped])
+                let findings = try Self.audit(app, route: name, types: types)
+                XCTAssertTrue(findings.isEmpty, "\(name): \(findings.joined(separator: "; "))")
+            }
+            app.terminate()
+        }
+    }
+
     /// Intent (PLS-844 piece 3): the tuner's instrument sheet and its tunings page pass the audit every page passes, in light and dark and at
     /// accessibility XL. On an iPad the sheet floats over the page, which it hides from VoiceOver, so the element check is left out there.
     func testTheTunerPickerSheetPassesTheAccessibilityAudit() throws {
