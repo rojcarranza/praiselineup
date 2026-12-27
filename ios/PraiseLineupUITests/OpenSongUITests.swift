@@ -29,9 +29,9 @@ final class OpenSongUITests: UITestCase {
         let open = app.buttons[label].firstMatch
         let folded = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'service-'")).firstMatch
         XCTAssertTrue(
-            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'open-'")).firstMatch.waitForExistence(timeout: 10), "the Schedule shows no date")
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'open-'")).firstMatch.appears(within: 10), "the Schedule shows no date")
         if !open.exists, folded.exists { folded.tap() }
-        XCTAssertTrue(open.waitForExistence(timeout: 5), "the Schedule has no \(label) button")
+        XCTAssertTrue(open.appears(within: 5), "the Schedule has no \(label) button")
         for _ in 0..<4 where !open.isHittable { app.swipeUp() }
         open.tap()
     }
@@ -39,14 +39,14 @@ final class OpenSongUITests: UITestCase {
     /// The leader takes a song out of a date's setlist from the Band tab, as another leader's change would arrive while the chart is open.
     private func remove(_ title: String, from label: String, in app: XCUIApplication) {
         app.tabBars.buttons["Band"].tap()
-        XCTAssertTrue(app.buttons["Schedule"].waitForExistence(timeout: 10), "Band did not open")
+        XCTAssertTrue(app.buttons["Schedule"].appears(within: 10), "Band did not open")
         app.buttons["Schedule"].tap()
         openDate(label, in: app)
         let edit = element(app, "edit-setlist")
-        XCTAssertTrue(edit.waitForExistence(timeout: 10), "the date's page did not open")
+        XCTAssertTrue(edit.appears(within: 10), "the date's page did not open")
         edit.tap()
         let remove = app.buttons["Remove \(title)"]
-        XCTAssertTrue(remove.waitForExistence(timeout: 10), "the editor did not offer to remove \(title)")
+        XCTAssertTrue(remove.appears(within: 10), "the editor did not offer to remove \(title)")
         remove.tap()
         XCTAssertTrue(remove.waitForNonExistence(timeout: 5), "\(title) stayed on the setlist")
     }
@@ -54,15 +54,15 @@ final class OpenSongUITests: UITestCase {
     func testASongTakenOutOfThisSundaysSetlistClosesOnTheIPhone() {
         let app = launch(route: "sunday", state: "band=1,announce=0")
         let row = element(app, "song-holy")
-        XCTAssertTrue(row.waitForExistence(timeout: 15), "the gig's setlist did not open")
+        XCTAssertTrue(row.appears(within: 15), "the gig's setlist did not open")
         for _ in 0..<4 where !row.isHittable { app.swipeUp() }
         row.tap()
         let dock = element(app, "song-dock")
-        XCTAssertTrue(dock.waitForExistence(timeout: 10), "the chart did not open")
+        XCTAssertTrue(dock.appears(within: 10), "the chart did not open")
         shoot("phone-gig-song-open")
         remove("Holy, Holy, Holy", from: "Open gig", in: app)
         app.tabBars.buttons.firstMatch.tap()
-        XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 10) || dock.exists, "the first tab did not come back")
+        XCTAssertTrue(app.buttons["Start stage mode"].appears(within: 10) || dock.exists, "the first tab did not come back")
         shoot("phone-gig-song-removed")
         XCTAssertTrue(dock.waitForNonExistence(timeout: 5), "the iPhone kept showing a song taken out of the setlist")
     }
@@ -71,13 +71,13 @@ final class OpenSongUITests: UITestCase {
         let app = launch(route: "schedule", state: "band=1,announce=0,rehearsalSetlist=1")
         openDate("Open rehearsal", in: app)
         let row = element(app, "song-vision")
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "the rehearsal's setlist does not list Be Thou My Vision")
+        XCTAssertTrue(row.appears(within: 10), "the rehearsal's setlist does not list Be Thou My Vision")
         row.tap()
-        XCTAssertTrue(app.buttons["Key, E"].waitForExistence(timeout: 10), "the rehearsal's chart did not open")
+        XCTAssertTrue(app.buttons["Key, E"].appears(within: 10), "the rehearsal's chart did not open")
         shoot("phone-date-song-open")
         remove("Be Thou My Vision", from: "Open rehearsal", in: app)
         app.tabBars.buttons.firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["No setlist yet."].waitForExistence(timeout: 5) || element(app, "song-dock").exists, "the first tab did not come back")
+        XCTAssertTrue(app.staticTexts["No setlist yet."].appears(within: 5) || element(app, "song-dock").exists, "the first tab did not come back")
         shoot("phone-date-song-removed")
         XCTAssertTrue(element(app, "song-dock").waitForNonExistence(timeout: 5), "the iPhone kept showing a song taken out of the date's setlist")
         XCTAssertTrue(app.staticTexts["No setlist yet."].exists, "the rehearsal's page closed with its song")
@@ -93,26 +93,26 @@ final class OpenSongUITests: UITestCase {
         try skipUnlessTurningShowsColumns()
         let app = launch(route: "sunday", state: "announce=0")
         let row = element(app, "song-fount")
-        XCTAssertTrue(row.waitForExistence(timeout: 15), "This Sunday did not open")
+        XCTAssertTrue(row.appears(within: 15), "This Sunday did not open")
         for _ in 0..<4 where !row.isHittable { app.swipeUp() }
         row.tap()
         let title = app.staticTexts["Come Thou Fount"].firstMatch
-        XCTAssertTrue(element(app, "song-dock").waitForExistence(timeout: 10) && title.exists, "the chart did not open")
+        XCTAssertTrue(element(app, "song-dock").appears(within: 10) && title.exists, "the chart did not open")
         shoot("large-phone-song-upright")
         XCUIDevice.shared.orientation = .landscapeLeft
         XCTAssertTrue(app.tabBars.firstMatch.waitForNonExistence(timeout: 10), "the columns did not come")
         shoot("large-phone-song-turned")
         XCUIDevice.shared.orientation = .portrait
-        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10), "the tabs did not come back")
+        XCTAssertTrue(app.tabBars.firstMatch.appears(within: 10), "the tabs did not come back")
         shoot("large-phone-song-upright-again")
-        XCTAssertTrue(element(app, "song-dock").waitForExistence(timeout: 5) && title.exists, "turning the iPhone and back closed the song")
+        XCTAssertTrue(element(app, "song-dock").appears(within: 5) && title.exists, "turning the iPhone and back closed the song")
     }
 
     func testTurningALargeIPhoneKeepsTheToolsPick() throws {
         try skipUnlessTurningShowsColumns()
         let app = launch(route: "tools", state: "tuner=demo")
         let tuner = app.buttons["Tuner"].firstMatch
-        XCTAssertTrue(tuner.waitForExistence(timeout: 15), "Tools did not open")
+        XCTAssertTrue(tuner.appears(within: 15), "Tools did not open")
         tuner.tap()
         XCTAssertTrue(tuner.isSelected, "the Tuner did not open")
         shoot("large-phone-tools-upright")
