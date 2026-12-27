@@ -125,7 +125,7 @@ Its booted simulators keep the full run's speed stage waiting for a quiet Mac, s
 A change meant to move the layout looks at each failed picture in `<evidence folder>/failed`, records the states that moved (`PL_SHOTS_ONLY=<name>,<name>` with `record` in place of `check`), looks at the new pictures and commits them with the change.
 
 The pictures are for the iOS version `ios/ShotBaselines/ios-version` names, and the check refuses a simulator on another one.
-A Mac that also has an older runtime makes its simulators on that older one, so set `PL_SIM_RUNTIME` there.
+A Mac that also has an older runtime makes its simulators on that older one, so set `PL_SIM_RUNTIME` there; the full run picks the version for its iPhone UI stage by itself, and refuses to start on a Mac without it.
 Moving the pictures to another iOS version changes that file and records all of them again.
 
 ## A hot reload session
