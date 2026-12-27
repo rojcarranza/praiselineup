@@ -1,5 +1,5 @@
 // the privacy policy the app shows having the sections of `docs/PRIVACY-POLICY.md`, in its order and with its words, and naming
-// Plus only when a release sells it (`PrivacyPolicyTests`)
+// Plus only when a release sells it, and naming what each saved server answer holds about a person (`PrivacyPolicyTests`)
 
 import XCTest
 
@@ -41,5 +41,58 @@ final class PrivacyPolicyTests: XCTestCase {
     func testThePolicyNamesPlusOnlyWhenAReleaseSellsIt() {
         let namingPlus = PrivacyPolicyScreen.sections.filter { $0.body.contains("Plus") }.map(\.title)
         XCTAssertEqual(!namingPlus.isEmpty, Payments.releaseEnabled, "sections that name Plus: \(namingPlus)")
+    }
+
+    /// The policy's words for what the server keeps about a person, each with the saved server answers (`Contract/*.json`) that hold it.
+    /// Words with no answer are for what the app sends and never reads back, and for the backups.
+    private static let wordsForAnswers: [(words: String, answers: Set<String>)] = [
+        ("your display name", ["auth-apple", "auth-google", "auth-test", "me", "me-update"]),
+        ("a profile photo", ["me-photo-put"]),
+        (
+            "your team memberships and roles",
+            ["invite-accept", "invite-create", "invites", "members", "people", "person-create", "person-link", "person-update", "sunday-roles", "teams"]
+        ),
+        (
+            "the songs, setlists, dates, posts and notes you or your team add",
+            [
+                "changes", "note-create", "note-update", "notes", "post-create", "posts", "song-conflict", "song-create", "song-get", "song-revisions",
+                "song-update", "songs", "sunday-create", "sunday-get", "sunday-key", "sunday-lineup", "sunday-publish", "sunday-tempo", "sunday-update",
+                "sundays",
+            ]
+        ),
+        ("Your own songs", ["plus-songs"]),
+        ("the icon and color you see for each group", ["church-create", "church-get", "church-rename", "churches", "library-look-put"]),
+        ("your song settings", ["prefs-get", "prefs-put", "starter-prefs-put"]),
+        ("whether the Songbook", ["me", "me-update"]),
+        ("your away dates", ["church-away", "me-away", "me-away-put"]),
+        ("you can't make a date", ["sunday-unavailable"]),
+        ("a song Ready", ["sunday-ready"]),
+        ("your church's events", ["changes-events", "event-create", "event-update", "events"]),
+        ("a calendar link", ["calendar-link", "calendar-link-get"]),
+        ("If you block someone", ["blocks"]),
+        ("If you report a post", []),
+        ("your device's notification address", []),
+        ("the kinds of notification you mute", []),
+        ("crash and slow-down reports", []),
+        ("each backup is deleted after 30 days", []),
+    ]
+
+    /// Answers that hold nothing about a person, and the purchase, which the policy names once a release sells Plus (the test above).
+    private static let nothingToName: Set<String> = [
+        "admin-catalog-songs", "catalog-songs", "error-forbidden", "error-not-found", "invite-preview", "plus-none", "plus-purchase", "starter-songs",
+        "sunday-live",
+    ]
+
+    /// Intent (#1456, "A test fails when the app reads a new kind of answer from the server and the policy does not name what it
+    /// holds"): the policy left out what later features began to keep, and no test noticed.
+    func testThePolicyNamesWhatEachServerAnswerHolds() throws {
+        try XCTSkipUnless(Locale.preferredLanguages.first?.hasPrefix("en") ?? false, "the words below are English")
+        let listed = Self.wordsForAnswers.reduce(into: Self.nothingToName) { $0.formUnion($1.answers) }
+        XCTAssertEqual(
+            Set(ContractAnswersTests.files.keys), listed, "give a new answer the policy's words for what it holds, or list it as holding nothing")
+        let kept = try XCTUnwrap(PrivacyPolicyScreen.sections.first { $0.title == "What we keep when you sign in" })
+        for (words, answers) in Self.wordsForAnswers {
+            XCTAssertTrue(kept.body.contains(words), "\"\(kept.title)\" does not say \"\(words)\" \(answers.sorted())")
+        }
     }
 }

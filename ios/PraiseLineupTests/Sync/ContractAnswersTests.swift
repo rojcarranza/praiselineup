@@ -14,7 +14,7 @@ import XCTest
 /// by falling back to its default.
 final class ContractAnswersTests: XCTestCase {
     /// The saved answers in the test bundle, by name (`church-get`). Xcode copies them flat into the test bundle, so every JSON file at its top is a saved answer (a linked package's own resource bundle sits below it).
-    private static let files: [String: URL] = {
+    static let files: [String: URL] = {
         var found: [String: URL] = [:]
         let root = Bundle(for: ContractAnswersTests.self).resourceURL!
         let walker = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil, options: .skipsSubdirectoryDescendants)
