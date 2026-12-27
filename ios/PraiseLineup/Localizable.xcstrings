@@ -15555,6 +15555,16 @@
         }
       }
     },
+    "It is only on this device. This can't be undone.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ze staat alleen op dit apparaat. Dit kan niet ongedaan worden gemaakt."
+          }
+        }
+      }
+    },
     "Edit church event": {
       "localizations": {
         "nl": {

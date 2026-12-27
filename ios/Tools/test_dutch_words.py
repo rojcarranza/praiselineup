@@ -56,6 +56,8 @@ ALLOWED_ENGLISH = {
     "See you Sunday", "Thank you all for tonight",
     # The moved-note test launch's two sample notes (`seedMovedNote`), each written by the person on the phone.
     "build here", "watch my left hand",
+    # The church event the server refused in the test launch (`-plState events=solo-refused-member`).
+    "Prayer night", "Side chapel",
     # The debug-only `-plTimingReadout` element's label (`settled:...|charts:...`), which only a UI test reads.
     "settled:",
     "typed", "verse", "pdf", "My song \\(\u2022)", "cho", "Terms of Use", "open.spotify.com/track/\u2026",

@@ -698,6 +698,7 @@ Stage mode shows the set and the song's place in it, with "After the break" befo
 
 A church group (never a band) has church events: a title, a start, an optional end, a place and a note.
 Leaders and church admins add, change and delete them on the Schedule; every member reads them on the Schedule and in Home's Coming up.
+An event the server never took is only on the phone it was added on, so its person can delete it there also when they no longer lead.
 They are kept on the device for offline use and sent like dates.
 A new event sends a push that names only the church, muted with announcements.
 With Add my services to Calendar on, church events are written to the calendar too.
