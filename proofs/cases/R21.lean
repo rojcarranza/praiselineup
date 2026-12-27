@@ -1,6 +1,6 @@
 import Rules.R21
 
-/-! Answers R21's cases from the definitions the theorem is about, one line each, in the words `Sources/PraiseLineup/main.swift` uses.
+/-! Answers R21's cases from the definitions the theorem is about, one line each, in the words `app/Sources/R21Cases/main.swift` uses.
 A case's form is in `R21_cases.py`. -/
 
 def readNote : List Char → Option (Note × List Char)

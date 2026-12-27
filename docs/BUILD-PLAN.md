@@ -51,7 +51,7 @@ A piece that moves a spec also points `ios/Tools/check_specs.py` and the links t
 A piece is done only if the check on each push, timed with its proof in, still takes under five minutes.
 The first Lean piece adds the Lean project under `proofs/`.
 A Lean rule's cases run on the Mac, so where the app target makes the decision, the piece first moves it into a package in `ios/Packages/`.
-Where the stage check refuses that move, because another rule with no finished piece covers the same file, the piece builds the app's files as they stand for the Mac, as `proofs/cases/R21/` does.
+Where the stage check refuses that move, because another rule with no finished piece covers the same file, the piece builds the app's files as they stand for the Mac, as `proofs/cases/app/` does.
 
 ## Order
 

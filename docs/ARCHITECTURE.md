@@ -313,8 +313,8 @@ PRD rule 23 is listed as four: songs, setlists, dates with church events, and th
 The rules `scripts/proofs.sh` holds are those whose piece is marked done in the [build plan](BUILD-PLAN.md).
 For the others, `ios/Tools/check_specs.py` runs the specs, which check the design, and that check is not tied to the shipped code.
 So a change to a file under `Covers` waits for the piece of each rule that covers it.
-R21's proof is of a design of one song on one date, and `proofs/cases/R21.sh` ties it to the app: it builds the app's own store, sync, stage and chart files for the Mac through the links in `proofs/cases/R21/`, plays the cases in `proofs/cases/R21.txt` on a leader's and a member's phone, and compares what both show and send.
-A file those folders gain is built with them, so a new type it takes from a screen needs a stand-in in `proofs/cases/R21/Sources/PraiseLineup/StandIns.swift`.
+R21's proof is of a design of one song on one date, and `proofs/cases/R21.sh` ties it to the app: it builds the app's own store, sync, stage and chart files for the Mac through the links in `proofs/cases/app/`, a build other Lean rules can add their own program to, plays the cases in `proofs/cases/R21.txt` on a leader's and a member's phone, and compares what both show and send.
+A file those folders gain is built with them, so a new type it takes from a screen needs a stand-in in `proofs/cases/app/Sources/PraiseLineup/StandIns.swift`.
 Those cases do not reach the server's own code, which a pretend server stands in for, or the lines of a screen that call the store, which they repeat.
 The proof leaves two things as they are: a chord a leader picks while reading in another key keeps its sound but may come back under the note's other name (F♯ as G♭), and a leader's page turn sends the page of their own layout.
 R1, R3, R4, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.
