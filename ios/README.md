@@ -438,6 +438,8 @@ Write the new figures here with their date and Mac.
 `run` leaves its simulator booted, and the next `run` or `up` of any task, or the full run's speed stage before it measures, shuts down one that has waited 10 minutes.
 At most two of these simulators run at once on a Mac, those of other apps that use these scripts included (`docs/IOS-RUNS.md`): a third `run` or `up` shuts down the one that has waited longest, or waits in line until one is free (the `ios-tests` skill has the details).
 A new simulator is a copy of `PL-base <runtime> <device>`, which the script makes once on a Mac (created, booted, left until its processes are quiet, shut down), since a copy first boots at the cost of a later boot and a newly created simulator at about twice it; delete the base with `xcrun simctl delete` to have it made again.
+Before each boot the script stores the light look in a simulator that has none (`ios/Tools/store_look.sh`): a simulator that starts with no stored look writes a test's first switch to dark and keeps showing light until it starts again, so the light and dark UI tests fail on it.
+The full run does the same for each of its clones.
 A new simulator runs the lowest iOS runtime the Mac has, iOS 27.0 or later, that can make its device: iOS 27.0 where it is installed, else the next one up (iOS 27.2 on a Mac with only the 27.2 runtimes), and for an iPhone Duo one of its own runtimes, iOS 27.1 or its iOS 27.2, since iOS 27.0 cannot make one.
 On a Mac with none they stop before making anything, and `PL_SIM_RUNTIME` names another runtime.
 

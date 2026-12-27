@@ -195,11 +195,19 @@ class ScratchSimulators(unittest.TestCase):
         with open(self.marks) as f:
             return f.read()
 
+    def looks(self):
+        """The simulators that started with a stored look, and that look, 1 for light."""
+        try:
+            with open(self.marks + ".looks") as f:
+                return f.read().splitlines()
+        except FileNotFoundError:
+            return []
+
     def copy_scripts(self, tools):
         """Copies the script and the ones it runs to tools; returns the script's path there."""
         os.makedirs(tools)
         for script in ("task_simulator.sh", "build_in_checkout.sh", "close_pasteboard_link.sh", "keep_keys_on_screen.sh", "remove_app.sh",
-                       "settle_simulator.py", "ios_project.sh"):
+                       "settle_simulator.py", "store_look.sh", "ios_project.sh"):
             shutil.copy(os.path.join(TOOLS, script), tools)
         return os.path.join(tools, "task_simulator.sh")
 
@@ -589,6 +597,31 @@ class CopiedSimulator(TaskWorkingCopy):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.changes().splitlines()[:2],
                          [f"simctl clone {BASE_UDID} PL-bfecd984 iPhone 18 Pro", f"simctl boot {NEW_UDID}"])
+
+    def test_a_new_simulator_starts_with_the_light_look_stored(self):
+        # A simulator that starts with none ignores a UI test's switch to dark until it starts again.
+        self.reads(LIST_WITHOUT)
+        result = self.run_script("up")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.looks(), [f"{NEW_UDID} 1"])
+
+    def test_a_simulator_made_without_a_stored_look_gets_one_before_its_next_start(self):
+        preferences = os.path.join(self.devices, UDID, "data", "Library", "Preferences")
+        os.makedirs(preferences)
+        self.reads(LIST_BOOTED.replace("(Booted)", "(Shutdown)"))
+        result = self.run_script("up")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.looks(), [f"{UDID} 1"])
+
+    def test_a_stored_look_is_left_as_it_is(self):
+        preferences = os.path.join(self.devices, UDID, "data", "Library", "Preferences")
+        os.makedirs(preferences)
+        with open(os.path.join(preferences, "com.apple.uikitservices.userInterfaceStyleMode.plist"), "wb") as f:
+            plistlib.dump({"UserInterfaceStyleMode": 2}, f)
+        self.reads(LIST_BOOTED.replace("(Booted)", "(Shutdown)"))
+        result = self.run_script("up")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.looks(), [f"{UDID} 2"])
 
     def test_a_new_base_is_shut_down_only_after_the_wait_for_its_processes(self):
         self.reads(LIST_WITHOUT)

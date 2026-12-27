@@ -24,6 +24,7 @@ UI tests use the unit test command with `-only-testing:PraiseLineupUITests`, or 
 
 - The scheme's pre-actions stop the simulator's pasteboard link and keep the keyboard up; without them the UI results are wrong.
   A simulator `task_simulator.sh` did not make needs `ios/Tools/close_pasteboard_link.sh <udid>` and `ios/Tools/keep_keys_on_screen.sh <udid>` run by hand first.
+  Before the first boot of a new one, also run `ios/Tools/store_look.sh <udid>`, or a test's switch to dark does nothing until the simulator starts again.
 - `PlusTests` buy with the StoreKit test session's `buyProduct`, never `Product.purchase()`: on a new simulator, a purchase in the launch that first loads `Plus.storekit` asks to sign in to a sandbox Apple Account and waits, so the run never ends.
 - Several simulators share the name `iPhone 18 Pro`.
   For a run outside `task_simulator.sh`, pick one with `xcrun simctl list devices available` and pass `platform=iOS Simulator,id=<udid>`, so parallel runs do not share a device.
