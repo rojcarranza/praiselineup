@@ -1,8 +1,8 @@
 // swift-tools-version: 6.2
 import PackageDescription
 
-// The app's own store, sync, stage and chart files (the links in Sources/PraiseLineup/Shipped) built for the Mac, so a Lean rule's cases run
-// on the shipped code with no simulator. A rule adds a program of its own beside R21Cases, and run.sh builds and runs it. The app's Swift
+// The app's own store, sync, stage, chart and chord timing files (the links in Sources/PraiseLineup/Shipped) built for the Mac, so a rule's
+// cases run on the shipped code with no simulator. A rule adds a program of its own; run.sh builds and runs one that answers cases. The app's Swift
 // files stay where they are, since several rules cover the same ones and the stage check holds those until each rule's piece is done.
 let package = Package(
     name: "AppCases",
@@ -23,6 +23,9 @@ let package = Package(
             ]),
         .executableTarget(
             name: "R21Cases",
+            dependencies: ["PraiseLineup", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain")]),
+        .executableTarget(
+            name: "R24Replay",
             dependencies: ["PraiseLineup", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain")]),
     ],
     swiftLanguageModes: [.v6]

@@ -2,6 +2,8 @@ import ChordKit
 import Domain
 import Foundation
 
+@testable import PraiseLineup
+
 /// The clock of an engine that never sends a round by itself: every round is one the replay asks for.
 struct StoppedClock: AppClock {
     var now: Duration { .zero }

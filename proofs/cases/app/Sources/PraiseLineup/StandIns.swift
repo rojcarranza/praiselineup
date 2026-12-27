@@ -2,8 +2,8 @@ import ChordKit
 import Domain
 import Foundation
 
-// The names the shipped files take from screens, the calendar, sign-in and the player, which the cases never use or only pass along.
-// Nothing here decides anything about a key, a capo, a view or a tempo.
+// The names the shipped files take from screens, the calendar, sign-in and the player, which the programs never use or only pass along.
+// Nothing here decides anything a rule is about.
 
 struct ChartChordTarget: Hashable {
     var anchor: InkAnchor
@@ -70,15 +70,31 @@ enum DeviceKeys {
     static func forgetAll(in defaults: UserDefaults) {}
 }
 
-/// No recording plays in the cases, so nothing is ever timed.
-@MainActor
-final class ChordTimer {
-    typealias Outcome = ChordTimingMachine.Outcome
-    func outcome(for song: Song) -> Outcome? { nil }
-    func timedChart(_ chordPro: String, for song: Song) -> ChordProSong { ChordPro.parse(chordPro) }
+/// This phone's Apple Music pick, as Listen keeps it. R24's replay hands the timer its recording, so nothing is picked or searched here.
+struct AppleMusicTrack: Codable, Equatable {
+    var id: String, title: String, artist: String, duration: TimeInterval
 }
 
-/// No date in the cases has a link.
+enum RecordingMode { case recording }
+
+struct RememberedRecordings {
+    func appleTrack(for songID: String, mode: RecordingMode) -> AppleMusicTrack? { nil }
+}
+
+@MainActor
+final class AppleMusicPlayback {
+    enum Access { case unknown, ready }
+    @MainActor final class Library {
+        func tracks(ids: [String]) async throws -> [AppleMusicTrack] { [] }
+    }
+    let access = Access.unknown, library = Library()
+    func refreshAccess() async {}
+}
+
+/// No date here has a link.
 enum SpotifyListen {
     static func parse(_ text: String) -> URL? { nil }
+}
+extension ReferenceLink {
+    var appleMusicSongID: String? { nil }
 }

@@ -1,5 +1,7 @@
 import Foundation
 
+@testable import PraiseLineup
+
 /// A band's server, holding one song and one published date that plays it. It answers as the backend does for what the two phones ask, and
 /// keeps every word they send it. What the real server does with a request is in its own repository and is not checked here.
 @MainActor

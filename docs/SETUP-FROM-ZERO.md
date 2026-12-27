@@ -66,8 +66,8 @@ Payment work is on hold, see [SERVICES.md](SERVICES.md), StoreKit.
 
 1. Install Git, Python 3 and the `infisical` command-line tool.
    **(unverified)** the install commands; use the official pages for each tool.
-   Install Java 11 or newer too: the push hook checks the rules in [ARCHITECTURE.md](ARCHITECTURE.md), "Rules to prove", with TLA+, which runs on Java, and refuses a push without it.
-   The first push downloads the TLA+ tools, and each push builds part of the app for the Mac with Xcode.
+   Install Java 11 or newer too: the push hook checks the rules in [ARCHITECTURE.md](ARCHITECTURE.md), "Rules to prove", with Lean and with TLA+, which runs on Java, and refuses a push without Java.
+   The first push downloads Lean and the TLA+ tools, and each push builds part of the app for the Mac with Xcode.
 2. Install the GitHub command-line tool `gh` and `gh-axi` if you use GitHub from a terminal, and sign in with `gh auth login`.
    Everything else goes through `gh-axi`, which runs `gh` underneath and reads its sign-in; `gh auth` is the one plain `gh` command.
 3. Install `shellcheck` and Node (for `npx`), which the lint commands in [CI-CD.md](CI-CD.md) use, and run `git config core.hooksPath .githooks` in each clone.
