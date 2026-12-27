@@ -8,8 +8,10 @@ struct PhoneShell: View {
     @Environment(ImportRunHost.self) private var imports
     var onStage: () -> Void
     var onGroups: (FirstRunStep) -> Void
+    @State private var home = HomeActions()
 
     var body: some View {
+        let _ = home.bind(startStage: onStage, openFirstRun: onGroups)
         TabView(selection: Binding(get: { nav.tab }, set: { nav.send(.tab($0)) }).timed()) {
             ForEach(AppSection.tabs) { s in
                 Tab(s.title, systemImage: PLIcon.symbols[s.icon] ?? s.icon, value: s) {
@@ -17,7 +19,7 @@ struct PhoneShell: View {
                         if s == .library {
                             LibraryStack()
                         } else if s == .lineup {
-                            LineupStack(shell: .phone, onStage: onStage, onGroups: onGroups).equatable()
+                            LineupStack(shell: .phone, actions: home)
                         } else if s == .tools {
                             NavigationStack { ToolsPage(nav: nav) }
                         } else if s == .team && store.hasSeveralGroups {
@@ -111,6 +113,7 @@ struct PadShell: View {
     @State private var libraryColumns: NavigationSplitViewVisibility = .all
     @State private var sundayColumns: NavigationSplitViewVisibility = .all
     @State private var portrait = false
+    @State private var home = HomeActions()
 
     /// Full screen chart hides the sidebar and the song list (design: focus).
     private func focus(_ columns: Binding<NavigationSplitViewVisibility>) -> Binding<Bool> {
@@ -144,6 +147,7 @@ struct PadShell: View {
     }
 
     var body: some View {
+        let _ = home.bind(startStage: onStage, openFirstRun: onGroups)
         let section = nav.section(on: .pad)
         if section == .library {
             library
@@ -165,7 +169,7 @@ struct PadShell: View {
 
     @ViewBuilder private func detail(_ section: AppSection) -> some View {
         switch section {
-        case .lineup: LineupStack(shell: .pad, onStage: onStage, onGroups: onGroups).equatable()
+        case .lineup: LineupStack(shell: .pad, actions: home)
         case .team where store.hasSeveralGroups:
             // A group row in the sidebar opens that group's Feed, Schedule and Members (PRD 6.2 L).
             if let id = nav.openGroup {
