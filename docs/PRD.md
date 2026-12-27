@@ -994,10 +994,16 @@ Their numbers stay unused.
 15. Removed (PLS-890: the own-audio player).
     The number stays unused.
 16. **Tuner** (PLS-844 piece 3).
-    Note name, a needle, a large whole-cent number in a fixed place that changes at most six times a second, a trail of the last four seconds, the word to Tighten or Loosen the peg, and the strings on a headstock as a guide.
+    Note name, whole cents beside it in a fixed place that change at most six times a second, a meter, a trail of the last four seconds, the word to Tighten or Loosen the peg, and the strings on a headstock as a guide.
+    A string that holds in tune for half a second is done: a ring closes over the half second, a large tick shows for a second and the string keeps a tick on the headstock.
+    Then the page names the next string without a tick and its button pulses, until every string is done, when the page says so and offers Strum all strings.
+    After a picked string the tuner goes on to the next one by itself: it listens for all strings and holds to the next one once that is heard, not while the finished one still rings.
+    In Auto the strings can be tuned in any order.
+    A tick goes only when that string later reads more than 6 cents off for half a second.
+    VoiceOver says "Low E in tune, next, the A string", and with Reduce Motion each step is a still page.
     The row at the top of the card names what is tuned (an instrument and its tuning, with A4) and opens a sheet: a headstock choice for a guitar (acoustic 3+3, electric 6-in-line), one row per instrument with its strings as chips (acoustic and electric guitar, bass with 4 or 5 strings, ukulele, Chromatic, which names any note and has no headstock), then that instrument's fixed tunings (guitar: Standard, Drop D, Half step down, Whole step down, DADGAD, Open D, Open G; bass 4: Standard, Drop D, Half step down; bass 5: Standard; ukulele: Standard with the high G, Low G).
     The sheet also holds the reference pitch (A4 from 430 to 450 Hz, tap the value to reset to 440) and Hear the note (a speaker on each string; listening pauses while it plays).
-    The pill at the top right is Auto, a menu that also offers Strum all strings: strum every string once and each row shows how far that string is, in whole cents, or Not heard; tapping a string tunes it on its own.
+    The pill at the top right reads Auto, or the picked string's name; its menu goes back to Auto and offers Strum all strings: strum every string once and each row shows how far that string is, in whole cents, or Not heard; tapping a string tunes it on its own.
     The tuner starts on what My part plays (Guitar, Bass or Ukulele) and keeps the person's own choice on the device.
     When a string goes quiet the last reading stays, dimmed and labelled "Last reading", until the next pluck, a tapped string, leaving the page, or ten seconds with no new reading.
     All of it is free.
