@@ -112,6 +112,18 @@ save Grace ; note Grace ; erase full ; front ; relaunch
 share Grace ; front ; erase full ; front ; relaunch
 save Grace ; unreadable ; erase full ; front ; relaunch
 save Grace ; unreadable ; save Holy ; erase full ; front ; relaunch
+save Grace ; publish
+save Grace ; publish ; erase ; publish ; front ; relaunch
+save Grace ; publish ; erase full ; publish full ; front ; relaunch
+plan Grace ; publish
+plan Grace ; publish ; erase ; publish ; front ; relaunch
+plan Grace ; publish ; erase full ; publish full ; front ; relaunch
+share Grace ; front ; publish
+share Grace ; front ; publish ; erase ; publish ; front ; relaunch
+share Grace ; front ; publish ; erase full ; publish full ; front ; relaunch
+plan Grace ; publish ; plan Holy ; publish full
+plan Grace ; publish ; plan Holy ; publish full ; erase ; publish ; front ; relaunch
+plan Grace ; publish ; plan Holy ; publish full ; erase full ; publish full ; front ; relaunch
 time Grace ; answer ; erase ; save Holy ; answer ; time Holy ; answer ; answer ; answer ; answer
 connect ; answer ; answer ; spotify ; erase ; connect ; answer ; answer ; answer
 playlist D1 ; erase ; playlist D2 ; answer ; answer
@@ -265,3 +277,43 @@ front ; time Holy ; open Holy ; read Holy ; choose owner ; erase full ; answer ;
 spotify ; answer ; answer ; save Holy ; pick spotify-sing-along Grace ; spotify ; connect ; read Holy ; front ; relaunch ; relaunch ; front ; answer ; connect ; erase full ; front ; answer ; front ; answer ; answer
 playlist D1 ; answer ; share Holy ; spotify ; answer ; relaunch ; note Holy ; front ; connect ; choose switches ; erase full ; front ; answer ; answer ; answer
 pick sing-along Grace ; answer ; answer ; answer ; connect ; save Holy ; spotify ; answer ; answer ; save Holy ; time Grace ; playlist D2 ; answer ; note Holy ; erase full ; answer ; answer ; answer ; answer ; answer
+open Grace ; answer ; save Grace ; connect ; relaunch ; publish ; spotify ; publish ; publish ; unreadable ; plan Holy ; answer ; erase
+relaunch ; answer ; answer ; save Grace ; note Holy ; front ; publish ; answer ; erase ; publish full ; front ; publish full
+answer ; plan Holy ; answer ; plan Grace ; answer ; publish full ; answer ; save Grace ; relaunch ; erase ; answer ; publish full
+answer ; answer ; answer ; relaunch ; answer ; publish ; answer ; plan Grace ; open Holy ; spotify ; erase full ; publish
+time Grace ; plan Grace ; answer ; noaccess ; choose click-sound ; publish full ; answer ; note Grace ; unreadable ; front ; choose mute ; connect ; erase full ; answer ; front ; publish full ; publish ; answer
+publish ; answer ; answer ; choose reminder-time ; save Grace ; relaunch ; spotify ; front ; save Grace ; erase full
+note Holy ; publish ; relaunch ; erase ; answer ; answer ; read Holy ; answer ; plan Grace ; answer ; choose switches ; connect ; time Holy ; answer ; playlist D2 ; answer ; plan Holy ; answer ; erase ; relaunch
+front ; answer ; spotify ; save Grace ; answer ; time Grace ; save Holy ; note Grace ; answer ; answer ; note Grace ; publish ; erase full
+erase ; front ; share Holy ; front ; answer ; publish full ; spotify ; relaunch ; erase ; publish
+playlist D1 ; plan Holy ; answer ; plan Grace ; plan Holy ; answer ; note Grace ; relaunch ; publish ; note Holy ; spotify ; front ; note Grace ; playlist D2 ; note Grace ; answer ; choose reminder ; erase full ; publish ; answer ; answer
+choose focus ; answer ; answer ; erase ; answer ; answer ; choose click-volume ; publish full ; plan Grace ; save Grace ; publish full ; answer ; answer ; choose mute ; erase ; answer ; relaunch ; answer
+open Grace ; answer ; erase ; front ; playlist D1 ; publish full ; answer ; choose part ; save Grace ; note Holy ; erase ; front ; relaunch
+front ; connect ; front ; pick spotify-sing-along Holy ; publish full ; publish ; relaunch ; share Grace ; pick apple Grace ; noaccess ; plan Grace ; save Holy ; publish full ; answer ; note Holy ; share Grace ; noaccess ; erase ; relaunch ; answer ; publish ; publish ; publish
+answer ; publish ; publish ; publish ; noaccess ; front ; publish full ; answer ; publish full ; answer ; spotify ; erase ; spotify ; publish full ; spotify ; answer ; save Holy ; plan Holy ; erase ; answer ; answer ; publish full ; publish full
+note Holy ; answer ; unreadable ; front ; answer ; answer ; plan Holy ; answer ; front ; answer ; time Holy ; pick spotify Grace ; answer ; publish ; spotify ; plan Holy ; plan Grace ; open Grace ; erase ; answer ; answer
+time Grace ; publish ; time Grace ; open Grace ; publish ; publish ; playlist D2 ; time Grace ; answer ; publish ; relaunch ; connect ; connect ; note Holy ; pick sing-along Holy ; choose click-sound ; erase full ; answer ; publish ; answer
+publish ; read Grace ; plan Grace ; publish ; open Grace ; answer ; answer ; plan Grace ; save Holy ; erase ; front ; relaunch ; front ; answer
+plan Grace ; save Holy ; save Holy ; playlist D2 ; note Holy ; connect ; playlist D1 ; front ; choose song-order ; answer ; spotify ; publish ; connect ; spotify ; pick apple-sing-along Grace ; erase ; answer ; publish ; answer ; answer ; answer
+time Grace ; answer ; publish ; publish ; front ; relaunch ; answer ; answer ; choose text-size ; open Grace ; answer ; open Holy ; pick apple-sing-along Holy ; spotify ; plan Grace ; spotify ; pick spotify Grace ; erase ; relaunch
+spotify ; answer ; playlist D2 ; read Grace ; pick spotify Grace ; erase full ; connect ; front ; answer ; erase full ; publish full ; relaunch ; answer ; publish full ; answer
+read Grace ; erase full ; pick spotify-sing-along Grace ; publish ; publish full ; playlist D2 ; answer ; publish ; playlist D2 ; answer ; publish ; open Holy ; spotify ; pick apple-sing-along Grace ; answer ; erase full ; front ; relaunch ; answer ; relaunch ; answer
+plan Holy ; share Holy ; choose click-sound ; time Holy ; front ; answer ; answer ; choose part ; answer ; spotify ; answer ; publish ; relaunch ; answer ; playlist D2 ; publish full ; erase ; answer ; answer ; publish
+plan Holy ; read Grace ; answer ; erase full ; connect ; open Grace ; connect ; answer ; time Holy ; answer ; save Holy ; open Grace ; plan Holy ; publish ; pick link Grace ; answer ; playlist D2 ; erase full ; answer ; publish ; publish ; publish full
+publish ; note Grace ; time Holy ; plan Holy ; choose reminder-time ; note Holy ; open Grace ; time Holy ; answer ; answer ; read Grace ; relaunch ; choose reminder-time ; front ; time Holy ; front ; spotify ; erase ; publish ; publish ; publish ; answer
+plan Grace ; choose edit-scope ; plan Holy ; plan Grace ; answer ; open Holy ; pick sing-along Grace ; share Grace ; answer ; open Grace ; pick apple Grace ; answer ; answer ; erase full ; publish
+plan Grace ; answer ; publish full ; answer ; answer ; answer ; playlist D1 ; publish ; playlist D1 ; spotify ; erase full ; publish ; publish full ; publish ; answer ; answer
+spotify ; spotify ; save Grace ; publish full ; plan Holy ; read Holy ; plan Grace ; erase ; answer ; relaunch ; answer ; erase ; answer
+note Holy ; plan Holy ; open Grace ; publish full ; time Holy ; pick apple Grace ; publish ; spotify ; erase
+relaunch ; save Holy ; answer ; read Grace ; erase ; relaunch ; front ; answer ; read Holy ; choose share-target ; plan Holy ; relaunch ; noaccess ; time Grace ; erase
+share Holy ; answer ; front ; publish ; answer ; noaccess ; answer ; choose focus ; save Grace ; plan Grace ; publish ; publish ; open Grace ; erase ; relaunch ; answer ; relaunch
+plan Grace ; answer ; front ; front ; answer ; choose announcement ; publish full ; read Grace ; plan Grace ; time Holy ; share Holy ; front ; erase full ; answer ; publish ; publish ; front ; publish
+open Grace ; plan Holy ; answer ; share Grace ; answer ; answer ; choose reminder ; open Grace ; open Grace ; erase ; answer ; answer ; answer
+read Grace ; answer ; save Grace ; relaunch ; answer ; connect ; choose edit-scope ; pick spotify Grace ; erase ; relaunch ; publish
+answer ; share Grace ; share Grace ; choose stage-look ; read Holy ; plan Grace ; plan Grace ; playlist D2 ; save Holy ; publish ; answer ; choose old-stage-look ; playlist D1 ; playlist D1 ; share Holy ; time Holy ; erase full ; answer ; publish full ; answer
+choose switches ; plan Grace ; noaccess ; choose song-order ; answer ; plan Grace ; time Holy ; connect ; erase ; answer ; note Holy ; read Holy ; choose song-order ; erase
+answer ; erase ; playlist D1 ; publish full ; relaunch ; publish full ; answer ; answer ; plan Grace ; plan Grace ; connect ; choose old-stage-look ; erase ; publish ; publish ; answer ; answer
+answer ; answer ; spotify ; erase ; pick spotify Grace ; playlist D2 ; plan Grace ; plan Grace ; note Holy ; answer ; save Holy ; spotify ; answer ; erase ; relaunch ; relaunch ; answer ; publish
+publish ; connect ; publish full ; relaunch ; save Holy ; time Grace ; playlist D2 ; open Grace ; answer ; answer ; plan Holy ; playlist D2 ; front ; read Holy ; plan Grace ; relaunch ; publish ; erase full ; answer ; publish full ; relaunch ; answer
+answer ; save Grace ; plan Holy ; unreadable ; plan Grace ; plan Holy ; answer ; answer ; noaccess ; playlist D2 ; erase full
+answer ; spotify ; plan Holy ; answer ; plan Grace ; answer ; publish ; pick sing-along Grace ; erase full ; choose pitch ; front ; time Grace ; plan Holy ; publish full ; publish full ; plan Grace ; share Holy ; share Holy ; erase full
