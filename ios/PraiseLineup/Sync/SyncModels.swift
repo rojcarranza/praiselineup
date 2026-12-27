@@ -655,7 +655,7 @@ struct SyncState: Codable, Equatable {
     /// waits to be sent. Every key held here that counts from it is the server's moved by as much (`SavedState+KeyNames`). Only for songs the
     /// server knows, whose ids never change.
     var keyNameShifts: [String: Int] = [:]
-    /// The dates whose keys this phone sent and has not read since.
+    /// The dates whose keys this phone sent and has not read since, and the catalog songs whose own key it sent (`SavedState+CatalogKeys`).
     var keysSentUnread: Set<String> = []
     /// Each new song's, date's or event's first save that started and is not answered, or was refused, by local id: the
     /// key it goes with (a song's local id comes from its title and a date's from its day, so neither can be the key itself) and, after a

@@ -171,7 +171,7 @@ extension SavedState {
         lineups?[date] = lineup
     }
 
-    private mutating func setKey(_ key: String?, of songID: String, on date: String) {
+    mutating func setKey(_ key: String?, of songID: String, on date: String) {
         guard var lineup = lineups?[date] else { return }
         for i in lineup.entries.indices where lineup.entries[i].songID == songID { lineup.entries[i].key = key }
         lineups?[date] = lineup

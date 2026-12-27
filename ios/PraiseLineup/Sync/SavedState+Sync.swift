@@ -679,8 +679,9 @@ extension SavedState {
     /// Merges one `/changes` answer. Anything this device still has queued wins over the server's copy of the same thing.
     /// Answers whether a date was left out for that reason: the queued change may touch only part of the date (a ready mark), and the
     /// server sends the rest once, so the next pull has to ask from before this answer again.
+    /// `catalog` is the catalog as the server had it when it gave the answer, where the round read it.
     @discardableResult
-    mutating func applyChanges(_ c: ChangesDTO) -> Bool {
+    mutating func applyChanges(_ c: ChangesDTO, catalog: [SongDTO]? = nil) -> Bool {
         applyPeople(c.people ?? [])
         applyEvents(c.events ?? [])
         let playedByDatesInAnswer = Set(c.sundays.filter { $0.deletedAt == nil }.flatMap { $0.songs.map(\.songID) })
@@ -704,6 +705,7 @@ extension SavedState {
         for dto in c.prefs where !hasPendingPrefs(dto.songID.uuidString) { applyPref(dto) }
         for dto in c.starterPrefs ?? [] where !hasUnsentStarterPrefs(dto.songID) { applyPref(dto, to: dto.songID) }
         let leftOutDate = takeDates(c.sundays)
+        takeCatalogNames(catalog ?? [], in: c, over: heldLineups, and: heldPrefs)
         takeKeyNames(keyNames, in: c, over: heldLineups, and: heldPrefs)
         for m in c.readyMarks { sync?.readyMarks[m.lineupSongID.uuidString, default: [:]][m.userID.uuidString] = m.ready }
         for n in c.notes ?? [] { applyNote(n) }

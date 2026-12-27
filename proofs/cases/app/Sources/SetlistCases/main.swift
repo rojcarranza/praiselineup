@@ -5,7 +5,8 @@ import Foundation
 @testable import PraiseLineup
 
 // Reads orders of changes to one setlist, one a line, and plays each on two leaders' phones (anna, ben) and a member's (ruth). The setlist
-// starts published, or never published when the line starts with "draft". A step is "<who> <change>", "<who> syncs", "<who> offline",
+// starts published, or never published when the line starts with "draft"; "catalog" makes its song one of the licensed catalog, which "owner
+// keyname <key>" and "owner songkey <key>" change on the server. A step is "<who> <change>", "<who> syncs", "<who> offline",
 // "<who> online", "<who> opens band" or "<who> opens church" (their other group, and back), "<who> refreshes" (a whole round, which also
 // reads the group that is not open, where "syncs" reads the open one), "<who> refused" (the server refuses what only leaders do), "<who>
 // refused <request>" (it refuses the next such request, whoever sends it), "<who> loses <request>" (the server takes it and its answer is
@@ -46,14 +47,19 @@ var number = 0
 while let line = readLine() {
     number += 1
     var steps = line.split(separator: ";").map { $0.split(separator: " ").map(String.init) }
-    SetlistServer.now = SetlistServer(published: steps[0] != ["draft"])
-    if steps[0] == ["draft"] { steps.removeFirst() }
+    let start = Set(steps.prefix { $0.count == 1 }.map { $0[0] })
+    steps.removeFirst(start.count)
+    SetlistServer.now = SetlistServer(published: !start.contains("draft"), catalog: start.contains("catalog"))
     SetlistServerLink.offline = []
     let home = folder.appendingPathComponent("\(number)")
     var phones: [String: Phone] = [:]
     var wrongBadges = ""
     for name in ["anna", "ben", "ruth"] { phones[name] = await Phone(name, in: home) }
     for step in steps {
+        if step[0] == "owner" {
+            SetlistServer.now.ownerSaves(Array(step.dropFirst()))
+            continue
+        }
         let phone = phones[step[0]]!
         switch step[1] {
         case "syncs": await phone.engine.syncLight()
@@ -79,10 +85,12 @@ while let line = readLine() {
         guard let held = server.reads(name) else { return "\(name) \(phone.shows == nil ? "agrees" : "shows a date the server does not")" }
         guard let shows = phone.shows else { return "\(name) shows no date, server \(words(held))" }
         let phase = server.phase(for: name)
+        if phone.own != server.own(of: name) { return "\(name) shows own \(phone.own ?? "none"), server \(server.own(of: name) ?? "none")" }
         if shows.played == held.played, phone.phase == phase { return "\(name) agrees" }
         return "\(name) shows \(words(shows)) \(badge(phone.phase)), server \(words(held)) \(badge(phase))"
     }
     let team = server.reads("ruth").map(words) ?? "nothing"
-    print("\(team), \(server.phase(for: "anna") == .published ? "published" : "edit waits")\(wrongBadges)\t\(shown.joined(separator: "; "))")
+    let own = phones.keys.sorted().compactMap { name in server.own(of: name).map { ", \(name)'s own \($0)" } }.joined()
+    print("\(team)\(own), \(server.phase(for: "anna") == .published ? "published" : "edit waits")\(wrongBadges)\t\(shown.joined(separator: "; "))")
     try? FileManager.default.removeItem(at: home)
 }

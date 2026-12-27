@@ -359,6 +359,12 @@ extension Store {
         mutate { $0.sync?.keysSentUnread.insert(date) }
     }
 
+    /// The same for this person's own key on a song of the catalog.
+    func ownKeySent(for id: String) {
+        guard state.catalogKeyNames[id] != nil else { return }
+        mutate { $0.sync?.keysSentUnread.insert(id) }
+    }
+
     func songSent(_ body: SongBody, for id: String) { mutate { $0.sync?.songSent(body, for: id) } }
 
     func takeOwnSave(_ dto: SongDTO) -> Bool {
@@ -388,11 +394,11 @@ extension Store {
     }
 
     @discardableResult
-    func applyChanges(_ changes: ChangesDTO) -> Bool {
+    func applyChanges(_ changes: ChangesDTO, catalog: [SongDTO]? = nil) -> Bool {
         let charts = chartsWithMarks()
         var leftOutDate = false
         let waiting = outbox.count
-        mutate { leftOutDate = $0.applyChanges(changes) }
+        mutate { leftOutDate = $0.applyChanges(changes, catalog: catalog) }
         matchMarks(to: charts)
         // A corrected key name gave this phone the dates' keys to send.
         if outbox.count > waiting { onOutboxChange?() }
@@ -422,7 +428,9 @@ extension Store {
     }
     /// The server's whole date list for a group that is not open. The group's own rows take it, as the open group's do, and Home's list is made
     /// from them, so opening the group offline shows what Home showed (issue #1510).
+    /// A list with a catalog song's key that may count from another name than the one held here waits: the round reads the name with it.
     func applyParkedDates(_ dtos: [DateDTO], to id: UUID) {
+        guard inGroup(id, { $0.state.bringsCatalogKeys(in: dtos) }) != true else { return }
         inGroup(id) { $0.applyDateList(dtos) }
         mutate { state in
             let me = state.person?.user.id

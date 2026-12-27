@@ -204,10 +204,17 @@ final class SyncEngine {
     /// Every step acts on this group's rows, wherever the group is by then.
     private func flush(_ g: GroupScope, countsForRound: Bool = true) async throws {
         var attempts = 0
+        var readCatalog = false
         while attempts < 500 {
             // The dates' keys follow a corrected name out, so they are read right before it goes: a key a teammate saved meanwhile is corrected,
             // not taken back (KeyNameCorrection.tla, TeammatesKeyStays).
             if g.on({ $0.state.sendsCorrectedNameNext }) == true { try await pull(g, full: false) }
+            // A key on a catalog song may count from a name the owner corrected since, so the name is read before the first one goes. A
+            // correction that comes after that is put right by the pull that ends the round.
+            if !readCatalog, g.on({ $0.state.sendsCatalogKeyNext }) == true {
+                try await pull(g, full: false, needsCatalog: true)
+                readCatalog = true
+            }
             guard let op = g.on({ $0.beginSending() }) ?? nil else { break }
             attempts += 1
             do {
@@ -237,7 +244,10 @@ final class SyncEngine {
             guard SavedState.isServerID(id), let (sent, body) = g.on({ ($0.prefs(id), $0.state.prefBody($0.prefs(id), of: id)) }) else { return }
             do {
                 let _: PrefDTO = try await api.value(.put, "\(path)/songs/\(id)/prefs", body: body)
-                g.on { $0.prefsSettled(id, sent) }
+                g.on {
+                    $0.prefsSettled(id, sent)
+                    if body.viewKey != nil { $0.ownKeySent(for: id) }
+                }
             } catch let error as APIError where error.refusesChange {
                 g.on { $0.prefsSettled(id, sent) }
                 throw error
@@ -534,19 +544,52 @@ final class SyncEngine {
     /// The licensed catalog, on every full refresh of a church (PLS-310), whatever its `licensed-catalog` switch says: with the switch off
     /// the server still sends the catalog songs a date of the church holds, so a new phone plays that date (PLS-731), and Library lists a
     /// catalog song only while the switch is on (`SavedState.applyCatalog`). A band never asks. A server without the route (404) sends
-    /// none; offline or any other failure keeps what the phone holds.
-    private func pullCatalog(_ g: GroupScope) async {
-        let switchOn = catalogSwitch(g.id)
-        guard g.on({ $0.kind == .church }) == true else {
-            g.on { $0.applyCatalog(nil, switchOn: switchOn) }
-            return
+    /// none (nil).
+    private func readCatalog(_ g: GroupScope) async throws -> [SongDTO]? {
+        guard g.on({ $0.kind == .church }) == true else { return nil }
+        do { return try await api.value(.get, "\(g.path)/catalog-songs") } catch let error as APIError where error.isNotFound { return nil }
+    }
+
+    /// Asks for what changed, and for the catalog on a full refresh or where the answer holds a catalog song's key: the key counts from a name
+    /// that only the catalog has (`SavedState+CatalogKeys`). A name corrected between the two requests would put one of them before the
+    /// correction and the other after, so both are asked again until the name stays. `catalog` is nil where it was not read. A read that
+    /// fails keeps what the phone holds, unless a key needs it: then the round stops, as it does for `/changes`.
+    private func readChanges(_ g: GroupScope, at path: String, full: Bool, needsCatalog: Bool) async throws -> (changes: ChangesDTO, catalog: [SongDTO]??) {
+        var changes: ChangesDTO = try await api.value(.get, path)
+        let brings = g.on { $0.state.bringsCatalogKeys(changes) } == true
+        guard full || needsCatalog || brings else { return (changes, nil) }
+        var catalog: [SongDTO]?
+        do { catalog = try await readCatalog(g) } catch {
+            if needsCatalog || brings { throw error }
+            return (changes, nil)
         }
-        do {
-            let songs: [SongDTO] = try await api.value(.get, "\(g.path)/catalog-songs")
-            g.on { $0.applyCatalog(songs, switchOn: switchOn) }
-        } catch let error as APIError where error.isNotFound {
-            g.on { $0.applyCatalog(nil, switchOn: switchOn) }
-        } catch {}
+        var names = g.on { $0.state.catalogKeyNames } ?? [:]
+        while let read = catalog, SavedState.movesCatalogName(read, from: names) {
+            for song in read { names[song.id.uuidString] = KeyNames.normalized(song.key) }
+            changes = try await api.value(.get, path)
+            catalog = try await readCatalog(g)
+        }
+        return (changes, .some(catalog))
+    }
+
+    /// Whether the owner corrected the name of a catalog song's key since this phone took it.
+    private func isCatalogNameMoved(_ g: GroupScope) async throws -> Bool {
+        guard let catalog = try await readCatalog(g) else { return false }
+        return g.on { SavedState.movesCatalogName(catalog, from: $0.state.catalogKeyNames) } == true
+    }
+
+    /// The catalog of a group that is not open. A name corrected there comes with the rest of that group, whose keys count from it, and so do
+    /// the dates its list left out for a key that may count from another name (`Store.applyParkedDates`).
+    private func pullClosedCatalog(_ g: GroupScope) async throws {
+        let catalog = try await readCatalog(g)
+        let isListLeftOut = g.on { $0.state.sync?.dateList == .asked } == true
+        if isListLeftOut || g.on({ SavedState.movesCatalogName(catalog ?? [], from: $0.state.catalogKeyNames) }) == true {
+            try await pull(g, full: false, needsCatalog: true)
+            if g.isSignInCurrent() { store.mutate { $0.listParkedDates() } }
+        } else {
+            let switchOn = catalogSwitch(g.id)
+            g.on { $0.applyCatalog(catalog, switchOn: switchOn) }
+        }
     }
 
     /// Reads this person's away dates, so a change made on another phone shows here, and for a leader the group's members', for the
@@ -837,21 +880,27 @@ final class SyncEngine {
     /// Asks for what changed in the round's group. The answer is written to that group's rows wherever the group is by then (the open one,
     /// or parked if the person opened another meanwhile), and `since` moves only for a group whose whole answer was taken: a group opened
     /// meanwhile never takes another group's `since` and skips its own changes, and an answer with a date left out is asked for again.
-    private func pull(_ g: GroupScope, full: Bool, keepsSince: Bool = false) async throws {
+    private func pull(_ g: GroupScope, full: Bool, keepsSince: Bool = false, needsCatalog: Bool = false) async throws {
         var path = "\(g.path)/changes"
         // Once per group the whole group is read again, for what an older app dropped (`SyncState.readsOnlyChanges`).
         if let since = g.on({ $0.state.sync?.readsOnlyChanges == true ? $0.since : nil }) ?? nil { path += "?since=\(APIClient.iso(since))" }
         let asked = account.reads.ask()
-        let changes: ChangesDTO = try await api.value(.get, path)
+        let (changes, catalog) = try await readChanges(g, at: path, full: full, needsCatalog: needsCatalog)
         // An answer from before a change the person made meanwhile, such as a new name for someone, would undo it: `since` stays, so asked again
         // it brings the change and all the rest.
         let topics: [ReadOrder.Topic] = [.songs(g.id), .events(g.id), .dates(g.id), .people(g.id)]
-        guard account.reads.keep(topics, asked: asked) else { return try await pull(g, full: full) }
-        guard let leftOutDate = g.on({ $0.applyChanges(changes) }) else { return }
+        guard account.reads.keep(topics, asked: asked) else {
+            return try await pull(g, full: full, keepsSince: keepsSince, needsCatalog: needsCatalog)
+        }
+        guard let leftOutDate = g.on({ $0.applyChanges(changes, catalog: catalog ?? nil) }) else { return }
         // `/changes` is not enough once the members or the role were read again, as every full round does (`DateList`).
         if g.on({ $0.askForDateList() }) == true {
             let asked = account.reads.ask()
             let sundays: [DateDTO] = try await api.value(.get, "\(g.path)/sundays")
+            // A catalog song's key in the list counts from the name the catalog has by now: one corrected since `/changes` is read with it again.
+            if g.on({ $0.state.bringsCatalogKeys(in: sundays) }) == true, try await isCatalogNameMoved(g) {
+                return try await pull(g, full: full, keepsSince: keepsSince, needsCatalog: true)
+            }
             // An answer overtaken by a newer one is left out, and the list stays due unless that one brought it.
             if account.reads.keep(ReadOrder.Topic.dateList(g.id), asked: asked) { g.on { $0.applyDateList(sundays) } }
         }
@@ -865,10 +914,16 @@ final class SyncEngine {
             let starters: [SongDTO] = try await api.value(.get, "starter-songs")
             g.on { $0.applyStarters(starters) }
         }
+        // After the dates, which may hold a song no list offers.
+        if let catalog {
+            let switchOn = catalogSwitch(g.id)
+            g.on { $0.applyCatalog(catalog, switchOn: switchOn) }
+        }
         if full {
-            await pullCatalog(g)
             // Library lists the songs of every church, so a song whose licence ended leaves a church that is not open too.
-            for group in store.groups where !group.isOpen { await pullCatalog(GroupScope(store: store, id: group.id, isSignInCurrent: g.isSignInCurrent)) }
+            for group in store.groups where !group.isOpen {
+                try? await pullClosedCatalog(GroupScope(store: store, id: group.id, isSignInCurrent: g.isSignInCurrent))
+            }
         }
         if full, let teamID = g.on({ $0.state.account?.teamID }) ?? nil {
             let posts: [PostDTO] = try await api.value(.get, "\(g.path)/teams/\(teamID.uuidString)/posts")
