@@ -10,10 +10,9 @@ or device-less profile and for a missing certificate does not say what to set up
 Apple's are, made here with a throwaway key in a scratch home, and `security` and `system_profiler` are stand-ins that print what
 `find-identity` and the hardware report print: the Mac's keychain, profiles and device id are not read.
 
-Intent (the Mac smoke check signs on the Mac that does the full run): the profile it takes lists that Mac, since macOS refuses to
-open a copy signed with one that does not, and says so only at the launch. `--set-up` makes that profile through the owner's Apple
-account, so it leaves the account alone on a Mac that can sign, and passes on Xcode's own reason when it cannot. `xcodebuild` is a
-stand-in there: no account is reached.
+Intent (the Mac smoke check signs on the Mac that does the full run): the profile it takes lists that Mac, since a development
+profile covers only the devices it lists. `--set-up` makes that profile through the owner's Apple account, so it leaves the account
+alone on a Mac that can sign, and passes on Xcode's own reason when it cannot. `xcodebuild` is a stand-in there: no account is reached.
 
 Intent (the same check opens its copy on that Mac): macOS never starts an iPad app that lies in the temporary folder, and holds it with
 no message, so the copy goes in a folder of the person's own.
@@ -21,8 +20,8 @@ no message, so the copy goes in a folder of the person's own.
 No app is built, signed or launched. Run with: python3 ios/Tools/test_mac_smoke.py
 """
 
-import datetime
 import contextlib
+import datetime
 import hashlib
 import io
 import json
