@@ -14,6 +14,7 @@ AGENTS.md, "Pushing", holds the push command.
 - When Infinitary merges changes together through a batch pull request, it closes each change's own pull request unmerged with the note "This change merged as part of #N", and `.github/workflows/close-batched-issues.yml` then closes the issues that pull request named in its description; the job matches those words, so it stops if Infinitary changes them.
 - A crew push runs the checks the change reaches by hand, then `git push origin <branch>`; no hook runs or asks for those.
 - Once `main` or the pushed commit holds the stage check, scripts/plan-first.sh, the hook checks out the newest commit of each pushed branch and runs the stage check (guard against origin/main) and the proof check on it, using `main`'s copies; a refusal stops the push.
+  The proof check also builds the app's store for the Mac: when it fails on a type it cannot find, a file in the app's `Store` or `Sync` folder uses a screen's type, and a stand-in in `proofs/cases/app/Sources/PraiseLineup/StandIns.swift` fixes it (`docs/ARCHITECTURE.md`, "Rules to prove").
   A fix branch cut from `release/X.Y` is judged against that release branch instead.
   Fetch first when the hook's answer looks out of date: it judges against the `origin/main` your clone has.
 - `origin` accepts two kinds of push (`.githooks/pre-push`): a branch other than `main` and `release/*`, and new `refs/tags/v*` tags, which `ios/Tools/release.py upload` makes after a successful upload.

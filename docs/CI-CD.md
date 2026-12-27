@@ -49,6 +49,8 @@ flowchart TD
 - `.githooks/pre-push` refuses a push to any remote other than `origin`, and takes two kinds of push to `origin`: a branch other than `main` and `release/*`, and a new `refs/tags/v*` tag.
   (Fact: `.githooks/pre-push`.)
 - Once `main` or the pushed commit holds the stage check, scripts/plan-first.sh, the hook checks out the newest commit of each pushed branch, unless `main` already holds it, and runs the stage check (guard against origin/main) and the proof check on it, with `main`'s copies of both, and refuses the whole push when either does not pass.
+  The proof check builds the Lean proofs, runs the TLA+ specs of the finished rules and builds, for their cases, the app's store for the Mac (`proofs/cases/app/`), so a push takes a minute or more, and the first one on a computer also downloads Lean and the TLA+ tools.
+  It refuses a push when a file that build links, such as a new one in the app's `Store` or `Sync` folder, uses a type from a screen: add a stand-in for the type to `proofs/cases/app/Sources/PraiseLineup/StandIns.swift` ([ARCHITECTURE.md](ARCHITECTURE.md#rules-to-prove)).
   The earlier commits of a branch are not checked: a squash merge keeps the newest one's files alone.
   A fix branch cut from `release/X.Y` is judged against that release branch in place of `main`.
   It judges against the `origin/main` the clone has, and a clone with the hook turned off runs nothing.

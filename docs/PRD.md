@@ -729,6 +729,7 @@ The reasons and details are in the sections above, VISION.md and the technical d
 4. A person's progress marks, practice days and practice tempos are never shown to a band, a church or its leader; a ready mark is the only practice signal a team shares.
 5. The app never lowers a person's progress mark.
 6. A person's own key, capo, lyrics view or practice tempo never changes what the rest of the team sees or hears.
+   Not kept yet: a chord a leader picks in Edit chart while reading in another key can reach the team under its other name, such as D/G♭ for D/F♯; it sounds the same.
 7. Only a group's leaders and church admins plan its dates, publish its setlists and change its events.
 8. Analytics are anonymous counts, sent only while signed in, and never carry a name, a group's song, post text or a note.
 9. Start over leaves none of the person's songs, choices or marks on the device.

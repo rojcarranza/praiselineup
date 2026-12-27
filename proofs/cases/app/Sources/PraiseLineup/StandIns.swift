@@ -2,8 +2,8 @@ import ChordKit
 import Domain
 import Foundation
 
-// The names the shipped files take from screens, the calendar, sign-in and the player, which the replay never uses or only passes along.
-// Nothing here decides anything about a timing or a chart.
+// The names the shipped files take from screens, the calendar, sign-in and the player, which the programs never use or only pass along.
+// Nothing here decides anything a rule is about.
 
 struct ChartChordTarget: Hashable {
     var anchor: InkAnchor
@@ -70,7 +70,7 @@ enum DeviceKeys {
     static func forgetAll(in defaults: UserDefaults) {}
 }
 
-/// This phone's Apple Music pick, as Listen keeps it. The replay hands the timer its recording, so nothing is picked or searched here.
+/// This phone's Apple Music pick, as Listen keeps it. R24's replay hands the timer its recording, so nothing is picked or searched here.
 struct AppleMusicTrack: Codable, Equatable {
     var id: String, title: String, artist: String, duration: TimeInterval
 }

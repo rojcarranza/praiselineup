@@ -2,12 +2,14 @@ import ChordKit
 import Domain
 import Foundation
 
+@testable import PraiseLineup
+
 // Replays, on the app's own code, the order that breaks R24 in the spec (proofs/tla/R24.broken.cfg: a phone times a song, its person edits the
 // chart, the edit is sent) and its neighbours. Anna's phone times the song and saves its order from the Song order sheet while Anna edits a
 // chord, Ben, whose phone has timed the song too, changes the tempo and sends it, and Anna's phone syncs: every order of these moves that
 // keeps want, answer, open, save in turn. After each move no beats have left either phone, and an order only once somebody saved it.
 //
-//   PraiseLineup <part> <of> <folder>    play one share of the orders, so several run at once, with the phones' files in the folder
+//   R24Replay <part> <of> <folder>    play one share of the orders, so several run at once, with the phones' files in the folder
 
 struct Broken: Error { var what: String }
 
