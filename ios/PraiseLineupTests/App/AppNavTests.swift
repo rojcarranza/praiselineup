@@ -1,8 +1,7 @@
 // `AppNavTests` (a song taken out of its setlist leaves the iPhone's stack and the iPad's column, on this Sunday and on a date's page, and
 // does not come back by itself; unsaved edits keep it, also under another tab of the iPhone, and a song that is deleted; Next and Previous,
-// a renamed song and another group; a trip through the sidebar keeps
-// Tools' pick and the pages; Combine keeps where it opened to add to; Settings and the pages read the same on both layouts; a launch route;
-// sign-out)
+// a renamed song and another group; a trip through the sidebar keeps Tools' pick and the pages; Combine keeps where it opened to add to;
+// Settings and the pages read the same on both layouts; a launch route; sign-out)
 
 import XCTest
 

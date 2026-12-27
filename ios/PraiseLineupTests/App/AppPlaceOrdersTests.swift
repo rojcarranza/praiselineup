@@ -116,9 +116,8 @@ final class AppPlaceOrdersTests: XCTestCase {
             if place.settings != nil {
                 defer { world.firstTabIsUp = true }
                 return move(.stack(path.dropLast(), on: .phone))
-            } else {
-                if expected.song?.picked == false { expected.song = nil } else { expected.pages = max(0, expected.pages - 1) }
             }
+            if expected.song?.picked == false { expected.song = nil } else { expected.pages = max(0, expected.pages - 1) }
             return path.isEmpty ? place : move(.stack(path.dropLast(), on: .phone))
         case .padColumnBack:
             if place.section(on: .pad) == .lineup { expected.pages = max(0, expected.pages - 1) }
