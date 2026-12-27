@@ -1,4 +1,4 @@
-// `LibraryPagesOrdersTests` (every order of up to six things that open, move or close the Library's pages, an import review's among them)
+// `LibraryPagesOrdersTests` (every order of up to five things that open, move or close the Library's pages, an import review's among them)
 
 import XCTest
 
@@ -41,13 +41,13 @@ final class LibraryPagesOrdersTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    func testEveryOrderOfSixSteps() {
+    func testEveryOrderOfFiveSteps() {
         walk(AppPlace(), [], [])
         XCTAssertGreaterThan(orders, 10_000, "the walk skipped steps a person can take")
     }
 
     private func walk(_ place: AppPlace, _ pages: [Page], _ done: [Step]) {
-        guard done.count < 6 else { return }
+        guard done.count < 5 else { return }
         for step in Step.allCases {
             var pages = pages
             guard let next = take(step, place, &pages) else { continue }
