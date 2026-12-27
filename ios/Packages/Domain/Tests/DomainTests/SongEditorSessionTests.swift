@@ -148,6 +148,31 @@ final class SongEditorSessionTests: XCTestCase {
         XCTAssertFalse(gate.keepsSongWork(in: .home))
     }
 
+    /// Intent (issue #ISSUE): an unsaved change in the first tab "is still there, or asked about, when another tab is in front and the person
+    /// taps a push for a date".
+    func testAMoveThatClosesAHiddenPageAsksAboutItsWork() {
+        let gate = LeaveGate()
+        let page = NSObject()
+        gate.keep(ObjectIdentifier(page), in: .home)
+        var left = 0
+        gate.request(closing: .library) { left += 1 }
+        XCTAssertEqual(left, 1, "the page that closes holds no work")
+        gate.request(closing: .home) { left += 1 }
+        XCTAssertEqual(left, 1)
+        XCTAssertTrue(gate.isAsking)
+        XCTAssertEqual(gate.asksAboutHiddenWork, .home)
+        gate.keepEditing()
+        XCTAssertFalse(gate.isAsking)
+        XCTAssertTrue(gate.keepsSongWork(in: .home), "Keep editing keeps the work")
+        gate.request(closing: .home) {
+            XCTAssertFalse(gate.keepsSongWork(in: .home), "or the move would find the work and keep its page")
+            left += 1
+        }
+        gate.discard()
+        XCTAssertEqual(left, 2)
+        XCTAssertFalse(gate.isAsking)
+    }
+
     /// Intent (PLS-1183's approved plan): the editor's first change no longer redraws the iPad shell. The shell redraws from what it reads of
     /// the gate, so a hold of the editor's must leave that unchanged, and Edit chart's, which keeps an open chart, must change it.
     func testOnlyEditChartsHoldChangesWhatTheShellDrawsFrom() {

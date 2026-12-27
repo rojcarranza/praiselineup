@@ -42,14 +42,17 @@ struct NavFacts {
     var holdsSongWork: () -> Bool
     /// The same, on a song page of this iPhone tab that is out of sight.
     var keepsSongWork: (LeaveGate.Tab) -> Bool
+    /// Whether the person is in this group.
+    var isInGroup: (UUID) -> Bool
+    /// Opens one of the person's groups.
+    var openGroup: (UUID) -> Void
 
     /// Whether a song page may stay: its song is on the setlist it was opened from, or work on a song would be lost with it. The work is
     /// asked last: a view that reads this then follows the editor's holds only once a song has left, so typing redraws no shell (PLS-1183).
     fileprivate func keeps(_ song: OpenSong) -> Bool {
         let id = currentSongID(song.shown)
         guard let origin = song.origin else { return songExists(id) || holdsWork(in: .home) }
-        // Work out of sight goes with its group: a save in another group would add the song to that one.
-        guard origin.group == group() else { return holdsSongWork() }
+        guard origin.group == group() else { return holdsSongWork() || (keepsSongWork(.home) && origin.group.map(isInGroup) == true) }
         return setlistHolds(id, origin.date) || holdsWork(in: .home)
     }
 
@@ -58,7 +61,7 @@ struct NavFacts {
 
 /// Home, the first tab: This Sunday or Next gig, every group's dates with several groups, or Practice for Just me.
 struct LineupPages: Equatable {
-    /// The first page these were opened over: another one shows none of them.
+    /// The first page these were opened over: another one shows none of them, once no work on the open song would be lost with them.
     fileprivate(set) var home: LineupHome = .thisSunday
     /// The pages over it, bottom first. Never a song.
     fileprivate(set) var pages: [DateRoute] = []
@@ -72,9 +75,11 @@ struct LineupPages: Equatable {
 
     /// What of it still shows.
     @MainActor func settled(_ facts: NavFacts) -> LineupPages {
-        guard home == facts.home() else { return LineupPages(home: facts.home()) }
+        let kept = song.flatMap { facts.keeps($0) ? $0 : nil }
+        let now = facts.home()
+        guard home == now || (kept != nil && facts.holdsWork(in: .home)) else { return LineupPages(home: now) }
         var next = self
-        if let song, !facts.keeps(song) { next.song = nil }
+        next.song = kept
         return next
     }
 
@@ -163,10 +168,11 @@ struct ToolsPlace: Equatable {
 /// pages out of it (`phonePath`, `LineupPages.padColumns`), and a change of layout, as when a large iPhone is turned, moves nothing.
 ///
 /// `after(_:_:)` makes every move. What each section keeps when it is left, and what sends it back to its first page:
-/// - The first tab keeps its pages and its song. A song goes when it leaves the setlist it was opened from, unless Edit chart or the text
-///   editor holds unsaved changes on it, also on an iPhone while another tab or Settings is in front. Another first page (a second group
-///   joined, the last group left) starts with no page open. A setlist editor stays the one of the
-///   group it was opened for.
+/// - The first tab keeps its pages and its song. A song goes when it leaves the setlist it was opened from or another group opens, unless Edit
+///   chart or the text editor holds unsaved changes on it, also on an iPhone while another tab or Settings is in front. Coming back to such a
+///   song opens its own group again. It goes with a group the person is no longer in. Another first page (a second group joined, the last group
+///   left) starts with no page open, and waits for unsaved changes on the open song. A setlist editor stays the one of the group it was
+///   opened for.
 /// - Library keeps its pages. A song page goes when no group on this phone holds the song, unless it holds unsaved changes in the same way.
 ///   An import review opened over a page closes alone, and opened from another tab it never takes the place of a song with unsaved changes.
 /// - A song page of either that shows a removed song the person brings back turns to the new song it is saved as.
@@ -229,6 +235,8 @@ struct AppPlace: Equatable {
         case songBroughtBack(removed: String, as: String)
         case toolSegment(ToolSegment)
         case walk(MetronomeWalk)
+        /// Keep editing was the answer about a song out of sight: it comes to the front of the iPhone, from under another tab or Settings.
+        case backToSong
         /// A page that was open no longer shows. It is let go for good, so a song that comes back to the setlist opens no page by itself.
         case pagesLeft
         /// Signed out, or started over.
@@ -261,6 +269,7 @@ struct AppPlace: Equatable {
         case .pushed(let page, let keepsSong):
             next.tab = .lineup
             next.settings = nil
+            next.lineup.home = facts.home()
             next.lineup.pages = [page]
             if !keepsSong { next.lineup.song = nil }
         case .picked(let id):
@@ -294,11 +303,24 @@ struct AppPlace: Equatable {
             if let shown = next.library.shown, facts.currentSongID(shown) == removed { next.library.moved = new }
         case .toolSegment(let segment): next.tools.segment = segment
         case .walk(let walk): next.tools.walk = walk
+        case .backToSong:
+            next.tab = .lineup
+            next.settings = nil
         case .pagesLeft: break
         case .signedOut: next = AppPlace()
         }
         return next
     }
+
+    /// The group to open as this place takes over from `last`: the one of a song whose unsaved changes come back to the front, since a save
+    /// goes to the group that is open.
+    @MainActor func groupOfWork(comingFrom last: AppPlace, _ facts: NavFacts) -> UUID? {
+        guard firstTabIsUp, !last.firstTabIsUp, facts.keepsSongWork(.home), let group = lineup.song?.origin?.group else { return nil }
+        return group == facts.group() ? nil : group
+    }
+
+    /// The iPhone shows the first tab with no Settings over it.
+    private var firstTabIsUp: Bool { tab == .lineup && settings == nil }
 
     /// The section on screen: on an iPad Settings is one of its own, while on an iPhone it is a page of the first tab.
     func section(on shell: Shell) -> AppSection { shell == .pad && tab == .lineup && settings != nil ? .settings : tab }

@@ -32,7 +32,7 @@ struct LineupStack: View {
     @Environment(AccountModel.self) private var account
 
     var body: some View {
-        let home = LineupHome(store)
+        let home = nav.lineupHome
         NavigationStack(path: Binding(get: { shell == .phone ? nav.phonePath : nav.lineupStack }, set: { nav.send(.stack($0, on: shell)) })) {
             first(home)
                 .toolbar {

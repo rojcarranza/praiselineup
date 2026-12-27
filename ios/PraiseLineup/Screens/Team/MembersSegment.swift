@@ -9,6 +9,8 @@ struct MembersSegment: View {
 
     @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
+    @Environment(AppNav.self) private var nav
+    @Environment(LeaveGate.self) private var gate
     @State private var leaving = false
     @State private var showingRoles = false
 
@@ -16,6 +18,12 @@ struct MembersSegment: View {
     private var footer: String? {
         guard let snapshot = store.account, snapshot.church != nil else { return String(localized: "Invite with a link or the code \(SampleTeam.inviteCode).") }
         return snapshot.inviteCode.map { String(localized: "Invite with a link or the code \(InviteCode.format($0)).") }
+    }
+
+    /// The group's songs close with it, so unsaved changes on one under this tab are asked about first. The only admin cannot leave yet.
+    private func leave() {
+        let closesWork = nav.openGroupHoldsHiddenWork && LeaveRule.of(store.account) != .handOverFirst
+        gate.request(closing: closesWork ? .home : nil) { leaving = true }
     }
 
     var body: some View {
@@ -50,7 +58,7 @@ struct MembersSegment: View {
             }
             if store.canEditEvents { CalendarLinkSection() }
             if store.isSynced {
-                PLButton(title: String(localized: "Leave \(store.churchName)"), variant: .plain, full: true) { leaving = true }
+                PLButton(title: String(localized: "Leave \(store.churchName)"), variant: .plain, full: true, action: leave)
                     .tint(PLColor.danger).foregroundStyle(PLColor.danger).accessibilityIdentifier("leave-group")
             }
             if store.isLeader, !store.reportedPosts.isEmpty {

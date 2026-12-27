@@ -52,8 +52,12 @@ struct LaunchState {
     static var openLink: URL? { UserDefaults.standard.string(forKey: "plOpenLink").flatMap(URL.init(string:)) }
 
     /// `-plOpenPush <payload JSON>` opens a push as if it had been tapped, for tests and pictures: the server's payload, such as
-    /// `{"kind":"moved","teamID":"...","sundayID":"..."}`. Debug builds only.
-    static var openPush: [AnyHashable: Any]? {
+    /// `{"kind":"moved","teamID":"...","sundayID":"..."}`. With `-plState pushOn=tools` (a tab of the iPhone) it is tapped each time that tab
+    /// comes to the front, not at launch. Debug builds only.
+    static var openPush: [AnyHashable: Any]? { current["pushOn"] == nil ? pushPayload : nil }
+    static func openPush(on tab: AppSection) -> [AnyHashable: Any]? { current["pushOn"] == tab.rawValue ? pushPayload : nil }
+
+    private static var pushPayload: [AnyHashable: Any]? {
         #if DEBUG
             // Read from the arguments themselves: the defaults would read a value that starts with a brace as a property list.
             let arguments = CommandLine.arguments

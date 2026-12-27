@@ -35,7 +35,7 @@ final class LibraryPagesOrdersTests: XCTestCase {
     private let review = LibraryRoute.importReview(ImportReview(), .mine)
     private let facts = NavFacts(
         home: { .thisSunday }, group: { nil }, nextDate: { "sun-1" }, currentSongID: { $0 }, songExists: { _ in true }, setlistHolds: { _, _ in true },
-        holdsSongWork: { false }, keepsSongWork: { _ in false })
+        holdsSongWork: { false }, keepsSongWork: { _ in false }, isInGroup: { _ in true }, openGroup: { _ in })
     private var orders = 0
 
     override func setUp() async throws {
@@ -251,6 +251,7 @@ extension NavFacts {
     fileprivate init(_ gate: LeaveGate) {
         self.init(
             home: { .thisSunday }, group: { nil }, nextDate: { "sun-1" }, currentSongID: { $0 }, songExists: { _ in true }, setlistHolds: { _, _ in true },
-            holdsSongWork: { gate.holdsChartEdit || gate.holdsSongEditor }, keepsSongWork: { gate.keepsSongWork(in: $0) })
+            holdsSongWork: { gate.holdsChartEdit || gate.holdsSongEditor }, keepsSongWork: { gate.keepsSongWork(in: $0) },
+            isInGroup: { _ in true }, openGroup: { _ in })
     }
 }

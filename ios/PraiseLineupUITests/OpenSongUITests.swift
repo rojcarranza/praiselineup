@@ -2,8 +2,12 @@ import XCTest
 
 /// Intent (issue #1261): the iPhone and the iPad draw one navigation model, so a song a leader takes out of its setlist closes on the
 /// iPhone's stack as it does in the iPad's chart column (`PadChartColumnUITests`), and an iPhone wide enough for the iPad's columns when it
-/// is turned keeps the page open and the Tools pick. With PL_SHOTS_DIR set it photographs what each test ends on.
+/// is turned keeps the page open and the Tools pick. An unsaved chord in Home is still there, or asked about, whatever the person does under
+/// another tab (issue #ISSUE). With PL_SHOTS_DIR set it photographs what each test ends on.
 final class OpenSongUITests: UITestCase {
+    private let church = "C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A"
+    private let band = "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"
+
     override func setUpWithError() throws {
         continueAfterFailure = false
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "the iPhone's stack; the iPad's column has its own suite")
@@ -11,10 +15,11 @@ final class OpenSongUITests: UITestCase {
         addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
     }
 
-    private func launch(route: String, state: String) -> XCUIApplication {
+    private func launch(route: String, state: String, push: String? = nil) -> XCUIApplication {
         launch(
             LaunchScenario(
-                arguments: ["-plRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-plState", state], freshRoot: true))
+                arguments: ["-plRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-plState", state]
+                    + (push.map { ["-plOpenPush", $0] } ?? []), freshRoot: true))
     }
 
     private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
@@ -115,6 +120,105 @@ final class OpenSongUITests: UITestCase {
         app.alerts.buttons["Discard changes"].tap()
         XCTAssertTrue(app.buttons["Start stage mode"].appears(within: 10), "the page stayed after its last change was answered")
         shoot("phone-edit-answered")
+    }
+
+    /// The church's song, opened from its date in Home by a person in a church and a band, with one chord hidden and not saved.
+    private func launchWithAnUnsavedChord(state: String = "", push: String? = nil) -> XCUIApplication {
+        let app = launch(route: "date-sun-1", state: "groups=2,repro=church-songs" + state, push: push)
+        let row = element(app, "song-11111111-1111-1111-1111-111111111111")
+        XCTAssertTrue(row.appears(within: 15), "the church's date did not open")
+        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+        row.tap()
+        XCTAssertTrue(app.buttons["song-edit"].appears(within: 10), "the chart did not open")
+        app.buttons["song-edit"].tap()
+        let chord = app.staticTexts["chord D"].firstMatch
+        XCTAssertTrue(chord.appears(within: 5), "Edit chart did not open")
+        chord.tap()
+        XCTAssertTrue(app.buttons["Hide for me"].appears(within: 5), "the chord's menu did not open")
+        app.buttons["Hide for me"].tap()
+        expectTheUnsavedChord(in: app, "the chord did not change")
+        return app
+    }
+
+    private func expectTheUnsavedChord(in app: XCUIApplication, _ otherwise: String, line: UInt = #line) {
+        let status = app.staticTexts["edit-status"]
+        XCTAssertTrue(status.appears(within: 5) && status.isHittable, otherwise, line: line)
+        XCTAssertEqual(status.label, "1 change", line: line)
+    }
+
+    /// The question about the chord in Home, asked over another tab.
+    private func answer(_ button: String, in app: XCUIApplication, _ otherwise: String, line: UInt = #line) {
+        let alert = app.alerts["Discard your changes?"]
+        XCTAssertTrue(alert.appears(within: 5), otherwise, line: line)
+        XCTAssertTrue(alert.staticTexts["What you changed in the song open in Home is not saved."].exists, line: line)
+        alert.buttons[button].tap()
+    }
+
+    /// Intent (issue #ISSUE): a tapped push for a date opens its page in Home, so it asks about the unsaved chord there first.
+    func testAPushAsksAboutAnUnsavedChordUnderAnotherTab() {
+        let push = #"{"kind":"moved","teamID":"7E0481C8-C4FA-45E4-A5F3-32083E14130E","sundayID":"gig-1"}"#
+        let app = launchWithAnUnsavedChord(state: ",pushOn=tools", push: push)
+        app.tabBars.buttons["Tools"].tap()
+        XCTAssertTrue(app.alerts["Discard your changes?"].appears(within: 10), "the push closed the unsaved chord without a word")
+        shoot("push-asks-over-tools")
+        answer("Keep editing", in: app, "the push did not ask")
+        expectTheUnsavedChord(in: app, "Keep editing did not go back to the chord")
+        shoot("push-keep-editing")
+
+        app.tabBars.buttons["Tools"].tap()
+        answer("Discard changes", in: app, "the push did not ask again")
+        XCTAssertTrue(app.staticTexts["The Rusty Anchor"].firstMatch.appears(within: 10), "the band's gig did not open")
+        XCTAssertFalse(app.staticTexts["edit-status"].exists)
+        shoot("push-discarded")
+    }
+
+    /// Intent (issue #ISSUE): opening another group loses no unsaved chord. It waits in Home, and is saved in the group it belongs to.
+    func testAnUnsavedChordWaitsWhileAnotherGroupIsOpen() {
+        let app = launchWithAnUnsavedChord()
+        app.tabBars.buttons["Groups"].tap()
+        let row = element(app, "group-\(band)")
+        XCTAssertTrue(row.appears(within: 5))
+        row.tap()
+        XCTAssertTrue(app.buttons["Members"].appears(within: 5), "the band did not open")
+        app.buttons["Members"].tap()
+        XCTAssertTrue(app.staticTexts["4 members"].appears(within: 5), "the band's page did not open")
+
+        app.tabBars.buttons["Home"].tap()
+        XCTAssertTrue(app.buttons["lineup-stage"].appears(within: 3) || app.staticTexts["edit-status"].exists, "Home did not come back")
+        shoot("group-switch-back-in-home")
+        expectTheUnsavedChord(in: app, "opening another group closed the unsaved chord without a word")
+        app.buttons["edit-done"].tap()
+        app.alerts["Save your changes?"].buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["song-edit"].appears(within: 5), "the song's page closed")
+
+        app.tabBars.buttons["Groups"].tap()
+        XCTAssertTrue(app.staticTexts["2 members"].appears(within: 5), "the church, whose song it is, did not open again")
+    }
+
+    /// Intent (issue #ISSUE): starting a group and leaving one give Home another first page, so both ask about the unsaved chord there.
+    func testStartingAGroupAndLeavingOneAskAboutAnUnsavedChord() {
+        let app = launchWithAnUnsavedChord()
+        app.tabBars.buttons["Groups"].tap()
+        XCTAssertTrue(app.buttons["Start a group"].appears(within: 5))
+        app.buttons["Start a group"].tap()
+        let kind = app.buttons["start-group-band"]
+        XCTAssertTrue(kind.appears(within: 5))
+        kind.tap()
+        answer("Keep editing", in: app, "Start a group closed the unsaved chord without a word")
+        expectTheUnsavedChord(in: app, "Keep editing did not go back to the chord")
+
+        app.tabBars.buttons["Groups"].tap()
+        element(app, "group-\(church)").tap()
+        XCTAssertTrue(app.buttons["Members"].appears(within: 5))
+        app.buttons["Members"].tap()
+        let leave = app.buttons["leave-group"]
+        XCTAssertTrue(leave.appears(within: 5))
+        for _ in 0..<4 where !leave.isHittable { app.swipeUp() }
+        leave.tap()
+        shoot("leave-asks")
+        answer("Discard changes", in: app, "Leave said nothing about the unsaved chord")
+        XCTAssertTrue(app.staticTexts["Leave New Life Church?"].appears(within: 5), "the Leave sheet did not open after the answer")
+        shoot("leave-after-discard")
     }
 
     /// Only an iPhone as wide as a Pro Max or a Plus shows the iPad's columns when it is turned.
