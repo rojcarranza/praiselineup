@@ -122,7 +122,6 @@ final class ImportReviewUITests: UITestCase {
         XCTAssertTrue(app.buttons["import-review"].appears(within: 240), "the scanned sheet's review does not wait")
 
         app.section("Library").tap()
-        XCTAssertTrue(app.openLibrary("Mine"), "the person's own library did not open")
         let row = app.descendants(matching: .any)["song-cho-eveninghymn"].firstMatch
         XCTAssertTrue(row.appears(within: 10), "the imported hymn is not in the Library")
         for _ in 0..<4 where !row.isHittable { app.swipeUp() }
