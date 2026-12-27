@@ -70,14 +70,12 @@ extension Store {
 
     // MARK: Deleting a song
 
-    /// Whether this person may delete the song: their own, or a group song when they lead the group. Starter songs and a parked group's songs never.
+    /// Whether this person may delete the song (`SavedState.mayRemove`). A parked group's songs never.
     func canRemove(_ id: String) -> Bool { songStore.canRemove(id) }
 
     /// Every song `canRemove` allows, found in one pass: a screen that asks about each of many rows (Library draws sixteen a letter, in a
     /// library of thousands) asks this once instead of scanning every song for each row (PLS-1166).
     var removableSongIDs: Set<String> { library.removable }
-
-    func canRemove(_ song: Song, leader: Bool) -> Bool { Song.mayRemove(song, leader: leader) }
 
     /// Whether a date's lineup or the Just me setlist plays the song, so deleting it archives it instead.
     func isUsed(_ id: String) -> Bool { lineupStore.isUsed(id) }

@@ -3,10 +3,10 @@ import XCTest
 @testable import Domain
 @testable import PraiseLineup
 
-/// How often a new song, church event or date stands in its group while the answer to its first save is missing and another group is open.
-/// The phone then reads the group's lists before it sends the save again, and the server lists the thing under an id the phone has not heard.
-/// Each test plays an order of `docs/state-machines/NewInAClosedGroup.tla` on the app's own code, for its rules StandsOnce, RemovedStaysAway
-/// and AllShown.
+/// How often a new song, church event or date stands in its group while the answer to its first save is missing, or after the server refused
+/// it, and another group is open. After a lost answer the phone reads the group's lists before it sends the save again, and the server lists
+/// the thing under an id the phone has not heard; after a refusal no list holds it. Each test plays an order of
+/// `docs/state-machines/NewInAClosedGroup.tla` on the app's own code, for its rules StandsOnce, RefusedStays, RemovedStaysAway and AllShown.
 @MainActor
 final class NewInAClosedGroupTests: SyncTestCase {
     private let hope = GroupDTO(
@@ -24,8 +24,10 @@ final class NewInAClosedGroupTests: SyncTestCase {
         var events: [[String: Any]] = []
         var dates: [[String: Any]] = []
         private var keys: [String: String] = [:]
-        /// How many saves the server refuses with a 503, storing nothing.
+        /// How many saves the server answers with a 503, storing nothing.
         var down = 0
+        /// The server refuses every save for good, storing nothing, as it does one it cannot read or one of a person who no longer leads.
+        var refuses = false
 
         static func json(_ value: Any) -> String { String(decoding: try! JSONSerialization.data(withJSONObject: value), as: UTF8.self) }
         private static func object(_ json: String) -> [String: Any] {
@@ -50,6 +52,7 @@ final class NewInAClosedGroupTests: SyncTestCase {
                 down -= 1
                 return (503, "")
             }
+            if refuses { return (400, #"{"error":true,"reason":"Unknown key"}"#) }
             var sent = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
             let key = sent.removeValue(forKey: "clientID") as! String
             if let id = keys[key] { return (200, Self.json(self[keyPath: list].first { $0["id"] as? String == id }!)) }
@@ -113,6 +116,10 @@ final class NewInAClosedGroupTests: SyncTestCase {
         XCTAssertTrue(store.add(typed))
     }
 
+    private func addEvent(_ store: Store) {
+        XCTAssertNotNil(store.addGroupEvent(title: "Carols", startsAt: evening, endsAt: nil, place: "", note: ""))
+    }
+
     /// The save reaches the server, its answer is lost, and the next try fails after the group was read, as when the server is down for a moment.
     private func loseTheAnswer(_ request: String, _ store: Store, _ engine: SyncEngine, _ server: Server, _ add: () -> Void) async {
         SyncStub.lostAnswers = [request]
@@ -145,7 +152,7 @@ final class NewInAClosedGroupTests: SyncTestCase {
     func testANewEventStandsOnceWhenItsGroupIsReadBeforeItsSaveIsAnswered() async {
         let (store, engine, server) = await leader()
         await loseTheAnswer(postEvent, store, engine, server) {
-            XCTAssertNotNil(store.addGroupEvent(title: "Carols", startsAt: evening, endsAt: nil, place: "", note: ""))
+            addEvent(store)
         }
         server.add(event: "Supper", at: "2036-12-24T20:00:00Z")
         store.open(group: hope.id)
@@ -216,5 +223,91 @@ final class NewInAClosedGroupTests: SyncTestCase {
         XCTAssertEqual(store.waitingChangeCount, 0)
         XCTAssertEqual(store.state.customSongs.map(\.id), [copy])
         XCTAssertEqual(songs(store), ["Holy"])
+    }
+
+    // MARK: Refused
+
+    /// Intent: "A new group song the server refused stays on the phone that made it, also after its person opens another group, until they send
+    /// it again or delete it." Library reads the group that is not open, and no list there holds the song. Refused while its group is open, and
+    /// refused from the group that is not open any more.
+    func testARefusedNewSongStaysWhenAnotherGroupOpensUntilItIsSentAgain() async throws {
+        for refusedWhileOpen in [true, false] {
+            let order = refusedWhileOpen ? "refused, then another group opens" : "another group opens, then refused"
+            SyncStub.reset()
+            try? FileManager.default.removeItem(at: dir)
+            let (store, engine, server) = await leader()
+            server.refuses = true
+            addSong(store)
+            if refusedWhileOpen { await engine.syncNow() }
+            store.open(group: hope.id)
+            await engine.syncNow()
+            XCTAssertEqual(store.waitingChangeCount, 0, "\(order): nothing waits any more")
+            server.add(song: "Glory")
+            await engine.syncNow()
+            XCTAssertEqual(songs(store), ["Glory", "Holy"], "\(order): Library, with the song another leader added")
+            store.open(group: grace)
+            await engine.syncNow()
+            XCTAssertEqual(songs(store), ["Glory", "Holy"], "\(order): its group opened again and read whole")
+            XCTAssertEqual(songs(Store(directory: dir)), ["Glory", "Holy"], "\(order): after a relaunch")
+
+            server.refuses = false
+            var edited = try XCTUnwrap(store.song(typed.id), order)
+            edited.key = "E"
+            XCTAssertTrue(store.add(edited))
+            store.open(group: hope.id)
+            await engine.syncNow()
+            await engine.syncNow()
+            XCTAssertEqual(songs(store), ["Glory", "Holy"], "\(order): sent again, once")
+            XCTAssertEqual(server.songs.compactMap { $0["title"] as? String }.sorted(), ["Glory", "Holy"], "\(order): the server has it")
+        }
+    }
+
+    /// "Until they … delete it", also when the refusal came because the person no longer leads the group: nobody else has the song to delete.
+    func testARefusedNewSongCanBeDeletedByItsPersonWhoNoLongerLeads() async throws {
+        for role in ["leader", "member"] {
+            SyncStub.reset()
+            try? FileManager.default.removeItem(at: dir)
+            let (store, engine, server) = await leader()
+            server.add(song: "Glory")
+            await engine.syncNow()
+            server.refuses = true
+            addSong(store)
+            SyncStub.routes["GET churches"] = { [church, hope] _ in
+                (
+                    200,
+                    #"[{"name":"Probe Church","id":"\#(church)","role":"\#(role)","country":"NL"},{"name":"Hope Church","id":"\#(hope.id)","role":"member","country":"NL"}]"#
+                )
+            }
+            store.open(group: hope.id)
+            await engine.syncNow()
+            store.open(group: grace)
+            await engine.syncNow()
+            XCTAssertEqual(store.isLeader, role == "leader")
+            XCTAssertEqual(songs(store), ["Glory", "Holy"], role)
+            let glory = try XCTUnwrap(server.songs.first?["id"] as? String)
+            XCTAssertEqual(store.removableSongIDs, role == "leader" ? [typed.id, glory] : [typed.id], "\(role): what Library offers to delete")
+            XCTAssertEqual(store.removeSong(typed.id), false, role)
+            let sent = await requests { await engine.syncNow() }
+            XCTAssertFalse(sent.contains { $0.hasPrefix("DELETE") }, "\(role): the server has nothing to delete: \(sent)")
+            store.open(group: hope.id)
+            await engine.syncNow()
+            XCTAssertEqual(songs(store), ["Glory"], "\(role): it stays away")
+        }
+    }
+
+    /// A refused event stayed before this rule was written down; the same orders hold it there.
+    func testARefusedNewEventStaysWhenAnotherGroupOpens() async {
+        let (store, engine, server) = await leader()
+        server.refuses = true
+        addEvent(store)
+        await engine.syncNow()
+        store.open(group: hope.id)
+        server.add(event: "Supper", at: "2036-12-24T20:00:00Z")
+        await engine.syncNow()
+        await engine.syncNow()
+        XCTAssertEqual(events(store), ["Carols", "Supper"])
+        store.open(group: grace)
+        await engine.syncNow()
+        XCTAssertEqual(events(store), ["Carols", "Supper"])
     }
 }

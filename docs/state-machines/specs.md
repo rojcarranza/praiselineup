@@ -96,6 +96,7 @@ Each has an issue that holds the test or the order, or stands in the file of ord
 | `SetlistSongChange`, R6 | Fixed: a leader changed a song's own key, tempo or time signature after a date was planned with it, and phones that had read the date played the new one while the server, and every phone that read the date later, kept the planned one. | The orders with `songtempo`, `songkey` and `songtime` in [R6.txt](../../proofs/cases/R6.txt) |
 | `NewInAClosedGroup`, StandsOnce | Fixed: a new song or church event lost the answer to its first save and its leader opened another group; the read of the first group put the server's copy beside it. A song kept both rows after the answer. | [#1538](https://github.com/rojcarranza/praiselineup/issues/1538) |
 | `NewInAClosedGroup`, RemovedStaysAway | Fixed: a new song or church event removed on the phone after that lost answer came back with the same read, until the removal was sent. | [#1538](https://github.com/rojcarranza/praiselineup/issues/1538) |
+| `NewInAClosedGroup`, RefusedStays | Fixed: the server refused a new song and its leader opened another group; the read of the first group took the song off the phone, and what they had typed was lost. | [#1550](https://github.com/rojcarranza/praiselineup/issues/1550) |
 
 `AddSongIntake` came with the change that built what it plans, so its `today` runs show Add song as it was before.
 `SoundSession` broke none of its rules until it held the app going behind another one and the wait before a listen starts; the faults it then showed ([#1504](https://github.com/rojcarranza/praiselineup/issues/1504)) are fixed, and its runs `broken-start-waits` and `broken-open-behind` are the app before that.
@@ -113,6 +114,7 @@ A song takes the answer whole when nobody edited it on the phone ([#1399](https:
 A song removed there before the answer came goes as an edit does ([#1405](https://github.com/rojcarranza/praiselineup/issues/1405)): `FirstSave-broken-removal-not-seen` is the app that compared only the words.
 A save refused after an earlier send lost its answer, by the server or by the phone itself, keeps its key: `FirstSaves-broken-refusal-forgets-key` is the app that forgot it. `FirstSaves` runs `FirstSave` as a song, a date and an event, each as it is built.
 A replay on the app's own code found the first of the two faults of `NewInAClosedGroup` ([#1538](https://github.com/rojcarranza/praiselineup/issues/1538)), and the spec was written with the fix: its runs `broken-takes-all` and `broken-takes-all-removed` are the app before it.
+Its run `broken-drops-refused` is the app before [#1550](https://github.com/rojcarranza/praiselineup/issues/1550).
 
 These orders look like faults and are not:
 
@@ -122,6 +124,7 @@ These orders look like faults and are not:
 - An unregister that waits for the network is lost when the app is closed, since the old sign-in is kept in memory only, on purpose.
 - An edit to a song another leader deleted is dropped, and Settings says so.
 - Two leaders who open stage mode in the same moment both hear that nobody leads, and the later one gets the lead.
+- A new song or event whose answer was lost and whose save sent again is refused stands beside the server's copy until it is sent again or deleted: no list says that the two are one.
 - A tuner opened during a call reads No microphone until its page is left and shown again.
 
 ## Which state machines have a spec
