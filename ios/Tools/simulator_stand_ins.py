@@ -70,6 +70,8 @@ case "$*" in
     [ -z "$PL_PS_REAL" ] || /bin/ps -axww -o args= ;;
   "-axww -o pid=,ppid=,time=,args=") ;;
   "-ww -o args= -p "*) awk -F '\\t' -v p="$5" '$1 == p { print $3; found = 1 } END { exit !found }' "$PL_PS" ;;
+  # When a run's own process started, which ui_minutes.py asks of the Mac.
+  "-o lstart= -p "*) exec /bin/ps "$@" ;;
   *) echo "ps stand-in: unexpected arguments: $*" >&2; exit 2 ;;
 esac
 """

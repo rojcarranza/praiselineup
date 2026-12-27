@@ -69,6 +69,25 @@ An edited UI test runs three times in a row on each device, with no retries, not
 A speed journey in `PerformanceUITests` is not repeated this way.
 The full run still runs every UI suite on both devices.
 
+### The limit of 150 minutes
+
+A change's UI and speed tests stop at 150 minutes in all, and the rest waits for the full run (`ios/Tools/ui_minutes.py`, issue #1298).
+
+- `task_simulator.sh run` counts every `xcodebuild` its program starts that runs UI tests, in a script of your own too: the saved seconds of the tests it names on that device, times `-test-iterations`, and two minutes when it builds.
+  Once a run has ended it counts what it took, its build included and its waits in line not.
+  The speed stage a change runs by itself (`nightly_ui_tests.sh --here --only speed`) counts too.
+- A run that would go over is refused with exit 3 before it waits for anything, or, from a script, when the script reaches it.
+  The refusal names the tests that still fit, the ones your branch edits first and then in the order you named them, so name the changed screen's suite first.
+  Run those; the rest waits for the full run.
+  Never get round a refusal, as with an `xcodebuild` outside `run`: a later fix's tests are refused after 150 minutes too.
+- The last line of a change's report is what `python3 ios/Tools/ui_minutes.py report` prints: the minutes planned and spent, and the tests left to the full run.
+- A UI test that hangs is stopped after 10 minutes, fails, and the next one starts.
+- The seconds are in `ios/Tools/ui_test_times.tsv`, one row a test.
+  After adding, renaming or slowing a test, save them from the logs of its passing runs: `python3 ios/Tools/ui_minutes.py save iphone <log>...`, and `ipad` for the iPad's.
+  A test over 60 seconds on a device needs a reason at the end of its row, and one that skips on both needs what it runs with; `python3 ios/Tools/check_ui_times.py` fails one without, a test with no row and a row with no test.
+  Make a slow test faster before you write a reason.
+- The tally is one file in the working copy's git folder and starts at nothing in a new working copy; a working copy that starts a second change deletes it (the top of `ui_minutes.py` names it).
+
 When a scenario names a layout failure, such as a page scrolled past a box, a UI test that checks the frames is written with the first build.
 It runs on the iPhone and the iPad, with the keyboard up, before the review.
 

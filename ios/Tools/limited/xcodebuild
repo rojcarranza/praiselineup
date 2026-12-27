@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stands before the real xcodebuild in the PATH of each program task_simulator.sh run starts, and counts its UI tests against the
+# change's limit (ui_minutes.py), also in a script whose own name and arguments say nothing of them.
+exec python3 -I "$(dirname "$0")/../ui_minutes.py" run --device "${task_simulator_device:?}" -- xcodebuild "$@"

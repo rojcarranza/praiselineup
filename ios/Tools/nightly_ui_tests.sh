@@ -129,6 +129,13 @@ if [ -n "$rerun$fixes" ]; then
   ui_workers=1 server_skips=""
 fi
 wanted() { [ -z "$only" ] || case " $only " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
+# The speed tests a change runs by themselves count toward its limit (ui_minutes.py), which is asked before the build they need.
+xcode=xcodebuild speed_xcode=xcodebuild
+counted_speed() { python3 -I "$here/ui_minutes.py" run --device iphone -- xcodebuild "$@"; }
+if [ $mode = here ] && [ -n "$only" ] && wanted speed; then
+  speed_xcode=counted_speed
+  python3 -I "$here/ui_minutes.py" check --device iphone -- xcodebuild -only-testing:PraiseLineupUITests/PerformanceUITests test-without-building || exit $?
+fi
 
 # A version that already has a result is not tested again, unless --again says so. This stops before the run's folder, lock or
 # simulators exist, so a skipped run writes no result.
@@ -319,6 +326,7 @@ finish() {
   range=""
   [ $mode = rerun ] || range=$(commit_range)
   python3 -I "$here/nightly_summary.py" report "$rows" "$commit" "$stamp" "$run" "$PL_NIGHTLY_FAILURES" "$range" "$mac" > "$run/summary.md"
+  python3 -I "$here/ui_minutes.py" grown "$run" >> "$run/summary.md"
   # latest is the last full run of origin/main; a --here, --ref or --only trial leaves it where it was.
   [ $mode = main ] && [ -z "$only" ] && ln -sfn "$run" "$home_dir/latest"
   overall=$(python3 -I "$here/nightly_summary.py" overall "$rows")
@@ -525,7 +533,9 @@ xcb() { # $1 xcresult, $2 log, $3 udid, rest: extra xcodebuild arguments; TEST_R
   result=$1 logfile=$2 udid=$3
   shift 3
   rm -rf "$result"
-  bounded "$logfile" xcodebuild -project "$proj" -scheme "${scheme:-PraiseLineup}" -derivedDataPath "$dd" -destination "platform=iOS Simulator,id=$udid" \
+  # No UI test may hang longer (HUNG_SECONDS in ui_minutes.py): xcodebuild fails it and goes on with the next one.
+  case " $*" in *" -only-testing:PraiseLineupUITests"*) set -- -test-timeouts-enabled YES -default-test-execution-time-allowance 600 "$@" ;; esac
+  bounded "$logfile" "$xcode" -project "$proj" -scheme "${scheme:-PraiseLineup}" -derivedDataPath "$dd" -destination "platform=iOS Simulator,id=$udid" \
     -resultBundlePath "$result" "$@"
 }
 # Removes the app from a clone before the first launch on it: what an earlier run left of it, such as a stage mode Live Activity its
@@ -821,6 +831,7 @@ if [ $built -eq 0 ]; then
     sim_speed=$(new_sim speed "$phone_base" 'iPhone 18 Pro')
     settled "$sim_speed" speed
     quiet speed
+    xcode=$speed_xcode
     xcb "$run/speed.xcresult" "$run/speed.log" "$sim_speed" test-without-building -only-testing:PraiseLineupUITests/PerformanceUITests \
       -skip-testing:PraiseLineupUITests/PerformanceUITests/testTabSwitches -skip-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt2000Songs \
       -skip-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt5000Songs \
@@ -844,7 +855,7 @@ if [ $built -eq 0 ]; then
     fi
     tabs_status=$status_of_last
     shut_down "$sim_tabs"
-    dd=$debug_dd
+    dd=$debug_dd xcode=xcodebuild
     scheme=PraiseLineup
     if [ $speed_status -ne 0 ]; then status_of_last=$speed_status; else status_of_last=$tabs_status; fi
     speed_results="$run/speed.xcresult,$run/speed-tabs.xcresult"
