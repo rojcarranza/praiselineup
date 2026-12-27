@@ -1085,6 +1085,7 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
   `AppPlace.after(_:_:)` (`App/AppPlace.swift`) is the one function every move goes through, and the machine is listed in `ios/PraiseLineup/.architecture.json`.
   The iPhone's stack (`phonePath`) and the iPad's columns (`padColumns`) are read out of it and hold nothing themselves, so turning a large iPhone or resizing an iPad window moves nothing.
   What each section keeps when it is left, and what sends it back to its first page, is in the comment on `AppPlace`.
+  Signing out, deleting the account and starting over also give the first tab a new stack (`AppNav.starts`), because SwiftUI now and then ignores an emptied path there and leaves Settings on screen.
   Every read checks the open song (`LineupPages.resolve`): it shows only while the setlist of the date it was opened from holds it, in the group it was opened in, by the id it goes by now, or while Edit chart or the text editor holds unsaved changes.
   A song opened from no date, as Practice's are, and a Library song page show while a group on this phone holds the song, or while they hold unsaved changes in the same way.
   On an iPhone those changes also count while another tab or a page is in front of them: `holdsUnsavedWork` (`Screens/HoldsUnsavedWork.swift`) tells `LeaveGate` of them, by tab (`keptTab`), until they are saved or their page is gone, so a teammate's change to a setlist closes no page with unsaved work under another tab.
