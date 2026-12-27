@@ -277,7 +277,7 @@ flowchart TD
   (Fact: `docs/RELEASING.md`, "Each release".)
 - `upload` refuses unless the newest `origin/main` (or release branch) holds the notes, the version is above the newest version a tag the commit holds names and above every tag of its `X.Y` line that the commit does not hold, such as an older commit or a fix on `release/X.Y` beside a TestFlight upload of `main` (a build testers have received closes its version) and is not below the version `status` proposes, and no tag holds the build number, and takes the version from the commit's project file.
   It makes a clean clone of the commit, stamps the version and the next build number into it, writes the Google and Spotify client ids and the TelemetryDeck app id from Infisical into the clone and stops if it cannot, asks `Type yes`, archives the clone, refuses an archive whose app has an empty `PLGoogleClientID`, `PLSpotifyClientID` or `PLTelemetryDeckAppID`, uploads, and only after `Upload succeeded` tags the passed commit and pushes just those tags.
-  (Fact: `docs/RELEASE.md` step 5, `docs/RELEASING.md`.)
+  (Fact: `docs/RELEASE.md`, "Before any build goes out", `docs/RELEASING.md`.)
 - `upload` builds only a commit that a passed full run tested itself, or a failed one whose rerun passed.
   A commit on top of a passed one is not covered, release files only or not; a failed run with no passing rerun and a missing run refuse.
   (Fact: `docs/RELEASING.md`.)

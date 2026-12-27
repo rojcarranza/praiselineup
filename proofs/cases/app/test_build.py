@@ -177,6 +177,7 @@ class Build(unittest.TestCase):
         return (program.read_text() if process.returncode == 0 else None), asked
 
     def test_a_new_checkout_builds_again_in_the_kept_folder(self):
+        # The first check finds no kept folder, so it builds from nothing.
         self.assertEqual(self.build(self.checkout("one", "first")), ("first", [f"from nothing {self.kept}/build"]))
         self.assertEqual(self.build(self.checkout("two", "second")), ("second", [f"again {self.kept}/build"]))
 
@@ -185,12 +186,6 @@ class Build(unittest.TestCase):
         self.build(app)
         newer = VERSION.replace("6.4.4", "6.5")
         self.assertEqual(self.build(app, FAKE_VERSION=newer)[1], [f"from nothing {self.kept}/build"])
-
-    def test_a_missing_folder_builds_from_nothing(self):
-        app = self.checkout("one", "first")
-        self.build(app)
-        shutil.rmtree(self.kept)
-        self.assertEqual(self.build(app), ("first", [f"from nothing {self.kept}/build"]))
 
     def test_a_folder_that_may_not_be_written_is_not_used(self):
         app = self.checkout("one", "first")

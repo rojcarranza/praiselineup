@@ -50,6 +50,7 @@ Changes reach `main` only as a pull request (see `AGENTS.md`); a release is cut 
 
    It must end with `ok: every proof asked for holds.`; a `Refused` line stops the release.
    Then `rm -rf "$clean"`.
+   A commit that holds no `scripts/proofs.sh`, such as one on a fix branch cut from a release made before the check, has no proof check to run, so skip this step for it.
 3. The unit tests pass (`ios/Tools/gate_unit_tests.sh`).
 4. Run the two tests `docs/TECH-SPEC.md` section 16 requires before each TestFlight build: the stage mode UI test with networking off, and the onboarding UI test with an invite code.
 5. Run the release steps in [RELEASING.md](RELEASING.md): the What's New text is already merged to `main` (`notes-check`), then `upload` on a passed commit; the change log is drafted after the upload.
