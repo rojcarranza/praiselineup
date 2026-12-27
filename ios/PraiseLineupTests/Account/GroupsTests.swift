@@ -69,7 +69,7 @@ final class GroupsTests: XCTestCase {
         return (account, store)
     }
 
-    /// Intent (PLS-492 change 15, answer member_song = own-song; PRD Q15: only a leader adds to a group's library): a member's Add song in a
+    /// Intent (PLS-492 change 15, answer member_song = own-song; PRD Q15: leaders and church admins add, members ask): a member's Add song in a
     /// one-group Library makes a song of their own, which is never queued for the server and stays through Sign out, keep my songs.
     func testAMembersAddSongInOneGroupIsTheirOwnSongAndIsNotSent() async throws {
         StubServer.routes["POST auth/test"] = (200, #"{"user":\#(user),"token":"tok"}"#)
@@ -87,8 +87,9 @@ final class GroupsTests: XCTestCase {
         XCTAssertNotNil(store.state.customSongs.first { $0.id == id })
     }
 
-    /// Intent (PRD I and L: own songs past 30 need Plus, in a group or not): a one-group member's new song is their own, so Add song offers Plus
-    /// at 30 of 30, the same check `add` makes, instead of opening an editor whose save is then dropped.
+    /// Intent (Plus, built and switched off, PRD 9: with the payment switch on, own songs past 30 need Plus, in a group or not): a one-group
+    /// member's new song is their own, so Add song offers Plus at 30 of 30, the same check `add` makes, instead of opening an editor whose save
+    /// is then dropped.
     func testAOneGroupMembersThirtyFirstOwnSongGetsThePlusOfferFromAddSong() async throws {
         Payments.enabled = true  // the 30-song limit exists only while payment is on (PLS-320)
         defer { Payments.enabled = false }

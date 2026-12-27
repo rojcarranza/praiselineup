@@ -8,9 +8,10 @@ import XCTest
 @testable import Domain
 @testable import PraiseLineup
 
-/// Intent (PLS-277 / PRD 6.1 B): "A leader can delete a group song, and anyone can delete their own song, from Library or the song page; a song a
-/// setlist uses is archived instead (hidden from Library, still playing in that setlist); deleting an own song frees a slot under the 30 free
-/// songs and syncs through Plus."
+/// Intent (PLS-277; PRD 6.1 B: "Archive instead of delete when a setlist uses the song"): a leader can delete a group song, and anyone can
+/// delete their own song, from Library or the song page; a song a setlist uses is archived instead (hidden from Library, still playing in
+/// that setlist). A deleted own song is deleted on the person's other devices too, and frees a slot under the 30-song limit where the payment
+/// switch is on.
 @MainActor
 final class RemoveSongTests: SyncTestCase {
     private var unusedChanges: String {

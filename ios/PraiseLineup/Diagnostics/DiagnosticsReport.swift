@@ -87,7 +87,7 @@ enum DiagnosticsReport {
 }
 
 /// Reports waiting to be sent, one file each in the app's own folder. A report leaves only while a person is signed in
-/// (Just me keeps everything on the device), and a cap keeps the folder small.
+/// (Just me sends nothing to PraiseLineup), and a cap keeps the folder small.
 struct DiagnosticsQueue: Sendable {
     var directory: URL
     var limit = 20

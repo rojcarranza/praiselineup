@@ -6,12 +6,11 @@
 
 import XCTest
 
-/// Intent (PLS-12, PRD L "Several groups"): "With two or more groups the first tab lists every group's coming dates soonest
-/// first, each tagged with its group's kind; Groups lists your groups and offers Start a group and Join with a code;
-/// Library has chips for each group and Add song asks where the song goes; Leave is on the group's Members page." The tabs read Home and
-/// Groups whatever groups a person is in (issue #1268). Ruth Jansen, a drummer in New Life Church and The Wanderers, is
-/// seeded by `-plState groups=2`; no server stands behind her. With PL_SHOTS_DIR set the journey also photographs each step, for the
-/// pictures that go with the change.
+/// Intent (PLS-12, PRD L "Several groups"): with two or more groups, Home lists every group's coming dates soonest first, each tagged with
+/// its group's kind; Groups lists your groups and offers Start a group and Join with a code; Library opens on the person's libraries with one
+/// search across them, and Add song asks where the song goes; Leave is on the group's Members page. The tabs read Home and Groups whatever
+/// groups a person is in (issue #1268). Ruth Jansen, a drummer in New Life Church and The Wanderers, is seeded by `-plState groups=2`; no
+/// server stands behind her. With PL_SHOTS_DIR set the journey also photographs each step, for the pictures that go with the change.
 /// Intent (PLS-618, "On an iPad, every sentence outside Settings and the account questions that names the device says this iPad, and an
 /// iPhone keeps its words"): the Leave sheet and Add song's Photos row names the device the test runs on.
 final class GroupsUITests: UITestCase {
@@ -242,8 +241,8 @@ final class GroupsUITests: UITestCase {
         XCTAssertEqual(app.wordsNamingAnotherDevice.count, 0, "no words on the Leave sheet name another device")
     }
 
-    /// Intent (PRD 6.2 L, PLS-277): "iPad: the sidebar lists Home, Library, Tools and each group by name." Opening a group's row opens
-    /// that group's own Feed, Schedule and Members.
+    /// Intent (PRD 6.2 L, PLS-277): "iPad: the sidebar lists Home, Library, Tools and Groups, with each group by name under Groups when there
+    /// are two or more, and Settings." Opening a group's row opens that group's own Feed, Schedule and Members.
     func testPadSidebarListsEachGroupByNameAndOpensItsPage() throws {
         try XCTSkipUnless(isPad, "only the iPad has the sidebar")
         let app = launch()

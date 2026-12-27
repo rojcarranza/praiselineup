@@ -5,9 +5,9 @@ import XCTest
 @testable import Domain
 @testable import PraiseLineup
 
-/// Intent (PRD 6.2 N, piece 6 acceptance): "StoreKit tests: a purchase, a restore and a refund each change Plus as expected" and
-/// "With Plus, a song added on iPhone appears on iPad". The App Store is StoreKit's own test store (Plus.storekit), bought from through
-/// `TestStoreStorefront`; the server is replaced by canned answers in the shapes `PlusTests` in the backend checks.
+/// Intent (PRD 6.2 N: Plus is built and switched off; section 9): with the payment switch on, a purchase, a restore and a refund each change
+/// Plus; with it off, every signed-in person's songs sync without Plus. The App Store is StoreKit's own test store (Plus.storekit), bought
+/// from through `TestStoreStorefront`; the server is replaced by canned answers in the shapes `PlusTests` in the backend checks.
 @MainActor
 final class PlusTests: XCTestCase {
     private var dir: URL!

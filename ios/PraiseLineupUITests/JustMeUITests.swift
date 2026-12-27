@@ -1,8 +1,8 @@
 import XCTest
 
-/// Intent (PRD 6.2 I, piece 1 acceptance): "A first-run UI test for each start: Just me", "Just me reaches Practice with airplane mode on and
-/// no Apple Account signed in" (the server address below goes nowhere, so a call to it would show), and "Adding a 31st song of your own
-/// offers Plus instead of saving".
+/// Intent (PRD 6.2 I): "A first-run UI test for each start: Just me", "Just me reaches Practice with airplane mode on and no Apple Account
+/// signed in to the app" (the server address below goes nowhere, so a call to it would show), and "A 31st song of your own saves like any
+/// other, and no purchase is shown".
 final class JustMeUITests: UITestCase {
     override func setUpWithError() throws { continueAfterFailure = false }
 
@@ -483,7 +483,7 @@ final class JustMeUITests: UITestCase {
         XCTAssertTrue(row.exists, "Settings offers Your library in one church with a song of your own")
     }
 
-    /// Intent (PRD screen 10: "a tag naming whose song it is"), in the libraries-first Library: one search across the libraries names the
+    /// Intent (PRD screen 10: "a tag names whose song each result is"), in the libraries-first Library: one search across the libraries names the
     /// library each song is listed under, the church's song under the church's name and each song of the person's own under Mine. The
     /// same set-up as the test above: Riverside Church is the only group, with two songs of its own.
     func testInOneChurchASearchSaysWhoseEachSongIs() throws {
