@@ -14369,16 +14369,6 @@
         }
       }
     },
-    "Text size, My part and Songbook. Tap your name at the top of Practice, or use the sidebar on iPad.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tekstgrootte, Mijn partij en Songbook. Tik op je naam bovenaan Oefenen, of gebruik de zijbalk op iPad."
-          }
-        }
-      }
-    },
     "Add a song first": {
       "localizations": {
         "nl": {

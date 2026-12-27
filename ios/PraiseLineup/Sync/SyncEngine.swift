@@ -691,7 +691,7 @@ final class SyncEngine {
         if let since = g.on({ $0.state.sync?.removedSongsRead == true ? $0.since : nil }) ?? nil { path += "?since=\(APIClient.iso(since))" }
         let changes: ChangesDTO = try await api.value(.get, path)
         guard let leftOutDate = g.on({ $0.applyChanges(changes) }) else { return }
-        // Once per group: a phone that dropped its past dates before they were kept reads them back, so Lineup can show them.
+        // Once per group: a phone that dropped its past dates before they were kept reads them back, so Home can show them.
         if full, g.on({ $0.state.sync?.pastDatesRead == false }) == true, let sundays: [DateDTO] = try? await api.value(.get, "\(g.path)/sundays") {
             g.on { $0.applyDateHistory(sundays) }
         }

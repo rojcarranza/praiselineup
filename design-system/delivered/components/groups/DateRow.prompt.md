@@ -1,4 +1,4 @@
-Date row for Lineup and Schedule lists.
+Date row for Home and Schedule lists.
 ```jsx
 <ListGroup>
   <DateRow weekday="Sun" day="8" title="This Sunday" kind="Service" subtitle="Riverside Church · drums · 3 of 5 ready" group="church" />

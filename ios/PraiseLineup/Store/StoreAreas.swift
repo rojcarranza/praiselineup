@@ -8,7 +8,7 @@ import Foundation
 enum StoreArea: CaseIterable {
     /// Songs and Library: the person's own songs, each group's songs, the Songbook and catalog the server listed, and the switches that choose what lists show.
     case songs
-    /// Dates and lineups: each group's schedule, setlists, events, away dates and what Lineup lists, and a Just me player's setlist.
+    /// Dates and lineups: each group's schedule, setlists, events, away dates and what Home lists, and a Just me player's setlist.
     case lineups
     /// Groups and members: who is signed in, which groups they are in, who is in each, each group's feed and the session.
     case groups

@@ -1,6 +1,6 @@
 import XCTest
 
-/// Start stage mode on Lineup's top card: with songs it opens stage mode; with nothing to play it says why in an alert
+/// Start stage mode on Home's top card: with songs it opens stage mode; with nothing to play it says why in an alert
 /// (the captain's report: the button did nothing). Ruth Jansen in New Life Church (open) and The Wanderers (parked),
 /// seeded by `-plState groups=2`; `repro=` picks the case.
 final class LineupStageUITests: UITestCase {
@@ -25,7 +25,7 @@ final class LineupStageUITests: UITestCase {
     private func expectAlert(_ repro: String?, _ name: String) {
         let app = launch(repro)
         let start = app.buttons["lineup-stage"]
-        XCTAssertTrue(start.appears(within: 10), "Lineup's top card did not show")
+        XCTAssertTrue(start.appears(within: 10), "Home's top card did not show")
         shoot("\(name)-before")
         start.tap()
         let alert = app.alerts["No songs to play yet"]

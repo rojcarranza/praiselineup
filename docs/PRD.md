@@ -554,16 +554,15 @@ Screen numbers point to 7.3.
 
 **K. Bands as a kind of group (piece 3, needs I)**
 
-Built in task PLS-11: the server stores a kind on each group and a part on each membership; the app starts a band from the choose step (Start a band), reads the group's kind in tab names, titles, key badge, feed, Settings and Library, and says Setlist for a date's songs in churches too.
+Built in task PLS-11: the server stores a kind on each group and a part on each membership; the app starts a band from the choose step (Start a band), reads the group's kind in titles, key badge, feed, Settings and Library, and says Setlist for a date's songs in churches too.
 The server's group list is `GET /churches`, which now carries each group's kind.
 The tables keep their church names.
-The Lineup tab (L) is a later piece, so a band's first tab is Gigs.
 
 - A group is a church or a band.
   Every existing church stays a church; the server renames run as migrations that keep the rows.
 - Start your band (screen 24): band name, your part, "I am 16 or older", then the sign-in sheet (Apple or Google).
   No country and no CCLI licence.
-- Words follow the group's kind everywhere a person reads them: tab names, titles, feed kinds, invites and push notifications (7.7).
+- Words follow the group's kind everywhere a person reads them, apart from the tab names, which are the same for everyone (7.2): titles, feed kinds, invites and push notifications (7.7).
 - A band's feed holds announcements and notes.
   Bands see no devotions, prayer requests, CCLI or SongSelect.
 - The server's `/me` lists every group a person is in.
@@ -574,7 +573,7 @@ The Lineup tab (L) is a later piece, so a band's first tab is Gigs.
   - [x] A UI test starts a band, invites a member and posts a note.
   - [x] A band never shows CCLI, SongSelect, devotion, prayer or Sunday words.
 
-**L. Several groups, one Lineup, joining and leaving (piece 4, needs K)**
+**L. Several groups, one Home, joining and leaving (piece 4, needs K)**
 
 Built in task PLS-12 with no server change (the server already lists every group at `GET /churches`, takes a second invite, lists a group's dates and lets a person leave).
 The app holds every group's rows the same way, the open group's too, and names the open group by its id; opening a group moves that id and no rows.
@@ -604,7 +603,7 @@ Settings still hands over the open group only.
   The group's songs, dates and feed leave the device.
   An only leader hands the group over first.
   The server already supports leaving; no screen offers it yet (TECH-SPEC section 22).
-- iPad: with two or more groups, the sidebar lists Home, Library, Tools and each group by name.
+- iPad: with two or more groups, the sidebar lists Home, Library, Tools and Groups, with each group by name under Groups.
   Settings sits behind the avatar.
 - Acceptance:
   - [x] Sync tests with two groups: nothing from one group shows in the other.
@@ -735,7 +734,7 @@ Each screen is marked **New**, **Changed** or **As today**.
 - **The design team's look** (delivered 28 October 2026, `design-system/`): Figtree for text and Newsreader for large titles, both bundled under the SIL Open Font License; SF Symbols; standard iOS controls tinted from the design tokens; light and dark mode, with a choice in Settings (assumption 10).
   The green system stays for PraiseLineup.
   The app shows the PraiseLineup lockup (logo and reversed logo; PLS-214); its app icon follows the light theme (PLS-455).
-- **Where the design differs from this PRD, the design wins** (owner's decision, PRE-9): four tabs (Sunday, Library, Tools, Team) with Settings behind the avatar; no Practice tab; This Sunday and the setlist on one screen; a five-button song dock (Key, Capo, Click, Lyrics, Display); stage mode exits by press-and-hold, with taps on the right 70% going forward and the left 30% back; no stage click except the drummer's locked tempo panel; My part as seven tiles over three screens (Chords, Drums, Vocals); Combine songs instead of Move from Worship Lineup.
+- **Where the design differs from this PRD, the design wins** (owner's decision, PRE-9): four tabs (now named Home, Library, Tools and Groups, 7.2) with Settings behind the avatar; no Practice tab; This Sunday and the setlist on one screen; a five-button song dock (Key, Capo, Click, Lyrics, Display); stage mode exits by press-and-hold, with taps on the right 70% going forward and the left 30% back; no stage click except the drummer's locked tempo panel; My part as seven tiles over three screens (Chords, Drums, Vocals); Combine songs instead of Move from Worship Lineup.
   PraiseLineup keeps these; the first and fourth tabs are now named Home and Groups for everyone (7.2).
 - **Three audiences, one app.**
   The words follow the group (7.7).
@@ -789,7 +788,7 @@ What Home and Groups open follows who is using the app:
   When a Just me player starts or joins their first group, Home shows that group's next date and Groups opens that group.
   At a second group Home lists every group's dates and Groups lists the groups.
   Leaving a group reverses it.
-- **iPad:** the sidebar lists Home, Library and Tools, then Groups, or each group by name when there are two or more; Settings sits behind the avatar.
+- **iPad:** the sidebar lists Home, Library, Tools and Groups, with each group by name under Groups when there are two or more; Settings sits behind the avatar.
   The iPhone wireframes stand for iPad too (assumption 21).
 - **First run** comes before the tabs: Welcome, How will you play?, then Just me straight to Practice, or start a band, create a church, or join with a code.
   The sign-in sheet (Apple or Google) appears only on a step that starts or joins a group, or buys Plus.
@@ -937,7 +936,7 @@ Their numbers stay unused.
     Tempo with tap tempo, time signature, accent, count-in; this setlist's saved tempos.
     It opens on Free (72 BPM, 4/4) when the next date has no songs on the phone, when there is no date, and for a Just me player; a side the person picks, or starts the click on, stays while the app runs (PLS-888).
     The switch reads Lineup | Free.
-    A date row under it shows the date that plays (the next date until another is picked) with a Change button for a person in a group; Change opens Choose a lineup: each group's next date, then every earlier date of every group, newest first under month headings, in Lineup's rows, a date with no songs on the phone greyed (except the open group's next date, which stays pickable as the way back from an earlier date).
+    A date row under it shows the date that plays (the next date until another is picked) with a Change button for a person in a group; Change opens Choose a lineup: each group's next date, then every earlier date of every group, newest first under month headings, in Home's rows, a date with no songs on the phone greyed (except the open group's next date, which stays pickable as the way back from an earlier date).
     A date of another group opens that group.
     An earlier date plays its own songs, tempos, times and count-ins, with the person's practice tempo on top, offers no Save for team and sends nothing to the team; it works offline (PLS-888 piece 2).
     A Just me player has no dates and never sees the sample church's: the Lineup side plays their setlist, as Start stage mode does, under a row with no Change that names it and its size ("Open mic, Friday", "5 songs · about 20 minutes"), and Save for team writes where their chart from the Library does; with no songs in the setlist it reads "No songs in your setlist yet.
@@ -987,7 +986,7 @@ Their numbers stay unused.
 2. **A member joins:** tap the invite link, see the group and who invited them, confirm age, sign in, land on This Sunday (or on every group's dates when already in another group).
 3. **Practice:** a "setlist published" notification opens This Sunday; the member practises a song with the click, then marks it ready; the leader sees the progress on This Sunday.
 4. **Sunday:** This Sunday, Start stage mode, the pedal turns pages, the next song follows, a deliberate exit.
-5. **Prayer:** Team, New post, a prayer request as a post; teammates get "New post in Sunday band" and read it in the feed.
+5. **Prayer:** Groups, New post, a prayer request as a post; teammates get "New post in Sunday band" and read it in the feed.
 6. **Add a song:** Library, Add song, Create a song, Write it, type or paste the chart, fill the credits, save; the song appears in search and can join a setlist.
 7. **Play it your way:** open a song, Key, choose A; Capo 2 to play G shapes; tap C to see its fingering; the vocalist turns on Lyrics only.
 8. **Practise with the beat:** a guitarist opens Amazing Grace, taps Metronome, slows it from 72 to 60 to learn the changes, hears one bar of count-in, and plays along while the beat lights flash and the chart scrolls by itself.
@@ -1387,7 +1386,7 @@ Effort is not estimated yet (section 16).
 | 1. Start as Just me | The new name; How will you play?; Just me with no sign-in; 30 songs of your own; starter folk songs | App | Nothing | I |
 | 2. Paste chords and lyrics | Chords-above-words text becomes ChordPro | App | Nothing | J |
 | 3. Bands as a kind of group | Church or band kind; Start your band; words, feed and pushes by kind; setlist replaces lineup | Server and app | 1 | K |
-| 4. Several groups, one Lineup | Groups kept apart; Lineup; Library chips; Groups tab; join and leave | App | 3 | L |
+| 4. Several groups, one Home | Groups kept apart; Home; Library chips; Groups tab; join and leave | App | 3 | L |
 | 5. Gigs, rehearsals and sets | Date kinds, places and sets; parts per group; stage mode across sets | Server and app | 3 | M |
 | 6. Plus purchase and sync | One $14.99 purchase; Restore; the server checks Apple's signed purchase; sync of your songs | Server, app and App Store Connect | 1 | N |
 
@@ -1551,7 +1550,7 @@ The recommended answer is used in this draft until answered.**
 19. The 16-or-older check applies to starting or joining any group.
     Just me asks nothing, because nothing leaves the device.
 20. The server keeps the owner's church's existing rows; renames run as migrations.
-21. The iPhone wireframes stand for iPad too: the iPad sidebar lists Home, Library, Tools, then Groups or each group by name.
+21. The iPhone wireframes stand for iPad too: the iPad sidebar lists Home, Library, Tools and Groups, with each group by name under Groups when there are two or more.
 22. Band, when it is sold, is one $49.99 purchase per band (Q18).
 23. In the app, only the name people see changes.
     The bundle identifier and the code's type names stay, so TestFlight builds and existing installs carry on (Inference; TECH-SPEC section 22).

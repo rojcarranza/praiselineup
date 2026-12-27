@@ -598,7 +598,7 @@ struct SyncState: Codable, Equatable {
     /// The dates removed here or by the server, so a page that holds one of their ids says it was removed, where an id this phone has not
     /// pulled yet reads as still arriving.
     var removedServices: Set<String> = []
-    /// Whether this phone has read the group's whole date list once, to hold the past dates it dropped before they were kept (Lineup's
+    /// Whether this phone has read the group's whole date list once, to hold the past dates it dropped before they were kept (Home's
     /// Earlier list).
     var pastDatesRead = false
     /// Whether this phone has read the church's whole event list once, to hold the events added before it pulled them with `/changes`

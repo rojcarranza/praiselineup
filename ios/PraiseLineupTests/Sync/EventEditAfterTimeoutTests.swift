@@ -117,7 +117,7 @@ final class EventEditAfterTimeoutTests: SyncTestCase {
         store.open(group: harvest.id)
         await engine.syncNow()
         XCTAssertEqual(server.title, "Carols by candlelight", "the church gets the last title")
-        XCTAssertEqual(store.lineupEvents(now: evening).map(\.event.title), ["Carols by candlelight"], "Lineup lists the event once")
+        XCTAssertEqual(store.lineupEvents(now: evening).map(\.event.title), ["Carols by candlelight"], "Home lists the event once")
     }
 
     func testAnEditIsNotedOnlyWhileTheFirstSaveIsNotAnsweredAndADeleteStillFollowsIt() {

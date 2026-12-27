@@ -100,7 +100,7 @@ final class TodaysPracticeUITests: UITestCase {
     }
 
     func testSeveralGroupsPractiseForLineupsNextDate() {
-        // New Life's service today at 10:00 comes first on Lineup with one song, Great Is Thy Faithfulness, and the card practises for it.
+        // New Life's service today at 10:00 comes first on Home with one song, Great Is Thy Faithfulness, and the card practises for it.
         let app = launch(state: "groups=2,repro=church-songs,practiceDays=2")
         _ = card(app)
         XCTAssertEqual(label(app, "todays-practice-source"), "1 song to go before Wed 11 Nov")
@@ -121,7 +121,7 @@ final class TodaysPracticeUITests: UITestCase {
         XCTAssertTrue(songs.firstMatch.label.contains("My song 1"))
         shot(app, "todays-practice-just-me")
         songs.firstMatch.tap()
-        XCTAssertTrue(element(app, "todays-practice").isCovered(within: 2), "the song did not open over the Practice tab")
+        XCTAssertTrue(element(app, "todays-practice").isCovered(within: 2), "the song did not open over Practice")
     }
 
     private static let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]

@@ -3,7 +3,7 @@
 // past their words, and 44-point headings would push the sections apart and shrink the chart), of a leader's coming
 // and passed date pages on the iPhone in light, dark and at accessibility XL (the coming page skips the Dynamic Type
 // check for its Edit pill in the navigation bar, which holds its items to a size of its own; the iPad skips the test,
-// as its Lineup pages skip the contrast check)
+// as its Home pages skip the contrast check)
 //
 // Also described together with `GoogleSignInTests`: see the comment at the top of `GoogleSignInTests.swift`.
 //
@@ -409,9 +409,9 @@ final class AccessibilityAuditTests: UITestCase {
     /// navigation bar, which holds its items to a size of its own, so the Dynamic Type check fires on it as on Combine's Save pill; that page
     /// skips that check. With PL_SHOTS_DIR set (TEST_RUNNER_PL_SHOTS_DIR to xcodebuild), each page the audit reads is photographed there.
     func testADatePageComingAndPassedPassesTheAccessibilityAudit() throws {
-        // On the iPad the Lineup's pages skip the contrast check (see auditTypes), so the goal's check does not run there, and the
+        // On the iPad Home's pages skip the contrast check (see auditTypes), so the goal's check does not run there, and the
         // audit's findings there are the sidebar's, which a leader in two groups sees beside the page.
-        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "the iPad skips the contrast check on the Lineup's pages")
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "the iPad skips the contrast check on Home's pages")
         continueAfterFailure = true
         let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"].map { URL(fileURLWithPath: $0) }
         for passed in [false, true] {
@@ -427,9 +427,9 @@ final class AccessibilityAuditTests: UITestCase {
                     NSPredicate(
                         format: "identifier BEGINSWITH %@ AND label CONTAINS 'Church'",
                         passed ? "earlier-date-" : "lineup-date-"))
-                XCTAssertTrue(app.staticTexts["Coming up"].appears(within: 10), "Lineup did not open")
+                XCTAssertTrue(app.staticTexts["Coming up"].appears(within: 10), "Home did not open")
                 for _ in 0..<6 where !rows.firstMatch.isHittable { app.swipeUp() }
-                XCTAssertTrue(rows.firstMatch.isHittable, "Lineup did not show a \(passed ? "passed" : "coming") New Life Sunday")
+                XCTAssertTrue(rows.firstMatch.isHittable, "Home did not show a \(passed ? "passed" : "coming") New Life Sunday")
                 rows.firstMatch.tap()
                 XCTAssertTrue(app.buttons["remove-service"].appears(within: 5), "the \(page) did not open as a leader's")
                 XCTAssertEqual(app.buttons["edit-date"].exists, !passed, "only the coming date's page offers Edit")

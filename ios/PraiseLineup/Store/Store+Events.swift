@@ -113,7 +113,7 @@ extension Store {
         if editedHere, let mine = state.sync?.events.first(where: { $0.id == id }), !mine.isSaved(in: dto) { enqueue(.event(id)) }
     }
 
-    /// The server's list of a church that is not open, kept in that church's own sync rows so Lineup, Calendar and its event page read one copy;
+    /// The server's list of a church that is not open, kept in that church's own sync rows so Home, Calendar and its event page read one copy;
     /// the open church's come with `/changes`. An event added, changed or deleted there and not sent yet stays as it was left, and so does one
     /// the server never took, such as a refused one.
     func applyParkedEvents(_ dtos: [GroupEventDTO], to group: UUID) {
@@ -133,7 +133,7 @@ extension Store {
         }
     }
 
-    /// Every church's events that have not ended, soonest first, each with its church, for Lineup. A band has none.
+    /// Every church's events that have not ended, soonest first, each with its church, for Home. A band has none.
     func lineupEvents(now: Date = PLClock.now) -> [LineupEvent] {
         var all: [LineupEvent] = []
         for group in groups where group.church.kind == .church {

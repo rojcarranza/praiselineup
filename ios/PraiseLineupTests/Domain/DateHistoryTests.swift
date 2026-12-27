@@ -6,7 +6,7 @@ import XCTest
 
 @testable import PraiseLineup
 
-/// The one-time read of a group's whole date list (Lineup's Earlier list). Intent: a phone that dropped its past dates before they were
+/// The one-time read of a group's whole date list (Home's Earlier list). Intent: a phone that dropped its past dates before they were
 /// kept gets each back with its setlist, once per group; a change still waiting to be sent wins, and a removed date stays removed.
 @MainActor
 final class DateHistoryTests: SyncTestCase {

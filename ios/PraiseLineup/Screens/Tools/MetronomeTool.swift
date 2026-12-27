@@ -153,7 +153,7 @@ struct MetronomeTool: View {
         }
     }
 
-    /// A date of another group opens that group and fetches its news, as Lineup does. The date already shown and held changes
+    /// A date of another group opens that group and fetches its news, as Home does. The date already shown and held changes
     /// nothing; any other date loads its first song. A group's next date, once its group is open, becomes the next date again (nil),
     /// so it follows the schedule.
     private func pick(_ date: LineupDate) {

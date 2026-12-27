@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The banners at the top of the home screens (This Sunday, Practice, Lineup; PRD 6.1 H, screen 6): the owner's maintenance message and every
+/// The banners at the top of every page Home opens (PRD 6.1 H, screen 6): the owner's maintenance message and every
 /// announcement running now.
 /// An announcement closes for good on this phone; the maintenance message stays while the owner keeps it.
 struct AppStatusBanners: View {

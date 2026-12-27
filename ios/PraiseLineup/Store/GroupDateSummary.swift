@@ -1,7 +1,7 @@
 import Domain
 import Foundation
 
-/// One coming date of one group, as Lineup lists it.
+/// One coming date of one group, as Home lists it.
 struct GroupDateSummary: Codable, Hashable, Identifiable {
     var id: String
     var groupID: UUID

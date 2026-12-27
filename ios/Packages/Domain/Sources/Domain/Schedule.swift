@@ -136,7 +136,7 @@ public enum DateKind: String, Codable, CaseIterable, Sendable {
     }
 
     /// The kinds a group's dates take, the usual one first. The server enforces the same rule: a church's dates are services, a band's are
-    /// gigs or rehearsals. The date form and Lineup read it here so none sends a kind the server refuses.
+    /// gigs or rehearsals. The date form and Home read it here so none sends a kind the server refuses.
     public static func allowed(in group: GroupKind) -> [DateKind] {
         group == .band ? [.gig, .rehearsal] : [.service]
     }

@@ -1,7 +1,7 @@
 import Domain
 import Foundation
 
-/// An event on Lineup, with the church it belongs to.
+/// An event on Home, with the church it belongs to.
 struct LineupEvent: Identifiable, Hashable {
     var group: GroupInfo
     var event: GroupEvent

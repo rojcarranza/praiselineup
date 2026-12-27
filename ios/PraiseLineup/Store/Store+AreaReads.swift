@@ -77,7 +77,7 @@ extension Store {
         reading(.lineups, .groups, .practice, .songs) { _ in untracked { builtLineupDates(now: now) } }
     }
 
-    /// The dates before today, newest first, for Lineup's Earlier list; `perGroup` keeps only each group's latest few.
+    /// The dates before today, newest first, for Home's Earlier list; `perGroup` keeps only each group's latest few.
     func earlierDates(perGroup: Int? = nil, now: Date = PLClock.now) -> [LineupDate] {
         reading(.lineups, .groups, .practice, .songs) { _ in untracked { builtEarlierDates(perGroup: perGroup, now: now) } }
     }

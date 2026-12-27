@@ -10,7 +10,7 @@ const { NavBar, TabBar, Sheet, Avatar, IconButton, KeyPicker } = window.PraiseLi
 function App(){const [tab,setTab]=React.useState('sunday');
 return <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:16}}>
 <div className="col"><div style={{background:'var(--bg-app)',borderRadius:20,boxShadow:'inset 0 0 0 1px var(--border-subtle)'}}><NavBar eyebrow="Sunday 1 November" title="This Sunday" trailing={<Avatar name="Anna Visser" size={34}/>}/></div>
-<div style={{background:'var(--surface-card)',borderRadius:20,boxShadow:'inset 0 0 0 1px var(--border-subtle)'}}><NavBar large={false} title="Amazing Grace" backLabel="Lineup" onBack={()=>{}} trailing={<IconButton icon="ellipsis" label="More" variant="secondary" size={32}/>}/></div>
+<div style={{background:'var(--surface-card)',borderRadius:20,boxShadow:'inset 0 0 0 1px var(--border-subtle)'}}><NavBar large={false} title="Amazing Grace" backLabel="Home" onBack={()=>{}} trailing={<IconButton icon="ellipsis" label="More" variant="secondary" size={32}/>}/></div>
 <TabBar active={tab} onChange={setTab} tabs={[{id:'sunday',label:'Home',icon:'house'},{id:'library',label:'Library',icon:'library-big'},{id:'tools',label:'Tools',icon:'audio-lines'},{id:'team',label:'Groups',icon:'users',badge:2}]}/></div>
 <div style={{position:'relative',height:380,borderRadius:20,overflow:'hidden',background:'var(--bg-app)'}}><Sheet open title="Key" onClose={()=>{}}><KeyPicker value="A" original="G"/></Sheet></div>
 </div>}

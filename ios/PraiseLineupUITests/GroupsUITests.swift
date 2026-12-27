@@ -56,7 +56,7 @@ final class GroupsUITests: UITestCase {
         shoot("lineup")
     }
 
-    /// Intent (the captain: "see the last 2 sundays line up"): Lineup lists each group's last two past dates under Earlier without a tap, a
+    /// Intent (the captain: "see the last 2 sundays line up"): Home lists each group's last two past dates under Earlier without a tap, a
     /// tap opens that date's songs as a read-only page, and "All earlier dates" lists every one.
     func testEarlierListsPastDatesAndOpensAReadOnlyPage() {
         let app = launch(
@@ -115,7 +115,7 @@ final class GroupsUITests: UITestCase {
             // The band's dates are first under Coming up and, on a Saturday or a Sunday, under Earlier (issue #857).
             let rows = app.buttons.matching(
                 NSPredicate(format: "identifier BEGINSWITH %@ AND label CONTAINS 'Church'", passed ? "earlier-date-" : "lineup-date-"))
-            XCTAssertTrue(app.staticTexts["Coming up"].appears(within: 8), "Lineup did not open")
+            XCTAssertTrue(app.staticTexts["Coming up"].appears(within: 8), "Home did not open")
             for _ in 0..<6 where !rows.firstMatch.isHittable { app.swipeUp() }
             rows.firstMatch.tap()
             let parts = app.staticTexts["Who plays what"]
@@ -172,7 +172,7 @@ final class GroupsUITests: UITestCase {
                     "-plRoute", "sunday", "-plState", "groups=2,earlier=1,lastused=1", "-smallestTextSize", "14", "-myPart", "Drums", "-appearance",
                     "Light", "-showStarterSongs", "1",
                 ], freshRoot: true))
-        // The first New Life Sunday on Lineup (the band's Friday gig is sooner).
+        // The first New Life Sunday on Home (the band's Friday gig is sooner).
         let sunday = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-date-' AND label CONTAINS 'Church'")).firstMatch
         XCTAssertTrue(sunday.appears(within: 8))
         sunday.tap()

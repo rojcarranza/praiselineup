@@ -86,7 +86,7 @@ struct WhereThingsSheet: View {
                 PLListRow(icon: "users", title: "Groups", subtitle: "Start a band or a church team, or join one with a code.", wholeWords: true)
                 PLListRow(
                     icon: "settings", title: "Settings",
-                    subtitle: "Text size, My part and Songbook. Tap your name at the top of Practice, or use the sidebar on iPad.", wholeWords: true)
+                    subtitle: "Text size, My part and Songbook. Tap your name at the top of the page, or use the sidebar on iPad.", wholeWords: true)
             }
         } footer: {
             EmptyView()

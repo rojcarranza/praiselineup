@@ -3,8 +3,8 @@ import XCTest
 @testable import Domain
 @testable import PraiseLineup
 
-/// Intent (PLS-12, PRD L "Several groups, one Lineup, joining and leaving"): one person in any number of groups; the app keeps each
-/// group's songs, dates and feed apart; Lineup lists every group's dates soonest first; Add song asks where the song goes; leaving
+/// Intent (PLS-12, PRD L "Several groups, one Home, joining and leaving"): one person in any number of groups; the app keeps each
+/// group's songs, dates and feed apart; Home lists every group's dates soonest first; Add song asks where the song goes; leaving
 /// keeps your own songs and takes the group's songs, dates and feed off the device. The server is replaced by canned answers in the shape
 /// of the real one (a person already in New Life Church joins The Wanderers with a code, PRD journey 12).
 @MainActor
@@ -216,7 +216,7 @@ final class GroupsTests: XCTestCase {
         XCTAssertEqual(dates.last?.subtitle, "The Wanderers · you: drums")
     }
 
-    /// Intent (the captain: "see the last 2 sundays line up"): Lineup's Earlier list shows each group's last two dates before today, newest
+    /// Intent (the captain: "see the last 2 sundays line up"): Home's Earlier list shows each group's last two dates before today, newest
     /// first across the groups; today's date and a group's older dates are left out of it, and "All earlier dates" holds them all.
     func testEarlierListsEachGroupsLastTwoDatesBeforeTodayNewestFirst() async throws {
         let (_, store) = try await twoGroups()
@@ -283,8 +283,8 @@ final class GroupsTests: XCTestCase {
         XCTAssertEqual(dates[1].progress?.songs, 4)
     }
 
-    /// Intent (bug: GroupsUITests' Lineup test failed on every Friday and Saturday, because the seed put the gig after that week's Sunday;
-    /// PRD journey 12: "Lineup shows Friday's gig above Sunday's service"): the two-group state the UI tests and pictures launch with
+    /// Intent (bug: GroupsUITests' test of both groups' dates failed on every Friday and Saturday, because the seed put the gig after that week's Sunday;
+    /// PRD journey 12: "Home shows Friday's gig above Sunday's service"): the two-group state the UI tests and pictures launch with
     /// (`-plState groups=2`) lists the band's Friday gig first and New Life's Sunday service second, whatever day it is today.
     func testTheTwoGroupSeedListsFridaysGigAboveSundaysServiceOnEveryDayOfTheWeek() {
         let calendar = Calendar.current

@@ -404,7 +404,7 @@ final class AccountModel {
         store.reconcileGroups(churches)
     }
 
-    /// The cheap part of a refresh for the groups that are not open: the server's list, and each one's coming dates for Lineup.
+    /// The cheap part of a refresh for the groups that are not open: the server's list, and each one's coming dates for Home.
     func refreshGroups() async {
         let signIn = storage.token
         guard let me = snapshot?.user.id, store.holdsParkedGroups, (try? await refreshGroupList()) != nil else { return }

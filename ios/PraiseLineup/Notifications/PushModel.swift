@@ -34,7 +34,7 @@ enum PushKind: String, CaseIterable {
 
 /// Where a tapped push goes. The server's payload names the kind, the team and, for a date, the date's id (backend `PushPayload`).
 enum PushDestination: Equatable {
-    /// Sunday or Team, for a new post, a published setlist or rota change that names no date, or a kind this build does not know.
+    /// Home or Groups, for a new post, a published setlist or rota change that names no date, or a kind this build does not know.
     case section(AppSection)
     /// "A post was reported": the leader's review list, on Members, in the group whose team the push names.
     case reports(team: UUID?)

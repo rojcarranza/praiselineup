@@ -159,7 +159,7 @@ extension SavedState {
             .filter { $0.archived != true && $0.licence?.isRunning(at: now) != false }
     }
 
-    /// One song by id, the same answer as finding it in `library`, without building the library: a lookup per date on Lineup was
+    /// One song by id, the same answer as finding it in `library`, without building the library: a lookup per date on Home was
     /// rebuilding the whole array each time (PLS-567). A saved song hides the starter of its id, so it is looked up first.
     func song(_ id: String) -> Song? {
         if let saved = customSong(id) { return saved }
