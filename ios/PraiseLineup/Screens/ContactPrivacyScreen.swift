@@ -81,6 +81,13 @@ struct PrivacyPolicyScreen: View {
             )
         ),
         (
+            String(localized: "Cookies"),
+            String(
+                localized:
+                    "We set no cookies. When you ask the app to read a web page's chords, by sharing its link or pasting its address, the app opens that page, and the site may set its own cookies, which stay in the app on your device.\n\nWhen you sign in with Google or connect Spotify, that sign-in page belongs to Google or Spotify, and their own cookie rules apply there."
+            )
+        ),
+        (
             String(localized: "Where it is kept"),
             String(
                 localized:

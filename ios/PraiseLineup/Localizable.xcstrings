@@ -2,6 +2,16 @@
   "sourceLanguage": "en",
   "strings": {
     "": {},
+    "Cookies": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cookies"
+          }
+        }
+      }
+    },
     "Edited": {
       "localizations": {
         "nl": {
@@ -7094,6 +7104,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zang"
+          }
+        }
+      }
+    },
+    "We set no cookies. When you ask the app to read a web page's chords, by sharing its link or pasting its address, the app opens that page, and the site may set its own cookies, which stay in the app on your device.\n\nWhen you sign in with Google or connect Spotify, that sign-in page belongs to Google or Spotify, and their own cookie rules apply there.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wij plaatsen geen cookies. Als je de app de akkoorden van een webpagina laat lezen, door de link te delen of het adres te plakken, opent de app die pagina, en die site kan eigen cookies plaatsen, die in de app op je apparaat blijven.\n\nAls je inlogt met Google of Spotify koppelt, is die inlogpagina van Google of Spotify, en daar gelden hun eigen cookieregels."
           }
         }
       }
