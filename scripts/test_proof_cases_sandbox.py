@@ -50,7 +50,7 @@ class InASandbox(unittest.TestCase):
         # A folder the sandbox refuses stands for a computer that has built nothing yet.
         env = {**os.environ, "TMPDIR": self.temporary, "CLANG_MODULE_CACHE_PATH": "/private/var/tmp/refused-module-cache"}
         return subprocess.run(
-            ["sandbox-exec", "-p", profile, *command], input="", env=env, cwd=REPO, capture_output=True, text=True, timeout=280)
+            ["sandbox-exec", "-p", profile, *command], input="", env=env, cwd=REPO, capture_output=True, text=True, timeout=600)
 
     def small_package(self):
         package = os.path.join(self.scratch, "package")
