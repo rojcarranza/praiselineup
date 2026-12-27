@@ -3,8 +3,8 @@
 exec sh "$(dirname "$0")/app/replay.sh" AddSongReplay <<'ORDERS'
 paste text => nothing saved
 paste text; save => saved whole
-paste picture => nothing saved
-paste picture; save => saved whole
+paste picture; rule only => the rule holds
+paste picture; save; rule only => the rule holds
 type; paste text; save => nothing saved
 type; paste text; open => nothing saved
 type; paste text; open; save => saved whole

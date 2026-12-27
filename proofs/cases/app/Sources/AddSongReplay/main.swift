@@ -15,7 +15,8 @@ import Foundation
 //   save                     Save is tapped, also where there is no review to tap it on
 //
 // The line prints what the library holds in the end, or the step after which a rule was broken. An order that ends with "rule only" may end
-// with the song saved whole or with its file named, since which of the two hangs on how well the system's text reader reads.
+// with the song saved whole or with its file named. Every order with a picture to read ends so: how well the system's text reader reads is
+// not the rule's, and on a busy Mac the reader sometimes cannot start, which refused a push. The app's import tests hold what it reads whole.
 
 setvbuf(stdout, nil, _IOLBF, 0)
 
@@ -70,7 +71,9 @@ final class AddSong {
         var sitting = SongEditorSession(mode: .new, opening: draft)
         draft.title = "Amazing Grace"
         draft.text = "G         G7        C      G\nAmazing grace, how sweet the sound"
-        guard sitting.handle(.changed(draft)) == [], sitting.hasUnsavedWork else { throw Broken(what: "R13 broken: the editor wrote a song as it was typed") }
+        guard sitting.handle(.changed(draft)) == [], sitting.hasUnsavedWork else {
+            throw Broken(what: "R13 broken: the editor wrote a song as it was typed")
+        }
         editor = sitting
     }
 
