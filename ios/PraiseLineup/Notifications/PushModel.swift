@@ -174,23 +174,14 @@ final class PushModel: NSObject, UNUserNotificationCenterDelegate {
     /// The muted kinds as the server takes them.
     func mutesChanged() async { await handle(.mutesChanged(settings.muted.map(\.rawValue).sorted())) }
 
-    /// The calls on their way, with every call their answers lead to.
-    private var running: Task<Void, Never>?
-
-    /// Moves the registration one step and makes the calls that step asks for, one after another. A sign-out returns only once
-    /// the calls on their way, and the unregister they lead to, have been tried, so the session it ends is still live for them.
+    /// Moves the registration one step and makes the calls that step asks for, one after another, with every call their answers lead to.
     func handle(_ event: PushDevice.Event) async {
         let (next, calls) = device.after(event)
         device = next
         keepToken(after: event)
-        guard !calls.isEmpty else {
-            if case .signedOut = event, let running { await running.value }
-            return
-        }
-        let task = Task { for call in calls { if let answer = await run(call) { await handle(answer) } } }
-        running = task
-        await task.value
-        if running == task { running = nil }
+        guard !calls.isEmpty else { return }
+        // In a task of their own: SwiftUI cancels the root view's task when the app leaves the front, and a call on its way must not stop with it.
+        await Task { for call in calls { if let answer = await run(call) { await handle(answer) } } }.value
     }
 
     /// A sign-out in an app just opened again needs the token before Apple has given it to this launch.

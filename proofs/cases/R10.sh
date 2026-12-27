@@ -1,9 +1,9 @@
 #!/bin/sh
 # Replays R10's broken orders on the app's own store, sign-in and push registration, on one phone and a pretend server
 # (app/Sources/PushReplay): an unregister that is lost once or answered with an error, and a sign-out in an app that was just opened
-# again. The orders around them lose other answers, change who is signed in, hold a request on its way and mute a kind. Two orders leave
-# pushes coming, as the rule allows: the phone still owes the unregister, or was closed while it did. The program holds the rule after
-# every step.
+# again. The orders around them lose other answers, change who is signed in, hold a request on its way and mute a kind. Where an order
+# leaves pushes coming after a sign-out, the rule allows it: the phone still owes the unregister, or was closed while it did. The program
+# holds the rule after every step.
 exec sh "$(dirname "$0")/app/replay.sh" PushReplay <<'ORDERS'
 token ; in anna ; out => pushes to nobody
 token ; in anna ; erase => pushes to nobody

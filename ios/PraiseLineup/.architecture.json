@@ -563,7 +563,7 @@
     {
       "name": "push device",
       "in": "Notifications",
-      "about": "What the server knows of this phone's push registration. PushDevice.after is the one function every move goes through; PushModel holds the value and runs its calls one at a time. A register's answer counts only for the sign-in it was sent for. A sign-out's unregister keeps the old session in memory only and stays owed until it lands or a later register takes the token over; the server is told to end that session only then. While a person is signed in the phone keeps its token, so an app opened again starts at unsent.",
+      "about": "What the server knows of this phone's push registration. PushDevice.after is the one function every move goes through; PushModel holds the value and runs its calls: registers and unregisters one at a time, while the end of an old sign-in may go beside either. A register's answer counts only for the sign-in it was sent for. A sign-out's unregister keeps the old session in memory only and stays owed until it lands or a later register takes the token over; the server is told to end that session only then. While a person is signed in the phone keeps its token, so an app opened again starts at unsent.",
       "states": ["no token", "unsent", "sending", "sent", "failed", "removing"],
       "moves": [
         { "from": "no token", "to": "unsent", "why": "Apple gives the phone a token, with nobody signed in", "by": "Notifications" },

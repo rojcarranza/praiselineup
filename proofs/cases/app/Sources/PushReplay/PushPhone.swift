@@ -12,7 +12,7 @@ final class PushPhone {
     private let settings: UserDefaults
     private var store: Store, account: AccountModel
     private(set) var push: PushModel
-    /// What the app has started and not finished: a sign-out waits for the calls before it.
+    /// What the app has started and not finished, the calls the answers lead to included.
     private var running = 0
     /// Started, and not reached by the main actor yet: the phone does not know of it.
     private var waiting = 0
