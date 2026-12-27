@@ -1,5 +1,5 @@
 #!/bin/sh
-# The full run: nightly_ui_tests.sh [--here | --ref <git ref>] [--only phones|ipad|live|journey|tsan|speed|archive|mac]... [--save-speed-baseline] [--no-post] [--again]
+# The full run: nightly_ui_tests.sh [--here | --ref <git ref>] [--only phones|ipad|live|journey|tsan|speed|archive|mac]... [--speed-journeys <test>[,<test>]...] [--save-speed-baseline] [--no-post] [--again]
 # The rerun:    nightly_ui_tests.sh --rerun <failed commit> --fix <commit on main> [--fix <commit>]... [--no-post]
 #
 # The rerun (nightly_rerun.py; docs/RELEASING.md, "Rerun what failed") builds the failed commit with only the test files and approved
@@ -20,7 +20,7 @@
 #      iPhone clone, and the three tab switches in a large church on the optimized Speed build (PLS-567), Library's first open and a letter of search at 2,000 and 5,000 songs (PLS-743), Add from library and Build a setlist with the Songbook on (PLS-1116), and a key typed into the song editor's title and chart on a long song (issue #1209), and ios/Tools/speed_baseline.py fails the stage when one is slower than ios/Tools/speed_baseline.json allows.
 #      Each of its two clones measures only once its own processes are quiet after its first boot (ios/Tools/settle_simulator.py), and
 #      once the Mac is free of other work, waiting up to PL_NIGHTLY_QUIET_WAIT seconds (900) for it (mac_quiet.py); a Mac
-#      still busy then is measured anyway, and the stage's row says why it was busy.
+#      still busy then is measured anyway, and the stage's row says why it was busy. --speed-journeys <test>,<test> runs it with only those tests, on the same build, clone and waits (issue #1294).
 #      --save-speed-baseline runs only this stage and writes that file from the result (commit it), after a change that moves a speed on
 #      purpose. On the Mac that runs the full run record it from several runs under its ordinary load instead (ios/README.md, issue #740),
 #   4. the release archive (PLS-813, part 3): ios/Tools/check_archive.py build writes the Google, Spotify and TelemetryDeck ids from Infisical into
@@ -106,15 +106,17 @@ ref=origin/main
 only=""
 post=1
 save_baseline=
+journeys=
 again=
 rerun=
 fixes=""
-usage="usage: nightly_ui_tests.sh [--here | --ref <ref>] [--only phones|ipad|live|journey|tsan|speed|archive|mac]... [--save-speed-baseline] [--no-post] [--again], or --rerun <failed commit> --fix <commit on main>... [--no-post]"
+usage="usage: nightly_ui_tests.sh [--here | --ref <ref>] [--only phones|ipad|live|journey|tsan|speed|archive|mac]... [--speed-journeys <test>[,<test>]...] [--save-speed-baseline] [--no-post] [--again], or --rerun <failed commit> --fix <commit on main>... [--no-post]"
 while [ $# -gt 0 ]; do
   case $1 in
     --here) mode=here; shift ;;
     --ref) mode=ref; ref=$2; shift 2 ;;
     --only) only="$only $2"; shift 2 ;;
+    --speed-journeys) journeys="$journeys $2"; only="$only speed"; shift 2 ;;
     --save-speed-baseline) save_baseline=1; only=" speed"; shift ;;
     --no-post) post=0; shift ;;
     --again) again=1; shift ;;
@@ -129,13 +131,16 @@ if [ -n "$rerun$fixes" ]; then
   # Its tests are the plan's, one worker at a time: the split for the local server suites is the whole bundle's.
   ui_workers=1 server_skips=""
 fi
+# shellcheck source=ios/Tools/speed_journeys.sh
+. "$here/speed_journeys.sh"
 wanted() { [ -z "$only" ] || case " $only " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # The speed tests a change runs by themselves count toward its limit (ui_minutes.py), which is asked before the build they need.
 xcode=xcodebuild speed_xcode=xcodebuild
 counted_speed() { python3 -I "$here/ui_minutes.py" run --device iphone -- xcodebuild "$@"; }
 if [ $mode = here ] && [ -n "$only" ] && wanted speed; then
   speed_xcode=counted_speed
-  python3 -I "$here/ui_minutes.py" check --device iphone -- xcodebuild -only-testing:PraiseLineupUITests/PerformanceUITests test-without-building || exit $?
+  # shellcheck disable=SC2046 # split on purpose: one word for each test
+  python3 -I "$here/ui_minutes.py" check --device iphone -- xcodebuild $(journey_args -only-testing "$debug_journeys $speed_journeys") test-without-building || exit $?
 fi
 
 # A version that already has a result is not tested again, unless --again says so. This stops before the run's folder, lock or
@@ -703,9 +708,13 @@ if [ -n "$need_server" ]; then
 fi
 
 # --- Build once ---
-log "building"
-xcb "$run/build.xcresult" "$run/build.log" "$(new_sim build "$phone_base" 'iPhone 18 Pro')" build-for-testing
-built=$status_of_last
+built=0 need_build=$debug_tests   # a list of speed journeys that all use the Speed build needs no Debug build
+for st in phones ipad live journey tsan archive mac; do wanted $st && need_build=1; done
+if [ -n "$need_build" ]; then
+  log "building"
+  xcb "$run/build.xcresult" "$run/build.log" "$(new_sim build "$phone_base" 'iPhone 18 Pro')" build-for-testing
+  built=$status_of_last
+fi
 if [ $built -ne 0 ]; then
   printf 'build\tfailed\t0\t0\t0\tthe app or its tests did not build; see build.log\n' >> "$rows"
   stop_server
@@ -818,51 +827,42 @@ if [ $built -eq 0 ]; then
     unset TEST_RUNNER_PL_JOURNEY_PHASE TEST_RUNNER_PL_JOURNEY_DIR TEST_RUNNER_PL_JOURNEY_RUN TEST_RUNNER_PL_SHOTS_DIR
   fi
 
-  # --- Speed: launch, memory and stage opening in the Debug build, the tab switches in the Speed build, against the saved baseline, on iPhone clones of their own ---
-  # A tab switch is measured on an optimized build because a Debug one is several times slower than the app a person holds (PLS-567); the other
-  # three keep the Debug build their saved medians came from. The optimized build is the Speed configuration: Release's settings plus the
+  # --- Speed: launch, memory and stage opening in the Debug build, the others in the Speed build, against the saved baseline, on iPhone clones of their own ---
+  # A tab switch is measured on an optimized build because a Debug one is several times slower than the app a person holds (PLS-567); the
+  # first three keep the Debug build their saved medians came from. The optimized build is the Speed configuration: Release's settings plus the
   # compile condition PL_SPEED, which keeps the two-group and large-church seeds these tests launch with; the archive (Release) never sets it, so
   # no seed reaches the App Store build (check_archive.py). The unit tests import the app with @testable and cannot build against an optimized app,
   # so it uses the scheme PraiseLineupSpeed, which holds the UI tests alone.
-  # Each clone is booted and left until its own processes are quiet before anything is measured on it (settle_simulator.py): a clone
-  # of a never-booted base spends its first minutes indexing its system apps, and on 27 November 2026 the first Library test measured
-  # inside that time took twice as long as on a settled clone and failed the stage. Then the Mac itself has to be free (quiet above):
-  # on 6 December 2026 a run on request measured while other tasks' builds and tests loaded the Mac, every tab switch took twice its
-  # usual time and Library's first open failed at 0.587 and 0.641 s, where main read 0.229 s on the idle Mac.
+  # Each clone measures once its own processes are quiet (settle_simulator.py), as a never-booted one first indexes its system apps, and
+  # once the Mac is free (quiet above): without either wait, readings have come out at twice their usual time (ios/README.md).
+  # shellcheck disable=SC2086 # split on purpose: one word for each argument
   if wanted speed; then
-    log "speed on an iPhone 18 Pro"
-    busy=""
-    sim_speed=$(new_sim speed "$phone_base" 'iPhone 18 Pro')
-    settled "$sim_speed" speed
-    quiet speed
-    xcode=$speed_xcode
-    xcb "$run/speed.xcresult" "$run/speed.log" "$sim_speed" test-without-building -only-testing:PraiseLineupUITests/PerformanceUITests \
-      -skip-testing:PraiseLineupUITests/PerformanceUITests/testTabSwitches -skip-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt2000Songs \
-      -skip-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt5000Songs \
-      -skip-testing:PraiseLineupUITests/PerformanceUITests/testAddFromLibrary -skip-testing:PraiseLineupUITests/PerformanceUITests/testBuildASetlist \
-      -skip-testing:PraiseLineupUITests/PerformanceUITests/testSongEditorChartTyping -skip-testing:PraiseLineupUITests/PerformanceUITests/testSongEditorTitleTyping
-    speed_status=$status_of_last
-    shut_down "$sim_speed"
-    log "tab switches on an iPhone 18 Pro, Speed build"
-    debug_dd=$dd
-    dd="$run/DerivedDataSpeed"
-    scheme=PraiseLineupSpeed
-    sim_tabs=$(new_sim speedtabs "$phone_base" 'iPhone 18 Pro')
-    xcb "$run/speed-tabs-build.xcresult" "$run/speed-tabs-build.log" "$sim_tabs" -configuration Speed build-for-testing
-    if [ $status_of_last -eq 0 ]; then
-      settled "$sim_tabs" speed-tabs
-      quiet speed-tabs
-      xcb "$run/speed-tabs.xcresult" "$run/speed-tabs.log" "$sim_tabs" -configuration Speed test-without-building -only-testing:PraiseLineupUITests/PerformanceUITests/testTabSwitches \
-        -only-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt2000Songs -only-testing:PraiseLineupUITests/PerformanceUITests/testLibraryAt5000Songs \
-        -only-testing:PraiseLineupUITests/PerformanceUITests/testAddFromLibrary -only-testing:PraiseLineupUITests/PerformanceUITests/testBuildASetlist \
-        -only-testing:PraiseLineupUITests/PerformanceUITests/testSongEditorChartTyping -only-testing:PraiseLineupUITests/PerformanceUITests/testSongEditorTitleTyping
+    busy="" speed_status=0 tabs_status=0 xcode=$speed_xcode
+    if [ -n "$debug_tests" ]; then
+      log "speed on an iPhone 18 Pro"
+      sim_speed=$(new_sim speed "$phone_base" 'iPhone 18 Pro')
+      settled "$sim_speed" speed
+      quiet speed
+      xcb "$run/speed.xcresult" "$run/speed.log" "$sim_speed" test-without-building $debug_tests
+      speed_status=$status_of_last
+      shut_down "$sim_speed"
     fi
-    tabs_status=$status_of_last
-    shut_down "$sim_tabs"
-    dd=$debug_dd xcode=xcodebuild
-    scheme=PraiseLineup
+    if [ -n "$speed_tests" ]; then
+      log "tab switches, Library, sheets and song editor on an iPhone 18 Pro, Speed build"
+      debug_dd=$dd dd="$run/DerivedDataSpeed" scheme=PraiseLineupSpeed
+      sim_tabs=$(new_sim speedtabs "$phone_base" 'iPhone 18 Pro')
+      xcb "$run/speed-tabs-build.xcresult" "$run/speed-tabs-build.log" "$sim_tabs" -configuration Speed build-for-testing
+      if [ $status_of_last -eq 0 ]; then
+        settled "$sim_tabs" speed-tabs
+        quiet speed-tabs
+        xcb "$run/speed-tabs.xcresult" "$run/speed-tabs.log" "$sim_tabs" -configuration Speed test-without-building $speed_tests
+      fi
+      tabs_status=$status_of_last
+      shut_down "$sim_tabs"
+      dd=$debug_dd scheme=PraiseLineup
+    fi
     if [ $speed_status -ne 0 ]; then status_of_last=$speed_status; else status_of_last=$tabs_status; fi
-    speed_results="$run/speed.xcresult,$run/speed-tabs.xcresult"
+    speed_results="$run/speed.xcresult,$run/speed-tabs.xcresult" xcode=xcodebuild
     if [ -n "$save_baseline" ]; then
       if [ $status_of_last -eq 0 ] && python3 -I "$here/speed_baseline.py" save "$speed_results" "$repo/ios/Tools/speed_baseline.json"; then
         log "saved ios/Tools/speed_baseline.json in $repo; commit it"
@@ -871,7 +871,7 @@ if [ $built -eq 0 ]; then
         printf 'Speed baseline saved\tfailed\t0\t1\t0\tthe speed tests did not finish or measured nothing; see speed.log and speed-tabs.log\n' >> "$rows"
       fi
     else
-      python3 -I "$here/speed_baseline.py" check "$speed_results" "$src/ios/Tools/speed_baseline.json" "$status_of_last" "$busy" \
+      python3 -I "$here/speed_baseline.py" check ${journeys:+"--journeys=$journeys"} "$speed_results" "$src/ios/Tools/speed_baseline.json" "$status_of_last" "$busy" \
         "$run/speed.log" "$run/speed-tabs.log" >> "$rows"
       tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
     fi

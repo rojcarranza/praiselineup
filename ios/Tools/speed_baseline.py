@@ -1,6 +1,6 @@
 """Compares the speed measurements of a nightly run with their saved baseline (nightly_ui_tests.sh, stage "Speed").
 
-  speed_baseline.py check <xcresult> <baseline.json> <xcodebuild exit status> [<busy> [<log>...]]   prints one nightly row: name, status, passed, failed, skipped, detail
+  speed_baseline.py check [--journeys="<test> ..."] <xcresult> <baseline.json> <xcodebuild exit status> [<busy> [<log>...]]   prints one nightly row: name, status, passed, failed, skipped, detail
   speed_baseline.py save <xcresult>... <baseline.json>                                   writes the baseline from these results, one per run
 
 <xcresult> may name several result bundles, separated by commas: the nightly run measures the tab switches in a Speed build of their own
@@ -11,6 +11,8 @@ measurement is the median of its runs. The baseline keeps one median and one all
 fails when its median is more than that much above the baseline, or above its ceiling when it has one (a tab switch may never take longer
 than a quarter of a second, whatever the baseline says); faster is never a failure. A measurement missing from the result, or
 from the baseline, fails too, so a renamed test cannot go quiet. Only the first run of the saved baseline needs a person: `save`.
+
+--journeys names the tests a run was limited to (issue #1294): the row holds only their measurements, and still fails when one is missing.
 
 <busy> is why the Mac was still busy when a measurement started (mac_quiet.py): the row's detail opens with it, so a slower
 reading on a loaded Mac reads as the load it may be. It changes no limit and no verdict.
@@ -99,8 +101,8 @@ def save(results, baseline):
         f.write("\n")
 
 
-def check(result, baseline, status, busy="", *logs):
-    name = "Speed: launch, memory, stage opening, tab switches, Library at 2,000 and 5,000 songs, Add from library and Build a setlist with the Songbook, typing in the song editor"
+def check(result, baseline, status, busy="", *logs, journeys=()):
+    name = f"Speed: only {', '.join(journeys)}" if journeys else "Speed: launch, memory, stage opening, tab switches, Library at 2,000 and 5,000 songs, Add from library and Build a setlist with the Songbook, typing in the song editor"
     found = measurements(result)
     try:
         with open(baseline) as f:
@@ -111,7 +113,14 @@ def check(result, baseline, status, busy="", *logs):
         return [name, "failed", 0, 0, 0, f"no saved baseline ({baseline}); run nightly_ui_tests.sh --save-speed-baseline and commit it"]
     ok, bad = 0, 0
     notes = [f"measured while the Mac was busy ({busy})"] if busy else []
-    for _, _, n, _, ceiling in TRACKED:
+    tested = {test: test.split("/")[1].removesuffix("()") for test, *_ in TRACKED}
+    for j in journeys:
+        if j not in tested.values():
+            bad += 1
+            notes.append(f"{j}: no measurement is held for it")
+    for test, _, n, _, ceiling in TRACKED:
+        if journeys and tested[test] not in journeys:
+            continue
         now, was = found.get(n), saved.get(n)
         if now is None or was is None:
             bad += 1
@@ -140,6 +149,8 @@ def check(result, baseline, status, busy="", *logs):
 
 if __name__ == "__main__":
     if sys.argv[1] == "check":
-        print("\t".join(str(c) for c in check(*sys.argv[2:])))
+        args = sys.argv[2:]
+        only = args.pop(0).partition("=")[2].split() if args[0].startswith("--journeys=") else ()
+        print("\t".join(str(c) for c in check(*args, journeys=only)))
     elif sys.argv[1] == "save":
         save(sys.argv[2:-1], sys.argv[-1])

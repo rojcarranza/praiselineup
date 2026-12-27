@@ -199,18 +199,6 @@ final class PerformanceUITests: UITestCase {
         app.terminate()
     }
 
-    /// Drags from low on the screen, below the chart's box, which takes a drag that starts on it: fast down the page, then slowly back to
-    /// the title if it went past.
-    private func reachTitle(_ title: XCUIElement, in app: XCUIApplication) {
-        func drag(_ from: CGFloat, _ to: CGFloat, _ speed: XCUIGestureVelocity) {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from)).press(
-                forDuration: 0.02, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)), withVelocity: speed,
-                thenHoldForDuration: 0)
-        }
-        for _ in 0..<40 where !(title.exists && title.isHittable) { drag(0.86, 0.3, .fast) }
-        for _ in 0..<20 where !(title.exists && title.isHittable) { drag(0.35, 0.6, .slow) }
-    }
-
     func testSongEditorChartTyping() {
         let app = openLongSongInEditor()
         let chart = app.textViews["chart-editor"]
@@ -222,9 +210,9 @@ final class PerformanceUITests: UITestCase {
 
     func testSongEditorTitleTyping() {
         let app = openLongSongInEditor()
-        // Below the chart, its beats and its preview.
+        // Below the chart, its beats and its preview: an element's own tap scrolls the page to it first, which a coordinate's does not.
         let title = app.textFields["Amazing Grace"]
-        reachTitle(title, in: app)
+        title.tap()
         let end = title.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5))
         XCTAssertTrue(takesKeys(title, tapping: end, in: app), "the title did not take the keyboard")
         measureKeys(into: title, as: "EditorFieldKey", in: app)
