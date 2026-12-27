@@ -66,6 +66,24 @@ F#m 72 F#m,D,A/C#,E ; L teamkey Bb ; L key F# ; L chord 1 F#m7/C# ; M capo 2
 F#m 72 F#m,D,A/C#,E ; L teamkey Bb ; L capo 3 ; L chord 1 F#m7/C# ; M capo 2
 F#m 72 F#m,D,A/C#,E ; L teamkey Bb ; L key Ab ; L capo 5 ; L chord 1 F#m7/C# ; M capo 2
 F#m 72 F#m,D,A/C#,E ; L teamkey Bb ; L key B ; L practice 61 ; L chord 1 F#m7/C# ; M capo 2
+G 72 G,Em,C,D ; L key F# ; L chord 2 D/F#
+G 72 G,Em,C,D ; L key F# ; L chord 2 E/G#
+G 72 G,Em,C,D ; L key F# ; L chord 2 G#dim
+G 72 G,Em,C,D ; L key F# ; L chord 2 /F#
+G 72 G,Em,C,D ; L key F# ; L chord 2 A7/C#
+G 72 G,Em,C,D ; L key A ; L capo 3 ; L chord 2 D/F#
+G 72 G,Em,C,D ; L key A ; L capo 3 ; L chord 2 E/G#
+G 72 G,Em,C,D ; L key A ; L capo 3 ; L chord 2 Bb
+G 72 G,Em,C,D ; L key A ; L capo 3 ; L chord 2 C/Bb
+G 72 G,Em,C,D ; L key B ; L chord 2 C/Bb
+G 72 G,Em,C,D ; L key B ; L chord 2 D/F#
+Gm 72 Gm,Cm,D7,Bb ; L key Ebm ; L chord 2 Eb
+Gm 72 Gm,Cm,D7,Bb ; L key Ebm ; L chord 2 Cm/Eb
+Gm 72 Gm,Cm,D7,Bb ; L key Ebm ; L chord 2 D7/F#
+Gm 72 Gm,Cm,D7,Bb ; L key Ebm ; L chord 2 F#dim
+C 72 C,F,G,Am ; L key F# ; L chord 2 B7/D#
+C 72 C,F,G,Am ; L key F# ; L chord 2 E/G#
+C 72 C,F,G,Am ; L key F# ; L chord 2 F#dim7
 Eb 121 Amaj7,A#sus4 ; M chord 0 Cbm7b5/G# ; L teamkey E ; L capo 10
 F 144 Bbmaj7/D#,A#m7,Csus4,A ; L teamtempo 57 ; M chord 1 Fbadd9
 Bbm 53 Fbsus4 ; L practice 183 ; L key Bb ; L lyrics off

@@ -61,13 +61,45 @@ public struct Note: Hashable, Sendable {
         diff = ((diff + 6) % 12 + 12) % 12 - 6
         return Note(letter: next, accidental: diff).simplified
     }
+
+    /// The name of a pitch counted up from this note: the letter its step takes, with the notes between a scale's as ♭2, ♭3, ♯4, ♭6 and ♭7, the
+    /// way Nashville numbers write them. From E, the note four half steps up is G♯, never A♭.
+    func counted(to pitchClass: Int) -> Note {
+        let step = ((pitchClass - self.pitchClass) % 12 + 12) % 12
+        return Transposition(letterSteps: [0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6][step], semitones: step).apply(self)
+    }
+}
+
+/// The key a song is written in, which names the notes of a chord that comes back to its chart from a reader's key.
+struct SongKey: Hashable, Sendable {
+    var tonic: Note
+    var minor: Bool
+
+    init(_ key: String) {
+        tonic = KeyNames.note(key)
+        minor = KeyNames.isMinor(key)
+    }
+
+    /// Whether the key's scale has the note; a minor key's is the natural minor.
+    func holds(_ pitchClass: Int) -> Bool {
+        (minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]).contains(((pitchClass - tonic.pitchClass) % 12 + 12) % 12)
+    }
 }
 
 /// Moves notes from one key to another by letter steps and semitones, so every chord keeps a sensible spelling
 /// (G in C becomes A in D, not B♭♭; Em in G becomes F♯m in A).
 public struct Transposition: Hashable, Sendable {
+    /// Letters alone cannot name the way back: C♯/F in F♯ stands for C♯/E♯, whose E♯ charts write as F, and F's letter gives D/G♭ for the D/F♯ of
+    /// a song in G. So the move from a song's own key remembers that key, and its inverse names notes as that key does.
+    private enum Way: Hashable {
+        case letters
+        case from(SongKey)
+        case backTo(SongKey)
+    }
+
     var letterSteps: Int
     public var semitones: Int
+    private var way = Way.letters
 
     public static let identity = Transposition(letterSteps: 0, semitones: 0)
 
@@ -80,12 +112,49 @@ public struct Transposition: Hashable, Sendable {
         self.init(letterSteps: to.letter.rawValue - from.letter.rawValue, semitones: to.pitchClass - from.pitchClass)
     }
 
+    /// The move from the key a song is written in to the one it is shown in. Shown in its own key, a name typed there stays as typed.
+    init(from song: SongKey, to shown: Note) {
+        self.init(from: song.tonic, to: shown)
+        if !isIdentity { way = .from(song) }
+    }
+
     var isIdentity: Bool { letterSteps == 0 && semitones == 0 }
 
-    /// The way back: what this moved up, the inverse moves down again.
-    public var inverse: Transposition { Transposition(letterSteps: -letterSteps, semitones: -semitones) }
+    /// The way back: what this moved up, the inverse moves down again, under the names of the song's own key where this started from one.
+    public var inverse: Transposition {
+        var back = Transposition(letterSteps: -letterSteps, semitones: -semitones)
+        switch way {
+        case .letters: break
+        case .from(let song): back.way = .backTo(song)
+        case .backTo(let song): back.way = .from(song)
+        }
+        return back
+    }
 
-    public func apply(_ note: Note) -> Note {
+    /// A note by itself, such as the "/F♯" a sheet prints where only the bass moves.
+    public func apply(_ note: Note) -> Note { named(note) { song, pitchClass in song.tonic.counted(to: pitchClass) } }
+
+    /// A chord's root. A diminished chord leads up to the one a half step above, so its root takes the letter below that one's: G♯dim before Am.
+    func root(_ note: Note, diminished: @autoclosure () -> Bool) -> Note {
+        named(note) { song, pitchClass in
+            guard diminished() else { return song.tonic.counted(to: pitchClass) }
+            return Transposition(letterSteps: -1, semitones: -1).apply(song.tonic.counted(to: pitchClass + 1))
+        }
+    }
+
+    /// A chord's bass, usually its third or its seventh, so it is counted from the root: E/G♯, C/B♭.
+    func bass(_ note: Note, over root: Note) -> Note { named(note) { _, pitchClass in root.counted(to: pitchClass) } }
+
+    /// On the way back a note of the song's scale takes the scale's name, and one outside it keeps the letter it was shown with. `outside` names
+    /// the note where that letter is no guide: a plain note shown for a black one, as F for E♯.
+    private func named(_ note: Note, outside: (SongKey, Int) -> Note) -> Note {
+        let moved = moved(note)
+        guard case .backTo(let song) = way else { return moved }
+        if song.holds(moved.pitchClass) { return song.tonic.counted(to: moved.pitchClass) }
+        return moved.accidental == 0 || note.accidental != 0 ? moved : outside(song, moved.pitchClass)
+    }
+
+    private func moved(_ note: Note) -> Note {
         let letter = note.letter.advanced(by: letterSteps)
         let pitchClass = (note.pitchClass + semitones) % 12
         var accidental = pitchClass - letter.naturalPitchClass

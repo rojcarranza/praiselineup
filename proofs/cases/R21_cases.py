@@ -48,6 +48,14 @@ def cases():
         # A chord picked while the song, the date and the person are each in another key.
         for mine in ["key F#", "capo 3", "key Ab ; L capo 5", "key B ; L practice 61"]:
             yield f"{song} ; L teamkey Bb ; L {mine} ; L chord 1 F#m7/C# ; M capo 2"
+    # Chords whose letters the leader's own key does not show, F for E#, which must reach the chart under the name the song's own key uses.
+    for song, mine, chords in [
+        ("G 72 G,Em,C,D", "key F#", "D/F# E/G# G#dim /F# A7/C#"), ("G 72 G,Em,C,D", "key A ; L capo 3", "D/F# E/G# Bb C/Bb"),
+        ("G 72 G,Em,C,D", "key B", "C/Bb D/F#"), ("Gm 72 Gm,Cm,D7,Bb", "key Ebm", "Eb Cm/Eb D7/F# F#dim"),
+        ("C 72 C,F,G,Am", "key F#", "B7/D# E/G# F#dim7"),
+    ]:
+        for wanted in chords.split():
+            yield f"{song} ; L {mine} ; L chord 2 {wanted}"
     draw = random.Random(21)
     for _ in range(132):
         chords = [chord(draw) for _ in range(draw.randint(1, 4))]
