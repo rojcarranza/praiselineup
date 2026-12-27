@@ -184,17 +184,18 @@ final class InkStepsTests: XCTestCase {
     /// after the Clear is a new one and stays private, also when Redo brings it back.
     func testUndoOfAClearNotYetSentSharesTheDrawingAgainAndTheNewOneStaysPrivate() {
         let store = Store(directory: nil)
-        store.mutate { $0.ink = [song: [layer([line(1)], key: key, shared: true)]] }
+        let (old, new) = (line(1), line(2))
+        store.mutate { $0.ink = [song: [layer([old], key: key, shared: true)]] }
         store.clearInk(for: song, key: key, capo: 0, lyricsOnly: false)
-        draw(store, [line(2)])
+        draw(store, [new])
         XCTAssertFalse(teamSees(store), "the new drawing took the cleared one's share")
         undo(store)
         undo(store)
-        XCTAssertEqual(store.ink(song, key: key, capo: 0, lyricsOnly: false)?.groups, [line(1)])
+        XCTAssertEqual(store.ink(song, key: key, capo: 0, lyricsOnly: false)?.groups, [old])
         XCTAssertTrue(teamSees(store), "Undo of Clear did not bring the share back")
         redo(store)
         redo(store)
-        XCTAssertEqual(store.ink(song, key: key, capo: 0, lyricsOnly: false)?.groups, [line(2)])
+        XCTAssertEqual(store.ink(song, key: key, capo: 0, lyricsOnly: false)?.groups, [new])
         XCTAssertFalse(teamSees(store), "Redo shared the private drawing")
     }
 
