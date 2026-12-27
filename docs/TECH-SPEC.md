@@ -250,6 +250,8 @@ Only the account and sync code call `APIClient`.
     `SyncEngine.sendFirstSave` tells the value of a song's or a date's refusal, since a setlist sends its new date and new songs under its own change.
     Only `Outbox.after(_:)` changes the outbox: `SyncState.outbox` is `private(set)`.
     A sync round keeps the group that was open when it started (`GroupScope` addresses its rows): what it sends and reads goes to that group's address and its answer to that group's rows, even if another group is opened meanwhile.
+    The requests the account makes itself keep the same rule: what the server answers about a group's people, its members or the person's role in it is written to that group's rows, or dropped once the group is not on the phone (`AccountModel`, `Store.inGroup`).
+    Only a group the person joins or makes opens over another; a group read at sign-in or launch opens while none is open, and a refresh opens nothing (`AccountModel.Opening`).
     After its own group every round, light or full, also sends every other group's waiting changes, and what goes wrong in one of them keeps that group's changes without changing how the round of the open group ended; a tempo, drawing or note on a parked group's song is queued to that song's own group, and Versions asks that group's address.
   - Two kinds of round (cost plan PLSB-8, piece 2).
     A light round sends the queue, then makes one `/changes` call and nothing else; it runs every 30 seconds while the app is open (so a ready mark reaches the leader within a minute) and 1.5 seconds after a change is queued, so an edit still goes up within 1.5 seconds.
