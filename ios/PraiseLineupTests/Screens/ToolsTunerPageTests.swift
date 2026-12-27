@@ -24,7 +24,7 @@ final class ToolsTunerPageTests: XCTestCase {
             },
             start: { [unowned self] _ in isOpen = true },
             stop: { [unowned self] _ in isOpen = false })
-        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.closed)
         let window = UIWindow(windowScene: scene)
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "ToolsTunerPageTests"))
         let store = Store(directory: nil)
@@ -33,44 +33,53 @@ final class ToolsTunerPageTests: XCTestCase {
             rootView: Page(place: place).environment(DisplaySettings(defaults: defaults)).environment(store).environment(account))
         window.makeKeyAndVisible()
         self.window = window
-        XCTAssertTrue(becomes(open: true), "the Tuner page listens when it shows")
+        let listens = await becomes(open: true)
+        XCTAssertTrue(listens, "the Tuner page listens when it shows")
     }
 
     override func tearDown() async throws {
         place.segment = .metronome
-        _ = becomes(open: false)
+        _ = await becomes(open: false)
         window?.isHidden = true
         window = nil
         Tuner.microphone = .device
     }
 
-    func testTheMetronomeSideClosesTheMicrophone() {
+    func testTheMetronomeSideClosesTheMicrophone() async {
         place.segment = .metronome
-        XCTAssertTrue(becomes(open: false))
+        let closed = await becomes(open: false)
+        XCTAssertTrue(closed)
         place.segment = .tuner
-        XCTAssertTrue(becomes(open: true), "the tuner listens again on return")
+        let opened = await becomes(open: true)
+        XCTAssertTrue(opened, "the tuner listens again on return")
     }
 
-    func testAFullScreenCoverAsStageModesClosesTheMicrophone() {
+    func testAFullScreenCoverAsStageModesClosesTheMicrophone() async {
         place.isCovered = true
-        XCTAssertTrue(becomes(open: false))
+        let closed = await becomes(open: false)
+        XCTAssertTrue(closed)
         place.isCovered = false
-        XCTAssertTrue(becomes(open: true), "the tuner listens again once the cover is gone")
+        let opened = await becomes(open: true)
+        XCTAssertTrue(opened, "the tuner listens again once the cover is gone")
     }
 
-    func testTheAppBehindAnotherOneClosesTheMicrophone() {
+    func testTheAppBehindAnotherOneClosesTheMicrophone() async {
         place.phase = .inactive
-        XCTAssertFalse(becomes(open: false), "the microphone question itself makes the app inactive, with the page still on screen")
+        let closedInactive = await becomes(open: false)
+        XCTAssertFalse(closedInactive, "the microphone question itself makes the app inactive, with the page still on screen")
         place.phase = .background
-        XCTAssertTrue(becomes(open: false))
+        let closedBehind = await becomes(open: false)
+        XCTAssertTrue(closedBehind)
         place.phase = .active
-        XCTAssertTrue(becomes(open: true), "the tuner listens again when the app is back")
+        let openedInFront = await becomes(open: true)
+        XCTAssertTrue(openedInFront, "the tuner listens again when the app is back")
     }
 
-    /// Whether the microphone is so within two seconds.
-    private func becomes(open: Bool) -> Bool {
+    /// Whether the microphone is so within two closedBehinds. It waits with `await`: a run loop spun inside `setUp` holds the main queue, where the
+    /// tuner's own work waits.
+    private func becomes(open: Bool) async -> Bool {
         let end = Date().addingTimeInterval(2)
-        while isOpen != open, Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.02)) }
+        while isOpen != open, Date() < end { try? await Task.sleep(for: .milliclosedBehinds(20)) }
         return isOpen == open
     }
 }
