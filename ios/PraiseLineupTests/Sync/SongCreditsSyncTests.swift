@@ -69,7 +69,7 @@ struct SongCreditsSyncTests {
         ) {
             imported(
                 "Amazing grace\nJohn Newton\nKey: G\nComposer: Edwin Excell\nCopyright: © 2024 Example Music\nCCLI: 22025\n\nG      C\nAmazing grace",
-                kind: .text)
+                kind: .document)
         },
         Made(
             name: "a song typed in the editor", title: "Holy", writers: ["Jane Writer", "John Poet"], copyright: ["© 2024 Example Music"], number: "1234567"

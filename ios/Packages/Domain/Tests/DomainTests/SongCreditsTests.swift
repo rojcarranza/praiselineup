@@ -126,6 +126,8 @@ struct SongCreditsTests {
             "[D]Holy {artist: Jane Writer}", "{artist: Jane Writer", "{comment: artist}\n[D]Holy",
             "{start_of_tab}\n{artist: Jane Writer}\ne|--0--|\n{end_of_tab}\n[D]Holy", "# {artist: Jane Writer}\n[D]Holy", "{artist: {Jane} Writer}\n[D]Holy",
             "[D]Holy\n\n{lyricist: John Poet}", "{artist: Jane Writer}\n{artist: John Poet}\n{artist: Jane Writer}", "",
+            "{title: Holy}\r{artist: Jane Writer}\u{2028}{copyright: © 2024 Example Music}\u{85}{ccli: 7014123}\u{B}[D]Holy",
+            "\u{A0}{\u{A0}artist\u{A0}: Jane Writer}\n[D]Holy", "{{artist: Jane Writer}\n[D]Holy {artist: John Poet}\n[D]Holy",
         ]
         for text in odd + (StarterLibrary.songs + SampleGroup.songs).map(\.chordPro) {
             #expect(ChordPro.credits(in: text) == ChartCredits(meta: ChordPro.parse(text).meta), "\(text.prefix(80))")
