@@ -153,6 +153,19 @@ final class RemovedMeanwhileTests: SyncTestCase {
         XCTAssertEqual(store.lastRefusal, "That note is too long")
     }
 
+    /// The server refuses the setlist in the way it refuses a removed song, but the date there is as this phone knows it: sending the same
+    /// setlist again would only be refused again.
+    func testARefusalThatNoRemovalExplainsIsNotSentAgain() async {
+        let (store, engine) = await leader()
+        SyncStub.routes["GET \(date)"] = { _ in (200, self.sundayJSON()) }
+        SyncStub.routes["PUT \(date)/songs"] = { _ in (400, #"{"error":true,"reason":"That setlist cannot be read"}"#) }
+        addGrace(to: store, publish: true)
+        let sent = await changes(engine)
+        XCTAssertEqual(sent, ["PUT \(date)/songs"])
+        XCTAssertEqual(store.nextDate.lineup, .editWaiting)
+        XCTAssertEqual(store.lastRefusal, "That setlist cannot be read")
+    }
+
     func testARefusedScriptNoteHoldsThePublishAndARefusedPlaceDoesNot() async {
         for (place, refused) in [("Nowhere", "Nowhere"), ("Nowhere", "Pray last")] {
             SyncStub.reset()

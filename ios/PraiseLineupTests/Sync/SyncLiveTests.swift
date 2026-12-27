@@ -49,12 +49,14 @@ final class SyncLiveTests: XCTestCase {
     private var dirs: [URL] = []
     override func tearDown() async throws { for dir in dirs { try? FileManager.default.removeItem(at: dir) } }
 
+    /// Each phone's clock stands still, so it syncs only when a test says so. On the real clock the round an edit asks for 1.5 seconds later
+    /// can come while another phone saves on a busy Mac, and the phone has then read a change the test says it has not.
     private func person(_ tag: String) -> Person {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-live-\(UUID().uuidString)", isDirectory: true)
         dirs.append(dir)
         let store = Store(directory: dir)
         let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: Self.server)
-        return Person(store: store, account: account, engine: SyncEngine(store: store, account: account))
+        return Person(store: store, account: account, engine: SyncEngine(store: store, account: account, clock: ManualClock()))
     }
 
     /// One phone's way to the live route, which can lose its network.
