@@ -42,7 +42,8 @@ final class SourceFilterUITests: UITestCase {
     private func openAddFromLibrary(forADateOf group: String, in app: XCUIApplication) {
         let date = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-date-' AND label CONTAINS %@", group)).firstMatch
         XCTAssertTrue(date.appears(within: 20), "Home shows no date of \(group)")
-        for _ in 0..<6 where !date.isHittable { app.swipeUp() }
+        // Home draws only the rows near the screen, so after a swipe that coasts past the first date, `date` is another row above the top.
+        app.reveal(date)
         date.tap()
         let edit = app.buttons["edit-setlist"]
         XCTAssertTrue(edit.appears(within: 10), "a leader cannot edit the setlist of \(group)'s date")
