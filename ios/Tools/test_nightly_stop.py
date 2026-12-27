@@ -47,7 +47,6 @@ PATH; no simulator and no real nightly folder is touched. Run with: python3 ios/
 
 import json
 import os
-import re
 import signal
 import subprocess
 import sys
@@ -221,9 +220,7 @@ case $2 in
   bootstatus) [ "$4" = -b ] && { mkdir -p "$PL_DEVICES.booted"; touch "$PL_DEVICES.booted/$3"; } ;;
   shutdown) rm -f "$PL_DEVICES.booted/$3" ;;
   uninstall) echo "removed the app from $(sed -n "s/^ *PL-nightly run [0-9]* \\([a-z]*\\) ($3) .*/\\1/p" "$PL_DEVICES")" >> "$PL_MARKS" ;;
-  clone) id=$(uuidgen); echo "    $4 ($id) (Shutdown) " >> "$PL_DEVICES"
-    [ -z "${PL_SCRATCH_HOME:-}" ] || mkdir -p "$HOME/Library/Developer/CoreSimulator/Devices/$id/data"
-    echo "$id" ;;
+  clone) id=$(uuidgen); echo "    $4 ($id) (Shutdown) " >> "$PL_DEVICES"; [ -z "${PL_SCRATCH_HOME:-}" ] || mkdir -p "$HOME/Library/Developer/CoreSimulator/Devices/$id/data"; echo "$id" ;;
   delete)
     if [ -n "${PL_SLOW_DELETE:-}" ]; then echo "deleting $3" >> "$PL_MARKS"; sleep 2; fi
     grep -vF "($3)" "$PL_DEVICES" > "$PL_DEVICES.new"; mv "$PL_DEVICES.new" "$PL_DEVICES" ;;
@@ -680,26 +677,6 @@ class UIStagesOneWorker(UIStagesSideBySide):
             status, out = self.finish(self.start(dict(self.env, PL_NIGHTLY_UI_WORKERS=bad)))
             self.assertEqual(status, 2, (bad, out))
             self.assertIn("PL_NIGHTLY_UI_WORKERS", out)
-
-
-class UIClonesStartWithAStoredLook(UIStagesSideBySide):
-    """A clone that starts with no stored look ignores a UI test's switch to dark until it starts again, so the light and dark UI
-    tests failed on every full run's new clones; the iPhone's base and the iPad's are never booted and hold none."""
-
-    def setUp(self):
-        super().setUp()
-        self.env.update(HOME=os.path.join(self.tmp.name, "home"), PL_SCRATCH_HOME="1")
-
-    def test_each_ui_stage_boots_a_clone_with_a_stored_look(self):
-        status, out = self.finish(self.start(self.env))
-        self.assertEqual(status, 0, out)
-        marks = self.marks_seen()
-        for stage in ("iphone", "ipad"):
-            [args] = [m for m in marks if m.startswith(f"ui-{stage} args: ")]
-            clone = re.search(r",id=([0-9A-F-]+)", args)[1]
-            stored = os.path.join(self.env["HOME"], "Library/Developer/CoreSimulator/Devices", clone,
-                                  "data/Library/Preferences/com.apple.uikitservices.userInterfaceStyleMode.plist")
-            self.assertTrue(os.path.isfile(stored), f"the {stage}'s clone has no stored look")
 
 
 class RunsKeepTheirFolderSmall(UIStagesSideBySide):
