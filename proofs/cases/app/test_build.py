@@ -5,6 +5,7 @@ The rules, from the ask that added the kept build (keep the app's proof build be
 1. Whatever the kept copy held before, it holds exactly the files of the commit being judged, and an unchanged file is left alone.
 2. Two checks at once never share a build.
 3. Another tool version, a missing folder or a folder that may not be written builds from nothing.
+4. The rules' scripts do not queue for Swift: one build serves them all, and only while the copy holds what was built.
 Rule 1 runs every ordered pair of the trees below. Rule 2 is tried on seeded rounds of checks started together.
 Swift is a stand-in here: it writes down what it was asked and "builds" a program that holds the source it was given.
 """
@@ -92,15 +93,17 @@ def expected(tree):
 class Copy(unittest.TestCase):
     def test_every_pair_of_trees_leaves_exactly_the_second(self):
         with tempfile.TemporaryDirectory() as folder:
-            checkout, copy = Path(folder, "checkout"), Path(folder, "copy")
+            checkout, copy, stamp = Path(folder, "checkout"), Path(folder, "copy"), Path(folder, "built")
             for (before, first), (after, second) in itertools.product(TREES.items(), repeat=2):
                 with self.subTest(before=before, after=after):
                     shutil.rmtree(copy, ignore_errors=True)
                     write(checkout, first)
-                    mirror.mirror(str(checkout), str(copy))
+                    mirror.mirror(str(checkout), str(copy), str(stamp))
                     held = files(copy)
+                    stamp.touch()
                     write(checkout, second)
-                    mirror.mirror(str(checkout), str(copy))
+                    mirror.mirror(str(checkout), str(copy), str(stamp))
+                    self.assertEqual(stamp.exists(), expected(first) == expected(second), "the stamp outlived a change")
                     now = files(copy)
                     self.assertEqual({path: text for path, (text, _) in now.items()}, expected(second))
                     for path, (text, time) in now.items():
@@ -113,7 +116,7 @@ class Copy(unittest.TestCase):
             write(checkout, {})
             (checkout / "proofs/cases/app/Session.swift").symlink_to(checkout / "gone.swift")
             with self.assertRaises(OSError):
-                mirror.mirror(str(checkout), str(Path(folder, "copy")))
+                mirror.mirror(str(checkout), str(Path(folder, "copy")), str(Path(folder, "built")))
 
 
 SWIFT = """#!/bin/sh
@@ -128,14 +131,18 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-if [ -f "$scratch/debug/$product" ]; then how=again; else how="from nothing"; fi
+# With no --product, Swift builds every program of the package: here Cases and Other.
+programs=${product:-Cases Other}
+if [ -f "$scratch/debug/Cases" ]; then how=again; else how="from nothing"; fi
 echo "start $how $scratch" >>"$FAKE_LOG"
 sleep "${FAKE_SECONDS:-0}"
 mkdir -p "$scratch/debug"
 echo "end $how $scratch" >>"$FAKE_LOG"
-# A broken build folder fails whatever the source is, and a broken source fails wherever it is built.
+# A broken build folder fails whatever the source is, a broken source fails wherever it is built, and one with "Other fails"
+# fails only the builds that include Other.
 [ ! -f "$scratch/broken" ] && ! grep -q broken "$package/main.swift" || { echo "error: broken" ; exit 1; }
-cp "$package/main.swift" "$scratch/debug/$product"
+case "$programs" in *Other*) ! grep -q "Other fails" "$package/main.swift" || { echo "error: Other" ; exit 1; } ;; esac
+for program in $programs; do cp "$package/main.swift" "$scratch/debug/$program"; done
 """
 
 
@@ -161,19 +168,20 @@ class Build(unittest.TestCase):
         (app / "main.swift").write_text(source)
         return app
 
-    def start(self, app, **env):
+    def start(self, app, name="Cases", **env):
         out = Path(tempfile.mkdtemp(dir=self.folder))
-        process = subprocess.Popen(["sh", str(app / "build.sh"), "Cases", str(out)], env=dict(self.env, **env),
+        process = subprocess.Popen(["sh", str(app / "build.sh"), name, str(out)], env=dict(self.env, **env),
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        return process, out / "Cases"
+        return process, out / name
 
-    def build(self, app, **env):
+    def build(self, app, name="Cases", **env):
         """The program's content, or None when the build was refused, and the builds Swift was asked for."""
         log = self.folder / "log"
         log.unlink(missing_ok=True)
-        process, program = self.start(app, **env)
+        process, program = self.start(app, name, **env)
         process.communicate()
-        asked = [line.removeprefix("start ") for line in log.read_text().splitlines() if line.startswith("start ")]
+        lines = log.read_text().splitlines() if log.exists() else []
+        asked = [line.removeprefix("start ") for line in lines if line.startswith("start ")]
         return (program.read_text() if process.returncode == 0 else None), asked
 
     def test_a_new_checkout_builds_again_in_the_kept_folder(self):
@@ -181,11 +189,28 @@ class Build(unittest.TestCase):
         self.assertEqual(self.build(self.checkout("one", "first")), ("first", [f"from nothing {self.kept}/build"]))
         self.assertEqual(self.build(self.checkout("two", "second")), ("second", [f"again {self.kept}/build"]))
 
+    def test_the_next_script_takes_its_program_without_asking_swift(self):
+        self.build(self.checkout("one", "first"))
+        self.assertEqual(self.build(self.checkout("two", "first"), "Other"), ("first", []))
+
+    def test_a_program_that_does_not_build_refuses_only_its_own_scripts(self):
+        app = self.checkout("one", "Other fails")
+        self.assertEqual(self.build(app)[0], "Other fails")
+        self.assertIsNone(self.build(app, "Other")[0])
+        # The same when the checkout itself is built.
+        self.assertEqual(self.build(app, NEW_PROJECT_FRESH="1")[0], "Other fails")
+        self.assertTrue((self.kept / "build/debug/Cases").exists())
+
     def test_another_tool_version_builds_from_nothing(self):
         app = self.checkout("one", "first")
         self.build(app)
         newer = VERSION.replace("6.4.4", "6.5")
         self.assertEqual(self.build(app, FAKE_VERSION=newer)[1], [f"from nothing {self.kept}/build"])
+
+    def test_a_fresh_run_reuses_nothing(self):
+        self.build(self.checkout("one", "first"))
+        app = self.checkout("two", "first")
+        self.assertEqual(self.build(app, NEW_PROJECT_FRESH="1"), ("first", [f"from nothing {app}/.build"]))
 
     def test_a_folder_that_may_not_be_written_is_not_used(self):
         app = self.checkout("one", "first")
@@ -198,14 +223,14 @@ class Build(unittest.TestCase):
         self.build(self.checkout("one", "first"))
         program, asked = self.build(self.checkout("two", "broken"))
         self.assertIsNone(program)
-        self.assertEqual(asked, [f"again {self.kept}/build", f"from nothing {self.folder}/two/proofs/cases/app/.build"])
+        # All the programs, then the one asked for, in the kept folder; then that one in the checkout.
+        self.assertEqual(asked, [f"again {self.kept}/build"] * 2 + [f"from nothing {self.folder}/two/proofs/cases/app/.build"])
         self.assertTrue((self.kept / "build/debug/Cases").exists())
 
     def test_a_kept_build_that_fails_alone_is_dropped(self):
-        app = self.checkout("one", "first")
-        self.build(app)
+        self.build(self.checkout("one", "first"))
         (self.kept / "build/broken").touch()
-        self.assertEqual(self.build(app)[0], "first")
+        self.assertEqual(self.build(self.checkout("two", "second"))[0], "second")
         self.assertFalse((self.kept / "build").exists())
 
     def test_checks_started_together_each_build_their_own_source(self):
@@ -221,7 +246,7 @@ class Build(unittest.TestCase):
                     process.communicate()
                     self.assertEqual((process.returncode, program.read_text()), (0, f"source {n}"))
                 lines = (self.folder / "log").read_text().splitlines()
-                self.assertEqual([line.split()[0] for line in lines], ["start", "end"] * len(chosen), "two builds ran at once")
+                self.assertEqual([line.split()[0] for line in lines], ["start", "end"] * (len(lines) // 2), "two builds ran at once")
 
 
 if __name__ == "__main__":

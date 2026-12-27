@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Makes a kept folder hold exactly the files the proof build reads, by content: mirror.py <checkout> <copy>.
+"""Makes a kept folder hold exactly the files the proof build reads, by content: mirror.py <checkout> <copy> <stamp>.
 
 A file whose bytes did not change is left alone, so Swift sees its old time and does not rebuild it. Links are followed,
 so the copy holds the app's own files. Anything it cannot copy, a link to nothing included, is an error: build.sh then
 builds in the checkout itself. rsync is not used, because macOS's (openrsync) fails on these links and on a folder that
-became a file.
+became a file. The stamp file says a build was made of what the copy holds, so it is removed before the copy changes.
 """
 
 import filecmp
@@ -34,7 +34,12 @@ def sources(checkout):
     return found
 
 
-def mirror(checkout, copy):
+def mirror(checkout, copy, stamp):
+    def changing():
+        # Before the change itself, so a mirror cut short never leaves the stamp beside other files.
+        if os.path.exists(stamp):
+            os.remove(stamp)
+
     wanted = sources(checkout)
     os.makedirs(copy, exist_ok=True)
     # Removal comes first: a file that became a folder, or a name that changed only its case, must be gone before the copy.
@@ -42,18 +47,22 @@ def mirror(checkout, copy):
         for name in files + folders:
             path = os.path.join(folder, name)
             if os.path.islink(path):
+                changing()
                 os.remove(path)
             elif os.path.isdir(path):
                 if not os.listdir(path):
+                    changing()
                     os.rmdir(path)
             elif os.path.relpath(path, copy) not in wanted:
+                changing()
                 os.remove(path)
     for relative, source in wanted.items():
         target = os.path.join(copy, relative)
         os.makedirs(os.path.dirname(target), exist_ok=True)
         if not (os.path.isfile(target) and filecmp.cmp(source, target, shallow=False)):
+            changing()
             shutil.copyfile(source, target)
 
 
 if __name__ == "__main__":
-    mirror(sys.argv[1], sys.argv[2])
+    mirror(sys.argv[1], sys.argv[2], sys.argv[3])

@@ -3,9 +3,9 @@
 # says why, and scripts/proofs.sh shows that line alone.
 #
 # The push check judges each commit in a new checkout at a new path, where Swift would build everything again. So the sources are
-# copied into one folder kept on this computer and built there: PL_PROOF_BUILD, else ~/.cache/praiselineup/proof-build, and the
-# program is copied from there into the folder given. A new empty folder there builds from nothing. Whenever the kept folder cannot
-# be used, or its build fails, the checkout itself is built, and that build alone judges the code.
+# copied into one folder kept on this computer, PL_PROOF_BUILD else ~/.cache/praiselineup/proof-build, every program is built there
+# at once, and the one asked for is copied into the folder given. A new empty folder there builds from nothing. Whenever the kept
+# folder cannot be used, or its build fails, the checkout itself is built, and that build alone judges the code.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
@@ -28,12 +28,14 @@ fi
 log=$(mktemp "${TMPDIR:-/tmp}/build.XXXXXX")
 trap 'rm -f "$log"' EXIT
 
-# compile <package folder> <build folder>: builds and prints the folder that holds the programs.
+# compile <package folder> <build folder> [swift build options]: builds and prints the folder that holds the programs.
 compile() {
+  package=$1 scratch=$2
+  shift 2
   # shellcheck disable=SC2086 # one option or none
-  swift build $nested --package-path "$1" --scratch-path "$2" --product "$product" -j 4 >"$log" 2>&1 || return 1
+  swift build $nested --package-path "$package" --scratch-path "$scratch" -j 4 "$@" >"$log" 2>&1 || return 1
   # shellcheck disable=SC2086
-  swift build $nested --package-path "$1" --scratch-path "$2" --show-bin-path
+  swift build $nested --package-path "$package" --scratch-path "$scratch" --show-bin-path
 }
 
 # take <folder that holds the programs>: copies the program asked for, with the resources it loads.
@@ -52,11 +54,20 @@ if [ "$1" = --kept ]; then
   # What an earlier build was made with. Another toolchain or SDK starts over.
   tools=$(swift --version 2>&1 && xcrun --sdk macosx --show-sdk-path && xcrun --sdk macosx --show-sdk-build-version) || exit 1
   if [ "$(cat "$kept/tools" 2>/dev/null)" != "$tools" ]; then
-    rm -rf "$kept/build" "$kept/tools"
+    rm -rf "$kept/build" "$kept/built" "$kept/tools"
     printf '%s\n' "$tools" >"$kept/tools"
   fi
-  python3 "$here/mirror.py" "$here/../../.." "$kept/src" || exit 1
-  bin=$(compile "$kept/src/proofs/cases/app" "$kept/build") || exit 1
+  # $kept/built names the folder of programs that were all built from what $kept/src holds now. mirror.py removes it before it
+  # changes a file there. While it stands, a script takes its program without asking Swift, which would make it wait in turn.
+  python3 "$here/mirror.py" "$here/../../.." "$kept/src" "$kept/built" || exit 1
+  if [ -f "$kept/built" ]; then
+    bin=$(cat "$kept/built")
+  elif bin=$(compile "$kept/src/proofs/cases/app" "$kept/build"); then
+    printf '%s\n' "$bin" >"$kept/built"
+  else
+    # One program that does not build refuses only the rules that use it.
+    bin=$(compile "$kept/src/proofs/cases/app" "$kept/build" --product "$product") || exit 1
+  fi
   take "$bin"
   exit
 fi
@@ -64,8 +75,9 @@ fi
 product=$1 out=${2:-}
 kept=${PL_PROOF_BUILD:-${XDG_CACHE_HOME:-${HOME:-/nonexistent}/.cache}/praiselineup/proof-build}
 failed=""
-# A sandbox may allow no write outside the checkout, or none in it.
-if { [ -n "$out" ] || { mkdir -p "$here/.build" 2>/dev/null && out=$(mktemp -d "$here/.build/taken.XXXXXX" 2>/dev/null); }; } &&
+# NEW_PROJECT_FRESH asks the proof check to reuse nothing. A sandbox may allow no write outside the checkout, or none in it.
+if [ -z "${NEW_PROJECT_FRESH:-}" ] &&
+  { [ -n "$out" ] || { mkdir -p "$here/.build" 2>/dev/null && out=$(mktemp -d "$here/.build/taken.XXXXXX" 2>/dev/null); }; } &&
   mkdir -p "$kept" 2>/dev/null && (: >>"$kept/lock") 2>/dev/null; then
   kept=$(cd "$kept" && pwd)
   # -k keeps the lock file, so every check locks the same one. The system drops the lock if a check is killed. A check that waited
@@ -81,14 +93,14 @@ if { [ -n "$out" ] || { mkdir -p "$here/.build" 2>/dev/null && out=$(mktemp -d "
   echo "proof build: the kept build in $kept was not used, so this one builds from nothing" >&2
 fi
 
-bin=$(compile "$here" "$here/.build") || {
+bin=$(compile "$here" "$here/.build" --product "$product") || {
   grep 'error:' "$log" | sort -u | cut -c1-300 | tail -5
   why=$(grep -m1 'Operation not permitted' "$log" || grep -m1 'error:' "$log" || tail -1 "$log")
   echo "the app's files did not build for the Mac: $why" | cut -c1-500
   exit 1
 } >&2
 # The checkout built what the kept folder could not, so what is kept is at fault. A check that holds the lock now keeps it.
-[ -z "$failed" ] || lockf -k -t 0 "$kept/lock" rm -rf "$kept/src" "$kept/build" "$kept/tools" 2>/dev/null || true
+[ -z "$failed" ] || lockf -k -t 0 "$kept/lock" rm -rf "$kept/src" "$kept/build" "$kept/built" "$kept/tools" 2>/dev/null || true
 if [ -n "$out" ]; then
   take "$bin"
   echo "$out/$product"
