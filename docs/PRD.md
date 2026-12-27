@@ -727,6 +727,7 @@ The reasons and details are in the sections above, VISION.md and the technical d
    Not kept yet: Combine songs can still put a group's song into Mine or another group.
 3. A private note, drawing or chord mark is shown to nobody else until its author shares it with the group.
 4. A person's progress marks, practice days and practice tempos are never shown to a band, a church or its leader; a ready mark is the only practice signal a team shares.
+   Not kept yet: on a phone that goes from one person to another, the next person can see the last person's marks, practice tempos and practice days, and save such a tempo for the team.
 5. The app never lowers a person's progress mark.
 6. A person's own key, capo, lyrics view or practice tempo never changes what the rest of the team sees or hears.
 7. Only a group's leaders and church admins plan its dates, publish its setlists and change its events.

@@ -1,0 +1,266 @@
+1 in A ; 2 in B ; 1 mark S can-play ; 1 ready S on ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 ready S on ; 1 mark S can-play ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 mark S can-play ; 1 save S date ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 save S date ; 1 mark S can-play ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 mark S can-play ; 1 save S library ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 save S library ; 1 mark S can-play ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 mark S can-play ; 1 setlist ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 setlist ; 1 mark S can-play ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 mark H by-heart ; 1 ready S on ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 ready S on ; 1 mark H by-heart ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 mark H by-heart ; 1 save S date ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 save S date ; 1 mark H by-heart ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 mark H by-heart ; 1 save S library ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 save S library ; 1 mark H by-heart ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 mark H by-heart ; 1 setlist ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 setlist ; 1 mark H by-heart ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 practise S date 61 ; 1 ready S on ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 ready S on ; 1 practise S date 61 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 practise S date 61 ; 1 save S date ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 save S date ; 1 practise S date 61 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 practise S date 61 ; 1 save S library ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 save S library ; 1 practise S date 61 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 practise S date 61 ; 1 setlist ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 setlist ; 1 practise S date 61 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 practise S library 62 ; 1 ready S on ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 ready S on ; 1 practise S library 62 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 practise S library 62 ; 1 save S date ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 save S date ; 1 practise S library 62 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 practise S library 62 ; 1 save S library ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 save S library ; 1 practise S library 62 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 practise S library 62 ; 1 setlist ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 setlist ; 1 practise S library 62 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 practise H library 63 ; 1 ready S on ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 ready S on ; 1 practise H library 63 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 practise H library 63 ; 1 save S date ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 save S date ; 1 practise H library 63 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 practise H library 63 ; 1 save S library ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 save S library ; 1 practise H library 63 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 practise H library 63 ; 1 setlist ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 setlist ; 1 practise H library 63 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 ladder S date 64 ; 1 ready S on ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 ready S on ; 1 ladder S date 64 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 ladder S date 64 ; 1 save S date ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 save S date ; 1 ladder S date 64 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 ladder S date 64 ; 1 save S library ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 save S library ; 1 ladder S date 64 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 ladder S date 64 ; 1 setlist ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 setlist ; 1 ladder S date 64 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 day 3 ; 1 ready S on ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 ready S on ; 1 day 3 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 day 3 ; 1 save S date ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 save S date ; 1 day 3 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 day 3 ; 1 save S library ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 save S library ; 1 day 3 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 day 3 ; 1 setlist ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 setlist ; 1 day 3 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 mark S can-play ; 2 ready S on ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 ready S on ; 2 mark S can-play ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 mark S can-play ; 2 save S date ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 save S date ; 2 mark S can-play ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 mark S can-play ; 2 save S library ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 save S library ; 2 mark S can-play ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 mark S can-play ; 2 setlist ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 setlist ; 2 mark S can-play ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 mark H by-heart ; 2 ready S on ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 ready S on ; 2 mark H by-heart ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 mark H by-heart ; 2 save S date ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 save S date ; 2 mark H by-heart ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 mark H by-heart ; 2 save S library ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 save S library ; 2 mark H by-heart ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 mark H by-heart ; 2 setlist ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 setlist ; 2 mark H by-heart ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 practise S date 61 ; 2 ready S on ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 ready S on ; 2 practise S date 61 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 practise S date 61 ; 2 save S date ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 save S date ; 2 practise S date 61 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 practise S date 61 ; 2 save S library ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 save S library ; 2 practise S date 61 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 practise S date 61 ; 2 setlist ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 setlist ; 2 practise S date 61 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 practise S library 62 ; 2 ready S on ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 ready S on ; 2 practise S library 62 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 practise S library 62 ; 2 save S date ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 save S date ; 2 practise S library 62 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 practise S library 62 ; 2 save S library ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 save S library ; 2 practise S library 62 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 practise S library 62 ; 2 setlist ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 setlist ; 2 practise S library 62 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 practise H library 63 ; 2 ready S on ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 ready S on ; 2 practise H library 63 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 practise H library 63 ; 2 save S date ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 save S date ; 2 practise H library 63 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 practise H library 63 ; 2 save S library ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 save S library ; 2 practise H library 63 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 practise H library 63 ; 2 setlist ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 setlist ; 2 practise H library 63 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 ladder S date 64 ; 2 ready S on ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 ready S on ; 2 ladder S date 64 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 ladder S date 64 ; 2 save S date ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 save S date ; 2 ladder S date 64 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 ladder S date 64 ; 2 save S library ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 save S library ; 2 ladder S date 64 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 ladder S date 64 ; 2 setlist ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 setlist ; 2 ladder S date 64 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 day 3 ; 2 ready S on ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 ready S on ; 2 day 3 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 day 3 ; 2 save S date ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 save S date ; 2 day 3 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 day 3 ; 2 save S library ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 save S library ; 2 day 3 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 day 3 ; 2 setlist ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 setlist ; 2 day 3 ; 1 sync ; 2 sync ; 1 sync
+1 in B ; 1 mark S can-play ; 1 sync ; 1 out keep ; 1 in A
+1 in B ; 1 mark H by-heart ; 1 sync ; 1 out keep ; 1 in A
+1 in B ; 1 practise S date 61 ; 1 sync ; 1 out keep ; 1 in A
+1 in B ; 1 practise S library 62 ; 1 sync ; 1 out keep ; 1 in A
+1 in B ; 1 practise H library 63 ; 1 sync ; 1 out keep ; 1 in A
+1 in B ; 1 ladder S date 64 ; 1 sync ; 1 out keep ; 1 in A
+1 in B ; 1 day 3 ; 1 sync ; 1 out keep ; 1 in A
+1 in B ; 1 mark S by-heart ; 1 mark H learning ; 1 practise S date 61 ; 1 practise H library 63 ; 1 day 3 ; 1 sync ; 1 out keep ; 1 in A ; 1 practise S date 65 ; 1 sync ; 2 in A
+1 in B ; 1 mark S by-heart ; 1 mark H learning ; 1 practise S date 61 ; 1 practise H library 63 ; 1 day 3 ; 1 ready S on ; 1 sync ; 1 out keep ; 1 in B ; 2 in A
+1 in B ; 1 mark S can-play ; 1 sync ; 1 out erase ; 1 in A
+1 in B ; 1 mark H by-heart ; 1 sync ; 1 out erase ; 1 in A
+1 in B ; 1 practise S date 61 ; 1 sync ; 1 out erase ; 1 in A
+1 in B ; 1 practise S library 62 ; 1 sync ; 1 out erase ; 1 in A
+1 in B ; 1 practise H library 63 ; 1 sync ; 1 out erase ; 1 in A
+1 in B ; 1 ladder S date 64 ; 1 sync ; 1 out erase ; 1 in A
+1 in B ; 1 day 3 ; 1 sync ; 1 out erase ; 1 in A
+1 in B ; 1 mark S by-heart ; 1 mark H learning ; 1 practise S date 61 ; 1 practise H library 63 ; 1 day 3 ; 1 sync ; 1 out erase ; 1 in A ; 1 practise S date 65 ; 1 sync ; 2 in A
+1 in B ; 1 mark S by-heart ; 1 mark H learning ; 1 practise S date 61 ; 1 practise H library 63 ; 1 day 3 ; 1 ready S on ; 1 sync ; 1 out erase ; 1 in B ; 2 in A
+1 in B ; 1 mark S can-play ; 1 sync ; 1 end ; 1 in A
+1 in B ; 1 mark H by-heart ; 1 sync ; 1 end ; 1 in A
+1 in B ; 1 practise S date 61 ; 1 sync ; 1 end ; 1 in A
+1 in B ; 1 practise S library 62 ; 1 sync ; 1 end ; 1 in A
+1 in B ; 1 practise H library 63 ; 1 sync ; 1 end ; 1 in A
+1 in B ; 1 ladder S date 64 ; 1 sync ; 1 end ; 1 in A
+1 in B ; 1 day 3 ; 1 sync ; 1 end ; 1 in A
+1 in B ; 1 mark S by-heart ; 1 mark H learning ; 1 practise S date 61 ; 1 practise H library 63 ; 1 day 3 ; 1 sync ; 1 end ; 1 in A ; 1 practise S date 65 ; 1 sync ; 2 in A
+1 in B ; 1 mark S by-heart ; 1 mark H learning ; 1 practise S date 61 ; 1 practise H library 63 ; 1 day 3 ; 1 ready S on ; 1 sync ; 1 end ; 1 in B ; 2 in A
+1 in A ; 1 mark S can-play ; 1 sync ; 1 out keep ; 1 in B
+1 in A ; 1 mark H by-heart ; 1 sync ; 1 out keep ; 1 in B
+1 in A ; 1 practise S date 61 ; 1 sync ; 1 out keep ; 1 in B
+1 in A ; 1 practise S library 62 ; 1 sync ; 1 out keep ; 1 in B
+1 in A ; 1 practise H library 63 ; 1 sync ; 1 out keep ; 1 in B
+1 in A ; 1 ladder S date 64 ; 1 sync ; 1 out keep ; 1 in B
+1 in A ; 1 day 3 ; 1 sync ; 1 out keep ; 1 in B
+1 in A ; 1 mark S by-heart ; 1 mark H learning ; 1 practise S date 61 ; 1 practise H library 63 ; 1 day 3 ; 1 sync ; 1 out keep ; 1 in B ; 1 practise S date 65 ; 1 sync ; 2 in B
+1 in A ; 1 mark S by-heart ; 1 mark H learning ; 1 practise S date 61 ; 1 practise H library 63 ; 1 day 3 ; 1 ready S on ; 1 sync ; 1 out keep ; 1 in A ; 2 in B
+1 in A ; 1 mark S can-play ; 1 sync ; 1 out erase ; 1 in B
+1 in A ; 1 mark H by-heart ; 1 sync ; 1 out erase ; 1 in B
+1 in A ; 1 practise S date 61 ; 1 sync ; 1 out erase ; 1 in B
+1 in A ; 1 practise S library 62 ; 1 sync ; 1 out erase ; 1 in B
+1 in A ; 1 practise H library 63 ; 1 sync ; 1 out erase ; 1 in B
+1 in A ; 1 ladder S date 64 ; 1 sync ; 1 out erase ; 1 in B
+1 in A ; 1 day 3 ; 1 sync ; 1 out erase ; 1 in B
+1 in A ; 1 mark S by-heart ; 1 mark H learning ; 1 practise S date 61 ; 1 practise H library 63 ; 1 day 3 ; 1 sync ; 1 out erase ; 1 in B ; 1 practise S date 65 ; 1 sync ; 2 in B
+1 in A ; 1 mark S by-heart ; 1 mark H learning ; 1 practise S date 61 ; 1 practise H library 63 ; 1 day 3 ; 1 ready S on ; 1 sync ; 1 out erase ; 1 in A ; 2 in B
+1 in A ; 1 mark S can-play ; 1 sync ; 1 end ; 1 in B
+1 in A ; 1 mark H by-heart ; 1 sync ; 1 end ; 1 in B
+1 in A ; 1 practise S date 61 ; 1 sync ; 1 end ; 1 in B
+1 in A ; 1 practise S library 62 ; 1 sync ; 1 end ; 1 in B
+1 in A ; 1 practise H library 63 ; 1 sync ; 1 end ; 1 in B
+1 in A ; 1 ladder S date 64 ; 1 sync ; 1 end ; 1 in B
+1 in A ; 1 day 3 ; 1 sync ; 1 end ; 1 in B
+1 in A ; 1 mark S by-heart ; 1 mark H learning ; 1 practise S date 61 ; 1 practise H library 63 ; 1 day 3 ; 1 sync ; 1 end ; 1 in B ; 1 practise S date 65 ; 1 sync ; 2 in B
+1 in A ; 1 mark S by-heart ; 1 mark H learning ; 1 practise S date 61 ; 1 practise H library 63 ; 1 day 3 ; 1 ready S on ; 1 sync ; 1 end ; 1 in A ; 2 in B
+1 in A ; 2 in B ; 2 save S library ; 1 sync ; 2 sync ; 1 sync ; 2 ready S on ; 1 sync ; 1 mark S none ; 2 mark H learning ; 2 sync ; 2 sync ; 2 out erase ; 2 in A ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 setlist ; 1 sync ; 1 setlist ; 2 sync ; 1 mark S learning ; 2 mark S by-heart ; 1 setlist ; 2 setlist ; 2 sync ; 2 out keep ; 2 in A ; 1 sync ; 1 end ; 1 in B ; 1 setlist ; 2 mark H learning ; 2 day 2 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 sync ; 2 mark H by-heart ; 2 day 9 ; 2 day 4 ; 1 sync ; 2 ladder H library 45 ; 2 day 9 ; 2 sync ; 2 practise S date 44 ; 1 sync ; 1 save S library ; 1 sync ; 2 sync ; 1 sync ; 2 ladder S library 71 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 setlist ; 2 day 5 ; 1 mark S can-play ; 1 sync ; 1 mark S can-play ; 2 day 4 ; 1 mark S none ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 sync ; 1 setlist ; 2 mark S can-play ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 setlist ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 ladder H library 48 ; 1 save S library ; 1 sync ; 2 sync ; 1 sync ; 1 sync ; 1 ladder S library 42 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 sync ; 2 save S library ; 1 sync ; 2 sync ; 1 sync ; 1 ladder S date 45 ; 1 sync ; 2 practise S library 48 ; 2 mark S learning ; 1 setlist ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 ready S on ; 1 mark S by-heart ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 ladder H library 51 ; 2 ladder S date 43 ; 1 practise S library 60 ; 1 practise S library 50 ; 1 ladder S date 55 ; 2 sync ; 2 ready S off ; 1 sync ; 1 out keep ; 1 in B ; 1 day 7 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 sync ; 2 out erase ; 2 in A ; 2 mark S none ; 1 sync ; 2 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 mark S by-heart ; 1 ready S off ; 1 sync ; 2 sync ; 1 setlist ; 1 setlist ; 1 day 6 ; 2 setlist ; 2 save S library ; 1 sync ; 2 sync ; 1 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 sync ; 2 sync ; 2 setlist ; 1 ready S on ; 1 ready S on ; 2 ladder S library 41 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 mark S can-play ; 1 sync ; 2 sync ; 2 out erase ; 2 in A ; 1 sync ; 1 ladder S date 62 ; 1 sync ; 2 save S library ; 1 sync ; 2 sync ; 1 sync ; 1 sync ; 1 out keep ; 1 in B ; 1 day 6 ; 2 day 5 ; 2 practise H library 70 ; 2 sync ; 2 day 5 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 sync ; 2 out keep ; 2 in A ; 2 mark S by-heart ; 2 sync ; 1 ready S on ; 1 sync ; 1 out keep ; 1 in B ; 2 setlist ; 2 sync ; 2 out keep ; 2 in B ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 sync ; 1 out keep ; 1 in B ; 1 ladder H library 69 ; 2 sync ; 2 practise S library 55 ; 1 ladder S library 70 ; 2 setlist ; 2 sync ; 1 setlist ; 1 mark H can-play ; 1 sync ; 1 ready S on ; 2 day 3 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 sync ; 2 ready S off ; 1 mark H by-heart ; 2 ready S on ; 1 practise H library 70 ; 2 mark S by-heart ; 1 ready S off ; 1 setlist ; 2 day 4 ; 2 sync ; 2 end ; 2 in A ; 2 mark S by-heart ; 2 day 4 ; 2 mark H by-heart ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 day 2 ; 1 sync ; 1 out erase ; 1 in B ; 2 setlist ; 1 mark S can-play ; 1 setlist ; 2 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 mark S by-heart ; 1 sync ; 1 day 3 ; 1 sync ; 2 practise S date 58 ; 1 ready S on ; 2 practise S library 51 ; 2 practise H library 48 ; 2 sync ; 2 out erase ; 2 in A ; 2 practise S library 46 ; 2 ready S on ; 1 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 sync ; 2 ladder S library 53 ; 1 ladder H library 47 ; 1 setlist ; 1 ready S off ; 1 sync ; 1 out erase ; 1 in B ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 sync ; 1 practise S date 64 ; 2 ready S on ; 1 practise S library 63 ; 2 ready S off ; 1 mark S none ; 2 sync ; 2 out keep ; 2 in A ; 2 ladder S library 68 ; 1 sync ; 2 sync ; 2 ladder H library 51 ; 2 sync ; 2 out keep ; 2 in B ; 1 mark S by-heart ; 1 mark S can-play ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 sync ; 2 practise S date 58 ; 1 day 3 ; 2 day 2 ; 2 practise S library 62 ; 2 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 practise H library 53 ; 2 mark H learning ; 1 day 7 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 mark H learning ; 2 day 4 ; 2 save S library ; 1 sync ; 2 sync ; 1 sync ; 2 practise S library 59 ; 1 ladder H library 41 ; 1 mark S none ; 2 mark S learning ; 2 ladder H library 44 ; 1 ready S on ; 2 ladder H library 48 ; 1 setlist ; 1 day 3 ; 2 sync ; 2 end ; 2 in A ; 2 save S library ; 1 sync ; 2 sync ; 1 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 sync ; 2 setlist ; 1 mark S none ; 1 mark H by-heart ; 2 sync ; 1 mark S by-heart ; 2 ready S on ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 practise S library 59 ; 2 mark H can-play ; 2 mark S none ; 2 ladder S date 54 ; 1 sync ; 1 setlist ; 2 sync ; 2 out keep ; 2 in A ; 1 ready S on ; 2 sync ; 2 out keep ; 2 in B ; 2 sync ; 1 practise S library 70 ; 1 mark S by-heart ; 2 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 practise H library 55 ; 2 practise S date 62 ; 2 ready S off ; 2 ready S off ; 1 save S library ; 1 sync ; 2 sync ; 1 sync ; 2 mark S learning ; 1 sync ; 1 out keep ; 1 in B ; 1 mark S learning ; 2 sync ; 2 ladder H library 65 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 day 2 ; 2 day 2 ; 2 setlist ; 1 day 7 ; 2 day 7 ; 2 sync ; 2 out keep ; 2 in A ; 1 ready S on ; 2 practise S library 43 ; 1 ready S off ; 2 practise H library 55 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 sync ; 1 mark S none ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 setlist ; 1 mark H by-heart ; 2 sync ; 1 sync ; 2 day 3 ; 1 sync ; 2 sync ; 2 mark S by-heart ; 2 day 4 ; 1 sync ; 2 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 sync ; 1 practise S library 67 ; 2 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 sync ; 2 out keep ; 2 in A ; 1 sync ; 1 day 4 ; 1 sync ; 1 setlist ; 2 day 8 ; 2 ladder S library 44 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 day 7 ; 1 mark S can-play ; 2 day 1 ; 1 ready S on ; 2 sync ; 2 out keep ; 2 in A ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 day 1 ; 2 day 5 ; 1 save S library ; 1 sync ; 2 sync ; 1 sync ; 1 mark H learning ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 ready S on ; 1 setlist ; 2 practise S library 57 ; 1 ready S off ; 1 ladder S library 45 ; 2 setlist ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 mark H by-heart ; 2 mark H by-heart ; 1 ready S on ; 2 mark S by-heart ; 2 day 6 ; 2 ladder S date 65 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 setlist ; 1 mark S by-heart ; 1 ready S off ; 2 mark S by-heart ; 2 mark S learning ; 2 practise S date 52 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 practise S date 58 ; 2 setlist ; 1 setlist ; 1 practise S date 68 ; 2 sync ; 2 out erase ; 2 in A ; 1 ready S off ; 1 mark S by-heart ; 2 sync ; 1 practise H library 63 ; 2 ladder H library 67 ; 2 practise S date 55 ; 2 save S library ; 1 sync ; 2 sync ; 1 sync ; 2 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 sync ; 1 mark S can-play ; 1 practise S library 40 ; 1 mark S learning ; 1 mark H learning ; 1 day 7 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 practise S date 52 ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 ladder H library 44 ; 2 sync ; 2 end ; 2 in A ; 1 sync ; 1 ladder H library 64 ; 2 practise S date 70 ; 2 sync ; 2 practise H library 48 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 practise S date 69 ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 sync ; 2 mark S by-heart ; 2 sync ; 1 ready S on ; 1 sync ; 2 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 ladder S date 50 ; 2 ladder S date 60 ; 2 setlist ; 1 sync ; 2 sync ; 2 ladder S date 62 ; 1 sync ; 1 out keep ; 1 in B ; 1 setlist ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 practise S date 57 ; 2 ladder S library 44 ; 2 setlist ; 1 practise S date 50 ; 2 ready S on ; 2 practise S library 56 ; 2 sync ; 2 out keep ; 2 in A ; 2 day 6 ; 1 day 4 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 sync ; 2 ready S off ; 2 practise S library 55 ; 1 sync ; 1 out keep ; 1 in B ; 1 practise H library 71 ; 2 sync ; 1 sync ; 2 ready S on ; 2 day 3 ; 1 mark S can-play ; 1 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 mark H can-play ; 1 sync ; 1 out keep ; 1 in B ; 2 mark H can-play ; 1 mark S can-play ; 2 practise H library 50 ; 2 setlist ; 2 ladder S date 46 ; 1 ready S on ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 ladder S library 47 ; 1 sync ; 2 ladder S date 64 ; 1 setlist ; 2 sync ; 2 sync ; 2 sync ; 2 mark S by-heart ; 1 setlist ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 ready S on ; 1 practise H library 63 ; 2 practise S date 52 ; 1 ladder H library 54 ; 2 practise S library 45 ; 2 day 8 ; 1 sync ; 1 end ; 1 in B ; 1 mark H by-heart ; 2 mark S by-heart ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 day 2 ; 2 mark S none ; 1 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 sync ; 1 sync ; 1 end ; 1 in B ; 2 sync ; 1 sync ; 2 sync ; 2 out erase ; 2 in A ; 1 practise S library 68 ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 mark S by-heart ; 2 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 save S library ; 1 sync ; 2 sync ; 1 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 sync ; 2 day 5 ; 2 sync ; 2 end ; 2 in A ; 2 sync ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 ready S on ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 ladder S date 49 ; 2 sync ; 2 end ; 2 in B ; 1 practise S library 42 ; 1 mark S by-heart ; 1 day 6 ; 1 sync ; 1 out keep ; 1 in B ; 1 save S library ; 1 sync ; 2 sync ; 1 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 sync ; 2 day 2 ; 1 ladder S date 55 ; 2 setlist ; 1 practise H library 50 ; 2 practise H library 45 ; 1 sync ; 2 sync ; 2 ready S on ; 1 mark H by-heart ; 1 sync ; 1 ladder S date 59 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 sync ; 2 out keep ; 2 in A ; 1 mark S learning ; 1 sync ; 2 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 sync ; 2 mark H can-play ; 2 practise S library 58 ; 2 ladder S library 52 ; 2 mark S can-play ; 2 ladder S library 71 ; 2 ladder S date 69 ; 2 day 2 ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 ready S on ; 2 ladder S library 64 ; 1 sync ; 1 out keep ; 1 in B ; 2 practise H library 45 ; 2 sync ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 ready S on ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 mark H learning ; 1 practise H library 68 ; 1 mark S can-play ; 2 sync ; 1 sync ; 1 save S library ; 1 sync ; 2 sync ; 1 sync ; 2 save S library ; 1 sync ; 2 sync ; 1 sync ; 1 mark H learning ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 setlist ; 1 sync ; 1 mark S by-heart ; 2 setlist ; 1 sync ; 1 end ; 1 in B ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 ladder S date 46 ; 1 sync ; 2 ready S on ; 1 practise S library 43 ; 2 setlist ; 2 mark H learning ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 day 6 ; 1 ready S off ; 2 sync ; 2 out keep ; 2 in A ; 2 day 1 ; 1 sync ; 1 practise S date 68 ; 1 ready S on ; 1 setlist ; 2 mark S can-play ; 2 mark H can-play ; 1 ladder S library 58 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 sync ; 1 sync ; 2 day 2 ; 1 setlist ; 2 day 1 ; 2 setlist ; 2 ready S on ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 mark H learning ; 2 setlist ; 1 mark S none ; 2 sync ; 1 practise S date 59 ; 1 sync ; 2 mark S can-play ; 1 ready S on ; 2 ready S on ; 2 mark S learning ; 2 ready S on ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 sync ; 1 setlist ; 2 practise H library 56 ; 1 practise S date 55 ; 1 mark H learning ; 2 mark H learning ; 1 mark S by-heart ; 2 day 1 ; 2 ready S on ; 1 day 9 ; 2 mark S none ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 sync ; 1 sync ; 1 out erase ; 1 in B ; 1 mark S none ; 1 mark S can-play ; 1 practise S library 71 ; 2 day 1 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 setlist ; 1 setlist ; 2 day 1 ; 2 ready S on ; 1 sync ; 2 setlist ; 2 setlist ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 ready S off ; 2 mark S none ; 2 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 ready S off ; 2 sync ; 2 out keep ; 2 in A ; 2 sync ; 1 sync ; 1 out keep ; 1 in B ; 2 day 6 ; 2 mark S learning ; 2 day 7 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 sync ; 1 end ; 1 in B ; 2 mark H by-heart ; 1 mark S learning ; 2 mark S learning ; 1 ladder S date 50 ; 1 sync ; 1 setlist ; 1 ready S off ; 1 sync ; 2 ready S on ; 1 mark H can-play ; 2 ready S on ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 setlist ; 2 sync ; 1 sync ; 1 out keep ; 1 in B ; 2 setlist ; 2 sync ; 2 ladder H library 47 ; 2 practise S date 66 ; 2 sync ; 1 mark S by-heart ; 2 save S library ; 1 sync ; 2 sync ; 1 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 mark H learning ; 1 sync ; 2 ready S on ; 1 day 2 ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 ladder H library 49 ; 2 ladder S library 50 ; 1 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 mark S learning ; 1 sync ; 1 out keep ; 1 in B ; 1 practise S date 56 ; 1 sync ; 1 sync ; 2 day 7 ; 1 mark H learning ; 2 practise S library 54 ; 1 ladder S library 65 ; 1 save S library ; 1 sync ; 2 sync ; 1 sync ; 1 day 2 ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 sync ; 2 mark S by-heart ; 1 ladder S library 54 ; 2 ladder S date 59 ; 2 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 ready S on ; 1 save S library ; 1 sync ; 2 sync ; 1 sync ; 2 mark S learning ; 1 mark S none ; 1 mark H can-play ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 mark S can-play ; 2 sync ; 1 mark S by-heart ; 2 practise S date 51 ; 2 mark S none ; 1 mark S none ; 2 day 6 ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 practise H library 41 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 ladder S date 71 ; 2 day 4 ; 2 mark S by-heart ; 2 setlist ; 1 mark S learning ; 2 sync ; 2 out keep ; 2 in A ; 1 setlist ; 1 mark S can-play ; 1 sync ; 1 out keep ; 1 in B ; 1 sync ; 1 ready S on ; 1 mark S learning ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 ladder S library 41 ; 1 practise S library 48 ; 1 practise H library 45 ; 2 sync ; 2 out keep ; 2 in A ; 1 setlist ; 2 day 3 ; 2 ladder H library 65 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 ready S off ; 2 practise H library 46 ; 2 mark S can-play ; 2 mark S none ; 1 day 4 ; 2 day 1 ; 1 ready S on ; 1 ready S off ; 1 ready S on ; 1 ladder H library 41 ; 2 sync ; 2 end ; 2 in A ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 practise S library 52 ; 1 mark H learning ; 1 ready S off ; 1 sync ; 2 mark S by-heart ; 1 mark S can-play ; 1 mark S learning ; 1 setlist ; 2 mark H can-play ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 sync ; 1 end ; 1 in B ; 1 sync ; 1 sync ; 1 end ; 1 in A ; 2 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 practise H library 59 ; 2 mark S learning ; 2 mark S can-play ; 2 sync ; 2 end ; 2 in A ; 1 mark H can-play ; 1 ready S on ; 1 sync ; 1 out erase ; 1 in B ; 2 save S library ; 1 sync ; 2 sync ; 1 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 sync ; 2 sync ; 2 sync ; 2 setlist ; 2 mark S by-heart ; 1 sync ; 2 mark S by-heart ; 1 day 2 ; 2 mark H learning ; 1 ladder S library 42 ; 2 ready S off ; 1 mark S none ; 2 practise H library 62 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 sync ; 1 sync ; 1 out erase ; 1 in B ; 1 ready S on ; 2 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 sync ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 ladder H library 69 ; 1 mark H can-play ; 2 ready S on ; 2 setlist ; 2 ready S off ; 2 setlist ; 1 ladder S library 50 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 mark H learning ; 1 sync ; 1 sync ; 1 end ; 1 in B ; 2 setlist ; 1 mark H can-play ; 1 sync ; 1 practise S library 52 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 mark S none ; 1 sync ; 2 day 8 ; 2 day 2 ; 2 mark S by-heart ; 2 practise H library 55 ; 1 sync ; 2 practise S library 54 ; 2 ready S off ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 sync ; 2 practise S library 43 ; 1 mark S learning ; 2 ladder H library 51 ; 2 sync ; 2 sync ; 2 sync ; 1 practise S date 40 ; 1 mark S learning ; 1 ready S on ; 2 day 2 ; 1 day 9 ; 1 sync ; 1 end ; 1 in B ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 setlist ; 2 mark H can-play ; 1 ready S off ; 1 day 9 ; 2 ready S on ; 2 sync ; 2 setlist ; 2 save S library ; 1 sync ; 2 sync ; 1 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 ladder S library 64 ; 2 practise H library 53 ; 1 sync ; 1 mark S learning ; 2 mark S none ; 2 setlist ; 1 mark H learning ; 1 sync ; 1 out keep ; 1 in B ; 1 mark S learning ; 1 sync ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 setlist ; 2 ladder S library 44 ; 1 sync ; 2 day 2 ; 1 day 1 ; 2 ready S on ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 practise H library 45 ; 1 sync ; 2 day 2 ; 2 day 9 ; 1 day 8 ; 1 ready S off ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 day 9 ; 2 sync ; 2 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 mark S by-heart ; 1 ladder S date 51 ; 1 practise S library 60 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 day 6 ; 2 ladder S date 68 ; 1 setlist ; 2 mark S none ; 2 mark S by-heart ; 1 ladder S date 45 ; 1 ready S on ; 2 day 6 ; 2 sync ; 1 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 sync ; 2 end ; 2 in A ; 1 mark H learning ; 1 sync ; 1 ready S on ; 1 day 7 ; 2 sync ; 1 mark S can-play ; 2 ladder S library 45 ; 2 mark S learning ; 1 setlist ; 2 ladder S date 43 ; 2 setlist ; 1 ready S off ; 2 day 3 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 day 6 ; 1 save S library ; 1 sync ; 2 sync ; 1 sync ; 2 mark H can-play ; 1 mark H by-heart ; 1 sync ; 1 day 9 ; 1 setlist ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 mark H by-heart ; 2 mark H can-play ; 2 sync ; 2 day 6 ; 2 mark S learning ; 2 day 1 ; 2 sync ; 2 out keep ; 2 in A ; 1 mark S learning ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 ready S on ; 1 setlist ; 2 day 3 ; 1 sync ; 1 end ; 1 in B ; 2 mark S by-heart ; 2 mark S can-play ; 2 sync ; 1 mark S by-heart ; 1 ladder S date 45 ; 2 mark H by-heart ; 2 sync ; 2 out keep ; 2 in A ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 day 8 ; 2 ready S off ; 2 sync ; 2 day 7 ; 2 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 practise H library 45 ; 1 ladder S date 54 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 day 7 ; 2 setlist ; 2 sync ; 2 sync ; 2 end ; 2 in A ; 1 practise S date 51 ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 day 5 ; 2 sync ; 2 day 5 ; 2 sync ; 1 mark H by-heart ; 2 practise S library 69 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 sync ; 1 sync ; 2 mark H learning ; 2 day 3 ; 1 ready S on ; 2 save S library ; 1 sync ; 2 sync ; 1 sync ; 2 practise S date 62 ; 2 ladder S date 57 ; 1 ready S on ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 ready S off ; 2 ready S off ; 2 practise S library 60 ; 2 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 sync ; 2 out keep ; 2 in A ; 2 sync ; 2 ladder S date 40 ; 2 mark S can-play ; 1 mark S none ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 sync ; 2 mark S none ; 1 day 2 ; 2 mark H by-heart ; 2 setlist ; 2 mark S by-heart ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 sync ; 1 out keep ; 1 in B ; 1 sync ; 2 day 2 ; 2 day 1 ; 1 sync ; 1 out keep ; 1 in A ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 mark S learning ; 2 setlist ; 2 sync ; 2 out keep ; 2 in A ; 2 ready S off ; 1 setlist ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 mark H learning ; 2 ladder S date 51 ; 1 sync ; 1 out erase ; 1 in B ; 1 setlist ; 2 day 9 ; 2 mark H by-heart ; 2 ready S off ; 1 save S library ; 1 sync ; 2 sync ; 1 sync ; 1 sync ; 1 out erase ; 1 in A ; 2 practise S date 42 ; 1 ready S off ; 2 day 8 ; 2 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 day 5 ; 2 mark H learning ; 2 mark S learning ; 2 sync ; 2 practise H library 71 ; 1 sync ; 1 sync ; 2 sync ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 setlist ; 1 mark S can-play ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 mark S can-play ; 2 sync ; 2 setlist ; 1 ready S off ; 1 save S library ; 1 sync ; 2 sync ; 1 sync ; 1 sync ; 2 sync ; 2 out keep ; 2 in A ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 sync ; 2 mark S learning ; 2 mark S can-play ; 1 practise S date 46 ; 1 day 2 ; 1 sync ; 1 out keep ; 1 in B ; 2 sync ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 sync ; 2 out erase ; 2 in A ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 sync ; 2 sync ; 1 mark H by-heart ; 1 day 6 ; 2 ladder S library 70 ; 1 setlist ; 2 ladder H library 46 ; 2 practise H library 47 ; 1 day 4 ; 1 ladder S date 48 ; 2 sync ; 2 mark H by-heart ; 2 ready S on ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 day 2 ; 2 sync ; 1 practise S date 55 ; 2 sync ; 1 practise S library 53 ; 1 mark S learning ; 1 ladder S date 42 ; 1 mark S by-heart ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 ladder H library 50 ; 1 mark S can-play ; 1 day 8 ; 2 save S library ; 1 sync ; 2 sync ; 1 sync ; 1 sync ; 1 sync ; 2 sync ; 2 practise S date 58 ; 1 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 day 6 ; 2 ready S on ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 sync ; 2 sync ; 1 ready S on ; 1 practise H library 67 ; 1 mark H learning ; 2 practise S library 43 ; 1 ready S on ; 1 ladder S date 71 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 ready S on ; 1 day 1 ; 1 mark H learning ; 2 ladder S library 55 ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 setlist ; 2 day 4 ; 2 setlist ; 1 ready S on ; 1 mark S by-heart ; 2 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 ready S off ; 2 sync ; 1 sync ; 1 end ; 1 in B ; 1 mark H can-play ; 1 ladder S library 60 ; 2 mark S learning ; 1 ready S on ; 2 sync ; 1 setlist ; 2 day 4 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 mark S none ; 2 mark H can-play ; 2 day 5 ; 2 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 ladder S library 47 ; 1 setlist ; 2 mark H learning ; 2 sync ; 1 save S library ; 1 sync ; 2 sync ; 1 sync ; 1 day 7 ; 2 sync ; 2 ladder S library 49 ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 1 sync ; 1 setlist ; 2 day 9 ; 1 sync ; 2 sync ; 2 ready S on ; 2 mark H by-heart ; 1 mark S none ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 practise H library 42 ; 1 ready S on ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 day 8 ; 2 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 sync ; 2 sync ; 2 sync ; 1 sync ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 2 sync ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 mark H by-heart ; 1 save S date ; 1 sync ; 2 sync ; 1 sync ; 1 day 3 ; 2 mark H learning ; 2 setlist ; 1 mark S by-heart ; 1 sync ; 2 sync ; 1 sync
+1 in A ; 2 in B ; 2 save S library ; 1 sync ; 2 sync ; 1 sync ; 2 practise S date 53 ; 2 mark H by-heart ; 1 sync ; 1 day 3 ; 1 ready S off ; 1 sync ; 2 sync ; 1 sync ; 2 sync ; 1 sync
