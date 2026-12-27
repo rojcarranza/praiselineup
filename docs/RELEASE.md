@@ -45,7 +45,7 @@ Changes reach `main` only as a pull request (see `AGENTS.md`); a release is cut 
    ```sh
    clean="$(mktemp -d)"
    git clone -q . "$clean/repo" && git -C "$clean/repo" checkout -q <commit> &&
-     (cd "$clean/repo" && PL_PROOF_BUILD="$clean/build" sh scripts/proofs.sh)
+     (cd "$clean/repo" && NEW_PROJECT_PLAN=<commit> PL_PROOF_BUILD="$clean/build" sh scripts/proofs.sh)
    ```
 
    It must end with `ok: every proof asked for holds.`; a `Refused` line stops the release.
