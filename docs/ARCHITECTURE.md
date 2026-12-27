@@ -321,10 +321,12 @@ R21's proof is of a design of one song on one date, where a change to the date's
 A file those folders gain is built with them, so a new type it takes from a screen needs a stand-in in `proofs/cases/app/Sources/PraiseLineup/StandIns.swift`.
 Those cases do not reach the server's own code, which a pretend server stands in for, or the lines of a screen that call the store, which they repeat.
 They follow a leader's page turn only as far as the server, so neither the proof nor the cases cover the page a teammate's stage mode then shows.
-The proof leaves two things as they are: a chord a leader picks while reading in another key keeps its sound but may come back under the note's other name (F♯ as G♭), and a leader's page turn sends the page of their own layout.
+The proof leaves two things out.
+A chord a leader picks while reading in another key keeps its sound but may come back under the note's other name (F♯ as G♭): the app does not keep the rule there yet, and the fix widens the proof to names.
+A leader's page turn sends the page of their own layout, as leading is meant to.
 It does not cover a drawing a leader shares, which carries the leader's own key, capo and lyrics view and shows to teammates only in that view: the team is meant to see it in the key it was drawn in (PRD 6.1).
 R1, R3, R4, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.
-R4, R16, R17, R27 and R33 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 16, 22 and 30.
+R4, R16, R17, R21, R27 and R33 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 6, 16, 22 and 30.
 Listing a rule does not show that the app keeps it.
 Three rules of PRD section 6.6 are not listed, and this check does not hold them:
 

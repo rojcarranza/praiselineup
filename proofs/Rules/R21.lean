@@ -18,7 +18,8 @@ The theorem says two things of every person `p` and everyone else `q`:
    for the team never carries `p`'s own key, capo or tempo with it. Where `p` changed no chord of the team's chart, `q` also reads the same chart.
 
 The second part leaves out two things. A chord a leader picks while reading in another key keeps its sound, though its name can
-come back as the same note's other name (F♯ as G♭). And a leader's page turn sends the page of their own layout, which is what leading does.
+come back as the same note's other name (F♯ as G♭): the app does not keep the rule there yet, as the PRD says under it. And a leader's page
+turn sends the page of their own layout, which is what leading does.
 
 A drawing a leader shares is in neither part. It goes to the team with the leader's own key, capo and lyrics view, and a teammate sees it
 only in that view, because the team is meant to see it in the key it was drawn in (`docs/PRD.md`, 6.1).
