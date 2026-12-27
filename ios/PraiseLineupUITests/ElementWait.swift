@@ -20,6 +20,19 @@ extension XCUIElement {
     func isCovered(within timeout: TimeInterval) -> Bool {
         holds(within: timeout) { !exists || !isHittable }
     }
+
+    /// Answers a question iOS itself asks, such as for notifications, by tapping this button of it until the question has gone: true once
+    /// it has, false when it still shows after `timeout` seconds. For about half a second while its question comes up iOS drops every touch.
+    /// XCTest waits that out before a tap, except now and then on a simulator that has just started, and a test cannot read when it ends:
+    /// from the first look the button stands still, enabled and hittable.
+    func answersQuestion(within timeout: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            tap()
+            if holds(within: 2, { !exists }) { return true }
+        } while Date() < deadline
+        return false
+    }
 }
 
 extension XCUIApplication {

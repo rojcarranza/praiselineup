@@ -41,7 +41,8 @@ final class TunerUITests: UITestCase {
             alert.staticTexts.allElementsBoundByIndex.contains { $0.label.localizedCaseInsensitiveContains("microphone") },
             "the question is about the microphone")
         // iOS 27 lists each of the question's buttons twice, one inside the other on the same spot, so the tap takes the first.
-        alert.buttons.matching(NSPredicate(format: "label IN %@", ["Don’t Allow", "Don't Allow"])).firstMatch.tap()
+        let refuse = alert.buttons.matching(NSPredicate(format: "label IN %@", ["Don’t Allow", "Don't Allow"])).firstMatch
+        XCTAssertTrue(refuse.answersQuestion(within: 10), "the system takes Don't Allow for an answer")
         XCTAssertTrue(app.staticTexts["Microphone is off"].appears(within: 3), "saying no leaves the page explaining itself")
         XCTAssertTrue(app.buttons["Open Settings"].exists)
         app.buttons["Metronome"].tap()

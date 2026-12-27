@@ -183,8 +183,8 @@ extension FirstRunUITests {
         let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
         XCTAssertTrue(alert.appears(within: 5), "the Tuner asks for the microphone")
         // iOS 27 lists each of the question's buttons twice, one inside the other on the same spot, so the tap takes the first.
-        alert.buttons.matching(NSPredicate(format: "label IN %@", ["Don’t Allow", "Don't Allow"])).firstMatch.tap()
-        XCTAssertTrue(alert.waitForNonExistence(timeout: 5), "the microphone question is still up")
+        let refuse = alert.buttons.matching(NSPredicate(format: "label IN %@", ["Don’t Allow", "Don't Allow"])).firstMatch
+        XCTAssertTrue(refuse.answersQuestion(within: 10), "the microphone question is still up")
     }
 
     private func wait(timeout: TimeInterval = 10, until condition: @escaping () -> Bool) -> Bool {

@@ -265,7 +265,7 @@ final class TwoDeviceJourney: UITestCase {
             access.tap()
             let allow = springboard.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] 'Allow'")).firstMatch
             wait(allow, systemQuestionWait, "the system asks about notifications")
-            allow.tap()
+            XCTAssertTrue(allow.answersQuestion(within: 10), "the system takes Allow for an answer")
         }
         wait(app.staticTexts["Notifications are on"], 10, "notifications are on for this device")
         shoot(picture)

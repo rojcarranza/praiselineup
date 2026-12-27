@@ -110,7 +110,7 @@ final class PushDeliveryUITests: UITestCase {
             // iOS 27 lists each of the question's buttons twice, one inside the other on the same spot, so the tap takes the first.
             let allow = springboard.buttons["Allow"].firstMatch
             XCTAssertTrue(allow.appears(within: 90), "the system did not ask for permission")  // a just-made simulator takes its time
-            allow.tap()
+            XCTAssertTrue(allow.answersQuestion(within: 10), "the system takes Allow for an answer")
         }
         XCTAssertTrue(on.appears(within: 15))
         Thread.sleep(forTimeInterval: 10)  // the token goes to the server in the background

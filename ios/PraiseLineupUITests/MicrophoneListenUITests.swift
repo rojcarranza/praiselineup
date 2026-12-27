@@ -76,6 +76,6 @@ final class MicrophoneListenUITests: UITestCase {
         XCTAssertTrue(alert.appears(within: 5), "the app asks for the microphone")
         XCTAssertTrue(alert.staticTexts.allElementsBoundByIndex.contains { $0.label.localizedCaseInsensitiveContains("microphone") })
         // iOS 27 lists each of the question's buttons twice, one inside the other on the same spot, so the tap takes the first.
-        alert.buttons["Allow"].firstMatch.tap()
+        XCTAssertTrue(alert.buttons["Allow"].firstMatch.answersQuestion(within: 10), "the system takes Allow for an answer")
     }
 }

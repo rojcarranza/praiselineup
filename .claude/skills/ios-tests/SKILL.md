@@ -17,6 +17,7 @@ Every launch reads the test's data root back from `pl-idle` and fails at once wh
 So a run through it starts from a simulator without the app, and a program that needs the app installs it, as `xcodebuild` does.
 Press a key with `press(_:modifiers:until:reached:)` (`KeyPresses.swift`), never `typeKey` (`check_ui_waits.py` fails it).
 Wait for an element with `appears(within:)` (`ElementWait.swift`), which looks at once, never `waitForExistence` (`check_ui_waits.py` fails it); wait for one that has to go with `waitForNonExistence(timeout:)`, and check that one does not come up with `XCTAssertFalse(element.appears(within: 1))`.
+Answer a question iOS itself asks (notifications, the microphone) with `answersQuestion(within:)` on its button (`ElementWait.swift`), never one `tap()`, which iOS drops while the question comes up.
 The system's own state, such as the app icon, is not in the root: a test that picks an icon puts it back.
 
 UI tests use the unit test command with `-only-testing:PraiseLineupUITests`, or one suite such as `-only-testing:PraiseLineupUITests/SettingsRowsUITests`, on an iPhone 18 Pro.
