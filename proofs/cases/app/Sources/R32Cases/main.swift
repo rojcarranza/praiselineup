@@ -29,7 +29,7 @@ enum Played {
     }
     let phone = await CatalogPhone(host: name, in: folder.appendingPathComponent(name))
     // The server's dates hold whole seconds.
-    let began = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.up))
+    let began = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down))
     let ticks = steps.contains { $0[0] == "tick" || $0[0] == "licence" && $0[2] != "-" }
     var now = 0
     var slowest = 0.0
