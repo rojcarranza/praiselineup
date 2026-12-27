@@ -39,7 +39,7 @@ struct SongEditHost: ViewModifier {
                 if how != nil, edit?.hasChanges != true { finishLeaving() }
             }
             // Edit as text: today's editor, over the chart, for pasting a whole song or adding sections.
-            .navigationDestination(isPresented: $textEditorShown) { SongEditorScreen(songID: song.id) }
+            .plPush(isPresented: $textEditorShown) { SongEditorScreen(songID: song.id) }
             // A recording belongs to the song on screen: leaving the page stops it, but not for the text editor, which is the same song.
             .onDisappear { if !textEditorShown { recording.handle(.shown(songID: nil)) } }
     }

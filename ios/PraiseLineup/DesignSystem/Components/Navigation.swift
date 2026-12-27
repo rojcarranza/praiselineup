@@ -183,6 +183,41 @@ extension View {
     }
 }
 
+// MARK: Pushed page
+
+/// How to make the page a screen opens over itself: one object for as long as that screen lives, given the screen's newest closure on each redraw.
+@MainActor private final class PushedPageMaker<Page: View> {
+    var make: () -> Page
+    init(_ make: @escaping () -> Page) { self.make = make }
+}
+
+/// The page SwiftUI is handed to push. It holds the maker, not the page or a closure, because the stack hands it over again each time it
+/// updates, and each new value redraws both pages and updates the stack once more. SwiftUI knows two pages for the same value only once it
+/// has worked out, on a background queue, how to compare their type; until then it compares their bytes, and neither the setlist editor nor
+/// a closure that holds the song matched. Edit setlist and Edit as text redrew thousands of times on a busy device (issue #1434).
+private struct PushedPage<Page: View>: View {
+    let maker: PushedPageMaker<Page>
+
+    var body: some View { maker.make() }
+}
+
+private struct PagePush<Page: View>: ViewModifier {
+    @Binding var isPresented: Bool
+    let page: () -> Page
+    @State private var maker: PushedPageMaker<Page>
+
+    init(isPresented: Binding<Bool>, page: @escaping () -> Page) {
+        _isPresented = isPresented
+        self.page = page
+        _maker = State(initialValue: PushedPageMaker(page))
+    }
+
+    func body(content: Content) -> some View {
+        maker.make = page
+        return content.navigationDestination(isPresented: $isPresented) { PushedPage(maker: maker) }
+    }
+}
+
 /// Gives a sheet the height of `PLSheetDetent.height(clearOfKeyboardTop:)`, following the keyboard.
 private struct KeyboardFittedDetent: ViewModifier {
     @State private var keyboardTop: CGFloat?
@@ -397,6 +432,12 @@ extension View {
     ) -> some View {
         let site = PLPanelSite(file: file, line: line)
         return modifier(CarriedItemCover(item: item, site: site, smokeItems: smokeItems, cover: content))
+    }
+
+    /// Opens a page over this one, in the stack this one stands in; `navigationDestination(isPresented:)` can redraw both without a pause
+    /// (`PushedPage`). The page is made once, with what this one holds as it opens: what may change under it, it reads from the store.
+    func plPush<Page: View>(isPresented: Binding<Bool>, @ViewBuilder page: @escaping () -> Page) -> some View {
+        modifier(PagePush(isPresented: isPresented, page: page))
     }
 
     /// A column's background, down to the bottom of the screen. As with a sheet, only a screen that takes typing leaves room for the keyboard;

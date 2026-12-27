@@ -82,7 +82,7 @@ Secrets belong in Infisical.
 If a finding is not a secret, put `secret-scan:allow` on its line or add `<rule> <fingerprint>` to `.secret-scan-allow`.
 `python3 ios/Tools/secret_scan.py --all` audits the whole history; `python3 ios/Tools/test_secret_scan.py` runs its tests.
 `praiselineup-backend` carries the same script.
-`ios/Tools/check_presentations.py` fails a sheet or full-screen cover opened without `plSheet` or `plFullScreenCover` (see `Navigation.swift` below).
+`ios/Tools/check_presentations.py` fails a sheet or full-screen cover opened without `plSheet` or `plFullScreenCover`, and a page opened by a flag without `plPush` (see `Navigation.swift` below).
 
 - `PraiseLineup/DesignSystem/Tokens` – tokens generated from the delivered CSS (`python3 ios/Tools/generate_tokens.py`), colour, spacing, motion and type helpers.
 - `PraiseLineup/DesignSystem/Components` – the 35 design-system components.
@@ -107,6 +107,9 @@ If a finding is not a secret, put `secret-scan:allow` on its line or add `<rule>
   `plSheet` and `plFullScreenCover` also give the presented content the objects its presenter has in the environment (`PLPresentationCarry`): an iPad app running on a Mac presents a sheet or full-screen cover without them, and a panel that reads one, such as Add song reading `Store`, stopped the app (PLS-922).
   `PraiseLineupApp` and `RootView` each add a layer with the objects they put in the environment, and a place that puts an object there that a sheet or cover below reads adds a layer of its own.
   No simulator shows this fault, so `ios/Tools/check_presentations.py` fails a plain `.sheet(`, `.fullScreenCover(`, `.popover(` or `.inspector(` outside `Navigation.swift`.
+  `plPush` (`Navigation.swift`) opens a page over the one on screen by a flag, as Edit setlist and Edit as text do.
+  With SwiftUI's own `navigationDestination(isPresented:)` both pages were redrawn over and over until SwiftUI had worked out, on a background queue, how to compare the new one, which froze the app on a busy device; `plPush` hands SwiftUI the same value on every redraw (issue #1434).
+  The same script fails `navigationDestination(isPresented:)` outside `Navigation.swift`.
 - `PraiseLineup/DesignSystem/Fonts` – Newsreader Medium (display and wordmark, plus scripture italics), Figtree and JetBrains Mono with their SIL OFL texts.
 - `Packages/ChordKit` (a local Swift package, `ios/Packages/ChordKit/Sources/ChordKit`; the app, the share extension and the unit tests link it) – note spelling, chords, letter-true transposition, capo shapes and the ChordPro parser/writer.
 - `Packages/ChordDiagrams` (a local package that uses ChordKit; the two shape files are package resources read through `Bundle.module`) – guitar and ukulele shapes compacted from chords-db (MIT, `Packages/ChordDiagrams/Sources/ChordDiagrams/chords-db-LICENSE.txt`; regenerate with `python3 ios/Tools/generate_chords.py guitar|ukulele <chords-db>/lib/<instrument>.json <chords-db>/LICENSE`), then corrected and extended by `python3 ios/Tools/patch_chords.py <chords-db master>/lib/guitar.json <chords-db master>/lib/ukulele.json` (PLS-463; safe to run twice, `--check` changes nothing; it drops fingerings that sound notes outside their chord, adds the 5, add11, sus2sus4 and maj7sus2 kinds and the missing major and minor slash chords on guitar and a power chord on ukulele, works out finger numbers, and fails when any fingering sounds the wrong notes; the fixes are listed in `ios/Tools/chord_fixes.json`), and the piano keyboard worked out from each chord (`PianoChord.swift`).
