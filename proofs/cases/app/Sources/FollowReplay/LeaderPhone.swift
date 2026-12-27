@@ -131,6 +131,7 @@ final class LeaderPhone {
             run.exit()
             asking?.cancel()
             if road.asks { road.loseAsk() }
+            await asking?.value
             if leads { try await until("the end is queued") { endWaits } }
         case "Put": try await until("the phone sends") { road.put != nil }
         case "ServerPut": try await road.reachServer()
@@ -153,8 +154,20 @@ final class LeaderPhone {
             await ending?.value
         default: throw Stuck(why: "no step is named \(step)")
         }
-        // The app's own tasks run on the main actor: let each that this step woke finish.
-        for _ in 0..<20 { await Task.yield() }
+        try await sendingRests()
+    }
+
+    /// What the step woke in the app's sending loop is over once the loop has ended or its next send is on its way. The spec's Put is that send, so an
+    /// order may put nothing that changes it (a turn, or a move of the clock after a tap) between a lost send and the next Put.
+    private func sendingRests() async throws {
+        guard let follow else { return }
+        var ended = false
+        let loop = Task {
+            await follow.settled()
+            ended = true
+        }
+        try await until("the sending loop rests") { ended || road.put != nil }
+        loop.cancel()
     }
 
     private func until(_ what: String, _ holds: () -> Bool) async throws {
