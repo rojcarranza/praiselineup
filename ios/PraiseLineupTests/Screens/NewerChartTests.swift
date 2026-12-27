@@ -143,11 +143,12 @@ final class NewerChartTests: SyncTestCase {
         XCTAssertFalse(store.librarySongs.contains { $0.id == song }, "the teammate's removal took the song out of the library")
 
         XCTAssertEqual(store.saveChart(&session), .asked)
+        // Read before the next pull: these pulls repeat the removal, which marks the question by itself, and the server's own say it once.
+        let question = try XCTUnwrap(store.conflicts.first)
+        XCTAssertEqual(question.state, .songGone)
         await engine.syncNow()
         XCTAssertEqual(store.outbox, [], "nothing is sent while the person decides")
         XCTAssertFalse(store.librarySongs.contains { $0.id == song }, "Save alone does not add the song again")
-        let question = try XCTUnwrap(store.conflicts.first)
-        XCTAssertEqual(question.state, .songGone)
         store.resolve(question, choosing: .mine)
         let mine = try XCTUnwrap(store.state.customSongs.first { $0.chordPro.contains("Holy mine") })
         XCTAssertNotEqual(mine.id, song, "the removed song stays removed")
