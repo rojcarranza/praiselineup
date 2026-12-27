@@ -1,11 +1,11 @@
 // swift-tools-version: 6.2
 import PackageDescription
 
-// Builds the app's own files (the links in Sources/PraiseLineup/Shipped) for the Mac, so R21's cases run on the shipped code with no
-// simulator. The app's Swift files stay where they are, since other rules cover many of them too and the stage check holds those until
-// their own pieces are done.
+// The app's own store, sync, stage and chart files (the links in Sources/PraiseLineup/Shipped) built for the Mac, so a Lean rule's cases run
+// on the shipped code with no simulator. A rule adds a program of its own beside R21Cases, and run.sh builds and runs it. The app's Swift
+// files stay where they are, since several rules cover the same ones and the stage check holds those until each rule's piece is done.
 let package = Package(
-    name: "R21",
+    name: "AppCases",
     defaultLocalization: "en",
     platforms: [.macOS("27.0")],
     dependencies: [
@@ -15,12 +15,15 @@ let package = Package(
     targets: [
         // The Mac has no UIKit; stage mode's session asks it only for the names of a pedal's keys.
         .target(name: "UIKit"),
-        .executableTarget(
+        .target(
             name: "PraiseLineup",
             dependencies: [
                 "UIKit", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain"),
                 .product(name: "StarterSongs", package: "Domain"), .product(name: "PracticeAudio", package: "PracticeAudio"),
             ]),
+        .executableTarget(
+            name: "R21Cases",
+            dependencies: ["PraiseLineup", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain")]),
     ],
     swiftLanguageModes: [.v6]
 )

@@ -1,5 +1,7 @@
 import Foundation
 
+@testable import PraiseLineup
+
 /// One church's server, holding one song, one published date that plays it, and each person's own settings. It answers as the backend does
 /// for what the two phones ask, gives a person's settings to that person only, and keeps the name of every change to what the team shares.
 /// What the real server does with a request is in its own repository and is not checked here.
