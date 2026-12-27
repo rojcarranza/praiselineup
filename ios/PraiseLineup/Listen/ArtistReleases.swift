@@ -1,7 +1,7 @@
 import Domain
 import Foundation
 
-/// One album or single Apple Music lists under an artist (PRD 6.3, "New releases from artists in the church's library").
+/// One album or single Apple Music lists under an artist (PRD 6.3, "New releases from the artists in your group's songs").
 struct ArtistRelease: Equatable, Identifiable {
     enum Kind: Equatable { case single, album }
     var id: String
