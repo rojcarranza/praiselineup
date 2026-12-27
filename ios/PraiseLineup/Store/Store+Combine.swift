@@ -10,6 +10,12 @@ extension Store {
         return .group(id)
     }
 
+    /// The songs Combine songs offers for a new song saved at `target`: every listed one but those that may not go there.
+    func mixScope(for target: AddTarget) -> SongScope {
+        let home = newSongHome(for: target)
+        return .listed(besides: Set(library.songs(in: .listed(), query: "").rows.lazy.filter { !$0.mayGo(into: home) }.map(\.song.id)))
+    }
+
     /// The song in a slot of Combine songs while it may go into a new song saved at `target`, nil otherwise. The page asks again on every draw and
     /// `saveMix` at Save, because another group can open, or the person's role change, while the page stays open.
     func mixSong(_ id: String, for target: AddTarget) -> Song? {

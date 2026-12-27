@@ -45,7 +45,7 @@ struct CombineScreen: View {
 
     var body: some View {
         ScrollView {
-            if store.library.rows(in: .mix(home), query: "", limit: 0).count < 2 {
+            if store.library.rows(in: store.mixScope(for: target), query: "", limit: 0).count < 2 {
                 PLCard(variant: .tint) {
                     VStack(alignment: .leading, spacing: PLSpace.s4) {
                         Text("Combine songs needs two songs. Add a song in the Library, or pick some from the Songbook.").plText(.body)
@@ -84,7 +84,7 @@ struct CombineScreen: View {
             .sharedBackgroundVisibility(.hidden)
         }
         .plSheet(item: $picking, detent: .large, takesTyping: true, smokeItems: [.first]) { slot in
-            CombineSongSheet(title: slot == .first ? "First song" : "Second song", home: home, footer: groupsKeptOut) { id in
+            CombineSongSheet(title: slot == .first ? "First song" : "Second song", scope: store.mixScope(for: target), footer: groupsKeptOut) { id in
                 if slot == .first { firstID = id } else { secondID = id }
                 picking = nil
             } onClose: {
@@ -104,7 +104,7 @@ struct CombineScreen: View {
         guard !seeded else { return }
         seeded = true
         defer { seedState = draftState }
-        let songs = store.library.songs(in: .mix(home), query: "").rows.map(\.song)
+        let songs = store.library.songs(in: store.mixScope(for: target), query: "").rows.map(\.song)
         guard songs.count >= 2 else { return }
         let grace = songs.first { $0.id == "grace" } ?? songs[0]
         let well = songs.first { $0.id == "well" } ?? songs[1]
@@ -296,7 +296,7 @@ struct CombineScreen: View {
 /// can list thousands and a menu would build a button for each.
 private struct CombineSongSheet: View {
     let title: String
-    let home: SongHome
+    let scope: SongScope
     let footer: String?
     var onPick: (String) -> Void
     var onClose: () -> Void
@@ -304,7 +304,7 @@ private struct CombineSongSheet: View {
 
     var body: some View {
         PLSheetContent(title: title, onClose: onClose) {
-            SongPickerList(scope: .mix(home), source: $source, footer: footer) { song, library in
+            SongPickerList(scope: scope, source: $source, footer: footer) { song, library in
                 PLSongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time, library: library) {
                     onPick(song.id)
                 }

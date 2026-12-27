@@ -102,7 +102,7 @@ final class CombineTargetsTests: XCTestCase {
                     let target = targets[place]!
                     let before = store(person, open: open)
                     let offered = offered(home, open: open, to: person)
-                    let sheet = before.library.songs(in: .mix(before.newSongHome(for: target)), query: "", order: .source).rows.map(\.song.title)
+                    let sheet = before.library.songs(in: before.mixScope(for: target), query: "", order: .source).rows.map(\.song.title)
                     XCTAssertEqual(sheet, offered, "the song sheet: \(at)")
                     // A group's page left open while another group opens still takes the songs only its own group has.
                     let only: [Library: [String]] = [.church: ["zion"], .band: ["aaron"]]
