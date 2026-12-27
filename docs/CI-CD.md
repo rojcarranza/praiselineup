@@ -77,6 +77,7 @@ Tests of the scripts:
 
 - `python3 scripts/test_pre_push_hook.py`
 - `python3 ios/Tools/test_task_simulator.py`
+- `python3 ios/Tools/test_store_look.py`
 - `python3 ios/Tools/test_compare_screenshots.py`
 - `python3 ios/Tools/test_booted_simulators.py`
 - `python3 ios/Tools/test_project_settings.py`

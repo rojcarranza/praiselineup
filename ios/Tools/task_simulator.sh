@@ -623,6 +623,8 @@ claim() {
 boot_named() {
   [ -n "$udid" ] || create_named
   if [ -n "$new" ] || [ "$(state_of "$udid")" != Booted ]; then
+    # At each boot and not only for a new simulator, so one made without a stored look gets it too.
+    sh "$here/store_look.sh" "$udid"
     xcrun simctl boot "$udid"
   fi
   leave_line

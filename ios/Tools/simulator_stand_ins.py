@@ -5,7 +5,8 @@ XCRUN = """#!/bin/sh
 # Stands in for xcrun simctl: prints $PL_LIST for `simctl list devices` (or fails as simctl does when
 # $PL_LIST_STATUS is set) and $PL_RUNTIMES for `simctl list -j runtimes available`, and notes every other simctl
 # command in $PL_MARKS. create, clone, boot and shutdown change the list as simctl's would: a new simulator is listed shut down,
-# and boot and shutdown change its state, one change at a time, as runs at the same time share the list.
+# and boot and shutdown change its state, one change at a time, as runs at the same time share the list. A clone has a data
+# folder in $HOME, and $PL_MARKS.looks notes the stored look each boot found.
 change() {
   lockf -k "$PL_LIST.lock" sh -c 'sed "$1" "$2" > "$2.new" && mv "$2.new" "$2"' sh "$1" "$PL_LIST"
 }
@@ -34,8 +35,13 @@ case "$1 $2" in
     echo "$made" ;;
   "simctl clone")
     echo "    $4 ($PL_NEW_UDID) (Shutdown) " >> "$PL_LIST"
+    mkdir -p "$HOME/Library/Developer/CoreSimulator/Devices/$PL_NEW_UDID/data"
     echo "$PL_NEW_UDID" ;;
-  "simctl boot") change "s/($3) (Shutdown)/($3) (Booted)/" ;;
+  "simctl boot")
+    # What the simulator finds as it starts: the light look, when one is stored.
+    look="$HOME/Library/Developer/CoreSimulator/Devices/$3/data/Library/Preferences/com.apple.uikitservices.userInterfaceStyleMode.plist"
+    [ ! -f "$look" ] || echo "$3 $(plutil -extract UserInterfaceStyleMode raw -o - "$look")" >> "$PL_MARKS.looks"
+    change "s/($3) (Shutdown)/($3) (Booted)/" ;;
   "simctl shutdown") change "s/($3) (Booted)/($3) (Shutdown)/" ;;
   "simctl spawn") case "$*" in *"launchctl print"*) exit 1 ;; esac ;;
 esac

@@ -25,6 +25,7 @@ What follows from them, and what `ios/Tools/task_simulator.sh` does about each:
 
 - A boot costs more processor time than most builds, so a run leaves its simulator booted for the next one.
 - A waiting simulator holds memory, so only a few run at once, of all the apps that use the script on the Mac together, and one that has waited is shut down.
+- A simulator that starts with no stored light or dark look ignores a UI test's first switch until its next start, so the script stores one before the boot (`store_look.sh`).
 - A simulator that was never booted costs about twice a later boot the first time, so a new one is a copy of a settled base simulator.
 
 ## What a run asks of the line
@@ -59,7 +60,7 @@ Size a line request from it, not from the line's peak-memory reading, which miss
 
 The scripts need Xcode, `python3` and macOS's `lockf`, and find the checkout two folders above themselves.
 
-1. Copy these files from `ios/Tools/` into the new project's `ios/Tools/`, unchanged: `task_simulator.sh`, `build_in_checkout.sh`, `remove_app.sh`, `close_pasteboard_link.sh`, `keep_keys_on_screen.sh`, `settle_simulator.py`, `run_cost.py`, `test_run_cost.py` and `ios_project.sh`.
+1. Copy these files from `ios/Tools/` into the new project's `ios/Tools/`, unchanged: `task_simulator.sh`, `build_in_checkout.sh`, `remove_app.sh`, `store_look.sh`, `close_pasteboard_link.sh`, `keep_keys_on_screen.sh`, `settle_simulator.py`, `run_cost.py`, `test_run_cost.py` and `ios_project.sh`.
 2. Edit `ios_project.sh`, the one file that names the app: each setting says what it is in the comment above it.
    Give every app its own `prefix`.
    The Xcode project can sit anywhere in the checkout; `project` is its path from the root.

@@ -220,7 +220,7 @@ case $2 in
   bootstatus) [ "$4" = -b ] && { mkdir -p "$PL_DEVICES.booted"; touch "$PL_DEVICES.booted/$3"; } ;;
   shutdown) rm -f "$PL_DEVICES.booted/$3" ;;
   uninstall) echo "removed the app from $(sed -n "s/^ *PL-nightly run [0-9]* \\([a-z]*\\) ($3) .*/\\1/p" "$PL_DEVICES")" >> "$PL_MARKS" ;;
-  clone) id=$(uuidgen); echo "    $4 ($id) (Shutdown) " >> "$PL_DEVICES"; echo "$id" ;;
+  clone) id=$(uuidgen); echo "    $4 ($id) (Shutdown) " >> "$PL_DEVICES"; [ -z "${PL_SCRATCH_HOME:-}" ] || mkdir -p "$HOME/Library/Developer/CoreSimulator/Devices/$id/data"; echo "$id" ;;
   delete)
     if [ -n "${PL_SLOW_DELETE:-}" ]; then echo "deleting $3" >> "$PL_MARKS"; sleep 2; fi
     grep -vF "($3)" "$PL_DEVICES" > "$PL_DEVICES.new"; mv "$PL_DEVICES.new" "$PL_DEVICES" ;;
@@ -271,7 +271,7 @@ class ScratchCheckouts(unittest.TestCase):
                      "PL_SLOW_PKILL", "PL_SLOW_DELETE", "PL_UI_WORKS_FOR", "PL_NIGHTLY_UI_WORKERS", "PL_NIGHTLY_KEEP_DAYS", "PL_NIGHTLY_UPDATED"):
             self.env.pop(name, None)
         tools = {}
-        for n in ("nightly_ui_tests.sh", "nightly_summary.py", "mac_quiet.py", "sanitizer_crash.py", "make_gate_simulator.sh", "settle_simulator.py", "slow_proxy.py", "remove_app.sh", "ios_project.sh"):
+        for n in ("nightly_ui_tests.sh", "nightly_summary.py", "mac_quiet.py", "sanitizer_crash.py", "make_gate_simulator.sh", "settle_simulator.py", "slow_proxy.py", "remove_app.sh", "ios_project.sh", "store_look.sh"):
             with open(os.path.join(TOOLS, n)) as f:
                 tools[f"ios/Tools/{n}"] = f.read()
         tools["ios/Tools/tsan_unit_tests.sh"] = APP_TSAN

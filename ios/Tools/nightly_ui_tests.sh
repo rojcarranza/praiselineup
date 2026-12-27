@@ -451,7 +451,10 @@ clone_of() {
     base=$(xcrun simctl create "$1" "$2") || return 1
   fi
   xcrun simctl shutdown "$base" 2> /dev/null
-  xcrun simctl clone "$base" "$3"
+  clone=$(xcrun simctl clone "$base" "$3") || return 1
+  # The bases are never booted, so every clone needs its look stored before its first start.
+  sh "$here/store_look.sh" "$clone" || return 1
+  echo "$clone"
 }
 new_sim() { # $1 label, $2 base name, $3 device type
   id=$(clone_of "$2" "$3" "PL-nightly run $$ $1") || { log "no simulator for $1"; return 1; }
