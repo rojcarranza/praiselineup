@@ -59,7 +59,7 @@ private struct StartGroupSheet: View {
     var onGroups: (FirstRunStep) -> Void
 
     var body: some View {
-        PLSheetContent(title: "Start a group", onClose: { isPresented = false }) {
+        PLSheetContent(title: "Start a group", onClose: close) {
             VStack(spacing: PLSpace.s3) {
                 row(icon: "users", title: "With my band", detail: "Shared songs, setlists and a feed for notes.", id: "start-group-band") {
                     onGroups(.band)
@@ -71,9 +71,11 @@ private struct StartGroupSheet: View {
         }
     }
 
+    private func close() { isPresented = false }
+
     private func row(icon: String, title: LocalizedStringKey, detail: LocalizedStringKey, id: String, step: @escaping () -> Void) -> some View {
         Button {
-            isPresented = false
+            close()
             step()
         } label: {
             HStack(alignment: .top, spacing: 14) {
