@@ -1,0 +1,556 @@
+alone change kindle
+alone delete kindle
+alone change abide
+alone delete abide
+alone change gone
+alone delete gone
+church:leader change kindle
+church:leader delete kindle
+church:leader change abide
+church:leader delete abide
+church:leader change cornerstone
+church:leader delete cornerstone
+church:leader change zion
+church:leader delete zion
+church:leader change gone
+church:leader delete gone
+church:leader combine cornerstone kindle mine
+church:leader combine kindle cornerstone mine
+church:leader combine cornerstone kindle church
+church:leader combine kindle cornerstone church
+church:leader combine cornerstone kindle band
+church:leader combine kindle cornerstone band
+church:leader combine cornerstone abide mine
+church:leader combine abide cornerstone mine
+church:leader combine cornerstone abide church
+church:leader combine abide cornerstone church
+church:leader combine cornerstone abide band
+church:leader combine abide cornerstone band
+church:leader combine cornerstone zion mine
+church:leader combine zion cornerstone mine
+church:leader combine cornerstone zion church
+church:leader combine zion cornerstone church
+church:leader combine cornerstone zion band
+church:leader combine zion cornerstone band
+church:leader combine cornerstone gone mine
+church:leader combine gone cornerstone mine
+church:leader combine cornerstone gone church
+church:leader combine gone cornerstone church
+church:leader combine cornerstone gone band
+church:leader combine gone cornerstone band
+church:leader share cornerstone church
+church:leader pick cornerstone church
+church:leader share cornerstone band
+church:leader pick cornerstone band
+church:member change kindle
+church:member delete kindle
+church:member change abide
+church:member delete abide
+church:member change cornerstone
+church:member delete cornerstone
+church:member change zion
+church:member delete zion
+church:member change gone
+church:member delete gone
+church:member combine cornerstone kindle mine
+church:member combine kindle cornerstone mine
+church:member combine cornerstone kindle church
+church:member combine kindle cornerstone church
+church:member combine cornerstone kindle band
+church:member combine kindle cornerstone band
+church:member combine cornerstone abide mine
+church:member combine abide cornerstone mine
+church:member combine cornerstone abide church
+church:member combine abide cornerstone church
+church:member combine cornerstone abide band
+church:member combine abide cornerstone band
+church:member combine cornerstone zion mine
+church:member combine zion cornerstone mine
+church:member combine cornerstone zion church
+church:member combine zion cornerstone church
+church:member combine cornerstone zion band
+church:member combine zion cornerstone band
+church:member combine cornerstone gone mine
+church:member combine gone cornerstone mine
+church:member combine cornerstone gone church
+church:member combine gone cornerstone church
+church:member combine cornerstone gone band
+church:member combine gone cornerstone band
+church:member share cornerstone church
+church:member pick cornerstone church
+church:member share cornerstone band
+church:member pick cornerstone band
+band:leader change kindle
+band:leader delete kindle
+band:leader change abide
+band:leader delete abide
+band:leader change aaron
+band:leader delete aaron
+band:leader change gone
+band:leader delete gone
+band:member change kindle
+band:member delete kindle
+band:member change abide
+band:member delete abide
+band:member change aaron
+band:member delete aaron
+band:member change gone
+band:member delete gone
+church:leader,band:leader change kindle
+church:leader,band:leader delete kindle
+church:leader,band:leader change abide
+church:leader,band:leader delete abide
+church:leader,band:leader change cornerstone
+church:leader,band:leader delete cornerstone
+church:leader,band:leader change zion
+church:leader,band:leader delete zion
+church:leader,band:leader change aaron
+church:leader,band:leader delete aaron
+church:leader,band:leader change gone
+church:leader,band:leader delete gone
+church:leader,band:leader combine cornerstone kindle mine
+church:leader,band:leader combine kindle cornerstone mine
+church:leader,band:leader combine cornerstone kindle church
+church:leader,band:leader combine kindle cornerstone church
+church:leader,band:leader combine cornerstone kindle band
+church:leader,band:leader combine kindle cornerstone band
+church:leader,band:leader combine cornerstone abide mine
+church:leader,band:leader combine abide cornerstone mine
+church:leader,band:leader combine cornerstone abide church
+church:leader,band:leader combine abide cornerstone church
+church:leader,band:leader combine cornerstone abide band
+church:leader,band:leader combine abide cornerstone band
+church:leader,band:leader combine cornerstone zion mine
+church:leader,band:leader combine zion cornerstone mine
+church:leader,band:leader combine cornerstone zion church
+church:leader,band:leader combine zion cornerstone church
+church:leader,band:leader combine cornerstone zion band
+church:leader,band:leader combine zion cornerstone band
+church:leader,band:leader combine cornerstone aaron mine
+church:leader,band:leader combine aaron cornerstone mine
+church:leader,band:leader combine cornerstone aaron church
+church:leader,band:leader combine aaron cornerstone church
+church:leader,band:leader combine cornerstone aaron band
+church:leader,band:leader combine aaron cornerstone band
+church:leader,band:leader combine cornerstone gone mine
+church:leader,band:leader combine gone cornerstone mine
+church:leader,band:leader combine cornerstone gone church
+church:leader,band:leader combine gone cornerstone church
+church:leader,band:leader combine cornerstone gone band
+church:leader,band:leader combine gone cornerstone band
+church:leader,band:leader share cornerstone church
+church:leader,band:leader pick cornerstone church
+church:leader,band:leader share cornerstone band
+church:leader,band:leader pick cornerstone band
+church:leader,band:leader open band; change kindle
+church:leader,band:leader open band; delete kindle
+church:leader,band:leader open band; change abide
+church:leader,band:leader open band; delete abide
+church:leader,band:leader open band; change cornerstone
+church:leader,band:leader open band; delete cornerstone
+church:leader,band:leader open band; change zion
+church:leader,band:leader open band; delete zion
+church:leader,band:leader open band; change aaron
+church:leader,band:leader open band; delete aaron
+church:leader,band:leader open band; change gone
+church:leader,band:leader open band; delete gone
+church:leader,band:leader open band; combine cornerstone kindle mine
+church:leader,band:leader open band; combine kindle cornerstone mine
+church:leader,band:leader open band; combine cornerstone kindle church
+church:leader,band:leader open band; combine kindle cornerstone church
+church:leader,band:leader open band; combine cornerstone kindle band
+church:leader,band:leader open band; combine kindle cornerstone band
+church:leader,band:leader open band; combine cornerstone abide mine
+church:leader,band:leader open band; combine abide cornerstone mine
+church:leader,band:leader open band; combine cornerstone abide church
+church:leader,band:leader open band; combine abide cornerstone church
+church:leader,band:leader open band; combine cornerstone abide band
+church:leader,band:leader open band; combine abide cornerstone band
+church:leader,band:leader open band; combine cornerstone zion mine
+church:leader,band:leader open band; combine zion cornerstone mine
+church:leader,band:leader open band; combine cornerstone zion church
+church:leader,band:leader open band; combine zion cornerstone church
+church:leader,band:leader open band; combine cornerstone zion band
+church:leader,band:leader open band; combine zion cornerstone band
+church:leader,band:leader open band; combine cornerstone aaron mine
+church:leader,band:leader open band; combine aaron cornerstone mine
+church:leader,band:leader open band; combine cornerstone aaron church
+church:leader,band:leader open band; combine aaron cornerstone church
+church:leader,band:leader open band; combine cornerstone aaron band
+church:leader,band:leader open band; combine aaron cornerstone band
+church:leader,band:leader open band; combine cornerstone gone mine
+church:leader,band:leader open band; combine gone cornerstone mine
+church:leader,band:leader open band; combine cornerstone gone church
+church:leader,band:leader open band; combine gone cornerstone church
+church:leader,band:leader open band; combine cornerstone gone band
+church:leader,band:leader open band; combine gone cornerstone band
+church:leader,band:leader open band; share cornerstone church
+church:leader,band:leader open band; pick cornerstone church
+church:leader,band:leader open band; share cornerstone band
+church:leader,band:leader open band; pick cornerstone band
+church:leader,band:member change kindle
+church:leader,band:member delete kindle
+church:leader,band:member change abide
+church:leader,band:member delete abide
+church:leader,band:member change cornerstone
+church:leader,band:member delete cornerstone
+church:leader,band:member change zion
+church:leader,band:member delete zion
+church:leader,band:member change aaron
+church:leader,band:member delete aaron
+church:leader,band:member change gone
+church:leader,band:member delete gone
+church:leader,band:member combine cornerstone kindle mine
+church:leader,band:member combine kindle cornerstone mine
+church:leader,band:member combine cornerstone kindle church
+church:leader,band:member combine kindle cornerstone church
+church:leader,band:member combine cornerstone kindle band
+church:leader,band:member combine kindle cornerstone band
+church:leader,band:member combine cornerstone abide mine
+church:leader,band:member combine abide cornerstone mine
+church:leader,band:member combine cornerstone abide church
+church:leader,band:member combine abide cornerstone church
+church:leader,band:member combine cornerstone abide band
+church:leader,band:member combine abide cornerstone band
+church:leader,band:member combine cornerstone zion mine
+church:leader,band:member combine zion cornerstone mine
+church:leader,band:member combine cornerstone zion church
+church:leader,band:member combine zion cornerstone church
+church:leader,band:member combine cornerstone zion band
+church:leader,band:member combine zion cornerstone band
+church:leader,band:member combine cornerstone aaron mine
+church:leader,band:member combine aaron cornerstone mine
+church:leader,band:member combine cornerstone aaron church
+church:leader,band:member combine aaron cornerstone church
+church:leader,band:member combine cornerstone aaron band
+church:leader,band:member combine aaron cornerstone band
+church:leader,band:member combine cornerstone gone mine
+church:leader,band:member combine gone cornerstone mine
+church:leader,band:member combine cornerstone gone church
+church:leader,band:member combine gone cornerstone church
+church:leader,band:member combine cornerstone gone band
+church:leader,band:member combine gone cornerstone band
+church:leader,band:member share cornerstone church
+church:leader,band:member pick cornerstone church
+church:leader,band:member share cornerstone band
+church:leader,band:member pick cornerstone band
+church:leader,band:member open band; change kindle
+church:leader,band:member open band; delete kindle
+church:leader,band:member open band; change abide
+church:leader,band:member open band; delete abide
+church:leader,band:member open band; change cornerstone
+church:leader,band:member open band; delete cornerstone
+church:leader,band:member open band; change zion
+church:leader,band:member open band; delete zion
+church:leader,band:member open band; change aaron
+church:leader,band:member open band; delete aaron
+church:leader,band:member open band; change gone
+church:leader,band:member open band; delete gone
+church:leader,band:member open band; combine cornerstone kindle mine
+church:leader,band:member open band; combine kindle cornerstone mine
+church:leader,band:member open band; combine cornerstone kindle church
+church:leader,band:member open band; combine kindle cornerstone church
+church:leader,band:member open band; combine cornerstone kindle band
+church:leader,band:member open band; combine kindle cornerstone band
+church:leader,band:member open band; combine cornerstone abide mine
+church:leader,band:member open band; combine abide cornerstone mine
+church:leader,band:member open band; combine cornerstone abide church
+church:leader,band:member open band; combine abide cornerstone church
+church:leader,band:member open band; combine cornerstone abide band
+church:leader,band:member open band; combine abide cornerstone band
+church:leader,band:member open band; combine cornerstone zion mine
+church:leader,band:member open band; combine zion cornerstone mine
+church:leader,band:member open band; combine cornerstone zion church
+church:leader,band:member open band; combine zion cornerstone church
+church:leader,band:member open band; combine cornerstone zion band
+church:leader,band:member open band; combine zion cornerstone band
+church:leader,band:member open band; combine cornerstone aaron mine
+church:leader,band:member open band; combine aaron cornerstone mine
+church:leader,band:member open band; combine cornerstone aaron church
+church:leader,band:member open band; combine aaron cornerstone church
+church:leader,band:member open band; combine cornerstone aaron band
+church:leader,band:member open band; combine aaron cornerstone band
+church:leader,band:member open band; combine cornerstone gone mine
+church:leader,band:member open band; combine gone cornerstone mine
+church:leader,band:member open band; combine cornerstone gone church
+church:leader,band:member open band; combine gone cornerstone church
+church:leader,band:member open band; combine cornerstone gone band
+church:leader,band:member open band; combine gone cornerstone band
+church:leader,band:member open band; share cornerstone church
+church:leader,band:member open band; pick cornerstone church
+church:leader,band:member open band; share cornerstone band
+church:leader,band:member open band; pick cornerstone band
+church:member,band:leader change kindle
+church:member,band:leader delete kindle
+church:member,band:leader change abide
+church:member,band:leader delete abide
+church:member,band:leader change cornerstone
+church:member,band:leader delete cornerstone
+church:member,band:leader change zion
+church:member,band:leader delete zion
+church:member,band:leader change aaron
+church:member,band:leader delete aaron
+church:member,band:leader change gone
+church:member,band:leader delete gone
+church:member,band:leader combine cornerstone kindle mine
+church:member,band:leader combine kindle cornerstone mine
+church:member,band:leader combine cornerstone kindle church
+church:member,band:leader combine kindle cornerstone church
+church:member,band:leader combine cornerstone kindle band
+church:member,band:leader combine kindle cornerstone band
+church:member,band:leader combine cornerstone abide mine
+church:member,band:leader combine abide cornerstone mine
+church:member,band:leader combine cornerstone abide church
+church:member,band:leader combine abide cornerstone church
+church:member,band:leader combine cornerstone abide band
+church:member,band:leader combine abide cornerstone band
+church:member,band:leader combine cornerstone zion mine
+church:member,band:leader combine zion cornerstone mine
+church:member,band:leader combine cornerstone zion church
+church:member,band:leader combine zion cornerstone church
+church:member,band:leader combine cornerstone zion band
+church:member,band:leader combine zion cornerstone band
+church:member,band:leader combine cornerstone aaron mine
+church:member,band:leader combine aaron cornerstone mine
+church:member,band:leader combine cornerstone aaron church
+church:member,band:leader combine aaron cornerstone church
+church:member,band:leader combine cornerstone aaron band
+church:member,band:leader combine aaron cornerstone band
+church:member,band:leader combine cornerstone gone mine
+church:member,band:leader combine gone cornerstone mine
+church:member,band:leader combine cornerstone gone church
+church:member,band:leader combine gone cornerstone church
+church:member,band:leader combine cornerstone gone band
+church:member,band:leader combine gone cornerstone band
+church:member,band:leader share cornerstone church
+church:member,band:leader pick cornerstone church
+church:member,band:leader share cornerstone band
+church:member,band:leader pick cornerstone band
+church:member,band:leader open band; change kindle
+church:member,band:leader open band; delete kindle
+church:member,band:leader open band; change abide
+church:member,band:leader open band; delete abide
+church:member,band:leader open band; change cornerstone
+church:member,band:leader open band; delete cornerstone
+church:member,band:leader open band; change zion
+church:member,band:leader open band; delete zion
+church:member,band:leader open band; change aaron
+church:member,band:leader open band; delete aaron
+church:member,band:leader open band; change gone
+church:member,band:leader open band; delete gone
+church:member,band:leader open band; combine cornerstone kindle mine
+church:member,band:leader open band; combine kindle cornerstone mine
+church:member,band:leader open band; combine cornerstone kindle church
+church:member,band:leader open band; combine kindle cornerstone church
+church:member,band:leader open band; combine cornerstone kindle band
+church:member,band:leader open band; combine kindle cornerstone band
+church:member,band:leader open band; combine cornerstone abide mine
+church:member,band:leader open band; combine abide cornerstone mine
+church:member,band:leader open band; combine cornerstone abide church
+church:member,band:leader open band; combine abide cornerstone church
+church:member,band:leader open band; combine cornerstone abide band
+church:member,band:leader open band; combine abide cornerstone band
+church:member,band:leader open band; combine cornerstone zion mine
+church:member,band:leader open band; combine zion cornerstone mine
+church:member,band:leader open band; combine cornerstone zion church
+church:member,band:leader open band; combine zion cornerstone church
+church:member,band:leader open band; combine cornerstone zion band
+church:member,band:leader open band; combine zion cornerstone band
+church:member,band:leader open band; combine cornerstone aaron mine
+church:member,band:leader open band; combine aaron cornerstone mine
+church:member,band:leader open band; combine cornerstone aaron church
+church:member,band:leader open band; combine aaron cornerstone church
+church:member,band:leader open band; combine cornerstone aaron band
+church:member,band:leader open band; combine aaron cornerstone band
+church:member,band:leader open band; combine cornerstone gone mine
+church:member,band:leader open band; combine gone cornerstone mine
+church:member,band:leader open band; combine cornerstone gone church
+church:member,band:leader open band; combine gone cornerstone church
+church:member,band:leader open band; combine cornerstone gone band
+church:member,band:leader open band; combine gone cornerstone band
+church:member,band:leader open band; share cornerstone church
+church:member,band:leader open band; pick cornerstone church
+church:member,band:leader open band; share cornerstone band
+church:member,band:leader open band; pick cornerstone band
+church:member,band:member change kindle
+church:member,band:member delete kindle
+church:member,band:member change abide
+church:member,band:member delete abide
+church:member,band:member change cornerstone
+church:member,band:member delete cornerstone
+church:member,band:member change zion
+church:member,band:member delete zion
+church:member,band:member change aaron
+church:member,band:member delete aaron
+church:member,band:member change gone
+church:member,band:member delete gone
+church:member,band:member combine cornerstone kindle mine
+church:member,band:member combine kindle cornerstone mine
+church:member,band:member combine cornerstone kindle church
+church:member,band:member combine kindle cornerstone church
+church:member,band:member combine cornerstone kindle band
+church:member,band:member combine kindle cornerstone band
+church:member,band:member combine cornerstone abide mine
+church:member,band:member combine abide cornerstone mine
+church:member,band:member combine cornerstone abide church
+church:member,band:member combine abide cornerstone church
+church:member,band:member combine cornerstone abide band
+church:member,band:member combine abide cornerstone band
+church:member,band:member combine cornerstone zion mine
+church:member,band:member combine zion cornerstone mine
+church:member,band:member combine cornerstone zion church
+church:member,band:member combine zion cornerstone church
+church:member,band:member combine cornerstone zion band
+church:member,band:member combine zion cornerstone band
+church:member,band:member combine cornerstone aaron mine
+church:member,band:member combine aaron cornerstone mine
+church:member,band:member combine cornerstone aaron church
+church:member,band:member combine aaron cornerstone church
+church:member,band:member combine cornerstone aaron band
+church:member,band:member combine aaron cornerstone band
+church:member,band:member combine cornerstone gone mine
+church:member,band:member combine gone cornerstone mine
+church:member,band:member combine cornerstone gone church
+church:member,band:member combine gone cornerstone church
+church:member,band:member combine cornerstone gone band
+church:member,band:member combine gone cornerstone band
+church:member,band:member share cornerstone church
+church:member,band:member pick cornerstone church
+church:member,band:member share cornerstone band
+church:member,band:member pick cornerstone band
+church:member,band:member open band; change kindle
+church:member,band:member open band; delete kindle
+church:member,band:member open band; change abide
+church:member,band:member open band; delete abide
+church:member,band:member open band; change cornerstone
+church:member,band:member open band; delete cornerstone
+church:member,band:member open band; change zion
+church:member,band:member open band; delete zion
+church:member,band:member open band; change aaron
+church:member,band:member open band; delete aaron
+church:member,band:member open band; change gone
+church:member,band:member open band; delete gone
+church:member,band:member open band; combine cornerstone kindle mine
+church:member,band:member open band; combine kindle cornerstone mine
+church:member,band:member open band; combine cornerstone kindle church
+church:member,band:member open band; combine kindle cornerstone church
+church:member,band:member open band; combine cornerstone kindle band
+church:member,band:member open band; combine kindle cornerstone band
+church:member,band:member open band; combine cornerstone abide mine
+church:member,band:member open band; combine abide cornerstone mine
+church:member,band:member open band; combine cornerstone abide church
+church:member,band:member open band; combine abide cornerstone church
+church:member,band:member open band; combine cornerstone abide band
+church:member,band:member open band; combine abide cornerstone band
+church:member,band:member open band; combine cornerstone zion mine
+church:member,band:member open band; combine zion cornerstone mine
+church:member,band:member open band; combine cornerstone zion church
+church:member,band:member open band; combine zion cornerstone church
+church:member,band:member open band; combine cornerstone zion band
+church:member,band:member open band; combine zion cornerstone band
+church:member,band:member open band; combine cornerstone aaron mine
+church:member,band:member open band; combine aaron cornerstone mine
+church:member,band:member open band; combine cornerstone aaron church
+church:member,band:member open band; combine aaron cornerstone church
+church:member,band:member open band; combine cornerstone aaron band
+church:member,band:member open band; combine aaron cornerstone band
+church:member,band:member open band; combine cornerstone gone mine
+church:member,band:member open band; combine gone cornerstone mine
+church:member,band:member open band; combine cornerstone gone church
+church:member,band:member open band; combine gone cornerstone church
+church:member,band:member open band; combine cornerstone gone band
+church:member,band:member open band; combine gone cornerstone band
+church:member,band:member open band; share cornerstone church
+church:member,band:member open band; pick cornerstone church
+church:member,band:member open band; share cornerstone band
+church:member,band:member open band; pick cornerstone band
+church:leader combine gone kindle church; change new1; combine kindle new1 band; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:leader combine cornerstone kindle mine; pick abide band; write church; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:leader share gone band; write band; combine new1 new2 mine; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:leader change abide; combine gone zion mine; combine new1 abide church; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:leader combine kindle cornerstone mine; write church; combine zion cornerstone church; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:leader share cornerstone band; write band; pick new2 band; delete abide; combine new1 new2 church; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:leader combine cornerstone gone band; change abide; combine kindle cornerstone church; change abide; combine new1 gone church; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:leader change kindle; delete gone; combine abide zion church; write church; combine abide gone band; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:leader pick gone band; change cornerstone; change abide; open church; combine zion new1 mine; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:leader combine kindle abide band; combine new1 cornerstone church; share gone church; combine new2 new3 church; combine new2 zion band; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:leader change abide; combine kindle cornerstone band; change abide; open band; open band; combine abide gone mine; open church; delete new1; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:leader share kindle band; combine abide gone band; change gone; pick gone band; open band; combine new2 abide band; change kindle; delete new4; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:leader combine cornerstone gone mine; combine new1 abide mine; delete abide; share abide band; write church; change new3; combine new2 new1 mine; change new4; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:leader open band; combine abide kindle mine; write mine; open band; combine kindle new1 mine; delete new3; combine new1 new2 band; delete cornerstone; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:leader open band; combine abide zion band; change new1; combine zion new1 church; open church; combine zion gone mine; open church; combine new2 kindle band; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:member open church; pick gone church; write church; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:member combine cornerstone gone band; combine gone cornerstone band; combine abide kindle church; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:member pick cornerstone church; delete kindle; combine new1 abide band; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:member change cornerstone; change gone; delete cornerstone; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:member combine zion gone band; change kindle; open band; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:member change gone; combine gone cornerstone band; change new1; change new1; change kindle; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:member combine abide kindle church; change gone; combine gone abide church; combine gone new2 band; share new2 church; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:member delete cornerstone; combine kindle abide mine; write band; combine new1 gone mine; open church; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:member combine zion gone mine; combine new1 abide church; change kindle; delete abide; change new1; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:member delete cornerstone; change abide; change gone; combine zion kindle church; write mine; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:member change gone; change zion; change gone; combine zion kindle band; pick new1 church; share cornerstone band; change new2; open band; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:member open band; combine kindle abide church; combine cornerstone zion mine; combine new1 kindle church; write band; write band; combine kindle new1 mine; change gone; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:member combine gone kindle mine; combine abide gone band; combine new1 new2 church; combine cornerstone new2 mine; combine zion cornerstone band; combine new4 new1 mine; combine zion new3 band; change new1; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:member open band; write band; change new1; change kindle; pick new1 church; share gone church; share cornerstone church; write band; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:member combine abide kindle mine; combine zion kindle mine; delete abide; combine new1 new2 band; write church; open church; share new4 church; combine new4 new5 church; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:leader,band:leader pick aaron church; delete zion; combine kindle aaron mine; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:leader,band:leader open church; combine kindle zion band; change kindle; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:leader,band:leader combine cornerstone gone band; combine new1 aaron mine; combine new2 abide church; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:leader,band:leader delete gone; share zion band; open church; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:leader,band:leader change kindle; share gone band; combine kindle new1 band; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:leader,band:leader pick zion band; write mine; combine new1 new2 mine; combine aaron new3 church; combine gone new2 band; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:leader,band:leader change kindle; open band; change kindle; combine cornerstone kindle church; delete new1; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:leader,band:leader combine abide cornerstone mine; share zion band; combine new1 zion band; pick cornerstone band; combine aaron kindle band; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:leader,band:leader open band; open church; combine cornerstone zion church; combine gone new1 band; combine zion cornerstone church; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:leader,band:leader delete cornerstone; combine zion abide mine; combine new1 abide mine; combine new1 new2 church; share new1 band; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:leader,band:leader combine abide gone church; delete cornerstone; combine new1 abide mine; delete new2; delete cornerstone; delete gone; write mine; pick cornerstone church; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:leader,band:leader change aaron; change cornerstone; change zion; combine zion cornerstone mine; change aaron; combine new1 aaron mine; change gone; combine cornerstone new1 church; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:leader,band:leader combine aaron zion mine; combine aaron kindle band; combine new1 new2 mine; write church; open church; share new3 band; open church; combine new2 new5 church; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:leader,band:leader change aaron; combine gone abide mine; delete cornerstone; change new1; share abide band; combine zion cornerstone mine; open band; combine kindle new3 band; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:leader,band:leader combine abide aaron mine; change new1; pick cornerstone church; change abide; combine zion new1 church; change new2; combine new3 new2 church; combine new1 new2 church; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:leader,band:member pick cornerstone band; open church; open church; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:leader,band:member write mine; write mine; share kindle band; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:leader,band:member combine cornerstone kindle mine; combine new1 abide band; delete gone; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:leader,band:member combine kindle cornerstone band; share aaron band; combine aaron new1 band; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:leader,band:member combine zion gone band; change kindle; change aaron; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:leader,band:member combine abide gone church; combine gone aaron band; write church; combine aaron new2 church; change new4; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:leader,band:member combine aaron gone church; pick kindle band; pick new1 church; change new2; combine zion new2 mine; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:leader,band:member pick aaron church; open band; combine new1 abide church; combine abide zion church; share kindle band; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:leader,band:member combine cornerstone zion band; delete cornerstone; pick gone band; open band; delete zion; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:leader,band:member combine abide aaron mine; combine aaron new1 church; open band; delete new1; change new1; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:leader,band:member combine zion cornerstone band; open band; write band; combine new1 new2 band; open band; combine new1 new2 band; write mine; combine new1 new3 church; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:leader,band:member open church; combine zion kindle mine; combine gone zion mine; change abide; combine abide cornerstone mine; combine cornerstone new2 mine; change new1; write mine; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:leader,band:member combine aaron kindle church; pick new1 band; open band; combine cornerstone abide church; change gone; change new1; combine gone zion mine; change new1; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:leader,band:member combine aaron cornerstone mine; pick cornerstone church; combine cornerstone aaron mine; combine abide zion band; delete new2; open band; combine new1 new3 band; combine new3 new2 band; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:leader,band:member combine zion aaron band; combine kindle aaron mine; open church; combine new1 new2 church; change new3; combine kindle new1 mine; share cornerstone church; delete aaron; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:member,band:leader pick zion church; write church; write mine; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:member,band:leader combine aaron gone church; delete aaron; combine gone zion church; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:member,band:leader write band; combine cornerstone new1 band; change gone; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:member,band:leader write church; open band; write church; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:member,band:leader write band; delete aaron; share zion band; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:member,band:leader combine aaron kindle mine; open band; open church; change abide; write church; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:member,band:leader combine gone zion mine; write band; change cornerstone; pick abide church; combine new1 abide mine; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:member,band:leader delete abide; change zion; combine cornerstone gone mine; combine aaron kindle mine; change new2; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:member,band:leader write band; combine new1 kindle church; combine new2 aaron mine; open band; combine new1 zion band; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:member,band:leader write mine; delete cornerstone; combine aaron zion band; combine zion gone church; write church; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:member,band:leader combine zion aaron band; combine zion new1 church; write band; pick kindle church; combine cornerstone new3 band; combine new3 new2 mine; combine new1 aaron mine; combine aaron new7 mine; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:member,band:leader change cornerstone; combine kindle aaron church; open church; combine new1 gone band; combine abide kindle band; open church; combine new2 zion band; share new1 band; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:member,band:leader combine aaron cornerstone church; share kindle band; change kindle; open church; share new2 band; pick new3 church; change cornerstone; write band; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:member,band:leader combine cornerstone kindle mine; combine aaron zion church; write mine; combine new1 new2 mine; share new4 church; change new2; open church; change new5; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:member,band:leader change abide; pick abide band; share new1 band; combine kindle new1 church; delete new3; pick new3 band; combine zion aaron band; share gone band; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:member,band:member combine aaron cornerstone band; pick new1 band; delete zion; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:member,band:member change kindle; delete gone; combine zion abide band; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:member,band:member combine gone abide church; open church; change new1; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:member,band:member combine abide zion church; change new1; combine kindle cornerstone band; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:member,band:member combine abide aaron mine; change new1; write band; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:member,band:member change abide; combine kindle aaron mine; combine abide kindle band; combine gone zion band; write band; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:member,band:member combine kindle aaron church; write mine; combine new2 new1 church; combine gone aaron mine; delete new2; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:member,band:member combine cornerstone zion mine; combine new1 cornerstone band; combine cornerstone new1 church; change new3; combine kindle aaron mine; change cornerstone; delete cornerstone; combine new1 cornerstone band
+church:member,band:member change kindle; combine kindle cornerstone church; combine gone abide band; delete new1; pick new2 church; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:member,band:member change zion; share aaron church; combine new1 abide church; change new2; pick new2 church; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:member,band:member delete cornerstone; combine gone cornerstone mine; combine new1 gone church; open church; combine aaron zion church; change new1; change new1; write church; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:member,band:member pick zion church; combine abide zion mine; delete new1; change new1; change new1; change abide; combine zion new1 mine; change new1; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:member,band:member combine abide aaron band; pick kindle church; combine cornerstone gone church; change new2; share kindle church; change zion; combine new2 cornerstone church; change abide; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:member,band:member write mine; pick zion church; change new1; combine cornerstone abide church; open band; delete new2; write band; combine new3 new1 church; change cornerstone; delete cornerstone; combine new1 cornerstone mine
+church:member,band:member change abide; combine cornerstone aaron band; pick new1 band; combine new2 gone band; combine zion new1 band; write church; combine aaron cornerstone mine; combine new3 new5 mine; change cornerstone; delete cornerstone; combine new1 cornerstone church

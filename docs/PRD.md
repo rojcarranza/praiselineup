@@ -726,6 +726,7 @@ The reasons and details are in the sections above, VISION.md and the technical d
    Not kept yet: a person removed from a group can still get a push when a leader moves or removes a past date they had a part on.
    Also not kept yet: a practice reminder planned just before a person leaves a group can still name its songs, and the Lock Screen keeps showing a group's song when the person is removed while stage mode plays it.
 2. A song in a group's library stays in that group: it is never copied to a person's own songs, another group or the Songbook.
+   Not kept yet: when a group's song is removed while its leader has it open in the song editor, saving it as a new song can put its words in their own songs or in another group they lead.
 3. A private note, drawing or chord mark is shown to nobody else until its author shares it with the group.
 4. A person's progress marks, practice days and practice tempos are never shown to a band, a church or its leader; a ready mark is the only practice signal a team shares.
    Not kept yet: on a phone that goes from one person to another, the next person can see the last person's marks, practice tempos and practice days, and save such a tempo for the team.
