@@ -2,7 +2,7 @@ import Foundation
 
 @testable import PraiseLineup
 
-// Reads R21's cases, one a line, and prints what the leader's phone (L) and a member's (M) show after each, the page the team is sent to,
+// Reads R21's cases, one a line, and prints what the leader's phone (L) and a member's (M) show at its end, the page the team is sent to,
 // and every change that reached the server for the team, in order. A case is "<key> <tempo> <chord>,... ; <who> <change> <value> ; ...".
 
 setvbuf(stdout, nil, _IOLBF, 0)
