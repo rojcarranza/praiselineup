@@ -107,7 +107,8 @@ trap 'exit 130' HUP INT TERM
 
 # Each commit is checked out on its own, so uncommitted files can neither pass nor fail a push.
 # The base's copies of the scripts judge it, so a branch that edits one gains nothing; only the
-# branch that brings them is judged by its own.
+# branch that brings them is judged by its own. NEW_PROJECT_PLAN has the proof check read the rules and
+# pieces from the commit, since an attribute it commits can have the checkout write them as other text.
 for entry in $checked; do
   commit=${entry%%:*}
   base=${entry#*:}
@@ -119,7 +120,7 @@ for entry in $checked; do
     git show "refs/remotes/$base:scripts/$script" >"$scratch/check/$script" 2>/dev/null ||
       cp "$tree/scripts/$script" "$scratch/check/$script" || exit 1
   done
-  if ! (cd "$tree" && sh "$scratch/check/plan-first.sh" guard "$base" && sh "$scratch/check/proofs.sh") >&2; then
+  if ! (cd "$tree" && sh "$scratch/check/plan-first.sh" guard "$base" && NEW_PROJECT_PLAN=$commit sh "$scratch/check/proofs.sh") >&2; then
     echo "pre-push: refusing $commit: the stage check or a proof did not pass." >&2
     exit 1
   fi
