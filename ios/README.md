@@ -427,8 +427,12 @@ The check fails on a fatal error, on a launch that does not finish, and on a `pl
 So a new panel needs a page in `PAGES` that shows it; a panel bound to an item also needs `smokeItems`, the items to open it with; a panel no launch can open goes in `NOT_OPENED` with why.
 
 The full run does it before an upload; run it by hand only when changing the check itself or chasing a failed Mac row of the full run.
-It signs with this Mac's Apple Development certificate and a wildcard development profile, so it reads the login keychain (an agent asks the owner first), and the app's windows show on the screen for some minutes.
+It signs with this Mac's Apple Development certificate and a wildcard development profile that lists this Mac, so it reads the login keychain (an agent asks the owner first), and the app's windows show on the screen for some minutes.
+`python3 ios/Tools/mac_smoke.py --set-up` makes that profile, once on each Mac and again when it expires, a year later.
+It has Xcode sign an empty app for the Mac, which adds the Mac to the team's devices and makes the profile, and also makes a certificate on a Mac that has none; Xcode needs an Apple account of the team (Xcode > Settings > Apple Accounts).
+On a Mac that can sign it changes nothing, and an agent asks the owner before running it.
 The copy has its own bundle id (`com.rojcarranza.praiselineup.macsmoke`), no app group or push rights and a server address nothing answers, so an installed PraiseLineup and its data stay as they are; macOS keeps the copy's data folder in `~/Library/Containers`.
+The copy lies in `~/Library/Caches/PraiseLineup` while the check runs, never in the temporary folder, from which macOS does not start an iPad app; it opens with the lid closed and the screen locked too.
 The full run does it on a Mac that holds the file `mac-smoke-signing` in its nightly folder (`~/Library/Application Support/PraiseLineup/nightly`), and `nightly_ui_tests.sh --only mac` runs it there by hand.
 A Mac that cannot run it ends with exit 3, and the run's summary shows its `not run:` reason, such as which part of signing is missing; the stage still fails the run.
 It does not click, so it does not cover what only a tap does: an alert, a system sheet, a permission question or a gesture.

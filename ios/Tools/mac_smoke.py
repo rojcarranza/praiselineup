@@ -8,12 +8,15 @@ with `-plSmoke` (ios/PraiseLineup/App/MacSmoke.swift opens the page's panels) an
 finish, or a `plSheet` or `plFullScreenCover` in the code that no launch opened and NOT_OPENED does not name.
 
     mac_smoke.py [--out FOLDER] [--app BUILT.app]
+    mac_smoke.py --set-up
 
-It signs with this Mac's Apple Development certificate and a wildcard development profile, so it reads the login keychain, and the
-app's windows show on the screen for some minutes. The copy has a bundle id of its own, no entitlements and no server, so an
+It signs with this Mac's Apple Development certificate and a wildcard development profile that lists this Mac, so it reads the login
+keychain, and the app's windows show on the screen for some minutes. `--set-up` makes that profile, once on each Mac and again when it
+expires: Xcode, through its Apple account, adds this Mac to the team's devices and makes the profile, and a certificate too on a Mac
+that has none. On a Mac that can sign it changes nothing. The copy has a bundle id of its own, no entitlements and no server, so an
 installed PraiseLineup and its data are not touched. macOS keeps the copy's data folder in ~/Library/Containers.
 
-Exit status: 0 passed, 1 failed, 3 not run (not an Apple silicon Mac, or no certificate or profile to sign with).
+Exit status: 0 passed or set up, 1 failed, 3 not run (not an Apple silicon Mac, or no certificate or profile to sign with).
 Stdlib only.
 """
 
@@ -21,6 +24,7 @@ import argparse
 import base64
 import datetime
 import hashlib
+import json
 import os
 import platform
 import plistlib
@@ -34,6 +38,8 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SOURCES = os.path.join(ROOT, "ios", "PraiseLineup")
+PROJECT = os.path.join(ROOT, "ios", "PraiseLineup.xcodeproj")
+MAC = "platform=macOS,arch=arm64,variant=Designed for iPad"
 BUNDLE = "com.rojcarranza.praiselineup.macsmoke"
 LSREGISTER = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 LAUNCH_LIMIT = 120
@@ -142,8 +148,13 @@ def run(*command, **options):
     return done.stdout
 
 
+def this_mac():
+    """The id a provisioning profile lists this Mac by, which is not its hardware UUID."""
+    return json.loads(run("system_profiler", "SPHardwareDataType", "-json"))["SPHardwareDataType"][0].get("provisioning_UDID")
+
+
 def signing():
-    """(certificate hash, profile path, profile) for a development profile that covers any app id of the team."""
+    """(certificate hash, profile path, profile) for a development profile that covers any app id of the team and lists this Mac."""
     folder = os.path.expanduser("~/Library/Developer/Xcode/UserData/Provisioning Profiles")
     identities = set(re.findall(r"\b([0-9A-F]{40}) \"Apple Development", run("security", "find-identity", "-v", "-p", "codesigning")))
     profiles = []
@@ -161,6 +172,11 @@ def signing():
     profiles = [p for p in profiles if p[1].get("ProvisionedDevices")]
     if not profiles:
         raise NotRun("no wildcard provisioning profile lists a device, as a development profile does")
+    mac = this_mac()
+    # A development profile covers only the devices it lists, and neither `codesign` nor the build checks that.
+    profiles = [p for p in profiles if mac in p[1]["ProvisionedDevices"]]
+    if not profiles:
+        raise NotRun("no wildcard development profile lists this Mac")
     profiles = [p for p in profiles if p[1]["ExpirationDate"] >= datetime.datetime.now()]
     if not profiles:
         raise NotRun("every wildcard development profile has expired")
@@ -171,17 +187,75 @@ def signing():
     raise NotRun("no Apple Development certificate in the keychain is one a wildcard development profile lists")
 
 
+def empty_app(folder):
+    """An Xcode project of one app with no capability: Xcode signs such an app with the team's wildcard profile, and one that has a
+    capability, as PraiseLineup does, with a profile for its own app id."""
+    with open(os.path.join(PROJECT, "project.pbxproj"), encoding="utf-8") as f:
+        ours = dict(re.findall(r"(DEVELOPMENT_TEAM|IPHONEOS_DEPLOYMENT_TARGET) = ([\w.]+);", f.read()))
+    with open(os.path.join(folder, "main.c"), "w") as f:
+        f.write("int main(void) { return 0; }\n")
+    settings = {"SDKROOT": "iphoneos", "TARGETED_DEVICE_FAMILY": "1,2", "SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD": "YES",
+                "PRODUCT_NAME": "SmokeSetUp", "PRODUCT_BUNDLE_IDENTIFIER": BUNDLE, "GENERATE_INFOPLIST_FILE": "YES",
+                "CODE_SIGN_STYLE": "Automatic", **ours}
+    objects = {
+        "project": {"isa": "PBXProject", "buildConfigurationList": "configurations", "mainGroup": "group", "targets": ["app"]},
+        "configurations": {"isa": "XCConfigurationList", "buildConfigurations": ["debug"]},
+        "debug": {"isa": "XCBuildConfiguration", "name": "Debug", "buildSettings": settings},
+        "group": {"isa": "PBXGroup", "children": ["main", "product"], "sourceTree": "<group>"},
+        "main": {"isa": "PBXFileReference", "lastKnownFileType": "sourcecode.c.c", "path": "main.c", "sourceTree": "<group>"},
+        "product": {"isa": "PBXFileReference", "explicitFileType": "wrapper.application", "path": "SmokeSetUp.app",
+                    "sourceTree": "BUILT_PRODUCTS_DIR"},
+        "app": {"isa": "PBXNativeTarget", "name": "SmokeSetUp", "productType": "com.apple.product-type.application",
+                "productReference": "product", "buildConfigurationList": "configurations", "buildPhases": ["sources"],
+                "buildRules": [], "dependencies": []},
+        "sources": {"isa": "PBXSourcesBuildPhase", "files": ["compiled"]},
+        "compiled": {"isa": "PBXBuildFile", "fileRef": "main"},
+    }
+    project = os.path.join(folder, "SmokeSetUp.xcodeproj")
+    os.mkdir(project)
+    with open(os.path.join(project, "project.pbxproj"), "wb") as f:
+        plistlib.dump({"archiveVersion": "1", "objectVersion": "56", "objects": objects, "rootObject": "project"}, f)
+    return project
+
+
+def set_up():
+    """Makes this Mac able to sign, by having Xcode sign an empty app for it."""
+    try:
+        signing()
+        print("Mac smoke check already set up: this Mac can sign it")
+        return
+    except NotRun as e:
+        print(f"Asking Xcode for what is missing: {e}", flush=True)
+    with tempfile.TemporaryDirectory(prefix="praiselineup-mac-smoke-set-up-") as folder:
+        done = subprocess.run(
+            ["xcodebuild", "-project", empty_app(folder), "-scheme", "SmokeSetUp", "-destination", MAC,
+             "-derivedDataPath", os.path.join(folder, "derived"), "-allowProvisioningUpdates", "-allowProvisioningDeviceRegistration", "build"],
+            capture_output=True, text=True)
+    if done.returncode != 0:
+        errors = sorted(set(re.findall(r"error: .*", done.stdout + done.stderr)))
+        raise RuntimeError("Xcode could not sign for this Mac: " + ("; ".join(errors) or done.stderr.strip()[-600:]))
+    signing()
+    print("Mac smoke check set up: this Mac can sign it")
+
+
 def build(folder):
     log = os.path.join(folder, "build.log")
     with open(log, "w") as out:
         done = subprocess.run(
-            ["xcodebuild", "-project", os.path.join(ROOT, "ios", "PraiseLineup.xcodeproj"), "-scheme", "PraiseLineup",
-             "-configuration", "Debug", "-destination", "platform=macOS,arch=arm64,variant=Designed for iPad",
+            ["xcodebuild", "-project", PROJECT, "-scheme", "PraiseLineup", "-configuration", "Debug", "-destination", MAC,
              "-derivedDataPath", os.path.join(folder, "derived"), "CODE_SIGNING_ALLOWED=NO", "build"],
             stdout=out, stderr=subprocess.STDOUT)
     if done.returncode != 0:
         raise RuntimeError(f"the Mac build failed; see {log}")
     return os.path.join(folder, "derived", "Build", "Products", "Debug-iphoneos", "PraiseLineup.app")
+
+
+def copy_folder():
+    """A new folder for the signed copy. macOS (27.0.1) never starts an iPad app that lies in the temporary folder: the process stays
+    before its first instruction and `open` still succeeds, so every page would run into LAUNCH_LIMIT."""
+    caches = os.path.expanduser("~/Library/Caches/PraiseLineup")
+    os.makedirs(caches, exist_ok=True)
+    return tempfile.mkdtemp(prefix="mac-smoke-run-", dir=caches)
 
 
 def wrap(built, folder):
@@ -280,13 +354,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--out", help="where the logs and pictures go (a new temporary folder by default)")
     parser.add_argument("--app", help="an already built Designed for iPad PraiseLineup.app, instead of building one")
+    parser.add_argument("--set-up", action="store_true", help="make this Mac able to sign the check, and stop")
     args = parser.parse_args()
     if platform.system() != "Darwin" or platform.machine() != "arm64":
         print("Mac smoke check not run: it needs an Apple silicon Mac")
         return NOT_RUN
+    if args.set_up:
+        try:
+            set_up()
+            return 0
+        except (NotRun, RuntimeError) as e:
+            print(f"Mac smoke check not set up: {e}")
+            return NOT_RUN if isinstance(e, NotRun) else 1
     out = os.path.abspath(args.out or tempfile.mkdtemp(prefix="praiselineup-mac-smoke-"))
     os.makedirs(out, exist_ok=True)
-    work = tempfile.mkdtemp(prefix="praiselineup-mac-smoke-run-")
+    work = copy_folder()
     wrapper = None
     # The nightly run's time limit ends this with a TERM: the cleanup below still quits and unregisters the copy.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))

@@ -73,7 +73,7 @@ struct CombineScreen: View {
             // The design's plain green pill, not a pill inside the bar's glass capsule (which also fails the contrast audit).
             .sharedBackgroundVisibility(.hidden)
         }
-        .plSheet(item: $picking, detent: .large, takesTyping: true) { slot in
+        .plSheet(item: $picking, detent: .large, takesTyping: true, smokeItems: [.first]) { slot in
             CombineSongSheet(title: slot == .first ? "First song" : "Second song") { id in
                 if slot == .first { firstID = id } else { secondID = id }
                 picking = nil

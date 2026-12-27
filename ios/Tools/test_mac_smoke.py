@@ -7,17 +7,28 @@ that no launch opened. The crash line is the one a Mac wrote when the Sign in pa
 
 Intent (praiselineup issue 1290): a check that cannot sign says which part is missing, since one sentence for a missing, expired
 or device-less profile and for a missing certificate does not say what to set up. The profiles are signed files of the shape
-Apple's are, made here with a throwaway key in a scratch home, and `security` is a stand-in that prints what `find-identity`
-prints: the Mac's keychain and profiles are not read.
+Apple's are, made here with a throwaway key in a scratch home, and `security` and `system_profiler` are stand-ins that print what
+`find-identity` and the hardware report print: the Mac's keychain, profiles and device id are not read.
+
+Intent (the Mac smoke check signs on the Mac that does the full run): the profile it takes lists that Mac, since a development
+profile covers only the devices it lists. `--set-up` makes that profile through the owner's Apple account, so it leaves the account
+alone on a Mac that can sign, and passes on Xcode's own reason when it cannot. `xcodebuild` is a stand-in there: no account is reached.
+
+Intent (the same check opens its copy on that Mac): macOS never starts an iPad app that lies in the temporary folder, and holds it with
+no message, so the copy goes in a folder of the person's own.
 
 No app is built, signed or launched. Run with: python3 ios/Tools/test_mac_smoke.py
 """
 
+import contextlib
 import datetime
 import hashlib
+import io
+import json
 import os
 import plistlib
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -66,9 +77,10 @@ class Coverage(unittest.TestCase):
 
 CERTIFICATE = b"the developer certificate a profile lists"
 IDENTITY = hashlib.sha1(CERTIFICATE).hexdigest().upper()
+THIS_MAC, AN_IPHONE = "00008132-000000000000001C", "00008150-000000000000002A"
 
 
-def profile(app_id="ABCDE12345.*", devices=("00008132-000000000000001C",), expires=datetime.datetime(2099, 1, 1)):
+def profile(app_id="ABCDE12345.*", devices=(AN_IPHONE, THIS_MAC), expires=datetime.datetime(2099, 1, 1)):
     fields = {"Entitlements": {"application-identifier": app_id}, "ExpirationDate": expires,
               "DeveloperCertificates": [CERTIFICATE], "TeamIdentifier": ["ABCDE12345"]}
     if devices:
@@ -76,7 +88,23 @@ def profile(app_id="ABCDE12345.*", devices=("00008132-000000000000001C",), expir
     return fields
 
 
-class CannotSign(unittest.TestCase):
+class CopyFolder(unittest.TestCase):
+    def test_the_copy_is_not_in_the_temporary_folder(self):
+        with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, {"HOME": home}):
+            folder = mac_smoke.copy_folder()
+            self.assertEqual(os.path.dirname(folder), os.path.join(home, "Library/Caches/PraiseLineup"))
+            self.assertTrue(os.path.isdir(folder))
+
+
+def stand_in(folder, name, prints, status=0):
+    """A command that prints this and leaves `<name>.ran` beside itself."""
+    path = os.path.join(folder, name)
+    with open(path, "w") as out:
+        out.write(f"#!/bin/sh\ntouch \"$0.ran\"\ncat <<'END'\n{prints}\nEND\nexit {status}\n")
+    os.chmod(path, 0o755)
+
+
+class Signing(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         folder = tempfile.TemporaryDirectory()
@@ -85,7 +113,9 @@ class CannotSign(unittest.TestCase):
         subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=test", "-days", "1",
                         "-keyout", cls.key, "-out", cls.signer], check=True, capture_output=True)
 
-    def signing(self, *profiles, identity=IDENTITY):
+    @contextlib.contextmanager
+    def mac(self, *profiles, identity=IDENTITY):
+        """A scratch home with these profiles, and stand-ins for what reads this Mac; yields the home."""
         with tempfile.TemporaryDirectory() as home:
             folder = os.path.join(home, "Library/Developer/Xcode/UserData/Provisioning Profiles")
             os.makedirs(folder)
@@ -93,13 +123,16 @@ class CannotSign(unittest.TestCase):
                 subprocess.run(["openssl", "smime", "-sign", "-binary", "-nodetach", "-outform", "der", "-signer", self.signer,
                                 "-inkey", self.key, "-out", os.path.join(folder, f"{n}.provisionprofile")],
                                input=plistlib.dumps(fields), check=True, capture_output=True)
-            security = os.path.join(home, "security")
-            with open(security, "w") as out:
-                found = f'  1) {identity} "Apple Development: A Person (ABCDE12345)"\n     1' if identity else "     0"
-                out.write(f"#!/bin/sh\ncat <<'END'\n{found} valid identities found\nEND\n")
-            os.chmod(security, 0o755)
+            found = f'  1) {identity} "Apple Development: A Person (ABCDE12345)"\n     1' if identity else "     0"
+            stand_in(home, "security", f"{found} valid identities found")
+            stand_in(home, "system_profiler", json.dumps(
+                {"SPHardwareDataType": [{"_name": "hardware_overview", "chip_type": "Apple M4", "provisioning_UDID": THIS_MAC}]}))
             with mock.patch.dict(os.environ, {"HOME": home, "PATH": home + os.pathsep + os.environ["PATH"]}):
-                return mac_smoke.signing()
+                yield home
+
+    def signing(self, *profiles, **keychain):
+        with self.mac(*profiles, **keychain):
+            return mac_smoke.signing()
 
     def assert_reason(self, reason, *profiles, **keychain):
         with self.assertRaises(mac_smoke.NotRun) as raised:
@@ -116,6 +149,9 @@ class CannotSign(unittest.TestCase):
     def test_a_wildcard_profile_with_no_device(self):
         self.assert_reason("no wildcard provisioning profile lists a device, as a development profile does", profile(devices=()))
 
+    def test_a_wildcard_profile_for_other_devices(self):
+        self.assert_reason("no wildcard development profile lists this Mac", profile(devices=(AN_IPHONE,)))
+
     def test_an_expired_profile(self):
         self.assert_reason("every wildcard development profile has expired", profile(expires=datetime.datetime(2020, 1, 1)))
 
@@ -126,6 +162,23 @@ class CannotSign(unittest.TestCase):
     def test_a_usable_profile_signs(self):
         certificate, _, _ = self.signing(profile(app_id="ABCDE12345.com.rojcarranza.praiselineup"), profile())
         self.assertEqual(certificate, IDENTITY)
+
+    def set_up(self, *profiles):
+        """(exit status, what it printed, whether Xcode was asked), with the refusal Xcode gave a Mac whose certificate had no key."""
+        with self.mac(*profiles) as home, mock.patch.object(sys, "argv", ["mac_smoke.py", "--set-up"]), \
+                contextlib.redirect_stdout(io.StringIO()) as printed:
+            stand_in(home, "xcodebuild", "SmokeSetUp.xcodeproj: error: Your account already has an Apple Development signing certificate "
+                     "for this machine, but its private key is not installed in your keychain.\n** BUILD FAILED **", status=65)
+            return mac_smoke.main(), printed.getvalue(), os.path.exists(os.path.join(home, "xcodebuild.ran"))
+
+    def test_set_up_leaves_the_account_alone_on_a_mac_that_can_sign(self):
+        status, _, asked = self.set_up(profile())
+        self.assertEqual((status, asked), (0, False))
+
+    def test_set_up_passes_on_why_xcode_refused(self):
+        status, printed, asked = self.set_up(profile(devices=(AN_IPHONE,)))
+        self.assertEqual((status, asked), (1, True))
+        self.assertIn("its private key is not installed in your keychain", printed)
 
 
 if __name__ == "__main__":

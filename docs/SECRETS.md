@@ -88,7 +88,7 @@ It then uses a login of its own, so a tap on Infinitary's secret-approval card i
 
 | Secret | Where | Notes |
 |---|---|---|
-| Apple signing certificates and private keys | The Mac's login Keychain, created by Xcode's automatic signing | Not in the repository. If the Keychain is lost, Xcode can make new ones after you sign in to the Apple Account again. **Unverified** here what Apple lets you recover. The Mac smoke check (`ios/Tools/mac_smoke.py`) signs its test copy with the development certificate here and a wildcard development profile Xcode keeps in `~/Library/Developer/Xcode/UserData/Provisioning Profiles`. |
+| Apple signing certificates and private keys | The Mac's login Keychain, created by Xcode's automatic signing | Not in the repository. If the Keychain is lost, Xcode can make new ones after you sign in to the Apple Account again. **Unverified** here what Apple lets you recover. The Mac smoke check (`ios/Tools/mac_smoke.py`) signs its test copy with the development certificate here and a wildcard development profile, which its `--set-up` has Xcode make and which Xcode keeps in `~/Library/Developer/Xcode/UserData/Provisioning Profiles`. |
 | Apple Account password and two-factor codes | The owner | Never stored in the project. A hand run of `release.py upload` signs with Xcode's Apple Account; a run with the release login signs with the App Store Connect key instead (above). |
 | The `infisical` login | The Infisical command-line tool, after `infisical login` | Local to the Mac. A Mac that runs the full run uses the nightly's own login instead (above). |
 | GitHub sign-in | The owner's SSH key and `gh` sign-in (the one place plain `gh` stays: `gh-axi` reads gh's token) | Local to the Mac. |
