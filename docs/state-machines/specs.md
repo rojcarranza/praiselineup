@@ -2,7 +2,7 @@
 
 A spec here describes one part of the app as a set of moves: a tap, a request that leaves, an answer that comes, comes late or is lost, a second phone, a sign-out.
 The checker TLC then plays every order of those moves within small bounds, such as two leaders and three edits, and tries to break the rules the spec states.
-A spec moves to `proofs/tla/` with the first [build plan](../BUILD-PLAN.md) piece that proves one of its rules, as [SongSync](../../proofs/tla/SongSync.tla), [SessionGroups](../../proofs/tla/SessionGroups.tla) and [PushRegistration](../../proofs/tla/PushRegistration.tla) did; the others are in this folder.
+A spec moves to `proofs/tla/` with the first [build plan](../BUILD-PLAN.md) piece that proves one of its rules, as [SongSync](../../proofs/tla/SongSync.tla), [SessionGroups](../../proofs/tla/SessionGroups.tla), [PushRegistration](../../proofs/tla/PushRegistration.tla) and [DatesAndFeed](../../proofs/tla/DatesAndFeed.tla) did; the others are in this folder.
 There, `R<n>.cfg` and `R<n>.broken.cfg` belong to `scripts/proofs.sh`, and `ios/Tools/check_specs.py` leaves them to it.
 Each `.tla` file opens with its rules in plain words, where each comes from, the code it covers and what it leaves out.
 
@@ -17,7 +17,7 @@ python3 ios/Tools/check_specs.py SongSync   # one spec
 ```
 
 It needs Java 11 or later, and downloads the version of TLC it pins once.
-Every run together takes about 15 minutes, most of it two large runs of `AddSongIntake`; `TaskSimulators` takes about four, `SessionGroups` about two, and any other spec under a minute.
+Every run together takes about 20 minutes, most of it two large runs of `AddSongIntake`; `TaskSimulators` takes about four, `DatesAndFeed` about five, `SessionGroups` about two, and any other spec under a minute.
 Each `<Spec>-<run>.cfg` is one run, and its first line says what the run must answer; the script fails on any other answer and on no answer.
 
 | The run's name starts with | What it shows |
@@ -48,6 +48,11 @@ Each has an issue that holds the test or the order.
 | `SetlistSync`, PhonesAgree | Fixed: a person taps Ready while a leader's change to that date is on its way, and their phone did not show that change until somebody changed the date again. | [#1350](https://github.com/rojcarranza/praiselineup/issues/1350) |
 | `PushRegistration`, R10 | A person signs out while the connection drops for a moment: the unregister is lost, the sign-in is ended all the same, and their pushes keep coming. | [#1498](https://github.com/rojcarranza/praiselineup/issues/1498) |
 | `PushRegistration`, R10 | A person opens the app again and signs out before Apple has given it the push token: no unregister is ever sent, and their pushes keep coming. | [#1498](https://github.com/rojcarranza/praiselineup/issues/1498) |
+| `DatesAndFeed`, R28 | A person joins the group and gets a part; the phone reads the date before the members, and the part goes on showing nobody. | [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) |
+| `DatesAndFeed`, R28 | A person is made a leader: a date another leader has not published yet never shows on their phone. Made a member again, they go on seeing it. | [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) |
+| `DatesAndFeed`, R28 | A leader plans a date with no connection and loses the role first: the server refuses the date, and it stays with no Not sent mark. | [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) |
+| `DatesAndFeed`, R28 | Home reads a new time for a date of a group that is not open; opened with no connection, the group shows the old time. | [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) |
+| `DatesAndFeed`, R29 | A leader removes a post with no connection and loses the role first: the server refuses, and the post stays hidden on that phone. | [#1511](https://github.com/rojcarranza/praiselineup/issues/1511) |
 | `PushRegistration`, PushesFollowPerson | Fixed: a second person signed in while the first one's register was on its way, and the phone went on getting the first person's pushes. | [#1351](https://github.com/rojcarranza/praiselineup/issues/1351) |
 | `PushRegistration`, R10 | Fixed: two people signed in and out within one slow register, and the first person's pushes kept coming to a signed-out phone. | [#1352](https://github.com/rojcarranza/praiselineup/issues/1352) |
 | `SessionGroups`, OnlyTheirOwn | Fixed: an answer the last person asked for arrived after the next person signed in, and its groups, role and song settings became theirs. | [#1356](https://github.com/rojcarranza/praiselineup/issues/1356) |
@@ -89,6 +94,7 @@ The names are the ones in the map files (`ios/PraiseLineup/.architecture.json` a
 | `FirstSave` | first save |
 | `SessionGroups`, in `proofs/tla/` | session, group rows, and the copies kept of a group's songs |
 | `PushRegistration`, in `proofs/tla/` | push device, and when the server ends a sign-in |
+| `DatesAndFeed`, in `proofs/tla/` | outbox, for dates, church events and posts, and what a read brings |
 | `FollowTheLeader` | follow the leader |
 | `SoundSession` | audio session, audio run, tuner microphone, click owner |
 | `AddSongIntake` | import run, picture check walk |

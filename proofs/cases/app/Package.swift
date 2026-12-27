@@ -23,6 +23,9 @@ let package = Package(
                 "UIKit", "UserNotifications", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain"),
                 .product(name: "StarterSongs", package: "Domain"), .product(name: "PracticeAudio", package: "PracticeAudio"),
             ]),
+        .executableTarget(
+            name: "DatesAndFeedReplay",
+            dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
         .executableTarget(name: "PushReplay", dependencies: ["PraiseLineup"]),
         .executableTarget(
             name: "R21Cases",
