@@ -1,0 +1,265 @@
+remind 18:00 ; date G1 1-16:00 ; close ; until 3-00:00
+date H1 1-16:00 ; remind 18:00 ; behind ; until 3-00:00
+date H1 1-16:00 songs ; remind 18:00 ; until 3-00:00
+date G1 1-16:00 ; until 1-17:00 ; behind ; push
+remind 18:00 ; date G1 1-16:59 ; close ; until 3-00:00
+date H1 1-16:59 ; remind 18:00 ; behind ; until 3-00:00
+date H1 1-16:59 songs ; remind 18:00 ; until 3-00:00
+date G1 1-16:59 ; until 1-17:00 ; behind ; push
+remind 18:00 ; date G1 1-17:00 ; close ; until 3-00:00
+date H1 1-17:00 ; remind 18:00 ; behind ; until 3-00:00
+date H1 1-17:00 songs ; remind 18:00 ; until 3-00:00
+date G1 1-17:00 ; until 1-17:00 ; behind ; push
+remind 18:00 ; date G1 1-17:01 ; close ; until 3-00:00
+date H1 1-17:01 ; remind 18:00 ; behind ; until 3-00:00
+date H1 1-17:01 songs ; remind 18:00 ; until 3-00:00
+date G1 1-17:01 ; until 1-17:00 ; behind ; push
+remind 18:00 ; date G1 1-18:30 ; close ; until 3-00:00
+date H1 1-18:30 ; remind 18:00 ; behind ; until 3-00:00
+date H1 1-18:30 songs ; remind 18:00 ; until 3-00:00
+date G1 1-18:30 ; until 1-17:00 ; behind ; push
+remind 18:00 ; date G1 1-19:59 ; close ; until 3-00:00
+date H1 1-19:59 ; remind 18:00 ; behind ; until 3-00:00
+date H1 1-19:59 songs ; remind 18:00 ; until 3-00:00
+date G1 1-19:59 ; until 1-17:00 ; behind ; push
+remind 18:00 ; date G1 1-20:00 ; close ; until 3-00:00
+date H1 1-20:00 ; remind 18:00 ; behind ; until 3-00:00
+date H1 1-20:00 songs ; remind 18:00 ; until 3-00:00
+date G1 1-20:00 ; until 1-17:00 ; behind ; push
+remind 18:00 ; date G1 1-20:01 ; close ; until 3-00:00
+date H1 1-20:01 ; remind 18:00 ; behind ; until 3-00:00
+date H1 1-20:01 songs ; remind 18:00 ; until 3-00:00
+date G1 1-20:01 ; until 1-17:00 ; behind ; push
+remind 18:00 ; date G1 1-21:00 ; close ; until 3-00:00
+date H1 1-21:00 ; remind 18:00 ; behind ; until 3-00:00
+date H1 1-21:00 songs ; remind 18:00 ; until 3-00:00
+date G1 1-21:00 ; until 1-17:00 ; behind ; push
+remind 18:00 ; date G1 2-09:00 ; date G1 1-19:00 ; close ; until 3-00:00
+remind 18:00 ; date G1 1-19:00 ; date G1 2-09:00 ; close ; until 3-00:00
+remind 18:00 ; date H1 1-19:00 ; drop H1 ; close ; until 3-00:00
+remind 23:30 ; date H1 2-00:30 ; close ; until 3-00:00
+remind 18:00 ; remind off ; close ; until 3-00:00
+slow 1 ; remind 18:00 ; date G1 1-19:00 ; added ; close ; until 3-00:00
+slow 1 ; remind 18:00 ; date H1 3-19:00 ; added ; close ; until 4-00:00
+slow 2 ; remind 18:00 ; date G1 1-19:00 ; added ; close ; until 3-00:00
+slow 2 ; remind 18:00 ; date H1 3-19:00 ; added ; close ; until 4-00:00
+slow 4 ; remind 18:00 ; date G1 1-19:00 ; added ; close ; until 3-00:00
+slow 4 ; remind 18:00 ; date H1 3-19:00 ; added ; close ; until 4-00:00
+slow 7 ; remind 18:00 ; date G1 1-19:00 ; added ; close ; until 3-00:00
+slow 7 ; remind 18:00 ; date H1 3-19:00 ; added ; close ; until 4-00:00
+slow 1 ; remind 18:00 ; stage ; added ; behind ; until 1-00:00
+slow 3 ; remind 18:00 ; remind off ; added ; close ; until 4-00:00
+date G1 2-15:00 ; remind 18:00 ; close ; until 1-08:00 ; zone amsterdam ; until 4-00:00
+date G1 2-19:00 ; remind 18:00 ; close ; until 1-08:00 ; zone amsterdam ; until 4-00:00
+date G1 2-20:30 ; remind 18:00 ; close ; until 1-08:00 ; zone amsterdam ; until 4-00:00
+date G1 2-22:00 ; remind 18:00 ; close ; until 1-08:00 ; zone amsterdam ; until 4-00:00
+date G1 3-01:00 ; remind 18:00 ; close ; until 1-08:00 ; zone amsterdam ; until 4-00:00
+date H1 2-20:30 ; remind 18:00 ; behind ; zone amsterdam ; until 1-08:00 ; front ; close ; until 4-00:00
+date H1 2-20:30 ; remind 18:00 ; zone amsterdam ; until 4-00:00
+date G1 2-15:00 ; remind 18:00 ; close ; until 1-08:00 ; zone london ; until 4-00:00
+date G1 2-19:00 ; remind 18:00 ; close ; until 1-08:00 ; zone london ; until 4-00:00
+date G1 2-20:30 ; remind 18:00 ; close ; until 1-08:00 ; zone london ; until 4-00:00
+date G1 2-22:00 ; remind 18:00 ; close ; until 1-08:00 ; zone london ; until 4-00:00
+date G1 3-01:00 ; remind 18:00 ; close ; until 1-08:00 ; zone london ; until 4-00:00
+date H1 2-20:30 ; remind 18:00 ; behind ; zone london ; until 1-08:00 ; front ; close ; until 4-00:00
+date H1 2-20:30 ; remind 18:00 ; zone london ; until 4-00:00
+date G1 2-15:00 ; remind 18:00 ; close ; until 1-08:00 ; zone newyork ; until 4-00:00
+date G1 2-19:00 ; remind 18:00 ; close ; until 1-08:00 ; zone newyork ; until 4-00:00
+date G1 2-20:30 ; remind 18:00 ; close ; until 1-08:00 ; zone newyork ; until 4-00:00
+date G1 2-22:00 ; remind 18:00 ; close ; until 1-08:00 ; zone newyork ; until 4-00:00
+date G1 3-01:00 ; remind 18:00 ; close ; until 1-08:00 ; zone newyork ; until 4-00:00
+date H1 2-20:30 ; remind 18:00 ; behind ; zone newyork ; until 1-08:00 ; front ; close ; until 4-00:00
+date H1 2-20:30 ; remind 18:00 ; zone newyork ; until 4-00:00
+date G1 2-15:00 ; remind 18:00 ; close ; until 1-08:00 ; zone kolkata ; until 4-00:00
+date G1 2-19:00 ; remind 18:00 ; close ; until 1-08:00 ; zone kolkata ; until 4-00:00
+date G1 2-20:30 ; remind 18:00 ; close ; until 1-08:00 ; zone kolkata ; until 4-00:00
+date G1 2-22:00 ; remind 18:00 ; close ; until 1-08:00 ; zone kolkata ; until 4-00:00
+date G1 3-01:00 ; remind 18:00 ; close ; until 1-08:00 ; zone kolkata ; until 4-00:00
+date H1 2-20:30 ; remind 18:00 ; behind ; zone kolkata ; until 1-08:00 ; front ; close ; until 4-00:00
+date H1 2-20:30 ; remind 18:00 ; zone kolkata ; until 4-00:00
+date G1 2-15:00 ; remind 18:00 ; close ; until 1-08:00 ; zone tokyo ; until 4-00:00
+date G1 2-19:00 ; remind 18:00 ; close ; until 1-08:00 ; zone tokyo ; until 4-00:00
+date G1 2-20:30 ; remind 18:00 ; close ; until 1-08:00 ; zone tokyo ; until 4-00:00
+date G1 2-22:00 ; remind 18:00 ; close ; until 1-08:00 ; zone tokyo ; until 4-00:00
+date G1 3-01:00 ; remind 18:00 ; close ; until 1-08:00 ; zone tokyo ; until 4-00:00
+date H1 2-20:30 ; remind 18:00 ; behind ; zone tokyo ; until 1-08:00 ; front ; close ; until 4-00:00
+date H1 2-20:30 ; remind 18:00 ; zone tokyo ; until 4-00:00
+remind 18:00 ; until 0-16:30 ; stage ; until 0-20:00
+remind 18:00 ; until 0-16:30 ; stage ; until 0-20:00 ; front ; exit ; until 2-20:00
+remind 18:00 ; until 0-16:30 ; stage ; behind ; until 0-20:00
+remind 18:00 ; until 0-16:30 ; stage ; behind ; until 0-20:00 ; front ; exit ; until 2-20:00
+remind 18:00 ; until 0-16:30 ; stage ; exit ; until 0-20:00
+remind 18:00 ; until 0-16:30 ; stage ; close ; until 0-20:00 ; front ; until 2-20:00
+remind 00:30 ; until 0-22:00 ; stage ; until 1-01:00
+remind 00:30 ; until 0-22:00 ; stage ; until 1-01:00 ; front ; exit ; until 2-20:00
+remind 00:30 ; until 0-22:00 ; stage ; behind ; until 1-01:00
+remind 00:30 ; until 0-22:00 ; stage ; behind ; until 1-01:00 ; front ; exit ; until 2-20:00
+remind 00:30 ; until 0-22:00 ; stage ; exit ; until 1-01:00
+remind 00:30 ; until 0-22:00 ; stage ; close ; until 1-01:00 ; front ; until 2-20:00
+remind 00:30 ; until 0-23:10 ; stage ; until 1-01:00
+remind 00:30 ; until 0-23:10 ; stage ; until 1-01:00 ; front ; exit ; until 2-20:00
+remind 00:30 ; until 0-23:10 ; stage ; behind ; until 1-01:00
+remind 00:30 ; until 0-23:10 ; stage ; behind ; until 1-01:00 ; front ; exit ; until 2-20:00
+remind 00:30 ; until 0-23:10 ; stage ; exit ; until 1-01:00
+remind 00:30 ; until 0-23:10 ; stage ; close ; until 1-01:00 ; front ; until 2-20:00
+until 0-17:00 ; stage ; push ; exit ; push
+remind 23:30 ; date G1 1-09:30 ; date H1 3-05:30 ; date G2 2-12:00 ; push ; drop G1 ; close ; front ; stage ; behind ; until 1-08:00 ; until 3-08:00
+remind 20:00 ; close ; until 1-08:00 ; push ; zone amsterdam ; until 3-08:00 ; front ; drop H1 ; zone tokyo ; date G2 6-14:30 songs ; remind 07:00 ; until 3-18:00 ; date G1 3-23:00 ; until 5-18:00
+remind 23:30 ; date G1 3-05:30 ; behind ; until 0-18:00 ; until 0-20:00 ; zone tokyo ; front ; date H1 1-04:30 ; drop H1 ; until 2-20:00
+remind 00:15 ; zone newyork ; zone kolkata ; date G1 3-02:30 songs ; push ; zone london ; close ; push ; front ; until 0-13:00 ; date H2 0-20:30 ; behind ; until 2-13:00
+remind 00:30 ; date G1 3-07:30 ; drop H2 ; date G1 3-02:00 songs ; until 0-13:00 ; push ; drop G1 ; until 1-13:00 ; until 1-18:00 ; push ; date G1 5-12:00 ; until 3-18:00
+remind 20:00 ; close ; push ; front ; until 0-10:00 ; date G1 4-09:00 songs ; push ; push ; date H1 1-11:00 ; until 0-15:00 ; until 0-17:00 ; until 2-17:00 ; until 2-22:00 ; until 4-22:00
+remind 12:00 ; drop H2 ; until 0-10:00 ; stage ; date G1 1-22:00 songs ; drop G2 ; date H2 3-06:30 ; date G2 2-01:00 songs ; zone newyork ; until 2-10:00
+remind 00:15 ; until 0-18:00 ; stage ; exit ; stage ; close ; until 0-20:00 ; push ; zone newyork ; until 0-22:00 ; until 2-22:00
+remind 00:30 ; until 0-13:00 ; push ; zone tokyo ; close ; front ; until 0-15:00 ; drop G1 ; stage ; exit ; remind 23:30 ; stage ; until 0-17:00 ; until 2-17:00
+remind 17:30 ; push ; until 1-08:00 ; stage ; remind 23:30 ; date G2 3-02:30 ; close ; until 1-10:00 ; until 1-15:00 ; until 2-15:00 ; until 3-15:00 ; zone kolkata ; push ; zone amsterdam ; until 4-15:00 ; until 6-15:00
+remind 00:30 ; close ; until 1-08:00 ; until 1-08:30 ; until 2-08:30 ; push ; front ; until 4-08:30
+remind 00:30 ; until 1-08:00 ; close ; until 1-13:00 ; front ; stage ; drop H1 ; close ; front ; remind 20:00 ; date G1 4-21:00 ; date H2 3-11:30 ; drop G2 ; stage ; until 3-13:00
+remind 12:00 ; close ; front ; remind 12:00 ; push ; close ; zone amsterdam ; zone newyork ; front ; zone kolkata ; drop H1 ; date G1 1-18:00 ; until 1-08:00 ; drop G1 ; until 1-18:00 ; until 3-18:00
+remind 12:00 ; until 0-08:30 ; zone london ; date H2 3-07:30 songs ; date G1 1-20:00 ; behind ; until 2-08:30 ; push ; front ; until 2-09:00 ; push ; until 4-09:00
+remind 18:00 ; until 1-08:00 ; until 2-08:00 ; push ; until 4-08:00 ; remind 17:30 ; drop H1 ; close ; until 4-18:00 ; until 6-18:00
+remind 00:30 ; until 0-13:00 ; date G1 4-03:30 ; zone tokyo ; zone london ; until 1-13:00 ; date G1 4-03:30 ; close ; front ; until 1-23:00 ; behind ; until 2-04:00 ; push ; zone newyork ; front ; until 4-04:00
+remind 12:00 ; date H2 1-09:00 songs ; drop G2 ; until 0-18:00 ; behind ; push ; push ; until 1-18:00 ; front ; stage ; date H2 3-14:00 ; zone amsterdam ; until 3-18:00
+remind 00:30 ; behind ; push ; until 0-10:00 ; until 1-10:00 ; until 1-15:00 ; push ; front ; close ; until 3-15:00
+remind 20:00 ; close ; until 0-13:00 ; zone amsterdam ; until 2-13:00 ; until 2-13:30 ; push ; until 2-23:30 ; until 3-23:30 ; front ; until 5-23:30 ; until 6-23:30 ; until 8-23:30
+remind 07:00 ; remind 23:30 ; until 0-13:00 ; behind ; until 2-13:00 ; until 2-23:00 ; until 4-23:00 ; push ; front ; close ; push ; until 6-23:00
+remind 20:00 ; date G2 2-02:00 ; close ; zone amsterdam ; front ; stage ; behind ; until 0-18:00 ; until 1-04:00 ; until 3-04:00 ; front ; remind 20:00 ; until 3-06:00 ; until 5-06:00
+remind 20:00 ; until 1-08:00 ; remind 17:30 ; push ; stage ; zone london ; remind 23:30 ; push ; until 3-08:00 ; drop H2 ; drop G2 ; until 4-08:00 ; date G2 5-04:30 songs ; drop H1 ; push ; until 6-08:00
+remind 17:30 ; stage ; remind 20:00 ; until 0-18:00 ; date G2 3-03:00 ; date G2 2-06:00 songs ; until 0-18:30 ; until 0-23:30 ; drop H2 ; remind off ; drop H2 ; push ; date H1 1-18:30 ; close ; until 2-23:30
+remind 23:30 ; date G1 3-00:00 songs ; until 1-08:00 ; close ; push ; front ; close ; until 3-08:00 ; until 3-18:00 ; until 5-18:00 ; front ; until 7-18:00
+remind 17:30 ; zone newyork ; stage ; close ; push ; front ; stage ; remind 23:30 ; behind ; until 2-08:00
+remind 23:30 ; date G1 3-23:00 ; behind ; until 0-18:00 ; until 0-18:30 ; until 1-04:30 ; until 2-04:30 ; until 3-04:30 ; until 4-04:30 ; push ; front ; date G1 7-22:30 songs ; date H1 7-05:00 songs ; until 6-04:30
+remind 23:30 ; push ; date G1 4-07:30 ; push ; push ; date G1 1-04:30 ; until 0-10:00 ; until 1-10:00 ; date G1 4-01:00 ; drop G2 ; until 1-20:00 ; date G1 2-00:30 ; until 3-20:00
+remind 20:00 ; date H2 3-02:30 ; behind ; front ; remind 00:15 ; close ; front ; date H1 0-23:30 songs ; close ; front ; stage ; date H2 0-10:00 ; until 2-08:00
+remind 12:00 ; date H2 0-23:00 songs ; until 0-13:00 ; until 0-13:30 ; date H2 3-01:00 ; zone london ; until 1-13:30 ; close ; until 2-13:30 ; front ; until 4-13:30
+remind 12:00 ; zone tokyo ; push ; date G2 3-03:00 ; date G1 0-19:00 ; date G1 1-02:30 ; zone london ; until 2-08:00
+remind 12:00 ; stage ; until 0-13:00 ; until 0-15:00 ; close ; until 0-15:30 ; front ; zone london ; until 0-20:30 ; until 0-21:00 ; until 1-02:00 ; until 3-02:00
+remind 17:30 ; date H2 1-02:30 ; date H1 2-12:00 ; behind ; push ; until 0-18:00 ; front ; close ; front ; until 2-18:00 ; until 3-04:00 ; date G2 4-11:00 ; stage ; until 5-04:00
+remind 00:30 ; close ; front ; close ; until 1-08:00 ; front ; until 1-13:00 ; behind ; zone amsterdam ; until 1-23:00 ; zone amsterdam ; front ; drop G2 ; remind off ; until 3-23:00
+remind 23:30 ; behind ; until 1-08:00 ; front ; date H2 2-15:30 ; stage ; push ; remind off ; remind 07:00 ; close ; until 3-08:00
+remind 12:00 ; zone tokyo ; zone tokyo ; until 0-18:00 ; stage ; push ; date H1 1-14:30 ; remind 07:00 ; until 0-18:30 ; until 1-18:30 ; date G2 2-04:30 ; date G2 5-15:00 ; remind 12:00 ; date H1 3-09:30 ; until 3-18:30
+remind 20:00 ; stage ; exit ; close ; front ; close ; until 1-08:00 ; push ; front ; drop G1 ; behind ; until 1-10:00 ; until 3-10:00
+remind 20:00 ; behind ; front ; drop G1 ; remind 00:15 ; zone kolkata ; date H2 3-06:30 ; until 0-08:30 ; stage ; remind 07:00 ; until 2-08:30
+remind 20:00 ; date G2 1-14:00 ; stage ; zone london ; until 1-08:00 ; close ; until 2-08:00 ; until 4-08:00 ; front ; until 4-13:00 ; until 6-13:00
+remind 23:30 ; until 0-18:00 ; drop H1 ; close ; front ; push ; zone london ; close ; until 2-18:00 ; until 3-18:00 ; until 4-18:00 ; front ; date H2 6-22:30 ; behind ; until 5-18:00 ; until 7-18:00
+remind 12:00 ; remind 07:00 ; behind ; push ; front ; push ; behind ; until 1-08:00 ; zone tokyo ; until 1-13:00 ; until 3-13:00
+remind 20:00 ; close ; until 0-18:00 ; until 0-18:30 ; front ; date H2 3-14:00 ; until 1-18:30 ; drop H2 ; until 3-18:30
+remind 07:00 ; date G2 3-10:00 ; push ; date G2 1-17:00 ; drop G2 ; until 0-13:00 ; remind 07:00 ; remind 18:00 ; behind ; front ; close ; push ; until 0-23:00 ; until 1-23:00 ; until 2-01:00 ; until 4-01:00
+remind 23:30 ; date H2 4-06:30 ; until 0-08:30 ; behind ; front ; date G1 2-05:00 ; until 0-13:30 ; zone newyork ; until 1-13:30 ; drop H2 ; drop G1 ; until 3-13:30
+remind 00:15 ; date H2 1-00:30 ; stage ; until 1-08:00 ; push ; remind 00:15 ; until 1-08:30 ; push ; date H1 2-16:30 ; until 3-08:30
+remind 12:00 ; date G1 0-10:00 songs ; date H1 1-13:30 ; remind 12:00 ; drop G2 ; push ; zone kolkata ; until 0-13:00 ; until 2-13:00
+remind 23:30 ; close ; front ; behind ; until 0-13:00 ; front ; until 1-13:00 ; push ; date H1 2-16:30 songs ; close ; front ; date G2 1-20:30 ; zone london ; date G2 2-01:00 songs ; until 2-13:00 ; until 4-13:00
+remind 00:30 ; push ; zone newyork ; until 0-10:00 ; push ; date H2 2-01:00 songs ; zone london ; close ; until 2-10:00
+remind 00:30 ; close ; push ; zone tokyo ; front ; drop G1 ; push ; behind ; until 2-08:00
+remind 00:30 ; date G2 3-01:30 ; until 1-08:00 ; stage ; close ; until 1-18:00 ; until 1-20:00 ; until 3-20:00 ; until 4-20:00 ; until 5-20:00 ; until 5-20:30 ; until 6-20:30 ; until 8-20:30
+remind 00:15 ; remind 00:30 ; date H2 2-00:00 songs ; behind ; until 2-08:00 ; until 2-18:00 ; until 3-04:00 ; front ; until 5-04:00
+remind 07:00 ; stage ; exit ; remind 00:15 ; drop H2 ; zone tokyo ; date H2 2-06:30 ; close ; push ; front ; drop G2 ; push ; until 2-08:00
+remind 23:30 ; push ; date H1 1-04:30 ; date G2 1-19:00 ; date G1 3-00:00 ; date H2 0-19:00 songs ; until 0-08:30 ; date H1 2-05:00 songs ; push ; date G2 4-04:30 songs ; date G1 0-16:00 songs ; drop G1 ; date G1 1-03:30 ; remind 00:15 ; until 2-08:30
+remind 07:00 ; push ; stage ; behind ; front ; behind ; push ; zone newyork ; until 0-10:00 ; push ; until 2-10:00
+remind 07:00 ; date G1 1-16:30 ; date G1 1-06:00 ; behind ; until 0-18:00 ; front ; date H2 4-08:00 ; drop G2 ; close ; until 1-04:00 ; until 2-04:00 ; push ; until 4-04:00 ; until 5-04:00 ; until 5-14:00 ; until 7-14:00
+remind 23:30 ; date G1 3-14:30 songs ; drop G2 ; drop H1 ; until 2-08:00 ; behind ; push ; until 2-13:00 ; zone london ; until 4-13:00
+remind 00:30 ; until 2-08:00 ; drop H2 ; zone london ; date H2 3-02:00 songs ; close ; front ; zone london ; zone tokyo ; push ; until 2-13:00 ; until 2-23:00 ; remind 17:30 ; date H1 6-06:00 songs ; until 4-23:00
+remind 00:30 ; zone amsterdam ; zone tokyo ; drop H2 ; push ; zone amsterdam ; until 0-10:00 ; date H1 2-07:00 ; push ; date G2 2-22:30 songs ; until 2-10:00
+remind 17:30 ; zone kolkata ; until 0-08:30 ; date G2 0-15:30 ; date G2 1-11:00 ; behind ; front ; zone amsterdam ; drop H1 ; date H2 3-15:30 ; date H1 2-02:00 ; push ; date H1 3-18:00 ; push ; until 2-08:30
+remind 20:00 ; drop G1 ; behind ; front ; date H2 1-03:00 ; remind 00:30 ; close ; until 2-08:00 ; until 2-18:00 ; until 4-18:00 ; until 4-18:30 ; until 6-18:30 ; until 8-18:30
+remind 07:00 ; drop G2 ; remind 00:15 ; date G2 2-00:30 ; date G1 1-09:00 ; until 0-08:30 ; zone tokyo ; date G1 3-21:30 songs ; push ; until 2-08:30
+remind 17:30 ; zone kolkata ; stage ; until 0-18:00 ; exit ; date H1 2-03:30 songs ; remind 23:30 ; date G1 3-19:00 ; date H2 3-01:00 ; drop H2 ; until 0-18:30 ; date G2 2-07:30 songs ; drop H2 ; date H2 3-10:00 ; close ; until 2-18:30
+remind 20:00 ; date G2 1-13:30 ; date H1 1-04:00 songs ; behind ; front ; date H1 1-21:00 ; stage ; close ; front ; remind 23:30 ; date H2 1-18:00 ; date G2 2-14:30 ; until 2-08:00
+remind 17:30 ; date H2 1-15:30 ; zone kolkata ; behind ; front ; date G2 2-09:30 songs ; zone tokyo ; until 2-08:00
+remind 00:30 ; remind 17:30 ; zone kolkata ; until 0-18:00 ; behind ; zone london ; until 1-18:00 ; until 3-18:00
+remind 18:00 ; zone newyork ; until 2-08:00 ; close ; push ; until 2-08:30 ; zone newyork ; until 2-09:00 ; until 4-09:00
+remind 12:00 ; until 0-13:00 ; drop H2 ; zone tokyo ; date H1 3-21:30 songs ; until 0-13:30 ; push ; date H1 0-17:00 ; stage ; date G2 3-22:30 songs ; remind 23:30 ; push ; until 2-13:30
+remind 00:15 ; behind ; until 0-13:00 ; until 0-23:00 ; front ; date G2 3-16:00 ; stage ; until 2-23:00
+remind 18:00 ; push ; remind 00:15 ; push ; push ; date H1 3-01:30 ; date H2 1-03:00 ; zone london ; push ; remind 17:30 ; drop H1 ; date G1 2-06:30 ; until 2-08:00
+remind 20:00 ; stage ; until 0-10:00 ; until 2-10:00 ; close ; until 2-15:00 ; front ; drop G1 ; zone tokyo ; date H1 2-21:00 songs ; until 2-17:00 ; drop G2 ; date H2 2-19:30 songs ; until 4-17:00
+remind 00:15 ; date H1 3-01:00 ; remind 23:30 ; remind 18:00 ; zone tokyo ; until 0-10:00 ; date H2 4-07:00 songs ; date H1 1-10:00 ; date G1 3-05:30 ; until 1-10:00 ; until 2-10:00 ; until 4-10:00
+remind 07:00 ; stage ; close ; front ; close ; until 0-10:00 ; until 0-20:00 ; push ; front ; drop H1 ; date G1 1-11:30 ; date G1 3-20:30 songs ; until 2-20:00
+remind 07:00 ; until 2-08:00 ; until 4-08:00 ; date H1 8-00:00 ; close ; zone kolkata ; until 4-10:00 ; until 4-15:00 ; until 5-15:00 ; front ; stage ; date H2 6-21:00 ; close ; until 7-15:00
+remind 00:15 ; date H1 0-18:00 songs ; date H2 4-05:00 ; drop H2 ; behind ; until 0-08:30 ; until 1-08:30 ; until 2-08:30 ; zone kolkata ; push ; until 4-08:30
+remind 18:00 ; push ; stage ; until 0-08:30 ; zone amsterdam ; date H1 2-17:00 songs ; exit ; until 0-09:00 ; zone tokyo ; drop H2 ; drop H1 ; close ; front ; until 0-11:00 ; date H1 2-17:00 ; until 2-11:00
+remind 12:00 ; drop G1 ; zone amsterdam ; stage ; push ; remind 00:15 ; behind ; front ; push ; exit ; date G1 1-16:00 songs ; until 0-18:00 ; behind ; until 1-04:00 ; until 2-04:00 ; until 4-04:00
+remind 18:00 ; until 0-08:30 ; date H1 1-06:30 ; remind 23:30 ; behind ; zone kolkata ; front ; close ; until 1-08:30 ; front ; push ; until 1-09:00 ; date H2 4-06:30 ; until 3-09:00
+remind 20:00 ; date H2 3-04:30 ; stage ; until 0-18:00 ; date G1 1-12:30 songs ; drop H1 ; date G1 2-00:00 songs ; date G2 1-10:30 songs ; remind 12:00 ; until 2-18:00
+remind 00:30 ; remind 17:30 ; date H1 3-03:30 ; close ; until 1-08:00 ; push ; until 1-08:30 ; until 3-08:30 ; until 4-08:30 ; until 4-13:30 ; until 5-13:30 ; push ; front ; stage ; until 7-13:30
+remind 00:30 ; date G1 3-04:30 ; until 1-08:00 ; date H1 4-23:00 ; until 1-10:00 ; push ; date H2 2-02:00 ; until 1-10:30 ; drop H1 ; stage ; date G1 4-07:00 ; remind 07:00 ; date H1 1-11:30 ; behind ; front ; until 3-10:30
+remind 20:00 ; until 0-18:00 ; zone newyork ; drop H1 ; date G2 4-15:00 ; stage ; until 0-20:00 ; until 1-01:00 ; exit ; until 1-06:00 ; until 3-06:00 ; date G2 4-13:30 ; until 5-06:00
+remind 00:30 ; push ; behind ; until 2-08:00 ; front ; date G2 3-08:30 songs ; date H2 3-08:30 ; close ; zone amsterdam ; zone tokyo ; front ; until 4-08:00
+remind 18:00 ; behind ; push ; until 1-08:00 ; zone newyork ; until 1-08:30 ; push ; until 3-08:30
+remind 23:30 ; drop G2 ; behind ; push ; until 0-18:00 ; until 0-20:00 ; until 1-01:00 ; push ; zone amsterdam ; front ; date H1 1-04:30 ; until 3-01:00
+remind 00:30 ; push ; close ; front ; date G2 2-23:30 songs ; stage ; close ; front ; date H2 3-01:30 songs ; until 2-08:00
+remind 00:15 ; date H1 1-05:30 songs ; until 0-13:00 ; until 2-13:00 ; stage ; exit ; behind ; front ; until 4-13:00
+remind 18:00 ; date H2 3-13:30 songs ; until 0-18:00 ; stage ; behind ; front ; zone tokyo ; close ; until 0-23:00 ; front ; drop G1 ; stage ; until 0-23:30 ; drop H1 ; behind ; until 2-23:30
+remind 23:30 ; date G2 1-22:00 songs ; until 0-18:00 ; push ; zone kolkata ; drop G2 ; remind 00:30 ; until 2-18:00
+remind 12:00 ; remind 12:00 ; zone amsterdam ; drop H2 ; remind 23:30 ; date H2 1-04:30 songs ; behind ; push ; push ; until 0-13:00 ; front ; drop H1 ; until 1-13:00 ; until 3-13:00
+remind 07:00 ; stage ; push ; exit ; behind ; front ; close ; front ; close ; until 0-13:00 ; until 0-23:00 ; until 0-23:30 ; front ; until 1-00:00 ; date G2 4-00:30 songs ; until 3-00:00
+remind 07:00 ; zone london ; date H2 2-22:00 ; until 0-13:00 ; date G2 1-16:30 songs ; remind 00:15 ; until 0-23:00 ; drop H2 ; until 1-01:00 ; zone kolkata ; zone amsterdam ; zone tokyo ; until 1-01:30 ; date H1 1-17:30 ; until 3-01:30
+remind 00:30 ; until 0-18:00 ; zone kolkata ; behind ; until 1-18:00 ; front ; date G2 1-19:00 songs ; until 2-04:00 ; push ; until 3-04:00 ; close ; front ; until 5-04:00
+remind 18:00 ; until 1-08:00 ; until 1-13:00 ; until 1-15:00 ; until 2-01:00 ; close ; until 3-01:00 ; front ; push ; drop G1 ; zone newyork ; close ; front ; until 5-01:00
+remind 17:30 ; stage ; until 0-13:00 ; until 0-23:00 ; push ; zone london ; remind 00:30 ; push ; until 2-23:00
+remind 12:00 ; stage ; push ; remind 18:00 ; remind 17:30 ; date H2 2-04:30 songs ; until 2-08:00 ; date H1 2-18:00 songs ; zone amsterdam ; push ; close ; until 4-08:00
+remind 07:00 ; close ; push ; push ; push ; zone newyork ; until 0-13:00 ; push ; until 2-13:00 ; front ; until 4-13:00 ; date H1 4-22:30 ; remind 12:00 ; stage ; date H1 5-02:00 songs ; until 6-13:00
+remind 17:30 ; drop H2 ; date H1 2-16:00 ; drop H1 ; drop G1 ; behind ; until 1-08:00 ; until 1-18:00 ; zone kolkata ; until 1-18:30 ; until 1-20:30 ; front ; drop G1 ; until 1-22:30 ; until 3-22:30
+remind 23:30 ; until 0-13:00 ; date G2 3-16:00 ; behind ; front ; close ; until 2-13:00 ; zone amsterdam ; front ; behind ; until 4-13:00
+remind 20:00 ; close ; push ; zone amsterdam ; front ; date G2 3-20:30 ; until 0-13:00 ; date H1 2-04:00 ; until 2-13:00
+remind 23:30 ; date H2 3-15:00 ; zone london ; date H2 2-21:00 ; until 1-08:00 ; zone amsterdam ; close ; until 2-08:00 ; zone london ; until 2-08:30 ; front ; until 4-08:30
+remind 18:00 ; push ; push ; remind 12:00 ; remind 07:00 ; stage ; date G1 2-05:30 ; until 2-08:00
+remind 23:30 ; date G2 1-08:30 songs ; date G2 0-22:30 songs ; zone kolkata ; push ; date G2 2-01:30 songs ; date G2 2-20:30 ; until 0-18:00 ; push ; until 0-18:30 ; zone newyork ; until 0-19:00 ; drop G2 ; push ; until 2-19:00
+remind 17:30 ; drop H2 ; push ; until 2-08:00 ; remind 18:00 ; date G2 2-10:30 ; until 4-08:00 ; push ; drop G2 ; remind 23:30 ; behind ; until 6-08:00
+remind 12:00 ; stage ; until 0-10:00 ; behind ; until 0-15:00 ; zone london ; push ; until 1-01:00 ; until 1-06:00 ; front ; until 3-06:00
+remind 18:00 ; until 2-08:00 ; behind ; until 2-13:00 ; until 2-15:00 ; until 3-15:00 ; zone tokyo ; front ; stage ; remind 23:30 ; until 4-01:00 ; until 4-06:00 ; exit ; behind ; front ; until 6-06:00
+remind 00:15 ; stage ; drop G1 ; behind ; until 2-08:00 ; until 3-08:00 ; push ; zone amsterdam ; until 5-08:00
+remind 12:00 ; remind 00:15 ; close ; front ; date G1 1-08:30 ; zone london ; until 0-13:00 ; until 2-13:00
+remind 00:15 ; until 0-13:00 ; stage ; close ; until 1-13:00 ; front ; close ; zone kolkata ; until 1-18:00 ; push ; until 3-18:00 ; until 4-18:00 ; front ; until 6-18:00
+remind 18:00 ; remind 12:00 ; zone tokyo ; close ; front ; stage ; drop H2 ; close ; until 0-13:00 ; until 0-13:30 ; until 2-13:30
+remind 00:15 ; push ; drop H2 ; date H2 3-04:30 songs ; until 1-08:00 ; stage ; remind 07:00 ; behind ; until 3-08:00 ; until 3-13:00 ; until 5-13:00 ; zone london ; front ; push ; close ; until 7-13:00
+remind 07:00 ; until 2-08:00 ; until 3-08:00 ; until 3-10:00 ; stage ; push ; exit ; zone london ; date G1 7-04:00 ; until 3-12:00 ; until 3-22:00 ; remind 00:15 ; behind ; until 5-22:00
+remind 17:30 ; drop G1 ; remind 00:30 ; remind 20:00 ; date H1 4-07:00 songs ; close ; front ; push ; date H1 2-19:00 ; date G2 0-18:00 ; close ; until 0-18:00 ; push ; until 0-23:00 ; front ; until 2-23:00
+remind 12:00 ; zone kolkata ; remind 00:15 ; until 0-13:00 ; push ; close ; zone london ; front ; stage ; behind ; front ; exit ; remind 12:00 ; push ; until 2-13:00
+remind 00:15 ; close ; zone amsterdam ; front ; until 0-13:00 ; until 0-18:00 ; date G1 3-01:00 songs ; drop H2 ; push ; until 2-18:00
+remind 23:30 ; date G1 3-19:30 songs ; drop H1 ; date H1 0-13:00 ; remind 17:30 ; stage ; date H1 2-03:00 ; push ; zone amsterdam ; close ; until 2-08:00
+remind 20:00 ; zone london ; remind 00:30 ; behind ; until 2-08:00 ; until 4-08:00 ; front ; close ; until 6-08:00 ; front ; date G1 6-11:30 ; behind ; front ; remind 18:00 ; until 8-08:00
+remind 17:30 ; zone newyork ; until 0-13:00 ; drop H1 ; date H2 2-17:30 ; stage ; exit ; drop G2 ; date H1 2-08:30 ; close ; front ; until 1-13:00 ; date H2 4-19:00 ; until 3-13:00
+remind 12:00 ; remind 00:30 ; push ; remind 00:15 ; stage ; exit ; stage ; date H1 0-23:00 ; zone amsterdam ; push ; date H1 2-12:30 ; until 2-08:00
+remind 07:00 ; close ; until 0-18:00 ; front ; until 0-23:00 ; close ; front ; date H1 4-20:00 ; behind ; until 1-23:00 ; until 3-23:00
+remind 17:30 ; drop G1 ; date G2 2-02:00 songs ; behind ; until 1-08:00 ; push ; zone newyork ; until 2-08:00 ; until 4-08:00
+remind 17:30 ; remind off ; until 0-13:00 ; remind 18:00 ; date G1 2-05:30 ; until 0-18:00 ; remind 17:30 ; until 2-18:00
+remind 20:00 ; date H1 1-14:30 ; stage ; until 0-18:00 ; drop H2 ; date H1 3-08:00 ; until 1-04:00 ; behind ; until 2-04:00 ; until 2-14:00 ; until 3-14:00 ; zone tokyo ; zone amsterdam ; zone newyork ; zone newyork ; until 5-14:00
+remind 07:00 ; behind ; until 0-18:00 ; until 0-23:00 ; front ; until 1-04:00 ; until 1-06:00 ; until 3-06:00
+remind 00:30 ; remind 17:30 ; date G1 2-22:30 ; close ; front ; close ; until 0-13:00 ; until 1-13:00 ; front ; remind 00:15 ; until 3-13:00
+remind 18:00 ; until 1-08:00 ; close ; push ; front ; push ; zone newyork ; stage ; drop H2 ; remind 17:30 ; until 3-08:00
+remind 00:15 ; until 0-13:00 ; remind 17:30 ; until 0-13:30 ; zone tokyo ; remind 00:15 ; zone london ; until 2-13:30 ; until 4-13:30
+remind 23:30 ; zone london ; until 1-08:00 ; zone tokyo ; drop G2 ; push ; stage ; until 1-10:00 ; close ; until 2-10:00 ; until 4-10:00
+remind 20:00 ; drop H2 ; stage ; until 1-08:00 ; until 3-08:00 ; exit ; push ; stage ; close ; until 3-10:00 ; front ; remind 23:30 ; until 5-10:00
+remind 07:00 ; until 0-08:30 ; until 2-08:30 ; date G2 6-02:00 ; stage ; behind ; front ; date H2 3-06:30 ; until 2-10:30 ; until 2-20:30 ; remind 07:00 ; until 4-20:30
+remind 23:30 ; until 1-08:00 ; stage ; date H2 3-03:00 ; date H1 2-22:30 ; date G2 3-03:00 songs ; until 2-08:00 ; until 4-08:00
+remind 12:00 ; remind 12:00 ; close ; until 0-18:00 ; front ; stage ; drop G1 ; close ; front ; stage ; zone amsterdam ; date G1 2-04:30 songs ; exit ; date H1 1-03:30 songs ; zone kolkata ; until 2-18:00
+remind 20:00 ; drop G2 ; date G2 3-05:30 ; remind 18:00 ; drop H1 ; date G1 4-00:30 ; date H1 0-19:30 ; zone kolkata ; until 2-08:00
+remind 00:30 ; drop H1 ; drop H1 ; push ; zone tokyo ; date G2 2-17:30 ; until 0-10:00 ; zone kolkata ; until 2-10:00 ; until 4-10:00
+remind 20:00 ; date H2 0-12:00 ; until 1-08:00 ; until 1-13:00 ; date H2 2-04:00 ; drop H1 ; date H1 2-03:30 ; close ; until 3-13:00
+remind 18:00 ; zone london ; date G1 3-22:00 ; close ; zone newyork ; until 0-18:00 ; front ; remind 20:00 ; stage ; until 2-18:00
+remind 00:30 ; date G2 2-20:30 ; close ; until 0-18:00 ; front ; close ; front ; drop H2 ; until 2-18:00
+remind 07:00 ; until 0-08:30 ; date H2 3-17:00 ; close ; front ; date H1 2-01:30 ; drop G1 ; close ; front ; drop H2 ; date H1 2-03:30 ; close ; push ; push ; until 2-08:30
+remind 23:30 ; drop H2 ; remind 17:30 ; zone amsterdam ; stage ; date G1 2-13:30 ; until 2-08:00 ; date H2 6-07:00 songs ; until 4-08:00
+remind 00:30 ; push ; until 1-08:00 ; until 2-08:00 ; push ; stage ; date H2 5-03:00 songs ; remind 00:30 ; until 4-08:00
+remind 20:00 ; zone amsterdam ; behind ; front ; close ; front ; close ; push ; until 0-10:00 ; until 2-10:00
+remind 00:15 ; until 0-08:30 ; zone newyork ; date H1 1-17:00 ; date G2 0-20:00 ; remind off ; stage ; date H2 0-09:00 ; date H2 3-19:30 songs ; until 2-08:30 ; exit ; until 4-08:30
+remind 07:00 ; until 0-13:00 ; zone newyork ; date H2 0-17:00 songs ; date G1 3-12:30 ; stage ; zone amsterdam ; until 2-13:00
+remind 17:30 ; drop G2 ; behind ; until 0-10:00 ; front ; remind 23:30 ; close ; push ; until 2-10:00
+remind 12:00 ; stage ; push ; remind 12:00 ; drop H2 ; close ; until 0-10:00 ; until 0-20:00 ; front ; date G2 3-06:00 ; zone amsterdam ; drop G1 ; until 2-20:00 ; behind ; until 4-20:00
+remind 00:30 ; behind ; until 0-10:00 ; until 0-10:30 ; until 0-20:30 ; zone london ; zone london ; until 1-20:30 ; until 2-01:30 ; front ; until 4-01:30
+remind 17:30 ; until 1-08:00 ; date H2 3-06:30 ; remind 12:00 ; stage ; date G2 1-13:30 ; zone amsterdam ; date H2 3-03:00 ; drop H1 ; close ; front ; stage ; zone tokyo ; behind ; push ; until 3-08:00
+remind 23:30 ; close ; until 1-08:00 ; zone tokyo ; until 2-08:00 ; until 2-13:00 ; push ; front ; date G2 3-23:30 songs ; until 2-18:00 ; close ; until 4-18:00
+remind 23:30 ; until 0-13:00 ; until 0-15:00 ; push ; behind ; push ; front ; zone amsterdam ; close ; front ; until 2-15:00
+remind 18:00 ; remind 00:30 ; until 0-13:00 ; behind ; until 0-15:00 ; until 1-15:00 ; push ; zone newyork ; push ; until 2-15:00 ; push ; until 2-15:30 ; front ; remind 00:15 ; until 4-15:30
+remind 00:15 ; date H2 1-06:00 ; date G1 1-21:00 ; remind 18:00 ; date G1 3-03:00 ; zone london ; until 1-08:00 ; until 1-08:30 ; until 3-08:30
+remind 00:15 ; date H2 3-12:30 ; date G1 0-15:00 songs ; until 1-08:00 ; stage ; remind 07:00 ; until 2-08:00 ; exit ; drop H1 ; push ; push ; date G1 3-22:30 ; stage ; until 2-08:30 ; until 4-08:30
+remind 23:30 ; close ; push ; front ; date H2 3-00:00 ; until 1-08:00 ; zone newyork ; until 2-08:00 ; date H1 4-13:30 ; date H1 4-21:30 ; until 4-08:00
+remind 23:30 ; behind ; front ; until 0-10:00 ; remind 12:00 ; behind ; push ; front ; until 0-20:00 ; zone london ; stage ; until 2-20:00
+remind 20:00 ; drop G1 ; date G2 3-11:30 ; remind 12:00 ; close ; front ; zone london ; push ; remind 20:00 ; drop H2 ; until 2-08:00
+remind 20:00 ; behind ; until 1-08:00 ; front ; close ; front ; date G2 3-21:30 ; until 3-08:00 ; until 3-10:00 ; until 3-15:00 ; date H2 3-22:30 ; date G1 5-05:30 ; until 5-15:00
+remind 07:00 ; date H1 2-21:00 ; date G2 2-02:30 ; until 2-08:00 ; date G2 6-04:30 songs ; zone tokyo ; date H1 4-01:00 ; date H2 2-14:30 songs ; stage ; date H2 6-05:30 ; until 4-08:00
+remind 00:15 ; close ; front ; push ; until 0-10:00 ; remind 12:00 ; zone amsterdam ; remind 00:15 ; until 2-10:00
+remind 00:15 ; drop G2 ; close ; until 0-13:00 ; until 0-23:00 ; front ; date G1 3-07:30 songs ; drop G2 ; zone kolkata ; behind ; front ; push ; stage ; remind 00:15 ; until 2-23:00
+remind 17:30 ; remind 00:30 ; until 0-18:00 ; zone newyork ; push ; push ; until 2-18:00 ; date G1 4-09:30 ; date G2 6-06:30 ; zone tokyo ; zone kolkata ; close ; until 4-18:00
+remind 20:00 ; close ; until 0-18:00 ; push ; front ; until 2-18:00 ; remind off ; date G1 4-18:00 songs ; zone london ; date G1 5-02:30 songs ; behind ; until 2-20:00 ; until 4-20:00
+remind 00:15 ; drop H2 ; push ; close ; front ; push ; drop G2 ; drop H1 ; until 1-08:00 ; until 3-08:00
