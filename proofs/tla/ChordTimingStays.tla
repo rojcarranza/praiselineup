@@ -31,7 +31,7 @@ EXTENDS Naturals
 
 CONSTANTS
     Phones,
-    MaxEdits,      \* how many times a phone's person changes the chart's words or chords
+    MaxEdits,      \* how many times people change the chart's words or chords, both phones together
     MaxTimings,    \* how many timings each phone works out
     WritesACopy    \* TRUE: the page writes a timing into a copy of the chart, for its timeline
                    \* only (as built); FALSE: into the chart the phone's library holds

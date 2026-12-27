@@ -313,7 +313,7 @@ PRD rule 23 is listed as four: songs, setlists, dates with church events, and th
 The rules `scripts/proofs.sh` holds are those whose piece is marked done in the [build plan](BUILD-PLAN.md).
 For the others, `ios/Tools/check_specs.py` runs the specs there are, which check the design, and that check is not tied to the shipped code.
 So a change to a file under `Covers` waits for the piece of each rule that covers it.
-R24's spec plays every order of timings, edits, saves and syncs of two phones, and `proofs/cases/R24.sh` ties it to the app: it builds the app's own timer, song page reading, store and sync for the Mac through the links in `proofs/cases/R24/`, and plays the order that breaks the rule and its neighbours on two phones with a pretend server.
+R24's spec plays every order of timings, edits, saves and syncs of two phones, up to two timings on each phone and two edits in all, and `proofs/cases/R24.sh` ties it to the app: it builds the app's own timer, song page reading, store and sync for the Mac through the links in `proofs/cases/R24/`, and plays the order that breaks the rule and its neighbours on two phones with a pretend server.
 A file those folders gain is built with them, so a new type it takes from a screen needs a stand-in in `proofs/cases/R24/Sources/PraiseLineup/StandIns.swift`.
 The replay does not reach the lines of `SongPageHooks`, `SongPageSheets` and `SongChartPane` that call the timer and the store, which it repeats, or the server's own code.
 R1, R3, R4, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.
