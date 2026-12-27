@@ -6,7 +6,7 @@ XCRUN = """#!/bin/sh
 # $PL_LIST_STATUS is set) and $PL_RUNTIMES for `simctl list -j runtimes available`, and notes every other simctl
 # command in $PL_MARKS. create, clone, boot, shutdown and delete change the list as simctl's would: a new simulator is listed shut
 # down, and boot and shutdown change its state, one change at a time, as runs at the same time share the list. A clone has a data
-# folder in $HOME. $PL_MARKS.looks notes the stored look each boot found, and $PL_MARKS.running how many task simulators ran after
+# folder in $HOME. $PL_MARKS.looks notes the stored look each boot found, and $PL_MARKS.booted how many task simulators ran after
 # it. While the file $PL_FAILED_BOOTS has a line, a boot takes it and fails, leaving the simulator in the state the line names. For
 # Shutdown it prints what a Mac's simulator service logged for each of 14 boots at a load of 400 to 900; for Booted, what simctl
 # says of a simulator booted meanwhile outside the script.
@@ -58,7 +58,7 @@ case "$1 $2" in
     look="$HOME/Library/Developer/CoreSimulator/Devices/$3/data/Library/Preferences/com.apple.uikitservices.userInterfaceStyleMode.plist"
     [ ! -f "$look" ] || echo "$3 $(plutil -extract UserInterfaceStyleMode raw -o - "$look")" >> "$PL_MARKS.looks"
     change "s/($3) (Shutdown)/($3) (Booted)/"
-    grep -cE '^    [A-Za-z0-9]+-[0-9a-f]{8} .*\\(Booted\\)' "$PL_LIST" >> "$PL_MARKS.running" ;;
+    grep -cE '^    [A-Za-z0-9]+-[0-9a-f]{8} .*\\(Booted\\)' "$PL_LIST" >> "$PL_MARKS.booted" ;;
   "simctl shutdown") change "s/($3) (Booted)/($3) (Shutdown)/" ;;
   "simctl delete") change "/($3) /d" ;;
   "simctl spawn") case "$*" in *"launchctl print"*) exit 1 ;; esac ;;

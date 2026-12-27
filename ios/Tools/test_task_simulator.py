@@ -662,9 +662,9 @@ class LineOfRuns(TaskWorkingCopy):
 
     def assert_at_most_two_ran(self):
         """R15 (docs/ARCHITECTURE.md, "Rules to prove"), after every boot of every test here, of both apps' simulators together."""
-        running = self.marks + ".running"
-        if os.path.exists(running):
-            with open(running) as f:
+        counts = self.marks + ".booted"
+        if os.path.exists(counts):
+            with open(counts) as f:
                 self.assertLessEqual(max(int(count) for count in f), 2)
 
     def start(self, command, task, *options):
