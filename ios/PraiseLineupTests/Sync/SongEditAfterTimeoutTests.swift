@@ -94,7 +94,7 @@ final class SongEditAfterTimeoutTests: SyncTestCase {
     func testASongNobodyEditedHereTakesAnotherLeadersWordsWithoutAsking() async {
         let (store, engine, server) = await leader()
         await typeWithALostAnswer(store, engine, server)
-        let theirs = "{title: Holy}\n[D]Holy theirs"
+        let theirs = "{title: Holy}\n{copyright: Public domain}\n[D]Holy theirs"
         server.anotherLeaderSaves(theirs)
         await engine.syncNow()
         XCTAssertEqual(store.conflicts.map(\.theirs.chordPro), [], "nobody edited the song here, so there is nothing to ask")
@@ -108,8 +108,8 @@ final class SongEditAfterTimeoutTests: SyncTestCase {
     func testAnEditMadeHereIsStillAskedAboutAfterTheAppWasClosed() async {
         let (closed, engine, server) = await leader()
         await typeWithALostAnswer(closed, engine, server)
-        let mine = "{title: Holy}\n[G]Holy mine"
-        let theirs = "{title: Holy}\n[D]Holy theirs"
+        let mine = "{title: Holy}\n{copyright: Public domain}\n[G]Holy mine"
+        let theirs = "{title: Holy}\n{copyright: Public domain}\n[D]Holy theirs"
         save(mine, closed)
         server.anotherLeaderSaves(theirs)
         let (store, _, reopened) = await device(at: dir)
@@ -134,7 +134,7 @@ final class SongEditAfterTimeoutTests: SyncTestCase {
         SyncStub.routes[post] = { _ in (503, "") }
         store.add(typed)
         await engine.syncNow()
-        let second = "{title: Holy}\n[G]Holy second"
+        let second = "{title: Holy}\n{copyright: Public domain}\n[G]Holy second"
         save(second, store)
         SyncStub.routes[post] = stored
         SyncStub.lostAnswers = [post]

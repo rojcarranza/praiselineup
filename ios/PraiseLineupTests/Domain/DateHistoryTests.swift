@@ -49,7 +49,7 @@ final class DateHistoryTests: SyncTestCase {
         SyncStub.routes["GET churches/\(church)/sundays"] = { _ in (200, "[\(self.pastJSON(id: self.other))]") }
         await engine.syncNow()
         XCTAssertEqual(store.lineup(for: other).entries.map(\.songID), [song])
-        XCTAssertEqual(store.song(song)?.chordPro, "{title: Holy}\n[D]Holy")
+        XCTAssertEqual(store.song(song)?.chordPro, "{title: Holy}\n{copyright: Public domain}\n[D]Holy")
     }
 
     func testAChangeWaitingToBeSentWinsOverTheServersCopy() async {
