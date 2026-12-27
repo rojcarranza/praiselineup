@@ -114,6 +114,19 @@ struct SongCreditsTests {
         #expect(meta["lyricist"] == nil, "a line with nothing after its name names nobody")
     }
 
+    /// Every song is settled from its chart's credit lines alone, and saved from the chart as `parse` reads it, so the two read the same.
+    @Test func theCreditLinesReadTheSameAloneAsInTheWholeChart() {
+        let odd = [
+            "{Artist:Jane Writer}\r\n{COPYRIGHT : © 2024 Example Music}\r\n[D]Holy", " { artist : Jane Writer } \n[D]Holy", "{meta: ARTIST Jane Writer}\n[D]Holy",
+            "{ meta : ccli 7014 123 }\n[D]Holy", "{artist}\n{composer:}\n[D]Holy", "[D]Holy {artist: Jane Writer}", "{artist: Jane Writer", "{comment: artist}\n[D]Holy",
+            "{start_of_tab}\n{artist: Jane Writer}\ne|--0--|\n{end_of_tab}\n[D]Holy", "# {artist: Jane Writer}\n[D]Holy", "{artist: {Jane} Writer}\n[D]Holy",
+            "[D]Holy\n\n{lyricist: John Poet}", "{artist: Jane Writer}\n{artist: John Poet}\n{artist: Jane Writer}", "",
+        ]
+        for text in odd + (StarterLibrary.songs + SampleGroup.songs).map(\.chordPro) {
+            #expect(ChordPro.credits(in: text) == ChartCredits(meta: ChordPro.parse(text).meta), "\(text.prefix(80))")
+        }
+    }
+
     // MARK: A chart put back or edited
 
     /// Restoring an older version sets the older chart on today's song (`SyncEngine.serverRevisions`).
