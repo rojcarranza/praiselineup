@@ -92,7 +92,7 @@ final class TabSwitchSpeedTests: XCTestCase {
         XCTAssertTrue(told.value)
     }
 
-    /// Intent (issue #ISSUE): a switch took three times as long once the first tab, hidden, was drawn again with each one. The tabs are the
+    /// Intent (issue #1492): a switch took two to four times as long once Home and Tools were drawn again with each one, hidden or not. The tabs are the
     /// iPhone's own, for each of the three pages Home opens on, drawn again on every switch as the root view draws them.
     func testATabSwitchDrawsNoTabAgainThatWasDrawnBefore() throws {
         let homes: [(LineupHome, (Store) -> Void)] = [(.thisSunday, { _ in }), (.severalGroups, { $0.seedTwoGroups() }), (.practice, { $0.startJustMe() })]

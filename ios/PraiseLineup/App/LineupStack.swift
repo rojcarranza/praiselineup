@@ -57,8 +57,9 @@ struct LineupStack: View {
 }
 
 /// The shell hands Home new closures each time it is drawn, which is on every tab switch, and a closure cannot be compared, so a hidden Home was
-/// drawn again with each switch and looked up every song of its dates. They do the same each time, so Home is the same on the same layout, as
-/// `LibraryScreen` is for the same song; what Home reads from the store and the place still redraws it.
+/// drawn again with each switch and looked up every song of its dates (issue #1492). So Home is the same on the same layout, as `LibraryScreen`
+/// is for the same song; what Home reads from the store and the place still redraws it.
+/// It keeps the closures it was first given, so they may read only shared objects and state, as `RootView`'s do: a value in one would go stale.
 extension LineupStack: Equatable {
     nonisolated static func == (a: LineupStack, b: LineupStack) -> Bool { a.shell == b.shell }
 }
