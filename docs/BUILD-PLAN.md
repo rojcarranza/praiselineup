@@ -44,7 +44,7 @@ How to move a spec and write its proof is in the new-project skill's page on a p
 | [ ] | 30 | Prove R29: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R29 | `sh scripts/proofs.sh R29` | independent | the check passes |
 | [ ] | 31 | Prove R30: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R30 | `sh scripts/proofs.sh R30` | independent | the check passes |
 | [x] | 32 | Prove R31: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R31 | `sh scripts/proofs.sh R31` | independent | the check passes |
-| [ ] | 33 | Prove R32: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R32 | `sh scripts/proofs.sh R32` | independent | the check passes |
+| [x] | 33 | Prove R32: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R32 | `sh scripts/proofs.sh R32` | independent | the check passes |
 | [x] | 34 | Prove R33: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R33 | `sh scripts/proofs.sh R33` | independent | the check passes |
 
 A piece that moves a spec also points `ios/Tools/check_specs.py` and the links to the spec at its new place, in the same change.
@@ -60,7 +60,6 @@ Piece 27 waits for a fix: a question about a song a teammate changed closes stag
 Piece 28 waits for three fixes: a practice reminder can come from an older plan ([#1523](https://github.com/rojcarranza/praiselineup/issues/1523)), within 3 hours of a date after a trip to another time zone ([#1557](https://github.com/rojcarranza/praiselineup/issues/1557)), and during a set that runs past midnight ([#1558](https://github.com/rojcarranza/praiselineup/issues/1558)), which breaks R27, and the file to fix is also covered by R16 and R26; its proof, cases and program are in place.
 Pieces 29 and 30 wait for a fix: dates can stay old after a read ([#1510](https://github.com/rojcarranza/praiselineup/issues/1510)), which breaks R28, and a post whose removal was refused stays hidden ([#1511](https://github.com/rojcarranza/praiselineup/issues/1511)), which breaks R29; the files to fix are also covered by R1, R3, R4, R6 to R11, R16 to R20, R25, R27 and R30 to R33.
 The specs, configs and replay programs of pieces 10 to 12, 17, 26, 27, 29 and 30 are in place.
-Piece 33 waits for a fix: a catalog song whose licence was ended stays in Library through a church that is not open ([#1506](https://github.com/rojcarranza/praiselineup/issues/1506)), which breaks R32, and the files to fix are also covered by other rules with no finished piece; its proof, cases and program are in place.
 A Lean rule's cases run on the Mac, so where the app target makes the decision, the piece first moves it into a package in `ios/Packages/`.
 Where the stage check refuses that move, because another rule with no finished piece covers the same file, the piece builds the app's files as they stand for the Mac, as `proofs/cases/app/` does.
 

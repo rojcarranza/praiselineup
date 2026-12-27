@@ -12,7 +12,7 @@ Each group has one date, and every edit of it reaches the server before the next
 A phone knows of a licence only what the server last told it, so "while its licence runs" is measured against what the owner had set when the
 phone last refreshed. A phone that is offline for a month cannot know more; one that refreshed a moment ago must not show less than all of it.
 So a refresh has to read the catalog of every church the person is in, not only the open one: `Reads.openOnly` is the other design, and
-`open_only_breaks` is a history where it breaks the rule. The app reads the open one only (issue #1506).
+`open_only_breaks` is a history where it breaks the rule.
 
 The theorem says four things of every history:
 

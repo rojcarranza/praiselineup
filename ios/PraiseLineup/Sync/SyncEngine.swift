@@ -708,7 +708,11 @@ final class SyncEngine {
             let starters: [SongDTO] = try await api.value(.get, "starter-songs")
             g.on { $0.applyStarters(starters) }
         }
-        if full { await pullCatalog(g) }
+        if full {
+            await pullCatalog(g)
+            // Library lists the songs of every church, so a song whose licence ended leaves a church that is not open too.
+            for group in store.groups where !group.isOpen { await pullCatalog(GroupScope(store: store, id: group.id, isSignInCurrent: g.isSignInCurrent)) }
+        }
         if full, let teamID = g.on({ $0.state.account?.teamID }) ?? nil {
             let posts: [PostDTO] = try await api.value(.get, "\(g.path)/teams/\(teamID.uuidString)/posts")
             let blocks: [BlockDTO]? = try? await api.value(.get, "blocks")

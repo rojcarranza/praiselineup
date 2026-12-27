@@ -323,7 +323,7 @@ R16 is stated in the spec `proofs/tla/GroupContent.tla`, and waits for a fix.
 R25 is stated in the spec `proofs/tla/StageOffline.tla`, and waits for a fix.
 R26 is stated in the spec `proofs/tla/StageQuiet.tla`, and waits for a fix.
 R28 and R29 are stated in the spec `proofs/tla/DatesAndFeed.tla`, and wait for a fix.
-R32 has a Lean proof, `proofs/Rules/R32.lean`, of a design the app does not follow yet, and waits for a fix.
+R32 has a Lean proof, `proofs/Rules/R32.lean`.
 R18 has its Lean proof, `proofs/Rules/R18.lean`, whose opening comment names what it leaves out.
 R20 has its own spec, `proofs/tla/ProgressMark.tla`.
 The others have no spec or proof yet, and each one's piece writes it: a TLA+ spec where the rule turns on the order of events, a Lean proof where it must hold for every input.
@@ -454,17 +454,16 @@ The spec `proofs/tla/DatesAndFeed.tla` keeps both rules once the four faults are
 The program `DatesAndFeedReplay` in `proofs/cases/app/` plays the orders in `proofs/cases/app/dates-and-feed.txt` on the app's own store, sign-in and sync, with a pretend server of two churches, and holds both rules after every step.
 `sh proofs/cases/app/replay.sh DatesAndFeedReplay < proofs/cases/app/dates-and-feed.txt` runs it by hand, and it fails until the fix; the fix adds each rule's own script to `proofs/cases/`, which runs its lines on every push.
 It leaves out setlists, posts by blocked or reported people, and the real server's code.
-R32 does not hold today ([#1506](https://github.com/rojcarranza/praiselineup/issues/1506)): a refresh reads the catalog of the open group only, so a song whose licence was ended, or whose catalog was switched off, stays in Library through a person's other church until they open that church and it refreshes.
-The proof is of one person's phone in any number of churches and bands, whose refresh reads the catalog of every church they are in, and it measures the rule against what the owner had set at the last refresh.
+R32's proof is of one person's phone in any number of churches and bands, whose refresh reads the catalog of every church they are in, and it measures the rule against what the owner had set at the last refresh.
 The program `R32Cases` in `proofs/cases/app/` plays the cases in `proofs/cases/R32.txt` on the app's own store, sign-in, feature switches and sync, with a pretend server, and `proofs/cases/R32.lean` answers the same cases from the proof's design.
-`sh proofs/cases/app/run.sh R32Cases < proofs/cases/R32.txt` runs it by hand, and its answers differ from the design's until the fix; the fix adds the rule's own script to `proofs/cases/`, which compares them on every push.
-The cases do not reach the real server's code, a refresh that fails for one group only, or a chart that was open when its licence ended.
+`proofs/cases/R32.sh` compares the two on every push.
+R32's cases do not reach the real server's code, a refresh that fails for one group only, or a chart that was open when its licence ended.
 `proofs/cases/R18.sh` runs R18's cases through the app's note and drawing rules in the `Domain` package.
 R17's and R33's proofs share one design of a phone's libraries, `proofs/Rules/Songs.lean`, and `proofs/cases/R17.sh` and `R33.sh` tie it to the app: they play the cases on the app's own store through the links in `proofs/cases/app/`, and compare every song left, its library, whose words it has and whether the person may change it.
 Both leave out what the server changes, a change of the person's groups or role, and a save from the song editor or Edit chart; the editor does not keep R17 yet (PRD section 6.6, rule 2).
 The cases also leave out one song in both slots of Combine songs.
 R1, R2, R3, R4, R5, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.
-R3, R4, R9, R10, R11, R16, R17, R19, R25, R26, R27, R28, R29 and R32 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 4, 14, 15, 16, 22, 23 and 29, and the paragraphs on R3, R9, R10, R11, R16, R19, R25, R26, R27, R28, R29 and R32 above say.
+R3, R4, R9, R10, R11, R16, R17, R19, R25, R26, R27, R28, R29 and R32 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 4, 14, 15, 16, 22, 23 and 29, and the paragraphs on R3, R9, R10, R11, R16, R19, R25, R26, R27, R28 and R29 above say.
 Listing a rule does not show that the app keeps it.
 Three rules of PRD section 6.6 are not listed, and this check does not hold them:
 
