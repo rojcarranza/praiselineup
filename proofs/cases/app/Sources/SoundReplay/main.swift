@@ -31,7 +31,8 @@ typealias Step = (name: String, waits: Bool)
         if broken != nil { break }
     }
     let result = (broken ?? phone.ending, phone.everOpen, phone.next, broken != nil)
-    phone.close()
+    // A tuner that broke the rule may keep the microphone or the session, which the next order would start with, so none is played after it.
+    if broken == nil { phone.close() }
     return result
 }
 
@@ -68,10 +69,18 @@ func steps(_ line: some StringProtocol) -> [Step] {
     return order
 }
 
+var isBroken = false
 while let line = readLine() {
-    if let all = line.firstMatch(of: /^every (\d+) after (.+)$/) {
-        print(every(Int(all.1)!, after: steps(all.2)))
-    } else {
-        print(replay(steps(line)).ending)
+    guard !isBroken else {
+        print("not played: an order before it broke R12")
+        continue
     }
+    let ending: String
+    if let all = line.firstMatch(of: /^every (\d+) after (.+)$/) {
+        ending = every(Int(all.1)!, after: steps(all.2))
+    } else {
+        ending = replay(steps(line)).ending
+    }
+    isBroken = ending.hasPrefix("R12 broken")
+    print(ending)
 }

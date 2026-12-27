@@ -27,8 +27,10 @@ final class ToolsTunerPageTests: XCTestCase {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "ToolsTunerPageTests"))
+        let store = Store(directory: nil)
+        let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), photosDirectory: nil)
         window.rootViewController = UIHostingController(
-            rootView: Page(place: place).environment(DisplaySettings(defaults: defaults)).environment(Store(directory: nil)))
+            rootView: Page(place: place).environment(DisplaySettings(defaults: defaults)).environment(store).environment(account))
         window.makeKeyAndVisible()
         self.window = window
         XCTAssertTrue(becomes(open: true), "the Tuner page listens when it shows")
