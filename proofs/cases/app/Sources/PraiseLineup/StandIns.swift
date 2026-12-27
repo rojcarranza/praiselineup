@@ -38,9 +38,8 @@ enum SongScreen {
 struct PLProgressLabel: Hashable {}
 extension SongProgress { var label: PLProgressLabel { PLProgressLabel() } }
 
-/// The app's tabs and the practice reminder's kind, which `PushModel` names for where a tap on a push goes. No replay taps one.
+/// The app's tabs, which `PushModel` names for where a tap on a push goes. No replay taps one.
 enum AppSection: Hashable { case lineup, team }
-enum PracticeReminder { static let kind = "practice" }
 
 func plLocalizedString(_ text: String) -> String { text }
 func plRoleText(_ role: String) -> String { role }
@@ -57,15 +56,6 @@ final class ProfilePhotos {
     func keep(own data: Data, version: Int, of userID: UUID) {}
     func forget(_ userID: UUID) {}
     func eraseAll() {}
-}
-
-struct CalendarGroup: Equatable {
-    var services: [GroupDate]
-    var team: String
-    var events: [GroupEvent] = []
-    var church = ""
-    var renamedKeys: [String: String] = [:]
-    static func keys(services: [String: String]?, events: [String: String]?) -> [String: String] { [:] }
 }
 
 enum DeviceKeys {
@@ -101,4 +91,11 @@ enum SpotifyListen {
 }
 extension ReferenceLink {
     var appleMusicSongID: String? { nil }
+}
+
+extension FileManager {
+    /// The folder the app shares with its widget, its share panel and its notification extension. The Mac's own would sit in the real home
+    /// folder, so a replay names one.
+    @MainActor static var sharedWithExtensions: URL?
+    func containerURL(forSecurityApplicationGroupIdentifier group: String) -> URL? { MainActor.assumeIsolated { Self.sharedWithExtensions } }
 }

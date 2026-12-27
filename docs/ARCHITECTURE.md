@@ -311,6 +311,7 @@ R2 and R5 are checked on the spec `proofs/tla/SongSync.tla`.
 R9 and R11 are stated in the spec `proofs/tla/SessionGroups.tla`, and wait for a fix.
 R10 is stated in the spec `proofs/tla/PushRegistration.tla`, and waits for a fix.
 R12 is checked on the spec `proofs/tla/SoundSession.tla`.
+R16 is stated in the spec `proofs/tla/GroupContent.tla`, and waits for a fix.
 R28 and R29 are stated in the spec `proofs/tla/DatesAndFeed.tla`, and wait for a fix.
 R32 has a Lean proof, `proofs/Rules/R32.lean`, of a design the app does not follow yet, and waits for a fix.
 The others have no spec or proof yet, and each one's piece writes it: a TLA+ spec where the rule turns on the order of events, a Lean proof where it must hold for every input.
@@ -361,6 +362,13 @@ The spec keeps the rule once the phone has the server end a sign-in only after i
 The program `PushReplay` in `proofs/cases/app/` plays the orders in `proofs/cases/app/push-registration.txt` on the app's own store, sign-in and push registration, with a pretend server, and holds the rule after every step with no request on its way.
 `sh proofs/cases/app/replay.sh PushReplay < proofs/cases/app/push-registration.txt` runs it by hand, and it fails until the fix; the fix adds the rule's own script to `proofs/cases/`, which runs its lines on every push.
 It repeats the lines of `AppDependencies` and `RootView` that tell the push registration of a sign-in, a sign-out, a launch and a return to the app, and it does not reach the real server's code or Apple's.
+R16 does not hold today: a practice reminder can name a group's songs after the person left the group ([#1523](https://github.com/rojcarranza/praiselineup/issues/1523)), and the Lock Screen goes on showing a group's song when the person is removed during stage mode ([#1524](https://github.com/rojcarranza/praiselineup/issues/1524)).
+In this rule, a person is outside a group for their phone once the phone heard so: its list of groups came without the group, they left the group on it, or their sign-in ended.
+The spec keeps the rule once both faults are fixed, for every order of a removal, a leave, a sign-out, a set and a late answer that `proofs/tla/R16.cfg` allows.
+The program `OutsideGroupReplay` in `proofs/cases/app/` plays the orders in `proofs/cases/app/outside-group.txt` on the app's own store, sign-in, sync, stage run, widget and share panel files, calendar, reminders and Live Activity, with a pretend server of two churches, and holds the rule after every step with nothing on its way.
+`sh proofs/cases/app/replay.sh OutsideGroupReplay < proofs/cases/app/outside-group.txt` runs it by hand, and it fails until the fix; the fix adds the rule's own script to `proofs/cases/`, which runs its lines on every push.
+It repeats the lines of `RootView`, `StageView` and the reminder's view that say when each place is drawn again, and stands in for the calendar, the Lock Screen and the system's list of reminders.
+It leaves out what the server answers or pushes to a person outside a group, a notification already shown, a calendar date that has passed, which stays as the person's own record, and a calendar the app may no longer write to.
 R28 does not hold today ([#1510](https://github.com/rojcarranza/praiselineup/issues/1510)): a new member or a new role changes what a person sees of a date, but never makes the phone read the date again; a new date the server refused stays without a Not sent mark; and a group opened with no connection shows older dates than Home just did.
 R29 does not hold today ([#1511](https://github.com/rojcarranza/praiselineup/issues/1511)): a post whose removal the server refused stays hidden on the phone that removed it.
 In both rules, a phone has read the server once it asked for that kind of row after the last change of one there, and after the server answered its own last change.
@@ -375,7 +383,7 @@ The program `R32Cases` in `proofs/cases/app/` plays the cases in `proofs/cases/R
 `sh proofs/cases/app/run.sh R32Cases < proofs/cases/R32.txt` runs it by hand, and its answers differ from the design's until the fix; the fix adds the rule's own script to `proofs/cases/`, which compares them on every push.
 The cases do not reach the real server's code, a refresh that fails for one group only, or a chart that was open when its licence ended.
 R1, R2, R3, R4, R5, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.
-R3, R4, R9, R10, R11, R16, R17, R19, R27, R28, R29, R32 and R33 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 4, 16, 22, 23, 29 and 30 and the paragraphs on R3, R9, R10, R11, R19, R28, R29 and R32 above say.
+R3, R4, R9, R10, R11, R16, R17, R19, R27, R28, R29, R32 and R33 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 4, 16, 22, 23, 29 and 30 and the paragraphs on R3, R9, R10, R11, R16, R19, R28, R29 and R32 above say.
 Listing a rule does not show that the app keeps it.
 Three rules of PRD section 6.6 are not listed, and this check does not hold them:
 
