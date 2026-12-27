@@ -4,7 +4,8 @@
 # The live sync tests (SyncLiveTests), the first-run UI tests (FirstRunUITests), the lineup-server UI tests (LineupServerGroupUITests)
 # and the two-device journey (TwoDeviceJourney) need a real server. They must never use the shared test server, which holds the church's real songs, and two
 # runs must never meet. So this script starts the backend's server on a free port of 127.0.0.1, against a database made for this run alone in the
-# backend's test Postgres (docker container praiselineup-test-pg, started if it is not running).
+# backend's test Postgres (docker container praiselineup-test-pg, started if it is not running). The database is migrated before the server
+# starts, so the command's first request finds every table.
 # The backend is the commit ios/Tools/backend-commit pins, checked out into a scratch clone of its own from the clone PL_BACKEND_SOURCE
 # (default ~/Dev/github.com/rojcarranza/praiselineup-backend), so the Mac's clone being behind or on another branch changes nothing.
 # PL_BACKEND_DIR names a checkout to run as it is instead. It runs the command with the server's
@@ -153,7 +154,13 @@ port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0));
 # (the test sign-in stores "test:<id>"), and the command still gets it for the tests.
 owner_env=""
 [ -z "${TEST_RUNNER_PL_OWNER_ID:-}" ] || owner_env="OWNER_APPLE_USER_ID=test:$TEST_RUNNER_PL_OWNER_ID"
-env ${owner_env:+"$owner_env"} DATABASE_URL="postgres://pl:pl@localhost:55432/$db" "$bin" serve --env staging --hostname 127.0.0.1 --port "$port" > "$log" 2>&1 &
+database="postgres://pl:pl@localhost:55432/$db"
+# The backend's main.swift does not wait for the migrations `serve` starts, so /health answers while tables are still missing. `migrate`
+# returns only when they are done, which leaves `serve` none to run.
+DATABASE_URL="$database" "$bin" migrate --yes --env staging > "$log" 2>&1 &
+pid=$!
+wait "$pid" || { cat "$log" >&2; echo "The database did not migrate." >&2; exit 1; }
+env ${owner_env:+"$owner_env"} DATABASE_URL="$database" "$bin" serve --env staging --hostname 127.0.0.1 --port "$port" >> "$log" 2>&1 &
 pid=$!
 url="http://127.0.0.1:$port"
 tries=0

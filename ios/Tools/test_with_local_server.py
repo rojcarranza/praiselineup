@@ -153,7 +153,7 @@ class TheServersLog(unittest.TestCase):
         bins = self.env["PATH"].split(":")[0]
         os.makedirs(self.env["PL_BIN"])
         for path, body in ((os.path.join(bins, "curl"), "#!/bin/sh\nexit 0\n"),
-                           (os.path.join(self.env["PL_BIN"], "Run"), "#!/bin/sh\necho 'POST /songs -> 500'\nexec sleep 300\n")):
+                           (os.path.join(self.env["PL_BIN"], "Run"), "#!/bin/sh\n[ \"$1\" != migrate ] || exit 0\necho 'POST /songs -> 500'\nexec sleep 300\n")):
             with open(path, "w") as f:
                 f.write(body)
             os.chmod(path, 0o755)
@@ -192,6 +192,8 @@ class TheServersLog(unittest.TestCase):
 # The built server: answers /health on the --port it is given, with a body only it sends.
 SERVER = """#!/usr/bin/env python3
 import http.server, sys
+if sys.argv[1] == "migrate":
+    sys.exit(0)
 class Health(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
@@ -202,6 +204,69 @@ class Health(http.server.BaseHTTPRequestHandler):
         pass
 http.server.HTTPServer(("127.0.0.1", int(sys.argv[sys.argv.index("--port") + 1])), Health).serve_forever()
 """
+# The built server as the backend behaves: `serve` answers /health at once and finishes its migrations seconds later, without having
+# waited for them; `migrate` returns only when they are done, or fails for PL_MIGRATE_FAILS.
+EARLY_SERVER = """#!/usr/bin/env python3
+import http.server, os, sys, threading, time
+def migrate():
+    open(os.environ["PL_MIGRATED"], "w").close()
+    print("migrated", flush=True)
+if sys.argv[1] == "migrate":
+    if os.environ.get("PL_MIGRATE_FAILS"):
+        sys.exit("migration M032 failed")
+    migrate()
+    sys.exit(0)
+if not os.path.exists(os.environ["PL_MIGRATED"]):
+    threading.Timer(5, migrate).start()
+class Health(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+    def log_message(self, *args):
+        pass
+print("serving", flush=True)
+http.server.HTTPServer(("127.0.0.1", int(sys.argv[sys.argv.index("--port") + 1])), Health).serve_forever()
+"""
+
+
+class TheDatabaseIsMigrated(unittest.TestCase):
+    """Intent (PraiseLineup's backend answers /health before its migrations end, so a run's first sign-in got a 500 for a table that
+    was not there yet): the command starts only once every migration has finished, and a failed migration stops the run."""
+    setUp_build = TheServerBuild.setUp
+
+    def setUp(self):
+        self.setUp_build()
+        os.makedirs(self.env["PL_BIN"])
+        server = os.path.join(self.env["PL_BIN"], "Run")
+        with open(server, "w") as f:
+            f.write(EARLY_SERVER)
+        os.chmod(server, 0o755)
+        self.migrated = os.path.join(self.env["PL_BIN"], "migrated")
+        self.log = os.path.join(self.env["PL_BIN"], "server.log")
+        self.env.update(PL_MIGRATED=self.migrated, PL_SERVER_LOG=self.log)
+
+    def run_script(self, **env):
+        command = 'if [ -f "$PL_MIGRATED" ]; then echo command-after-migrations; else echo command-before-migrations; fi'
+        return subprocess.run(["/bin/sh", SCRIPT, "sh", "-c", command], env=dict(self.env, **env), capture_output=True, text=True,
+                              timeout=60)
+
+    def test_the_command_starts_once_the_migrations_have_finished(self):
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("command-after-migrations", proc.stdout)
+        with open(self.log) as f:
+            log = f.read()
+        self.assertLess(log.index("migrated"), log.index("serving"), "the log lost the migrations, or they ran after the server started")
+
+    def test_a_failed_migration_stops_the_run_and_shows_why(self):
+        proc = self.run_script(PL_MIGRATE_FAILS="1")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertNotIn("command-", proc.stdout)
+        self.assertIn("migration M032 failed", proc.stderr)
+        self.assertIn("The database did not migrate.", proc.stderr)
+
+
 # Prints what the command was given, and what the lineup server's address answers.
 ASKS = """echo "$TEST_RUNNER_PL_SYNC_SERVER"; echo "$TEST_RUNNER_PL_LINEUP_SERVER"; echo "$TEST_RUNNER_PL_SLOW_RULES"
 [ -f "$TEST_RUNNER_PL_SLOW_RULES" ] && echo rules-file
