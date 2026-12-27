@@ -88,6 +88,8 @@ enum SpotifyRequests {
 
     private static func form(_ fields: [(String, String)]) -> URLRequest {
         var r = URLRequest(url: URL(string: "https://accounts.spotify.com/api/token")!)
+        // Spotify's token address answers with cookies, which the shared session would save; the privacy policy says the app does not keep them.
+        r.httpShouldHandleCookies = false
         r.httpMethod = "POST"
         r.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         var allowed = CharacterSet.alphanumerics
@@ -106,6 +108,7 @@ enum SpotifyRequests {
 
     static func bearer(_ url: URL, token: String) -> URLRequest {
         var r = URLRequest(url: url)
+        r.httpShouldHandleCookies = false
         r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         return r
     }

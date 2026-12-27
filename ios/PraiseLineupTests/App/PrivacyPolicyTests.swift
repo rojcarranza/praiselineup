@@ -1,5 +1,6 @@
 // the privacy policy the app shows having the sections of `docs/PRIVACY-POLICY.md`, in its order and with its words, and naming
-// Plus only when a release sells it, and naming what each saved server answer holds about a person (`PrivacyPolicyTests`)
+// Plus only when a release sells it, naming what each saved server answer holds about a person, and saying how to ask for a copy,
+// where the server is and what sets cookies (`PrivacyPolicyTests`)
 
 import XCTest
 
@@ -41,6 +42,22 @@ final class PrivacyPolicyTests: XCTestCase {
     func testThePolicyNamesPlusOnlyWhenAReleaseSellsIt() {
         let namingPlus = PrivacyPolicyScreen.sections.filter { $0.body.contains("Plus") }.map(\.title)
         XCTAssertEqual(!namingPlus.isEmpty, Payments.releaseEnabled, "sections that name Plus: \(namingPlus)")
+    }
+
+    /// Intent (#1477, the public privacy page says these and the app's policy did not): a person can ask for a copy or a correction of
+    /// their data, the server runs in the Netherlands with the database in Frankfurt, and we set no cookies, while a web page the app
+    /// reads for its chords may set its own.
+    func testThePolicySaysHowToAskForACopyAndWhereTheServerIs() throws {
+        try XCTSkipUnless(Locale.preferredLanguages.first?.hasPrefix("en") ?? false, "the words below are English")
+        let said = Dictionary(uniqueKeysWithValues: PrivacyPolicyScreen.sections.map { ($0.title, $0.body) })
+        let contact = try XCTUnwrap(said["Contact"])
+        XCTAssertTrue(contact.contains("to ask for a copy of it or a correction"), contact)
+        let kept = try XCTUnwrap(said["Where it is kept"])
+        XCTAssertTrue(kept.contains("server runs in the Netherlands"), kept)
+        XCTAssertTrue(kept.contains("database in Frankfurt"), kept)
+        let cookies = try XCTUnwrap(said["Cookies"])
+        XCTAssertTrue(cookies.contains("We set no cookies"), cookies)
+        XCTAssertTrue(cookies.contains("the site may set its own cookies, which stay in the app"), cookies)
     }
 
     /// The policy's words for what the server keeps about a person, each with the saved server answers (`Contract/*.json`) that hold it.

@@ -77,9 +77,16 @@ You no longer see the photo of a person you block.
 You can remove yours at any time in Profile; deleting your account deletes it.
 Photos other people send are kept on your device so they show without a connection, and they are erased when you sign out or delete your account.
 
+## Cookies
+
+We set no cookies.
+When you ask the app to read a web page's chords, by sharing its link or pasting its address, the app opens that page, and the site may set its own cookies, which stay in the app on your device.
+
+When you sign in with Google or connect Spotify, that sign-in page belongs to Google or Spotify, and their own cookie rules apply there.
+
 ## Where it is kept
 
-Our server and database are in the European Union.
+Our server runs in the Netherlands, on Google Cloud, and our database in Frankfurt, on Neon, both in the European Union.
 Only the app's owner can reach the data, it is not browsed, and access is logged.
 We have a data processing agreement with our hosting provider.
 
@@ -139,5 +146,5 @@ Write to the contact address if something is wrong.
 
 ## Contact
 
-Write to rojjamescarranza@gmail.com with any question about your data.
+Write to rojjamescarranza@gmail.com with any question about your data, or to ask for a copy of it or a correction.
 

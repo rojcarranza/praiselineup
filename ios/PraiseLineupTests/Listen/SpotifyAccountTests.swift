@@ -37,6 +37,14 @@ final class SpotifyAccountTests: XCTestCase {
         XCTAssertNil(q["client_secret"])
     }
 
+    // Intent (#1477, the privacy policy says the app keeps no cookies): Spotify's token address answers with cookies, so none of these
+    // requests lets the shared session save or send one.
+    func testSpotifyRequestsHandleNoCookies() {
+        XCTAssertFalse(SpotifyRequests.exchange(code: "c", verifier: "v", clientID: "cid").httpShouldHandleCookies)
+        XCTAssertFalse(SpotifyRequests.refresh(token: "r", clientID: "cid").httpShouldHandleCookies)
+        XCTAssertFalse(SpotifyRequests.me(token: "a").httpShouldHandleCookies)
+    }
+
     // Intent: a Premium account signs in; the tokens are kept on the device and the six-month sign-in date is counted from now.
     func testConnectStoresTokensAndNamesTheAccount() async {
         let storage = MemorySpotifyStorage()
