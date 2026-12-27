@@ -3,15 +3,17 @@
    in every order of the commands' steps.
 
    Rules:
+   - R15 (docs/ARCHITECTURE.md): no more than two task simulators run at once, of both apps together.
    - RunHasItsSimulator: a simulator a run's program is using is never shut down.
-   - AtMostTwo: no more than two task simulators run at once, of both apps together.
    - UpKeepsItsPlace: a simulator up booted stays booted until down.
    - KeepsItsPlace: no command boots a simulator ahead of one that joined the line before it, also when that one finds its place
-     taken and waits again, unless that one gave up its turn to a run that holds the Mac's memory (Yield).
+     taken and waits again or its simulator does not boot, unless that one gave up its turn to a run that holds the Mac's memory
+     (Yield) or gave up its boot (GiveUp).
    - NoStandstill: while a place is free, the commands never all wait for each other.
    - OneRunAtATime: a run boots, readies and uses a simulator only while no other run does, as it first removes the app the other
      would be testing. An up does not wait for a run, nor a run for an up.
-   - RunsItsProgram: a sized run ends only once its program has run, and runs it once, however often it had to wait again.
+   - RunsItsProgram: a sized run ends only once its program has run or its boot was given up, and runs it once, however often it
+     had to wait again.
 
    A step is what the script does under its lock, or one thing it does outside it. Commands of both apps wait their turn in one
    line to boot a simulator that is not running, and stay at its front until theirs has booted. A simulator a run left booted
@@ -28,6 +30,9 @@
    the limit was shared: either alone lets a third simulator run.
    A run that finds another on its simulator waits until that one ends ("wait") and gives up its turn here meanwhile; one the Mac's
    line let in gives the memory back first. With Broken = "together" it goes on beside the other, as before.
+   A simulator that does not boot is booted again while its command keeps its turn, which moves nothing here, so a boot may fail any
+   number of times before it works or is given up (GiveUp). The script gives up after boot_tries. With Broken = "bootLeaves" a command whose
+   boot failed leaves the line and joins its end again.
    Not modelled: a run started inside a run on the same simulator, which does not wait, how an app's copy knows the other app's simulators, programs run outside the script, a command killed
    outright, deleted simulators, sweep, and how long the script waits before it yields.
    Run it with python3 ios/Tools/check_specs.py TaskSimulators. *)
@@ -210,6 +215,24 @@ Boot(c) ==
   /\ pc' = [pc EXCEPT ![c] = IF kind[c] = "up" THEN "answer" ELSE "running"]
   /\ UNCHANGED <<idle, old, mark, pinned, kind, seen, inner, gone>>
 
+\* The simulator did not boot in the last try either. The command ends with no program started and gives up its turn. The idle record
+\* a run then leaves is not here: the script takes no simulator that does not run as waiting, and the next claim removes the record.
+GiveUp(c) ==
+  /\ pc[c] = "boot" /\ ~on[TaskOf[c]]
+  /\ line' = Without(line, c)
+  /\ came' = Without(came, c)
+  /\ pc' = [pc EXCEPT ![c] = "start"]
+  /\ inner' = [inner EXCEPT ![c] = "no"]
+  /\ UNCHANGED <<on, idle, old, mark, pinned, kind, seen, gone>>
+
+BootLeaves(c) ==
+  /\ Broken = "bootLeaves"
+  /\ pc[c] = "boot" /\ ~on[TaskOf[c]]
+  /\ line' = Without(line, c)
+  /\ pc' = [pc EXCEPT ![c] = "place"]
+  /\ seen' = [seen EXCEPT ![c] = FALSE]
+  /\ UNCHANGED <<on, idle, old, mark, pinned, kind, came, inner, gone>>
+
 \* up marks the simulator again once it booted, as a down may have come meanwhile, forgets that a run which ended meanwhile
 \* left it waiting, and prints its id.
 Answer(c) ==
@@ -255,7 +278,8 @@ Expire(t) ==
   /\ UNCHANGED <<old, mark, pinned, pc, kind, seen, line, came, inner, gone>>
 
 \* The next step of a command that has started.
-Step(c) == Place(c) \/ Look(c) \/ Admit(c) \/ WaitAgain(c) \/ RunEnded(c) \/ Yield(c) \/ Claim(c) \/ Boot(c) \/ Answer(c) \/ Finish(c)
+Step(c) == Place(c) \/ Look(c) \/ Admit(c) \/ WaitAgain(c) \/ RunEnded(c) \/ Yield(c) \/ Claim(c) \/ Boot(c) \/ GiveUp(c) \/ BootLeaves(c)
+  \/ Answer(c) \/ Finish(c)
 
 Next ==
   \/ \E c \in Commands : Start(c) \/ Step(c)
@@ -263,8 +287,16 @@ Next ==
 
 Spec == Init /\ [][Next]_vars
 
+\* For VIEW, so that TLC takes two states that differ only in what no later step reads as one: Start sets kind again, a new idle
+\* record sets old, and only Claim reads seen. came and pinned are read by rules alone, so a setup that checks one of those
+\* takes WithHistory.
+ReadLater == <<on, idle, [t \in Tasks |-> idle[t] /\ old[t]], mark, pc, [c \in Commands |-> IF pc[c] = "start" THEN "none" ELSE kind[c]],
+               [c \in Commands |-> pc[c] = "claim" /\ seen[c]], line, inner, gone>>
+WithHistory == <<ReadLater, came, pinned>>
+
+R15 == Cardinality(Running) <= 2
+
 RunHasItsSimulator == \A c \in Commands : pc[c] = "running" => on[TaskOf[c]]
-AtMostTwo == Cardinality(Running) <= 2
 UpKeepsItsPlace == \A t \in Tasks : pinned[t] => on[t]
 KeepsItsPlace == \A c \in Commands : pc[c] = "boot" /\ ~on[TaskOf[c]] => Head(came) = c
 NoStandstill ==

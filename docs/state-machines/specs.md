@@ -2,7 +2,7 @@
 
 A spec here describes one part of the app as a set of moves: a tap, a request that leaves, an answer that comes, comes late or is lost, a second phone, a sign-out.
 The checker TLC then plays every order of those moves within small bounds, such as two leaders and three edits, and tries to break the rules the spec states.
-A spec moves to `proofs/tla/` with the first [build plan](../BUILD-PLAN.md) piece that proves one of its rules, as [SongSync](../../proofs/tla/SongSync.tla), [SessionGroups](../../proofs/tla/SessionGroups.tla), [PushRegistration](../../proofs/tla/PushRegistration.tla), [GroupContent](../../proofs/tla/GroupContent.tla), [DatesAndFeed](../../proofs/tla/DatesAndFeed.tla) and [SoundSession](../../proofs/tla/SoundSession.tla) did; the others are in this folder.
+A spec moves to `proofs/tla/` with the first [build plan](../BUILD-PLAN.md) piece that proves one of its rules, as [SongSync](../../proofs/tla/SongSync.tla), [SessionGroups](../../proofs/tla/SessionGroups.tla), [PushRegistration](../../proofs/tla/PushRegistration.tla), [GroupContent](../../proofs/tla/GroupContent.tla), [DatesAndFeed](../../proofs/tla/DatesAndFeed.tla), [SoundSession](../../proofs/tla/SoundSession.tla) and [TaskSimulators](../../proofs/tla/TaskSimulators.tla) did; the others are in this folder.
 There, `R<n>.cfg` and `R<n>.broken.cfg` belong to `scripts/proofs.sh`, and `ios/Tools/check_specs.py` leaves them to it.
 Each `.tla` file opens with its rules in plain words, where each comes from, the code it covers and what it leaves out.
 
@@ -17,7 +17,7 @@ python3 ios/Tools/check_specs.py SongSync   # one spec
 ```
 
 It needs Java 11 or later, and downloads the version of TLC it pins once.
-Every run together takes about 20 minutes, most of it two large runs of `AddSongIntake`; `TaskSimulators` takes about four, `DatesAndFeed` about five, `SessionGroups` about two, `GroupContent` one to three, and any other spec under a minute.
+Every run together takes about 20 minutes, most of it two large runs of `AddSongIntake`; `TaskSimulators` takes about five, `DatesAndFeed` about five, `SessionGroups` about two, `GroupContent` one to three, and any other spec under a minute.
 Each `<Spec>-<run>.cfg` is one run, and its first line says what the run must answer; the script fails on any other answer and on no answer.
 
 | The run's name starts with | What it shows |
@@ -106,7 +106,7 @@ The names are the ones in the map files (`ios/PraiseLineup/.architecture.json` a
 | `AddSongIntake` | import run, picture check walk |
 | `ChordTimingStays`, in `proofs/tla/` | chord timing, for where a timing may go |
 
-`TaskSimulators` covers no machine of the app: it is the sharing of simulators between tasks on one Mac, in `ios/Tools/task_simulator.sh`.
+`TaskSimulators`, in `proofs/tla/`, covers no machine of the app: it is the sharing of simulators between tasks on one Mac, in `ios/Tools/task_simulator.sh`.
 
 The others have none, and unit tests pin their moves:
 

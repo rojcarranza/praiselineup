@@ -87,6 +87,8 @@ The scripts need Xcode, `python3` and macOS's `lockf`, and find the checkout two
 - The limit on simulators running at once (`most_running` in `task_simulator.sh`) is one for the Mac: the task simulators of every app that uses the script count, and all apps' runs wait in one line.
   Each app's copy shares the line and its records in one folder, `~/Library/Caches/praiselineup`, whatever the app, and adds its prefix to `simulator-apps` there the first time it boots a simulator.
   So never change that folder in a copy: it would have a limit of its own again.
+- A simulator that does not boot, as when the Mac is so loaded that launchd does not answer in time, is booted again while the run keeps its turn, `boot_tries` times in all with `<prefix>_SIM_BOOT_PAUSE` seconds between (both in `task_simulator.sh`).
+  Then the run ends with simctl's status and has started nothing; a program that did start is never repeated.
 - One run at a time uses a simulator: a second run of the same task and device waits until the first ends.
   Give a run that must go beside it `--second`.
 - A run that needs a place shuts down the simulator that has waited longest, also when it is another app's, and one that waited too long or whose task is closed goes the same way.

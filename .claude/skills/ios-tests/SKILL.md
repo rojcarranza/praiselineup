@@ -179,6 +179,8 @@ The first `start` of a release downloads it into `~/Library/Caches/praiselineup/
   A third `run` or `up` that finds none waiting prints `waiting in line:` with the names of the running ones, waits first come, first served, and boots once one is free; one whose own simulator is already booted does not wait.
   `run --processors <n> --memory-mib <n>` waits there before it takes the Mac's line, and keeps its turn there until its simulator has booted, so the runs behind it wait for the Mac's line too.
   When its place was taken meanwhile, or another run uses its simulator, it leaves the Mac's line and waits again, for a place where it stood: the inner run exits with 75 and leaves a file in `booted-simulators` that only its own outer run reads, and 75 without that file is the program's own status.
+  A simulator that does not boot, as on an overloaded Mac, is booted again while the command keeps its turn, `boot_tries` times in all; each time prints `did not boot (try`.
+  After the last try it prints `did not boot in`, with how many tries, and ends with simctl's status: no program was started, and a simulator it had just made is deleted again, so run the command again once the Mac is quieter.
   An `up`, and a `run` put inside `infinitary-load-axi run` by hand, keep the Mac's line's memory while they wait.
   A run with sizes that is ahead of one and still waits for the Mac's line gives up its turn after about 30 seconds, since each could wait for the other for good.
   A simulator booted with `up`, a hot reload session's included, keeps its place until `down`, so shut it down as soon as its work is done; a task that keeps one up while it starts another device can wait for itself.

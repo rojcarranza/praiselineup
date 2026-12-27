@@ -47,6 +47,8 @@
 # boot theirs only once fewer than two others run; until then they wait in one line, first come, first served, and name the
 # simulators they wait for.
 # A simulator up booted is never taken as waiting: it keeps its place until down, or until a run finds its task closed.
+# A simulator that does not boot, as on a Mac so loaded that launchd does not answer in time, is booted again up to $boot_tries
+# times in all, and the command keeps its turn meanwhile (boot). Only the boot is repeated, never the program: it starts after the boot.
 # run --processors --memory-mib takes the Mac's line for processors and memory only once a simulator place is there, and
 # gives it back if another run took the place meanwhile, so no memory is held by a run that waits for a simulator. It keeps its
 # place in the line for simulators until its own has booted, as every other run does, also when it has to wait again: a later run
@@ -68,6 +70,9 @@ most_running=2
 idle_limit=600
 # Seconds between two looks at the simulator list by the command first in the line.
 eval "poll=\${${prefix}_SIM_POLL:-5}"
+# How often a command boots its simulator before it gives up, and the seconds between two tries.
+boot_tries=5
+eval "boot_pause=\${${prefix}_SIM_BOOT_PAUSE:-30}"
 eval "runtime_asked=\${${prefix}_SIM_RUNTIME:-}"
 # Every app's copy of this script uses this one folder, or each app would have a limit of its own. It has the name of the app
 # the script comes from because the copies in checkouts older than the shared limit use it too.
@@ -355,6 +360,32 @@ prune_closed_tasks() {
   done
 }
 
+# Boots the simulator with id $1, named $2, and boots it again after a pause when that fails, keeping this command's turn, its
+# simulator and its memory. After $boot_tries tries it ends the command with simctl's status. simctl also fails on a simulator that is
+# booted already, as when a person opened it in the Simulator app meanwhile: that one needs no other try.
+boot() {
+  tries=1
+  while :; do
+    failure=0
+    xcrun simctl boot "$1" || failure=$?
+    [ "$failure" -ne 0 ] || return 0
+    ! read_list 2> /dev/null || [ "$(state_of "$1")" != Booted ] || return 0
+    if [ "$tries" -ge "$boot_tries" ]; then
+      echo "$2 did not boot in $boot_tries tries, so nothing was started on it" >&2
+      # A new one was never set up for tests, and the next command would take it for one that was.
+      if [ -n "$new" ]; then
+        xcrun simctl shutdown "$1" 2> /dev/null || true
+        xcrun simctl delete "$1" && udid=""
+      fi
+      exit "$failure"
+    fi
+    echo "$2 did not boot (try $tries of $boot_tries): keeping its turn and booting it again in $boot_pause seconds" >&2
+    # Not on the ticket's descriptor: were this command killed, the sleep would keep its turn.
+    sleep "$boot_pause" 8>&-
+    tries=$((tries + 1))
+  done
+}
+
 # Sets $base_udid to the base simulator of $device on $runtime, making it when there is none. The command that makes it
 # is at the front of the line, so no two make one.
 ensure_base() {
@@ -370,7 +401,7 @@ ensure_base() {
   fi
   echo "making $base, once on this Mac: new simulators are copies of it" >&2
   base_udid=$(xcrun simctl create "$base" "$type_id" "$runtime")
-  xcrun simctl boot "$base_udid"
+  boot "$base_udid" "$base"
   # A first boot goes on working after bootstatus says it booted, for minutes on a busy Mac: wait for its processes.
   python3 -I "$here/settle_simulator.py" "$base_udid" >&2
   xcrun simctl shutdown "$base_udid"
@@ -631,7 +662,7 @@ boot_named() {
   if [ -n "$new" ] || [ "$(state_of "$udid")" != Booted ]; then
     # At each boot and not only for a new simulator, so one made without a stored look gets it too.
     sh "$here/store_look.sh" "$udid"
-    xcrun simctl boot "$udid"
+    boot "$udid" "$name"
   fi
   leave_line
   xcrun simctl bootstatus "$udid" -b > /dev/null

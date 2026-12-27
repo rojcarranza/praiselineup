@@ -1,8 +1,8 @@
 # The project's own facts, for the simulator and build scripts beside this file: another iOS app copies those scripts as they
 # are and changes only this one (docs/IOS-RUNS.md). The scripts read it as shell, so no spaces around =.
 
-# Names the task simulators, <prefix>-<task id> <device> and <prefix>-base, and the settings <prefix>_SIM_RUNTIME and
-# <prefix>_SIM_POLL. Letters and digits, a letter first, and different for every app on one Mac.
+# Names the task simulators, <prefix>-<task id> <device> and <prefix>-base, and the settings <prefix>_SIM_RUNTIME,
+# <prefix>_SIM_POLL and <prefix>_SIM_BOOT_PAUSE. Letters and digits, a letter first, and different for every app on one Mac.
 prefix=PL
 scheme=PraiseLineup
 # The Xcode project, from the checkout's root.
