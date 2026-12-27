@@ -535,7 +535,8 @@ final class EditorUITests: UITestCase {
         try sheet(["Whole Grace\n\(first)", second], scanned: []).write(to: folder.appendingPathComponent("Whole Grace.pdf"))
         try sheet(["Half Grace\n\(first)", second], scanned: [1]).write(to: folder.appendingPathComponent("Half Grace.pdf"))
 
-        let app = launch(route: "import", extra: ["-plImport", folder.path])
+        // Alone, as a launch with no state is a sample person whose saved songs no library lists.
+        let app = launch(route: "import", state: "justMe=1", extra: ["-plImport", folder.path])
         XCTAssertTrue(app.navigationBars["Import songs"].appears(within: 120), "the import review did not open")
         shoot("import-part-read", app)
         XCTAssertTrue(
