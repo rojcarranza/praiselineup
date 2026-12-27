@@ -46,3 +46,5 @@ ben offline; ben keyname D; anna songtime 3/4; anna syncs; ben online; ben syncs
 ben offline; ben songtime 3/4; anna key A; anna keyname D; anna syncs; ben online; ben syncs; ben theirs; ben syncs; anna syncs; ruth syncs => Holy/E/90/set1 plays A D E sets 1, published; anna agrees; ben agrees; ruth agrees
 ben offline; ben keyname Em; anna keyname D; anna syncs; ben online; ben syncs; ben mine; ben syncs; ben syncs; anna syncs; ruth syncs => Holy/Em/90/set1 plays G C D sets 1, published; anna agrees; ben agrees; ruth agrees
 anna keyname D; anna during 4A0DB1BB-1B66-40CF-BFFC-636ED1A59F03 key A + keyname Em; anna syncs; ben syncs; ruth syncs => Holy/Bm/90/set1 plays D G A sets 1, published; anna agrees; ben agrees; ruth agrees
+anna keyname D; anna syncs; ben during /changes note soft + publish; ben syncs; ben syncs; anna syncs; ruth syncs => Holy/D/90/set1 plays G C D note soft sets 1, published; anna agrees; ben agrees; ruth agrees
+anna keyname D; anna syncs; ben during /changes key A; ben syncs; ben syncs; anna syncs; ruth syncs => Holy/E/90/set1 plays A D E sets 1, published; anna agrees; ben agrees; ruth agrees
