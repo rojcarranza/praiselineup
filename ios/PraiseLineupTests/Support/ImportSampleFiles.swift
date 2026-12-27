@@ -48,11 +48,15 @@ enum ImportSampleFiles {
     )!
 
     /// The same Word file with a stored entry of `bytes` zeros added before the zip's directory, as a document with a large embedded picture is.
-    static func docx(paddedBy bytes: Int) -> Data {
+    static func docx(paddedBy bytes: Int) -> Data { docx(with: Data(count: bytes), named: "word/padding.bin") }
+
+    /// The Word file with one more stored entry, as a picture between its words is at `word/media/`.
+    static func docx(with extra: Data, named entryName: String) -> Data {
+        let bytes = extra.count
         func le(_ value: Int, _ width: Int) -> [UInt8] { (0..<width).map { UInt8((value >> (8 * $0)) & 0xFF) } }
         let end = docx.count - 22
         let directoryStart = docx[end + 16..<end + 20].enumerated().reduce(0) { $0 | Int($1.element) << (8 * $1.offset) }
-        let name = Array("word/padding.bin".utf8)
+        let name = Array(entryName.utf8)
         let local =
             [0x50, 0x4B, 0x03, 0x04] + le(20, 2) + le(0, 2) + le(0, 2) + le(0, 4) + le(0, 4) + le(bytes, 4) + le(bytes, 4)
             + le(name.count, 2) + le(0, 2)
@@ -65,7 +69,7 @@ enum ImportSampleFiles {
         tail.replaceSubrange(8..<12, with: le(count + 1, 2) + le(count + 1, 2))
         tail.replaceSubrange(12..<16, with: le(directorySize, 4))
         tail.replaceSubrange(16..<20, with: le(directoryStart + local.count + name.count + bytes, 4))
-        return Data(docx[..<directoryStart]) + Data(local + name) + Data(count: bytes) + Data(docx[directoryStart..<end]) + Data(entry + name) + tail
+        return Data(docx[..<directoryStart]) + Data(local + name) + extra + Data(docx[directoryStart..<end]) + Data(entry + name) + tail
     }
 
     static var rtf: Data {
@@ -112,8 +116,10 @@ enum ImportSampleFiles {
 
     /// What can follow a sheet's last chords.
     enum SecondPage: CaseIterable, Sendable {
-        case blank, logo, words, turnedWords, wordsInAShiftedBox
+        case blank, logo, words, turnedWords, wordsInAShiftedBox, scannedWords, icons
     }
+
+    static let lastWords = "Sing the last line twice\nThen end softly and hold"
 
     static func textPDF(then second: SecondPage) -> Data {
         let data = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792)).pdfData { context in
@@ -123,7 +129,9 @@ enum ImportSampleFiles {
             switch second {
             case .blank: break
             case .logo: UIBezierPath(ovalIn: CGRect(x: 280, y: 700, width: 40, height: 40)).fill()
-            case .words, .turnedWords, .wordsInAShiftedBox: drawText("Sing the last line twice\nThen end softly and hold")
+            case .scannedWords: picture(of: lastWords).draw(in: CGRect(x: 0, y: 0, width: 612, height: 459))
+            case .icons: for x in 0..<5 { UIBezierPath(ovalIn: CGRect(x: 60 + 40 * x, y: 60, width: 14, height: 14)).stroke() }
+            case .words, .turnedWords, .wordsInAShiftedBox: drawText(lastWords)
             }
         }
         let document = PDFDocument(data: data)!
@@ -141,18 +149,27 @@ enum ImportSampleFiles {
     }
 
     /// The sheet drawn as a picture.
-    static var image: UIImage {
+    static var image: UIImage { picture(of: amazingGrace) }
+
+    static func picture(of text: String) -> UIImage {
         let font = UIFont.monospacedSystemFont(ofSize: 40, weight: .regular)
         let bounds = CGRect(x: 0, y: 0, width: 1200, height: 900)
         return UIGraphicsImageRenderer(bounds: bounds).image { context in
             UIColor.white.setFill()
             context.fill(bounds)
             var y: CGFloat = 60
-            for line in amazingGrace.components(separatedBy: "\n") {
+            for line in text.components(separatedBy: "\n") {
                 (line as NSString).draw(at: CGPoint(x: 60, y: y), withAttributes: [.font: font, .foregroundColor: UIColor.black])
                 y += 60
             }
         }
+    }
+
+    /// The sheet's picture out of focus, as a hand that moved takes it.
+    static var blurredImage: UIImage {
+        let sharp = CIImage(image: image)!
+        let soft = sharp.clampedToExtent().applyingGaussianBlur(sigma: 14).cropped(to: sharp.extent)
+        return UIImage(cgImage: CIContext().createCGImage(soft, from: soft.extent)!)
     }
 
     static var png: Data { image.pngData()! }

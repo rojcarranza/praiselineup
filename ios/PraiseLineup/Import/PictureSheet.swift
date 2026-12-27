@@ -3,6 +3,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import PDFKit
+import UniformTypeIdentifiers
 import Vision
 
 /// Reads a chord sheet that is a picture (a picture-only PDF, a photo file or a photo from Photos). Apple's on-device text
@@ -69,7 +70,7 @@ enum PictureSheet {
         var unsureChords: Set<Int> = []
         /// The pages as small pictures for the check page; never saved.
         var previews: [CGImage] = []
-        /// Pages that hold writing no line could be read from, or that could not be drawn, counted from 0.
+        /// Pages with writing too poor to read, or that could not be drawn, counted from 0.
         var unreadPages: [Int] = []
         var chordCount: Int { sections.reduce(0) { $0 + $1.lines.reduce(0) { $0 + $1.segments.filter { $0.chord != nil }.count } } }
     }
@@ -79,20 +80,7 @@ enum PictureSheet {
     /// The chart of a PDF whose pages are pictures, or nil when no text could be recognised.
     static func read(pdf url: URL) -> Reading? {
         guard let document = PDFDocument(url: url), document.pageCount > 0 else { return nil }
-        var pages: [(lines: [Line], size: CGSize)] = []
-        var previews: [CGImage] = []
-        var unread: [Int] = []
-        for index in 0..<document.pageCount {
-            guard let page = document.page(at: index), let image = render(page) else {
-                unread.append(index)
-                continue
-            }
-            let lines = readLines(image)
-            if lines.isEmpty, UnreadPages.holdsWriting(image, outside: []) { unread.append(index) }
-            pages.append((lines, CGSize(width: image.width, height: image.height)))
-            if let small = preview(image) { previews.append(small) }
-        }
-        return chart(pages: pages, previews: previews, unread: unread)
+        return read(images: (0..<document.pageCount).lazy.map { document.page(at: $0).flatMap(render) })
     }
 
     /// The chart of a picture file, or nil when no text could be recognised.
@@ -110,44 +98,63 @@ enum PictureSheet {
     /// The chart of pages scanned together with the camera, upright, in the order scanned: they make one song, as a PDF's pages do.
     /// `progress` hears the number of pages read so far.
     static func read(pages: [CGImage], progress: (Int) -> Void = { _ in }, isStopped: () -> Bool = { false }) -> Reading? {
-        var read: [(lines: [Line], size: CGSize)] = []
-        var previews: [CGImage] = []
-        var unread: [Int] = []
-        for (index, page) in pages.enumerated() {
-            // A page already being read finishes; the next one is not started.
-            if isStopped() { return nil }
-            autoreleasepool {
-                guard let image = fitted(page, longest: CGFloat(readSize)) else {
-                    unread.append(index)
-                    return
-                }
-                let lines = readLines(image)
-                if lines.isEmpty, UnreadPages.holdsWriting(image, outside: []) { unread.append(index) }
-                read.append((lines, CGSize(width: image.width, height: image.height)))
-                if let small = preview(image) { previews.append(small) }
-            }
-            progress(index + 1)
-        }
-        return chart(pages: read, previews: previews, unread: unread)
+        read(images: pages.lazy.map { fitted($0, longest: CGFloat(readSize)) }, progress: progress, isStopped: isStopped)
     }
 
     private static func read(source: CGImageSource) -> Reading? {
-        // The thumbnail is upright whatever the camera's orientation and no bigger than the size the reader works at.
+        // A TIFF from a scanner can hold every page of the sheet; the other kinds hold more than one picture only as an animation or a small copy.
+        let isTIFF = CGImageSourceGetType(source).map { $0 as String == UTType.tiff.identifier } ?? false
+        let images = (0..<(isTIFF ? CGImageSourceGetCount(source) : 1)).map { upright(source, at: $0) }
+        guard images.contains(where: { $0 != nil }) else { return nil }
+        return read(images: images)
+    }
+
+    /// The picture upright whatever the camera's orientation and no bigger than the size the reader works at.
+    static func upright(_ source: CGImageSource, at index: Int) -> CGImage? {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: readSize,
         ]
-        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-        return chart(pages: [(readLines(image), CGSize(width: image.width, height: image.height))], previews: preview(image).map { [$0] } ?? [])
+        return CGImageSourceCreateThumbnailAtIndex(source, index, options as CFDictionary)
+    }
+
+    /// The chart of a sheet's pages, each drawn when it is its turn; nil for one that cannot be drawn.
+    private static func read(images: some Sequence<CGImage?>, progress: (Int) -> Void = { _ in }, isStopped: () -> Bool = { false }) -> Reading? {
+        var pages: [(lines: [Line], size: CGSize)] = []
+        var previews: [CGImage] = []
+        var unread: [Int] = []
+        var next = images.makeIterator()
+        var index = 0
+        // A page already being read finishes; the next one is not started.
+        while !isStopped() {
+            let isLast = autoreleasepool {
+                guard let drawn = next.next() else { return true }
+                if let image = drawn {
+                    let page = (lines: readLines(image), size: CGSize(width: image.width, height: image.height))
+                    pages.append(page)
+                    if (chart(pages: [page], previews: [])?.chordCount ?? 0) == 0, UnreadPages.isTooPoor(image, lines: page.lines) { unread.append(index) }
+                    if let small = preview(image) { previews.append(small) }
+                } else {
+                    unread.append(index)
+                }
+                return false
+            }
+            if isLast { return chart(pages: pages, previews: previews, unread: unread) }
+            index += 1
+            progress(index)
+        }
+        return nil
     }
 
     /// A page drawn at about 3 times its size, white behind it, so small chords are sharp enough to recognise.
     static func render(_ page: PDFPage) -> CGImage? {
-        let box = page.bounds(for: .mediaBox)
-        guard box.width > 0, box.height > 0 else { return nil }
-        let scale: CGFloat = min(4, CGFloat(readSize) / max(box.width, box.height))
-        let width = Int(box.width * scale)
-        let height = Int(box.height * scale)
+        // PDFKit draws a turned page turned, so its width and height change places.
+        var size = page.bounds(for: .mediaBox).size
+        if page.rotation % 180 != 0 { size = CGSize(width: size.height, height: size.width) }
+        guard size.width > 0, size.height > 0 else { return nil }
+        let scale: CGFloat = min(4, CGFloat(readSize) / max(size.width, size.height))
+        let width = Int(size.width * scale)
+        let height = Int(size.height * scale)
         guard
             let context = CGContext(
                 data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,

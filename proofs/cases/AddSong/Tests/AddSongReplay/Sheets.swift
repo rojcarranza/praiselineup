@@ -1,9 +1,18 @@
 import AppKit
 import PDFKit
+import UniformTypeIdentifiers
 
-/// A page of a PDF chord sheet as programs and scanners write it: its text, a picture of it, or nothing.
+/// A page of a PDF chord sheet as programs, scanners and phones write it.
 enum SheetPage: String, CaseIterable, Sendable {
     case text, picture, blank
+    /// Pictures of the sheet that are harder to read: light on dark, gray on white, out of focus, lying on its side, lying on its side with the
+    /// PDF saying to turn it, and in a page box that does not start at zero.
+    case dark, pale, blurred, sideways, turned, shifted
+    /// The first line of chords and words as text, the rest a picture under it.
+    case mixed
+
+    static let plain: [SheetPage] = [.text, .picture, .blank]
+    static let hard: [SheetPage] = [.dark, .pale, .blurred, .sideways, .turned, .shifted, .mixed]
 }
 
 /// The sheet's two pages.
@@ -17,43 +26,103 @@ private let verses = [
 /// Every chord as each page writes it, in order.
 let writtenChords = [["G", "G7", "C", "G", "Em", "D"], ["G", "C", "G", "Am", "D7", "G"]]
 
+/// The lines a SongSelect sheet ends with.
+private let footer = ["", "CCLI Song # 22025", "John Newton", "Public Domain", "CCLI License # 1234567"]
+
+private let paper = CGRect(x: 0, y: 0, width: 612, height: 792)
+
 /// A PDF on the clipboard, as `PastedClipboard` hands it over: a file in a folder of its own, which the import removes.
-func pastedPDF(_ pages: [SheetPage]) throws -> URL {
-    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("pl-replay-\(UUID().uuidString)", isDirectory: true)
-    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    let url = folder.appendingPathComponent("grace.pdf")
-    var box = CGRect(x: 0, y: 0, width: 612, height: 792)
+func pastedPDF(_ pages: [SheetPage], footerOnFirst: Bool = false) throws -> URL {
+    let url = try folder().appendingPathComponent("grace.pdf")
+    var box = paper
     let pdf = CGContext(url as CFURL, mediaBox: &box, nil)!
-    for (page, lines) in zip(pages, verses) {
-        pdf.beginPDFPage(nil)
+    for (index, page) in pages.enumerated() {
+        let lines = verses[index] + (footerOnFirst && index == 0 ? footer : [])
+        // A sideways scan on a page as wide as the paper is tall.
+        var wide = CGRect(x: 0, y: 0, width: paper.height, height: paper.width)
+        pdf.beginPDFPage(page == .turned ? [kCGPDFContextMediaBox: Data(bytes: &wide, count: MemoryLayout<CGRect>.size)] as CFDictionary : nil)
         switch page {
         case .text: draw(lines, scale: 1, in: pdf)
-        case .picture: pdf.draw(picture(of: lines), in: box)
         case .blank: break
+        case .picture, .shifted: pdf.draw(picture(of: lines), in: paper)
+        case .dark: pdf.draw(picture(of: lines, ink: .white, on: .black), in: paper)
+        case .pale: pdf.draw(picture(of: lines, ink: NSColor(white: 0.72, alpha: 1)), in: paper)
+        case .blurred: pdf.draw(blurred(picture(of: lines)), in: paper)
+        case .sideways, .turned:
+            pdf.draw(changed(CIImage(cgImage: picture(of: lines)).oriented(.left)), in: page == .turned ? wide : paper)
+        case .mixed:
+            let typed = lines.firstIndex { $0.contains("grace") }! + 1
+            draw(Array(lines[..<typed]), scale: 1, in: pdf)
+            pdf.draw(picture(of: Array(lines[typed...])), in: paper.offsetBy(dx: 0, dy: -400))
         }
         pdf.endPDFPage()
     }
     pdf.closePDF()
+    let document = PDFDocument(url: url)!
+    for (index, page) in pages.enumerated() {
+        if page == .turned { document.page(at: index)!.rotation = 90 }
+        if page == .shifted { document.page(at: index)!.setBounds(CGRect(x: -200, y: -200, width: 812, height: 992), for: .mediaBox) }
+    }
+    document.write(to: url)
     return url
 }
 
-private func picture(of lines: [String]) -> CGImage {
+/// A file of more than one part picked in Files: its first page as text with a picture of its second, or one picture file of both pages.
+enum SheetFile: CaseIterable, Sendable {
+    case textWithAPicture, pictureOfTwoPages
+}
+
+func pickedFile(_ kind: SheetFile) throws -> URL {
+    switch kind {
+    case .textWithAPicture:
+        let url = try folder().appendingPathComponent("grace.rtfd")
+        let words = NSMutableAttributedString(string: verses[0].joined(separator: "\n") + "\n", attributes: [.font: NSFont(name: "Menlo", size: 12)!])
+        let png = NSBitmapImageRep(cgImage: picture(of: verses[1])).representation(using: .png, properties: [:])!
+        let file = FileWrapper(regularFileWithContents: png)
+        file.preferredFilename = "verse 2.png"
+        words.append(NSAttributedString(attachment: NSTextAttachment(fileWrapper: file)))
+        let whole = NSRange(location: 0, length: words.length)
+        try words.fileWrapper(from: whole, documentAttributes: [.documentType: NSAttributedString.DocumentType.rtfd]).write(to: url, originalContentsURL: nil)
+        return url
+    case .pictureOfTwoPages:
+        let url = try folder().appendingPathComponent("grace.tiff")
+        let tiff = CGImageDestinationCreateWithURL(url as CFURL, UTType.tiff.identifier as CFString, 2, nil)!
+        for lines in verses { CGImageDestinationAddImage(tiff, picture(of: lines), nil) }
+        CGImageDestinationFinalize(tiff)
+        return url
+    }
+}
+
+private func folder() throws -> URL {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("pl-replay-\(UUID().uuidString)", isDirectory: true)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    return folder
+}
+
+private func picture(of lines: [String], ink: NSColor = .black, on paper: NSColor = .white) -> CGImage {
     let context = CGContext(
         data: nil, width: 1836, height: 2376, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-    context.setFillColor(.white)
+    context.setFillColor(paper.cgColor)
     context.fill(CGRect(x: 0, y: 0, width: 1836, height: 2376))
-    draw(lines, scale: 3, in: context)
+    draw(lines, scale: 3, ink: ink, in: context)
     return context.makeImage()!
 }
 
-private func draw(_ lines: [String], scale: CGFloat, in context: CGContext) {
+private func blurred(_ image: CGImage) -> CGImage {
+    let sharp = CIImage(cgImage: image)
+    return changed(sharp.clampedToExtent().applyingGaussianBlur(sigma: 14).cropped(to: sharp.extent))
+}
+
+private func changed(_ image: CIImage) -> CGImage { CIContext().createCGImage(image, from: image.extent)! }
+
+private func draw(_ lines: [String], scale: CGFloat, ink: NSColor = .black, in context: CGContext) {
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
     let font = NSFont(name: "Menlo", size: 12 * scale)!
     for (index, line) in lines.enumerated() {
         (line as NSString).draw(
-            at: CGPoint(x: 40 * scale, y: (732 - CGFloat(index) * 16) * scale), withAttributes: [.font: font, .foregroundColor: NSColor.black])
+            at: CGPoint(x: 40 * scale, y: (732 - CGFloat(index) * 16) * scale), withAttributes: [.font: font, .foregroundColor: ink])
     }
     NSGraphicsContext.restoreGraphicsState()
 }

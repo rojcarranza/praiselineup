@@ -40,8 +40,12 @@ struct SongSelectReading {
     var guessedLigatures = 0
     /// Why the reading is not complete, in plain words; empty when it is.
     var problems: [String] = []
-    /// The song's pages the text layer gave no chord for, counted from 0: `UnreadPages` looks whether they hold writing it left out.
-    var pagesWithoutChords: [Int] = []
+    /// Pages the text gave no chord of the song for, counted from 0: `UnreadPages` looks whether a picture on them holds some.
+    var pagesWithoutChords: Set<Int> = []
+    /// Pages with chords in their text that come after the song's footer and start no other sheet, so the song goes on there unread.
+    var pagesLeftOut: Set<Int> = []
+    /// Pages of another sheet after the song: the same song in another key, or one with its own key line or CCLI number.
+    var pagesOfOthers: Set<Int> = []
 
     var chordCount: Int { sections.reduce(0) { $0 + $1.lines.reduce(0) { $0 + $1.segments.filter { $0.chord != nil }.count } } }
     var isComplete: Bool { problems.isEmpty }
@@ -81,16 +85,18 @@ enum SongSelectPDF {
         reading.pageCount = document.pageCount
         var builder = ChartBuilder()
         var footer = FooterState()
-        for index in 0..<document.pageCount where !footer.closed {
+        var index = 0
+        while index < document.pageCount, !footer.closed {
             let before = builder.chordLines
-            guard let page = document.page(at: index) else {
-                reading.pagesWithoutChords.append(index)
-                continue
+            let isSongs = document.page(at: index).map { page in
+                readPage(
+                    runs: runs(on: page), bounds: page.bounds(for: .mediaBox), pageIndex: index, into: &reading, builder: &builder, footer: &footer)
             }
-            let isSongs = readPage(
-                runs: runs(on: page), bounds: page.bounds(for: .mediaBox), pageIndex: index, into: &reading, builder: &builder, footer: &footer)
-            if isSongs, builder.chordLines == before { reading.pagesWithoutChords.append(index) }
+            if isSongs == false { break }
+            if builder.chordLines == before { reading.pagesWithoutChords.insert(index) }
+            index += 1
         }
+        sortPagesAfterSong(index..<document.pageCount, of: document, into: &reading)
         reading.sections = builder.finish()
         reading.chordLines = builder.chordLines
         reading.chordLinesOverLyrics = builder.chordLinesOverLyrics
@@ -105,6 +111,26 @@ enum SongSelectPDF {
             reading.problems.append(String(localized: "No chords found"))
         }
         return reading
+    }
+
+    /// What the pages after the song's end are. When one of them has a key line or a CCLI number of its own they are other sheets.
+    private static func sortPagesAfterSong(_ pages: Range<Int>, of document: PDFDocument, into reading: inout SongSelectReading) {
+        let read = pages.map { index in (index: index, page: document.page(at: index)) }.map { ($0.index, $0.page, $0.page.map(runs(on:)) ?? []) }
+        if read.contains(where: { $0.2.contains { isFactsRun($0.text) || matches(ccliPattern, $0.text) } }) {
+            reading.pagesOfOthers = Set(pages)
+            return
+        }
+        for (index, page, runs) in read {
+            guard let page else {
+                reading.pagesLeftOut.insert(index)
+                continue
+            }
+            var alone = SongSelectReading(fileName: "")
+            var builder = ChartBuilder()
+            var footer = FooterState()
+            _ = readPage(runs: runs, bounds: page.bounds(for: .mediaBox), pageIndex: 1, into: &alone, builder: &builder, footer: &footer)
+            if builder.chordLinesOverLyrics > 0 { reading.pagesLeftOut.insert(index) } else { reading.pagesWithoutChords.insert(index) }
+        }
     }
 
     // MARK: Text runs

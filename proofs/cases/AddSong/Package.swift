@@ -10,7 +10,9 @@ let package = Package(
     targets: [
         .target(
             name: "PraiseLineup",
-            dependencies: [.product(name: "Domain", package: "Domain"), .product(name: "ChordKit", package: "ChordKit")]),
+            dependencies: [.product(name: "Domain", package: "Domain"), .product(name: "ChordKit", package: "ChordKit")],
+            // The reader looks at every pixel of a page: unoptimized, the replay takes about four times as long.
+            swiftSettings: [.unsafeFlags(["-O"])]),
         .testTarget(name: "AddSongReplay", dependencies: ["PraiseLineup"]),
     ],
     swiftLanguageModes: [.v6])

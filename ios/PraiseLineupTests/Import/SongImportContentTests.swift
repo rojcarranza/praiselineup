@@ -203,7 +203,7 @@ struct SongImportContentTests {
     /// Intent (PRD section 6.6, rule 26): "A file the app could not read fully is never saved with chords missing." A PDF with the sheet as text on
     /// one page and as a picture on another was read off its text alone and saved without the picture page's chords.
     @Test(arguments: [
-        ([true, false], "Page 2 could not be read"), ([false, true], "Page 1 could not be read"), ([true, false, false], "Pages 2, 3 could not be read"),
+        ([true, false], "Page 2 could not be read fully"), ([false, true], "Page 1 could not be read fully"), ([true, false, false], "Pages 2, 3 could not be read fully"),
     ])
     func aPDFWithTextPagesAndPicturePagesIsNamedAndNotSaved(_ isText: [Bool], _ line: String) throws {
         let scratch = try Scratch()
@@ -211,6 +211,26 @@ struct SongImportContentTests {
         #expect(c.song == nil)
         #expect(c.problems == [line])
         #expect(SongImport.review([c], existing: []).unreadable.map(\.fileName) == ["grace.pdf"])
+    }
+
+    /// A picture between the words of a document can hold the rest of the song, and one with no chords, such as a church's name, changes nothing.
+    @Test(arguments: [(ImportSampleFiles.amazingGrace, false), (ImportSampleFiles.lastWords, true)])
+    func aWordFileIsSavedOnlyWhenItsPicturesHoldNoChords(_ inPicture: String, _ isSaved: Bool) throws {
+        let scratch = try Scratch()
+        let picture = ImportSampleFiles.picture(of: inPicture).pngData()!
+        let c = SongImport.candidate(
+            for: try scratch.write(ImportSampleFiles.docx(with: picture, named: "word/media/image1.png"), named: "grace.docx"))
+        #expect((c.song != nil) == isSaved)
+        #expect(c.problems == (isSaved ? [] : ["A picture in it could not be read"]))
+    }
+
+    /// Two pages taken with the camera, the second out of focus: the reader finds nothing on it, which is not the same as an empty page.
+    @Test
+    func aScanWithAPageOutOfFocusIsNamedAndNotSaved() throws {
+        let pages = [ImportSampleFiles.image, ImportSampleFiles.blurredImage].map { $0.cgImage! }
+        let c = SongImport.candidate(scan: pages, name: "Scanned sheet")
+        #expect(c.song == nil)
+        #expect(c.problems == ["Page 2 could not be read fully"])
     }
 
     /// The other side: a page with nothing the reader left out does not hold the song back, whatever its box or turn.

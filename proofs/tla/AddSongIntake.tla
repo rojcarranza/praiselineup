@@ -8,8 +8,8 @@
 (* whatever door it comes through and whatever its file is called.  The    *)
 (* DETECTOR picks the reader.  Two detectors are modelled:                 *)
 (*                                                                         *)
-(*   "today"    the six rows of Add song as built: the row picks the       *)
-(*              reader for text, and the file's name picks it for files.   *)
+(*   "today"    the six rows Add song used to have: the row picked the     *)
+(*              reader for text, and the file's name picked it for files.  *)
 (*   "planned"  one reader table by content, the same for every door.      *)
 (*                                                                         *)
 (* The rest of the flow is the same for both: one import run at a time,    *)
@@ -23,7 +23,9 @@
 (* that order on the app's own import code.                                *)
 (*                                                                         *)
 (* Left out: how a reader finds chords.  A reader says whether it read the *)
-(* whole of a thing, and the spec takes its word.                          *)
+(* whole of a thing, and the spec takes its word.  Also left out: Edit on  *)
+(* the check page and in the review, which opens a song of the run in the  *)
+(* song editor, whose Save the person taps.                                *)
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets, TLC
 
@@ -105,7 +107,7 @@ ByContent(t) ==
       [] t.is = "unopenable"                 -> "cannotOpen"
       [] t.is \in {"sections", "songbookSong"} -> "library"
 
-\* As built: the row picks the reader for text, the name picks it for a file.
+\* As it was: the row picks the reader for text, the name picks it for a file.
 ByDoorAndName(door, t) ==
     CASE door = "typeRow"  -> "bracketsOnly"          \* Type ChordPro reads [G] marks only
       [] door = "pasteRow" -> "chordText"             \* Paste chords and lyrics reads both
@@ -115,14 +117,14 @@ ByDoorAndName(door, t) ==
 
 Reader(door, t) == IF Detector = "today" THEN ByDoorAndName(door, t) ELSE ByContent(t)
 
-\* What a reader makes of a thing.  `clear` is whether a picture, a web page or every page of a
-\* PDF could be read.  "partly": some of it could not, from one page to all of it.
+\* What a reader makes of a thing.  `clear` is whether a picture, a web page, every page of a PDF
+\* or every picture in a document could be read.  "partly": some of it could not, up to all of it.
 Result(reader, t, clear) ==
     CASE reader = "notASheet"    -> "notASheet"
       [] reader = "cannotOpen"   -> "unreadable"
       [] reader = "library"      -> "song"
       [] reader = "chordText"    -> CASE t.is \in {"words", "link"} -> "noChords"
-                                      [] t.is = "pdfText" /\ ~clear -> "partly"
+                                      [] t.is \in {"pdfText", "wordOrRtf"} /\ ~clear -> "partly"
                                       [] OTHER                     -> "song"
       [] reader = "bracketsOnly" -> CASE t.is = "brackets"        -> "song"
                                       [] t.is \in {"above", "both"} -> "chordsAsWords"
@@ -297,7 +299,7 @@ PickFromSongbook ==
     /\ UNCHANGED <<door, target, editor, run>>
 
 \* Save in the editor.  The editor lets a chart with lines be saved, chords or not.
-\* As built, the editor saves to the pick taken when it opened, and Combine songs saves to the
+\* As it was, the editor saves to the pick taken when it opened, and Combine songs saves to the
 \* pick as it stands at Save (store.add).  Planned: Combine takes its pick when it opens too.
 EditorSave ==
     /\ sheet = "closed" /\ editor.state = "holding"
@@ -322,7 +324,7 @@ ReadOne(i, clear) ==
        IN  /\ brought' = [brought EXCEPT ![i].reader = r, ![i].result = Result(r, t, clear)]
     /\ UNCHANGED <<sheet, door, target, editor, run>>
 
-\* What a read thing that is no song becomes when the read ends.  As built, a folder leaves
+\* What a read thing that is no song becomes when the read ends.  As it was, a folder leaves
 \* out a file whose name it does not know and says nothing.  Planned: it is counted.
 IsSong(rec) == rec.result = "song" \/ (~LeavesOutPartly /\ rec.result = "partly")
 

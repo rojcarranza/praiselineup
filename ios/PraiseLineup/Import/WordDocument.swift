@@ -39,12 +39,23 @@ enum WordDocument {
         }
     }
 
-    /// One file of a zip archive, found through its central directory and inflated when it is deflated.
-    static func entry(_ name: String, in zip: Data) -> Data? {
+    /// The pictures a Word file holds.
+    static func pictures(url: URL) -> [Data] {
+        guard let data = try? Data(contentsOf: url) else { return [] }
+        return entries(in: data) { $0.hasPrefix("word/media/") }
+    }
+
+    /// One file of a zip archive.
+    static func entry(_ name: String, in zip: Data) -> Data? { entries(in: zip) { $0 == name }.first }
+
+    /// The files of a zip archive with a wanted name, found through its central directory and inflated when deflated; one that cannot be
+    /// inflated is left out.
+    private static func entries(in zip: Data, named isWanted: (String) -> Bool) -> [Data] {
         let bytes = [UInt8](zip)
         func u16(_ at: Int) -> Int { at + 2 <= bytes.count ? Int(bytes[at]) | Int(bytes[at + 1]) << 8 : 0 }
         func u32(_ at: Int) -> Int { u16(at) | u16(at + 2) << 16 }
-        guard bytes.count > 22, let end = (0...(bytes.count - 22)).reversed().first(where: { u32($0) == 0x0605_4b50 }) else { return nil }
+        var found: [Data] = []
+        guard bytes.count > 22, let end = (0...(bytes.count - 22)).reversed().first(where: { u32($0) == 0x0605_4b50 }) else { return found }
         var at = u32(end + 16)
         for _ in 0..<u16(end + 10) where u32(at) == 0x0201_4b50 {
             let method = u16(at + 10)
@@ -54,18 +65,19 @@ enum WordDocument {
             let extra = u16(at + 30)
             let comment = u16(at + 32)
             let local = u32(at + 42)
-            let entryName = String(decoding: bytes[(at + 46)..<min(at + 46 + nameLength, bytes.count)], as: UTF8.self)
+            guard at + 46 + nameLength <= bytes.count else { break }
+            let entryName = String(decoding: bytes[(at + 46)..<(at + 46 + nameLength)], as: UTF8.self)
             at += 46 + nameLength + extra + comment
-            guard entryName == name, u32(local) == 0x0403_4b50 else { continue }
+            guard isWanted(entryName), u32(local) == 0x0403_4b50 else { continue }
             let start = local + 30 + u16(local + 26) + u16(local + 28)
-            guard start + packed <= bytes.count else { return nil }
+            guard start + packed <= bytes.count else { continue }
             let packedBytes = Array(bytes[start..<(start + packed)])
-            if method == 0 { return Data(packedBytes) }
-            guard method == 8 else { return nil }
+            if method == 0 { found.append(Data(packedBytes)) }
+            guard method == 8 else { continue }
             var out = [UInt8](repeating: 0, count: size)
             let written = compression_decode_buffer(&out, size, packedBytes, packed, nil, COMPRESSION_ZLIB)
-            return written == size ? Data(out) : nil
+            if written == size { found.append(Data(out)) }
         }
-        return nil
+        return found
     }
 }

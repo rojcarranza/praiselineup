@@ -24,8 +24,22 @@ private final class AddSong {
     }
 
     /// Pastes the PDF and waits until its read ends.
-    func paste(_ pages: [SheetPage]) async throws {
-        try #require(host.start(pasted: .pdf(try pastedPDF(pages)), target: .mine, existing: { [] }))
+    func paste(_ pages: [SheetPage], footerOnFirst: Bool = false) async throws {
+        try #require(host.start(pasted: .pdf(try pastedPDF(pages, footerOnFirst: footerOnFirst)), target: .mine, existing: { [] }))
+        try await readEnds()
+    }
+
+    /// Picks the file and waits until its read ends.
+    func pick(_ file: URL) async throws {
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let started = host.start(
+            ImportProgress(pictures: false), target: .mine, existing: { [] },
+            work: { stop, progress in SongImport.read([file], progress: progress, isStopped: { stop.isStopped }) })
+        try #require(started)
+        try await readEnds()
+    }
+
+    private func readEnds() async throws {
         while case .reading = host.run.state { try await Task.sleep(for: .milliseconds(20)) }
     }
 
@@ -90,13 +104,44 @@ struct R13 {
 /// A file the app could not read fully is never saved with chords missing.
 @Suite(.serialized) @MainActor
 struct R14 {
-    /// TLC's order for every sheet of two pages, each text, a picture or blank: what Save puts in the library has the chords of both pages, or the
-    /// file is named and nothing is saved.
-    @Test(arguments: SheetPage.allCases, SheetPage.allCases)
+    /// TLC's order for every sheet of two pages, each text, a picture or blank.
+    @Test(arguments: SheetPage.plain, SheetPage.plain)
     func saveTakesEveryChordOfAPastedPDFOrNothing(_ first: SheetPage, _ second: SheetPage) async throws {
-        let pages = [first, second]
         let app = AddSong()
-        try await app.paste(pages)
+        try await app.paste([first, second])
+        let mustSave = [[.text, .text], [.picture, .picture], [.text, .blank]].contains([first, second])
+        try expectEveryChordOrNothing(app, of: [first, second], mustSave: mustSave)
+    }
+
+    /// The same order with a second page that is hard to read, after text and after a picture. A page the PDF says to turn, or whose box is
+    /// shifted, reads whole after a picture.
+    @Test(arguments: [SheetPage.text, .picture], SheetPage.hard)
+    func saveTakesEveryChordOrNothingWhenAPageIsHardToRead(_ first: SheetPage, _ second: SheetPage) async throws {
+        let app = AddSong()
+        try await app.paste([first, second])
+        try expectEveryChordOrNothing(app, of: [first, second], mustSave: first == .picture && [.turned, .shifted].contains(second))
+    }
+
+    /// The song's footer ends its first page, and the song goes on after it.
+    @Test(arguments: [SheetPage.text, .picture])
+    func saveTakesEveryChordOrNothingWhenTheSongGoesOnAfterItsFooter(_ second: SheetPage) async throws {
+        let app = AddSong()
+        try await app.paste([.text, second], footerOnFirst: true)
+        try expectEveryChordOrNothing(app, of: [.text, second], mustSave: false)
+    }
+
+    /// TLC's order for a picked file that is no PDF and has its sheet in two parts.
+    @Test(arguments: SheetFile.allCases)
+    func saveTakesEveryChordOfAPickedFileOrNothing(_ file: SheetFile) async throws {
+        let app = AddSong()
+        let url = try pickedFile(file)
+        try await app.pick(url)
+        try expectEveryChordOrNothing(app, of: [.text, .picture], named: url.lastPathComponent, mustSave: file == .pictureOfTwoPages)
+    }
+
+    /// Taps Save: the library has the chords of both pages, or the file is named and nothing is saved. `mustSave`: a sheet the app reads
+    /// whole, without which a reader that saves nothing would pass.
+    private func expectEveryChordOrNothing(_ app: AddSong, of pages: [SheetPage], named name: String = "grace.pdf", mustSave: Bool) throws {
         let review = try #require(app.review)
         try app.tapSave()
         let written = zip(pages, writtenChords).flatMap { page, chords in page == .blank ? [] : chords }
@@ -105,9 +150,8 @@ struct R14 {
             let saved = song.chart.sections.flatMap(\.lines).flatMap(\.segments).compactMap(\.chord)
             #expect(saved == written, "the song was saved with chords missing")
         } else {
-            #expect(review.unreadable.map(\.fileName) == ["grace.pdf"], "a file that is not saved is named")
+            #expect(review.unreadable.map(\.fileName) == [name], "a file that is not saved is named")
         }
-        // Without this a reader that saves nothing would pass.
-        if [[.text, .text], [.picture, .picture], [.text, .blank]].contains(pages) { #expect(app.library.count == 1, "a sheet read whole is saved") }
+        if mustSave { #expect(app.library.count == 1, "a sheet read whole is saved") }
     }
 }

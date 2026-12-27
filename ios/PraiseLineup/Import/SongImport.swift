@@ -44,7 +44,7 @@ extension SongImport {
         DispatchQueue.concurrentPerform(iterations: max(1, min(readers, files.count))) { _ in
             // A stopped read takes no further file; the ones being read finish.
             while !isStopped(), let index = reading.next() {
-                reading.finish(index, autoreleasepool { candidate(for: files[index]) })
+                reading.finish(index, autoreleasepool { candidate(for: files[index], isStopped: isStopped) })
             }
         }
         return reading.candidates
@@ -141,7 +141,7 @@ extension SongImport {
     }
 
     /// Reads one file. Nothing is saved here; the review does that.
-    static func candidate(for url: URL) -> ImportCandidate {
+    static func candidate(for url: URL, isStopped: () -> Bool = { false }) -> ImportCandidate {
         let (format, wordText) = classify(url)
         switch format {
         case .pdf:
@@ -155,15 +155,13 @@ extension SongImport {
             }
             // Every PDF with selectable text is read by where its text sits on the page, SongSelect's or any other chord sheet's: a title
             // and chords are enough. A sheet the position reader finds no chart in goes through the same reader as a pasted text.
-            let unread = UnreadPages.among(reading.pagesWithoutChords, of: url)
-            if reading.hasChart || reading.ccliNumber != nil { return candidate(from: reading, url: url).leavingOut(pages: unread) }
-            if let text {
+            var read = candidate(from: reading, url: url)
+            if !reading.hasChart, reading.ccliNumber == nil, let text {
                 // Some viewers print a bare "Page 1" first line; it is not the song's title.
                 let sheet = text.replacingOccurrences(of: #"\A\s*Page \d+[ \t]*\n"#, with: "", options: .regularExpression)
-                return textCandidate(url: url, kind: .songSelectPDF, text: sheet, emptyProblem: String(localized: "No text to read; the pages may be pictures"))
-                    .leavingOut(pages: unread)
+                read = textCandidate(url: url, kind: .songSelectPDF, text: sheet, emptyProblem: String(localized: "No text to read; the pages may be pictures"))
             }
-            return candidate(from: reading, url: url).leavingOut(pages: unread)
+            return read.song == nil ? read : read.leavingOut(pages: UnreadPages.among(reading, of: url, isStopped: isStopped))
         case .picture:
             return pictureCandidate(url: url, kind: .picture, reading: PictureSheet.read(image: url))
         case .text, .rtf, .rtfd, .word:
@@ -259,7 +257,27 @@ extension SongImport {
         guard let text = format == .text ? plainText(url: url) : wordText ?? documentText(url: url, format: format) else {
             return notRead(url, kind: kind)
         }
-        return textCandidate(url: url, kind: kind, text: text, emptyProblem: notReadLine)
+        let read = textCandidate(url: url, kind: kind, text: text, emptyProblem: notReadLine)
+        guard read.song != nil, UnreadPages.holdsUnreadChords(inPictures: pictures(url: url, format: format), besideChords: true) else { return read }
+        return read.leavingOut(because: String(localized: "A picture in it could not be read"))
+    }
+
+    /// The pictures between the words of a document.
+    private static func pictures(url: URL, format: Format) -> [Data] {
+        switch format {
+        case .word: return WordDocument.pictures(url: url)
+        case .rtfd:
+            let inside = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)) ?? []
+            return inside.filter { $0.pathExtension.lowercased() != "rtf" }.compactMap { try? Data(contentsOf: $0) }
+        case .rtf:
+            // RTF writes a picture's bytes as hexadecimal digits after its size.
+            guard let text = (try? Data(contentsOf: url)).map({ String(decoding: $0, as: UTF8.self) }) else { return [] }
+            return text.matches(of: /\\(?:png|jpeg)blip[^{}]*(?:\{[^{}]*\}[^{}]*?)?\s([0-9a-fA-F\s]{200,})/).map { match in
+                let digits = match.1.utf8.compactMap { Character(UnicodeScalar($0)).hexDigitValue.map(UInt8.init) }
+                return Data(stride(from: 0, to: digits.count - 1, by: 2).map { digits[$0] << 4 | digits[$0 + 1] })
+            }
+        case .pdf, .picture, .text, .folder, .unreadable: return []
+        }
     }
 
     private static func plainText(url: URL) -> String? {
