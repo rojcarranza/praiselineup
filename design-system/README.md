@@ -90,10 +90,14 @@ The delivered files sit one folder down so that this README stays the project's 
   Both are ahead of the Claude Design page, which still has to be brought in line.
   The app builds them in `Screens/Stage/StageNowPlaying.swift` and `Listen/ListenSheet.swift`.
 
-- Tuner, held reading and instrument picker (PLS-844 pieces 2 and 3): `delivered/components/music/tuner.card.html` draws the live, held (dimmed, "Last reading") and in-tune states with a large whole-cent number and a 4-second pitch trail, the instrument and tuning sheet (acoustic 3+3, electric 6-in-line, bass 4 and 5, ukulele 2+2 headstocks, Chromatic), the fixed tunings, the reference pitch stepper (430 to 450 Hz), hear the note, and strum check.
+- Tuner, a finished string: `delivered/components/music/tuner-finish.card.html` draws the tuner card and plays it: the ring that closes over the half-second hold, the large tick, the call to the next string, every string done, the sound button, the mode button with a picked string, the cents beside the note and the last reading.
+  It shows light and dark, iPhone and iPad, the largest text, Reduce Motion, and guitar, bass, ukulele and Chromatic; its rules are in `TunerFinish.prompt.md` beside it.
+  It is on the Claude Design page as the TunerFinish component (group Music, `components/TunerFinish`), with the same drawing and the same rules.
+  The app does not follow it yet: it still shows the cents at 64 points under the note, a small tick on the meter, and Auto on the mode button when a string is picked.
+- Tuner, instrument picker and strum check (PLS-844 piece 3): `delivered/components/music/tuner.card.html` draws the instrument and tuning sheet (acoustic 3+3, electric 6-in-line, bass 4 and 5, ukulele 2+2 headstocks, Chromatic), the fixed tunings, the reference pitch stepper (430 to 450 Hz), hear the note, and strum check.
   Ahead of the Claude Design page (its standalone product is closing), which still has to be brought in line.
-  The app builds the instrument and tuning sheet, headstocks, reference pitch, hear the note and strum check (piece 3); the held reading, big number and trail are piece 2 (`TunerTool`, `TunerDisplay`).
-  Differences in the app: the headstock stays on the tuner card (the design draws string chips there), the Hear the note speakers sit under the tunings of the instrument being tuned, and acoustic and electric guitar are both rows with the two headstock tiles above them.
+  The app builds all of it.
+  Differences in the app: the Hear the note speakers sit under the tunings of the instrument being tuned, and acoustic and electric guitar are both rows with the two headstock tiles above them.
 
 - Metronome, past lineups (PLS-888 piece 2, the captain's choice to build in the app first; Claude Design's standalone product is closing, so it is recorded here): `ui_kits/ios/ToolsScreen.jsx` draws the switch as Lineup | Free, and under it a date row (an overline Next date, or Earlier date in the warning text colour, the day as a headline, "Sunday service · N songs" as a subhead, and a secondary small Change button).
   Change opens a large sheet, Choose a lineup, made of Home's own date rows: each group's next date under Next date, then every earlier date under month headings, newest first; a date with no songs is at 40 percent opacity and does not respond, except the open group's next date, which stays pickable as the way back from an earlier date.

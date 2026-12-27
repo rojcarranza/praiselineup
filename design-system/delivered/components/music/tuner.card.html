@@ -1,4 +1,4 @@
-<!-- @dsCard group="Components" viewport="1280x1500" name="Tuner: held reading and instrument picker" subtitle="Live, held and trail; instrument and tuning picker; reference pitch; hear the note; strum check (PLS-844 pieces 2 and 3)" -->
+<!-- @dsCard group="Components" viewport="1280x2100" name="Tuner: instrument picker and strum check" subtitle="Instrument and tuning picker; reference pitch; hear the note; strum check (PLS-844 piece 3)" -->
 <!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css"><style>
 *{box-sizing:border-box}
 body{margin:0;padding:24px;background:var(--bg-grouped);font-family:var(--font-sans);color:var(--text-primary)}
@@ -12,12 +12,7 @@ h1{font:var(--type-title2);margin:0 0 4px}.sub{font:var(--type-footnote);color:v
 .top{display:flex;justify-content:space-between;align-items:center}
 .pick{display:flex;align-items:center;gap:8px;min-height:44px;padding:0;background:none;border:0;text-align:left;color:var(--text-primary);font:inherit}
 .pick b{font:var(--type-headline);display:block}.pick small{font:var(--type-footnote);color:var(--text-secondary);display:block}
-.pill{font:600 14px/32px var(--font-sans);padding:0 14px;border-radius:999px;background:var(--accent-soft);color:var(--accent-soft-text);min-height:44px;display:flex;align-items:center}
-.note{display:flex;align-items:baseline;justify-content:center;gap:4px;height:92px}.note b{font:700 84px/1 var(--font-sans)}.note i{font:600 24px/1 var(--font-sans);font-style:normal;color:var(--text-secondary)}
-.cents{display:flex;flex-direction:column;align-items:center;height:96px;justify-content:center}
-.cents .n{font:700 64px/1 var(--font-sans);font-variant-numeric:tabular-nums;min-width:4ch;text-align:center}.cents .u{font:var(--type-callout);color:var(--text-secondary)}
-.dim{opacity:.55}.held-tag{align-self:center;font:600 12px/24px var(--font-sans);letter-spacing:.05em;text-transform:uppercase;padding:0 10px;border-radius:999px;background:var(--surface-sunken);color:var(--text-secondary)}
-.verdict{text-align:center;font:var(--type-headline)}.warn{color:var(--dawn-600)}.ok{color:var(--accent)}
+.warn{color:var(--dawn-600)}.ok{color:var(--accent)}
 .chips{display:flex;gap:6px;justify-content:center}.chip{min-width:44px;height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;font:700 15px/1 var(--font-sans);background:var(--surface-sunken);color:var(--text-primary)}.chip.on{background:var(--accent);color:var(--text-on-accent)}.chip.dimc{opacity:.6}
 .chips.sm .chip{min-width:34px;height:26px;border-radius:7px;font:600 12px/1 var(--font-sans)}
 .hint{font:var(--type-footnote);color:var(--text-secondary);text-align:center;margin:0}
@@ -31,24 +26,18 @@ h1{font:var(--type-title2);margin:0 0 4px}.sub{font:var(--type-footnote);color:v
 .sc{display:flex;align-items:center;gap:12px;padding:8px 4px}.sc .chip{flex:none}.sc .bar{flex:1;height:8px;border-radius:4px;background:var(--surface-sunken);position:relative}.sc .bar i{position:absolute;top:-4px;width:4px;height:16px;border-radius:2px;background:var(--dawn-500)}.sc .bar i.in{background:var(--accent)}.sc .bar u{position:absolute;left:46%;width:8%;top:0;height:8px;background:var(--accent-soft);border-radius:4px}.sc .v{width:84px;text-align:right;font:600 14px/1.2 var(--font-sans);font-variant-numeric:tabular-nums}
 .specs{max-width:1180px;columns:2;gap:30px;font:var(--type-footnote);color:var(--text-secondary)}.specs h3{font:var(--type-headline);color:var(--text-primary);margin:0 0 4px;break-after:avoid}.specs p{margin:0 0 12px}
 </style></head><body>
-<h1>Tuner: the reading that stays, and the instrument picker</h1>
-<p class="sub">Pieces 2 and 3 of the approved tuner plan (PLS-844). Light "Volt by day" shown; dark and the other light themes use the same tokens. Own drawings only, nothing from another tuner app.</p>
+<h1>Tuner: the instrument picker and the strum check</h1>
+<p class="sub">Piece 3 of the approved tuner plan (PLS-844). The tuner card itself is drawn in tuner-finish.card.html. Light "Volt by day" shown; dark and the other light themes use the same tokens. Own drawings only, nothing from another tuner app.</p>
 
-<div class="row" id="r1"></div>
 <div class="row" id="r2"></div>
 
 <div class="specs">
-<h3>The reading that stays (piece 2)</h3>
-<p><b>Live:</b> note name and octave at the top, then the cents number in a fixed 64 pt slot, tabular figures, whole cents, with a sign (+12, -8), redrawn at most 6 times a second and never faded between values. Under it the verdict (Tighten, Loosen, In tune) and "cents flat" or "sharp" in words for VoiceOver and for people who do not read signs.</p>
-<p><b>Held:</b> when the string goes quiet the last reading stays exactly where it was, with a "Last reading" tag; the note letter, needle and trail fade to 55%, the number and words stay at full strength. It leaves only at the next pluck, a tapped string, or leaving the page. No timer. The marker keeps its place; the trail keeps its line.</p>
-<p><b>Trail:</b> the last 4 seconds as a line, flat below and sharp above the centre, the green band is in tune (4 cents). A firm pluck starts high and settles into the band. It is decoration for sight only: VoiceOver still gets its once-a-second line. Reduce Motion: the trail draws without sliding and the number simply changes.</p>
-<p><b>In tune:</b> green number, band and chip as today; the haptic tap and the 4 cent, half-second rule are unchanged.</p>
 <h3>Instrument and tuning (piece 3)</h3>
-<p><b>Row:</b> the card's top-left row (instrument, tuning, chevron) opens the picker as a sheet. Auto stays the pill at the top right, a menu button with a small chevron on every tuner screen (Live, Held, In tune); tapping it offers Auto and Strum all strings. The row is 44 pt tall.</p>
+<p><b>Row:</b> the card's top-left row (instrument, tuning, chevron) opens the picker as a sheet. The mode button stays at the top right on every tuner screen; tapping it offers Auto and Strum all strings. The row is 44 pt tall.</p>
 <p><b>Picker:</b> a headstock choice for guitar (Acoustic 3+3, Electric 6-in-line), then one row per instrument with its strings as chips and a tick on the current one: Guitar acoustic, Guitar electric, Bass 4, Bass 5, Ukulele, Chromatic. Chromatic has no headstock and names any note. The default follows My part (Guitar, Bass, Ukulele) and the choice is kept on the device.</p>
 <p><b>Tunings:</b> tapping an instrument shows its fixed tunings, each with its string chips. Reference pitch is a stepper from 430 to 450 Hz beside "A4 = 440 Hz", reset by tapping the value. The speaker on a string plays its pitch and listening pauses meanwhile.</p>
-<p><b>Strum check:</b> reached from the Auto pill's menu (Strum all strings). While it shows, an Auto | Strum segment takes the place of the pill and switches back to Auto; tapping a string still tunes that string on its own. Strum all strings once; each row shows how far that string is, in whole cents, in the same colours. It reads what it can hear and says "Not heard" for the rest. Unproven on phone microphones, so it ships last and can be dropped.</p>
-<p><b>Large text:</b> chips wrap to two lines, the picker rows grow, the cents number stays in its slot and scales to the largest accessibility size. Every control is at least 44 pt. Headstock drawings are decorative (labels carry the strings).</p>
+<p><b>Strum check:</b> reached from the mode button's menu, or from Strum all strings once every string is done. While it shows, an Auto | Strum segment takes the place of the pill and switches back to Auto; tapping a string still tunes that string on its own. Strum all strings once; each row shows how far that string is, in whole cents, in the same colours. It reads what it can hear and says "Not heard" for the rest. Unproven on phone microphones, so it ships last and can be dropped.</p>
+<p><b>Large text:</b> chips wrap to two lines and the picker rows grow. Every control is at least 44 pt. Headstock drawings are decorative (labels carry the strings).</p>
 </div>
 
 <script>
@@ -61,20 +50,8 @@ const hsElectric=()=>'<svg viewBox="0 0 200 150" width="100%"><path d="M78 8Q96 
 const hsBass=n=>'<svg viewBox="0 0 200 150" width="100%"><path d="M78 8Q96 0 116 12 132 20 128 44L116 110 108 140H84L76 110Z" fill="var(--linen-300)" stroke="var(--border-strong)" stroke-width="2"/>'+Array.from({length:n},(_,i)=>{const y=24+i*(80/(n-1||1))*(n===4?1.0:0.8);return `<rect x="24" y="${y-6}" width="44" height="12" rx="6" fill="var(--border-strong)"/><circle cx="86" cy="${y}" r="5" fill="#fff" stroke="var(--border-strong)"/>`}).join('')+'</svg>';
 const hsUke='<svg viewBox="0 0 200 150" width="100%"><path d="M66 12Q100 4 134 12L140 100 122 140H78L60 100Z" fill="var(--dawn-100)" stroke="var(--border-strong)" stroke-width="2"/>'+[48,86].map(y=>`<rect x="20" y="${y-6}" width="40" height="12" rx="6" fill="var(--border-strong)"/><rect x="140" y="${y-6}" width="40" height="12" rx="6" fill="var(--border-strong)"/><circle cx="78" cy="${y}" r="5" fill="#fff" stroke="var(--border-strong)"/><circle cx="122" cy="${y}" r="5" fill="#fff" stroke="var(--border-strong)"/>`).join('')+'</svg>';
 const chips=(a,on,cls='')=>`<div class="chips ${cls}">`+a.map((n,i)=>`<span class="chip${i===on?' on':''}">${n}</span>`).join('')+'</div>';
-const trail=(end,held)=>{const pts=[];for(let i=0;i<=60;i++){const t=i/60;const c=end+(34-end)*Math.exp(-t*6)+Math.sin(t*30)*Math.exp(-t*3);pts.push([t*300,60-c*0.9])}
-return `<svg viewBox="0 0 300 120" width="100%" role="img" aria-label="Pitch trail, last 4 seconds"><rect x="0" y="56.4" width="300" height="7.2" rx="3" fill="var(--accent-soft)"/><line x1="0" y1="60" x2="300" y2="60" stroke="var(--border-strong)" stroke-dasharray="3 4"/><text x="2" y="14" font-size="11" fill="var(--text-tertiary)">sharp</text><text x="2" y="116" font-size="11" fill="var(--text-tertiary)">flat</text><text x="298" y="116" font-size="11" text-anchor="end" fill="var(--text-tertiary)">4 s</text><polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${held?'var(--text-secondary)':'var(--accent)'}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" ${held?'opacity=".55"':''}/><circle cx="300" cy="${pts[60][1]}" r="5" fill="${held?'var(--text-secondary)':'var(--accent)'}" ${held?'opacity=".55"':''}/></svg>`};
-const head=(inst,tun,pill=true)=>`<div class="top"><button class="pick"><span><b>${inst}</b><small>${tun}</small></span><span style="color:var(--text-tertiary)">›</span></button>${pill?'<span class="pill">Auto<span aria-hidden="true" style="margin-left:6px;font-size:11px">▾</span></span>':''}</div>`;
-const tuner=(o)=>`<div class="phone"><div class="seg"><span>Metronome</span><span class="on">Tuner</span><span>Play along</span></div><div class="card">${head('Guitar, acoustic','Standard · A4 = 440 Hz')}
-${o.held?'<span class="held-tag">Last reading</span>':'<span class="held-tag" style="visibility:hidden">Live</span>'}
-<div><div class="note${o.held?' dim':''}"><b>${o.note}</b><i>${o.oct}</i></div><div class="cents"><span class="n ${o.cls||''}">${o.c}</span><span class="u">cents</span></div><div class="verdict ${o.cls||'warn'}">${o.v}</div></div>
-${trail(parseInt(o.c,10),o.held)}
-${chips(['E','A','D','G','B','E'],o.on)}</div>
-<p class="hint">${o.held?'Stays until your next pluck.':'Play one string at a time. Turn its peg until the number rests in the green.'}</p></div>`;
+const head=(inst,tun)=>`<div class="top"><button class="pick"><span><b>${inst}</b><small>${tun}</small></span><span style="color:var(--text-tertiary)">›</span></button></div>`;
 const listRow=(t,s,a,sel)=>`<div class="li${sel?' sel':''}"><div class="t"><b>${t}</b><small>${s}</small></div>${chips(a,-1,'sm')}${sel?'<span class="tick">✓</span>':''}</div>`;
-document.getElementById('r1').innerHTML=
-`<div class="col"><p class="lbl">Live</p><p class="cap">A string ringing 12 cents flat: large whole-cent number in a fixed place, the trail drawing as it goes.</p>${tuner({note:'A',oct:'2',c:'-12',v:'Tighten',on:1})}</div>
-<div class="col"><p class="lbl">Held</p><p class="cap">The string went quiet. The reading stays, dimmed and labelled, until the next pluck.</p>${tuner({note:'A',oct:'2',c:'-7',v:'Tighten',on:1,held:true})}</div>
-<div class="col"><p class="lbl">In tune</p><p class="cap">Inside 4 cents for half a second: green number and band, the haptic tap as today.</p>${tuner({note:'A',oct:'2',c:'+1',v:'In tune',cls:'ok',on:1})}</div>`;
 document.getElementById('r2').innerHTML=
 `<div class="col"><p class="lbl">Instrument and tuning sheet</p><p class="cap">Opened from the card's top row. Headstock choice, then one row per instrument.</p><div class="phone"><div class="title">Select tuning</div>
 <div class="hs"><div class="hsb on">${hsAcoustic(null)}Acoustic 3+3</div><div class="hsb">${hsElectric()}Electric 6-in-line</div></div>
@@ -85,7 +62,7 @@ document.getElementById('r2').innerHTML=
 <div class="card"><div class="top"><b style="font:var(--type-headline)">Hear the note</b><span class="hint">Tap a string</span></div><div class="chips">${['E','A','D','G','B','E'].map((n,i)=>`<span class="ear${i===1?' on':''}">${n}</span>`).join('')}</div><p class="hint">Playing A2. Listening is paused until it stops.</p></div></div></div>
 <div class="col"><p class="lbl">Other headstocks</p><p class="cap">Bass 4, bass 5 and ukulele 2+2. Chromatic has none.</p><div class="phone"><div class="hs"><div class="hsb">${hsBass(4)}Bass 4</div><div class="hsb">${hsBass(5)}Bass 5</div></div><div class="hs"><div class="hsb">${hsUke}Ukulele 2+2</div></div>
 <div class="list">${[['Standard','',['E1','A1','D2','G2']],['Drop D','',['D1','A1','D2','G2']],['Half step down','',['D♯1','G♯1','C♯2','F♯2']]].map((r,i)=>listRow('Bass 4: '+r[0],'',r[2],i===0)).join('')}${[['Standard (high G)',['G4','C4','E4','A4']],['Low G',['G3','C4','E4','A4']]].map(r=>listRow('Ukulele: '+r[0],'',r[1])).join('')}</div></div></div>
-<div class="col"><p class="lbl">Strum check</p><p class="cap">Strum all strings once. Each row shows how far that string sits.</p><div class="phone"><div class="seg"><span>Metronome</span><span class="on">Tuner</span><span>Play along</span></div><div class="card">${head('Guitar, acoustic','Standard · A4 = 440 Hz',false)}<div class="seg"><span>Auto</span><span class="on">Strum</span></div>
+<div class="col"><p class="lbl">Strum check</p><p class="cap">Strum all strings once. Each row shows how far that string sits.</p><div class="phone"><div class="seg"><span>Metronome</span><span class="on">Tuner</span><span>Play along</span></div><div class="card">${head('Guitar, acoustic','Standard · A4 = 440 Hz')}<div class="seg"><span>Auto</span><span class="on">Strum</span></div>
 ${[['E','E2',0,'In tune'],['A','A2',-22,'-22 flat'],['D','D3',9,'+9 sharp'],['G','G3',-2,'In tune'],['B','B3',null,'Not heard'],['E','E4',31,'+31 sharp']].map(r=>`<div class="sc"><span class="chip ${r[2]!=null&&Math.abs(r[2])<=4?'on':''}">${r[0]}</span><div class="bar">${r[2]==null?'':'<u></u><i class="'+(Math.abs(r[2])<=4?'in':'')+'" style="left:calc('+(50+r[2]*0.9)+'% - 2px)"></i>'}</div><span class="v ${r[2]==null?'':(Math.abs(r[2])<=4?'ok':'warn')}" style="${r[2]==null?'color:var(--text-tertiary)':''}">${r[3]}</span></div>`).join('')}
 <p class="hint">Tap a string to tune it on its own.</p></div></div></div>`;
 </script></body></html>

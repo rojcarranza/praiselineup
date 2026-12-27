@@ -1,0 +1,393 @@
+<!-- @dsCard group="Components" viewport="1280x4000" name="Tuner: a finished string" subtitle="The ring over the half-second hold, the large tick, the call to the next string and every string done" -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Tuner: a finished string</title><link rel="stylesheet" href="../../styles.css"></head><body style="margin:0">
+<style>
+.tf{--fill:var(--accent-fill,var(--accent));--off:var(--dawn-400);--offtext:var(--dawn-600);--fs-word:22px;--lh-word:26px;--fs-sub:15px;--lh-sub:20px;--fs-title:25px;--lh-title:30px;--fs-cap:12px;--lh-cap:14px;--fs-kind:17px;--lh-kind:22px;--fs-small:13px;--lh-small:18px;--fs-pill:14px;--fs-cents:30px;--fs-btn:16px;--tick:112px;color:var(--text-primary);font-family:var(--font-sans);-webkit-font-smoothing:antialiased}
+.tf[data-theme="dark"]{--fill:var(--accent);--offtext:var(--dawn-300)}
+.tf[data-size="largest"]{--fs-word:46px;--lh-word:50px;--fs-sub:36px;--lh-sub:42px;--fs-title:46px;--lh-title:50px;--fs-cap:32px;--lh-cap:36px;--fs-kind:46px;--lh-kind:52px;--fs-small:36px;--lh-small:42px;--fs-pill:36px;--fs-cents:44px;--fs-btn:22px;--tick:88px}
+.tf *{box-sizing:border-box}
+.tf button{all:unset;box-sizing:border-box;cursor:pointer;font-family:inherit}
+.tf button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tf [hidden]{display:none!important}
+.tf-phone{position:relative;width:402px;height:874px;border-radius:44px;overflow:hidden;background:var(--bg-app);box-shadow:0 0 0 1px var(--border-strong)}
+.tf-pad{position:relative;width:1210px;height:834px;border-radius:28px;overflow:hidden;background:var(--bg-app);box-shadow:0 0 0 1px var(--border-strong);padding-left:320px}
+.tf-side{position:absolute;left:0;top:0;bottom:0;width:320px;padding:64px 16px 0;background:var(--surface-card);border-right:1px solid var(--separator)}
+.tf-side span{display:flex;align-items:center;gap:12px;height:44px;padding:0 14px;border-radius:12px;font:500 17px/22px var(--font-sans)}
+.tf-side span[data-here]{background:var(--fill);color:var(--text-on-accent)}
+.tf-scroll{height:100%;overflow-y:auto;scrollbar-width:none;padding:118px 16px 110px}
+.tf-pad .tf-scroll{padding:64px 81px 32px}
+.tf-scroll>h4{margin:0 0 6px;font:500 34px/44px var(--font-display,var(--font-serif));letter-spacing:0;color:var(--text-primary)}
+.tf-seg{display:flex;margin-bottom:16px;padding:3px;border-radius:12px;background:var(--surface-sunken);font:500 15px/34px var(--font-sans)}
+.tf-seg span{flex:1;text-align:center;border-radius:9px}
+.tf-seg span+span{background:var(--surface-card);box-shadow:var(--shadow-xs)}
+.tf[data-size="largest"] .tf-seg{flex-direction:column;font-size:34px;line-height:48px}
+.tf-hint{margin:16px 6px 0;font:400 var(--fs-small)/var(--lh-small) var(--font-sans);color:var(--text-secondary)}
+.tf-bar{position:absolute;z-index:3;left:20px;right:20px;top:793px;height:62px;display:flex;border-radius:31px;background:var(--surface-card);box-shadow:0 0 0 1px var(--border-subtle),var(--shadow-card);font:600 11px/13px var(--font-sans)}
+.tf-bar span{flex:1;display:grid;place-items:center;align-content:center;gap:3px;margin:3px;border-radius:28px}
+.tf-bar span[data-here]{background:var(--surface-sunken);color:var(--accent)}
+.tf-ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tf-card{position:relative;padding:14px 14px 10px;border-radius:var(--radius-card);background:var(--surface-card);display:flex;flex-direction:column}
+.tf-crop{width:370px}
+.tf-crop[data-size="largest"]{width:370px}
+.tf-head{position:relative;display:flex;align-items:center;min-height:44px;z-index:2}
+.tf button.tf-kind{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:8px;font:600 var(--fs-kind)/var(--lh-kind) var(--font-sans)}
+.tf-kind small{display:block;font:400 var(--fs-small)/var(--lh-small) var(--font-sans);color:var(--text-secondary)}
+.tf-kind .tf-ico{width:16px;height:16px;color:var(--text-tertiary)}
+.tf[data-size="largest"] .tf-head{flex-direction:column;align-items:stretch;margin-top:14px}
+.tf-modes{display:flex;align-items:center;gap:2px}
+.tf button.tf-pill{display:flex;align-items:center;min-height:44px}
+.tf-pill>span{display:flex;align-items:center;justify-content:center;gap:5px;min-width:118px;min-height:32px;padding:0 10px;border-radius:999px;font:600 var(--fs-pill)/1.15 var(--font-sans);white-space:nowrap;border:1.5px solid var(--fill);background:var(--fill);color:var(--text-on-accent)}
+.tf-pill .tf-ico{width:1em;height:1em;stroke-width:2.4}
+.tf-pill[data-mode="picked"]>span{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-soft-text)}
+.tf button.tf-speak{display:grid;place-items:center;width:44px;height:44px;border-radius:22px}
+.tf-speak[aria-pressed="false"]{color:var(--text-secondary)}
+.tf[data-size="largest"] .tf-speak .tf-ico{width:34px;height:34px}
+.tf-menu{position:absolute;right:0;top:46px;width:220px;padding:6px;border-radius:16px;background:var(--surface-raised);box-shadow:0 0 0 1px var(--border-subtle),var(--shadow-raised)}
+.tf .tf-menu button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 10px;border-radius:10px;font:500 16px/20px var(--font-sans)}
+.tf-menu .tf-ico{width:18px;height:18px}
+.tf-menu .tf-ico[data-off]{visibility:hidden}
+.tf-stage{display:grid;width:100%;max-width:480px;margin:0 auto}
+.tf-pane{grid-area:1/1;min-width:0;opacity:0;visibility:hidden}
+.tf-pane[data-on="yes"]{opacity:1;visibility:visible;transition:opacity .18s ease}
+.tf-note{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;height:82px;padding-top:8px}
+.tf-letter{grid-column:2;font:700 70px/70px var(--font-sans)}
+.tf-letter sub{margin-left:3px;font:600 20px/20px var(--font-sans);vertical-align:baseline;color:var(--text-secondary)}
+.tf-letter[data-quiet="yes"]{color:var(--text-tertiary)}
+.tf-tag{grid-column:1;grid-row:1;align-self:center;justify-self:start;padding:4px 9px;border-radius:999px;background:var(--surface-sunken);color:var(--text-primary);font:600 12px/16px var(--font-sans);white-space:nowrap}
+.tf-cents{grid-column:3;justify-self:start;padding:0 0 7px 14px;font:700 var(--fs-cents)/34px var(--font-sans);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tf-dim{opacity:.55}
+.tf-meter{display:block;width:100%;height:62px;margin-top:4px;overflow:visible}
+.tf-stage[data-short]{--tick:84px}
+.tf-stage[data-short] .tf-note{height:74px;padding-top:0}
+.tf[data-size="largest"] .tf-stage[data-short]{--tick:88px}
+.tf-ends{display:flex;justify-content:space-between;padding:0 12px;font:600 var(--fs-cap)/var(--lh-cap) var(--font-sans);color:var(--text-secondary)}
+.tf-word{min-height:var(--lh-word);margin-top:6px;text-align:center;font:700 var(--fs-word)/var(--lh-word) var(--font-sans);text-wrap:balance}
+.tf-word[data-tone="off"],.tf-cents[data-tone="off"]{color:var(--offtext)}
+.tf-word[data-tone="good"],.tf-cents[data-tone="good"]{color:var(--accent)}
+.tf-sub{min-height:var(--lh-sub);text-align:center;font:400 var(--fs-sub)/var(--lh-sub) var(--font-sans);color:var(--text-secondary);text-wrap:balance}
+.tf-trail{display:block;width:100%;height:30px;margin-top:6px}
+.tf-done{display:grid;align-content:center;justify-items:center;text-align:center}
+.tf-tick{position:relative;width:var(--tick);height:var(--tick);border-radius:50%;background:var(--fill);color:var(--text-on-accent);border:3px solid var(--accent)}
+.tf-tick svg{position:absolute;inset:0;width:100%;height:100%}
+.tf-tick path{fill:none;stroke:currentColor;stroke-width:10;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;stroke-dashoffset:0}
+.tf-tick::before{content:"";position:absolute;inset:-3px;border-radius:inherit;border:3px solid var(--accent);opacity:0}
+.tf-pane[data-on="yes"] .tf-tick{animation:tf-pop .36s cubic-bezier(.34,1.4,.64,1)}
+.tf-pane[data-on="yes"] .tf-tick path{animation:tf-draw .26s .1s ease-out both}
+.tf-pane[data-on="yes"] .tf-tick::before{animation:tf-ring .6s .08s ease-out}
+.tf-title{margin-top:14px;font:700 var(--fs-title)/var(--lh-title) var(--font-sans);color:var(--accent);text-wrap:balance}
+.tf button.tf-strum{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:12px;padding:8px 20px;border-radius:14px;background:var(--fill);color:var(--text-on-accent);text-align:center;font:600 min(var(--fs-kind),36px)/1.2 var(--font-sans)}
+.tf-neck{position:relative;width:300px;margin:6px auto 0}
+.tf-neck>svg{position:absolute;inset:0;overflow:visible}
+.tf button.tf-str{position:absolute;width:44px;height:44px;display:grid;place-items:center;border-radius:22px;border:1px solid var(--border-strong);background:var(--surface-sunken);font:700 var(--fs-btn)/1 var(--font-sans);transition:background-color .22s ease,color .22s ease}
+.tf button.tf-str[data-s="done"]{background:var(--accent-soft);border-color:transparent;color:var(--accent-soft-text)}
+.tf button.tf-str[data-s="now"]{background:var(--fill);border:1.5px solid var(--accent);color:var(--text-on-accent)}
+.tf-str i{position:absolute;right:-5px;top:-5px;width:20px;height:20px;border-radius:10px;border:1.5px solid var(--accent);background:var(--fill);color:var(--text-on-accent);display:none;place-items:center;box-shadow:0 0 0 2px var(--surface-card)}
+.tf-str[data-tick="yes"] i{display:grid}
+.tf-str i svg{width:11px;height:11px;stroke-width:4}
+.tf-str[data-call="yes"]::after{content:"";position:absolute;inset:-5px;border-radius:28px;border:3px solid var(--accent);animation:tf-call 1.1s ease-in-out infinite}
+@keyframes tf-pop{from{transform:scale(.55)}to{transform:none}}
+@keyframes tf-draw{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes tf-ring{from{opacity:.8;transform:none}to{opacity:0;transform:scale(1.32)}}
+@keyframes tf-call{0%,100%{transform:none;opacity:.35}50%{transform:scale(1.09);opacity:1}}
+.tf[data-still="yes"] *,.tf[data-still="yes"] *::before,.tf[data-still="yes"] *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.tf *,.tf *::before,.tf *::after{animation:none!important;transition:none!important}}
+.tfd{padding:24px;background:var(--bg-grouped);color:var(--text-primary);font-family:var(--font-sans)}
+.tfd h3{margin:36px 0 12px;font:600 20px/26px var(--font-sans);letter-spacing:0;color:var(--text-primary)}
+.tfd>h3{margin-top:0}
+.tfd-play{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.tfd-ctl{flex:1 1 260px;max-width:420px;display:grid;gap:16px}
+.tfd-ctl p{margin:0;min-height:44px;font:400 15px/22px var(--font-sans);color:var(--text-secondary)}
+.tfd-ctl fieldset{margin:0;padding:0;border:0;display:flex;flex-wrap:wrap;gap:8px}
+.tfd-ctl legend{margin-bottom:6px;padding:0;font:600 15px/20px var(--font-sans)}
+.tfd-ctl button{min-height:44px;padding:0 14px;border:1px solid var(--border-strong);border-radius:12px;background:var(--surface-card);color:var(--text-primary);font:500 15px/20px var(--font-sans);cursor:pointer}
+.tfd-ctl button[aria-pressed="true"]{border:2px solid var(--accent);padding:0 13px;background:var(--accent-soft);color:var(--accent-soft-text)}
+.tfd-ctl button.tfd-main{border-color:var(--accent);background:var(--accent-fill,var(--accent));color:var(--text-on-accent);font-weight:600}
+.tfd-ctl button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tfd-set{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.tfd-fig{margin:0}
+.tfd-fig figcaption{margin:0 0 8px;font:500 14px/18px var(--font-sans);color:var(--text-secondary)}
+.tfd-fig>div{zoom:.62}
+.tfd-fig[data-pad]>div{zoom:.44}
+.tfd-play .tf-pad{zoom:.6}
+</style>
+<div class="tfd" id="tfd">
+<h3>Tune a string</h3>
+<div class="tfd-play">
+<div id="tfd-live"></div>
+<div class="tfd-ctl">
+<fieldset><button type="button" class="tfd-main" data-do="one">Tune one string</button><button type="button" data-do="all">Tune them all</button></fieldset>
+<p id="tfd-says" aria-live="polite"></p>
+<fieldset id="tfd-kinds"><legend>Instrument</legend></fieldset>
+<fieldset><legend>Shown on</legend><button type="button" data-do="pad">iPad</button><button type="button" data-do="dark">Dark</button><button type="button" data-do="largest">Largest text</button><button type="button" data-do="still">Reduce Motion</button></fieldset>
+</div>
+</div>
+<div id="tfd-sheets"></div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var HOLD = 500, FINISH = 1000, LOUDNESS = 0.7;
+  var KINDS = {
+    guitar: { name: "Guitar, acoustic", tuning: "Standard", notes: [40, 45, 50, 55, 59, 64], names: ["E", "A", "D", "G", "B", "E"], says: ["low E", "A", "D", "G", "B", "high E"], off: [-28, 21, -35, 17, -24, 30], left: [2, 1, 0], right: [3, 4, 5], ys: [52, 104, 156] },
+    electric: { name: "Guitar, electric", tuning: "Standard", notes: [40, 45, 50, 55, 59, 64], names: ["E", "A", "D", "G", "B", "E"], says: ["low E", "A", "D", "G", "B", "high E"], off: [-28, 21, -35, 17, -24, 30], left: [5, 4, 3, 2, 1, 0], right: [], short: true },
+    bass: { name: "Bass, 4 strings", tuning: "Standard", notes: [28, 33, 38, 43], names: ["E", "A", "D", "G"], says: ["E", "A", "D", "G"], off: [-31, 19, -22, 27], left: [3, 2, 1, 0], right: [] },
+    bass5: { name: "Bass, 5 strings", tuning: "Standard", notes: [23, 28, 33, 38, 43], names: ["B", "E", "A", "D", "G"], says: ["B", "E", "A", "D", "G"], off: [-31, 19, -22, 27, -18], left: [4, 3, 2, 1, 0], right: [] },
+    ukulele: { name: "Ukulele", tuning: "Standard (high G)", notes: [67, 60, 64, 69], names: ["G", "C", "E", "A"], says: ["G", "C", "E", "A"], off: [-26, 18, -33, 22], left: [1, 0], right: [2, 3], ys: [62, 114] },
+    chromatic: { name: "Chromatic", tuning: "Any note", chromatic: true, notes: [69, 62, 66, 60], names: ["A", "D", "F♯", "C"], says: ["A", "D", "F sharp", "C"], off: [-26, 18, -33, 22] }
+  };
+  var ICONS = {
+    on: '<path d="M11 4.700 6.600 9H3v6h3.600L11 19.300z"/><path d="M16 9a5 5 0 0 1 0 6M19.400 5.600a9 9 0 0 1 0 12.800"/>',
+    off: '<path d="M11 4.700 6.600 9H3v6h3.600L11 19.300z"/><path d="m22 9-6 6M16 9l6 6"/>',
+    down: '<path d="m6 9 6 6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>', check: '<path d="M20 6 9 17l-5-5"/>',
+    pin: '<path d="M12 17v5M9 10.800V4h6v6.800l3 3.200v3H6v-3z"/>',
+    home: '<path d="m3 11 9-8 9 8v10h-6v-7H9v7H3z"/>', library: '<path d="M4 4v16M9 4v16M14 4l5 16"/>',
+    tools: '<path d="M3 10v4M8 6v12M12 3v18M16 7v10M21 10v4"/>', groups: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M18 15a7 7 0 0 1 4 6"/>'
+  };
+  function icon(name, more) { return '<svg class="tf-ico" viewBox="0 0 24 24" aria-hidden="true"' + (more || "") + ">" + ICONS[name] + "</svg>"; }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function part(el, name) { return el.querySelector('[data-part="' + name + '"]'); }
+  function parts(el, name) { return el.querySelectorAll('[data-part="' + name + '"]'); }
+  // Written only on a change, so a repaint in the middle of an animation never restarts it.
+  function put(el, words) { if (el.textContent !== words) el.textContent = words; }
+  function html(el, markup) { if (el.tfMarkup !== markup) { el.tfMarkup = markup; el.innerHTML = markup; } }
+  function attr(el, name, value) { if (el.getAttribute(name) !== String(value)) el.setAttribute(name, value); }
+  function centsWords(c) { var n = Math.abs(Math.round(c)); return n === 0 ? "0 cents" : n + (n === 1 ? " cent " : " cents ") + (c < 0 ? "flat" : "sharp"); }
+  function signed(c) { var n = Math.round(c); return n > 0 ? "+" + n : n < 0 ? "−" + -n : "0"; }
+  function count(s) { return s.done.filter(Boolean).length; }
+  function nextOpen(s, from) { var n = s.done.length; for (var j = 1; j <= n; j++) if (!s.done[(from + j) % n]) return (from + j) % n; return null; }
+
+  function neck(k) {
+    var n = k.notes.length, one = !k.right.length, at = [], h = "", step = one ? 8 : n === 6 ? 7 : 11;
+    var ys = one ? k.left.map(function (_, i) { return 22 + 45 * i; }) : k.ys, nut = one ? ys[ys.length - 1] + 24 : ys[ys.length - 1] + 52, foot = one ? nut + 4 : nut + 16;
+    var line = "var(--border-strong)", dim = "var(--text-tertiary)";
+    h += '<path d="' + (one ? "M112 10Q150 -8 188 14Q196 28 178 50L176 " + (nut + 2) + "H124L116 44Q108 24 112 10Z" : "M92 16Q150 -4 208 16L222 36Q228 120 196 " + (nut + 2) + "H104Q72 120 78 36Z") + '" fill="var(--surface-sunken)" stroke="' + line + '" stroke-width="1.5"/>';
+    [k.left, k.right].forEach(function (side, right) {
+      side.forEach(function (s, row) {
+        var y = ys[row], post = one ? 140 : right ? 186 : 114;
+        at[s] = { x: right ? 256 : 0, y: y, post: post };
+        h += '<rect x="' + (right ? 198 : 58) + '" y="' + (y - 3) + '" width="' + (one ? 74 : 44) + '" height="6" rx="3" fill="' + line + '"/><ellipse data-peg="' + s + '" cx="' + (right ? 240 : 60) + '" cy="' + y + '" rx="13" ry="9" fill="' + dim + '"/>';
+      });
+    });
+    at.forEach(function (p, i) {
+      var x = 150 + (i - (n - 1) / 2) * step, w = 2.8 - 1.8 * i / (n - 1);
+      h += '<polyline data-line="' + i + '" data-w="' + w + '" points="' + p.post + "," + p.y + " " + x + "," + nut + " " + x + "," + foot + '" fill="none" stroke="' + dim + '" stroke-width="' + w + '"/><circle cx="' + p.post + '" cy="' + p.y + '" r="7" fill="var(--surface-card)" stroke="' + line + '" stroke-width="1.5"/>';
+    });
+    h += '<rect x="' + (one ? 122 : 102) + '" y="' + (nut - 2) + '" width="' + (one ? 56 : 96) + '" height="6" rx="2" fill="' + line + '"/>';
+    return '<div class="tf-neck" data-part="neck" style="height:' + foot + 'px"><svg viewBox="0 0 300 ' + foot + '" width="300" height="' + foot + '" aria-hidden="true">' + h + "</svg>" +
+      at.map(function (p, i) { return '<button type="button" class="tf-str" data-part="string" data-press="string" data-v="' + i + '" style="left:' + p.x + "px;top:" + (p.y - 22) + 'px"><span aria-hidden="true">' + k.names[i] + "</span><i>" + icon("check") + "</i></button>"; }).join("") + "</div>";
+  }
+
+  function meter(w) {
+    var c = w / 2, half = c - 18, zone = Math.max(14, half * 4 / 50), h = "";
+    for (var t = -50; t <= 50; t += 10) if (t) { var x = c + t / 50 * half, b = t % 20 ? 8 : 6; h += '<path d="M' + x + " " + (31 - b) + "V" + (31 + b) + '" stroke="var(--border-strong)" stroke-width="1.5"/>'; }
+    return '<svg class="tf-meter" data-part="meter" data-half="' + half + '" data-c="' + c + '" data-zone="' + zone + '" viewBox="0 0 ' + w + ' 62" role="img" aria-label="Flat to sharp meter">' +
+      '<rect data-part="zone" x="' + (c - zone) + '" y="8" width="' + 2 * zone + '" height="46" rx="10" fill="var(--accent-soft)"/><path d="M' + (c - half) + " 31H" + (c + half) + '" stroke="var(--border-strong)" stroke-width="2"/>' + h +
+      '<path d="M' + c + ' 8V54" stroke="var(--accent)" stroke-width="2.500"/><g data-part="chev" fill="none" stroke="var(--off)" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"></g>' +
+      '<rect data-part="mark" y="16" height="30" rx="11"/><path data-part="markcheck" d="M' + (c - 7) + ' 31l5 5 9-10" fill="none" stroke="var(--text-on-accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path data-part="ring" pathLength="100" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="butt" d="M' + c + " 3H" + (c + zone - 9) + "a14 14 0 0 1 14 14V45a14 14 0 0 1 -14 14H" + (c - zone + 9) + "a14 14 0 0 1 -14 -14V17a14 14 0 0 1 14 -14Z" + '"/></svg>';
+  }
+
+  /** Fills `el` with one tuner card for `o`: kind, dark, largest, still, device (none, phone or pad). `paint` then draws a state on it. */
+  function build(el, o) {
+    var k = KINDS[o.kind], wide = o.device === "pad", trail = !k.short;
+    el.className = "tf " + (o.device === "phone" ? "tf-phone" : wide ? "tf-pad" : "tf-crop");
+    if (o.dark) el.setAttribute("data-theme", "dark"); else el.removeAttribute("data-theme");
+    attr(el, "data-size", o.largest ? "largest" : "default"); attr(el, "data-still", o.still ? "yes" : "no");
+    var head = '<div class="tf-head" data-part="head"><button type="button" class="tf-kind" data-part="kind"><span>' + k.name + "<small>" + (k.chromatic ? k.tuning : k.tuning + " · A4 = 440 Hz") + "</small></span>" + icon("right") + '</button><div class="tf-modes"><button type="button" class="tf-speak" data-part="speak" data-press="sound"></button><button type="button" class="tf-pill" data-part="pill" data-press="menu"><span data-part="pilltext"></span></button></div><div class="tf-menu" data-part="menu" role="menu" hidden></div></div>';
+    var w = wide ? 480 : 342;
+    var stage = '<div class="tf-stage"' + (trail ? "" : " data-short") + '><div class="tf-pane" data-part="tune"><div class="tf-note"><span class="tf-tag" data-part="tag">Last reading</span><div class="tf-letter" data-part="letter"><span data-part="name"></span><sub data-part="oct"></sub></div><div class="tf-cents" data-part="cents"></div></div>' + meter(w) +
+      '<div class="tf-ends"><span>Flat</span><span>Sharp</span></div><div class="tf-word" data-part="word"></div><div class="tf-sub" data-part="sub"></div>' +
+      (trail ? '<svg class="tf-trail" viewBox="0 0 ' + w + ' 30" preserveAspectRatio="none" aria-hidden="true" data-w="' + w + '"><rect y="13" width="' + w + '" height="4" rx="2" fill="var(--accent-soft)"/><path d="M0 15H' + w + '" stroke="var(--border-strong)" stroke-dasharray="3 4"/><path data-part="trail" fill="none" stroke-width="2.500" stroke-linejoin="round" stroke-linecap="round"/></svg>' : "") +
+      '</div><div class="tf-pane tf-done" data-part="done" role="status"><div class="tf-tick"><svg viewBox="0 0 112 112" aria-hidden="true"><path pathLength="100" d="M33 58 50 74 80 41"/></svg></div><div class="tf-title" data-part="title"></div><div class="tf-sub" data-part="after"></div><button type="button" class="tf-strum" data-part="strum" data-press="strum">Strum all strings</button></div></div>';
+    var body = '<div class="tf-card" data-part="card">' + (o.largest ? stage + head : head + stage) + (k.chromatic ? "" : neck(k)) + "</div>";
+    if (o.device) {
+      var tabs = [["home", "Home"], ["library", "Library"], ["tools", "Tools"], ["groups", "Groups"]].map(function (t) { return "<span" + (t[0] === "tools" ? " data-here" : "") + ">" + icon(t[0]) + t[1] + "</span>"; }).join("");
+      body = (wide ? '<div class="tf-side" aria-hidden="true">' + tabs + "</div>" : "") + '<div class="tf-scroll" data-part="scroll"><h4>Tools</h4><div class="tf-seg" aria-hidden="true"><span>Metronome</span><span>Tuner</span></div>' + body + '<div class="tf-hint">' + (k.chromatic ? "Play any note. The marker rests in the green when it is in tune." : "Play one string at a time. Turn its peg until the marker rests in the green.") + "</div></div>" + (wide ? "" : '<div class="tf-bar" data-part="bar" aria-hidden="true">' + tabs + "</div>");
+    }
+    el.innerHTML = body;
+  }
+
+  /** The words of a state: the one place they are written. */
+  function words(s) {
+    var k = KINDS[s.kind], n = k.notes.length, c = s.cents, next = k.chromatic ? null : nextOpen(s, s.cur), of = count(s) + " of " + n + " strings done";
+    switch (s.phase) {
+      case "tune": case "held": return { word: c < 0 ? "Tighten" : "Loosen", sub: centsWords(c), tone: "off" };
+      case "hold": return { word: "Let it ring", sub: centsWords(c), tone: "good" };
+      case "again": return { word: "In tune", sub: next === null ? "All " + n + " strings in tune" : "Next, the " + k.says[next] + " string", tone: "good" };
+      case "done": return { title: cap(k.says[s.cur]) + " is in tune", after: k.chromatic ? "Play the next note" : "Next, the " + k.says[next] + " string" };
+      case "all": return { title: "All " + n + " strings in tune", after: "Strum them once to check them together" };
+      case "next": return k.chromatic ? { word: "Play the next note", sub: "" } : { word: "Now play the " + k.says[s.cur] + " string", sub: s.auto ? "Or any other string" : of };
+      default: return k.chromatic ? { word: "Play a note", sub: "" } : s.auto ? { word: "Play a string", sub: "Start with any string" } : { word: "Play the " + k.says[s.cur] + " string", sub: "Bring the marker into the green" };
+    }
+  }
+
+  function paint(el, s) {
+    var k = KINDS[s.kind], w = words(s), finish = !!w.title, reading = /tune|hold|held|again/.test(s.phase), held = s.phase === "held", c = s.cents || 0;
+    attr(part(el, "tune"), "data-on", finish ? "no" : "yes"); attr(part(el, "done"), "data-on", finish ? "yes" : "no");
+    if (finish) { put(part(el, "title"), w.title); put(part(el, "after"), w.after); part(el, "strum").hidden = s.phase !== "all"; }
+    else {
+      put(part(el, "word"), w.word); put(part(el, "sub"), w.sub); attr(part(el, "word"), "data-tone", w.tone || "plain");
+      var blank = !reading && (k.chromatic || (s.auto && s.phase === "wait"));
+      put(part(el, "name"), blank ? "–" : k.names[s.cur]); put(part(el, "oct"), blank ? "" : String(Math.floor(k.notes[s.cur] / 12) - 1));
+      attr(part(el, "letter"), "data-quiet", blank ? "yes" : "no"); part(el, "name").classList.toggle("tf-dim", held);
+      part(el, "tag").hidden = !held;
+      put(part(el, "cents"), reading ? signed(c) : ""); attr(part(el, "cents"), "data-tone", w.tone || "plain");
+      var m = part(el, "meter"), mid = +m.dataset.c, half = +m.dataset.half, zone = +m.dataset.zone, good = s.phase === "hold" || s.phase === "again", box = s.phase === "again" ? 44 : 22;
+      var x = mid + Math.max(-50, Math.min(50, s.phase === "again" ? 0 : c)) / 50 * half, mark = part(el, "mark"), chev = "", dir = c < 0 ? 1 : -1;
+      mark.style.display = reading ? "" : "none"; mark.style.opacity = held ? 0.55 : 1;
+      attr(mark, "x", (x - box / 2).toFixed(1)); attr(mark, "width", box); attr(mark, "fill", good ? "var(--fill)" : "var(--off)"); attr(mark, "stroke", good ? "var(--accent)" : "none"); attr(mark, "stroke-width", 1.5);
+      part(el, "markcheck").style.display = s.phase === "again" ? "" : "none";
+      if (s.phase === "tune") for (var i = 0; i < 3; i++) { var cx = x + dir * (24 + i * 11); if (dir * (mid - dir * (zone + 8) - cx) > 0) chev += '<path opacity="' + [1, 0.6, 0.35][i] + '" d="M' + (cx - 3 * dir) + " 25L" + (cx + 3 * dir) + " 31L" + (cx - 3 * dir) + ' 37"/>'; }
+      html(part(el, "chev"), chev);
+      var ring = part(el, "ring"); ring.style.display = s.phase === "hold" && s.fill > 0 ? "" : "none"; attr(ring, "stroke-dasharray", (100 * (s.fill || 0)).toFixed(1) + " 100");
+      attr(m, "aria-valuetext", reading ? centsWords(c) : "No reading");
+      var trail = part(el, "trail");
+      if (trail) { var tw = +trail.parentNode.dataset.w; attr(trail, "d", reading ? s.trail.map(function (p, j) { return (j ? "L" : "M") + (tw - 4 - p[0] / 4000 * (tw - 4)).toFixed(1) + " " + (15 - Math.max(-50, Math.min(50, p[1])) * 0.26).toFixed(1); }).join("") : ""); attr(trail, "stroke", good ? "var(--accent)" : "var(--text-secondary)"); trail.style.opacity = held ? 0.55 : 1; }
+    }
+    var call = s.phase === "next" ? s.cur : s.phase === "done" && !k.chromatic ? nextOpen(s, s.cur) : null;
+    parts(el, "string").forEach(function (b, i) {
+      var now = !finish && s.cur === i && !(s.auto && s.phase === "wait"), done = !!s.done[i];
+      attr(b, "data-s", now ? "now" : done ? "done" : ""); attr(b, "data-tick", done ? "yes" : "no"); attr(b, "data-call", call === i ? "yes" : "no");
+      attr(b, "aria-label", cap(k.says[i]) + " string" + (done ? ", in tune" : "") + (now && reading ? ", tuning now" : "") + (call === i ? ", next" : ""));
+      var line = el.querySelector('[data-line="' + i + '"]'), lit = now || done;
+      attr(line, "stroke", lit ? "var(--accent)" : "var(--text-tertiary)"); attr(line, "stroke-width", +line.dataset.w + (now ? 1 : 0));
+      attr(el.querySelector('[data-peg="' + i + '"]'), "fill", lit ? "var(--accent)" : "var(--text-tertiary)");
+    });
+    var auto = s.auto || k.chromatic, pill = part(el, "pill");
+    attr(pill, "data-mode", auto ? "auto" : "picked");
+    html(part(el, "pilltext"), auto ? "Auto" + (k.chromatic ? "" : icon("down")) : icon("pin") + cap(k.says[s.cur]) + icon("down"));
+    attr(pill, "aria-label", auto ? "Tuner mode, Auto" : "Tuner mode, " + k.says[s.cur] + " string picked"); pill.disabled = !!k.chromatic;
+    var speak = part(el, "speak"); html(speak, icon(s.sound ? "on" : "off")); attr(speak, "aria-pressed", !!s.sound); attr(speak, "aria-label", "Tuner sound");
+    var menu = part(el, "menu"); menu.hidden = !s.menu;
+    html(menu, '<button type="button" role="menuitem" data-press="auto">' + icon("check", s.auto ? "" : " data-off") + 'Auto</button><button type="button" role="menuitem" data-press="strum">' + icon("check", " data-off") + "Strum all strings</button>");
+  }
+
+  /** The String chime: the string's note raised by octaves to 640 Hz or more, then 1.5 times it 90 ms later; the last string adds every string's note. */
+  function chime(rate, k, i, last) {
+    var out = new Float32Array(Math.floor(rate * (last ? 1.7 : 0.55))), max = 0, j;
+    function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+    function bell(at, f, loud, decay) {
+      var from = Math.floor(at * rate);
+      for (var n = from; n < out.length; n++) { var t = (n - from) / rate, v = 0; [[1, 1, 1], [2, 0.42, 1.7], [3, 0.16, 2.6], [4, 0.2, 6]].forEach(function (p) { if (f * p[0] < rate * 0.45) v += p[1] * Math.exp(-t * decay * p[2]) * Math.sin(2 * Math.PI * f * p[0] * t); }); out[n] += loud * Math.min(1, t / 0.003) * v; }
+    }
+    var f = hz(k.notes[i]); while (f < 640) f *= 2; while (f >= 1280) f /= 2;
+    bell(0, f, 0.8, 7); bell(0.09, f * 1.5, 1, 6.5);
+    if (last) { var lift = 0; while (hz(Math.min.apply(null, k.notes) + lift) < 320) lift += 12; k.notes.slice().sort(function (a, b) { return a - b; }).forEach(function (m, x) { bell(0.26 + x * 0.055, hz(m + lift), 0.55, 2.6); }); }
+    for (j = 0; j < out.length; j++) max = Math.max(max, Math.abs(out[j]));
+    for (j = 0; j < out.length; j++) out[j] = out[j] / max * 0.8 * Math.min(1, (out.length - j) / (rate * 0.04));
+    return out;
+  }
+  var audio = null;
+  function wake() { var A = window.AudioContext || window.webkitAudioContext; if (!audio && A) audio = new A(); if (audio && audio.state === "suspended") audio.resume(); }
+  function sound(k, i, last) {
+    if (!audio) return;
+    var x = chime(audio.sampleRate, k, i, last), b = audio.createBuffer(1, x.length, audio.sampleRate), n = audio.createBufferSource(), g = audio.createGain();
+    b.copyToChannel(x, 0); n.buffer = b; g.gain.value = LOUDNESS; n.connect(g); g.connect(audio.destination); n.start();
+  }
+
+  function start(kind, more) { var s = { kind: kind, auto: false, sound: true, phase: "wait", cur: 0, cents: null, fill: 0, trail: [], menu: false, done: KINDS[kind].notes.map(function () { return false; }) }; for (var key in more) s[key] = more[key]; return s; }
+  var live = document.getElementById("tfd-live"), look = { kind: "guitar", device: "phone", dark: false, largest: false, still: false }, S = start("guitar"), timer = 0, all = false, from = 0, begun = 0, holdFrom = 0, history = [];
+  var calm = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+  function still() { return look.still || calm.matches; }
+  function says(t) { put(document.getElementById("tfd-says"), t); }
+  function draw() {
+    paint(live, S);
+    var n = KINDS[S.kind].notes.length, full = !KINDS[S.kind].chromatic && count(S) === n;
+    put(document.querySelector('[data-do="one"]'), full ? "Start over" : KINDS[S.kind].chromatic ? "Play a note" : "Tune one string"); put(document.querySelector('[data-do="all"]'), all ? "Stop" : "Tune them all");
+    document.querySelector('[data-do="all"]').hidden = full || !!KINDS[S.kind].chromatic;
+  }
+  function stop() { clearTimeout(timer); cancelAnimationFrame(frame); all = false; }
+  var frame = 0;
+  function rebuild() { build(live, look); draw(); }
+  function restart(kind) { stop(); look.kind = kind || look.kind; S = start(look.kind, { auto: S.auto && !KINDS[look.kind].chromatic, sound: S.sound }); says(""); rebuild(); }
+  function tune(i) {
+    clearTimeout(timer); cancelAnimationFrame(frame); S.menu = false; S.cur = i; S.phase = "tune"; S.fill = 0; holdFrom = 0; history = [];
+    from = KINDS[S.kind].off[i]; begun = performance.now(); says(""); step();
+  }
+  function step() {
+    var t = performance.now() - begun, p = Math.max(0, Math.min(1, (t - 350) / 1150)), e = p < 0.5 ? 2 * p * p : 1 - Math.pow(2 - 2 * p, 2) / 2;
+    S.cents = S.done[S.cur] ? 1 : from * (1 - e) + (p === 1 ? Math.sin(t / 110) * 0.9 : 0);
+    history.push([performance.now(), S.cents]); S.trail = history.map(function (h) { return [performance.now() - h[0], h[1]]; });
+    if (S.done[S.cur]) { S.phase = "again"; draw(); return; }
+    if (Math.abs(S.cents) < 4) {
+      if (!holdFrom) holdFrom = performance.now();
+      S.phase = "hold"; S.fill = still() ? 0 : Math.min(1, (performance.now() - holdFrom) / HOLD);
+      if (performance.now() - holdFrom >= HOLD) { finish(); return; }
+    }
+    draw(); frame = requestAnimationFrame(step);
+  }
+  function finish() {
+    var k = KINDS[S.kind], last;
+    if (!k.chromatic) S.done[S.cur] = true;
+    last = !k.chromatic && count(S) === k.notes.length; S.phase = last ? "all" : "done"; S.fill = 0;
+    if (last) all = false;
+    if (S.sound) sound(k, S.cur, last);
+    says(look.device === "pad" ? (S.sound ? "The chime. An iPad has no tap." : "The sound is off.") : (S.sound ? "The chime and " : "The sound is off. ") + (S.sound ? (last ? "three taps." : "two taps.") : (last ? "Three taps." : "Two taps.")));
+    draw(); if (!last) timer = setTimeout(goOn, FINISH);
+  }
+  function goOn() {
+    S.cur = KINDS[S.kind].chromatic ? (S.cur + 1) % KINDS[S.kind].notes.length : nextOpen(S, S.cur); S.cents = null; S.trail = []; S.phase = "next"; draw();
+    if (all) timer = setTimeout(function () { tune(S.cur); }, 1100);
+  }
+  function press(what, v) {
+    var k = KINDS[S.kind];
+    if (what === "sound") { S.sound = !S.sound; draw(); }
+    if (what === "menu") { S.menu = !S.menu; draw(); }
+    if (what === "auto") { S.auto = true; S.menu = false; draw(); }
+    if (what === "strum") { S.menu = false; says("Opens the strum check, drawn on the Tuner card."); draw(); }
+    if (what === "string") { all = false; S.auto = false; wake(); tune(v); }
+    if (what === "one") { wake(); if (!k.chromatic && count(S) === k.notes.length) restart(); else { all = false; tune(S.phase === "done" && !k.chromatic || S.phase === "again" ? nextOpen(S, S.cur) : S.cur); } }
+    if (what === "all") { if (all) { stop(); if (S.phase === "done") goOn(); else if (S.phase !== "next") { S.phase = "wait"; S.cents = null; draw(); } else draw(); } else { wake(); all = true; tune(S.done[S.cur] ? nextOpen(S, S.cur) : S.cur); } }
+  }
+  live.addEventListener("click", function (e) { var b = e.target.closest("[data-press]"); if (b && !b.disabled) press(b.dataset.press, +b.dataset.v); });
+  var kinds = document.getElementById("tfd-kinds");
+  Object.keys(KINDS).forEach(function (id) { var b = document.createElement("button"); b.type = "button"; b.dataset.kind = id; b.textContent = KINDS[id].name; attr(b, "aria-pressed", id === "guitar"); kinds.appendChild(b); });
+  document.querySelector(".tfd-ctl").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.kind) { kinds.querySelectorAll("button").forEach(function (o) { attr(o, "aria-pressed", o === b); }); restart(b.dataset.kind); return; }
+    var what = b.dataset.do;
+    if (what === "one" || what === "all") { press(what); return; }
+    if (what === "pad") look.device = look.device === "pad" ? "phone" : "pad"; else look[what] = !look[what];
+    attr(b, "aria-pressed", what === "pad" ? look.device === "pad" : look[what]); rebuild();
+  });
+  ["pad", "dark", "largest", "still"].forEach(function (w) { attr(document.querySelector('[data-do="' + w + '"]'), "aria-pressed", false); });
+
+  function settle(from_, to) { var t = []; for (var i = 0; i <= 40; i++) t.push([4000 - i * 100, to + (from_ - to) * Math.exp(-i / 9)]); return t; }
+  function marks(kind, n) { return KINDS[kind].notes.map(function (_, i) { return i < n; }); }
+  var STATES = {
+    tune: function (k) { return start(k, { phase: "tune", cents: -28, trail: settle(-44, -28) }); },
+    held: function (k) { return start(k, { phase: "held", cents: -12, trail: settle(-40, -12) }); },
+    hold: function (k) { return start(k, { phase: "hold", cents: 1, fill: 0.6, trail: settle(-40, 1) }); },
+    done: function (k) { return start(k, { phase: "done", done: marks(k, KINDS[k].chromatic ? 0 : 1) }); },
+    next: function (k) { return start(k, { phase: "next", cur: 1, done: marks(k, KINDS[k].chromatic ? 0 : 1) }); },
+    again: function (k) { return start(k, { phase: "again", cents: 1, done: marks(k, 1), trail: settle(-6, 1) }); },
+    all: function (k) { return start(k, { phase: "all", cur: KINDS[k].notes.length - 1, done: marks(k, KINDS[k].notes.length) }); },
+    autowait: function (k) { return start(k, { auto: true }); },
+    autonext: function (k) { return start(k, { auto: true, phase: "next", cur: 1, done: marks(k, 1) }); },
+    muted: function (k) { return start(k, { sound: false }); },
+    menu: function (k) { return start(k, { menu: true }); },
+    wait: function (k) { return start(k, {}); }
+  };
+  var SHEETS = [
+    ["From flat to done", {}, [["Tuning", "tune"], ["In the green for half a second", "hold"], ["Finished, for 1 second", "done"], ["The next string", "next"], ["Every string done", "all"], ["The last reading", "held"], ["A finished string played again", "again"]]],
+    ["Auto, a picked string and the sound", {}, [["Auto, before the first string", "autowait"], ["Auto suggests the next string", "autonext"], ["A picked string", "wait"], ["The mode menu", "menu"], ["Sound off", "muted"]]],
+    ["Dark", { dark: true }, [["Tuning", "tune"], ["Half a second", "hold"], ["Finished", "done"], ["The next string", "next"], ["Every string done", "all"]]],
+    ["Every headstock above the tab bar, iPhone 18 Pro", { device: "phone" }, [["Guitar, acoustic", "next", "guitar"], ["Guitar, electric", "tune", "electric"], ["Bass, 4 strings", "next", "bass"], ["Bass, 5 strings", "next", "bass5"], ["Ukulele", "next", "ukulele"], ["Chromatic, one tick for each note", "done", "chromatic"], ["Chromatic, after the tick", "next", "chromatic"]]],
+    ["Largest text", { device: "phone", largest: true }, [["Half a second", "hold"], ["Finished", "done"], ["The next string", "next"], ["Every string done", "all"], ["Dark", "done", "bass", { dark: true }]]],
+    ["Reduce Motion", { still: true }, [["Half a second, no closing ring", "hold", "guitar", { still: true }], ["Finished", "done"], ["The next string, a steady ring", "next"]]],
+    ["iPad", { device: "pad" }, [["Finished", "done"], ["The next string, dark", "next", "bass", { dark: true }]]]
+  ];
+  var sheets = document.getElementById("tfd-sheets");
+  SHEETS.forEach(function (sheet) {
+    var h = document.createElement("h3"), row = document.createElement("div"); h.textContent = sheet[0]; row.className = "tfd-set"; sheets.append(h, row);
+    sheet[2].forEach(function (f) {
+      var o = Object.assign({ kind: f[2] || "guitar" }, sheet[1], f[3] || {}), fig = document.createElement("figure"), title = document.createElement("figcaption"), box = document.createElement("div"), s = STATES[f[1]](o.kind);
+      if (o.still) s.fill = 0;
+      fig.className = "tfd-fig"; if (o.device === "pad") fig.dataset.pad = ""; title.textContent = f[0]; fig.append(title, box); row.append(fig); build(box, o); paint(box, s); box.inert = true;
+    });
+  });
+  if (calm.addEventListener) calm.addEventListener("change", draw);
+  rebuild();
+  window.TunerFinishCard = { build: build, paint: paint, states: STATES, kinds: KINDS };
+})();
+</script>
+</body></html>
