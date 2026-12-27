@@ -10886,12 +10886,12 @@
         }
       }
     },
-    "When you sign in to start or join a team, or to buy Plus, we keep your display name, a profile photo if you choose to add one, your sign-in with Apple or Google, your team memberships and the songs, setlists, dates, posts and notes you or your team add. If you buy Plus, the songs of your own sync between your devices.": {
+    "When you sign in, we keep your display name, a profile photo if you choose to add one, your sign-in with Apple or Google, your team memberships and the songs, setlists, dates, posts and notes you or your team add. Your own songs are kept with your account too, including the ones you added before you signed in, so they are the same on all your devices. Your team does not see them unless you add them to the team. Deleting your account deletes them from our server.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Als je inlogt om een team te starten of lid te worden, of om Plus te kopen, bewaren we je weergavenaam, een profielfoto als je die toevoegt, je login met Apple of Google, je teamlidmaatschappen en de nummers, setlists, datums, berichten en notities die jij of je team toevoegt. Als je Plus koopt, synchroniseren je eigen nummers tussen je apparaten."
+            "value": "Als je inlogt, bewaren we je weergavenaam, een profielfoto als je die toevoegt, je login met Apple of Google, je teamlidmaatschappen en de nummers, setlists, datums, berichten en notities die jij of je team toevoegt. Je eigen nummers bewaren we ook bij je account, inclusief de nummers die je toevoegde voordat je inlogde, zodat ze op al je apparaten hetzelfde zijn. Je team ziet ze niet, tenzij je ze aan het team toevoegt. Als je je account verwijdert, worden ze van onze server verwijderd."
           }
         }
       }

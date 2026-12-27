@@ -1,5 +1,5 @@
-// the privacy policy the app shows having the sections of `docs/PRIVACY-POLICY.md`, in its order and with its words
-// (`PrivacyPolicyTests`)
+// the privacy policy the app shows having the sections of `docs/PRIVACY-POLICY.md`, in its order and with its words, and naming
+// Plus only when a release sells it (`PrivacyPolicyTests`)
 
 import XCTest
 
@@ -33,5 +33,13 @@ final class PrivacyPolicyTests: XCTestCase {
         for (shown, written) in zip(PrivacyPolicyScreen.sections, document) where shown.title == written.title {
             XCTAssertEqual(shown.body, written.body, "the app's \"\(shown.title)\" section differs from docs/PRIVACY-POLICY.md")
         }
+    }
+
+    /// Intent (#1452, "The policy does not name Plus while no build sells it, and a test fails when the two disagree"). The same switch
+    /// decides whether a person's own songs need Plus to reach the server (`PlusModel.syncSongs`), so the release that turns payment on
+    /// fails here until the policy says what Plus changes.
+    func testThePolicyNamesPlusOnlyWhenAReleaseSellsIt() {
+        let namingPlus = PrivacyPolicyScreen.sections.filter { $0.body.contains("Plus") }.map(\.title)
+        XCTAssertEqual(!namingPlus.isEmpty, Payments.releaseEnabled, "sections that name Plus: \(namingPlus)")
     }
 }
