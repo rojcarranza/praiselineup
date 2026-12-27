@@ -21,12 +21,13 @@ struct ToolsScreen: View {
     @State private var tuner = Tuner.restored()
     @Environment(DisplaySettings.self) private var settings
     @Environment(Store.self) private var store
+    @Environment(PushModel.self) private var push
     @Environment(\.scenePhase) private var scenePhase
     @State private var shown = false
 
     /// The tuner listens exactly while its page shows and the app is in front; it closes the microphone when either ends, and listens again
-    /// on return. Stage mode covers Tools, so it has ended the listen already and the app's own moves change nothing under it.
-    private var wantsTuner: Bool { segment == .tuner && shown }
+    /// on return. Stage mode, which a widget or Siri can start from here, counts by itself: SwiftUI does not call `onDisappear` under its cover.
+    private var wantsTuner: Bool { segment == .tuner && shown && !push.holdsStage }
 
     var body: some View {
         ScrollView {
