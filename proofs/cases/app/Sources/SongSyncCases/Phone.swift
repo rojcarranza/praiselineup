@@ -1,0 +1,173 @@
+import ChordKit
+import Domain
+import Foundation
+
+@testable import PraiseLineup
+
+/// The clock of an engine that never sends a round by itself: every round is one the case asks for.
+struct StoppedClock: AppClock {
+    var now: Duration { .zero }
+    func sleep(for duration: Duration) async throws { try await Task.sleep(for: .seconds(86_400)) }
+}
+
+/// One leader's phone: the app's own store, sign-in and sync. Each change is made with the call its screen makes, and `last` and `Shown` keep
+/// what the rules speak of apart from what the app keeps.
+@MainActor
+final class Phone {
+    let name: String
+    private let folder: URL
+    /// The sign-in the phone keeps while the app is closed.
+    private let signIn = MemorySessionStorage()
+    private(set) var store: Store, account: AccountModel, engine: SyncEngine
+    private var editor: (opening: SongEditorOpening, draft: SongEditorDraft, existing: Song)?
+    private var chart: ChartEditSession?
+    /// The last words this leader saved that are not settled yet: not on the server, not let go and not refused.
+    private(set) var last: Words?
+
+    init(_ name: String, in folder: URL) async {
+        self.name = name
+        self.folder = folder.appendingPathComponent(name)
+        (store, account, engine) = Self.app(at: self.folder, signIn)
+        await account.signInForTest(id: name, name: name)
+        await engine.syncNow()
+        precondition(song != nil, "\(name)'s phone read no song")
+    }
+
+    private static func app(at folder: URL, _ signIn: MemorySessionStorage) -> (Store, AccountModel, SyncEngine) {
+        let store = Store(directory: folder)
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [ChurchServerLink.self]
+        let account = AccountModel(
+            store: store, storage: signIn, baseURL: URL(string: "https://songsync.invalid")!, session: URLSession(configuration: config))
+        return (store, account, SyncEngine(store: store, account: account, clock: StoppedClock()))
+    }
+
+    private let id = ChurchServer.song
+    /// The song as the library lists it; nil once it is gone or out of the library.
+    var song: Song? { store.songs.first { $0.id == id } }
+    var question: SongConflict? { store.state.sync?.conflicts.first { $0.id == id } }
+    var waits: Bool { store.outbox.contains(.song(id)) || store.outbox.contains(.removeSong(id)) }
+
+    private func saved(_ words: Words, builtOn base: Words) {
+        last = words
+        Shown.saved(words, by: name, on: base)
+    }
+
+    func make(_ change: String, _ value: String) async {
+        switch change {
+        case "sync": await engine.syncNow()
+        case "restart":
+            (store, account, engine) = Self.app(at: folder, signIn)
+            (editor, chart) = (nil, nil)
+            await account.restore()
+        default: edit(change, value)
+        }
+    }
+
+    /// What a person does on their screen, with no wait: it can also happen while a request is on its way.
+    func edit(_ change: String, _ value: String) {
+        switch change {
+        // The song editor (SongEditorScreen.seed and write).
+        case "open": editor = song.map { (store.editorOpening($0), SongEditorDraft(song: $0), $0) }
+        case "title": editor!.draft.title = value
+        case "tempo": editor!.draft.bpm = Int(value)!
+        case "words": editor!.draft.text = editor!.draft.text.replacingOccurrences(of: "[D]", with: "[\(value)]")
+        case "save":
+            let (opening, draft, existing) = editor!
+            editor = nil
+            let mine = draft.song(existing: song ?? existing, id: id)
+            saved(Words(mine), builtOn: Words(opening.song))
+            store.saveFromEditor(mine, openedOn: opening)
+        // Edit chart, for everyone (SongClick.startEditing, SongPageSheets and SongPageModel.save).
+        case "chart": chart = ChartEditSession(song: store.song(id)!, marks: [], scope: .all, base: store.songVersion(id))
+        case "chord":
+            precondition(chart!.changeChord(ChartChordTarget(anchor: InkAnchor(section: 0, line: 0, segment: 0), chord: "D", offset: 0), to: value))
+        case "savechart":
+            saved(Words(chart!.song), builtOn: Words(chart!.saved.song))
+            _ = store.saveChart(&chart!)
+        // The song page's own saves, each made on the song as it shows.
+        case "teamtempo": direct { store.saveTeamTempo(Int(value)!, for: id, from: .library) }
+        case "order":
+            direct { precondition(store.saveSongOrder(value.replacingOccurrences(of: "_", with: " ").split(separator: "+").map(String.init), for: id)) }
+        case "remove":
+            _ = store.removeSong(id)
+            last = nil
+        // "Your version or theirs".
+        case "mine":
+            let asked = question!
+            Shown.picked(Words(asked.mine), over: Words(asked.theirs))
+            if asked.state == .songGone { last = nil }
+            store.resolve(asked, choosing: .mine)
+        case "theirs":
+            let asked = question!
+            if last == Words(asked.mine) { last = nil }
+            store.resolve(asked, choosing: .theirs)
+        // Dates, setlists and events.
+        case "place":
+            let date = store.service(ChurchServer.date)!
+            store.updateDate(date.id, kind: date.kind, date: date.date, place: value, sets: date.sets)
+        case "setlist":
+            var lineup = store.lineup(for: ChurchServer.date)
+            lineup.entries = value.split(separator: "+").map { LineupEntry(songID: $0 == "Holy" ? ChurchServer.song : ChurchServer.other) }
+            store.saveLineup(lineup, for: ChurchServer.date)
+        case "event":
+            let event = store.churchEvent(ChurchServer.event)!
+            precondition(store.updateGroupEvent(event.id, title: value, startsAt: event.startsAt, endsAt: event.endsAt, place: event.place, note: event.note))
+        default: fatalError("no change is named \(change)")
+        }
+    }
+
+    /// The words are read back after the save, so a save that did nothing or the wrong thing is caught by the order's ending, not by R2 here.
+    private func direct(_ save: () -> Void) {
+        let base = Words(song!)
+        save()
+        saved(Words(store.song(id)!), builtOn: base)
+    }
+
+    /// The server took these words.
+    func settled(_ words: Words) { if last == words { last = nil } }
+    /// The server refused these words for good, which settles them only once the app says so.
+    func refused(_ words: Words) { if store.lastRefusal != nil { settled(words) } }
+
+    var broken: String? {
+        if let last {
+            let stays = song.map(Words.init) == last && waits || question.map { Words($0.mine) } == last
+            if !stays { return "R2: \(name)'s last words (\(last)) are neither on their phone waiting to go nor in the question" }
+        }
+        let server = ChurchServer.now
+        if !waits, question == nil, server.readUpTo[name] == server.changes, song.map(Words.init) != server.held {
+            let shown = song.map { "\(Words($0))" } ?? "no song"
+            return "R5: \(name) has nothing to send and shows \(shown), the server holds \(server.held.map { "\($0)" } ?? "none")"
+        }
+        return nil
+    }
+
+    var shows: String {
+        let page = store.service(ChurchServer.date)!
+        let setlist = store.lineup(for: ChurchServer.date).entries.compactMap { store.song($0.songID)?.title }.joined(separator: "+")
+        let others = [page.place, setlist, store.churchEvent(ChurchServer.event)!.title].filter { !$0.isEmpty && $0 != "Picnic" }
+        return
+            ([song.map { "\(Words($0))" } ?? "no song"] + others + (waits ? ["waits"] : [])
+            + (question.map { ["asks \(Words($0.mine)) or \($0.state == .songGone ? "gone" : "\(Words($0.theirs))")"] } ?? [])).joined(separator: ", ")
+    }
+}
+
+/// Which words each saved version was made with in view, and who saved it: kept by the replay, never read from the app.
+@MainActor
+enum Shown {
+    static var by: [Words: String] = [:]
+    static var behind: [Words: Set<Words>] = [:]
+
+    static func saved(_ words: Words, by name: String, on base: Words) {
+        by[words] = name
+        behind[words, default: []].formUnion(behind[base, default: []].union([base]))
+    }
+    static func picked(_ mine: Words, over theirs: Words) { behind[mine, default: []].formUnion(behind[theirs, default: []].union([theirs])) }
+
+    static func broken(_ save: (who: String, before: Words, after: Words)) -> String? {
+        guard let author = by[save.before], author != save.who, save.before != save.after, !behind[save.after, default: []].contains(save.before) else {
+            return nil
+        }
+        return "R3: \(save.who)'s save (\(save.after)) replaced \(author)'s (\(save.before)), which \(save.who) was not shown"
+    }
+}

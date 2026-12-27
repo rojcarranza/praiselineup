@@ -7,7 +7,7 @@ import XCTest
 /// put its words back (issue #1345: an accepted save) or offer them as the leader's version (issue #1346: a refused one). After a lost
 /// answer, the server's refusal of the repeat never makes the app ask the leader about their own edit (issue #1348), and a song the leader
 /// then removes leaves the team's library. A removal the server refuses over a teammate's change leaves their song on the phone (issue #1392).
-/// The rules are SongSync's LastWordsStay, AskHoldsLastWords, AsksAboutOthers, RemovedSongLeaves and PhonesAgree (docs/state-machines/SongSync.tla).
+/// The rules are SongSync's LastWordsStay, AskHoldsLastWords, AsksAboutOthers, RemovedSongLeaves and PhonesAgree (proofs/tla/SongSync.tla).
 @MainActor
 final class SongEditDuringSaveTests: SyncTestCase {
     /// The server's one song, as the backend's `updateSong` answers: a save on an older version is a 409 with the stored song.

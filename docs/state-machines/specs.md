@@ -2,7 +2,9 @@
 
 A spec here describes one part of the app as a set of moves: a tap, a request that leaves, an answer that comes, comes late or is lost, a second phone, a sign-out.
 The checker TLC then plays every order of those moves within small bounds, such as two leaders and three edits, and tries to break the rules the spec states.
-Each `.tla` file in this folder opens with its rules in plain words, where each comes from, the code it covers and what it leaves out.
+A spec moves to `proofs/tla/` with the first [build plan](../BUILD-PLAN.md) piece that proves one of its rules, as [SongSync](../../proofs/tla/SongSync.tla) did; the others are in this folder.
+There, `R<n>.cfg` and `R<n>.broken.cfg` belong to `scripts/proofs.sh`, and `ios/Tools/check_specs.py` leaves them to it.
+Each `.tla` file opens with its rules in plain words, where each comes from, the code it covers and what it leaves out.
 
 A spec checks the design, not the code.
 A rule that holds here can still be broken by code that does something else than the spec says, so each order that breaks a rule is also played on the app's own code before it counts as a fault.
@@ -30,14 +32,15 @@ A fix for a fault below also removes that fault's `today` file, and the fixed co
 
 ## What the specs found
 
-Each order below broke a rule in the spec and was then played on the app's own code in a unit test with a stand-in server, where it broke the same rule.
-Each has an issue that holds the test.
+Each order below broke a rule in the spec and was then played on the app's own code in a unit test or a replay with a stand-in server, where it broke the same rule.
+Each has an issue that holds the test or the order.
 
 | Spec and rule | What happens | Issue |
 | --- | --- | --- |
 | `SongSync`, AsksAboutOthers | Fixed: a save reached the server and its answer was lost, and the app asked the leader to choose between their own words and their own words. | [#1348](https://github.com/rojcarranza/praiselineup/issues/1348) |
 | `SongSync`, RemovedSongLeaves | Fixed: a leader removed a song after the answer to their last save of it was lost, a date their phone had not read played it, and the song came back. | [#1390](https://github.com/rojcarranza/praiselineup/issues/1390) |
 | `SongSync`, PhonesAgree | Fixed: a leader removed a song that a teammate had just changed and a date their phone had not read played: the removal ended, and the song was missing on that leader's phone until somebody changed it again. | [#1392](https://github.com/rojcarranza/praiselineup/issues/1392) |
+| `SongSync`, NoUnseenOverwrite | A leader saves a chord in Edit chart after a teammate saved a new tempo for the song: nothing is asked, and the old tempo comes back for the team. | [#1485](https://github.com/rojcarranza/praiselineup/issues/1485) |
 | `SetlistSync`, TeamSaveKeepsEdits | Fixed: a leader saved a tempo for the team before their phone had read another leader's setlist edit, and that edit was taken back. | [#1349](https://github.com/rojcarranza/praiselineup/issues/1349) |
 | `SetlistSync`, TeamSaveKeepsEdits | Fixed: the same for a key saved for the team. | [#1367](https://github.com/rojcarranza/praiselineup/issues/1367) |
 | `SetlistSync`, PhonesAgree | Fixed: a person taps Ready while a leader's change to that date is on its way, and their phone did not show that change until somebody changed the date again. | [#1350](https://github.com/rojcarranza/praiselineup/issues/1350) |

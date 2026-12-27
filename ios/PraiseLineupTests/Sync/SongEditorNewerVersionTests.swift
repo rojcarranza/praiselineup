@@ -4,7 +4,7 @@ import XCTest
 @testable import PraiseLineup
 
 /// The song editor never replaces a teammate's newer version without asking (issue #1347; SongSync's NoUnseenOverwrite,
-/// docs/state-machines/SongSync.tla). Each test makes the calls `SongEditorScreen` makes: it opens the editor on the song as it stands,
+/// proofs/tla/SongSync.tla). Each test makes the calls `SongEditorScreen` makes: it opens the editor on the song as it stands,
 /// and saves against the song as it stands at Save.
 @MainActor
 final class SongEditorNewerVersionTests: SyncTestCase {

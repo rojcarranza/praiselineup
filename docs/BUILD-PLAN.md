@@ -14,10 +14,10 @@ How to move a spec and write its proof is in the new-project skill's page on a p
 |---|---|---|---|---|---|---|---|
 | [x] | 1 | The code as it was | - | none | the project's tests | normal | it joined |
 | [ ] | 2 | Prove R1: move `FirstSave` into `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R1 | `sh scripts/proofs.sh R1` | independent | the check passes |
-| [ ] | 3 | Prove R2: move `SongSync` into `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R2 | `sh scripts/proofs.sh R2` | independent | the check passes |
+| [x] | 3 | Prove R2: move `SongSync` into `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R2 | `sh scripts/proofs.sh R2` | independent | the check passes |
 | [ ] | 4 | Prove R3: add the rule's two configs and replay it on the shipped code | 3 | R3 | `sh scripts/proofs.sh R3` | independent | the check passes |
 | [ ] | 5 | Prove R4: move `SetlistSync` into `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R4 | `sh scripts/proofs.sh R4` | independent | the check passes |
-| [ ] | 6 | Prove R5: add the rule's two configs and replay it on the shipped code | 3 | R5 | `sh scripts/proofs.sh R5` | independent | the check passes |
+| [x] | 6 | Prove R5: add the rule's two configs and replay it on the shipped code | 3 | R5 | `sh scripts/proofs.sh R5` | independent | the check passes |
 | [ ] | 7 | Prove R6: add the rule's two configs and replay it on the shipped code | 5 | R6 | `sh scripts/proofs.sh R6` | independent | the check passes |
 | [ ] | 8 | Prove R7: move `FollowTheLeader` into `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R7 | `sh scripts/proofs.sh R7` | independent | the check passes |
 | [ ] | 9 | Prove R8: add the rule's two configs and replay it on the shipped code | 8 | R8 | `sh scripts/proofs.sh R8` | independent | the check passes |
@@ -50,6 +50,7 @@ How to move a spec and write its proof is in the new-project skill's page on a p
 A piece that moves a spec also points `ios/Tools/check_specs.py` and the links to the spec at its new place, in the same change.
 A piece is done only if the check on each push, timed with its proof in, still takes under five minutes.
 The first Lean piece adds the Lean project under `proofs/`.
+Piece 4 waits for a fix: Edit chart's Save undoes a teammate's new tempo unasked ([#1485](https://github.com/rojcarranza/praiselineup/issues/1485)), which breaks R3, and the file to fix is also covered by R18, R31 and R33.
 A Lean rule's cases run on the Mac, so where the app target makes the decision, the piece first moves it into a package in `ios/Packages/`.
 Where the stage check refuses that move, because another rule with no finished piece covers the same file, the piece builds the app's files as they stand for the Mac, as `proofs/cases/app/` does.
 
