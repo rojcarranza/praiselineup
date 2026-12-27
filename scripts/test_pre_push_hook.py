@@ -10,6 +10,7 @@ Run with: python3 scripts/test_pre_push_hook.py
 
 import itertools
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -336,6 +337,62 @@ class CheckedPushes(Clone):
         git(self.clone, "tag", "-a", "v0.2.0", "-m", "x", env=self.env)
         result = self.push_refs("origin", "refs/tags/v0.2.0")
         self.assertEqual(result.returncode, 0, result.stderr)
+
+
+# Git's own ways to write a committed file as other text than the commit holds. A plan committed as UTF-8 and checked out
+# as one of these is a file the checks read no rule and no piece in.
+CONVERSIONS = ("working-tree-encoding=UTF-16", "working-tree-encoding=UTF-32")
+
+
+class PlanOfThePushedCommit(Clone):
+    """Intent: PraiseLineup keeps the new-project skill's proof check, which reads the plan from the judged commit.
+
+    Rule: a push is refused when its commit marks a piece done with no proof, whatever a committed attribute has Git write
+    in the planning documents. Bounded check: each of CONVERSIONS, set in the root folder and in docs/. The documents and
+    both checks are this project's own, the documents cut to rule R1 and its piece.
+    """
+
+    def put(self, path, text):
+        os.makedirs(os.path.dirname(os.path.join(self.clone, path)), exist_ok=True)
+        write(os.path.join(self.clone, path), text)
+
+    def commit_all(self, message):
+        git(self.clone, "add", "-A", env=self.env)
+        git(self.clone, "commit", "-qm", message, env=self.env)
+
+    def project(self, path):
+        with open(os.path.join(REPO, path)) as f:
+            return f.read()
+
+    def test_a_garbled_plan_does_not_hide_a_missing_proof(self):
+        plan = "docs/BUILD-PLAN.md"
+        design = re.sub(r"(?m)^\| R(?!1 )\d+ \|.*\n", "", self.project("docs/ARCHITECTURE.md"))
+        pieces = re.sub(r"(?m)^\| \[.\] \| (?![12] )\d+ \|.*\n", "", self.project(plan))
+        done, unfinished = (re.sub(r"(?m)^\| \[.\] \| 2 \|", "| [%s] | 2 |" % mark, pieces) for mark in "x ")
+        git(self.clone, "checkout", "-qB", "main", env=self.env)
+        # The stage check refuses a Covers path that matches no file, so each path R1 names is here, empty.
+        for path in re.findall(r"`(ios/[^`]+)`", re.search(r"(?m)^\| R1 \|.*", design).group()):
+            self.put(path + ("stand-in.swift" if path.endswith("/") else ""), "")
+        for path in ("VISION.md", "docs/PRD.md", "scripts/plan-first.sh", "scripts/proofs.sh"):
+            self.put(path, self.project(path))
+        self.put("docs/ARCHITECTURE.md", design)
+        self.put(plan, unfinished)
+        self.commit_all("plan")
+        git(self.clone, "update-ref", "refs/remotes/origin/main", self.head(), env=self.env)
+        for number, (conversion, folder) in enumerate(itertools.product(CONVERSIONS, ("", "docs/"))):
+            with self.subTest(conversion=conversion, attributes=folder + ".gitattributes"):
+                branch = "inf/garbled-%d" % number
+                git(self.clone, "checkout", "-qfB", branch, "main", env=self.env)
+                self.put(plan, done)
+                self.commit_all("piece 2")
+                # Committed on its own, or "git add" would convert the documents too.
+                self.put(folder + ".gitattributes", "*.md %s\n" % conversion)
+                git(self.clone, "add", folder + ".gitattributes", env=self.env)
+                git(self.clone, "commit", "-qm", "attributes", env=self.env)
+                result = self.push_refs("origin", branch)
+                self.assertNotEqual(result.returncode, 0, result.stderr)
+                self.assertIn("proofs/tla/R1.cfg is missing, and piece 2 is marked done", result.stderr)
+                self.assertEqual(self.origin_head(branch), "")
 
 
 if __name__ == "__main__":
