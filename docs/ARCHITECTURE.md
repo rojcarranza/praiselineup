@@ -1,8 +1,11 @@
 # Architecture
 
+Status: approved 2026-12-27
+
 How the PraiseLineup iPhone and iPad app is built, what runs on the device, and how it talks to the server.
 Checked against the code on 14 November 2026.
 Product scope is in [VISION.md](../VISION.md) and [PRD.md](PRD.md); the full technical spec is [TECH-SPEC.md](TECH-SPEC.md), which this page summarises and cites by section.
+The work still owed on the rules to prove is in [BUILD-PLAN.md](BUILD-PLAN.md).
 
 The server is a separate repository: [praiselineup-backend](https://github.com/rojcarranza/praiselineup-backend) (private).
 Its own documentation covers its routes, database, deploys and secrets.
@@ -297,3 +300,27 @@ For everyone since 0.6.0 (the `library-home` switch and the flat Library are gon
 `Store.libraryEntries` lists the libraries from `SongsReadModel`'s tabs (each group, Mine, Catalog, Songbook).
 Where Library was left is `LibraryNav`, shared by the phone and the iPad, where the sidebar lists only sections and groups; `RecentlyOpened` keeps the shelf's chart ids on the device in user defaults, and forgets them when the phone is erased.
 Nothing new is stored on the server or synced except the song's `createdAt`, read when the server sends it.
+
+## Rules to prove
+
+Each rule is a sentence from the PRD (section 6.6) or `AGENTS.md` about something a TLA+ spec in [state-machines](state-machines/specs.md) models.
+`Covers` names the code whose change could break the rule.
+No rule is proved yet as `scripts/proofs.sh` means it: `ios/Tools/check_specs.py` runs the specs, which check the design, and that check is not tied to the shipped code.
+So a change to a file under `Covers` waits for the rule's piece in the [build plan](BUILD-PLAN.md).
+PRD section 6.6 holds more rules than this table; no spec models the others, and this check does not hold them.
+
+| Rule | In plain words | Tool | Covers | From |
+|---|---|---|---|---|
+| R1 | A new song, date or event is made once on the server, however often the phone sends it. | TLA+ | `ios/PraiseLineup/Sync/`, `ios/PraiseLineup/Store/Store+Events.swift`, `ios/PraiseLineup/Store/Store+Dates.swift` | PRD 6.6 rule 19; FirstSave |
+| R2 | The last words a leader saved stay on their phone, or in the question "your version or theirs", until the server has them, the leader lets them go, or the app says the server refused them. | TLA+ | `ios/PraiseLineup/Sync/`, `ios/PraiseLineup/Screens/Library/SongEditorScreen.swift`, `ios/PraiseLineup/Store/Store+Lineup.swift`, `ios/PraiseLineup/Store/Store+ChartEdit.swift`, `ios/PraiseLineup/Store/Store+JustMe.swift` | PRD 6.6 rule 20; SongSync |
+| R3 | A save never replaces a teammate's version of a song that the person who saved was not shown; for setlists, dates and events the last save wins. | TLA+ | `ios/PraiseLineup/Sync/`, `ios/PraiseLineup/Screens/Library/SongEditorScreen.swift`, `ios/PraiseLineup/Store/Store+Lineup.swift`, `ios/PraiseLineup/Store/Store+ChartEdit.swift`, `ios/PraiseLineup/Store/Store+JustMe.swift` | PRD 6.6 rule 21; SongSync |
+| R4 | The team never reads a setlist edit before a leader publishes it, except that a key or tempo change for one song, or a change to the sets, on a published setlist reaches the team at once, and an edit made while it says Publishing goes to the team with that publish. | TLA+ | `ios/PraiseLineup/Sync/`, `ios/Packages/Domain/Sources/Domain/Schedule.swift`, `ios/PraiseLineup/Store/Store+Lineup.swift`, `ios/PraiseLineup/Store/Store+TempoTarget.swift` | PRD 6.6 rule 22; SetlistSync |
+| R5 | A phone with nothing left to send that has read the server since its last change shows what the server holds. | TLA+ | `ios/PraiseLineup/Sync/`, `ios/Packages/Domain/Sources/Domain/Schedule.swift`, `ios/PraiseLineup/Store/Store+Lineup.swift`, `ios/PraiseLineup/Store/Store+TempoTarget.swift` | PRD 6.6 rule 23; SongSync, SetlistSync |
+| R6 | When a leader tapped Lead the team, they keep the lead until another leader taps it later or they leave. | TLA+ | `ios/PraiseLineup/Screens/Stage/FollowState.swift`, `ios/PraiseLineup/Screens/Stage/LeaderFollow.swift` | PRD 6.6 rule 17; FollowTheLeader |
+| R7 | At most one phone says it leads the team, once both phones heard from the server after the last change. | TLA+ | `ios/PraiseLineup/Screens/Stage/FollowState.swift`, `ios/PraiseLineup/Screens/Stage/LeaderFollow.swift` | PRD 6.6 rule 18; FollowTheLeader |
+| R8 | Signing out takes every group's songs, dates and feed off the phone, and pushes to that person on that phone stop; after a sign-out without a connection they stop once the server hears it, which it does not if the app is closed first. | TLA+ | `ios/PraiseLineup/Notifications/PushDevice.swift`, `ios/PraiseLineup/Notifications/PushModel.swift`, `ios/PraiseLineup/Account/AccountModel.swift`, `ios/PraiseLineup/Sync/GroupScope.swift` | PRD 6.6 rule 10; PushRegistration, SessionGroups |
+| R9 | A phone shows a person only the groups and data read with their own sign-in. | TLA+ | `ios/PraiseLineup/Account/AccountModel.swift`, `ios/PraiseLineup/Account/APIClient.swift`, `ios/PraiseLineup/Sync/GroupScope.swift`, `ios/PraiseLineup/Sync/SyncEngine.swift`, `ios/PraiseLineup/Store/Store+Groups.swift` | PRD 6.6 rule 11; SessionGroups |
+| R10 | The tuner's microphone is open only while its page shows, and never during a call. | TLA+ | `ios/Packages/PracticeAudio/Sources/PracticeAudio/`, `ios/PraiseLineup/Screens/Tools/ToolsScreen.swift`, `ios/PraiseLineup/Screens/Stage/StageView.swift`, `ios/PraiseLineup/App/TunerPlays.swift` | PRD 6.6 rule 12; SoundSession |
+| R11 | Nothing a person brings to Add song is saved before they tap Save. | TLA+ | `ios/PraiseLineup/Import/`, `ios/PraiseLineup/Screens/Library/` | PRD 6.6 rule 25; AddSongIntake |
+| R12 | A file the app could not read fully is never saved with chords missing. | TLA+ | `ios/PraiseLineup/Import/`, `ios/PraiseLineup/Screens/Library/` | PRD 6.6 rule 26; AddSongIntake |
+| R13 | At most two task simulators run at once on a Mac, those of other apps that use these scripts included. | TLA+ | `ios/Tools/task_simulator.sh` | AGENTS.md; TaskSimulators |
