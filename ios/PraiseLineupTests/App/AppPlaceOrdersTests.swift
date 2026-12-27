@@ -92,7 +92,9 @@ final class AppPlaceOrdersTests: XCTestCase {
     private func take(_ step: Step, _ place: AppPlace, _ expected: inout Expected) -> AppPlace {
         func move(_ event: AppPlace.Event) -> AppPlace { place.after(event, facts) }
         func open(_ id: String, _ setlist: SongScreen.Setlist) -> AppPlace {
-            expected.song = (id, setlist, world.bandIsOpen, false)
+            // A tap on the song that is open already keeps its page, and so the group it was opened in.
+            let open = expected.song.flatMap { $0.shown == id && $0.setlist == setlist ? $0 : nil }
+            expected.song = (id, setlist, open?.inBand ?? world.bandIsOpen, false)
             return move(.opened(.song(id, from: setlist)))
         }
         switch step {
