@@ -171,6 +171,7 @@ Release must not ship before 13 December 2026, as #314 records.
 
 - A **light round** sends the queued changes, and the person's away dates and settings on the bundled starter songs when they changed here (`PUT me/away`, `PUT me/starter-prefs/{id}`), then makes one `GET churches/{id}/changes?since=` call (without `since`, the whole group, until a round has ended once with an app that keeps removed songs).
   It runs every 30 seconds while the app is open, and 1.5 seconds after a change is queued.
+  It also reads the church's licensed catalog right before it sends a key on a catalog song, and when the answer brings one, since the key counts from a name only the catalog has.
 - A **full refresh** adds the members, the groups (with this person's role in each, the open one too), other groups' dates, starter songs, for a church its licensed catalog (`GET churches/{id}/catalog-songs`, [TECH-SPEC.md](TECH-SPEC.md) section 6; Library lists it only while the `licensed-catalog` switch is on), the team feed, blocks, away dates, once per group its whole date list (for the past dates of Home's Earlier list), once per church its whole event list (for events added before the phone knew events) and, for a leader, the reports and the unavailable list.
   It runs on launch, on return, on pull-to-refresh, on Sync now, on a push, on a group switch, and as the loop's round once 5 minutes have passed.
 - **Profile photos** (PLS-569): the member list and the account carry `photoVersion`.
@@ -312,7 +313,7 @@ R1 to R15 are about something a TLA+ spec in [state-machines](state-machines/spe
 R24 has its own spec, `proofs/tla/ChordTimingStays.tla`.
 R17 and R33 have Lean proofs, `proofs/Rules/R17.lean` and `R33.lean`.
 R6 is checked on the spec `proofs/tla/SetlistSongChange.tla`, which adds a change of the song itself to `proofs/tla/SetlistSync.tla`.
-`proofs/tla/KeyNameCorrection.tla` states what a corrected key name does to a planned date (PRD 6.1 D), the one change of a song that dates follow.
+`proofs/tla/KeyNameCorrection.tla` states what a corrected key name does to a planned date (PRD 6.1 D), the one change of a song that dates follow, and `proofs/tla/CatalogKeyName.tla` the same for a licensed catalog song.
 R19, R21, R23 and R27 have Lean proofs, `proofs/Rules/R19.lean`, `proofs/Rules/R21.lean`, `proofs/Rules/R23.lean` and `proofs/Rules/R27.lean`.
 R31 has a Lean proof, `proofs/Rules/R31.lean`.
 R2, R3 and R5 are checked on the spec `proofs/tla/SongSync.tla`, R4 on `proofs/tla/SetlistSync.tla`, R10 on `proofs/tla/PushRegistration.tla`, and R28 and R29 on `proofs/tla/DatesAndFeed.tla`.
@@ -429,6 +430,10 @@ The full run asks the real one, in `SyncLiveTests.testADateKeepsItsPlanOnTheServ
 The orders with `keyname` correct the name of the song's key, and compare the chords the date then plays as well as its key.
 `KeyNameCorrection` holds that for two leaders' phones and a member's, one or two corrections, a lost answer, a change of the date's setlist or its key, a change of the chords, and a teammate's save that asks whose version to keep, also where a phone reads the group while another one is open.
 It does not hold while a correction is on its way: the song and each date's key are separate saves, so between the two, a leader's phone that reads and then changes the date's setlist sends the key by its old name (the run `KeyNameCorrection-today-read-between`).
+`CatalogKeyName` states the same for a song of the licensed catalog, whose name only the owner corrects, and where the server moves every date's key and every person's own key in the same save.
+It holds for two phones, one or two corrections, a key picked and a setlist changed at any moment, and a lost answer, on two conditions, since a request does not say which name its key counts from.
+When a key crossed a correction on its way and its phone has not put it right yet, no other leader's phone may read that key and send a setlist changed there after it was put right, and the owner may not correct the name once more (the runs `CatalogKeyName-today-setlist-sent-whole` and `CatalogKeyName-today-corrected-again`).
+The orders in `R6.txt` that start with `catalog` tie it to the app, for a date's key and a person's own.
 A leader whose app is older still sends a setlist's song without the values that were the song's own when that phone read it, and the server fills in the song's new ones, so a date is sure to keep its plan only once every leader has updated and synced once.
 The replay makes the calls the screens make, and does not reach the screens' own lines or the real server's code.
 R19's proof is of a design of one group's people, phones and server, where a phone lets go of the last person's practice when another signs in, and it compares every history with the same one without a person's practice: nobody else can tell the two apart.

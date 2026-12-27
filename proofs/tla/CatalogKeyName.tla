@@ -39,7 +39,7 @@
 (*   another leader's phone reads that key and its setlist, changed there, *)
 (*   is sent whole after the key was put right; and                        *)
 (*   the owner corrects the name once more.                                *)
-(* PutRightFirst leaves both out; the open-* runs show each.               *)
+(* PutRightFirst leaves both out; the today-* runs show each.              *)
 (***************************************************************************)
 EXTENDS Integers
 
