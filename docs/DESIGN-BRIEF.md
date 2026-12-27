@@ -35,7 +35,7 @@ The structure is settled and drawn as a wireframe; the look, the mark and the de
    - The Add to chooser in Add song.
    - The Plus sheet and the Leave sheet.
 6. **iPad.**
-   A sidebar listing Home, Library, Tools and Groups, with each group by name under Groups when there are two or more, and Settings behind the avatar. iPad works in landscape on a music stand.
+   A sidebar listing Home, Library, Tools and Groups, with each group by name under Groups when there are two or more, and Settings. iPad works in landscape on a music stand.
 
 ## What stays
 
