@@ -7,7 +7,8 @@ here=$(cd "$(dirname "$0")" && pwd)/app
 work=$(mktemp -d "${TMPDIR:-/tmp}/r24.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 
-program=$(sh "$here/build.sh" R24Replay)
+mkdir "$work/bin"
+program=$(sh "$here/build.sh" R24Replay "$work/bin")
 
 # The app's code reads its settings and folders from the home folder, so each run gets an empty one.
 for part in 0 1 2 3 4 5 6 7; do

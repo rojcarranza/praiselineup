@@ -330,6 +330,7 @@ A file the linked folders gain is built with them, so a new type it takes from a
 `proofs/cases/app/build.sh` builds it, and in Claude Code's sandbox on a Mac it builds without Swift's own sandbox, since macOS starts none inside another.
 That sandbox also has to let commands write to the temporary folder macOS gives each person, which Swift's build and the app's saves use there; until it does, the check says so and names the folder ([SETUP-FROM-ZERO.md](SETUP-FROM-ZERO.md), section 5).
 The push check judges each commit in a new checkout, so `proofs/cases/app/build.sh` copies the sources by content into one folder kept on the computer and builds there, and Swift rebuilds only what changed.
+A rule's script builds through `run.sh` or `build.sh`, never with `swift build` itself.
 The folder is `PL_PROOF_BUILD`, else `~/.cache/praiselineup/proof-build`, and checks take turns at it.
 A new folder, another toolchain or SDK, or a folder it may not write builds from nothing, and so does a kept build that fails: the build of the checkout then judges the code.
 The whole proof check runs from nothing before every release ([RELEASE.md](RELEASE.md)).
