@@ -57,9 +57,10 @@ extension XCUIApplication {
         return false
     }
 
-    /// Opens Combine songs' First song sheet from the page's plus, for a song added to the library that is open, or to Mine on Library's home.
-    func openFirstSongOfCombine() {
-        let steps = ["Add song", "add-song-create", "add-song-combine", "First song"]
+    /// Opens Combine songs' First song sheet from the page's plus, for a song added to the group picked under Add to, or else to the library that
+    /// is open, or to Mine on Library's home.
+    func openFirstSongOfCombine(addingTo group: String? = nil) {
+        let steps = ["Add song"] + (group.map { ["add-to-\($0)"] } ?? []) + ["add-song-create", "add-song-combine", "First song"]
         for step in steps {
             let button = buttons[step].firstMatch
             XCTAssertTrue(button.appears(within: 10), "no \(step) on the way to Combine songs")

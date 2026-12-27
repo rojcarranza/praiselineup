@@ -22,8 +22,8 @@ final class SourceFilterUITests: UITestCase {
     /// Opens Combine songs' First song sheet for a song added to New Life Church, whose songs the sheet then offers beside Mine and the Songbook.
     private func openFirstSong(size: String? = nil) -> XCUIApplication {
         let app = open("library", size: size)
-        XCTAssertTrue(app.openLibrary("C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A"), "Library has no New Life Church")
-        app.openFirstSongOfCombine()
+        // From Library's home, as the church's own list, which an iPad keeps beside the sheet, has the sheet's tags too.
+        app.openFirstSongOfCombine(addingTo: "C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A")
         return app
     }
 
