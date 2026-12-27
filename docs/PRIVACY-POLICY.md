@@ -11,10 +11,52 @@ Nothing is sent to us.
 
 ## What we keep when you sign in
 
-When you sign in, we keep your display name, a profile photo if you choose to add one, your sign-in with Apple or Google, your team memberships and the songs, setlists, dates, posts and notes you or your team add.
+When you sign in, we keep your display name, a profile photo if you choose to add one, your sign-in with Apple or Google, your team memberships and roles, and the songs, setlists, dates, posts and notes you or your team add.
+We do not receive your password, and if you hide your email with Apple, we never see it.
+
 Your own songs are kept with your account too, including the ones you added before you signed in, so they are the same on all your devices.
 Your team does not see them unless you add them to the team.
 Deleting your account deletes them from our server.
+
+The songs and setlists a group shares stay with that group when you delete your account, without your name, as long as the group has other members.
+A group where you are the only member is deleted with you.
+
+We keep the icon and color you see for each group you are in, and the ones you pick for Mine, Catalog and Songbook.
+They are the same on all your devices, and nobody else in your groups sees them.
+A group's icon and color are deleted when you leave that group, and all of them when you delete your account.
+
+We keep your song settings, which are how you like to read and practice each song: key, capo, text size, layout, what you show or hide, practice tempo, scroll speed, the chords you change or add for yourself, and how well you say you know it.
+Nobody else in your groups sees them, and they do not change the song for anyone else.
+They can stay after you leave a group; deleting your account deletes them.
+
+We keep whether the Songbook, the songs that come with the app, is on or off for you, so it is the same on all your devices.
+Nobody else in your groups sees it, and deleting your account deletes it.
+
+If you mark days you can't serve, we keep your away dates: the first and last day of each range, nothing else.
+The leaders and church admins of each group you are in can see them; other members cannot.
+A range is deleted 30 days after its last day, and all of them when you delete your account.
+
+If you say you can't make a date, we keep that answer, and the group's leaders can see it.
+If you mark a song Ready for a date, we keep the mark, and the people in that group can see it.
+Deleting your account deletes both.
+
+We keep your church's events, which leaders and church admins add with a title, time, place and note; everyone in that church can see them.
+A church admin may also make a calendar link, which the church's leaders and church admins can share, so the wider congregation can add the events to their own calendar without an account.
+Anyone who has the link can read the church's name and those events, and nothing else: no songs, setlists, roles or names.
+Making a new link or turning it off ends the old one, and deleting an event removes its words.
+
+If you report a post, we keep that you reported it and when, and the group's leaders can see that.
+If you block someone, we keep who you blocked, and only you can see it.
+Deleting your account deletes both.
+
+If you allow notifications, we keep your device's notification address, so we can send you push messages.
+With it we keep the kinds of notification you mute in the app's settings, such as announcements or rota changes, and use them only to skip those kinds on that device; nobody else in your groups sees them.
+Both are deleted when you delete your account, or if we do not hear from that device for 90 days.
+
+We keep Apple's anonymous crash and slow-down reports about the app for 30 days.
+They name the model of device and the iOS version the app ran on, and carry no name, account or network address.
+
+We back up the database every night, and each backup is deleted after 30 days.
 
 ## Your profile photo
 
