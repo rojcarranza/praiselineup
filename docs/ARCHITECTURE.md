@@ -320,6 +320,7 @@ R25 is stated in the spec `proofs/tla/StageOffline.tla`, and waits for a fix.
 R26 is stated in the spec `proofs/tla/StageQuiet.tla`, and waits for a fix.
 R28 and R29 are stated in the spec `proofs/tla/DatesAndFeed.tla`, and wait for a fix.
 R32 has a Lean proof, `proofs/Rules/R32.lean`, of a design the app does not follow yet, and waits for a fix.
+R18 has its Lean proof, `proofs/Rules/R18.lean`, whose opening comment names what it leaves out.
 The others have no spec or proof yet, and each one's piece writes it: a TLA+ spec where the rule turns on the order of events, a Lean proof where it must hold for every input.
 PRD rule 10 rests on two specs, so it is listed as two rules.
 PRD rule 23 is listed as four: songs, setlists, dates with church events, and the feed.
@@ -450,6 +451,7 @@ The proof is of one person's phone in any number of churches and bands, whose re
 The program `R32Cases` in `proofs/cases/app/` plays the cases in `proofs/cases/R32.txt` on the app's own store, sign-in, feature switches and sync, with a pretend server, and `proofs/cases/R32.lean` answers the same cases from the proof's design.
 `sh proofs/cases/app/run.sh R32Cases < proofs/cases/R32.txt` runs it by hand, and its answers differ from the design's until the fix; the fix adds the rule's own script to `proofs/cases/`, which compares them on every push.
 The cases do not reach the real server's code, a refresh that fails for one group only, or a chart that was open when its licence ended.
+`proofs/cases/R18.sh` runs R18's cases through the app's note and drawing rules in the `Domain` package.
 R17's and R33's proofs share one design of a phone's libraries, `proofs/Rules/Songs.lean`, and `proofs/cases/R17.sh` and `R33.sh` tie it to the app: they play the cases on the app's own store through the links in `proofs/cases/app/`, and compare every song left, its library, whose words it has and whether the person may change it.
 Both leave out what the server changes, a change of the person's groups or role, and a save from the song editor or Edit chart; the editor does not keep R17 yet (PRD section 6.6, rule 2).
 The cases also leave out one song in both slots of Combine songs.

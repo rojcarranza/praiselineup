@@ -30,7 +30,7 @@ How to move a spec and write its proof is in the new-project skill's page on a p
 | [x] | 16 | Prove R15: move `TaskSimulators` into `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R15 | `sh scripts/proofs.sh R15` | independent | the check passes |
 | [ ] | 17 | Prove R16: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R16 | `sh scripts/proofs.sh R16` | independent | the check passes |
 | [x] | 18 | Prove R17: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R17 | `sh scripts/proofs.sh R17` | independent | the check passes |
-| [ ] | 19 | Prove R18: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R18 | `sh scripts/proofs.sh R18` | independent | the check passes |
+| [x] | 19 | Prove R18: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R18 | `sh scripts/proofs.sh R18` | independent | the check passes |
 | [ ] | 20 | Prove R19: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R19 | `sh scripts/proofs.sh R19` | independent | the check passes |
 | [ ] | 21 | Prove R20: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R20 | `sh scripts/proofs.sh R20` | independent | the check passes |
 | [x] | 22 | Prove R21: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R21 | `sh scripts/proofs.sh R21` | independent | the check passes |

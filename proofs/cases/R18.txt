@@ -1,0 +1,1000 @@
+write note 0 4
+write note 0 4;share note 0 on;write note 0 4,5
+write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 0 -;write note 0 5
+write note 2 3;moved note 2 0;write note 0 3,4
+write note 2 3;moved note 2 0;write note 0 3,4;share note 0 on;write note 0 3,4,5
+write note 2 3;moved note 2 0;write note 0 3,4;share note 0 on;share note 0 off;write note 0 5
+write note 2 3;moved note 2 0;write note 0 -;write note 0 5
+write note 2 3;share note 2 on;moved note 2 0;write note 0 3,4
+write note 2 3;share note 2 on;moved note 2 0;write note 0 3,4;share note 0 on;write note 0 3,4,5
+write note 2 3;share note 2 on;moved note 2 0;write note 0 3,4;share note 0 on;share note 0 off;write note 0 5
+write note 2 3;share note 2 on;moved note 2 0;write note 0 -;write note 0 5
+write note 2 3;write note 2 -;moved note 2 0;write note 0 4
+write note 2 3;write note 2 -;moved note 2 0;write note 0 4;share note 0 on;write note 0 4,5
+write note 2 3;write note 2 -;moved note 2 0;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 2 3;write note 2 -;moved note 2 0;write note 0 -;write note 0 5
+write note 2 3;share note 2 on;write note 2 -;moved note 2 0;write note 0 4
+write note 2 3;share note 2 on;write note 2 -;moved note 2 0;write note 0 4;share note 0 on;write note 0 4,5
+write note 2 3;share note 2 on;write note 2 -;moved note 2 0;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 2 3;share note 2 on;write note 2 -;moved note 2 0;write note 0 -;write note 0 5
+write note 1 2;moved note 1 0;write note 0 2,4
+write note 1 2;moved note 1 0;write note 0 2,4;share note 0 on;write note 0 2,4,5
+write note 1 2;moved note 1 0;write note 0 2,4;share note 0 on;share note 0 off;write note 0 5
+write note 1 2;moved note 1 0;write note 0 -;write note 0 5
+write note 2 3;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,3,4
+write note 2 3;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,3,4;share note 0 on;write note 0 2,3,4,5
+write note 2 3;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 2 3;write note 1 2;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 2 3;share note 2 on;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,3,4
+write note 2 3;share note 2 on;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,3,4;share note 0 on;write note 0 2,3,4,5
+write note 2 3;share note 2 on;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 2 3;share note 2 on;write note 1 2;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 2 3;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,4
+write note 2 3;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,4;share note 0 on;write note 0 2,4,5
+write note 2 3;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,4;share note 0 on;share note 0 off;write note 0 5
+write note 2 3;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 2 3;share note 2 on;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,4
+write note 2 3;share note 2 on;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,4;share note 0 on;write note 0 2,4,5
+write note 2 3;share note 2 on;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,4;share note 0 on;share note 0 off;write note 0 5
+write note 2 3;share note 2 on;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 1 2;share note 1 on;moved note 1 0;write note 0 2,4
+write note 1 2;share note 1 on;moved note 1 0;write note 0 2,4;share note 0 on;write note 0 2,4,5
+write note 1 2;share note 1 on;moved note 1 0;write note 0 2,4;share note 0 on;share note 0 off;write note 0 5
+write note 1 2;share note 1 on;moved note 1 0;write note 0 -;write note 0 5
+write note 2 3;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,3,4
+write note 2 3;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,3,4;share note 0 on;write note 0 2,3,4,5
+write note 2 3;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 2 3;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 2 3;share note 2 on;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,3,4
+write note 2 3;share note 2 on;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,3,4;share note 0 on;write note 0 2,3,4,5
+write note 2 3;share note 2 on;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 2 3;share note 2 on;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 2 3;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,4
+write note 2 3;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,4;share note 0 on;write note 0 2,4,5
+write note 2 3;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,4;share note 0 on;share note 0 off;write note 0 5
+write note 2 3;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,4
+write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,4;share note 0 on;write note 0 2,4,5
+write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,4;share note 0 on;share note 0 off;write note 0 5
+write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 1 2;write note 1 -;moved note 1 0;write note 0 4
+write note 1 2;write note 1 -;moved note 1 0;write note 0 4;share note 0 on;write note 0 4,5
+write note 1 2;write note 1 -;moved note 1 0;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 1 2;write note 1 -;moved note 1 0;write note 0 -;write note 0 5
+write note 2 3;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4
+write note 2 3;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4;share note 0 on;write note 0 3,4,5
+write note 2 3;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4;share note 0 on;share note 0 off;write note 0 5
+write note 2 3;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 2 3;share note 2 on;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4
+write note 2 3;share note 2 on;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4;share note 0 on;write note 0 3,4,5
+write note 2 3;share note 2 on;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4;share note 0 on;share note 0 off;write note 0 5
+write note 2 3;share note 2 on;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 2 3;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4
+write note 2 3;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4;share note 0 on;write note 0 4,5
+write note 2 3;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 2 3;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 2 3;share note 2 on;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4
+write note 2 3;share note 2 on;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4;share note 0 on;write note 0 4,5
+write note 2 3;share note 2 on;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 2 3;share note 2 on;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 1 2;share note 1 on;write note 1 -;moved note 1 0;write note 0 4
+write note 1 2;share note 1 on;write note 1 -;moved note 1 0;write note 0 4;share note 0 on;write note 0 4,5
+write note 1 2;share note 1 on;write note 1 -;moved note 1 0;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 1 2;share note 1 on;write note 1 -;moved note 1 0;write note 0 -;write note 0 5
+write note 2 3;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4
+write note 2 3;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4;share note 0 on;write note 0 3,4,5
+write note 2 3;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4;share note 0 on;share note 0 off;write note 0 5
+write note 2 3;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 2 3;share note 2 on;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4
+write note 2 3;share note 2 on;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4;share note 0 on;write note 0 3,4,5
+write note 2 3;share note 2 on;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4;share note 0 on;share note 0 off;write note 0 5
+write note 2 3;share note 2 on;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 2 3;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4
+write note 2 3;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4;share note 0 on;write note 0 4,5
+write note 2 3;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 2 3;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4
+write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4;share note 0 on;write note 0 4,5
+write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 1,4
+write note 0 1;write note 0 1,4;share note 0 on;write note 0 1,4,5
+write note 0 1;write note 0 1,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 0 5
+write note 0 1;write note 2 3;moved note 2 0;write note 0 1,3,4
+write note 0 1;write note 2 3;moved note 2 0;write note 0 1,3,4;share note 0 on;write note 0 1,3,4,5
+write note 0 1;write note 2 3;moved note 2 0;write note 0 1,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 2 3;moved note 2 0;write note 0 -;write note 0 5
+write note 0 1;write note 2 3;share note 2 on;moved note 2 0;write note 0 1,3,4
+write note 0 1;write note 2 3;share note 2 on;moved note 2 0;write note 0 1,3,4;share note 0 on;write note 0 1,3,4,5
+write note 0 1;write note 2 3;share note 2 on;moved note 2 0;write note 0 1,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 2 3;share note 2 on;moved note 2 0;write note 0 -;write note 0 5
+write note 0 1;write note 2 3;write note 2 -;moved note 2 0;write note 0 1,4
+write note 0 1;write note 2 3;write note 2 -;moved note 2 0;write note 0 1,4;share note 0 on;write note 0 1,4,5
+write note 0 1;write note 2 3;write note 2 -;moved note 2 0;write note 0 1,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 2 3;write note 2 -;moved note 2 0;write note 0 -;write note 0 5
+write note 0 1;write note 2 3;share note 2 on;write note 2 -;moved note 2 0;write note 0 1,4
+write note 0 1;write note 2 3;share note 2 on;write note 2 -;moved note 2 0;write note 0 1,4;share note 0 on;write note 0 1,4,5
+write note 0 1;write note 2 3;share note 2 on;write note 2 -;moved note 2 0;write note 0 1,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 2 3;share note 2 on;write note 2 -;moved note 2 0;write note 0 -;write note 0 5
+write note 0 1;write note 1 2;moved note 1 0;write note 0 1,2,4
+write note 0 1;write note 1 2;moved note 1 0;write note 0 1,2,4;share note 0 on;write note 0 1,2,4,5
+write note 0 1;write note 1 2;moved note 1 0;write note 0 1,2,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 1 2;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 2 3;write note 1 2;moved note 2 0;moved note 1 0;write note 0 1,2,3,4
+write note 0 1;write note 2 3;write note 1 2;moved note 2 0;moved note 1 0;write note 0 1,2,3,4;share note 0 on;write note 0 1,2,3,4,5
+write note 0 1;write note 2 3;write note 1 2;moved note 2 0;moved note 1 0;write note 0 1,2,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 2 3;write note 1 2;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 2 3;share note 2 on;write note 1 2;moved note 2 0;moved note 1 0;write note 0 1,2,3,4
+write note 0 1;write note 2 3;share note 2 on;write note 1 2;moved note 2 0;moved note 1 0;write note 0 1,2,3,4;share note 0 on;write note 0 1,2,3,4,5
+write note 0 1;write note 2 3;share note 2 on;write note 1 2;moved note 2 0;moved note 1 0;write note 0 1,2,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 2 3;share note 2 on;write note 1 2;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 2 3;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 1,2,4
+write note 0 1;write note 2 3;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 1,2,4;share note 0 on;write note 0 1,2,4,5
+write note 0 1;write note 2 3;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 1,2,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 2 3;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 2 3;share note 2 on;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 1,2,4
+write note 0 1;write note 2 3;share note 2 on;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 1,2,4;share note 0 on;write note 0 1,2,4,5
+write note 0 1;write note 2 3;share note 2 on;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 1,2,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 2 3;share note 2 on;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 1 2;share note 1 on;moved note 1 0;write note 0 1,2,4
+write note 0 1;write note 1 2;share note 1 on;moved note 1 0;write note 0 1,2,4;share note 0 on;write note 0 1,2,4,5
+write note 0 1;write note 1 2;share note 1 on;moved note 1 0;write note 0 1,2,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 1 2;share note 1 on;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 2 3;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 1,2,3,4
+write note 0 1;write note 2 3;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 1,2,3,4;share note 0 on;write note 0 1,2,3,4,5
+write note 0 1;write note 2 3;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 1,2,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 2 3;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 2 3;share note 2 on;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 1,2,3,4
+write note 0 1;write note 2 3;share note 2 on;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 1,2,3,4;share note 0 on;write note 0 1,2,3,4,5
+write note 0 1;write note 2 3;share note 2 on;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 1,2,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 2 3;share note 2 on;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 2 3;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 1,2,4
+write note 0 1;write note 2 3;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 1,2,4;share note 0 on;write note 0 1,2,4,5
+write note 0 1;write note 2 3;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 1,2,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 2 3;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 1,2,4
+write note 0 1;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 1,2,4;share note 0 on;write note 0 1,2,4,5
+write note 0 1;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 1,2,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 1 2;write note 1 -;moved note 1 0;write note 0 1,4
+write note 0 1;write note 1 2;write note 1 -;moved note 1 0;write note 0 1,4;share note 0 on;write note 0 1,4,5
+write note 0 1;write note 1 2;write note 1 -;moved note 1 0;write note 0 1,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 1 2;write note 1 -;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 2 3;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,3,4
+write note 0 1;write note 2 3;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,3,4;share note 0 on;write note 0 1,3,4,5
+write note 0 1;write note 2 3;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 2 3;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 2 3;share note 2 on;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,3,4
+write note 0 1;write note 2 3;share note 2 on;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,3,4;share note 0 on;write note 0 1,3,4,5
+write note 0 1;write note 2 3;share note 2 on;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 2 3;share note 2 on;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 2 3;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,4
+write note 0 1;write note 2 3;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,4;share note 0 on;write note 0 1,4,5
+write note 0 1;write note 2 3;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 2 3;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 2 3;share note 2 on;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,4
+write note 0 1;write note 2 3;share note 2 on;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,4;share note 0 on;write note 0 1,4,5
+write note 0 1;write note 2 3;share note 2 on;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 2 3;share note 2 on;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 1 2;share note 1 on;write note 1 -;moved note 1 0;write note 0 1,4
+write note 0 1;write note 1 2;share note 1 on;write note 1 -;moved note 1 0;write note 0 1,4;share note 0 on;write note 0 1,4,5
+write note 0 1;write note 1 2;share note 1 on;write note 1 -;moved note 1 0;write note 0 1,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 1 2;share note 1 on;write note 1 -;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 2 3;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,3,4
+write note 0 1;write note 2 3;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,3,4;share note 0 on;write note 0 1,3,4,5
+write note 0 1;write note 2 3;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 2 3;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 2 3;share note 2 on;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,3,4
+write note 0 1;write note 2 3;share note 2 on;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,3,4;share note 0 on;write note 0 1,3,4,5
+write note 0 1;write note 2 3;share note 2 on;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 2 3;share note 2 on;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 2 3;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,4
+write note 0 1;write note 2 3;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,4;share note 0 on;write note 0 1,4,5
+write note 0 1;write note 2 3;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 2 3;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,4
+write note 0 1;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,4;share note 0 on;write note 0 1,4,5
+write note 0 1;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 1,4
+write note 0 1;share note 0 on;write note 0 1,4;share note 0 on;write note 0 1,4,5
+write note 0 1;share note 0 on;write note 0 1,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;moved note 2 0;write note 0 1,3,4
+write note 0 1;share note 0 on;write note 2 3;moved note 2 0;write note 0 1,3,4;share note 0 on;write note 0 1,3,4,5
+write note 0 1;share note 0 on;write note 2 3;moved note 2 0;write note 0 1,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;moved note 2 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;moved note 2 0;write note 0 1,3,4
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;moved note 2 0;write note 0 1,3,4;share note 0 on;write note 0 1,3,4,5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;moved note 2 0;write note 0 1,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;moved note 2 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;write note 2 -;moved note 2 0;write note 0 1,4
+write note 0 1;share note 0 on;write note 2 3;write note 2 -;moved note 2 0;write note 0 1,4;share note 0 on;write note 0 1,4,5
+write note 0 1;share note 0 on;write note 2 3;write note 2 -;moved note 2 0;write note 0 1,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;write note 2 -;moved note 2 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 2 -;moved note 2 0;write note 0 1,4
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 2 -;moved note 2 0;write note 0 1,4;share note 0 on;write note 0 1,4,5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 2 -;moved note 2 0;write note 0 1,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 2 -;moved note 2 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 1 2;moved note 1 0;write note 0 1,2,4
+write note 0 1;share note 0 on;write note 1 2;moved note 1 0;write note 0 1,2,4;share note 0 on;write note 0 1,2,4,5
+write note 0 1;share note 0 on;write note 1 2;moved note 1 0;write note 0 1,2,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 1 2;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;write note 1 2;moved note 2 0;moved note 1 0;write note 0 1,2,3,4
+write note 0 1;share note 0 on;write note 2 3;write note 1 2;moved note 2 0;moved note 1 0;write note 0 1,2,3,4;share note 0 on;write note 0 1,2,3,4,5
+write note 0 1;share note 0 on;write note 2 3;write note 1 2;moved note 2 0;moved note 1 0;write note 0 1,2,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;write note 1 2;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 1 2;moved note 2 0;moved note 1 0;write note 0 1,2,3,4
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 1 2;moved note 2 0;moved note 1 0;write note 0 1,2,3,4;share note 0 on;write note 0 1,2,3,4,5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 1 2;moved note 2 0;moved note 1 0;write note 0 1,2,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 1 2;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 1,2,4
+write note 0 1;share note 0 on;write note 2 3;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 1,2,4;share note 0 on;write note 0 1,2,4,5
+write note 0 1;share note 0 on;write note 2 3;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 1,2,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 1,2,4
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 1,2,4;share note 0 on;write note 0 1,2,4,5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 1,2,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 1 2;share note 1 on;moved note 1 0;write note 0 1,2,4
+write note 0 1;share note 0 on;write note 1 2;share note 1 on;moved note 1 0;write note 0 1,2,4;share note 0 on;write note 0 1,2,4,5
+write note 0 1;share note 0 on;write note 1 2;share note 1 on;moved note 1 0;write note 0 1,2,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 1 2;share note 1 on;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 1,2,3,4
+write note 0 1;share note 0 on;write note 2 3;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 1,2,3,4;share note 0 on;write note 0 1,2,3,4,5
+write note 0 1;share note 0 on;write note 2 3;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 1,2,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 1,2,3,4
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 1,2,3,4;share note 0 on;write note 0 1,2,3,4,5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 1,2,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 1,2,4
+write note 0 1;share note 0 on;write note 2 3;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 1,2,4;share note 0 on;write note 0 1,2,4,5
+write note 0 1;share note 0 on;write note 2 3;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 1,2,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 1,2,4
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 1,2,4;share note 0 on;write note 0 1,2,4,5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 1,2,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 1 2;write note 1 -;moved note 1 0;write note 0 1,4
+write note 0 1;share note 0 on;write note 1 2;write note 1 -;moved note 1 0;write note 0 1,4;share note 0 on;write note 0 1,4,5
+write note 0 1;share note 0 on;write note 1 2;write note 1 -;moved note 1 0;write note 0 1,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 1 2;write note 1 -;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,3,4
+write note 0 1;share note 0 on;write note 2 3;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,3,4;share note 0 on;write note 0 1,3,4,5
+write note 0 1;share note 0 on;write note 2 3;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,3,4
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,3,4;share note 0 on;write note 0 1,3,4,5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,4
+write note 0 1;share note 0 on;write note 2 3;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,4;share note 0 on;write note 0 1,4,5
+write note 0 1;share note 0 on;write note 2 3;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,4
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,4;share note 0 on;write note 0 1,4,5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 1 2;share note 1 on;write note 1 -;moved note 1 0;write note 0 1,4
+write note 0 1;share note 0 on;write note 1 2;share note 1 on;write note 1 -;moved note 1 0;write note 0 1,4;share note 0 on;write note 0 1,4,5
+write note 0 1;share note 0 on;write note 1 2;share note 1 on;write note 1 -;moved note 1 0;write note 0 1,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 1 2;share note 1 on;write note 1 -;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,3,4
+write note 0 1;share note 0 on;write note 2 3;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,3,4;share note 0 on;write note 0 1,3,4,5
+write note 0 1;share note 0 on;write note 2 3;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,3,4
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,3,4;share note 0 on;write note 0 1,3,4,5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,4
+write note 0 1;share note 0 on;write note 2 3;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,4;share note 0 on;write note 0 1,4,5
+write note 0 1;share note 0 on;write note 2 3;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,4
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,4;share note 0 on;write note 0 1,4,5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 1,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 0 4
+write note 0 1;write note 0 -;write note 0 4;share note 0 on;write note 0 4,5
+write note 0 1;write note 0 -;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;moved note 2 0;write note 0 3,4
+write note 0 1;write note 0 -;write note 2 3;moved note 2 0;write note 0 3,4;share note 0 on;write note 0 3,4,5
+write note 0 1;write note 0 -;write note 2 3;moved note 2 0;write note 0 3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;moved note 2 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;moved note 2 0;write note 0 3,4
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;moved note 2 0;write note 0 3,4;share note 0 on;write note 0 3,4,5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;moved note 2 0;write note 0 3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;moved note 2 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;write note 2 -;moved note 2 0;write note 0 4
+write note 0 1;write note 0 -;write note 2 3;write note 2 -;moved note 2 0;write note 0 4;share note 0 on;write note 0 4,5
+write note 0 1;write note 0 -;write note 2 3;write note 2 -;moved note 2 0;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;write note 2 -;moved note 2 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 2 -;moved note 2 0;write note 0 4
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 2 -;moved note 2 0;write note 0 4;share note 0 on;write note 0 4,5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 2 -;moved note 2 0;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 2 -;moved note 2 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 1 2;moved note 1 0;write note 0 2,4
+write note 0 1;write note 0 -;write note 1 2;moved note 1 0;write note 0 2,4;share note 0 on;write note 0 2,4,5
+write note 0 1;write note 0 -;write note 1 2;moved note 1 0;write note 0 2,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 1 2;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,3,4
+write note 0 1;write note 0 -;write note 2 3;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,3,4;share note 0 on;write note 0 2,3,4,5
+write note 0 1;write note 0 -;write note 2 3;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;write note 1 2;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,3,4
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,3,4;share note 0 on;write note 0 2,3,4,5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 1 2;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,4
+write note 0 1;write note 0 -;write note 2 3;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,4;share note 0 on;write note 0 2,4,5
+write note 0 1;write note 0 -;write note 2 3;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,4
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,4;share note 0 on;write note 0 2,4,5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 1 2;share note 1 on;moved note 1 0;write note 0 2,4
+write note 0 1;write note 0 -;write note 1 2;share note 1 on;moved note 1 0;write note 0 2,4;share note 0 on;write note 0 2,4,5
+write note 0 1;write note 0 -;write note 1 2;share note 1 on;moved note 1 0;write note 0 2,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 1 2;share note 1 on;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,3,4
+write note 0 1;write note 0 -;write note 2 3;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,3,4;share note 0 on;write note 0 2,3,4,5
+write note 0 1;write note 0 -;write note 2 3;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,3,4
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,3,4;share note 0 on;write note 0 2,3,4,5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,4
+write note 0 1;write note 0 -;write note 2 3;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,4;share note 0 on;write note 0 2,4,5
+write note 0 1;write note 0 -;write note 2 3;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,4
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,4;share note 0 on;write note 0 2,4,5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 1 2;write note 1 -;moved note 1 0;write note 0 4
+write note 0 1;write note 0 -;write note 1 2;write note 1 -;moved note 1 0;write note 0 4;share note 0 on;write note 0 4,5
+write note 0 1;write note 0 -;write note 1 2;write note 1 -;moved note 1 0;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 1 2;write note 1 -;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4
+write note 0 1;write note 0 -;write note 2 3;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4;share note 0 on;write note 0 3,4,5
+write note 0 1;write note 0 -;write note 2 3;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4;share note 0 on;write note 0 3,4,5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4
+write note 0 1;write note 0 -;write note 2 3;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4;share note 0 on;write note 0 4,5
+write note 0 1;write note 0 -;write note 2 3;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4;share note 0 on;write note 0 4,5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 1 2;share note 1 on;write note 1 -;moved note 1 0;write note 0 4
+write note 0 1;write note 0 -;write note 1 2;share note 1 on;write note 1 -;moved note 1 0;write note 0 4;share note 0 on;write note 0 4,5
+write note 0 1;write note 0 -;write note 1 2;share note 1 on;write note 1 -;moved note 1 0;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 1 2;share note 1 on;write note 1 -;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4
+write note 0 1;write note 0 -;write note 2 3;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4;share note 0 on;write note 0 3,4,5
+write note 0 1;write note 0 -;write note 2 3;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4;share note 0 on;write note 0 3,4,5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4
+write note 0 1;write note 0 -;write note 2 3;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4;share note 0 on;write note 0 4,5
+write note 0 1;write note 0 -;write note 2 3;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4;share note 0 on;write note 0 4,5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 0 4
+write note 0 1;share note 0 on;write note 0 -;write note 0 4;share note 0 on;write note 0 4,5
+write note 0 1;share note 0 on;write note 0 -;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;moved note 2 0;write note 0 3,4
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;moved note 2 0;write note 0 3,4;share note 0 on;write note 0 3,4,5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;moved note 2 0;write note 0 3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;moved note 2 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;moved note 2 0;write note 0 3,4
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;moved note 2 0;write note 0 3,4;share note 0 on;write note 0 3,4,5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;moved note 2 0;write note 0 3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;moved note 2 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 2 -;moved note 2 0;write note 0 4
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 2 -;moved note 2 0;write note 0 4;share note 0 on;write note 0 4,5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 2 -;moved note 2 0;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 2 -;moved note 2 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 2 -;moved note 2 0;write note 0 4
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 2 -;moved note 2 0;write note 0 4;share note 0 on;write note 0 4,5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 2 -;moved note 2 0;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 2 -;moved note 2 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 1 2;moved note 1 0;write note 0 2,4
+write note 0 1;share note 0 on;write note 0 -;write note 1 2;moved note 1 0;write note 0 2,4;share note 0 on;write note 0 2,4,5
+write note 0 1;share note 0 on;write note 0 -;write note 1 2;moved note 1 0;write note 0 2,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 1 2;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,3,4
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,3,4;share note 0 on;write note 0 2,3,4,5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 1 2;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,3,4
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,3,4;share note 0 on;write note 0 2,3,4,5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 1 2;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,4
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,4;share note 0 on;write note 0 2,4,5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,4
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,4;share note 0 on;write note 0 2,4,5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 2,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 1 2;share note 1 on;moved note 1 0;write note 0 2,4
+write note 0 1;share note 0 on;write note 0 -;write note 1 2;share note 1 on;moved note 1 0;write note 0 2,4;share note 0 on;write note 0 2,4,5
+write note 0 1;share note 0 on;write note 0 -;write note 1 2;share note 1 on;moved note 1 0;write note 0 2,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 1 2;share note 1 on;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,3,4
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,3,4;share note 0 on;write note 0 2,3,4,5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,3,4
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,3,4;share note 0 on;write note 0 2,3,4,5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,4
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,4;share note 0 on;write note 0 2,4,5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,4
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,4;share note 0 on;write note 0 2,4,5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 2,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 1 2;write note 1 -;moved note 1 0;write note 0 4
+write note 0 1;share note 0 on;write note 0 -;write note 1 2;write note 1 -;moved note 1 0;write note 0 4;share note 0 on;write note 0 4,5
+write note 0 1;share note 0 on;write note 0 -;write note 1 2;write note 1 -;moved note 1 0;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 1 2;write note 1 -;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4;share note 0 on;write note 0 3,4,5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4;share note 0 on;write note 0 3,4,5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4;share note 0 on;write note 0 4,5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4;share note 0 on;write note 0 4,5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 1 2;share note 1 on;write note 1 -;moved note 1 0;write note 0 4
+write note 0 1;share note 0 on;write note 0 -;write note 1 2;share note 1 on;write note 1 -;moved note 1 0;write note 0 4;share note 0 on;write note 0 4,5
+write note 0 1;share note 0 on;write note 0 -;write note 1 2;share note 1 on;write note 1 -;moved note 1 0;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 1 2;share note 1 on;write note 1 -;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4;share note 0 on;write note 0 3,4,5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4;share note 0 on;write note 0 3,4,5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 3,4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4;share note 0 on;write note 0 4,5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4;share note 0 on;write note 0 4,5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 4;share note 0 on;share note 0 off;write note 0 5
+write note 0 1;share note 0 on;write note 0 -;write note 2 3;share note 2 on;write note 2 -;write note 1 2;share note 1 on;write note 1 -;moved note 2 0;moved note 1 0;write note 0 -;write note 0 5
+write drawing 0 4
+write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 -;write drawing 0 5
+write drawing 2 3;moved drawing 2 0;write drawing 0 3,4
+write drawing 2 3;moved drawing 2 0;write drawing 0 3,4;share drawing 0 on;write drawing 0 3,4,5
+write drawing 2 3;moved drawing 2 0;write drawing 0 3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 2 3;moved drawing 2 0;write drawing 0 -;write drawing 0 5
+write drawing 2 3;share drawing 2 on;moved drawing 2 0;write drawing 0 3,4
+write drawing 2 3;share drawing 2 on;moved drawing 2 0;write drawing 0 3,4;share drawing 0 on;write drawing 0 3,4,5
+write drawing 2 3;share drawing 2 on;moved drawing 2 0;write drawing 0 3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 2 3;share drawing 2 on;moved drawing 2 0;write drawing 0 -;write drawing 0 5
+write drawing 2 3;write drawing 2 -;moved drawing 2 0;write drawing 0 4
+write drawing 2 3;write drawing 2 -;moved drawing 2 0;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 2 3;write drawing 2 -;moved drawing 2 0;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 2 3;write drawing 2 -;moved drawing 2 0;write drawing 0 -;write drawing 0 5
+write drawing 2 3;share drawing 2 on;write drawing 2 -;moved drawing 2 0;write drawing 0 4
+write drawing 2 3;share drawing 2 on;write drawing 2 -;moved drawing 2 0;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 2 3;share drawing 2 on;write drawing 2 -;moved drawing 2 0;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 2 3;share drawing 2 on;write drawing 2 -;moved drawing 2 0;write drawing 0 -;write drawing 0 5
+write drawing 1 2;moved drawing 1 0;write drawing 0 2,4
+write drawing 1 2;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;write drawing 0 2,4,5
+write drawing 1 2;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 1 2;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 2 3;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4
+write drawing 2 3;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4;share drawing 0 on;write drawing 0 2,3,4,5
+write drawing 2 3;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 2 3;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 2 3;share drawing 2 on;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4
+write drawing 2 3;share drawing 2 on;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4;share drawing 0 on;write drawing 0 2,3,4,5
+write drawing 2 3;share drawing 2 on;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 2 3;share drawing 2 on;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 2 3;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4
+write drawing 2 3;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;write drawing 0 2,4,5
+write drawing 2 3;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 2 3;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4
+write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;write drawing 0 2,4,5
+write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 1 2;share drawing 1 on;moved drawing 1 0;write drawing 0 2,4
+write drawing 1 2;share drawing 1 on;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;write drawing 0 2,4,5
+write drawing 1 2;share drawing 1 on;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 1 2;share drawing 1 on;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 2 3;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4
+write drawing 2 3;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4;share drawing 0 on;write drawing 0 2,3,4,5
+write drawing 2 3;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 2 3;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4
+write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4;share drawing 0 on;write drawing 0 2,3,4,5
+write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4
+write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;write drawing 0 2,4,5
+write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4
+write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;write drawing 0 2,4,5
+write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 1 2;write drawing 1 -;moved drawing 1 0;write drawing 0 4
+write drawing 1 2;write drawing 1 -;moved drawing 1 0;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 1 2;write drawing 1 -;moved drawing 1 0;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 1 2;write drawing 1 -;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 2 3;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4
+write drawing 2 3;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4;share drawing 0 on;write drawing 0 3,4,5
+write drawing 2 3;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 2 3;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 2 3;share drawing 2 on;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4
+write drawing 2 3;share drawing 2 on;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4;share drawing 0 on;write drawing 0 3,4,5
+write drawing 2 3;share drawing 2 on;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 2 3;share drawing 2 on;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 2 3;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4
+write drawing 2 3;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 2 3;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 2 3;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4
+write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 1 0;write drawing 0 4
+write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 1 0;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 1 0;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 2 3;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4
+write drawing 2 3;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4;share drawing 0 on;write drawing 0 3,4,5
+write drawing 2 3;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 2 3;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4
+write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4;share drawing 0 on;write drawing 0 3,4,5
+write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4
+write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4
+write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 1,4
+write drawing 0 1;write drawing 0 1,4;share drawing 0 on;write drawing 0 1,4,5
+write drawing 0 1;write drawing 0 1,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 2 3;moved drawing 2 0;write drawing 0 1,3,4
+write drawing 0 1;write drawing 2 3;moved drawing 2 0;write drawing 0 1,3,4;share drawing 0 on;write drawing 0 1,3,4,5
+write drawing 0 1;write drawing 2 3;moved drawing 2 0;write drawing 0 1,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 2 3;moved drawing 2 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;moved drawing 2 0;write drawing 0 1,3,4
+write drawing 0 1;write drawing 2 3;share drawing 2 on;moved drawing 2 0;write drawing 0 1,3,4;share drawing 0 on;write drawing 0 1,3,4,5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;moved drawing 2 0;write drawing 0 1,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;moved drawing 2 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 2 3;write drawing 2 -;moved drawing 2 0;write drawing 0 1,4
+write drawing 0 1;write drawing 2 3;write drawing 2 -;moved drawing 2 0;write drawing 0 1,4;share drawing 0 on;write drawing 0 1,4,5
+write drawing 0 1;write drawing 2 3;write drawing 2 -;moved drawing 2 0;write drawing 0 1,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 2 3;write drawing 2 -;moved drawing 2 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 2 -;moved drawing 2 0;write drawing 0 1,4
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 2 -;moved drawing 2 0;write drawing 0 1,4;share drawing 0 on;write drawing 0 1,4,5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 2 -;moved drawing 2 0;write drawing 0 1,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 2 -;moved drawing 2 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 1 2;moved drawing 1 0;write drawing 0 1,2,4
+write drawing 0 1;write drawing 1 2;moved drawing 1 0;write drawing 0 1,2,4;share drawing 0 on;write drawing 0 1,2,4,5
+write drawing 0 1;write drawing 1 2;moved drawing 1 0;write drawing 0 1,2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 1 2;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 2 3;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,3,4
+write drawing 0 1;write drawing 2 3;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,3,4;share drawing 0 on;write drawing 0 1,2,3,4,5
+write drawing 0 1;write drawing 2 3;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 2 3;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,3,4
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,3,4;share drawing 0 on;write drawing 0 1,2,3,4,5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 2 3;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,4
+write drawing 0 1;write drawing 2 3;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,4;share drawing 0 on;write drawing 0 1,2,4,5
+write drawing 0 1;write drawing 2 3;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 2 3;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,4
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,4;share drawing 0 on;write drawing 0 1,2,4,5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 1 2;share drawing 1 on;moved drawing 1 0;write drawing 0 1,2,4
+write drawing 0 1;write drawing 1 2;share drawing 1 on;moved drawing 1 0;write drawing 0 1,2,4;share drawing 0 on;write drawing 0 1,2,4,5
+write drawing 0 1;write drawing 1 2;share drawing 1 on;moved drawing 1 0;write drawing 0 1,2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 1 2;share drawing 1 on;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 2 3;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,3,4
+write drawing 0 1;write drawing 2 3;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,3,4;share drawing 0 on;write drawing 0 1,2,3,4,5
+write drawing 0 1;write drawing 2 3;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 2 3;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,3,4
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,3,4;share drawing 0 on;write drawing 0 1,2,3,4,5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,4
+write drawing 0 1;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,4;share drawing 0 on;write drawing 0 1,2,4,5
+write drawing 0 1;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,4
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,4;share drawing 0 on;write drawing 0 1,2,4,5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 1 2;write drawing 1 -;moved drawing 1 0;write drawing 0 1,4
+write drawing 0 1;write drawing 1 2;write drawing 1 -;moved drawing 1 0;write drawing 0 1,4;share drawing 0 on;write drawing 0 1,4,5
+write drawing 0 1;write drawing 1 2;write drawing 1 -;moved drawing 1 0;write drawing 0 1,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 1 2;write drawing 1 -;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 2 3;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,3,4
+write drawing 0 1;write drawing 2 3;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,3,4;share drawing 0 on;write drawing 0 1,3,4,5
+write drawing 0 1;write drawing 2 3;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 2 3;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,3,4
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,3,4;share drawing 0 on;write drawing 0 1,3,4,5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 2 3;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,4
+write drawing 0 1;write drawing 2 3;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,4;share drawing 0 on;write drawing 0 1,4,5
+write drawing 0 1;write drawing 2 3;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 2 3;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,4
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,4;share drawing 0 on;write drawing 0 1,4,5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 1 0;write drawing 0 1,4
+write drawing 0 1;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 1 0;write drawing 0 1,4;share drawing 0 on;write drawing 0 1,4,5
+write drawing 0 1;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 1 0;write drawing 0 1,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 2 3;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,3,4
+write drawing 0 1;write drawing 2 3;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,3,4;share drawing 0 on;write drawing 0 1,3,4,5
+write drawing 0 1;write drawing 2 3;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 2 3;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,3,4
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,3,4;share drawing 0 on;write drawing 0 1,3,4,5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,4
+write drawing 0 1;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,4;share drawing 0 on;write drawing 0 1,4,5
+write drawing 0 1;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,4
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,4;share drawing 0 on;write drawing 0 1,4,5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 1,4
+write drawing 0 1;share drawing 0 on;write drawing 0 1,4;share drawing 0 on;write drawing 0 1,4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 1,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;moved drawing 2 0;write drawing 0 1,3,4
+write drawing 0 1;share drawing 0 on;write drawing 2 3;moved drawing 2 0;write drawing 0 1,3,4;share drawing 0 on;write drawing 0 1,3,4,5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;moved drawing 2 0;write drawing 0 1,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;moved drawing 2 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;moved drawing 2 0;write drawing 0 1,3,4
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;moved drawing 2 0;write drawing 0 1,3,4;share drawing 0 on;write drawing 0 1,3,4,5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;moved drawing 2 0;write drawing 0 1,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;moved drawing 2 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 2 -;moved drawing 2 0;write drawing 0 1,4
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 2 -;moved drawing 2 0;write drawing 0 1,4;share drawing 0 on;write drawing 0 1,4,5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 2 -;moved drawing 2 0;write drawing 0 1,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 2 -;moved drawing 2 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 2 -;moved drawing 2 0;write drawing 0 1,4
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 2 -;moved drawing 2 0;write drawing 0 1,4;share drawing 0 on;write drawing 0 1,4,5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 2 -;moved drawing 2 0;write drawing 0 1,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 2 -;moved drawing 2 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 1 2;moved drawing 1 0;write drawing 0 1,2,4
+write drawing 0 1;share drawing 0 on;write drawing 1 2;moved drawing 1 0;write drawing 0 1,2,4;share drawing 0 on;write drawing 0 1,2,4,5
+write drawing 0 1;share drawing 0 on;write drawing 1 2;moved drawing 1 0;write drawing 0 1,2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 1 2;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,3,4
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,3,4;share drawing 0 on;write drawing 0 1,2,3,4,5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,3,4
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,3,4;share drawing 0 on;write drawing 0 1,2,3,4,5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,4
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,4;share drawing 0 on;write drawing 0 1,2,4,5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,4
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,4;share drawing 0 on;write drawing 0 1,2,4,5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 1 2;share drawing 1 on;moved drawing 1 0;write drawing 0 1,2,4
+write drawing 0 1;share drawing 0 on;write drawing 1 2;share drawing 1 on;moved drawing 1 0;write drawing 0 1,2,4;share drawing 0 on;write drawing 0 1,2,4,5
+write drawing 0 1;share drawing 0 on;write drawing 1 2;share drawing 1 on;moved drawing 1 0;write drawing 0 1,2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 1 2;share drawing 1 on;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,3,4
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,3,4;share drawing 0 on;write drawing 0 1,2,3,4,5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,3,4
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,3,4;share drawing 0 on;write drawing 0 1,2,3,4,5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,4
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,4;share drawing 0 on;write drawing 0 1,2,4,5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,4
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,4;share drawing 0 on;write drawing 0 1,2,4,5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 1 2;write drawing 1 -;moved drawing 1 0;write drawing 0 1,4
+write drawing 0 1;share drawing 0 on;write drawing 1 2;write drawing 1 -;moved drawing 1 0;write drawing 0 1,4;share drawing 0 on;write drawing 0 1,4,5
+write drawing 0 1;share drawing 0 on;write drawing 1 2;write drawing 1 -;moved drawing 1 0;write drawing 0 1,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 1 2;write drawing 1 -;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,3,4
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,3,4;share drawing 0 on;write drawing 0 1,3,4,5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,3,4
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,3,4;share drawing 0 on;write drawing 0 1,3,4,5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,4
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,4;share drawing 0 on;write drawing 0 1,4,5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,4
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,4;share drawing 0 on;write drawing 0 1,4,5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 1 0;write drawing 0 1,4
+write drawing 0 1;share drawing 0 on;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 1 0;write drawing 0 1,4;share drawing 0 on;write drawing 0 1,4,5
+write drawing 0 1;share drawing 0 on;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 1 0;write drawing 0 1,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,3,4
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,3,4;share drawing 0 on;write drawing 0 1,3,4,5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,3,4
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,3,4;share drawing 0 on;write drawing 0 1,3,4,5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,4
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,4;share drawing 0 on;write drawing 0 1,4,5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,4
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,4;share drawing 0 on;write drawing 0 1,4,5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 1,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 0 4
+write drawing 0 1;write drawing 0 -;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 0 1;write drawing 0 -;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;moved drawing 2 0;write drawing 0 3,4
+write drawing 0 1;write drawing 0 -;write drawing 2 3;moved drawing 2 0;write drawing 0 3,4;share drawing 0 on;write drawing 0 3,4,5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;moved drawing 2 0;write drawing 0 3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;moved drawing 2 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;moved drawing 2 0;write drawing 0 3,4
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;moved drawing 2 0;write drawing 0 3,4;share drawing 0 on;write drawing 0 3,4,5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;moved drawing 2 0;write drawing 0 3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;moved drawing 2 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 2 -;moved drawing 2 0;write drawing 0 4
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 2 -;moved drawing 2 0;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 2 -;moved drawing 2 0;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 2 -;moved drawing 2 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;moved drawing 2 0;write drawing 0 4
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;moved drawing 2 0;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;moved drawing 2 0;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;moved drawing 2 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 1 2;moved drawing 1 0;write drawing 0 2,4
+write drawing 0 1;write drawing 0 -;write drawing 1 2;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;write drawing 0 2,4,5
+write drawing 0 1;write drawing 0 -;write drawing 1 2;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 1 2;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4;share drawing 0 on;write drawing 0 2,3,4,5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4;share drawing 0 on;write drawing 0 2,3,4,5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;write drawing 0 2,4,5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;write drawing 0 2,4,5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 1 2;share drawing 1 on;moved drawing 1 0;write drawing 0 2,4
+write drawing 0 1;write drawing 0 -;write drawing 1 2;share drawing 1 on;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;write drawing 0 2,4,5
+write drawing 0 1;write drawing 0 -;write drawing 1 2;share drawing 1 on;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 1 2;share drawing 1 on;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4;share drawing 0 on;write drawing 0 2,3,4,5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4;share drawing 0 on;write drawing 0 2,3,4,5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;write drawing 0 2,4,5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;write drawing 0 2,4,5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 1 2;write drawing 1 -;moved drawing 1 0;write drawing 0 4
+write drawing 0 1;write drawing 0 -;write drawing 1 2;write drawing 1 -;moved drawing 1 0;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 0 1;write drawing 0 -;write drawing 1 2;write drawing 1 -;moved drawing 1 0;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 1 2;write drawing 1 -;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4;share drawing 0 on;write drawing 0 3,4,5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4;share drawing 0 on;write drawing 0 3,4,5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 1 0;write drawing 0 4
+write drawing 0 1;write drawing 0 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 1 0;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 0 1;write drawing 0 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 1 0;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4;share drawing 0 on;write drawing 0 3,4,5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4;share drawing 0 on;write drawing 0 3,4,5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 0 4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;moved drawing 2 0;write drawing 0 3,4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;moved drawing 2 0;write drawing 0 3,4;share drawing 0 on;write drawing 0 3,4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;moved drawing 2 0;write drawing 0 3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;moved drawing 2 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;moved drawing 2 0;write drawing 0 3,4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;moved drawing 2 0;write drawing 0 3,4;share drawing 0 on;write drawing 0 3,4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;moved drawing 2 0;write drawing 0 3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;moved drawing 2 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 2 -;moved drawing 2 0;write drawing 0 4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 2 -;moved drawing 2 0;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 2 -;moved drawing 2 0;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 2 -;moved drawing 2 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;moved drawing 2 0;write drawing 0 4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;moved drawing 2 0;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;moved drawing 2 0;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;moved drawing 2 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 1 2;moved drawing 1 0;write drawing 0 2,4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 1 2;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;write drawing 0 2,4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 1 2;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 1 2;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4;share drawing 0 on;write drawing 0 2,3,4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4;share drawing 0 on;write drawing 0 2,3,4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;write drawing 0 2,4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;write drawing 0 2,4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 1 2;share drawing 1 on;moved drawing 1 0;write drawing 0 2,4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 1 2;share drawing 1 on;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;write drawing 0 2,4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 1 2;share drawing 1 on;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 1 2;share drawing 1 on;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4;share drawing 0 on;write drawing 0 2,3,4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4;share drawing 0 on;write drawing 0 2,3,4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;write drawing 0 2,4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;write drawing 0 2,4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 2,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 1 2;write drawing 1 -;moved drawing 1 0;write drawing 0 4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 1 2;write drawing 1 -;moved drawing 1 0;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 1 2;write drawing 1 -;moved drawing 1 0;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 1 2;write drawing 1 -;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4;share drawing 0 on;write drawing 0 3,4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4;share drawing 0 on;write drawing 0 3,4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 1 0;write drawing 0 4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 1 0;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 1 0;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4;share drawing 0 on;write drawing 0 3,4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4;share drawing 0 on;write drawing 0 3,4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 3,4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4;share drawing 0 on;write drawing 0 4,5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 4;share drawing 0 on;share drawing 0 off;write drawing 0 5
+write drawing 0 1;share drawing 0 on;write drawing 0 -;write drawing 2 3;share drawing 2 on;write drawing 2 -;write drawing 1 2;share drawing 1 on;write drawing 1 -;moved drawing 2 0;moved drawing 1 0;write drawing 0 -;write drawing 0 5

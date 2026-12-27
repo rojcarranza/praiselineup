@@ -81,9 +81,50 @@ public enum LineNotes: Sendable {
             + live.filter { !notes[$0].sits(at: section, line) && resolved([notes[$0]], lineCounts: lineCounts).first?.sits(at: section, line) == true }
     }
 
-    /// Whether the one note these are saved into is shared: only when the author shared every one of them, so a private note's words never go
-    /// out with a shared note's (PRD 6.6 rule 3).
-    public static func staysShared(_ notes: [LineNote]) -> Bool { !notes.isEmpty && notes.allSatisfy { $0.shared == true } }
+    /// The notes after Save at a place; nothing but spaces deletes what it shows. The place keeps one note: others the chart moved there are
+    /// deleted. `sent` says the server may hold copies, so a deleted note stays, marked, until the server has deleted its own.
+    public static func saved(_ text: String, in notes: [LineNote], section: Int, line: Int, lineCounts: [Int]?, sent: Bool) -> [LineNote] {
+        let cleaned = cleaned(text)
+        guard !cleaned.isEmpty else { return removed(from: notes, section: section, line: line, lineCounts: lineCounts, sent: sent) }
+        let here = shownAt(notes, section: section, line: line, lineCounts: lineCounts)
+        var out = notes
+        guard let i = here.first ?? notes.firstIndex(where: { $0.sits(at: section, line) }) else {
+            return notes + [LineNote(section: section, line: line, text: cleaned)]
+        }
+        // Read from the notes shown, so a deleted note still waiting for the server brings no shared mark back to a new text.
+        out[i].shared = NoteSharing.stays(here.map { notes[$0].shared }) ? true : nil
+        out[i].text = cleaned
+        out[i].deleted = nil
+        return dropping(Array(here.dropFirst()), from: out, sent: sent)
+    }
+
+    /// The notes after Delete at a place. One the server has, or may be making from a send under way, stays, marked, until the server has
+    /// deleted it.
+    public static func removed(from notes: [LineNote], section: Int, line: Int, lineCounts: [Int]?, sent: Bool) -> [LineNote] {
+        dropping(shownAt(notes, section: section, line: line, lineCounts: lineCounts), from: notes, sent: sent)
+    }
+
+    /// The notes after the Share switch for the note at a place. A note that named no lineup song, or another one, is made again, since the
+    /// server cannot change which one a note names.
+    public static func sharing(_ shared: Bool, in notes: [LineNote], section: Int, line: Int, lineCounts: [Int]?, lineupSongID: String) -> [LineNote] {
+        guard let i = shownAt(notes, section: section, line: line, lineCounts: lineCounts).first else { return notes }
+        var out = notes
+        out[i].shared = shared
+        if shared && out[i].lineupSongID != lineupSongID {
+            out[i].replacesNoteID = out[i].noteID ?? out[i].replacesNoteID
+            out[i].noteID = nil
+            out[i].lineupSongID = lineupSongID
+        }
+        return out
+    }
+
+    private static func dropping(_ indices: [Int], from notes: [LineNote], sent: Bool) -> [LineNote] {
+        var out = notes
+        for i in indices.sorted(by: >) {
+            if !sent && out[i].noteID == nil && out[i].replacesNoteID == nil { out.remove(at: i) } else { out[i].deleted = true }
+        }
+        return out
+    }
 
     /// The words one note shows on the chart: a teammate's carries their first name.
     public static func shownText(_ note: LineNote) -> String {

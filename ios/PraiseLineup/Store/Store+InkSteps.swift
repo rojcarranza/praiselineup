@@ -74,9 +74,9 @@ extension Store {
         guard var steps = currentInkSteps(songID, key: key, capo: capo, lyricsOnly: lyricsOnly) else { return false }
         steps.carry(inkState(songID, key: key, capo: capo, lyricsOnly: lyricsOnly))
         guard let target = move(&steps) else { return false }
-        let gone = ink(songID, key: key, capo: capo, lyricsOnly: lyricsOnly) == nil
+        let gone = !hasInk(songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
         setInk(target.groups, for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
-        if gone, target.shared, let lineup = target.lineupSongID ?? nextDateLineupSongID(songID) {
+        if gone, target.shared, !target.groups.isEmpty, let lineup = target.lineupSongID ?? nextDateLineupSongID(songID) {
             setInkShared(true, for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly, lineupSongID: lineup)
         }
         keepInkSteps(steps)
