@@ -68,6 +68,8 @@ Payment work is on hold, see [SERVICES.md](SERVICES.md), StoreKit.
    **(unverified)** the install commands; use the official pages for each tool.
    Install a full JDK, version 11 or newer, too (with a Java runtime alone, TLA+ needs a local port, which Claude Code's sandbox refuses on a Mac): the push hook checks the rules in [ARCHITECTURE.md](ARCHITECTURE.md), "Rules to prove", with Lean and with TLA+, which runs on Java, and refuses a push without Java.
    The first push downloads Lean and the TLA+ tools, and each push builds part of the app for the Mac with Xcode.
+   To run `sh scripts/proofs.sh` in Claude Code's sandbox on a Mac, add the folder its refusal names, macOS's temporary folder for you, to `sandbox.filesystem.allowWrite` in your own Claude Code settings (`~/.claude/settings.json`); the folder differs on each computer.
+   Commands in the sandbox can then also change other programs' temporary files; without it, run the check outside the sandbox.
 2. Install the GitHub command-line tool `gh` and `gh-axi` if you use GitHub from a terminal, and sign in with `gh auth login`.
    Everything else goes through `gh-axi`, which runs `gh` underneath and reads its sign-in; `gh auth` is the one plain `gh` command.
 3. Install `shellcheck` and Node (for `npx`), which the lint commands in [CI-CD.md](CI-CD.md) use, and run `git config core.hooksPath .githooks` in each clone.

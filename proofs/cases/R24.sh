@@ -4,16 +4,10 @@
 # phones' files.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)/app
-export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 work=$(mktemp -d "${TMPDIR:-/tmp}/r24.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 
-swift build --package-path "$here" --product R24Replay -j 4 >"$work/build.log" 2>&1 || {
-  grep 'swift:[0-9]*:[0-9]*:.*error:' "$work/build.log" | sort -u | cut -c1-300 | tail -5
-  echo "the app's files did not build for the Mac"
-  exit 1
-}
-program=$(swift build --package-path "$here" --show-bin-path)/R24Replay
+program=$(sh "$here/build.sh" R24Replay)
 
 # The app's code reads its settings and folders from the home folder, so each run gets an empty one.
 for part in 0 1 2 3 4 5 6 7; do
