@@ -848,7 +848,7 @@ What Home and Groups open follows who is using the app:
 | **Library** | Every song the person can see, song chart, song editor, Add song (pick from the Songbook, paste, type, import, combine) |
 | **Tools** | Tuner, metronome |
 | **Groups** | Groups list; each group's Feed, Schedule and Members; invite; leave |
-| **Settings** (behind the avatar) | Account and profile, My part, appearance, language, the Songbook, notifications, calendar, Stage Focus setup, Spotify and Apple Music, a group's icon and color, name, removing someone and handing over, contact and privacy, owner admin |
+| **Settings** (behind the avatar) | Account and profile, My part, appearance, language, the Songbook, notifications, calendar, Stage Focus setup, Spotify and Apple Music, every library's icon and color, a group's name, removing someone and handing over, contact and privacy, owner admin |
 
 - Home shows only what is next for the person, and repeats no action of another tab, so it does not grow into a page of everything.
   One card from before this rule still does: Play with others on Practice offers the two buttons that Groups has for a Just me player.
