@@ -1,6 +1,6 @@
 import XCTest
 
-/// The library-looks journey of FirstRunUITests, in its own file to keep that file under the size limit; it shares the suite's server, sign-in and launch helpers.
+/// The library-looks journeys of FirstRunUITests, in their own file to keep that file under the size limit; they share the suite's server, sign-in and launch helpers.
 extension FirstRunUITests {
     /// The look the account keeps for a library on the server, as "icon colour"; nil while it wears its original one.
     private func keptLook(_ library: String, _ me: Session) -> String? {

@@ -1,7 +1,8 @@
 import XCTest
 
 /// Intent (PLS-765, the approved plan from PLS-764): Library opens on the person's libraries with one search across
-/// them; a library opens on its own songs with a way back; a person alone opens on Mine. With PL_SHOTS_DIR set each step is photographed.
+/// them; a library opens on its own songs with a way back; a person alone opens on Mine. Holding a library
+/// opens its icon and colour (issue #1270). With PL_SHOTS_DIR set each step is photographed.
 final class LibraryHomeUITests: UITestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -114,9 +115,6 @@ final class LibraryHomeUITests: UITestCase {
         app.terminate()
     }
 
-    /// Intent (issue #1270, the owner's answer "A Settings list, and holding a library" and "Those nine, plus any color you like"):
-    /// holding a library on Library's home opens its icon and colour; a saved pick, a colour of one's own included, shows in the sheet and
-    /// on the row's tile, and the original look is one tap away.
     /// WCAG 2 contrast of two screen colours.
     private func contrast(_ a: [Int], _ b: [Int]) -> Double {
         func light(_ color: [Int]) -> Double {
@@ -174,6 +172,9 @@ final class LibraryHomeUITests: UITestCase {
         shoot(app, "10-look-sheet-dutch")
     }
 
+    /// Intent (issue #1270, the owner's answer "A Settings list, and holding a library" and "Those nine, plus any color you like"):
+    /// holding a library on Library's home opens its icon and colour; a saved pick, a colour of one's own included, shows in the sheet and
+    /// on the row's tile, and the original look is one tap away.
     func testHoldingALibraryGivesItAnIconAndAnyColorAndItsOriginalLookBack() throws {
         let app = launch(state: "groups=2")
         let songbook = library("Starter", in: app)
@@ -218,8 +219,7 @@ final class LibraryHomeUITests: UITestCase {
         XCTAssertTrue(app.buttons["look-save"].waitForExistence(timeout: 5), "Icon and color did not open")
     }
 
-    /// Taps a colour in the middle of the system's grid, then closes the picker.
-    /// `spot` is a place on the picker's spectrum, whose top is nearly white and whose foot is nearly black.
+    /// Taps `spot` on the system picker's spectrum, then closes the picker. The spectrum's top is nearly white and its foot nearly black.
     private func pickAColorOfTheirOwn(at spot: CGVector = CGVector(dx: 0.12, dy: 0.5), in app: XCUIApplication) {
         let picker = app.otherElements["UIColorPickerView"].firstMatch
         let close = picker.buttons.matching(NSPredicate(format: "label ==[c] 'close'")).firstMatch

@@ -2,7 +2,8 @@
 // `licensed-catalog` switch is on lists it under Catalog in Library with who licensed it and until when under the
 // chart, and ending its licence takes it out of Library; after the switch goes off for a church, a new phone still
 // plays a date's catalog song and its Library offers no catalog; an app older than the switch's minimum version offers
-// no catalog either; run like `OwnerAdminUITests`, against a server that has the catalog routes; `LicensedCatalogUITests`)
+// no catalog either; holding Catalog gives it an icon and colour the account keeps, and its original look back; run like
+// `OwnerAdminUITests`, against a server that has the catalog routes; `LicensedCatalogUITests`)
 
 import XCTest
 
