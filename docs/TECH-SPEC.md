@@ -35,9 +35,9 @@ It is a client of its own backend, `praiselineup-backend`, a Swift server on Vap
 6. **One door to the backend.**
    Features call `Store`.
    Only the account and sync code call `APIClient`.
-7. **One purchase, no subscriptions.**
-   Plus is a single non-consumable StoreKit 2 product (PRD section 9, section 22).
-   No subscription, trial or paywall code, and a church member never meets a purchase screen unless they open Plus.
+7. **Free for now, no subscriptions.**
+   Plus is a single non-consumable StoreKit 2 product, built and switched off while the app is free (PRD section 9, section 22).
+   No subscription, trial or paywall code, and nobody meets a purchase screen.
    Round 7 had no StoreKit at all.
 
 ---
@@ -981,7 +981,7 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
   `AnalyticsSignal` is a closed enum (`screenOpened` with a section name, `practiceStarted` with the tool (`songClick`, `backingBand`, the Tools `metronome`, `tuner`, and on the song page `loop` when a section is looped and `ladder` when its tempo ladder is turned on), the kind of group open (`justMe`, `band`, `church`) and the calendar days to the person's next date in any group as `none`, `0`, `1`, `2-3` or `4+`, from `Store.practiceContext` in `Analytics/PracticeContext.swift` (PLS-751 part 1), `stageModeUsed`, `setlistPublished`), so a call site cannot add a title, text, name or id.
   The person is the SHA-256 of a random number made on the install; erasing the phone (section 7) forgets that number and ends the session, so later signals count as a new install's.
   The app id comes from `PL_TELEMETRYDECK_APP_ID` (`ios/Config/TelemetryDeck.local.xcconfig`, written from Infisical by `ios/Tools/write_telemetrydeck_config.sh`, which `release.py upload` runs before each TestFlight build); without it nothing is sent, as in a device build from a clean copy of `main`.
-  Tests and routed launches send nothing (a Debug build launched with `-plAnalyticsEcho <url>` sends to that address instead, under a stand-in app id, so `FirstRunUITests` can read the bodies), and like diagnostics a signal leaves the phone only while a person is signed in (Just me keeps everything on the device, PRD section 10).
+  Tests and routed launches send nothing (a Debug build launched with `-plAnalyticsEcho <url>` sends to that address instead, under a stand-in app id, so `FirstRunUITests` can read the bodies), and like diagnostics a signal leaves the phone only while a person is signed in (Just me sends nothing to PraiseLineup, PRD section 10).
   The privacy label lists product interaction as collected for Analytics, not linked, not tracking.
 - **Crash, hang, launch and disk-write reports (PLS-125 item 4, as built).** `Diagnostics/` subscribes to Apple's MetricKit, with no third-party kit.
   `DiagnosticsReport` keeps only crash, hang and disk-write diagnostics and launch and disk-write metrics from the JSON MetricKit gives, drops the person's region at any depth, and wraps them as `{kind, appVersion, payload}`.
@@ -989,7 +989,7 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
   So a report keeps MetricKit's JSON whole down to 510 levels (`DiagnosticsReport.maxDepth`) and leaves any array or object below that empty: a call stack deeper than about 250 frames keeps its first frames, and its last kept frame's `subFrames` is `[]`.
   MetricKit calls the app on its own dispatch queue, whose thread has a 512 KB stack, while reading and writing the deepest report take a little over 1 MB, so `DiagnosticsCollector` makes the JSON and the report on a thread of its own with a 16 MB stack (issue #976).
   A report waits as a file in Application Support and goes to `POST /diagnostics` on the project's own server with no `Authorization` header, so it is anonymous.
-  It leaves the phone only while a person is signed in (Just me keeps everything on the device, PRD section 10), in the background, and never blocks stage mode.
+  It leaves the phone only while a person is signed in (Just me sends nothing to PraiseLineup, PRD section 10), in the background, and never blocks stage mode.
   The server must answer 2xx to keep it, or 400, 404, 413 or 422 to drop it; any other answer keeps it for the next launch or sign-in.
   `PrivacyInfo.xcprivacy` names Crash Data and Performance Data as collected for App Functionality, not linked to the person and not used for tracking; and Name, User ID, Other User Content and Photos or Videos (the optional profile photo) as collected for App Functionality, linked to the person and not used for tracking (signed in only, the sign-in with Apple or Google account and the team's songs, setlists, dates, posts and notes).
   It declares required-reason APIs for user defaults, system boot time and file timestamps.
@@ -1161,7 +1161,7 @@ The full run:
 ## 18. App work with effort
 
 Focused weeks are about 40 hours each (Inference).
-Backend milestones B1 to B4 are in the backend spec; the PRD's release totals include both.
+Backend milestones B1 to B4 are in the backend spec.
 
 | Release | App work | App focused weeks | With backend |
 |---|---|---|---|
@@ -1248,7 +1248,7 @@ The backend repository's own `docs/TECH-SPEC.md` still describes one church per 
 - **Two kinds of group (piece 3, server and app; built in task PLS-11 with the tables keeping their church names, migration M010 adding `churches.kind` and `memberships.part`, `GET /churches` returning each group's kind, and push texts New note and Setlist published).**
   The server's church becomes a group with a kind, church or band.
   Existing rows become churches through a migration that keeps them.
-  Words, feed kinds and push texts follow the kind (PRD 7.7): a band gets announcements and notes, and "Lineup published" (backend `Push.swift:38`) becomes "Setlist published".
+  Words, feed kinds and push texts follow the kind (PRD 7.7): a band gets announcements, notes and song requests, and "Lineup published" (backend `Push.swift:38`) becomes "Setlist published".
   `/me` returns every group the person is in, with its kind and the person's role, and whether they own Plus; today it returns only id, name and the age check.
 - **Several groups (piece 4).**
   Today the app opens only the first church the server lists (`Account/AccountModel.swift:63` and `:73`) and keeps everything in one `church.json` (`Store/Store.swift:65`).
