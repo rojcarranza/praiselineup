@@ -1,13 +1,13 @@
-// `DateHistoryTests` (the one-time read of a group's whole date list for the Earlier list: a missing past date
-// arrives with its setlist and the chart of a song removed since, a queued change and a removed date win, and a passed date a leader removes leaves
-// Earlier, sends one delete and stays gone)
+// `DateHistoryTests` (what the group's whole date list brings for the Earlier list: a missing past date
+// arrives with its setlist and the chart of a song removed since, a queued change and a queued removal win, and a passed date a leader removes
+// leaves Earlier, sends one delete and stays gone)
 
 import XCTest
 
 @testable import PraiseLineup
 
-/// The one-time read of a group's whole date list (Home's Earlier list). Intent: a phone that dropped its past dates before they were
-/// kept gets each back with its setlist, once per group; a change still waiting to be sent wins, and a removed date stays removed.
+/// The group's whole date list and Home's Earlier list. Intent: a phone that dropped its past dates before they were kept gets each back with
+/// its setlist; a change still waiting to be sent wins, a removal too. When the list is read is `DateListTests`'.
 @MainActor
 final class DateHistoryTests: SyncTestCase {
     private let empty = #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#
@@ -19,15 +19,7 @@ final class DateHistoryTests: SyncTestCase {
         return deleted ? json.replacingOccurrences(of: #""id":"\#(id)","#, with: #""id":"\#(id)","deletedAt":"2026-10-30T11:00:00Z","#) : json
     }
 
-    private func dto(_ json: String) -> DateDTO {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return try! decoder.decode(DateDTO.self, from: Data(json.utf8))
-    }
-
-    private func readCount() -> Int { SyncStub.log.filter { $0.key == "GET churches/\(church)/sundays" }.count }
-
-    func testAMissingPastDateArrivesWithItsSetlistAndIsReadOnce() async {
+    func testAMissingPastDateArrivesWithItsSetlist() async {
         let (store, _, engine) = await signedIn(changes: empty.replacingOccurrences(of: #"[]}"#, with: "[\(songJSON)]}"))
         SyncStub.routes["GET churches/\(church)/sundays"] = { _ in (200, "[\(self.pastJSON(id: self.other))]") }
         await engine.syncNow()
@@ -36,13 +28,10 @@ final class DateHistoryTests: SyncTestCase {
         XCTAssertTrue(store.isPassedDate(other), "stage mode on it is practice")
         XCTAssertFalse(store.isPassedDate(nil))
         XCTAssertEqual(store.earlierDates().map(\.date.id), [other])
-        XCTAssertEqual(readCount(), 1)
-        await engine.syncNow()
-        XCTAssertEqual(readCount(), 1, "later rounds do not read the list again")
     }
 
     /// Intent (docs/TECH-SPEC.md, "Delete or archive a song"; issue #1404): a setlist keeps playing a song a leader removed, also on a date that
-    /// only the one-time read brings.
+    /// only the group's date list brings.
     func testAMissingPastDateArrivesWithTheChartOfASongRemovedSince() async {
         let archived = songJSON.replacingOccurrences(of: #""archived":false"#, with: #""archived":true"#)
         let (store, _, engine) = await signedIn(changes: empty.replacingOccurrences(of: #"[]}"#, with: "[\(archived)]}"))
@@ -58,17 +47,19 @@ final class DateHistoryTests: SyncTestCase {
         SyncStub.offline = true
         store.mutate { $0.sync?.move(.enqueue(.sunday(self.other))) }
         XCTAssertNil(store.state.services?.first { $0.id == other }, "the date is queued but not held")
-        store.applyDateHistory([dto(pastJSON(id: other))])
+        store.applyDateList([readDate(pastJSON(id: other))])
         XCTAssertNil(store.state.services?.first { $0.id == other }, "the server's copy is not taken over a queued change")
     }
 
     func testARemovedDateStaysRemoved() async {
         let (store, _, engine) = await signedIn(changes: empty)
         await engine.syncNow()
-        store.mutate { $0.noteRemoved(self.other) }
-        let removed = dto(pastJSON(id: other))
-        let deleted = dto(pastJSON(id: "AAAAAAAA-6C53-4F1B-8A5B-3D6D6B0C5E11", deleted: true))
-        store.applyDateHistory([removed, deleted])
+        store.applyDateList([readDate(pastJSON(id: other))])
+        SyncStub.offline = true
+        store.removeService(other)
+        let removed = readDate(pastJSON(id: other))
+        let deleted = readDate(pastJSON(id: "AAAAAAAA-6C53-4F1B-8A5B-3D6D6B0C5E11", deleted: true))
+        store.applyDateList([removed, deleted])
         XCTAssertEqual(store.lookup(other), .gone)
         XCTAssertNil(store.state.services?.first { $0.id == "AAAAAAAA-6C53-4F1B-8A5B-3D6D6B0C5E11" })
     }
@@ -80,7 +71,10 @@ final class DateHistoryTests: SyncTestCase {
         SyncStub.routes["GET churches/\(church)/sundays"] = { _ in (200, "[\(self.pastJSON(id: self.other))]") }
         await engine.syncNow()
         guard case .ended = store.lookup(other) else { return XCTFail("the past date is held") }
-        SyncStub.routes["DELETE churches/\(church)/sundays/\(other)"] = { _ in (204, "") }
+        SyncStub.routes["DELETE churches/\(church)/sundays/\(other)"] = { _ in
+            SyncStub.routes["GET churches/\(self.church)/sundays"] = { _ in (200, "[]") }
+            return (204, "")
+        }
         store.removeService(other)
         XCTAssertEqual(store.lookup(other), .gone)
         XCTAssertTrue(store.earlierDates().isEmpty, "it leaves Earlier at once")

@@ -105,6 +105,7 @@ final class ChurchServer {
             ]
             meanwhile.removeValue(forKey: "\(person) pull")?()
             return .body(answer)
+        case "GET \(church)/sundays": return .body([self.date])
         case "GET \(church)/events": return .body([event])
         case "POST \(church)/invites":
             return .body(["expiresAt": "2036-11-06T08:51:17Z", "code": "RT4MWL", "role": "member", "usedCount": 0, "teamID": Self.team] as [String: Any])

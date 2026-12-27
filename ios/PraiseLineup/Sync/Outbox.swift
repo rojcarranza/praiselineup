@@ -70,6 +70,18 @@ struct Outbox: Equatable {
     }
 }
 
+extension Outbox {
+    /// Whether a change of this date waits or is on its way.
+    func holdsDate(_ id: String) -> Bool {
+        contains { op in
+            switch op {
+            case .sunday(id), .lineup(id), .roles(id), .publish(id), .tempo(id, _), .key(id, _), .ready(id, _), .removeService(id), .cantMake(id): true
+            default: false
+            }
+        }
+    }
+}
+
 /// Every change, the one on its way first: what counts, lists and checks read.
 extension Outbox: RandomAccessCollection, ExpressibleByArrayLiteral {
     init(arrayLiteral elements: OutboxOp...) { self.init(waiting: elements) }

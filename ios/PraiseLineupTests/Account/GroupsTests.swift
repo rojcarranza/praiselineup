@@ -15,6 +15,7 @@ final class GroupsTests: XCTestCase {
     private let bandID = "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"
     private let churchTeam = "3B0481C8-C4FA-45E4-A5F3-32083E14130E"
     private let bandTeam = "7E0481C8-C4FA-45E4-A5F3-32083E14130E"
+    private let sunday = "14F4D73A-BD66-42E5-A0E4-0F10380D4F0E"
     private var user: String { #"{"ageConfirmed16":true,"displayName":"Ruth Jansen","id":"\#(userID)"}"# }
     private var church: String { #"{"name":"New Life Church","id":"\#(churchID)","role":"member","country":"NL","kind":"church"}"# }
     private var band: String { #"{"name":"The Wanderers","id":"\#(bandID)","role":"member","country":"","kind":"band"}"# }
@@ -164,7 +165,7 @@ final class GroupsTests: XCTestCase {
         store.mutate {
             $0.services = [GroupDate(id: "gig-1", date: day(11), assignments: ["Drums": me])]
             $0.parked[self.churchID]?.dates = [
-                GroupDateSummary(id: "sun-1", groupID: church, date: day(5), myPart: "Drums", myParts: ["Drums", "Keys"]),
+                GroupDateSummary(id: sunday, groupID: church, date: day(5), myPart: "Drums", myParts: ["Drums", "Keys"]),
                 GroupDateSummary(id: "sun-2", groupID: church, date: day(12), myPart: nil),
             ]
         }
@@ -177,7 +178,7 @@ final class GroupsTests: XCTestCase {
             wanted().map(\.title), ["Sunday band · Keys, Drums", "The Wanderers · Drums"],
             "both groups, the parked one from its dates, none for a date without a part")
         // The leader moves the parked group's date and takes the person off it: the sync answer replaces its dates.
-        store.applyDates([GroupDateSummary(id: "sun-1", groupID: church, date: day(6), myPart: nil)], to: church)
+        store.applyParkedDates([readDate(serverDate(sunday, team: churchTeam, at: day(6)))], to: church)
         XCTAssertEqual(wanted().map(\.title), ["The Wanderers · Drums"], "the parked group's stale snapshot is not used once it has fresh dates")
     }
 
@@ -188,14 +189,14 @@ final class GroupsTests: XCTestCase {
         let now = Date()
         store.open(group: church)
         let me = store.me.key
-        store.mutate { $0.services = [GroupDate(id: "sun-1", date: now.addingTimeInterval(5 * 86_400), assignments: ["Drums": me])] }
+        store.mutate { $0.services = [GroupDate(id: self.sunday, date: now.addingTimeInterval(5 * 86_400), assignments: ["Drums": me])] }
         store.open(group: UUID(uuidString: bandID)!)
-        XCTAssertEqual(store.state.parked[churchID]?.dates.map(\.id), ["sun-1"], "seeded from the schedule it held when parked")
+        XCTAssertEqual(store.state.parked[churchID]?.dates.map(\.id), [sunday], "seeded from the schedule it held when parked")
         func wanted() -> [String] {
             store.calendarGroups.flatMap { CalendarPlan.entries(services: $0.services, me: store.me.key, team: $0.team, now: now).values.map(\.title) }
         }
         XCTAssertEqual(wanted(), ["Sunday band · Drums"])
-        store.applyDates([], to: church)
+        store.applyParkedDates([], to: church)
         XCTAssertEqual(wanted(), [], "every date deleted on the server: the event goes, no stale snapshot")
     }
 

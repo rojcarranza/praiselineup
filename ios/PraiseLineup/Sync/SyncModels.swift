@@ -627,9 +627,8 @@ struct SyncState: Codable, Equatable {
     /// The dates removed here or by the server, so a page that holds one of their ids says it was removed, where an id this phone has not
     /// pulled yet reads as still arriving.
     var removedServices: Set<String> = []
-    /// Whether this phone has read the group's whole date list once, to hold the past dates it dropped before they were kept (Home's
-    /// Earlier list).
-    var pastDatesRead = false
+    /// Whether the dates here are the group's whole list as this person is given it now. Written only through `dateList(_:)`.
+    private(set) var dateList = DateList.due
     /// Whether this phone has read the church's whole event list once, to hold the events added before it pulled them with `/changes`
     /// (a phone updated from a version without events asks only for what changed since).
     var eventsRead = false
@@ -639,7 +638,7 @@ struct SyncState: Codable, Equatable {
     /// Whether this phone has read the whole group once with an app that keeps a date's key, tempo and time as the server has them. An older
     /// app kept one that was the song's own as nothing, which follows the song, and the server sends a date again only when the date changes.
     var plannedValuesRead = false
-    /// Each new song's, date's or event's first save that started and is not answered, or was refused after an earlier send, by local id: the
+    /// Each new song's, date's or event's first save that started and is not answered, or was refused, by local id: the
     /// key it goes with (a song's local id comes from its title and a date's from its day, so neither can be the key itself) and, after a
     /// delete here, what is deleted. Written only through `firstSave(_:for:)`.
     private(set) var firstSaves: [String: FirstSave] = [:]
@@ -665,7 +664,7 @@ struct SyncState: Codable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case churchID, since, lastSyncedAt, outbox, songVersions, unheardSongSaves, unsentDateWords, fewestSets, readyMarks, cantMake, unavailable, away,
             conflicts, starters, catalog, adopted, lastRefusal
-        case renamedSongs, renamedServices, renamedPosts, removedServices, pastDatesRead, eventsRead, removedSongsRead, firstSaves, people, reports, events,
+        case renamedSongs, renamedServices, renamedPosts, removedServices, dateList, eventsRead, removedSongsRead, firstSaves, people, reports, events,
             renamedEvents, removedEvents
         case plannedValuesRead
         case legacySongClientIDs = "songClientIDs"
@@ -702,7 +701,7 @@ extension SyncState {
         renamedServices = try c.decode(.renamedServices, default: [:])
         renamedPosts = try c.decodeIfPresent([String: String].self, forKey: .renamedPosts)
         removedServices = try c.decode(.removedServices, default: [])
-        pastDatesRead = try c.decode(.pastDatesRead, default: false)
+        dateList = try c.decode(.dateList, default: .due)
         eventsRead = try c.decode(.eventsRead, default: false)
         removedSongsRead = try c.decode(.removedSongsRead, default: false)
         plannedValuesRead = try c.decode(.plannedValuesRead, default: false)
@@ -754,6 +753,9 @@ extension SyncState {
             if case .sunday(let id) = op, SavedState.isServerID(id) { dates[id] = Set(DateWord.allCases) }
         }
     }
+
+    /// The one move of the date list.
+    mutating func dateList(_ event: DateList.Event) { dateList = dateList.after(event) }
 
     /// The one move of a first save. Answers the key a first save goes with after `.start`.
     @discardableResult

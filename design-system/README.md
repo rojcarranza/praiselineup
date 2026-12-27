@@ -43,6 +43,9 @@ The delivered files sit one folder down so that this README stays the project's 
   Check the song's tempo."
   It stands while the tempo is wrong and wraps at large text sizes.
   There is no Time chords button: every phone times a song by itself.
+- A new date or group song the server refused differs from `delivered/` until the Claude Design page is updated (issue #1510, built in the app first and recorded here; the design draws neither): it takes the words and colour a refused post and church event already have.
+  Home's next date card, a folded Schedule date and a Library row say "Not sent" in the danger colour, the last two as a compact danger badge, and Home's other rows end their second line with it.
+  An open Schedule date, the date's page and This Sunday say "Not sent. The team has not seen this date." with the server's reason under it, and a small destructive Delete for somebody who no longer leads.
 - The song dock's width joins the two rules of `delivered/` (`ui_kits/ios/SongScreen.jsx`): 12 points from each side of the song's column, as on an iPhone, and on an iPad at most 500 points, centred.
   The design draws an iPad dock only in a column wider than that; upright with the Library beside the song an iPad Pro 11's column is 461 points, where the 500-point rule alone filled it edge to edge.
   The Listen strip, the click's bar, a drummer's tempo panel and Edit chart's bar take the same width.

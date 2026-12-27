@@ -132,9 +132,9 @@ final class OutboxStoreTests: SyncTestCase {
         XCTAssertNil(store.outbox.sending)
     }
 
-    /// Review finding: a first save refused on its first send never reached the server, so a later delete only drops the item here. One that
-    /// was sent before keeps its key: `SongEditAfterTimeoutTests`, and the same for a date and an event.
-    func testAFirstSaveRefusedOnItsFirstSendForgetsItWasStarted() async {
+    /// Review finding: after a refused first save a later delete only drops the item here. The save keeps its key, since the server may have the
+    /// item from a send before: `SongEditAfterTimeoutTests`, and the same for a date and an event.
+    func testARefusedFirstSaveNoLongerCountsAsStarted() async {
         let (store, _, engine) = await signedIn(changes: unusedChanges)
         await engine.syncNow()
         for things in ["songs", "events"] { SyncStub.routes["POST churches/\(church)/\(things)"] = { _ in (403, #"{"error":true,"reason":"no"}"#) } }
@@ -144,8 +144,10 @@ final class OutboxStoreTests: SyncTestCase {
         await engine.syncNow()
         let sent = SyncStub.log.map(\.key).filter { ["POST churches/\(church)/songs", "POST churches/\(church)/events"].contains($0) }
         XCTAssertEqual(sent.count, 2, "each went once and was refused")
-        XCTAssertNil(store.state.sync?.firstSaves["local-song"])
-        XCTAssertNil(store.state.sync?.firstSaves["local-event"])
+        for id in ["local-song", "local-event"] {
+            XCTAssertEqual(store.state.sync?.firstSaves[id]?.phase, .refused)
+            XCTAssertEqual(store.state.sync?.firstSaveStarted(id), false, "a delete has nothing to follow")
+        }
     }
 
     /// Review finding: changes that waited behind a removal must not go to the song the server no longer has.

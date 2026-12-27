@@ -165,6 +165,7 @@ final class SetlistServer {
             return (200, songDTO(title))
         case _ where request.hasSuffix("/prefs"):
             return (200, ["capo": 0, "lyricsOnly": false, "fitOn": true, "columns": "auto", "showNotes": true, "songID": words[3]].merging(body) { $1 })
+        case "GET \(church)/sundays": return (200, [dateDTO(for: person)].compactMap(\.self))
         case "GET \(date)": return dateDTO(for: person).map { (200, $0) } ?? (404, [:])
         case "PATCH \(date)":
             let note = body["scriptNote"] as? String ?? setlist.scriptNote
@@ -221,8 +222,7 @@ final class SetlistServer {
             return (204, [:])
         case "POST \(church)/invites":
             return (200, ["expiresAt": "2036-11-06T08:51:17Z", "code": "RT4MWL", "role": "member", "usedCount": 0, "teamID": Self.team] as [String: Any])
-        case "GET \(church)/invites", "GET \(church)/teams/\(Self.team)/posts", "GET \(church)/sundays", "GET \(church)/events", "GET starter-songs",
-            "GET blocks":
+        case "GET \(church)/invites", "GET \(church)/teams/\(Self.team)/posts", "GET \(church)/events", "GET starter-songs", "GET blocks":
             return (200, [Any]())
         default:
             // A change with no answer here would be dropped by the phone, and its case would check nothing.

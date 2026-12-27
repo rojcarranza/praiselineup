@@ -61,10 +61,12 @@ final class SyncTests: SyncTestCase {
         SyncStub.routes["GET churches/\(church)/changes"] = { _ in
             (200, #"{"notes":[],"serverTime":"2026-10-30T11:00:00Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[],"people":[]}"#)
         }
+        let dateList = "GET churches/\(church)/sundays"
         var sent: [[String: String]] = []
         SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/roles"] = { body in
             let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
             sent = json["roles"] as! [[String: String]]
+            SyncStub.routes[dateList] = { _ in (200, "[\(self.dateWithPeople(keys: (self.sam, "Sam Drums")))]") }
             return (200, "{}")
         }
         store.assign(["Keys": "Sam Drums", "Drums": key(other)], to: sunday)
@@ -73,7 +75,10 @@ final class SyncTests: SyncTestCase {
             Set(sent.map { $0["roleName"]! + ":" + ($0["personID"] ?? "-") + ":" + ($0["userID"] ?? "-") }),
             ["Keys:\(sam):-", "Drums:-:\(other)"], "a person goes by personID, a member by userID")
 
-        SyncStub.routes["DELETE churches/\(church)/people/\(sam)"] = { _ in (204, "") }
+        SyncStub.routes["DELETE churches/\(church)/people/\(sam)"] = { _ in
+            SyncStub.routes[dateList] = { _ in (200, "[\(self.dateWithPeople(keys: nil))]") }
+            return (204, "")
+        }
         let removed = await account.remove(store.peopleWithoutApp.first { $0.displayName == "Sam Drums" }!)
         XCTAssertTrue(removed, account.failure ?? "")
         XCTAssertNil(store.nextDate.assignments["Keys"], "coming dates are free again")
@@ -142,7 +147,7 @@ final class SyncTests: SyncTestCase {
                 "GET me/away", "GET churches/\(church)/away",
                 "GET churches/\(church)/catalog-songs",
                 "GET churches/\(church)/sundays", "GET churches/\(church)/events",
-            ],  // the one-time reads of past dates and events, asked again while this stub answers 404
+            ],  // the date list, which reading the members makes due, and the one-time read of events, asked again while this stub answers 404
             "a leader's full refresh also reads who cannot make the published date, the open reports (PLS-352) and who marked days away")
     }
 

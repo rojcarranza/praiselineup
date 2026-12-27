@@ -70,6 +70,18 @@ final class Phone {
         let date = store.state.services?.last
         let event = store.churchEvents.last
         let post = store.feed().last
+        if ["resend", "discard"].contains(verb) {
+            // The two buttons of a date marked Not sent: Save in Edit, for a leader, and Delete.
+            guard let marked = store.state.services?.first(where: { store.refusal(ofDate: $0.id) != nil }), verb == "discard" || store.isLeader else {
+                return false
+            }
+            if verb == "discard" {
+                store.removeService(marked.id)
+            } else {
+                store.updateDate(marked.id, kind: marked.kind, date: marked.date, place: marked.place, sets: marked.sets)
+            }
+            return true
+        }
         guard verb == "add" || [.date: date != nil, .event: event != nil, .post: post != nil][kind]!, kind == .post || verb == "miss" || store.isLeader else {
             return false
         }
@@ -91,36 +103,41 @@ final class Phone {
 
     // MARK: The rules
 
-    /// Whether a change of this group waits to be sent, or was refused and stands marked Not sent.
+    /// Whether a change of this group waits to be sent.
     private func waits(in g: Int) -> Bool {
         let id = GroupServer.now.groups[g].id
-        let sync = g == open ? store.state.sync : store.state.parked[id]?.sync
-        let refusedPost = g == open && store.team.posts.contains { $0.deliveryState.refusal != nil }
-        return sync?.outbox.isEmpty == false || sync?.events.contains { $0.deliveryState.refusal != nil } == true || refusedPost
+        return (g == open ? store.state.sync : store.state.parked[id]?.sync)?.outbox.isEmpty == false
     }
 
     private func hour(_ date: Date) -> Int { Int(APIClient.iso(date).dropFirst(11).prefix(2))! }
 
     /// The rows of a kind the phone shows for a group, as "words hour part"; Home shows a date of the group that is not open with its time only.
+    /// A row its screen marks Not sent is left out: the server refused it and holds nothing for it.
     private func shown(_ kind: GroupServer.Kind, in g: Int) -> [String] {
         let id = GroupServer.now.groups[g].id
         switch kind {
         case .date where g == open:
-            return (store.state.services ?? []).map { date in
+            return (store.state.services ?? []).filter { store.refusal(ofDate: $0.id) == nil }.map { date in
                 let part = date.assignments["Keys"]?.account.flatMap { user in GroupServer.people.first { $0.value == user.uuidString }?.key }
-                return "\(date.place) \(hour(date.date)) \(part ?? "nobody")"
+                return row(date.place, hour(date.date), part, songs: store.lineup(for: date.id).entries.count)
             }
         case .date:
-            return store.builtLineupDates(now: Self.today).filter { $0.group.id.uuidString == id }.map { "\(hour($0.date.date))" }
-        case .event: return store.lineupEvents(now: Self.today).filter { $0.group.id.uuidString == id }.map { "\($0.event.title) \(hour($0.event.startsAt))" }
-        case .post: return store.feed().map(\.body)
+            return store.builtLineupDates(now: Self.today).filter { $0.group.id.uuidString == id && !$0.refused }.map { "\(hour($0.date.date))" }
+        case .event:
+            let events = store.lineupEvents(now: Self.today).map { ($0.group.id.uuidString, $0.event) }
+            return events.filter { $0.0 == id && $0.1.deliveryState.refusal == nil }.map { "\($0.1.title) \(hour($0.1.startsAt))" }
+        case .post: return store.feed().filter { $0.deliveryState.refusal == nil }.map(\.body)
         }
+    }
+
+    private func row(_ words: String, _ hour: Int, _ part: String?, songs: Int) -> String {
+        "\(words) \(hour) \(part ?? "nobody")\(songs == 0 ? "" : " with \(songs) songs")"
     }
 
     private func held(_ kind: GroupServer.Kind, in g: Int) -> [String] {
         GroupServer.now.held(kind, in: g).map { row in
             switch kind {
-            case .date: g == open ? "\(row.words) \(row.hour) \(row.part ?? "nobody")" : "\(row.hour)"
+            case .date: g == open ? self.row(row.words, row.hour, row.part, songs: row.songs) : "\(row.hour)"
             case .event: "\(row.words) \(row.hour)"
             case .post: row.words
             }

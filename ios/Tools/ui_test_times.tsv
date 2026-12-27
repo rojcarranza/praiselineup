@@ -298,6 +298,10 @@ MetronomeToolUITests/testWithoutGroupsTheDateRowOffersNoChange	6	8
 MicrophoneListenUITests/testKeyFinderListensWithTheMicrophoneAllowed	-	-	listens through the Mac's microphone, so it runs only with PL_LIVE_MICROPHONE=1
 MicrophoneListenUITests/testTunerListensWithTheMicrophoneAllowed	-	-	listens through the Mac's microphone, so it runs only with PL_LIVE_MICROPHONE=1
 NewReleasesUITests/testTheSheetListsOnlyRecentReleases	14	13
+NotSentUITests/testARefusedDateIsMarkedInEveryListAndItsMakerDeletesIt	21	32
+NotSentUITests/testARefusedDateOnTheScheduleOpensWithItsReason	18	26
+NotSentUITests/testARefusedSongIsMarkedInTheLibrary	13	15
+NotSentUITests/testPhotographTheRefusedDatesAndSong	-	-	runs only with PL_SHOTS_DIR
 NotificationSettingsUITests/testAKindIsMutedOnItsOwnAndStaysMutedAfterARelaunch	12	16
 OpenSongUITests/testASongTakenOutOfADatesSetlistClosesOnTheIPhoneAndItsDateStaysOpen	22	-
 OpenSongUITests/testASongTakenOutOfThisSundaysSetlistClosesOnTheIPhone	20	-

@@ -109,12 +109,15 @@ extension Store {
         case .song(let id)?:
             // A song save that archives is a removal a setlist used.
             if song(id)?.archived == true { showAgain(id) }
+        case .removePost(let id)?:
+            // The server still has the post, so the feed shows it again.
+            mutate { $0.team?.removed.remove(id) }
         case .event(let id)?:
             // An event deleted while its first save was on the way has nothing left to delete. One without a server id stays
             // on its leader's Schedule, marked, with Edit and Delete: when an earlier send did reach the server, the pull lists that copy
             // beside it. One with a server id goes back to the server's copy with the pull.
             mutate {
-                $0.sync?.firstSave(.refused, for: id)
+                $0.sync?.firstSave(.refused(message), for: id)
                 if !GroupEvent.isServerID(id) { $0.moveEvent(id, .refused(message)) }
             }
         default:
@@ -129,6 +132,11 @@ extension Store {
     /// The server refused part of the change on its way for good, and the rest still goes: it is said at once, since the next request may find
     /// no connection.
     func partRefused(because message: String) { mutate { $0.noteRefusal(message) } }
+
+    /// A new song or date was refused, by the server or by the phone itself: it stays here, marked Not sent (`SyncState.refusedDates`,
+    /// `refusedSongs`). Told where it is sent and not by the change on its way, as an event's is (`refuseSending`), because a setlist sends its
+    /// new date and its new songs first.
+    func firstSaveRefused(_ id: String, because message: String) { mutate { $0.sync?.firstSave(.refused(message), for: id) } }
 
     /// The server refused an edit of a date's setlist for good. A newer edit waiting to go carries the whole setlist, so its publish still goes.
     func lineupRefused(_ id: String) {
@@ -283,10 +291,6 @@ extension Store {
     func songClientID(for localID: String, sending body: SongBody) -> String { firstSaveKey(.song, for: localID, song: body) }
     func sundayClientID(for localID: String) -> String { firstSaveKey(.sunday, for: localID) }
 
-    /// A song's or a date's first save that was refused, by the server or by the phone itself. Told where it is sent and not by the change on
-    /// its way, as an event's is (`refuseSending`), because a setlist sends its new date and its new songs first.
-    func firstSaveStopped(_ event: FirstSave.Event, for localID: String) { mutate { $0.sync?.firstSave(event, for: localID) } }
-
     /// The key a new song's or Sunday's first save goes with, saved before it is sent, so a send repeated after a timeout or a kill says it is the same save.
     private func firstSaveKey(_ kind: FirstSave.Kind, for localID: String, song: SongBody? = nil) -> String {
         let key = state.sync?.firstSaves[localID]?.key ?? UUID().uuidString
@@ -369,7 +373,27 @@ extension Store {
         matchMarks(to: charts)
         return leftOutDate
     }
-    func applyDateHistory(_ dtos: [DateDTO]) { mutate { $0.applyDateHistory(dtos) } }
+    /// Whether the group's whole date list is still to be read; it then counts as asked for.
+    @discardableResult
+    func askForDateList() -> Bool {
+        guard let list = state.sync?.dateList, list != .read else { return false }
+        mutate { $0.sync?.dateList(.asked) }
+        return true
+    }
+    func applyDateList(_ dtos: [DateDTO]) { mutate { $0.applyDateList(dtos) } }
+    /// The server's whole date list for a group that is not open. The group's own rows take it, as the open group's do, and Home's list is made
+    /// from them, so opening the group offline shows what Home showed (issue #1510).
+    func applyParkedDates(_ dtos: [DateDTO], to id: UUID) {
+        inGroup(id) { $0.applyDateList(dtos) }
+        mutate { state in
+            let me = state.person?.user.id
+            state.parked[id.uuidString]?.listDates(for: me)
+        }
+    }
+
+    /// The server said who is in a group, and in `AccountModel.read` what this person may do there: its date list is due again (`DateList`).
+    func groupRead(_ id: UUID) { inGroup(id) { $0.mutate { $0.sync?.dateList(.groupRead) } } }
+
     func applyEventList(_ dtos: [GroupEventDTO]) { mutate { $0.applyEventList(dtos) } }
     func applyFeed(_ posts: [PostDTO], blocks: [BlockDTO]?) { mutate { $0.applyFeed(posts, blocks: blocks) } }
     func applyReports(_ reports: [ReportDTO]) { mutate { $0.applyReports(reports) } }
@@ -463,6 +487,12 @@ extension Store {
     }
     func adoptLineupIDs(_ d: DateDTO, for serviceID: String) { mutate { $0.adoptLineupIDs(d, for: serviceID) } }
     func refreshMyReady() { mutate { $0.refreshMyReady() } }
+    /// The server took this person's ready mark. `/changes` repeats it, but only to a group that is open, and a group that is not open has its
+    /// marks read again from what is kept here whenever its date list is taken.
+    func serverTookReady(_ ready: Bool, for lineupSongID: String) {
+        guard let me = account?.user.id.uuidString else { return }
+        mutate { $0.sync?.readyMarks[lineupSongID, default: [:]][me] = ready }
+    }
 
     // MARK: Can't make it
 

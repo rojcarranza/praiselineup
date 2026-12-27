@@ -533,6 +533,7 @@ final class NotificationTests: XCTestCase {
             "GET churches/\(churchID)/changes": (
                 200, #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(sunday)],"readyMarks":[],"songs":[]}"#
             ),
+            "GET churches/\(churchID)/sundays": (200, "[\(sunday)]"),
             "GET starter-songs": (200, "[]"),
             "GET churches/\(churchID)/teams/\(teamID)/posts": (200, "[]"),
             "GET blocks": (200, "[]"),

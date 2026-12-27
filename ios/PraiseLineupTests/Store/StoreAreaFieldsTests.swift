@@ -138,7 +138,7 @@ final class StoreAreaFieldsTests: XCTestCase {
             "SyncState.renamedServices": { $0.sync?.renamedServices["f"] = "g" },
             "SyncState.renamedPosts": { $0.sync?.renamedPosts = ["f": "g"] },
             "SyncState.removedServices": { $0.sync?.removedServices.insert("f") },
-            "SyncState.pastDatesRead": { $0.sync?.pastDatesRead.toggle() },
+            "SyncState.dateList": { $0.sync?.dateList(.asked) },
             "SyncState.eventsRead": { $0.sync?.eventsRead.toggle() },
             "SyncState.removedSongsRead": { $0.sync?.removedSongsRead.toggle() },
             "SyncState.plannedValuesRead": { $0.sync?.plannedValuesRead.toggle() },

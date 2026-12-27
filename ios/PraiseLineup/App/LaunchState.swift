@@ -215,6 +215,7 @@ struct LaunchState {
         #endif
         #if DEBUG
             if let events = values["events"] { store.seedGroupEvents(events) }
+            if flag("notSent") == true { seedNotSent(in: store) }
         #endif
         // `offApp=<name>` adds a person who is not on the app to a synced group, so the list of them shows.
         if let name = values["offApp"] { store.mutate { $0.sync?.people = [PersonDTO(id: UUID(), displayName: name, userID: nil)] } }

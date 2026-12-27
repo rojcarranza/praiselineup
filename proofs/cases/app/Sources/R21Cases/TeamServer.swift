@@ -37,6 +37,13 @@ final class TeamServer {
         ]
     }
 
+    private var day: [String: Any] {
+        [
+            "id": Self.date, "teamID": Self.team, "title": "", "serviceAt": "2036-11-08T09:00:00Z", "publishedAt": "2026-10-30T10:56:00Z", "notes": "",
+            "scriptNote": "", "roles": [Any](), "songs": [row],
+        ]
+    }
+
     private func user(_ name: String) -> [String: Any] { ["id": Self.people[name]!.id, "displayName": name, "ageConfirmed16": true] }
 
     /// The answer to one request of `person`'s phone; nil for a route this server does not have.
@@ -50,13 +57,10 @@ final class TeamServer {
         case "GET \(church)/members":
             return Self.people.map { ["userID": $1.id, "displayName": $0, "role": $1.role, "teamIDs": [Self.team]] as [String: Any] }
         case "GET \(church)/teams": return [["id": Self.team, "name": "Band", "archived": false, "memberIDs": Self.people.values.map(\.id)] as [String: Any]]
+        case "GET \(church)/sundays": return [day]
         case "GET \(church)/changes":
-            let date: [String: Any] = [
-                "id": Self.date, "teamID": Self.team, "title": "", "serviceAt": "2036-11-08T09:00:00Z", "publishedAt": "2026-10-30T10:56:00Z", "notes": "",
-                "scriptNote": "", "roles": [Any](), "songs": [row],
-            ]
             return [
-                "serverTime": "2026-10-30T10:55:54Z", "songs": [song], "sundays": [date], "prefs": prefs[person].map { [$0] } ?? [], "notes": [Any](),
+                "serverTime": "2026-10-30T10:55:54Z", "songs": [song], "sundays": [day], "prefs": prefs[person].map { [$0] } ?? [], "notes": [Any](),
                 "readyMarks": [Any](),
             ]
         case "POST \(church)/invites":

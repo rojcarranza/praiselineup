@@ -82,7 +82,11 @@ final class PlayersPhone {
     /// `SyncEngine`, once the server listed the dates of a group that is not open.
     private func applyBandDates() {
         let listed = dates.filter { $0.key.hasPrefix("H") }.values.sorted { $0.start < $1.start }
-        store.applyDates(listed.map { GroupDateSummary(id: $0.id, groupID: band, date: $0.start) }, to: band)
+        let band = band.uuidString
+        store.mutate {
+            $0.parked[band]!.rows.services = listed.map { GroupDate(id: $0.id, date: $0.start, kind: .gig, place: "") }
+            $0.parked[band]!.listDates(for: nil)
+        }
     }
 
     func remind(_ minute: Int?) async {

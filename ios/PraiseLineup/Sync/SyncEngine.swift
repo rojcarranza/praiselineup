@@ -222,16 +222,6 @@ final class SyncEngine {
         }
     }
 
-    /// Sends the first save of a new song or date, by its local id. Its refusal is told here (`Store.firstSaveStopped`).
-    private func sendFirstSave<Answer: Decodable>(
-        of id: String, to collection: String, body: some Encodable & Sendable, in g: GroupScope
-    ) async throws -> Answer {
-        do { return try await api.value(.post, "\(g.path)/\(collection)", body: body) } catch let error as APIError where error.refusesChange {
-            g.on { $0.firstSaveStopped(.refused, for: id) }
-            throw error
-        }
-    }
-
     private func send(_ op: OutboxOp, in g: GroupScope) async throws {
         let path = g.path
         switch op {
@@ -289,11 +279,13 @@ final class SyncEngine {
             }
         case .ready(let id, let songID):
             try await sendToSong(id, songID, in: g) { date, lineupSongID, _ in
-                if g.on({ $0.isReady(songID, on: id) }) == true {
+                let ready = g.on({ $0.isReady(songID, on: id) }) == true
+                if ready {
                     try await api.run(.put, "\(date)/songs/\(lineupSongID)/ready")
                 } else {
                     try await api.run(.delete, "\(date)/ready/\(lineupSongID)")
                 }
+                g.on { $0.serverTookReady(ready, for: lineupSongID) }
             }
         case .parts:
             guard let parts = g.on({ $0.parts }) else { return }
@@ -305,7 +297,7 @@ final class SyncEngine {
             do { try await api.run(.delete, "\(path)/sundays/\(sid)") } catch let error as APIError where error.status == 404 { return }
         case .removePost(let id):
             guard SavedState.isServerID(id) else { return }
-            try await api.run(.delete, "\(path)/posts/\(id)")
+            do { try await api.run(.delete, "\(path)/posts/\(id)") } catch let error as APIError where error.isNotFound { return }
         case .report(let id):
             guard SavedState.isServerID(id) else { return }
             try await api.run(.post, "\(path)/posts/\(id)/report", body: ReportPostBody(reason: nil))
@@ -615,12 +607,14 @@ final class SyncEngine {
     private func sendSong(_ id: String, in g: GroupScope) async throws {
         guard let song = g.on({ $0.song(id) }) ?? nil else { return }
         // Only a leader changes a group's songs: say so, so the change is refused here and not finished as if the server had it.
-        guard g.on({ $0.account?.church?.role.isLeader }) == true else {
-            g.on { $0.firstSaveStopped(.notSent, for: id) }
-            throw APIError(status: 403, message: String(localized: "Only a leader can change the group's songs."))
+        func leadersOnly() throws {
+            guard g.on({ $0.account?.church?.role.isLeader }) == true else {
+                throw APIError(status: 403, message: String(localized: "Only a leader can change the group's songs."))
+            }
         }
         let bundled = SampleGroup.bundled.contains { $0.id == id } && !(g.on { $0.state.customSongs.contains { $0.id == id } } ?? false)
         if SavedState.isServerID(id), let body = g.on({ s in s.state.sync?.songVersions[id].map { s.state.songBody(song, baseVersion: $0) } }) ?? nil {
+            try leadersOnly()
             g.on { $0.songSent(body, for: id) }
             do {
                 let dto: SongDTO = try await api.value(.put, "\(g.path)/songs/\(id)", body: body)
@@ -641,11 +635,23 @@ final class SyncEngine {
             body.archived = nil
         }
         body.clientID = g.on { $0.songClientID(for: id, sending: words) }
-        let dto: SongDTO = try await sendFirstSave(of: id, to: "songs", body: body, in: g)
+        let dto: SongDTO = try await firstSave(of: id, in: g) {
+            try leadersOnly()
+            return try await api.value(.post, "\(g.path)/songs", body: body)
+        }
         g.on { s in
             s.applySongSaved(dto, replacing: id)
             if bundled { s.markAdopted(id) }
             if s.state.prefs[dto.id.uuidString] != nil { s.enqueue(.prefs(dto.id.uuidString)) }
+        }
+    }
+
+    /// Sends the first save of a new song or date. A refusal, by the server or by the phone itself, is kept with the thing: any change of it can
+    /// be the one that sends it first (its setlist, its parts, its publish), and its row then says it was not sent.
+    private func firstSave<T>(of id: String, in g: GroupScope, _ send: () async throws -> T) async throws -> T {
+        do { return try await send() } catch let error as APIError where error.refusesChange {
+            g.on { $0.firstSaveRefused(id, because: error.message) }
+            throw error
         }
     }
 
@@ -676,13 +682,14 @@ final class SyncEngine {
                 return s.state.sundayBody(service)
             }) ?? nil
         else { return id }
-        guard let teamID = g.on({ $0.state.account?.teamID }) ?? nil else {
-            g.on { $0.firstSaveStopped(.notSent, for: id) }
-            throw APIError(status: 400, message: String(localized: "This church has no team yet."))
-        }
-        body.teamID = teamID
         body.clientID = g.on { $0.sundayClientID(for: id) }
-        let dto: DateDTO = try await sendFirstSave(of: id, to: "sundays", body: body, in: g)
+        let dto: DateDTO = try await firstSave(of: id, in: g) {
+            guard let teamID = g.on({ $0.state.account?.teamID }) ?? nil else {
+                throw APIError(status: 400, message: String(localized: "This church has no team yet."))
+            }
+            body.teamID = teamID
+            return try await api.value(.post, "\(g.path)/sundays", body: body)
+        }
         g.on { $0.applyDateSaved(dto, replacing: id) }
         return dto.id.uuidString
     }
@@ -827,9 +834,12 @@ final class SyncEngine {
         let topics: [ReadOrder.Topic] = [.songs(g.id), .events(g.id), .dates(g.id), .people(g.id)]
         guard account.reads.keep(topics, asked: asked) else { return try await pull(g, full: full) }
         guard let leftOutDate = g.on({ $0.applyChanges(changes) }) else { return }
-        // Once per group: a phone that dropped its past dates before they were kept reads them back, so Home can show them.
-        if full, g.on({ $0.state.sync?.pastDatesRead == false }) == true, let sundays: [DateDTO] = try? await api.value(.get, "\(g.path)/sundays") {
-            g.on { $0.applyDateHistory(sundays) }
+        // `/changes` is not enough once the members or the role were read again, as every full round does (`DateList`).
+        if g.on({ $0.askForDateList() }) == true {
+            let asked = account.reads.ask()
+            let sundays: [DateDTO] = try await api.value(.get, "\(g.path)/sundays")
+            // An answer overtaken by a newer one is left out, and the list stays due unless that one brought it.
+            if account.reads.keep(ReadOrder.Topic.dateList(g.id), asked: asked) { g.on { $0.applyDateList(sundays) } }
         }
         // Once per church: a phone that pulled before it knew events reads the ones added since, which `/changes` will not send again.
         if full, g.on({ $0.kind == .church && $0.state.sync?.eventsRead != true }) == true,

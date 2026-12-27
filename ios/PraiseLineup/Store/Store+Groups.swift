@@ -186,6 +186,8 @@ struct GroupInfo: Identifiable, Hashable {
 struct LineupDate: Identifiable, Hashable {
     var group: GroupInfo
     var date: GroupDateSummary
+    /// The server refused this new date: it stands on this phone alone, marked Not sent.
+    var refused = false
     var id: String { "\(group.id)-\(date.id)" }
     /// What the date is: the kind the date carries, else the group's usual one (a band's gig, a church's service).
     var kind: DateKind { (date.kind ?? DateKind.allowed(in: group.church.kind)[0]) }
@@ -372,11 +374,7 @@ extension SavedState {
     mutating func setAsideOpenGroup(keepingSend: Bool = false) {
         guard let id = openGroupID, var group = groups[id.uuidString] else { return }
         if !keepingSend { group.rows.sync?.move(.offline) }
-        let me = PersonKey.account(group.owner ?? person?.user.id ?? UUID())
-        group.dates = (group.rows.services ?? []).compactMap { service in
-            let parts = service.roles(of: me, in: group.church.parts)
-            return GroupDateSummary(id: service.id, groupID: group.church.id, date: service.date, myPart: parts.first, myParts: parts, kind: service.kind)
-        }
+        group.listDates(for: person?.user.id)
         groups[id.uuidString] = group
     }
 
@@ -402,7 +400,7 @@ extension Store {
     /// Every group's schedule for Add my services to Calendar: the open group's and each parked group's, so opening another group
     /// takes none of the first group's events away.
     var calendarGroups: [CalendarGroup] {
-        // A parked group's schedule is the dates sync keeps fresh for it (its saved services are a snapshot from when it was parked).
+        // A parked group's schedule is the list Home shows, which a group this phone read with an older version has without the rows behind it.
         let parkedGroups = contentState.visibleParked.values.sorted { $0.church.id.uuidString < $1.church.id.uuidString }.map { group in
             CalendarGroup(
                 services: group.dates.compactMap { date -> GroupDate? in
@@ -505,7 +503,9 @@ extension Store {
         var all: [LineupDate] = []
         for group in groups {
             let dates: [GroupDateSummary]
+            let sync: SyncState?
             if group.isOpen {
+                sync = contentState.sync
                 dates = (contentState.services ?? []).map { service in
                     let songs = contentState.lineup(for: service.id).entries.compactMap { song($0.songID) }
                     return GroupDateSummary(
@@ -513,9 +513,12 @@ extension Store {
                         songs: songs.count, ready: contentState.readyMarks.count(of: songs.map(\.id), on: service.id))
                 }
             } else {
-                dates = contentState.visibleParked[group.id.uuidString]?.dates ?? []
+                let parked = contentState.visibleParked[group.id.uuidString]
+                sync = parked?.sync
+                dates = parked?.dates ?? []
             }
-            all += dates.map { LineupDate(group: group, date: $0) }
+            let refused = sync?.refusedDates ?? [:]
+            all += dates.map { LineupDate(group: group, date: $0, refused: refused[$0.id] != nil) }
         }
         return all
     }
@@ -534,8 +537,6 @@ extension Store {
         return inGroups + conflicts.count + (awayUnsent ? 1 : 0)
     }
 
-    func applyDates(_ dates: [GroupDateSummary], to id: UUID) { mutate { $0.parked[id.uuidString]?.dates = dates } }
-
     /// The members the server listed for a group, open or parked. Answers that name a group other than the open one belong to
     /// whichever it was when the request was made, so they go to that group's own rows.
     func applyMembers(_ members: [MemberDTO], to id: UUID) {
@@ -548,6 +549,7 @@ extension Store {
                 state.parked[id.uuidString]?.members = members
             }
         }
+        groupRead(id)
     }
 
     /// The server's record of one group on this phone, open or parked. A group that has left the phone stays away.

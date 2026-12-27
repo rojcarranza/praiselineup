@@ -74,7 +74,7 @@ CONSTANTS
     SendsWhole,    \* TRUE: a change to a date carries this word also when only something else was edited.  As built this is FALSE
     SendsKey,      \* TRUE: a first save carries a key, and the server answers a repeat with what it already has
     KeyIsID,       \* TRUE: the key is the thing's own id on the phone.  As built this is TRUE for events only
-    KeepsKey,      \* TRUE: a refusal leaves the key of a save sent before, since the server may have taken that send
+    KeepsKey,      \* TRUE: a refusal leaves the key, since the server may have taken a send before it
     ChecksAnswer,  \* TRUE: an answer that differs from the words on the phone queues the phone's words again
     NotesEdit,     \* TRUE: only when they were edited here after the first save left (as built)
     AdoptsAnswer,  \* TRUE: words not edited here since the first save left become the answer's at once.  As built this
@@ -107,7 +107,6 @@ VARIABLES
     tookBack,  \* the phone's words replaced another leader's, with nothing typed since the first save left
     made, drops, closes,
     key,       \* which key a first save goes with now
-    resent,    \* the first save was sent again, with no answer to the send before
     refused,   \* the last try was refused and only the key is kept: nothing of the save waits
     keyOf,     \* the key each of the server's copies was made with
     refusals
@@ -117,7 +116,7 @@ queue == <<save, del>>
 server == <<copies, made, ver>>
 history == <<others, atFirst, besides, told, held, asked, removal, tookBack>>
 limits == <<drops, closes>>
-keys == <<key, resent, refused, keyOf, refusals>>
+keys == <<key, refused, keyOf, refusals>>
 vars == <<phone, queue, req, server, history, limits, keys>>
 
 MaxCopies == MaxDrops + MaxCloses + 1
@@ -132,7 +131,7 @@ Init ==
     /\ copies = [c \in 1..MaxCopies |-> 0] /\ made = 0 /\ drops = 0 /\ closes = 0
     /\ others = 0 /\ atFirst = 0 /\ besides = 0 /\ told = 0 /\ tookBack = FALSE
     /\ ver = 0 /\ held = 0 /\ asked = 0 /\ removal = 0
-    /\ key = 1 /\ resent = FALSE /\ refused = FALSE /\ keyOf = [c \in 1..MaxCopies |-> 0] /\ refusals = 0
+    /\ key = 1 /\ refused = FALSE /\ keyOf = [c \in 1..MaxCopies |-> 0] /\ refusals = 0
 
 Make ==
     /\ typed = 0
@@ -162,7 +161,7 @@ EditBeside ==
 
 \* The first save is over, with no answer: the phone knows nothing of it, and the next one goes with a key of its own.
 Forgets ==
-    /\ started' = FALSE /\ leaving' = 0 /\ edited' = FALSE /\ beside' = FALSE /\ resent' = FALSE /\ refused' = FALSE
+    /\ started' = FALSE /\ leaving' = 0 /\ edited' = FALSE /\ beside' = FALSE /\ refused' = FALSE
     /\ key' = IF KeyIsID THEN key ELSE key + 1
 
 \* One the server never heard of is only dropped, and so is one it refused, with its key: a thing made later is a save of its own.
@@ -171,11 +170,11 @@ Delete ==
     /\ words' = 0
     /\ IF known = 0 /\ (refused \/ ~(DeleteFollows /\ started))
        THEN /\ save' = FALSE /\ UNCHANGED del
-            /\ IF refused THEN Forgets ELSE UNCHANGED <<started, leaving, edited, beside, key, resent, refused>>
+            /\ IF refused THEN Forgets ELSE UNCHANGED <<started, leaving, edited, beside, key, refused>>
        ELSE /\ del' = TRUE
             /\ leaving' = IF known = 0 THEN words ELSE 0
             /\ save' = (known = 0 /\ (save \/ req.kind # "save"))
-            /\ UNCHANGED <<started, edited, beside, key, resent, refused>>
+            /\ UNCHANGED <<started, edited, beside, key, refused>>
     /\ UNCHANGED <<typed, known, base, req, server, history, limits, keyOf, refusals>>
 
 \* Another leader has the new thing from the server, and changes it there.
@@ -192,7 +191,7 @@ SendSave ==
     /\ save /\ req.is = "none"
     /\ save' = FALSE /\ started' = (started \/ known = 0)
     /\ req' = [is |-> "sent", kind |-> "save", words |-> IF words # 0 THEN words ELSE leaving, copy |-> known, ver |-> base, key |-> key]
-    /\ resent' = (resent \/ (started /\ known = 0)) /\ refused' = FALSE
+    /\ refused' = FALSE
     /\ atFirst' = IF atFirst = 0 THEN typed ELSE atFirst
     /\ UNCHANGED <<words, typed, known, leaving, edited, beside, base, del, server, others, besides, told, held, asked, removal, tookBack, limits, key, keyOf, refusals>>
 
@@ -226,13 +225,13 @@ ServerTakes ==
             /\ ver' = Newer(ver) /\ held' = Holding(req.words)
             /\ req' = [req EXCEPT !.is = "answered", !.copy = made + 1, !.ver = Newer(ver)] /\ UNCHANGED tookBack
     /\ keyOf' = IF made' = made THEN keyOf ELSE [keyOf EXCEPT ![made'] = req.key]
-    /\ UNCHANGED <<phone, queue, others, atFirst, besides, told, asked, removal, limits, key, resent, refused, refusals>>
+    /\ UNCHANGED <<phone, queue, others, atFirst, besides, told, asked, removal, limits, key, refused, refusals>>
 
 \* The server checks who asks, and a song's words, before it looks the key up, so it may refuse a save it already took.
 ServerRefuses ==
     /\ req.is = "sent" /\ req.kind = "save" /\ req.copy = 0 /\ refusals < MaxRefusals
     /\ req' = [req EXCEPT !.is = "denied"] /\ refusals' = refusals + 1
-    /\ UNCHANGED <<phone, queue, server, history, limits, key, resent, refused, keyOf>>
+    /\ UNCHANGED <<phone, queue, server, history, limits, key, refused, keyOf>>
 
 \* The answer holds the words of a song archived here and is still in the library.
 OnlyRemoved == removal # 0 /\ words = removal /\ req.words = removal - 1
@@ -268,8 +267,8 @@ HearRefused ==
 HearDenied ==
     /\ req.is = "denied"
     /\ req' = NoReq /\ del' = FALSE
-    /\ IF KeepsKey /\ resent /\ words # 0
-       THEN refused' = TRUE /\ UNCHANGED <<started, leaving, edited, beside, key, resent>>
+    /\ IF KeepsKey /\ words # 0
+       THEN refused' = TRUE /\ UNCHANGED <<started, leaving, edited, beside, key>>
        ELSE Forgets
     /\ save' = (save /\ words # 0)
     /\ UNCHANGED <<words, typed, known, base, server, history, limits, keyOf, refusals>>
@@ -279,9 +278,9 @@ PhoneRefuses ==
     /\ save /\ req.is = "none" /\ known = 0 /\ refusals < MaxRefusals
     /\ refusals' = refusals + 1 /\ save' = FALSE /\ del' = FALSE
     /\ IF ~started
-       THEN UNCHANGED <<started, leaving, edited, beside, key, resent, refused>>
+       THEN UNCHANGED <<started, leaving, edited, beside, key, refused>>
        ELSE IF KeepsKey /\ words # 0
-       THEN refused' = TRUE /\ UNCHANGED <<started, leaving, edited, beside, key, resent>>
+       THEN refused' = TRUE /\ UNCHANGED <<started, leaving, edited, beside, key>>
        ELSE Forgets
     /\ UNCHANGED <<words, typed, known, base, req, server, history, limits, keyOf>>
 

@@ -55,6 +55,7 @@ final class OneServer {
             var changes: [String: Any] = ["serverTime": "2026-10-30T10:55:54Z", "prefs": [Any](), "notes": [Any](), "readyMarks": [Any]()]
             for name in ["songs", "sundays", "events"] { changes[name] = name == collection ? Array(rows.values) : [] }
             return (200, changes)
+        case "GET \(own)": return (200, Array(rows.values))
         case "POST \(church)/invites":
             return (200, ["expiresAt": "2036-11-06T08:51:17Z", "code": "RT4MWL", "role": "member", "usedCount": 0, "teamID": Self.team] as [String: Any])
         default: return request.hasPrefix("GET ") ? (200, [Any]()) : (404, ["error": true, "reason": "Not found"])

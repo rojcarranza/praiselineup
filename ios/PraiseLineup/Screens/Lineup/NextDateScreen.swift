@@ -45,6 +45,7 @@ struct NextDateScreen: View {
                     if store.showsGroupGuide { GroupGettingStartedCard(onRoute: onOpen, onStage: onStage) }
                 } else {
                     Text(service.whenLine).plText(.overline, color: PLColor.accent)
+                    NotSentDate(dateID: service.id)
                     if store.showsGroupGuide { GroupGettingStartedCard(onRoute: onOpen, onStage: onStage) }
                     if service.kind != .service { DateFacts(service: service) }
                     if case .updateRequired = sync.status.outcome {

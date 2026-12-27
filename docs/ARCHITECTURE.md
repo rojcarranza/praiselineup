@@ -314,14 +314,13 @@ R17 and R33 have Lean proofs, `proofs/Rules/R17.lean` and `R33.lean`.
 R6 is checked on the spec `proofs/tla/SetlistSongChange.tla`, which adds a change of the song itself to `proofs/tla/SetlistSync.tla`.
 R19, R21 and R23 have Lean proofs, `proofs/Rules/R19.lean`, `proofs/Rules/R21.lean` and `proofs/Rules/R23.lean`.
 R31 has a Lean proof, `proofs/Rules/R31.lean`.
-R2, R3 and R5 are checked on the spec `proofs/tla/SongSync.tla`, R4 on `proofs/tla/SetlistSync.tla`, and R10 on `proofs/tla/PushRegistration.tla`.
+R2, R3 and R5 are checked on the spec `proofs/tla/SongSync.tla`, R4 on `proofs/tla/SetlistSync.tla`, R10 on `proofs/tla/PushRegistration.tla`, and R28 and R29 on `proofs/tla/DatesAndFeed.tla`.
 R9 and R11 are checked on the spec `proofs/tla/SessionGroups.tla`.
 R12 is checked on the spec `proofs/tla/SoundSession.tla`.
 R15 is checked on the spec `proofs/tla/TaskSimulators.tla`.
 R16 is stated in the spec `proofs/tla/GroupContent.tla`, and waits for a fix.
 R25 is stated in the spec `proofs/tla/StageOffline.tla`, and waits for a fix.
 R26 is stated in the spec `proofs/tla/StageQuiet.tla`, and waits for a fix.
-R28 and R29 are stated in the spec `proofs/tla/DatesAndFeed.tla`, and wait for a fix.
 R32 has a Lean proof, `proofs/Rules/R32.lean`.
 R18 has its Lean proof, `proofs/Rules/R18.lean`, whose opening comment names what it leaves out.
 R20 has its own spec, `proofs/tla/ProgressMark.tla`.
@@ -461,15 +460,15 @@ The program `R27Cases` in `proofs/cases/app/` plays the cases in `proofs/cases/R
 `sh proofs/cases/app/run.sh R27Cases < proofs/cases/R27.txt` runs it by hand, and its answers differ from the design's until the fix; the fix adds the rule's own script to `proofs/cases/`, which compares them on every push.
 It repeats the lines of the views that ask for a new plan and tell the app that stage mode runs.
 The cases do not reach the server's code, which decides when the day-before reminder leaves; a push that arrives while stage mode runs behind another app, which the system shows without asking the app; an app stopped halfway through handing over a plan; or a clock that changes for summer time or is set by hand.
-R28 does not hold today ([#1510](https://github.com/rojcarranza/praiselineup/issues/1510)): a new member or a new role changes what a person sees of a date, but never makes the phone read the date again; a new date the server refused stays without a Not sent mark; and a group opened with no connection shows older dates than Home just did.
-R29 does not hold today ([#1511](https://github.com/rojcarranza/praiselineup/issues/1511)): a post whose removal the server refused stays hidden on the phone that removed it.
+R28 and R29 hold in the spec `proofs/tla/DatesAndFeed.tla` for every order of changes, lost answers and switches of the open group that `proofs/tla/R28.cfg` and `R29.cfg` allow.
+A row the server refused stays on its author's phone marked Not sent, and counts as something left to send.
 In both rules, a phone has read the server once it asked for that kind of row after the last change of one there, and after the server answered its own last change.
 A light sync reads the dates and church events; only a full sync reads the feed, the members and the person's role, and R28 also asks that those two were read since they last changed.
-The spec `proofs/tla/DatesAndFeed.tla` keeps both rules once the four faults are fixed, for every order of changes, lost answers and switches of the open group that `proofs/tla/R28.cfg` and `R29.cfg` allow.
-The program `DatesAndFeedReplay` in `proofs/cases/app/` plays the orders in `proofs/cases/app/dates-and-feed.txt` on the app's own store, sign-in and sync, with a pretend server of two churches, and holds both rules after every step.
-`sh proofs/cases/app/replay.sh DatesAndFeedReplay < proofs/cases/app/dates-and-feed.txt` runs it by hand, and it fails until the fix; the fix adds each rule's own script to `proofs/cases/`, which runs its lines on every push.
-It leaves out setlists, posts by blocked or reported people, and the real server's code.
-R32's proof is of one person's phone in any number of churches and bands, whose refresh reads the catalog of every church they are in, and it measures the rule against what the owner had set at the last refresh.
+The phone reads a group's whole date list again after each read of its members or role, since what changed there changes what a person is given of a date without changing the date (`DateList`).
+`proofs/cases/R28.sh` and `R29.sh` tie them to the app: the program `DatesAndFeedReplay` in `proofs/cases/app/` plays the orders in `proofs/cases/app/dates-and-feed.txt` on the app's own store, sign-in and sync, with a pretend server of two churches, and holds both rules after every step.
+`R29.sh` runs the lines that name a post and `R28.sh` the others.
+It compares a date's words, parts and number of songs, and leaves out which songs a setlist holds, posts by blocked or reported people, the screens that draw the mark, and the real server's code.
+R32's proof is of one person's phone in any number of churches and bands, whose refresh reads the catalog of every church they are in and the dates of every group, and it measures the rule against what the owner had set at the last refresh.
 The program `R32Cases` in `proofs/cases/app/` plays the cases in `proofs/cases/R32.txt` on the app's own store, sign-in, feature switches and sync, with a pretend server, and `proofs/cases/R32.lean` answers the same cases from the proof's design.
 `proofs/cases/R32.sh` compares the two on every push.
 R32's cases do not reach the real server's code, a refresh that fails for one group only, or a chart that was open when its licence ended.
@@ -480,7 +479,7 @@ The cases also leave out one song in both slots of Combine songs.
 R1's spec, `proofs/tla/FirstSaves.tla`, is checked for up to two edits, one lost answer, one app close and two refusals, by the server or by the phone itself, and `proofs/cases/R1.sh` plays each order of up to three such moves on the app's own store and sync in that same build, and counts what a pretend server made.
 Another leader deleting the new thing before its first save is answered is in neither.
 R1, R2, R3, R4, R5, R6, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.
-R4, R16, R17, R25, R26, R27, R28, R29 and R32 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 14, 15, 16, 22, 23 and 29, and the paragraphs on R16, R25, R26, R27, R28 and R29 above say.
+R4, R16, R17, R25, R26, R27 and R32 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 14, 15, 16, 22 and 29, and the paragraphs on R16, R25, R26 and R27 above say.
 Listing a rule does not show that the app keeps it.
 Three rules of PRD section 6.6 are not listed, and this check does not hold them:
 

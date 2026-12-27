@@ -17,6 +17,9 @@ struct ReadOrder {
         case dates(UUID)
         /// The people without the app.
         case people(UUID)
+
+        /// A group's whole date list names the people without the app who have a part, so a new name for one of them overtakes it too.
+        static func dateList(_ id: UUID) -> [Topic] { [.dates(id), .people(id)] }
     }
 
     private var last = 0

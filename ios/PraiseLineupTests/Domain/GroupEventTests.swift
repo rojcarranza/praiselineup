@@ -27,6 +27,14 @@ final class GroupEventTests: SyncTestCase {
             #"{"id":"\#(id)","title":"\#(title)",\#(endsAt)\#(gone)"startsAt":"\#(at)","place":"\#(place)","note":"\#(note)","updatedAt":"2036-11-01T10:00:00Z"}"#
     }
 
+    /// The server's answer to a save it takes: the event under its own id, in the words that were sent.
+    private func savedJSON(_ id: String, _ sent: Data) -> String {
+        let words = try! JSONSerialization.jsonObject(with: sent) as! [String: Any]
+        return eventJSON(
+            id, title: words["title"] as! String, at: words["startsAt"] as! String, end: words["endsAt"] as? String, place: words["place"] as! String,
+            note: words["note"] as! String)
+    }
+
     private func changes(events: [String]) -> String {
         changesJSON().replacingOccurrences(of: #""notes":[],"#, with: #""notes":[],"events":[\#(events.joined(separator: ","))],"#)
     }
@@ -156,7 +164,7 @@ final class GroupEventTests: SyncTestCase {
         await engine.syncNow()
         XCTAssertEqual(SyncStub.log.filter { $0.key == "POST \(eventsPath)" }.count, 1, "a refused event is not sent again by itself")
 
-        SyncStub.routes["POST \(eventsPath)"] = { _ in (200, self.eventJSON(self.christmas, title: "Tea")) }
+        SyncStub.routes["POST \(eventsPath)"] = { (200, self.savedJSON(self.christmas, $0)) }
         XCTAssertTrue(store.updateGroupEvent(event.id, title: "Tea", startsAt: .now.addingTimeInterval(3600), endsAt: nil, place: "Hall", note: ""))
         XCTAssertEqual(store.churchEvent(event.id)?.deliveryState, .queued)
         await engine.syncNow()
@@ -174,7 +182,7 @@ final class GroupEventTests: SyncTestCase {
         XCTAssertTrue(store.updateGroupEvent(event.id, title: "Tea", startsAt: .now.addingTimeInterval(3600), endsAt: nil, place: "Hall", note: ""))
         store.refuseSending(because: "Not allowed")
         XCTAssertEqual(store.outbox.waiting, [.event(event.id)], "the edit still waits")
-        SyncStub.routes["POST \(eventsPath)"] = { _ in (200, self.eventJSON(self.christmas, title: "Tea", place: "Hall")) }
+        SyncStub.routes["POST \(eventsPath)"] = { (200, self.savedJSON(self.christmas, $0)) }
         await engine.syncNow()
         XCTAssertEqual(store.churchEvents.map(\.id), [christmas])
         XCTAssertEqual(store.churchEvent(christmas)?.deliveryState, .sent, "the server took the edit: no Not sent mark")

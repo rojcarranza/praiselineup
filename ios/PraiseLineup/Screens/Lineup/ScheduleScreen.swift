@@ -223,6 +223,7 @@ private struct ServiceRow: View {
         let rota = store.rota(for: service)
         let away = store.isLeader ? rota.cantMakeWithPart : []
         let marked = store.isLeader ? rota.awayWithPart : []
+        let refused = store.refusal(ofDate: service.id) != nil
         Button(action: onOpen) {
             PLBesideOrUnder(spacing: 10, underSpacing: PLSpace.s2) {
                 PLFlowLayout(alignment: .center, spacing: 8) {
@@ -230,6 +231,7 @@ private struct ServiceRow: View {
                     Text(service.time).plText(.subhead, color: PLColor.textSecondary)
                 }
                 PLFlowLayout(alignment: .center, spacing: 6, lineSpacing: 6) {
+                    if refused { PLBadge(text: "Not sent", tone: .danger, compact: true) }
                     if open > 0 { PLBadge(text: String(localized: "\(open) open"), tone: .warning, compact: true) }
                     if !away.isEmpty { PLBadge(text: String(localized: "\(away.count) can't make it"), tone: .warning, compact: true) }
                     if !marked.isEmpty { PLBadge(text: String(localized: "\(marked.count) away"), tone: .warning, compact: true) }
@@ -252,6 +254,7 @@ private struct ServiceRow: View {
         .accessibilityLabel(
             [
                 service.longDate, service.time,
+                refused ? String(localized: "Not sent") : nil,
                 open > 0 ? String(localized: "\(open) open") : nil,
                 away.isEmpty ? nil : String(localized: "\(away.count) can't make it"),
                 marked.isEmpty ? nil : String(localized: "\(marked.count) away"),
@@ -335,6 +338,7 @@ private struct ServiceCard: View {
                     }
                 }
                 .padding(.horizontal, 4).padding(.top, 2)
+                NotSentDate(dateID: service.id).padding(.horizontal, 4)
                 VStack(spacing: 0) {
                     ForEach(store.parts, id: \.self) { part in
                         let person = service.member(for: part)

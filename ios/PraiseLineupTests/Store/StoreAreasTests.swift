@@ -105,11 +105,26 @@ final class StoreAreasTests: XCTestCase {
 
     func testTheServersDatesForAnotherGroupReplaceTheOnesKept() {
         let store = seeded()
-        let gig = GroupDateSummary(
-            id: "gig-9", groupID: bandID, date: PLClock.now.addingTimeInterval(86_400 * 3), myPart: "Drums", kind: .gig, songs: 2, ready: 1)
-        store.applyDates([gig], to: bandID)
-        XCTAssertEqual(store.lineupDates().filter { $0.group.id == bandID }.map(\.date.id), ["gig-9"])
-        XCTAssertEqual(store.lineupDates().filter { $0.group.id == bandID }.first?.progress?.ready, 1)
+        let (first, second) = ("6A6A6A6A-4019-42AF-B2B2-5CA463ED2D91", "6A6A6A6A-4019-42AF-B2B2-5CA463ED2D92")
+        let me = "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A"
+        let gig = { (id: String, days: Double) in
+            readDate(
+                serverDate(
+                    id, team: "7E0481C8-C4FA-45E4-A5F3-32083E14130E", at: PLClock.now.addingTimeInterval(86_400 * days), parts: [(me, "Drums")],
+                    songs: [self.bandSong], kind: "gig"))
+        }
+        func band() -> [LineupDate] { store.lineupDates().filter { $0.group.id == bandID } }
+        store.applyParkedDates([gig(first, 3), gig(second, 9)], to: bandID)
+        // The seed's three gigs were made on this phone, so the server's list says nothing of them.
+        XCTAssertEqual(band().map(\.date.id).filter { $0.count == 36 }, [first, second])
+        XCTAssertEqual(band().first { $0.date.id == first }?.date.myParts, ["Drums"])
+        store.inGroup(bandID) { band in
+            band.mutate { $0.readyEvent(.marked(date: first, song: self.bandSong)) }
+            band.enqueue(.ready(first, self.bandSong))
+        }
+        store.applyParkedDates([gig(first, 3)], to: bandID)
+        XCTAssertEqual(band().map(\.date.id).filter { $0.count == 36 }, [first], "a date the server no longer lists is gone")
+        XCTAssertEqual(band().first { $0.date.id == first }?.progress?.ready, 1)
     }
 
     func testReadyMarksBelongToTheGroupTheyWereMadeIn() {
@@ -323,17 +338,25 @@ final class StoreAreasTests: XCTestCase {
         let (store, fixture) = try storeFromFixture()
         store.save()
         let read = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fixture), options: .mutableContainers) as? NSMutableDictionary)
-        // The fields added since that release: each group's sync row gains them, each at its default, and the file says its chords were counted.
-        for row in ["sync", "parked.\(bandID.uuidString).rows.sync"] {
+        // The fields changed since that release: each group's sync row gains the new ones, each at its default, `dateList` took the place of the
+        // flag `pastDatesRead`, and the file says its chords were counted.
+        // The seed's dates are in no list of the server's, so those with nothing waiting read as refused by that release, each under a new key;
+        // `sun-1` waits to be sent.
+        let written = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: dir.appendingPathComponent("church.json"))) as? NSDictionary)
+        for (row, refused) in [("sync", ["sun-2"]), ("parked.\(bandID.uuidString).rows.sync", ["gig-1", "gig-2", "reh-1"])] {
             let sync = try XCTUnwrap(read.value(forKeyPath: row) as? NSMutableDictionary, row)
             sync["unheardSongSaves"] = [String: Any]()
             sync["unsentDateWords"] = [String: Any]()
             sync["fewestSets"] = [String: Any]()
             sync["removedSongsRead"] = false
             sync["plannedValuesRead"] = false
+            sync["dateList"] = "due"
+            sync["pastDatesRead"] = nil
+            let firstSaves = try XCTUnwrap(written.value(forKeyPath: "\(row).firstSaves") as? NSDictionary, row)
+            XCTAssertEqual(firstSaves.allKeys.compactMap { $0 as? String }.sorted(), refused)
+            sync["firstSaves"] = firstSaves
         }
         read["heldChordsCounted"] = true
-        let written = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: dir.appendingPathComponent("church.json"))) as? NSDictionary)
         XCTAssertEqual(Set(written.allKeys.compactMap { $0 as? String }), Set(read.allKeys.compactMap { $0 as? String }))
         for key in read.allKeys.compactMap({ $0 as? String }) {
             XCTAssertEqual(written[key] as? NSObject, read[key] as? NSObject, "\(key) reads and saves the same")

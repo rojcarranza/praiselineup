@@ -34,8 +34,8 @@
 (*                                                                         *)
 (* Left out: words and edits (FirstSave, SongSync); a refused removal;     *)
 (* another leader removing the new thing; a read of the groups that runs   *)
-(* beside a round; dates, whose list for a group that is not open is the   *)
-(* server's alone (DatesAndFeed).                                          *)
+(* beside a round; dates, which SavedState.applyDateList holds to the same *)
+(* rule (DatesAndFeed).                                                    *)
 (***************************************************************************)
 EXTENDS Naturals
 

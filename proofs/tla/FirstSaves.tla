@@ -12,10 +12,10 @@ CONSTANTS MaxEdits, MaxDrops, MaxCloses, MaxRefusals, MaxOthers, MaxBesides, Sen
 VARIABLES
     kind,
     words, typed, known, started, leaving, edited, beside, save, del, base, req, copies, others, atFirst, besides, told, ver, held, asked, removal,
-    tookBack, made, drops, closes, key, resent, refused, keyOf, refusals
+    tookBack, made, drops, closes, key, refused, keyOf, refusals
 
 all == <<words, typed, known, started, leaving, edited, beside, save, del, base, req, copies, others, atFirst, besides, told, ver, held, asked, removal,
-         tookBack, made, drops, closes, key, resent, refused, keyOf, refusals>>
+         tookBack, made, drops, closes, key, refused, keyOf, refusals>>
 
 \* Each has the guards its `today` runs show.
 Song == INSTANCE FirstSave WITH SendsWhole <- FALSE, KeyIsID <- FALSE, ChecksAnswer <- TRUE, NotesEdit <- TRUE, AdoptsAnswer <- TRUE, ChecksVersion <- TRUE,
@@ -37,7 +37,7 @@ Spec == Init /\ [][Next]_<<kind, all>>
 
 R1 == Song!MadeOnce
 
-\* The good outcome can happen: a save the server took and refused when sent again, edited, ends as the one thing with the last words.  The key
-\* is still the first, so the refusal came after the loss.
-NotSavedAfterRefusal == ~(refusals = 1 /\ key = 1 /\ kind # "event" /\ typed = 2 /\ made = 1 /\ known # 0 /\ copies[known] = 2 /\ Song!Nothing)
+\* The good outcome can happen: a save the server took and refused when sent again, edited, ends as the one thing with the last words.  The answer
+\* held the first words, and a send after a refusal carries later ones, so the server took the save before it refused it.
+NotSavedAfterRefusal == ~(refusals = 1 /\ told = 1 /\ kind # "event" /\ typed = 2 /\ made = 1 /\ known # 0 /\ copies[known] = 2 /\ Song!Nothing)
 =============================================================================

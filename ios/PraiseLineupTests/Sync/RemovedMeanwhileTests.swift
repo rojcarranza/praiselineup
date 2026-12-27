@@ -34,6 +34,8 @@ final class RemovedMeanwhileTests: SyncTestCase {
         SyncStub.routes["GET churches/\(church)/changes"] = { _ in
             (200, #"{"notes":[],"serverTime":"2026-10-30T11:00:00Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
         }
+        // These tests look at the phone once its queue went, before the group's date list brings the server's copy.
+        SyncStub.routes["GET churches/\(church)/sundays"] = { _ in (503, "{}") }
         SyncStub.routes["GET \(date)"] = { _ in (200, self.dateNow(holyIsBack: holyIsBack)) }
         for id in [song, grace] { SyncStub.routes["GET churches/\(church)/songs/\(id)"] = { _ in (200, self.songJSON) } }
         SyncStub.routes["PATCH \(date)"] = { _ in (200, self.dateNow()) }

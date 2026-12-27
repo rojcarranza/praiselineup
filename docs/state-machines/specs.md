@@ -67,11 +67,11 @@ Each has an issue that holds the test or the order, or stands in the file of ord
 | `StageOffline`, R25 | Home lists a new date of a group that is not open; stage mode has no songs to play for it, also with no connection. | [#1542](https://github.com/rojcarranza/praiselineup/issues/1542) |
 | `StageQuiet`, R26 | A sync during a set finds a teammate's newer version of a song the person edited: the question about it closes stage mode and shows in its place. | [#1591](https://github.com/rojcarranza/praiselineup/issues/1591) |
 | `StageQuiet`, AskedAfterwards | Siri starts a set over that question: the set puts it away, and the app does not ask it again after the set. | [#1591](https://github.com/rojcarranza/praiselineup/issues/1591) |
-| `DatesAndFeed`, R28 | A person joins the group and gets a part; the phone reads the date before the members, and the part goes on showing nobody. | [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) |
-| `DatesAndFeed`, R28 | A person is made a leader: a date another leader has not published yet never shows on their phone. Made a member again, they go on seeing it. | [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) |
-| `DatesAndFeed`, R28 | A leader plans a date with no connection and loses the role first: the server refuses the date, and it stays with no Not sent mark. | [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) |
-| `DatesAndFeed`, R28 | Home reads a new time for a date of a group that is not open; opened with no connection, the group shows the old time. | [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) |
-| `DatesAndFeed`, R29 | A leader removes a post with no connection and loses the role first: the server refuses, and the post stays hidden on that phone. | [#1511](https://github.com/rojcarranza/praiselineup/issues/1511) |
+| `DatesAndFeed`, R28 | Fixed: a person joined the group and got a part; the phone read the date before the members, and the part went on showing nobody. | [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) |
+| `DatesAndFeed`, R28 | Fixed: a person was made a leader, and a date another leader had not published yet never showed on their phone. Made a member again, they went on seeing it. | [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) |
+| `DatesAndFeed`, R28 | Fixed: a leader planned a date with no connection and lost the role first: the server refused the date, and it stayed with no Not sent mark. | [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) |
+| `DatesAndFeed`, R28 | Fixed: Home read a new time for a date of a group that is not open; opened with no connection, the group showed the old time. | [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) |
+| `DatesAndFeed`, R29 | Fixed: a leader removed a post with no connection and lost the role first: the server refused, and the post stayed hidden on that phone. | [#1511](https://github.com/rojcarranza/praiselineup/issues/1511) |
 | `PushRegistration`, R10 | Fixed: a person signed out while the connection dropped for a moment: the unregister was lost, the sign-in was ended all the same, and their pushes kept coming. | [#1498](https://github.com/rojcarranza/praiselineup/issues/1498) |
 | `PushRegistration`, R10 | Fixed: a person opened the app again and signed out before Apple had given it the push token: no unregister was ever sent, and their pushes kept coming. | [#1498](https://github.com/rojcarranza/praiselineup/issues/1498) |
 | `PushRegistration`, PushesFollowPerson | Fixed: a second person signed in while the first one's register was on its way, and the phone went on getting the first person's pushes. | [#1351](https://github.com/rojcarranza/praiselineup/issues/1351) |
@@ -114,9 +114,10 @@ A date does the same for each of its words ([#1396](https://github.com/rojcarran
 Now the words nobody edited become the server's, and a change to a date carries only the ones edited on the phone; either is enough for the rule.
 `SetlistRefused` shows its two the same way: `broken-no-second-try` drops a save the server refuses over a removed song, and `broken-publish-goes-on` leaves the publish behind a refused edit.
 `SetlistSync` shows its last three the same way: `broken-publish-leaves-edit` sends no publish after an edit made while Publishing, and `broken-sets-wait-with-note` and `broken-note-with-sets` send a date whole.
+`DatesAndFeed` shows two of the faults of [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) the same way; the guards of the others and of [#1511](https://github.com/rojcarranza/praiselineup/issues/1511) are taken out in `proofs/tla/R28.broken.cfg` and `R29.broken.cfg`.
 A song takes the answer whole when nobody edited it on the phone ([#1399](https://github.com/rojcarranza/praiselineup/issues/1399)): `FirstSave-broken-song-asks-unedited` is the app before that, and an edit made there still goes or is asked about.
 A song removed there before the answer came goes as an edit does ([#1405](https://github.com/rojcarranza/praiselineup/issues/1405)): `FirstSave-broken-removal-not-seen` is the app that compared only the words.
-A save refused after an earlier send lost its answer, by the server or by the phone itself, keeps its key: `FirstSaves-broken-refusal-forgets-key` is the app that forgot it. `FirstSaves` runs `FirstSave` as a song, a date and an event, each as it is built.
+A refused save, by the server or by the phone itself, keeps its key, since the server may hold the thing from an earlier send: `FirstSaves-broken-refusal-forgets-key` is the app that forgot it. `FirstSaves` runs `FirstSave` as a song, a date and an event, each as it is built.
 A replay on the app's own code found the first of the two faults of `NewInAClosedGroup` ([#1538](https://github.com/rojcarranza/praiselineup/issues/1538)), and the spec was written with the fix: its runs `broken-takes-all` and `broken-takes-all-removed` are the app before it.
 Its run `broken-drops-refused` is the app before [#1550](https://github.com/rojcarranza/praiselineup/issues/1550).
 
@@ -150,7 +151,7 @@ The names are the ones in the map files (`ios/PraiseLineup/.architecture.json` a
 | `GroupContent`, in `proofs/tla/` | group rows, stage run, and every place outside the app's pages that shows a group |
 | `StageOffline`, in `proofs/tla/` | stage run, for a set with no connection, and the songs and setlists a phone keeps of each group |
 | `StageQuiet`, in `proofs/tla/` | stage run, for what the app holds back during a set, and song conflict, for when it asks |
-| `DatesAndFeed`, in `proofs/tla/` | outbox, for dates, church events and posts, and what a read brings |
+| `DatesAndFeed`, in `proofs/tla/` | date list, first save once refused, and the outbox for dates, church events and posts |
 | `FollowTheLeader` | follow the leader |
 | `SoundSession`, in `proofs/tla/` | audio session, audio run, tuner microphone, click owner |
 | `AddSongIntake` | import run, picture check walk |

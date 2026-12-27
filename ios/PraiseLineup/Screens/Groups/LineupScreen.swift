@@ -70,6 +70,7 @@ struct LineupScreen: View {
                         Text(
                             next.date.myPart.map { String(localized: "You're on \(plRoleText($0).lowercased())") } ?? String(localized: "Not serving this time")
                         ).plText(.subhead, color: PLColor.textSecondary)
+                        if next.refused { Text("Not sent").plText(.footnote, color: PLColor.danger).accessibilityIdentifier("lineup-not-sent") }
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -151,7 +152,8 @@ struct LineupDateRow: View {
                         Text(date.title).plText(.headline)
                         PLGroupTag(look: look, name: displayTagName, spoken: date.group.church.name)
                     }
-                    Text("\(earlier ? date.earlierSubtitle : date.subtitle) · \(service.time)").plText(.subhead, color: PLColor.textSecondary)
+                    Text("\(earlier ? date.earlierSubtitle : date.subtitle) · \(service.time)\(date.refused ? " · " + String(localized: "Not sent") : "")")
+                        .plText(.subhead, color: PLColor.textSecondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 PLIcon(name: "chevron-right", size: 18, color: PLColor.textTertiary)
@@ -163,6 +165,7 @@ struct LineupDateRow: View {
         .buttonStyle(PLRowPressStyle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(service.longDate), \(date.title), \(date.kindTag), \(earlier ? date.earlierSubtitle : date.subtitle)")
+        .accessibilityValue(date.refused ? Text("Not sent") : Text(verbatim: ""))
         .accessibilityIdentifier("\(earlier ? "earlier-date" : "lineup-date")-\(date.id)")
     }
 }

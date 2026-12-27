@@ -277,6 +277,10 @@ final class OverlappingReadsTests: XCTestCase {
         guard let daniel = phone.store.account?.members.first(where: { $0.displayName == "Daniel" }) else { return }
         _ = await phone.account.link(maya, to: daniel)
     }
+    private static let renamePersonThere = Read(name: "her new name for a person in the group she opened") { phone in
+        phone.store.open(group: Server().groups[0].uuid)
+        await renamePerson.run(phone)
+    }
     private static let maya = PersonDTO(id: UUID(uuidString: Server().groups[0].id("4E", "Maya"))!, displayName: "Maya")
     /// Anna opens a closed group, adds, changes and removes in it, and goes back at once: the round sends that after the group is closed.
     private static let edits = Read(name: "her changes in New Life") { phone in
@@ -481,6 +485,11 @@ final class OverlappingReadsTests: XCTestCase {
 
     func testAReadOfTheClosedGroupsIsOvertaken() async throws {
         try await check(Self.closedGroups, [(Self.edits, [Self.rowsOfNewLife]), (Self.visit, [Self.everything])])
+    }
+
+    /// The dates of a group that is not open name the people in it too (`DateListTests`), so they can be older than a name Anna gave there.
+    func testAReadOfTheClosedGroupsIsOvertakenByANewNameForAPerson() async throws {
+        try await check(Self.closedRiverside, [(Self.renamePersonThere, [Self.personRenamed])])
     }
 
     func testASignInIsOvertaken() async throws {

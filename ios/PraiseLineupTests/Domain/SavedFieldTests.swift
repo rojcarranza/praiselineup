@@ -35,6 +35,7 @@ import Testing
         #expect(state.myAway.ranges.count == 1 && state.myAway.unsent == true)
         #expect(state.parked.keys.sorted() == ["11111111-1111-1111-1111-111111111111"])
         #expect(state.ink["mine-1"]?.first?.capo == 2)
+        #expect(state.sync?.dateList == .due, "saved before `dateList` was, so the whole date list is read again")
         let prefs = try #require(state.prefs["mine-1"])
         #expect(prefs.showDiagrams && prefs.nashville && prefs.band.on)
     }
@@ -63,7 +64,7 @@ import Testing
     static let nestedKeys: [(path: [String], isDefault: String)] = [
         (["sync", "cantMake"], "[]"), (["sync", "unavailable"], "{}"), (["sync", "away"], "{}"),
         (["sync", "catalog"], "[]"), (["sync", "renamedSongs"], "{}"), (["sync", "renamedServices"], "{}"),
-        (["sync", "removedServices"], "[]"), (["sync", "pastDatesRead"], "false"), (["sync", "eventsRead"], "false"),
+        (["sync", "removedServices"], "[]"), (["sync", "eventsRead"], "false"),
         (["sync", "firstSaves"], "{}"), (["sync", "people"], "[]"), (["sync", "reports"], "[]"),
         (["sync", "events"], "[]"), (["sync", "renamedEvents"], "{}"), (["sync", "removedEvents"], "[]"),
         (["guide", "finished"], "false"),
@@ -96,8 +97,9 @@ import Testing
     }
 
     /// The same file read and written again keeps every key and value it had (the encoder may add keys the file lacked, never lose one).
+    /// The one key it does not keep is `pastDatesRead`, which `dateList` took the place of.
     @Test func theFileReadAndWrittenAgainKeepsEveryKeyAndValueItHad() throws {
-        let seeded = try Self.keys()
+        let seeded = try #require(Self.removing(["sync", "pastDatesRead"], from: Self.keys()) as? [String: Any])
         let again = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Self.decode(seeded)))
         func missing(_ want: Any, _ got: Any?, _ path: String) -> [String] {
             if let want = want as? [String: Any] {

@@ -416,6 +416,7 @@ final class AccountModel {
         if !reads.keep(.invite(church.id), asked: askedInvite), let held { read.inviteCode = held.inviteCode }
         store.setAccount(read)
         if reads.source(of: .record(church.id)) != recordSource, let newer = held?.church { store.take(newer) }
+        store.groupRead(church.id)
         photos.refresh()
     }
 
@@ -423,10 +424,11 @@ final class AccountModel {
     private func held(_ id: UUID) -> AccountSnapshot? { store.inGroup(id) { $0.account } ?? nil }
 
     /// Reads one thing, and reads it again when something newer reached the phone while the answer was on its way.
-    private func newest<T: Decodable>(_ topic: ReadOrder.Topic, _ path: String) async throws -> T {
+    private func newest<T: Decodable>(_ topic: ReadOrder.Topic, _ path: String) async throws -> T { try await newest([topic], path) }
+    private func newest<T: Decodable>(_ topics: [ReadOrder.Topic], _ path: String) async throws -> T {
         let asked = reads.ask()
         let answer: T = try await client.value(.get, path)
-        return reads.keep(topic, asked: asked) ? answer : try await newest(topic, path)
+        return reads.keep(topics, asked: asked) ? answer : try await newest(topics, path)
     }
 
     private func readRecord(_ id: UUID) async throws -> GroupDTO {
@@ -463,10 +465,11 @@ final class AccountModel {
     }
 
     /// The server's list of this person's groups, which says their role in each and what each is called, and for the groups that are not open
-    /// the cheap part of a refresh, such as each one's coming dates for Home.
+    /// the cheap part of a refresh: each one's members, songs, events and dates, which Home, Groups, Library and Calendar show before it is
+    /// opened.
     func refreshGroups() async {
         let signIn = storage.token
-        guard let me = snapshot?.user.id, (try? await refreshGroupList()) != nil else { return }
+        guard snapshot != nil, (try? await refreshGroupList()) != nil else { return }
         // What only opening a group reads: the invite link, for someone made a leader since, and the team, for a group that opened just now in
         // place of one the person was taken out of.
         if let open = snapshot, let church = open.church, !church.blocked, open.teamID == nil || (church.role.isLeader && open.inviteCode == nil) {
@@ -482,18 +485,11 @@ final class AccountModel {
             if group.church.kind == .church, let events: [GroupEventDTO] = try? await newest(.events(group.id), "\(path)/events") {
                 store.applyParkedEvents(events, to: group.id)
             }
-            guard let sundays: [DateDTO] = try? await newest(.dates(group.id), "\(path)/sundays") else { continue }
-            // `me` is who asked for the list of groups: once that sign-in has left, the dates are not theirs to mark.
+            store.inGroup(group.id) { $0.askForDateList() }
+            guard let sundays: [DateDTO] = try? await newest(ReadOrder.Topic.dateList(group.id), "\(path)/sundays") else { continue }
+            // Once the sign-in that asked has left, the dates are not this person's to hold.
             guard storage.token == signIn else { return }
-            let marks = store.parkedReadyMarks(group.id)
-            store.applyDates(
-                sundays.filter { $0.deletedAt == nil }.map { dto in
-                    GroupDateSummary(
-                        id: dto.id.uuidString, groupID: group.id, date: dto.serviceAt, myPart: dto.roles.first { $0.userID == me }?.roleName,
-                        myParts: dto.roles.filter { $0.userID == me }.map(\.roleName),
-                        kind: DateKind(rawValue: dto.kind), songs: dto.songs.count,
-                        ready: marks.count(of: dto.songs.map { $0.songID.uuidString }, on: dto.id.uuidString))
-                }, to: group.id)
+            store.applyParkedDates(sundays, to: group.id)
         }
     }
 

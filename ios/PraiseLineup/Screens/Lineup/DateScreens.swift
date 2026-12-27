@@ -175,6 +175,7 @@ struct DatePageScreen: View {
                 VStack(alignment: .leading, spacing: PLSpace.s6) {
                     Text(service.whenLine).plText(.overline, color: PLColor.accent)
                     DateFacts(service: service, passed: isPast)
+                    NotSentDate(dateID: service.id) { dismiss() }
                     let songs = store.lineupSongs(for: service.id)
                     if isPast {
                         // A passed date plays alone, as practice: no leader to follow and no page turns shared.

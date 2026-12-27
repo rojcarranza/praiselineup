@@ -178,7 +178,7 @@ struct LibraryScreen: View {
         ) {
             searchFocused = false
             onOpen(.song(song.id))
-        }.progress(store.shownProgress(song.id))
+        }.progress(store.shownProgress(song.id)).notSent(store.refusal(ofSong: song.id) != nil)
             .accessibilityIdentifier("song-\(song.id)")
             .contextMenu {
                 if removable.contains(song.id) {

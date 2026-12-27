@@ -308,26 +308,20 @@ final class GroupSyncTests: XCTestCase {
 
     // MARK: The first save is one value
 
-    func testAFirstSaveKeepsItsKeyThroughARepeatAndEndsWithTheAnswer() {
+    /// A send whose answer was lost may have reached the server before a later one was refused, so the key stays through a refusal too (#1510).
+    func testAFirstSaveKeepsItsKeyThroughARepeatAndARefusalAndEndsWithTheAnswer() {
         var v = FirstSave.after(.start(.song, key: "k1"), from: nil)
         XCTAssertEqual(v?.key, "k1")
-        XCTAssertNil(FirstSave.after(.refused, from: v), "the server never had it")
         v = FirstSave.after(.start(.song, key: "k2"), from: v)
         XCTAssertEqual(v?.key, "k1", "a repeat is the same save")
         XCTAssertNil(FirstSave.after(.answered, from: v))
-        v = FirstSave.after(.refused, from: v)
-        XCTAssertEqual(v?.key, "k1", "the server may have it from the send before")
+        v = FirstSave.after(.refused("Your role cannot do this"), from: v)
+        XCTAssertEqual(v?.key, "k1")
         XCTAssertEqual(v?.phase, .refused)
-        XCTAssertEqual(FirstSave.after(.start(.song, key: "k3"), from: v)?.phase, .started, "the next edit sends it again")
+        v = FirstSave.after(.start(.song, key: "k3"), from: v)
+        XCTAssertEqual(v?.key, "k1", "the next edit sends it again as the same save")
+        XCTAssertEqual(v?.phase, .started, "sent again, the mark goes")
         XCTAssertNil(FirstSave.after(.dropped, from: v))
-    }
-
-    func testAFirstSaveThePhoneDoesNotSendKeepsTheKeyOfAnEarlierSend() {
-        XCTAssertNil(FirstSave.after(.notSent, from: nil), "nothing was ever sent")
-        let kept = FirstSave.after(.notSent, from: FirstSave.after(.start(.song, key: "k1"), from: nil))
-        XCTAssertEqual(kept?.key, "k1")
-        XCTAssertEqual(kept?.phase, .refused)
-        XCTAssertEqual(FirstSave.after(.refused, from: FirstSave.after(.start(.song, key: "k2"), from: kept))?.key, "k1")
     }
 
     func testADeleteAfterTheFirstSaveStartedIsKeptButOneBeforeItIsNot() {
