@@ -27,13 +27,13 @@ final class BandUITests: UITestCase {
     func testTheSoundSheetOffersABandForASongWithBeatsAndKeepsTheChoice() {
         let app = launch()
         let band = app.switches["band-switch"]
-        XCTAssertTrue(band.waitForExistence(timeout: 10), "the Sound sheet has no Band choice")
+        XCTAssertTrue(band.appears(within: 10), "the Sound sheet has no Band choice")
         XCTAssertFalse(isOn(band), "the band starts off")
         XCTAssertFalse(app.switches["band-drums"].exists, "the players show once the band is on")
         shot(app, "band-off")
         band.tap()
         XCTAssertTrue(isOn(band))
-        XCTAssertTrue(app.staticTexts["Waltz"].waitForExistence(timeout: 5), "3/4 plays a waltz")
+        XCTAssertTrue(app.staticTexts["Waltz"].appears(within: 5), "3/4 plays a waltz")
         let drums = app.switches["band-drums"]
         let bass = app.switches["band-bass"]
         let pad = app.switches["band-pad"]
@@ -43,12 +43,12 @@ final class BandUITests: UITestCase {
         XCTAssertFalse(isOn(drums))
         shot(app, "band-on")
         app.buttons["Close"].tap()
-        XCTAssertTrue(app.buttons["Click"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Click"].appears(within: 5))
         // The band plays with the click and the choice is kept for the song.
         app.buttons["Click"].tap()
-        XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 5), "the click did not start with the band on")
+        XCTAssertTrue(app.buttons["Stop click"].appears(within: 5), "the click did not start with the band on")
         app.buttons["Sound"].tap()
-        XCTAssertTrue(app.switches["band-switch"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.switches["band-switch"].appears(within: 5))
         XCTAssertTrue(isOn(app.switches["band-switch"]), "the band choice was not kept")
         XCTAssertFalse(isOn(app.switches["band-drums"]), "the player choice was not kept")
         XCTAssertTrue(app.buttons["Stop click"].exists, "changing the band stopped the click")
@@ -62,12 +62,12 @@ final class BandUITests: UITestCase {
         // A drummer has no tempo bar: the Sound button on the drum panel is the way to the Band choice.
         let app = launch(part: "Drums", sheet: false)
         let sound = app.buttons["Sound"]
-        XCTAssertTrue(sound.waitForExistence(timeout: 10), "the drum panel has no Sound button")
+        XCTAssertTrue(sound.appears(within: 10), "the drum panel has no Sound button")
         sound.tap()
         let band = app.switches["band-switch"]
-        XCTAssertTrue(band.waitForExistence(timeout: 10))
+        XCTAssertTrue(band.appears(within: 10))
         band.tap()
-        XCTAssertTrue(app.switches["band-bass"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.switches["band-bass"].appears(within: 5))
         XCTAssertFalse(isOn(app.switches["band-drums"]), "a drummer's band started with drums")
         XCTAssertTrue(isOn(app.switches["band-bass"]) && isOn(app.switches["band-pad"]))
         app.terminate()

@@ -38,53 +38,53 @@ final class ChartEditUITests: UITestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
     }
 
-    /// Types into a sheet's field once the keyboard is up.
+    /// Types into the field of a sheet that opens with the keyboard, once both are up.
     private func type(_ text: String, into field: XCUIElement, in app: XCUIApplication) {
+        XCTAssertTrue(app.standsAboveKeys(field, within: 5), "the sheet did not come to rest above the keyboard")
         field.tap()
-        _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
         app.type(text, into: field)
     }
 
     func testAMemberMarksChordsOnTheirOwnChartAndTheMarksStay() {
         var app = launch(route: "song-grace", state: "me=member", reset: true)
         let edit = app.buttons["song-edit"]
-        XCTAssertTrue(edit.waitForExistence(timeout: 10), "the song page has no Edit chart button")
+        XCTAssertTrue(edit.appears(within: 10), "the song page has no Edit chart button")
         XCTAssertEqual(edit.label, "Edit chart")
         edit.tap()
         let done = app.buttons["edit-done"]
-        XCTAssertTrue(done.waitForExistence(timeout: 5), "Edit chart did not open")
+        XCTAssertTrue(done.appears(within: 5), "Edit chart did not open")
         XCTAssertFalse(app.buttons["For everyone"].exists, "a member was offered the team's chart")
         XCTAssertEqual(app.staticTexts["edit-status"].label, "No changes")
         shot(app, "edit-member")
 
         // Strike through for me: the first D is over "me!" in verse 1.
         let d = app.staticTexts["chord D"].firstMatch
-        XCTAssertTrue(d.waitForExistence(timeout: 5), "no chord D on the chart")
+        XCTAssertTrue(d.appears(within: 5), "no chord D on the chart")
         d.tap()
         let strike = app.buttons["Strike through for me"]
-        XCTAssertTrue(strike.waitForExistence(timeout: 5), "the chord's menu did not open")
+        XCTAssertTrue(strike.appears(within: 5), "the chord's menu did not open")
         XCTAssertTrue(app.buttons["Hide for me"].exists && app.buttons["Play another chord"].exists, "the menu is missing an action")
         XCTAssertFalse(row(app, startingWith: "Back to the team's chord").exists, "an unmarked chord offered the way back")
         shot(app, "edit-menu")
         strike.tap()
         let struck = app.staticTexts["chord D, struck through for you"].firstMatch
-        XCTAssertTrue(struck.waitForExistence(timeout: 5), "the chord was not struck through")
+        XCTAssertTrue(struck.appears(within: 5), "the chord was not struck through")
         XCTAssertEqual(app.staticTexts["edit-status"].label, "1 change")
 
         // Hide for me, Undo, Redo, and Back to the team's chord.
         app.staticTexts["chord G7"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Hide for me"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Hide for me"].appears(within: 5))
         app.buttons["Hide for me"].tap()
         let hidden = app.staticTexts["chord G7, hidden for you"].firstMatch
-        XCTAssertTrue(hidden.waitForExistence(timeout: 5), "the chord was not hidden")
+        XCTAssertTrue(hidden.appears(within: 5), "the chord was not hidden")
         XCTAssertEqual(app.staticTexts["edit-status"].label, "2 changes")
         app.buttons["Undo"].tap()
         XCTAssertTrue(hidden.waitForNonExistence(timeout: 5), "Undo did not bring the chord back")
         app.buttons["Redo"].tap()
-        XCTAssertTrue(hidden.waitForExistence(timeout: 5), "Redo did not hide it again")
+        XCTAssertTrue(hidden.appears(within: 5), "Redo did not hide it again")
         hidden.tap()
         let back = row(app, startingWith: "Back to the team's chord")
-        XCTAssertTrue(back.waitForExistence(timeout: 5), "a hidden chord has no way back")
+        XCTAssertTrue(back.appears(within: 5), "a hidden chord has no way back")
         XCTAssertEqual(back.label, "Back to the team's chord, G7")
         shot(app, "edit-menu-hidden")
         back.tap()
@@ -92,16 +92,16 @@ final class ChartEditUITests: UITestCase {
 
         // Play another chord: Cadd9 typed, in the team's C.
         app.staticTexts["chord C"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Play another chord"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Play another chord"].appears(within: 5))
         app.buttons["Play another chord"].tap()
         let field = app.textFields["Any chord, like Dsus4"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "the chord picker did not open")
+        XCTAssertTrue(field.appears(within: 5), "the chord picker did not open")
         XCTAssertTrue(app.buttons["Chord G"].exists && app.buttons["Chord Em"].exists, "the picker offers the song's chords")
         shot(app, "edit-picker")
         type("cadd9", into: field, in: app)
         app.buttons["Use"].tap()
         let swapped = app.staticTexts["chord Cadd9 for you, the team plays C"].firstMatch
-        XCTAssertTrue(swapped.waitForExistence(timeout: 5), "the chord was not swapped")
+        XCTAssertTrue(swapped.appears(within: 5), "the chord was not swapped")
         shot(app, "edit-marked")
 
         // Revert throws away everything since the last save, in one step Undo takes back.
@@ -110,32 +110,32 @@ final class ChartEditUITests: UITestCase {
         XCTAssertFalse(swapped.exists)
         XCTAssertEqual(app.staticTexts["edit-status"].label, "No changes")
         app.buttons["Undo"].tap()
-        XCTAssertTrue(struck.waitForExistence(timeout: 5) && swapped.exists, "Undo did not take Revert back")
+        XCTAssertTrue(struck.appears(within: 5) && swapped.exists, "Undo did not take Revert back")
 
         // Done with unsaved changes asks; Keep editing stays; Save keeps the marks and closes the editor.
         done.tap()
-        XCTAssertTrue(app.buttons["Keep editing"].waitForExistence(timeout: 5), "Done did not ask about the unsaved changes")
+        XCTAssertTrue(app.buttons["Keep editing"].appears(within: 5), "Done did not ask about the unsaved changes")
         shot(app, "edit-done-asks")
         XCTAssertTrue(app.buttons["Discard changes"].exists)
         app.buttons["Keep editing"].tap()
-        XCTAssertTrue(struck.waitForExistence(timeout: 5))
+        XCTAssertTrue(struck.appears(within: 5))
         done.tap()
         let saveAndLeave = app.alerts.buttons["Save"]
-        XCTAssertTrue(saveAndLeave.waitForExistence(timeout: 5), "Done did not offer Save")
+        XCTAssertTrue(saveAndLeave.appears(within: 5), "Done did not offer Save")
         saveAndLeave.tap()
-        XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 5), "the song page did not come back")
-        XCTAssertTrue(piece(app, startingWith: "chord D, struck through for you").waitForExistence(timeout: 5), "the song page does not show the struck chord")
+        XCTAssertTrue(app.buttons["Key, G"].appears(within: 5), "the song page did not come back")
+        XCTAssertTrue(piece(app, startingWith: "chord D, struck through for you").appears(within: 5), "the song page does not show the struck chord")
         XCTAssertTrue(piece(app, startingWith: "chord Cadd9 for you, the team plays C").exists, "the song page does not show the swapped chord")
         shot(app, "song-marked")
         app.terminate()
 
         // Kept: a new launch of the same store still shows the marks, and stage mode does too.
         app = launch(route: "song-grace", state: "me=member", reset: false)
-        XCTAssertTrue(piece(app, startingWith: "chord D, struck through for you").waitForExistence(timeout: 10), "the marks were not kept")
+        XCTAssertTrue(piece(app, startingWith: "chord D, struck through for you").appears(within: 10), "the marks were not kept")
         app.terminate()
         app = launch(route: "stage", state: "me=member,stageSong=5", reset: false)
-        XCTAssertTrue(app.staticTexts["SONG 5 OF 5"].waitForExistence(timeout: 10), "stage mode did not open on Amazing Grace")
-        XCTAssertTrue(piece(app, startingWith: "chord D, struck through for you").waitForExistence(timeout: 10), "stage mode does not show the struck chord")
+        XCTAssertTrue(app.staticTexts["SONG 5 OF 5"].appears(within: 10), "stage mode did not open on Amazing Grace")
+        XCTAssertTrue(piece(app, startingWith: "chord D, struck through for you").appears(within: 10), "stage mode does not show the struck chord")
         shot(app, "stage-marked")
         app.terminate()
     }
@@ -145,45 +145,46 @@ final class ChartEditUITests: UITestCase {
     func testAMemberAddsAChordOverAWordOnTheirOwnChart() {
         var app = launch(route: "song-grace", state: "me=member", reset: true)
         let edit = app.buttons["song-edit"]
-        XCTAssertTrue(edit.waitForExistence(timeout: 10), "the song page has no Edit chart button")
+        XCTAssertTrue(edit.appears(within: 10), "the song page has no Edit chart button")
         edit.tap()
-        XCTAssertTrue(app.buttons["edit-done"].waitForExistence(timeout: 5), "Edit chart did not open")
+        XCTAssertTrue(app.buttons["edit-done"].appears(within: 5), "Edit chart did not open")
         // "how" has no chord over it in Amazing Grace: one tap on the word opens the picker. A member cannot save a change to the word (PLS-374),
         // so the picker does not offer Edit the word.
         let word = app.staticTexts["how"].firstMatch
-        XCTAssertTrue(word.waitForExistence(timeout: 5), "no word without a chord on the chart")
+        XCTAssertTrue(word.appears(within: 5), "no word without a chord on the chart")
         word.tap()
-        XCTAssertTrue(app.textFields["Any chord, like Dsus4"].waitForExistence(timeout: 5), "tapping the word did not open the chord picker")
+        XCTAssertTrue(app.textFields["Any chord, like Dsus4"].appears(within: 5), "tapping the word did not open the chord picker")
         XCTAssertFalse(app.buttons["Edit the word"].exists, "the picker offers Edit the word to someone who cannot save it")
         shot(app, "add-picker")
+        XCTAssertTrue(app.standsAboveKeys(app.buttons["Chord Em"], within: 5), "the picker did not come to rest above the keyboard")
         app.buttons["Chord Em"].tap()
         let added = piece(app, startingWith: "chord Em, added by you")
-        XCTAssertTrue(added.waitForExistence(timeout: 5), "the chord was not added over the word")
+        XCTAssertTrue(added.appears(within: 5), "the chord was not added over the word")
         XCTAssertEqual(app.staticTexts["edit-status"].label, "1 change")
         shot(app, "add-added")
 
         // Tapping the added chord offers Change and Remove; Remove takes it away, Undo brings it back.
         added.tap()
-        XCTAssertTrue(app.buttons["Remove chord"].waitForExistence(timeout: 5), "the added chord has no menu")
+        XCTAssertTrue(app.buttons["Remove chord"].appears(within: 5), "the added chord has no menu")
         XCTAssertFalse(app.buttons["Hide for me"].exists, "an added chord was offered Hide")
         app.buttons["Remove chord"].tap()
         XCTAssertTrue(added.waitForNonExistence(timeout: 5), "Remove chord left the chord")
         app.buttons["Undo"].tap()
-        XCTAssertTrue(added.waitForExistence(timeout: 5), "Undo did not bring the chord back")
+        XCTAssertTrue(added.appears(within: 5), "Undo did not bring the chord back")
 
         app.buttons["edit-done"].tap()
-        XCTAssertTrue(app.alerts.buttons["Save"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.alerts.buttons["Save"].appears(within: 5))
         app.alerts.buttons["Save"].tap()
-        XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 5), "the song page did not come back")
-        XCTAssertTrue(piece(app, startingWith: "chord Em, added by you").waitForExistence(timeout: 5), "the song page does not show the added chord")
+        XCTAssertTrue(app.buttons["Key, G"].appears(within: 5), "the song page did not come back")
+        XCTAssertTrue(piece(app, startingWith: "chord Em, added by you").appears(within: 5), "the song page does not show the added chord")
         shot(app, "add-song")
         app.terminate()
 
         app = launch(route: "song-grace", state: "me=member", reset: false)
-        XCTAssertTrue(piece(app, startingWith: "chord Em, added by you").waitForExistence(timeout: 10), "the added chord was not kept")
+        XCTAssertTrue(piece(app, startingWith: "chord Em, added by you").appears(within: 10), "the added chord was not kept")
         app.terminate()
         app = launch(route: "stage", state: "me=member,stageSong=5", reset: false)
-        XCTAssertTrue(piece(app, startingWith: "chord Em, added by you").waitForExistence(timeout: 10), "stage mode does not show the added chord")
+        XCTAssertTrue(piece(app, startingWith: "chord Em, added by you").appears(within: 10), "stage mode does not show the added chord")
         app.terminate()
     }
 
@@ -205,18 +206,18 @@ final class ChartEditUITests: UITestCase {
         defer { try? FileManager.default.removeItem(at: file) }
         let app = launch(route: "song-cho-eveninghymn", reset: true, extra: ["-plImport", file.path, "-plImportSave"])
         let edit = app.buttons["song-edit"]
-        XCTAssertTrue(edit.waitForExistence(timeout: 15), "the imported hymn's chart did not open")
+        XCTAssertTrue(edit.appears(within: 15), "the imported hymn's chart did not open")
         edit.tap()
         let everyone = app.buttons["For everyone"]
-        XCTAssertTrue(everyone.waitForExistence(timeout: 5), "the leader was not offered the team's chart")
+        XCTAssertTrue(everyone.appears(within: 5), "the leader was not offered the team's chart")
         everyone.tap()
-        XCTAssertTrue(app.buttons["Versions"].waitForExistence(timeout: 5), "For everyone did not show Versions")
+        XCTAssertTrue(app.buttons["Versions"].appears(within: 5), "For everyone did not show Versions")
 
         // Remove chord: the D/F# goes for everyone.
         let slash = app.staticTexts["chord D/F♯"].firstMatch
-        XCTAssertTrue(slash.waitForExistence(timeout: 5), "no D/F# on the chart")
+        XCTAssertTrue(slash.appears(within: 5), "no D/F# on the chart")
         slash.tap()
-        XCTAssertTrue(app.buttons["Remove chord"].waitForExistence(timeout: 5), "the team's chord menu did not open")
+        XCTAssertTrue(app.buttons["Remove chord"].appears(within: 5), "the team's chord menu did not open")
         XCTAssertTrue(app.buttons["Change chord"].exists && app.buttons["Move to another word"].exists)
         shot(app, "edit-team-menu")
         app.buttons["Remove chord"].tap()
@@ -227,39 +228,40 @@ final class ChartEditUITests: UITestCase {
         app.staticTexts["falls, under G"].firstMatch.tap()
         // A word tap opens the chord picker at once (PLS-171), with Edit the word inside it.
         let field = app.textFields["Any chord, like Dsus4"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "the chord picker did not open")
+        XCTAssertTrue(field.appears(within: 5), "the chord picker did not open")
         XCTAssertTrue(app.buttons["Edit the word"].exists, "the picker did not offer Edit the word")
         type("Dsus4", into: field, in: app)
         app.buttons["Use"].tap()
-        XCTAssertTrue(app.staticTexts["chord Dsus4"].firstMatch.waitForExistence(timeout: 5), "the chord was not added")
+        XCTAssertTrue(app.staticTexts["chord Dsus4"].firstMatch.appears(within: 5), "the chord was not added")
         shot(app, "edit-team")
 
         // Save writes a version; Versions lists it with Restore.
         app.buttons["Save"].firstMatch.tap()
         XCTAssertEqual(app.staticTexts["edit-status"].label, "Saved as version 1")
         app.buttons["Versions"].tap()
-        XCTAssertTrue(app.buttons["Restore version 1"].waitForExistence(timeout: 5), "Versions does not list the save")
+        XCTAssertTrue(app.buttons["Restore version 1"].appears(within: 5), "Versions does not list the save")
         shot(app, "edit-versions")
         app.buttons["Close"].tap()
 
         // Change chord, then Done and Discard changes: the saved chart stands.
         app.staticTexts["chord Dsus4"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Change chord"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Change chord"].appears(within: 5))
         app.buttons["Change chord"].tap()
-        XCTAssertTrue(app.buttons["Chord D"].waitForExistence(timeout: 5), "the picker does not offer the plain chord")
+        XCTAssertTrue(app.buttons["Chord D"].appears(within: 5), "the picker does not offer the plain chord")
+        XCTAssertTrue(app.standsAboveKeys(app.buttons["Chord D"], within: 5), "the picker did not come to rest above the keyboard")
         app.buttons["Chord D"].tap()
         XCTAssertTrue(app.staticTexts["chord Dsus4"].firstMatch.waitForNonExistence(timeout: 5), "the chord did not change")
         app.buttons["edit-done"].tap()
-        XCTAssertTrue(app.buttons["Discard changes"].waitForExistence(timeout: 5), "Done did not ask about the unsaved change")
+        XCTAssertTrue(app.buttons["Discard changes"].appears(within: 5), "Done did not ask about the unsaved change")
         app.buttons["Discard changes"].tap()
-        XCTAssertTrue(app.buttons["Key, D"].waitForExistence(timeout: 5), "the song page did not come back")
-        XCTAssertTrue(piece(app, startingWith: "chord Dsus4 ").waitForExistence(timeout: 5), "the saved chart lost its Dsus4")
+        XCTAssertTrue(app.buttons["Key, D"].appears(within: 5), "the song page did not come back")
+        XCTAssertTrue(piece(app, startingWith: "chord Dsus4 ").appears(within: 5), "the saved chart lost its Dsus4")
         XCTAssertFalse(piece(app, startingWith: "chord D/F♯ ").exists, "the removed chord is back")
 
         // Edit as text opens today's editor on the same ChordPro.
         app.openTextEditor()
         let editor = app.textViews["chart-editor"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 10), "Edit as text did not open the song editor")
+        XCTAssertTrue(editor.appears(within: 10), "Edit as text did not open the song editor")
         XCTAssertTrue(
             (editor.value as? String)?.contains("[D]Abide with me, fast [Dsus4]falls the even[A]tide") == true,
             "the editor shows other text: \(editor.value ?? "")")
@@ -271,9 +273,9 @@ extension XCUIApplication {
     func openTextEditor() {
         buttons["Edit chart"].tap()
         let everyone = buttons["For everyone"]
-        if everyone.waitForExistence(timeout: 5) { everyone.tap() }
+        if everyone.appears(within: 5) { everyone.tap() }
         let text = buttons["Edit as text"]
-        XCTAssertTrue(text.waitForExistence(timeout: 5), "Edit chart did not offer Edit as text")
+        XCTAssertTrue(text.appears(within: 5), "Edit chart did not offer Edit as text")
         text.tap()
     }
 }

@@ -85,13 +85,13 @@ extension FirstRunUITests {
         let app = launch(memberID, name: "Daniel Bakker")
         app.buttons["I have an invite code"].tap()
         app.signInFromInviteCode()
-        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.navigationBars["This Sunday"].appears(within: 20))
         pull(app)
-        XCTAssertTrue(app.staticTexts["You're scheduled this Sunday"].waitForExistence(timeout: 40))
+        XCTAssertTrue(app.staticTexts["You're scheduled this Sunday"].appears(within: 40))
 
         // Lea's photo replaces her initials where the date's team shows.
         let leasAvatar = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Lea Leader'")).firstMatch
-        XCTAssertTrue(leasAvatar.waitForExistence(timeout: 20), "Lea is on the date's team")
+        XCTAssertTrue(leasAvatar.appears(within: 20), "Lea is on the date's team")
         let red = NSPredicate { _, _ in self.pixels(app, red: true) > 1500 }
         wait(for: [XCTNSPredicateExpectation(predicate: red, object: nil)], timeout: 30)
         shoot(app, "photo-teammate-on-the-date")
@@ -99,10 +99,10 @@ extension FirstRunUITests {
         // Daniel's own photo, from the account, shows on Profile with Remove photo beside it.
         app.buttons["Settings, Daniel Bakker"].tap()
         app.buttons["settings-profile"].tap()
-        XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Profile"].appears(within: 10))
         let mine = app.descendants(matching: .any)["profile-avatar"].firstMatch
-        XCTAssertTrue(mine.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["remove-profile-photo"].waitForExistence(timeout: 10), "a photo is set, so Remove photo shows")
+        XCTAssertTrue(mine.appears(within: 10))
+        XCTAssertTrue(app.buttons["remove-profile-photo"].appears(within: 10), "a photo is set, so Remove photo shows")
         XCTAssertTrue(app.buttons["choose-profile-photo"].label.contains("Change"), "Choose photo reads Change photo while one is set")
         let blue = NSPredicate { _, _ in self.pixels(app, red: false) > 5000 }
         wait(for: [XCTNSPredicateExpectation(predicate: blue, object: nil)], timeout: 30)

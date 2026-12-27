@@ -53,8 +53,8 @@ extension FirstRunUITests {
         app.buttons["welcome-sign-in"].tap()
         app.chooseSignIn()
         // `section` brings out an upright iPad's tucked sidebar only if the page beside it shows when it is called (issue #1052).
-        XCTAssertTrue(app.navigationBars["Next gig"].waitForExistence(timeout: 30), "signing in opens the band")
-        XCTAssertTrue(app.section("Tools").waitForExistence(timeout: 5), "the tabs, or an iPad's sidebar, offer Tools")
+        XCTAssertTrue(app.navigationBars["Next gig"].appears(within: 30), "signing in opens the band")
+        XCTAssertTrue(app.section("Tools").appears(within: 5), "the tabs, or an iPad's sidebar, offer Tools")
         // Screens opened along the way send their own signals; only practice starts are read below.
         let practice = { listener.bodies.filter { $0.contains("PraiseLineup.practiceStarted") } }
 
@@ -66,18 +66,18 @@ extension FirstRunUITests {
         app.section("Library").tap()
         let hymn = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Evening Hymn'")).firstMatch
         // A band of one group opens its Library on the band's own songs, with their own search.
-        XCTAssertTrue(app.librarySearch.waitForExistence(timeout: 15), "the Library has a search")
+        XCTAssertTrue(app.librarySearch.appears(within: 15), "the Library has a search")
         app.searchLibrary("Evening Hymn")
-        XCTAssertTrue(hymn.waitForExistence(timeout: 30), "the Library lists the band's song")
+        XCTAssertTrue(hymn.appears(within: 30), "the Library lists the band's song")
         hymn.tap()
-        XCTAssertTrue(app.buttons["Click"].waitForExistence(timeout: 10), "the song page opened")
+        XCTAssertTrue(app.buttons["Click"].appears(within: 10), "the song page opened")
         app.buttons["Click"].tap()
         // The Sound button sits on the click's bar, which shows while the click plays and hides 3 seconds after the last touch, so it is
         // tapped at once; turning the band on does not restart the click.
         app.buttons["Sound"].tap()
         XCTAssertTrue(wait { practice().count == 2 }, "the song page click sent no practice signal")
         let bandSwitch = app.switches["band-switch"]
-        XCTAssertTrue(bandSwitch.waitForExistence(timeout: 10), "the Sound sheet offers the band")
+        XCTAssertTrue(bandSwitch.appears(within: 10), "the Sound sheet offers the band")
         bandSwitch.tap()
         app.buttons["Close"].tap()
         // Leaving the song page stops its click, which the bar's own Stop button cannot do reliably once the bar hides; the band choice is
@@ -85,29 +85,29 @@ extension FirstRunUITests {
         // it leaves by the sidebar, and the Library shows the same song on its return.
         if UIDevice.current.userInterfaceIdiom == .pad {
             app.section("Tools").tap()
-            XCTAssertTrue(app.buttons["Tuner"].waitForExistence(timeout: 10), "the sidebar opened Tools")
+            XCTAssertTrue(app.buttons["Tuner"].appears(within: 10), "the sidebar opened Tools")
             app.section("Library").tap()
         } else {
             app.navigationBars.buttons.firstMatch.tap()
-            XCTAssertTrue(hymn.waitForExistence(timeout: 10), "the Library still lists the band's song")
+            XCTAssertTrue(hymn.appears(within: 10), "the Library still lists the band's song")
             hymn.tap()
         }
         XCTAssertEqual(practice().count, 2, "changing the sound counted as a practice start")
-        XCTAssertTrue(app.buttons["Click"].waitForExistence(timeout: 10), "the song page opened again with its click stopped")
+        XCTAssertTrue(app.buttons["Click"].appears(within: 10), "the song page opened again with its click stopped")
         app.buttons["Click"].tap()
         XCTAssertTrue(wait { practice().count == 3 }, "the backing band sent no practice signal")
 
         let verse = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'chart-section-name' AND label CONTAINS 'Verse 1'"))
             .firstMatch
-        XCTAssertTrue(verse.waitForExistence(timeout: 5), "the chart shows the verse's tag")
+        XCTAssertTrue(verse.appears(within: 5), "the chart shows the verse's tag")
         verse.tap()
         let offer = app.descendants(matching: .any)["loop-offer"].firstMatch
-        XCTAssertTrue(offer.waitForExistence(timeout: 3), "a tag tap while the band plays offered no loop")
+        XCTAssertTrue(offer.appears(within: 3), "a tag tap while the band plays offered no loop")
         offer.tap()
         XCTAssertTrue(wait { practice().count == 4 }, "looping the verse sent no practice signal")
         // The panel grows in over the dock; a tap before it settles lands where its switch is not yet.
         let ladder = app.descendants(matching: .any)["loop-ladder"].firstMatch
-        XCTAssertTrue(ladder.waitForExistence(timeout: 3), "the loop panel has no tempo ladder switch")
+        XCTAssertTrue(ladder.appears(within: 3), "the loop panel has no tempo ladder switch")
         // The panel settles in well under a second, but on a busy Mac one look at the screen can take XCTest over 3 s (issue #1052).
         let settled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: ladder)
         XCTAssertEqual(XCTWaiter().wait(for: [settled], timeout: 10), .completed, "the loop panel's ladder switch never came into reach")
@@ -146,10 +146,10 @@ extension FirstRunUITests {
         app.buttons["Get started"].tap()
         app.buttons["choice-just-me"].tap()
         app.buttons["instrument-skip"].tap()
-        XCTAssertTrue(app.navigationBars["Practice"].waitForExistence(timeout: 10), "Just me opens Practice")
+        XCTAssertTrue(app.navigationBars["Practice"].appears(within: 10), "Just me opens Practice")
         app.section("Tools").tap()
         app.buttons["Start click"].tap()
-        XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 5), "the click started")
+        XCTAssertTrue(app.buttons["Stop click"].appears(within: 5), "the click started")
         app.buttons["Stop click"].tap()
         app.buttons["Tuner"].tap()
         refuseTheMicrophone()
@@ -181,10 +181,10 @@ extension FirstRunUITests {
     /// Fails rather than letting the Tuner open the Mac's microphone when the question does not come.
     private func refuseTheMicrophone() {
         let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 5), "the Tuner asks for the microphone")
+        XCTAssertTrue(alert.appears(within: 5), "the Tuner asks for the microphone")
         // iOS 27 lists each of the question's buttons twice, one inside the other on the same spot, so the tap takes the first.
-        alert.buttons.matching(NSPredicate(format: "label IN %@", ["Don’t Allow", "Don't Allow"])).firstMatch.tap()
-        XCTAssertTrue(alert.waitForNonExistence(timeout: 5), "the microphone question is still up")
+        let refuse = alert.buttons.matching(NSPredicate(format: "label IN %@", ["Don’t Allow", "Don't Allow"])).firstMatch
+        XCTAssertTrue(refuse.answersQuestion(within: 10), "the microphone question is still up")
     }
 
     private func wait(timeout: TimeInterval = 10, until condition: @escaping () -> Bool) -> Bool {

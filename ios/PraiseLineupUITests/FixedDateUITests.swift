@@ -12,7 +12,7 @@ final class FixedDateUITests: UITestCase {
                 ], freshRoot: true))
         // The gig is Friday 13 November; New Life's Sundays follow it: 15 and 22 November.
         let sunday = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sunday 15 November'")).firstMatch
-        XCTAssertTrue(sunday.waitForExistence(timeout: 10), "The seeded Sunday is not 15 November: the app did not read the fixed date")
+        XCTAssertTrue(sunday.appears(within: 10), "The seeded Sunday is not 15 November: the app did not read the fixed date")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Friday 13 November'")).firstMatch.exists)
     }
 }

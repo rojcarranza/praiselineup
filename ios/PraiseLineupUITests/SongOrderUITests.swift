@@ -64,13 +64,13 @@ final class SongOrderUITests: UITestCase {
         let app = launch(route: "song-cho-blessedassurance", extra: ["-plImport", file.path, "-plImportSave"])
 
         let strip = app.buttons["song-order"]
-        XCTAssertTrue(strip.waitForExistence(timeout: 15), "the song page shows no song order")
+        XCTAssertTrue(strip.appears(within: 15), "the song page shows no song order")
         XCTAssertEqual(strip.label, "Song order: Intro, Verse 1, Chorus, Verse 2, Chorus, Bridge", "the order is not the written one")
         shot(app, "song-order-page")
         strip.tap()
 
         let source = app.staticTexts["song-order-source"]
-        XCTAssertTrue(source.waitForExistence(timeout: 5), "Song order did not open")
+        XCTAssertTrue(source.appears(within: 5), "Song order did not open")
         XCTAssertEqual(source.label, "As the song is written")
         let save = app.buttons["song-order-save"]
         XCTAssertFalse(save.isEnabled, "Save is offered before anything changed")
@@ -88,14 +88,14 @@ final class SongOrderUITests: UITestCase {
 
         // And to end on the Chorus twice: Add a section puts another Chorus last, and the strip shows the two as one tag with its count.
         strip.tap()
-        XCTAssertTrue(source.waitForExistence(timeout: 5))
+        XCTAssertTrue(source.appears(within: 5))
         XCTAssertEqual(source.label, "The team's order", "the sheet opened on the written order, not the saved one")
         app.buttons["song-order-add"].tap()
         let chorus = app.buttons["Chorus"]
-        XCTAssertTrue(chorus.waitForExistence(timeout: 5), "Add a section does not offer the Chorus")
+        XCTAssertTrue(chorus.appears(within: 5), "Add a section does not offer the Chorus")
         XCTAssertFalse(app.buttons["Verse 3"].exists, "Add a section offers a section the chart does not have")
         chorus.tap()
-        XCTAssertTrue(element(app, "song-order-row-7").waitForExistence(timeout: 5), "the Chorus was not added")
+        XCTAssertTrue(element(app, "song-order-row-7").appears(within: 5), "the Chorus was not added")
         XCTAssertTrue(app.buttons["Remove this Chorus"].exists, "a Chorus played three times cannot lose one")
         XCTAssertFalse(app.buttons["Remove this Bridge"].exists, "the only Bridge can be taken out of the order")
         save.tap()
@@ -105,7 +105,7 @@ final class SongOrderUITests: UITestCase {
 
         // Back to written order undoes the agreement.
         strip.tap()
-        XCTAssertTrue(source.waitForExistence(timeout: 5))
+        XCTAssertTrue(source.appears(within: 5))
         app.buttons["song-order-written"].tap()
         XCTAssertEqual(source.label, "As the song is written")
         save.tap()
@@ -122,12 +122,12 @@ final class SongOrderUITests: UITestCase {
         defer { try? FileManager.default.removeItem(at: file) }
         let app = launch(route: "song-cho-blessedassurance", extra: ["-plImport", file.path, "-plImportSave"])
         let strip = app.buttons["song-order"]
-        XCTAssertTrue(strip.waitForExistence(timeout: 15), "the song page shows no song order")
+        XCTAssertTrue(strip.appears(within: 15), "the song page shows no song order")
         let page = try AccessibilityAuditTests.audit(app, route: "song-order-page", types: .all.subtracting([.contrast, .dynamicType, .textClipped]))
         XCTAssertTrue(page.isEmpty, page.joined(separator: "; "))
 
         strip.tap()
-        XCTAssertTrue(app.buttons["song-order-save"].waitForExistence(timeout: 5), "Song order did not open")
+        XCTAssertTrue(app.buttons["song-order-save"].appears(within: 5), "Song order did not open")
         // On the iPad Song order is a form sheet with the Library and the chart dimmed around it. The element check reads their texts, which
         // have no element while the sheet is up: it reports four texts with no element over Song order, four over Display too, and none on the
         // page alone (iPad Pro 11-inch, iOS 27). The iPad's audit of the sheet leaves that check out, as FirstSongsUITests does for the
@@ -141,11 +141,11 @@ final class SongOrderUITests: UITestCase {
     func testASongbookSongsOrderIsReadOnly() {
         let app = launch(route: "song-well")
         let strip = app.buttons["song-order"]
-        XCTAssertTrue(strip.waitForExistence(timeout: 15), "the song page shows no song order")
+        XCTAssertTrue(strip.appears(within: 15), "the song page shows no song order")
         XCTAssertEqual(strip.label, "Song order: Verse 1, Chorus, Verse 3, Chorus")
         strip.tap()
         let why = app.staticTexts["song-order-why"]
-        XCTAssertTrue(why.waitForExistence(timeout: 5), "Song order did not say why it cannot be changed")
+        XCTAssertTrue(why.appears(within: 5), "Song order did not say why it cannot be changed")
         XCTAssertEqual(why.label, "Songbook songs keep the order they are written in.")
         XCTAssertFalse(app.buttons["song-order-save"].exists, "a Songbook song's order can be saved")
         XCTAssertFalse(app.buttons["song-order-add"].exists, "a Songbook song's order can be added to")
@@ -155,32 +155,32 @@ final class SongOrderUITests: UITestCase {
     func testTheDisplaySwitchHidesTheOrderOnEverySong() {
         let app = launch(route: "song-well", state: "sheet=display")
         let toggle = app.switches["Song order"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 15), "Display has no Song order switch")
+        XCTAssertTrue(toggle.appears(within: 15), "Display has no Song order switch")
         XCTAssertEqual(toggle.value as? String, "1")
         toggle.tap()
         app.buttons["Close"].tap()
-        XCTAssertTrue(app.staticTexts["It Is Well with My Soul"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["song-order"].exists, "the song order still shows after it was turned off")
+        XCTAssertTrue(app.staticTexts["It Is Well with My Soul"].appears(within: 5))
+        XCTAssertFalse(app.buttons["song-order"].appears(within: 1), "the song order still shows after it was turned off")
 
         // The switch is kept on the device for every song: stage mode leaves the order out too.
         let stage = launch(route: "stage", state: "offline=1,stageSong=4", shown: false)
-        XCTAssertTrue(stage.staticTexts["It Is Well with My Soul"].waitForExistence(timeout: 15), "stage mode did not open on It Is Well")
+        XCTAssertTrue(stage.staticTexts["It Is Well with My Soul"].appears(within: 15), "stage mode did not open on It Is Well")
         XCTAssertFalse(element(stage, "song-order").exists, "stage mode shows the song order that was turned off")
 
         // Turned on again, the order is back.
         let again = launch(route: "song-well", state: "sheet=display", shown: false)
         let off = again.switches["Song order"]
-        XCTAssertTrue(off.waitForExistence(timeout: 15))
+        XCTAssertTrue(off.appears(within: 15))
         XCTAssertEqual(off.value as? String, "0", "the switch was not kept off")
         off.tap()
         again.buttons["Close"].tap()
-        XCTAssertTrue(again.buttons["song-order"].waitForExistence(timeout: 5), "the song order did not come back")
+        XCTAssertTrue(again.buttons["song-order"].appears(within: 5), "the song order did not come back")
     }
 
     func testStageModeShowsTheOrderAboveTheChart() throws {
         let app = launch(route: "stage", state: "offline=1,stageSong=4")
         let strip = element(app, "song-order")
-        XCTAssertTrue(strip.waitForExistence(timeout: 15), "stage mode shows no song order")
+        XCTAssertTrue(strip.appears(within: 15), "stage mode shows no song order")
         XCTAssertEqual(strip.label, "Song order: Verse 1, Chorus, Verse 3, Chorus")
         let title = app.staticTexts.matching(NSPredicate(format: "label == %@", "It Is Well with My Soul")).allElementsBoundByIndex.first { $0.isHittable }
         XCTAssertLessThan(try XCTUnwrap(title, "the song's title is not on screen").frame.maxY, strip.frame.minY, "the order is not under the title")

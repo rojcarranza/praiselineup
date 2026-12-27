@@ -15,7 +15,7 @@ final class LaunchContractUITests: UITestCase {
         first.terminate()
 
         let next = launch(LaunchScenario(route: "settings", freshRoot: true))
-        XCTAssertTrue(next.navigationBars["Settings"].waitForExistence(timeout: 15), "Settings did not open")
+        XCTAssertTrue(next.navigationBars["Settings"].appears(within: 15), "Settings did not open")
         next.assertNewInstallChoices("in a launch from an empty store after a test chose them")
     }
 
@@ -26,7 +26,7 @@ final class LaunchContractUITests: UITestCase {
         first.terminate()
 
         let again = launch(LaunchScenario(route: "settings"))
-        XCTAssertTrue(again.buttons["my-part-drums"].waitForExistence(timeout: 15), "Settings did not open")
+        XCTAssertTrue(again.buttons["my-part-drums"].appears(within: 15), "Settings did not open")
         XCTAssertTrue(again.buttons["my-part-drums"].isSelected, "the relaunch lost My part")
     }
 
@@ -35,17 +35,17 @@ final class LaunchContractUITests: UITestCase {
     /// checked too.
     func testTheAppRunsWithThisTestsSettings() {
         let settings = launch(LaunchScenario(route: "settings"))
-        XCTAssertTrue(settings.navigationBars["Settings"].waitForExistence(timeout: 15), "Settings did not open")
+        XCTAssertTrue(settings.navigationBars["Settings"].appears(within: 15), "Settings did not open")
         settings.terminate()
 
         let stage = launch(LaunchScenario(route: "stage"))
-        XCTAssertTrue(stage.buttons["Hold to exit"].waitForExistence(timeout: 15), "stage mode did not open")
+        XCTAssertTrue(stage.buttons["Hold to exit"].appears(within: 15), "stage mode did not open")
     }
 
     /// Stage mode left without being closed, as a run that is stopped leaves it: the app's next launch and the next run meet what that left.
     func testAStoppedStageModeLeavesNothingBehind() {
         let stage = launch(LaunchScenario(route: "stage"))
-        XCTAssertTrue(stage.buttons["Hold to exit"].waitForExistence(timeout: 15), "stage mode did not open")
+        XCTAssertTrue(stage.buttons["Hold to exit"].appears(within: 15), "stage mode did not open")
         stage.terminate()
     }
 }

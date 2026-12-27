@@ -20,9 +20,9 @@ final class SameNameUITests: UITestCase {
                     "-appearance", "Light",
                 ], freshRoot: true))
         let church = app.buttons["group-C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A"]
-        XCTAssertTrue(church.waitForExistence(timeout: 8))
+        XCTAssertTrue(church.appears(within: 8))
         church.tap()
-        XCTAssertTrue(app.staticTexts["See you Sunday"].waitForExistence(timeout: 5), "the feed holds the other Member's post")
+        XCTAssertTrue(app.staticTexts["See you Sunday"].appears(within: 5), "the feed holds the other Member's post")
         return app
     }
 
@@ -47,7 +47,7 @@ final class SameNameUITests: UITestCase {
 
     private func members(in app: XCUIApplication) {
         app.buttons["Members"].tap()
-        XCTAssertTrue(app.staticTexts["3 members"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["3 members"].appears(within: 3))
     }
 
     func testOnlyMyOwnPostAndPartsAreMineAndMembersReadsYouOnce() {
@@ -55,24 +55,24 @@ final class SameNameUITests: UITestCase {
         shoot("feed")
 
         let theirs = menu(of: theirPost, in: app)
-        XCTAssertTrue(theirs.waitForExistence(timeout: 3))
+        XCTAssertTrue(theirs.appears(within: 3))
         theirs.tap()
-        XCTAssertTrue(app.buttons["Block Member"].waitForExistence(timeout: 3), "the other Member's post offers Block")
+        XCTAssertTrue(app.buttons["Block Member"].appears(within: 3), "the other Member's post offers Block")
         XCTAssertTrue(app.buttons["Report post"].exists)
         XCTAssertFalse(app.buttons["Delete my post"].exists, "and is not mine to delete")
         shoot("feed-their-menu")
         closeMenu(in: app, showing: "Block Member")
 
         let mine = menu(of: myPost, in: app)
-        XCTAssertTrue(mine.waitForExistence(timeout: 3))
+        XCTAssertTrue(mine.appears(within: 3))
         mine.tap()
-        XCTAssertTrue(app.buttons["Delete my post"].waitForExistence(timeout: 3), "my own post is mine to delete")
+        XCTAssertTrue(app.buttons["Delete my post"].appears(within: 3), "my own post is mine to delete")
         XCTAssertFalse(app.buttons["Block Member"].exists, "and offers no block of myself")
         closeMenu(in: app, showing: "Delete my post")
 
         app.buttons["Schedule"].tap()
         let parts = app.descendants(matching: .any)
-        XCTAssertTrue(parts.matching(NSPredicate(format: "label == 'Drums, you'")).firstMatch.waitForExistence(timeout: 3), "drums are mine")
+        XCTAssertTrue(parts.matching(NSPredicate(format: "label == 'Drums, you'")).firstMatch.appears(within: 3), "drums are mine")
         XCTAssertTrue(parts.matching(NSPredicate(format: "label == 'Keys, Member'")).firstMatch.exists, "keys are the other Member's")
         XCTAssertFalse(parts.matching(NSPredicate(format: "label == 'Keys, you'")).firstMatch.exists)
         shoot("schedule")
@@ -85,9 +85,9 @@ final class SameNameUITests: UITestCase {
     func testBlockingTheOtherMemberHidesOnlyTheirPost() {
         let app = openNewLife()
         menu(of: theirPost, in: app).tap()
-        XCTAssertTrue(app.buttons["Block Member"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Block Member"].appears(within: 3))
         app.buttons["Block Member"].tap()
-        XCTAssertTrue(app.alerts["Block Member?"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.alerts["Block Member?"].appears(within: 3))
         app.alerts["Block Member?"].buttons["Block"].tap()
 
         XCTAssertTrue(app.staticTexts["See you Sunday"].waitForNonExistence(timeout: 3), "the other Member's post leaves the feed")

@@ -27,7 +27,7 @@ final class SongProgressUITests: UITestCase {
     private func turnToLastPage(_ app: XCUIApplication, until target: XCUIElement) {
         let chart = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Chart page'")).firstMatch
         var turns = 0
-        while !target.waitForExistence(timeout: 2), chart.exists, turns < 5 {
+        while !target.appears(within: 2), chart.exists, turns < 5 {
             chart.swipeLeft()
             turns += 1
         }
@@ -38,9 +38,9 @@ final class SongProgressUITests: UITestCase {
         let marks = "progress=holy:by-heart+fount:learning+vision:can-play"
         let sunday = launch(route: "sunday", state: marks)
         let holy = element(sunday, "song-holy")
-        XCTAssertTrue(holy.waitForExistence(timeout: 10), "This Sunday did not list Holy, Holy, Holy")
+        XCTAssertTrue(holy.appears(within: 10), "This Sunday did not list Holy, Holy, Holy")
         let badges = sunday.descendants(matching: .any).matching(identifier: "song-progress-badge")
-        XCTAssertTrue(badges.firstMatch.waitForExistence(timeout: 5), "no progress label on This Sunday's rows")
+        XCTAssertTrue(badges.firstMatch.appears(within: 5), "no progress label on This Sunday's rows")
         let labels = Set(badges.allElementsBoundByIndex.map(\.label))
         XCTAssertEqual(labels, ["Your progress, By heart", "Your progress, Learning", "Your progress, Can play"])
         shot(sunday, "progress-sunday")
@@ -49,10 +49,10 @@ final class SongProgressUITests: UITestCase {
         // The Songbook's hymns, which the Library lists with its Songbook switch on, A to Z: the first ones carry marks.
         let library = launch(route: "library", state: "groups=2,progress=mighty-fortress:can-play+grace:learning", extra: ["-showStarterSongs", "1"])
         XCTAssertTrue(library.openLibrary("Starter"), "the Songbook did not open")
-        if !element(library, "song-mighty-fortress").waitForExistence(timeout: 5) { library.searchLibrary("Mighty Fortress") }
-        XCTAssertTrue(element(library, "song-mighty-fortress").waitForExistence(timeout: 10), "the Library did not list A Mighty Fortress Is Our God")
+        if !element(library, "song-mighty-fortress").appears(within: 5) { library.searchLibrary("Mighty Fortress") }
+        XCTAssertTrue(element(library, "song-mighty-fortress").appears(within: 10), "the Library did not list A Mighty Fortress Is Our God")
         XCTAssertTrue(
-            library.descendants(matching: .any).matching(identifier: "song-progress-badge").firstMatch.waitForExistence(timeout: 5),
+            library.descendants(matching: .any).matching(identifier: "song-progress-badge").firstMatch.appears(within: 5),
             "no progress label on the Library's rows")
         shot(library, "progress-library")
     }
@@ -112,13 +112,13 @@ final class SongProgressUITests: UITestCase {
         let app = launch(route: "lineup-song-holy", state: "progress=holy:learning")
         let mark = app.buttons["Mark ready"]
         turnToLastPage(app, until: mark)
-        XCTAssertFalse(element(app, "song-progress-offer").exists, "Can play was offered before the song was marked ready")
+        XCTAssertFalse(element(app, "song-progress-offer").appears(within: 1), "Can play was offered before the song was marked ready")
         mark.tap()
         let accept = app.buttons["song-progress-offer-accept"]
-        XCTAssertTrue(accept.waitForExistence(timeout: 5), "marking the song ready did not offer Can play")
+        XCTAssertTrue(accept.appears(within: 5), "marking the song ready did not offer Can play")
         shot(app, "progress-song-offer")
         accept.tap()
-        XCTAssertFalse(element(app, "song-progress-offer").waitForExistence(timeout: 2), "the offer stayed after it was taken")
+        XCTAssertTrue(element(app, "song-progress-offer").waitForNonExistence(timeout: 2), "the offer stayed after it was taken")
         let canPlay = app.buttons["song-progress-can-play"]
         if canPlay.exists {
             XCTAssertTrue(canPlay.isSelected, "the offer did not mark the song Can play")
@@ -130,6 +130,6 @@ final class SongProgressUITests: UITestCase {
         // Unmarking and marking ready again offers nothing more: Can play is above the marks the offer raises.
         app.buttons["Ready"].tap()
         app.buttons["Mark ready"].tap()
-        XCTAssertFalse(element(app, "song-progress-offer").waitForExistence(timeout: 2), "Can play was offered on a song already marked Can play")
+        XCTAssertFalse(element(app, "song-progress-offer").appears(within: 2), "Can play was offered on a song already marked Can play")
     }
 }

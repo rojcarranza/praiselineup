@@ -60,12 +60,12 @@ final class TeamToolsScreenshots: UITestCase {
                 let app = launch(LaunchScenario(arguments: arguments, freshRoot: true))
                 if let tap = shot.tap {
                     let button = app.buttons[tap]
-                    XCTAssertTrue(button.waitForExistence(timeout: 5), "\(shot.name): no button \(tap)")
+                    XCTAssertTrue(button.appears(within: 5), "\(shot.name): no button \(tap)")
                     button.tap()
                 }
                 if let (identifier, text) = shot.type {
                     let field = app.textFields[identifier]
-                    XCTAssertTrue(field.waitForExistence(timeout: 5), "\(shot.name): no field \(identifier)")
+                    XCTAssertTrue(field.appears(within: 5), "\(shot.name): no field \(identifier)")
                     field.tap()
                     field.typeText(text)
                 }
@@ -73,7 +73,7 @@ final class TeamToolsScreenshots: UITestCase {
                 var keyboardTop: CGFloat?
                 if shot.type != nil {
                     let keys = app.otherElements.matching(identifier: "inputView").firstMatch
-                    XCTAssertTrue(keys.waitForExistence(timeout: 5), "\(shot.name): no on-screen keys after typing")
+                    XCTAssertTrue(keys.appears(within: 5), "\(shot.name): no on-screen keys after typing")
                     if keys.exists { keyboardTop = keys.frame.minY }
                 }
                 try run.take(self, name: shot.name, harness: "team", legacyName: shot.name, variant: variant, keyboardTop: keyboardTop)

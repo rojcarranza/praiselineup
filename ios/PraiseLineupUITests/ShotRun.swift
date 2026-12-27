@@ -168,7 +168,7 @@ extension UITestCase {
     {
         func shown() -> (app: XCUIApplication, welcome: Bool) {
             let app = launch()
-            let arrived = landmark(app).waitForExistence(timeout: timeout)
+            let arrived = landmark(app).appears(within: timeout)
             return (app, !arrived && app.buttons["Get started"].exists)
         }
         let first = shown()

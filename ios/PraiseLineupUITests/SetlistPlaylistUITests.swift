@@ -40,14 +40,14 @@ final class SetlistPlaylistUITests: UITestCase {
     // Come Thou Fount named as not found. A second visit offers Update instead of making another playlist.
     func testOneTapMakesThisSundaysPlaylist() {
         let app = launch(route: "sunday")
-        XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Start stage mode"].appears(within: 10))
         scrollToEnd(app)
         shoot("sunday-setlist-end")
         let make = element(app, "setlist-playlist")
-        XCTAssertTrue(make.waitForExistence(timeout: 5), "no playlist button under the setlist")
+        XCTAssertTrue(make.appears(within: 5), "no playlist button under the setlist")
         XCTAssertEqual(make.label, "Make Apple Music playlist")
         make.tap()
-        XCTAssertTrue(element(app, "playlist-open").waitForExistence(timeout: 10), "the playlist was not made")
+        XCTAssertTrue(element(app, "playlist-open").appears(within: 10), "the playlist was not made")
         XCTAssertTrue(labelled(app, "Songs in the playlist: 4 of 5").exists, "the playlist does not say how many songs it holds")
         XCTAssertTrue(element(app, "playlist-song-well").label.contains("From the leader's link"), "It Is Well did not use the leader's link")
         XCTAssertTrue(element(app, "playlist-song-holy").label.contains("Found by title"))
@@ -55,7 +55,7 @@ final class SetlistPlaylistUITests: UITestCase {
         Thread.sleep(forTimeInterval: 1)
         shoot("playlist-made")
         element(app, "playlist-done").tap()
-        XCTAssertTrue(make.waitForExistence(timeout: 5))
+        XCTAssertTrue(make.appears(within: 5))
         XCTAssertEqual(make.label, "Update Apple Music playlist", "a second tap would make a second playlist")
         Thread.sleep(forTimeInterval: 1)
         shoot("sunday-setlist-update")
@@ -65,17 +65,17 @@ final class SetlistPlaylistUITests: UITestCase {
     func testTheGigPageMakesItsPlaylist() {
         let app = launch(route: "schedule", state: ["band=1"])
         let open = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'open-'")).firstMatch
-        XCTAssertTrue(open.waitForExistence(timeout: 10))
+        XCTAssertTrue(open.appears(within: 10))
         open.tap()
-        XCTAssertTrue(app.staticTexts["The Pavilion, Utrecht"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["The Pavilion, Utrecht"].appears(within: 10))
         // One swipe brings the setlist's end into view; the parts below it would take the rest of a scroll to the end.
         app.swipeUp()
         Thread.sleep(forTimeInterval: 1)
         shoot("date-page-end")
         let make = element(app, "setlist-playlist")
-        XCTAssertTrue(make.waitForExistence(timeout: 5), "no playlist button on the date page")
+        XCTAssertTrue(make.appears(within: 5), "no playlist button on the date page")
         make.tap()
-        XCTAssertTrue(element(app, "playlist-open").waitForExistence(timeout: 10), "the playlist was not made")
+        XCTAssertTrue(element(app, "playlist-open").appears(within: 10), "the playlist was not made")
         Thread.sleep(forTimeInterval: 1)
         shoot("date-page-playlist")
     }

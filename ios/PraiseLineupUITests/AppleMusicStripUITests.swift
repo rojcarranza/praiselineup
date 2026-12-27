@@ -18,7 +18,7 @@ final class AppleMusicStripUITests: UITestCase {
                     "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL",
                 ], freshRoot: true))
         let strip = app.descendants(matching: .any)["listen-strip"]
-        XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip while a recording plays")
+        XCTAssertTrue(strip.appears(within: 10), "no strip while a recording plays")
         let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"]
         func shot(_ name: String) {
             guard let shots else { return }
@@ -43,8 +43,8 @@ final class AppleMusicStripUITests: UITestCase {
     func testListenSheetOffersAppleMusicAndKeepsOpenInSpotify() throws {
         let app = launch(LaunchScenario(arguments: ["-plRoute", "song-grace", "-myPart", "Chords"], freshRoot: true))
         app.buttons["song-listen"].tap()
-        XCTAssertTrue(app.buttons["listen-open"].waitForExistence(timeout: 10), "Open in Spotify is gone")
-        XCTAssertTrue(app.buttons["listen-apple-allow"].waitForExistence(timeout: 10), "no Apple Music offer")
+        XCTAssertTrue(app.buttons["listen-open"].appears(within: 10), "Open in Spotify is gone")
+        XCTAssertTrue(app.buttons["listen-apple-allow"].appears(within: 10), "no Apple Music offer")
         if let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] {
             try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: shots).appendingPathComponent("apple-listen-sheet.png"))
         }
@@ -72,13 +72,13 @@ final class AppleMusicStripUITests: UITestCase {
                         ?? []),
                 freshRoot: true))
         let toggle = app.buttons["strip-switch"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 10), "the strip has no switch")
+        XCTAssertTrue(toggle.appears(within: 10), "the strip has no switch")
         XCTAssertEqual(toggle.label, "Sing along")
         shot(app, "strip-recording")
         toggle.tap()
         // No sing-along pick yet: Listen opens on its Sing-along choice, with the three searches' versions.
         let results = app.buttons.matching(identifier: "listen-result")
-        XCTAssertTrue(results.firstMatch.waitForExistence(timeout: 10), "no sing-along versions listed")
+        XCTAssertTrue(results.firstMatch.appears(within: 10), "no sing-along versions listed")
         XCTAssertEqual(results.count, 3)
         XCTAssertTrue(app.buttons["Sing-along"].isSelected, "Listen did not open on the Sing-along choice")
         XCTAssertTrue(
@@ -88,23 +88,23 @@ final class AppleMusicStripUITests: UITestCase {
         shot(app, "sheet-picker")
         results.element(boundBy: 0).tap()
         // The pick plays at once; the strip now offers the way back and names the sing-along version to change.
-        XCTAssertTrue(app.buttons["strip-switch"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["strip-switch"].appears(within: 10))
         XCTAssertEqual(app.buttons["strip-switch"].label, "With vocals")
         XCTAssertEqual(app.buttons["strip-change"].label, "Change sing-along")
         shot(app, "strip-singalong")
         // The recording was never picked on this device, so the way back opens Listen on the Recording choice.
         app.buttons["strip-switch"].tap()
-        XCTAssertTrue(app.buttons["Recording"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Recording"].appears(within: 10))
         XCTAssertTrue(app.buttons["Recording"].isSelected, "Listen did not open on the Recording choice")
         app.buttons["Sing-along"].tap()
-        XCTAssertTrue(app.buttons["listen-play"].waitForExistence(timeout: 5), "the saved sing-along version is not offered")
+        XCTAssertTrue(app.buttons["listen-play"].appears(within: 5), "the saved sing-along version is not offered")
         XCTAssertTrue(app.buttons["listen-forget"].exists)
         XCTAssertTrue(app.buttons["listen-change"].exists)
         // PLS-786 piece 1: Apple Music's saved pick offers Open in Apple Music beside Change, as Spotify's offers Open in Spotify.
         XCTAssertEqual(app.buttons["listen-open-apple"].label, "Open in Apple Music")
         shot(app, "sheet-saved")
         app.buttons["listen-forget"].tap()
-        XCTAssertTrue(results.firstMatch.waitForExistence(timeout: 10), "Forget did not bring the versions back")
+        XCTAssertTrue(results.firstMatch.appears(within: 10), "Forget did not bring the versions back")
         app.terminate()
     }
 }

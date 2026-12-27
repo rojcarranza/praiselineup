@@ -38,7 +38,7 @@ final class TodaysPracticeUITests: UITestCase {
     /// Scrolls the first tab until the card is on screen, as a person would.
     private func card(_ app: XCUIApplication, _ name: String = #function) -> XCUIElement {
         let card = element(app, "todays-practice")
-        if !card.waitForExistence(timeout: 10) {
+        if !card.appears(within: 10) {
             shot(app, "missing-card-\(name)")
             XCTFail("no Today's practice card")
         }
@@ -57,7 +57,7 @@ final class TodaysPracticeUITests: UITestCase {
 
     private func label(_ app: XCUIApplication, _ id: String) -> String {
         let found = element(app, id)
-        XCTAssertTrue(found.waitForExistence(timeout: 5), "\(id) is missing")
+        XCTAssertTrue(found.appears(within: 5), "\(id) is missing")
         return found.label
     }
 
@@ -77,7 +77,7 @@ final class TodaysPracticeUITests: UITestCase {
         XCTAssertEqual(label(app, "practice-week-count"), "3 of 3 days this week", "the two days before today and today")
         shot(app, "todays-practice-sunday")
         vision.tap()
-        XCTAssertTrue(app.buttons["Mark ready"].waitForExistence(timeout: 10), "the song did not open as This Sunday plays it")
+        XCTAssertTrue(app.buttons["Mark ready"].appears(within: 10), "the song did not open as This Sunday plays it")
     }
 
     func testTheWeeklyGoalIsTheOnePicked() {
@@ -86,7 +86,7 @@ final class TodaysPracticeUITests: UITestCase {
         XCTAssertEqual(label(app, "practice-week-count"), "1 of 3 days this week", "the goal starts at three days and a short week says only that")
         element(app, "practice-goal").tap()
         let five = app.buttons["5 days a week"]
-        XCTAssertTrue(five.waitForExistence(timeout: 5), "the goal menu did not open")
+        XCTAssertTrue(five.appears(within: 5), "the goal menu did not open")
         five.tap()
         XCTAssertEqual(label(app, "practice-week-count"), "1 of 5 days this week")
     }
@@ -109,7 +109,7 @@ final class TodaysPracticeUITests: UITestCase {
         XCTAssertTrue(songs.firstMatch.label.contains("Great Is Thy Faithfulness"), songs.firstMatch.label)
         shot(app, "todays-practice-lineup")
         songs.firstMatch.tap()
-        XCTAssertTrue(app.buttons["Mark ready"].waitForExistence(timeout: 10), "the song did not open as New Life's date plays it")
+        XCTAssertTrue(app.buttons["Mark ready"].appears(within: 10), "the song did not open as New Life's date plays it")
     }
 
     func testJustMePractisesTheirOwnSetlist() {
@@ -121,9 +121,7 @@ final class TodaysPracticeUITests: UITestCase {
         XCTAssertTrue(songs.firstMatch.label.contains("My song 1"))
         shot(app, "todays-practice-just-me")
         songs.firstMatch.tap()
-        XCTAssertFalse(
-            element(app, "todays-practice").waitForExistence(timeout: 2) && element(app, "todays-practice").isHittable,
-            "the song did not open over the Practice tab")
+        XCTAssertTrue(element(app, "todays-practice").isCovered(within: 2), "the song did not open over the Practice tab")
     }
 
     private static let largestText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
@@ -172,7 +170,7 @@ final class TodaysPracticeUITests: UITestCase {
     func testTheDailyReminderHasItsOwnSwitchOffUntilTurnedOn() {
         let app = launch(route: "notifications", state: "announce=0")
         let reminder = element(app, "practice-reminder")
-        XCTAssertTrue(reminder.waitForExistence(timeout: 10), "no Daily practice reminder in Settings > Notifications")
+        XCTAssertTrue(reminder.appears(within: 10), "no Daily practice reminder in Settings > Notifications")
         var swipes = 0
         while !reminder.isHittable, swipes < 6 {
             app.swipeUp()
@@ -199,7 +197,7 @@ final class TodaysPracticeUITests: UITestCase {
 
         let settings = launch(route: "notifications", state: "announce=0")
         let reminder = element(settings, "practice-reminder")
-        XCTAssertTrue(reminder.waitForExistence(timeout: 10))
+        XCTAssertTrue(reminder.appears(within: 10))
         var swipes = 0
         while !reminder.isHittable, swipes < 6 {
             settings.swipeUp()

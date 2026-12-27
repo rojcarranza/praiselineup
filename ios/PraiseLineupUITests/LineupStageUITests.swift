@@ -25,12 +25,12 @@ final class LineupStageUITests: UITestCase {
     private func expectAlert(_ repro: String?, _ name: String) {
         let app = launch(repro)
         let start = app.buttons["lineup-stage"]
-        XCTAssertTrue(start.waitForExistence(timeout: 10), "Lineup's top card did not show")
+        XCTAssertTrue(start.appears(within: 10), "Lineup's top card did not show")
         shoot("\(name)-before")
         start.tap()
         let alert = app.alerts["No songs to play yet"]
-        XCTAssertTrue(alert.waitForExistence(timeout: 5), "Start stage mode did nothing and said nothing")
-        XCTAssertFalse(app.buttons["Hold to exit"].exists)
+        XCTAssertTrue(alert.appears(within: 5), "Start stage mode did nothing and said nothing")
+        XCTAssertFalse(app.buttons["Hold to exit"].appears(within: 1))
         shoot("\(name)-after")
         alert.buttons["OK"].tap()
         XCTAssertFalse(alert.exists)
@@ -43,9 +43,9 @@ final class LineupStageUITests: UITestCase {
 
     func testSongInLineupOpensStageMode() {
         let app = launch("church-songs")
-        XCTAssertTrue(app.buttons["lineup-stage"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["lineup-stage"].appears(within: 10))
         app.buttons["lineup-stage"].tap()
-        XCTAssertTrue(app.buttons["Hold to exit"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.alerts.count > 0)
+        XCTAssertTrue(app.buttons["Hold to exit"].appears(within: 5))
+        XCTAssertFalse(app.alerts.firstMatch.appears(within: 1))
     }
 }

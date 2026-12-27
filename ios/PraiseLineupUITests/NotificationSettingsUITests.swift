@@ -14,7 +14,7 @@ final class NotificationSettingsUITests: UITestCase {
     func testAKindIsMutedOnItsOwnAndStaysMutedAfterARelaunch() {
         let app = launch(reset: true)
         let announcements = app.switches["Announcements"]
-        XCTAssertTrue(announcements.waitForExistence(timeout: 5))
+        XCTAssertTrue(announcements.appears(within: 5))
         XCTAssertEqual(app.switches["Setlist published"].value as? String, "1", "every kind starts on")
         XCTAssertEqual(app.switches["Day-before reminders"].value as? String, "1", "PLS-331: the day-before reminder has a switch of its own")
         announcements.tap()
@@ -23,7 +23,7 @@ final class NotificationSettingsUITests: UITestCase {
         app.terminate()
 
         let again = launch(reset: false)
-        XCTAssertTrue(again.switches["Announcements"].waitForExistence(timeout: 5))
+        XCTAssertTrue(again.switches["Announcements"].appears(within: 5))
         XCTAssertEqual(again.switches["Announcements"].value as? String, "0")
         XCTAssertEqual(again.switches["Rota changes"].value as? String, "1")
         again.switches["Announcements"].tap()

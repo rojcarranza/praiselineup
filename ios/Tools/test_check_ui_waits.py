@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Tests ios/Tools/check_ui_waits.py, the check behind the fixed-wait rule (TECH-SPEC section 16, PLS-1234's UI launch part).
 
-Intent: the 25 and 35 second sleeps of the server suites do not come back, no UI test launches the app with arguments of its own and none
-presses a key past the shared helper: a UI test file with a fixed wait over 10 seconds, a launchArguments assignment or a typeKey fails the lint; short waits, waits for a condition and comments pass. Run with: python3 ios/Tools/test_check_ui_waits.py
+Intent: the 25 and 35 second sleeps of the server suites do not come back, no UI test launches the app with arguments of its own, none
+presses a key past the shared helper and none waits for an element with XCTest's own wait, which looks first after a second (issue #1293): a UI test file with a fixed wait over 10 seconds, a launchArguments assignment, a typeKey or a waitForExistence fails the lint; short waits, waits for a condition and comments pass. Run with: python3 ios/Tools/test_check_ui_waits.py
 """
 
 import contextlib
@@ -57,6 +57,19 @@ class CheckUIWaitsTests(unittest.TestCase):
         self.assertEqual(waits.findings({waits.KEY_FILE: "typeKey(key, modifierFlags: modifiers)\n"}), [])
         self.assertEqual(lint('app.press(.escape, until: "stage mode stays") { true }'), [])
         self.assertEqual(lint("// app.typeKey(.escape, modifierFlags: [])"), [])
+
+    def test_xctests_late_looking_wait_fails_and_the_shared_wait_passes(self):
+        for line in ['XCTAssertTrue(app.buttons["Save"].waitForExistence(timeout: 5))', "_ = row.waitForExistence(",
+                     "if open.waitForExistence (timeout: 2) { open.tap() }"]:
+            with self.subTest(line=line):
+                bad = lint(line)
+                self.assertEqual(len(bad), 1)
+                self.assertTrue(bad[0].startswith(f"{PATH}:3: "))
+                self.assertIn("appears(within:)", bad[0])
+        for line in ['XCTAssertTrue(app.buttons["Save"].appears(within: 5))', "XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))",
+                     "// row.waitForExistence(timeout: 5) looked a second late"]:
+            with self.subTest(line=line):
+                self.assertEqual(lint(line), [])
 
     def test_the_command_fails_on_a_planted_file_and_names_it(self):
         with tempfile.TemporaryDirectory() as repo:

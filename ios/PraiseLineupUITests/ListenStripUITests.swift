@@ -20,7 +20,7 @@ final class ListenStripUITests: UITestCase {
                     "-UIPreferredContentSizeCategoryName", size,
                 ], freshRoot: true))
         let strip = app.descendants(matching: .any)["listen-strip"]
-        XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip while a recording plays")
+        XCTAssertTrue(strip.appears(within: 10), "no strip while a recording plays")
         return (app, strip)
     }
 
@@ -69,7 +69,7 @@ final class ListenStripUITests: UITestCase {
                         "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)",
                     ], freshRoot: true))
             let strip = app.descendants(matching: .any)["listen-strip"]
-            XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip for \(service) at \(size)")
+            XCTAssertTrue(strip.appears(within: 10), "no strip for \(service) at \(size)")
             try app.assertChartClearsTheStrip(strip)
             app.terminate()
         }
@@ -91,14 +91,14 @@ final class ListenStripUITests: UITestCase {
                     "-plState", "spotify=demo", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
                 ], freshRoot: true))
         let strip = app.descendants(matching: .any)["listen-strip"]
-        XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip while a recording plays")
+        XCTAssertTrue(strip.appears(within: 10), "no strip while a recording plays")
         let start = app.buttons["Start click"]
         let tap = app.buttons["Tap tempo"]
-        XCTAssertTrue(start.waitForExistence(timeout: 10), "the drummer's tempo panel did not show")
+        XCTAssertTrue(start.appears(within: 10), "the drummer's tempo panel did not show")
         for _ in 0..<6 where !start.isHittable { strip.swipeUp() }
         XCTAssertTrue(start.isHittable, "Start click could not be scrolled into view")
         start.tap()
-        XCTAssertTrue(app.buttons["Stop click"].waitForExistence(timeout: 5), "the click did not start")
+        XCTAssertTrue(app.buttons["Stop click"].appears(within: 5), "the click did not start")
         XCTAssertTrue(tap.waitForNonExistence(timeout: 12), "the panel did not fold by itself")
         let folded = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Tempo panel, '")).firstMatch
         XCTAssertTrue(folded.exists, "no strip while the click plays")
@@ -141,9 +141,9 @@ final class ListenStripUITests: UITestCase {
                     "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL",
                 ], freshRoot: true))
         let strip = app.descendants(matching: .any)["listen-strip"]
-        XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip while a recording plays")
+        XCTAssertTrue(strip.appears(within: 10), "no strip while a recording plays")
         let start = app.buttons["Start click"]
-        XCTAssertTrue(start.waitForExistence(timeout: 10), "the drummer's tempo panel did not show")
+        XCTAssertTrue(start.appears(within: 10), "the drummer's tempo panel did not show")
         start.tap()
         XCTAssertTrue(app.buttons["Tap tempo"].waitForNonExistence(timeout: 12), "the panel did not fold by itself")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Tempo panel, '")).firstMatch.tap()
@@ -173,9 +173,9 @@ final class ListenStripUITests: UITestCase {
                     "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityM",
                 ], freshRoot: true))
         let strip = app.descendants(matching: .any)["listen-strip"]
-        XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip while a recording plays")
+        XCTAssertTrue(strip.appears(within: 10), "no strip while a recording plays")
         let key = app.buttons.matching(NSPredicate(format: "identifier == 'song-dock' AND label BEGINSWITH 'Key'")).firstMatch
-        XCTAssertTrue(key.waitForExistence(timeout: 5), "no dock")
+        XCTAssertTrue(key.appears(within: 5), "no dock")
         let y = key.frame.minY + key.frame.height * 0.2
         let window = app.windows.firstMatch.frame
         XCTAssertTrue(y > strip.frame.maxY && y < window.maxY, "Key at \(key.frame) is not just past the strip's edge (\(strip.frame)) on screen (\(window))")
@@ -186,7 +186,7 @@ final class ListenStripUITests: UITestCase {
         let chartSheet = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier IN %@", ["line-note-field", "chord-diagram", "piano-diagram"])).firstMatch
         XCTAssertTrue(
-            chartSheet.waitForExistence(timeout: 3),
+            chartSheet.appears(within: 3),
             "a tap on the chart beside the tab bar opened neither the line's note nor the chord's diagram; Key, scrolled out of sight, may have taken it")
         app.terminate()
     }
@@ -196,7 +196,7 @@ final class ListenStripUITests: UITestCase {
         let app = launch(
             LaunchScenario(arguments: ["-plRoute", "song-grace", "-plSilentAudio", "-myPart", "Chords", "-plState", "spotify=demo,playing=1"], freshRoot: true))
         let toggle = app.buttons["strip-toggle"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 10), "no bar for the recording")
+        XCTAssertTrue(toggle.appears(within: 10), "no bar for the recording")
         let paused = NSPredicate(format: "label == 'Play'")
         wait(for: [XCTNSPredicateExpectation(predicate: paused, object: toggle)], timeout: 10)
         XCTAssertEqual(toggle.label, "Play", "the recording kept playing under the click")
@@ -207,7 +207,7 @@ final class ListenStripUITests: UITestCase {
     func testLostLinkBarStaysAndOffersPlay() throws {
         let app = launch(
             LaunchScenario(arguments: ["-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "spotify=lost"], freshRoot: true))
-        XCTAssertTrue(app.descendants(matching: .any)["listen-strip"].waitForExistence(timeout: 10), "the bar went with the link")
+        XCTAssertTrue(app.descendants(matching: .any)["listen-strip"].appears(within: 10), "the bar went with the link")
         XCTAssertEqual(app.buttons["strip-toggle"].label, "Play")
         XCTAssertTrue(app.descendants(matching: .any)["strip-note"].exists, "no note about Spotify opening")
         XCTAssertTrue(app.buttons["strip-stop"].exists)
@@ -222,7 +222,7 @@ final class ListenStripUITests: UITestCase {
     func testAnotherTrackOffersUseForThisSongOrBack() throws {
         let app = launch(
             LaunchScenario(arguments: ["-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "spotify=moved"], freshRoot: true))
-        XCTAssertTrue(app.descendants(matching: .any)["listen-strip"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["listen-strip"].appears(within: 10))
         XCTAssertTrue(app.buttons["strip-back"].exists, "no way back to the pick")
         XCTAssertTrue(app.staticTexts["Oceans (Where Feet May Fail)"].exists, "the bar does not name the other track")
         XCTAssertTrue(app.buttons["strip-stop"].exists)
@@ -248,9 +248,9 @@ final class ListenStripUITests: UITestCase {
                     ], freshRoot: true))
             defer { app.terminate() }
             let strip = app.descendants(matching: .any)["listen-strip"]
-            XCTAssertTrue(strip.waitForExistence(timeout: 10), "no strip for \(state)")
+            XCTAssertTrue(strip.appears(within: 10), "no strip for \(state)")
             if state == "spotify=lost" {
-                XCTAssertTrue(app.descendants(matching: .any)["strip-note"].waitForExistence(timeout: 5), "the launch did not show the lost-link bar")
+                XCTAssertTrue(app.descendants(matching: .any)["strip-note"].appears(within: 5), "the launch did not show the lost-link bar")
                 XCTAssertEqual(app.buttons["strip-toggle"].label, "Play", "the bar is not the lost-link bar")
             }
             return strip.frame.height
@@ -265,10 +265,10 @@ final class ListenStripUITests: UITestCase {
         let app = launch(
             LaunchScenario(arguments: ["-plRoute", "song-grace", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "spotify=demo"], freshRoot: true))
         let toggle = app.buttons["strip-switch"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 10), "the strip has no switch")
+        XCTAssertTrue(toggle.appears(within: 10), "the strip has no switch")
         XCTAssertEqual(toggle.label, "Sing along")
         toggle.tap()
-        XCTAssertTrue(app.buttons["Sing-along"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Sing-along"].appears(within: 10))
         XCTAssertTrue(app.buttons["Sing-along"].isSelected, "Listen did not open on the Sing-along choice")
         app.terminate()
     }
@@ -298,9 +298,9 @@ final class ListenStripUITests: UITestCase {
     func testPartButtonsMoveAnAppleMusicRecording() throws {
         for service in ["appleMusic"] {
             let app = launchWithParts(service)
-            XCTAssertTrue(app.descendants(matching: .any)["listen-strip"].waitForExistence(timeout: 10), "no strip on \(service)")
+            XCTAssertTrue(app.descendants(matching: .any)["listen-strip"].appears(within: 10), "no strip on \(service)")
             let second = app.buttons["strip-part-1"]
-            XCTAssertTrue(second.waitForExistence(timeout: 10), "no part buttons on \(service)")
+            XCTAssertTrue(second.appears(within: 10), "no part buttons on \(service)")
             XCTAssertEqual((0...3).map { app.buttons["strip-part-\($0)"].exists }, [true, true, true, false], "\(service) shows the wrong number of parts")
             XCTAssertEqual(app.buttons["strip-part-0"].label, "Jump to Verse 1")
             XCTAssertEqual(second.label, "Jump to Verse 2")
@@ -320,10 +320,10 @@ final class ListenStripUITests: UITestCase {
     func testTapOnASectionNameMovesAnAppleMusicRecording() throws {
         for service in ["appleMusic"] {
             let app = launchWithParts(service)
-            XCTAssertTrue(app.buttons["strip-part-0"].waitForExistence(timeout: 10), "no part buttons on \(service)")
+            XCTAssertTrue(app.buttons["strip-part-0"].appears(within: 10), "no part buttons on \(service)")
             let names = app.descendants(matching: .any).matching(identifier: "chart-section-name")
             // The chart pages its sections, so the first page shows Verse 1 only; the demo recording starts at 74 seconds, well past it.
-            XCTAssertTrue(names.firstMatch.waitForExistence(timeout: 5), "the chart does not show its first section")
+            XCTAssertTrue(names.firstMatch.appears(within: 5), "the chart does not show its first section")
             names.firstMatch.tap()
             let seconds = expectation(for: NSPredicate { _, _ in (10..<20).contains(self.positionSeconds(app) ?? -1) }, evaluatedWith: nil)
             wait(for: [seconds], timeout: 10)
@@ -335,9 +335,9 @@ final class ListenStripUITests: UITestCase {
     /// buttons, so its title and artist never go to LRCLIB.
     func testASpotifyRecordingGetsNoPartButtons() throws {
         let app = launchWithParts("spotify")
-        XCTAssertTrue(app.descendants(matching: .any)["listen-strip"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["listen-strip"].appears(within: 10))
         XCTAssertTrue(app.sliders["Position"].exists)
-        XCTAssertFalse(app.buttons["strip-part-0"].waitForExistence(timeout: 3), "a Spotify recording got part buttons")
+        XCTAssertFalse(app.buttons["strip-part-0"].appears(within: 3), "a Spotify recording got part buttons")
         app.terminate()
     }
 }

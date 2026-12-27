@@ -58,7 +58,7 @@ final class EditorUITests: UITestCase {
 
     private func back(_ app: XCUIApplication) {
         let back = app.buttons["BackButton"]
-        if back.waitForExistence(timeout: 2) { back.tap() } else { app.navigationBars.buttons.firstMatch.tap() }
+        if back.appears(within: 2) { back.tap() } else { app.navigationBars.buttons.firstMatch.tap() }
     }
 
     /// PLS-272 option B: the editor offers to find the original key from a recording; the sheet offers the microphone and a file and
@@ -68,17 +68,17 @@ final class EditorUITests: UITestCase {
         let find = element(app, "editor-original-key-detect")
         reveal(find, in: app)
         find.tap()
-        XCTAssertTrue(element(app, "key-detect-listen").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "key-detect-listen").appears(within: 5))
         XCTAssertTrue(element(app, "key-detect-file").exists)
         app.swipeDown(velocity: .fast)
-        XCTAssertTrue(element(app, "editor-original-key").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "editor-original-key").appears(within: 5))
         XCTAssertEqual(element(app, "editor-original-key").label, "Original key, not set")
     }
 
     func testTypingAmazingGraceAndFillingTheCreditsSavesASongSearchFinds() {
         let app = launch(route: "song-editor", state: "justMe=1")
         let editor = app.textViews["chart-editor"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
+        XCTAssertTrue(editor.appears(within: 10), "the song editor did not open")
         XCTAssertFalse(app.buttons["Save"].isEnabled, "Save is off until the chart and credits are there")
         // The copyright line first, below the fold, so the keyboard never covers it afterwards.
         let copyright = app.textFields["Public domain, or © and the publisher"]
@@ -90,33 +90,33 @@ final class EditorUITests: UITestCase {
         editor.typeText(Self.amazingGrace)
         // The typed directives filled the title and the writers; the live preview shows the song.
         XCTAssertTrue(
-            app.textFields["Amazing Grace"].waitForExistence(timeout: 5)
+            app.textFields["Amazing Grace"].appears(within: 5)
                 || app.textFields.matching(NSPredicate(format: "value == 'Amazing Grace'")).firstMatch.exists,
             "the title field did not fill from the title directive")
         XCTAssertTrue(app.buttons["Save"].isEnabled, "Save did not come on with the chart and credits filled")
         app.buttons["Save"].tap()
-        XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 10), "the new song's chart did not open")
+        XCTAssertTrue(app.buttons["Key, G"].appears(within: 10), "the new song's chart did not open")
         XCTAssertTrue(app.staticTexts["John Newton · 3/4 · 72 BPM"].exists)
 
         // The leader's Edit opens the same song with its revision; a tempo change saves and the chart keeps its chords.
         app.openTextEditor()
         XCTAssertTrue(
-            app.staticTexts["Revision history"].waitForExistence(timeout: 10) || revealed(app, "Revision history"), "the editor did not show the saved revision"
+            app.staticTexts["Revision history"].appears(within: 10) || revealed(app, "Revision history"), "the editor did not show the saved revision"
         )
         let tempo = element(app, "editor-tempo")
         reveal(tempo, in: app)
         app.buttons["Increase"].tap()
         app.buttons["Save"].tap()
-        XCTAssertTrue(app.staticTexts["John Newton · 3/4 · 73 BPM"].waitForExistence(timeout: 10), "the edited tempo did not show on the chart")
+        XCTAssertTrue(app.staticTexts["John Newton · 3/4 · 73 BPM"].appears(within: 10), "the edited tempo did not show on the chart")
         XCTAssertTrue(app.buttons["Key, G"].exists, "the chart lost its key")
 
         // The open library's search finds the typed song. On an iPhone the chart covers the Library; on an iPad both show.
         let search = app.librarySearch
         if !search.exists { back(app) }
-        XCTAssertTrue(search.waitForExistence(timeout: 5), "the Library did not show")
+        XCTAssertTrue(search.appears(within: 5), "the Library did not show")
         search.tap()
         search.typeText("Newton")
-        XCTAssertTrue(element(app, "song-typed-amazinggrace").waitForExistence(timeout: 5), "search did not find the typed song")
+        XCTAssertTrue(element(app, "song-typed-amazinggrace").appears(within: 5), "search did not find the typed song")
         XCTAssertTrue(app.staticTexts["1 song"].exists, "the starter hymn of the same name is not a church song")
         app.terminate()
     }
@@ -127,11 +127,11 @@ final class EditorUITests: UITestCase {
     func testANewSongSetToAMinorKeyFromTheMenusKeepsItsMinorKeys() {
         let app = launch(route: "song-editor")
         let editor = app.textViews["chart-editor"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
+        XCTAssertTrue(editor.appears(within: 10), "the song editor did not open")
         let key = element(app, "editor-key")
         reveal(key, in: app)
         key.tap()
-        XCTAssertTrue(app.staticTexts["Minor keys"].waitForExistence(timeout: 5), "the Key menu offers no minor keys")
+        XCTAssertTrue(app.staticTexts["Minor keys"].appears(within: 5), "the Key menu offers no minor keys")
         app.buttons["Em"].tap()
         XCTAssertEqual(key.label, "Key, Em", "the Key menu did not set the song to E minor")
 
@@ -143,24 +143,24 @@ final class EditorUITests: UITestCase {
         editor.tap()
         editor.typeText("{title: God Rest Ye Merry, Gentlemen}\n{lyricist: Traditional}\n[Em]God rest ye merry, gentlemen, let [C]nothing you dis[B7]may\n")
         app.buttons["Save"].tap()
-        XCTAssertTrue(app.buttons["Key, Em"].waitForExistence(timeout: 10), "the saved song's chart is not in E minor")
+        XCTAssertTrue(app.buttons["Key, Em"].appears(within: 10), "the saved song's chart is not in E minor")
 
         app.openTextEditor()
-        XCTAssertTrue(key.waitForExistence(timeout: 10), "the song editor did not open again")
+        XCTAssertTrue(key.appears(within: 10), "the song editor did not open again")
         XCTAssertEqual(key.label, "Key, Em", "the editor did not open the saved song in E minor")
         let original = element(app, "editor-original-key")
         reveal(original, in: app)
         original.tap()
-        XCTAssertTrue(app.buttons["F♯m"].waitForExistence(timeout: 5), "the Original key menu offers no minor keys on a song in a minor key")
+        XCTAssertTrue(app.buttons["F♯m"].appears(within: 5), "the Original key menu offers no minor keys on a song in a minor key")
         XCTAssertFalse(app.buttons["F♯"].exists, "the Original key menu offers major keys on a song in a minor key")
         app.buttons["F♯m"].tap()
         XCTAssertEqual(original.label, "Original key, F♯m")
         app.buttons["Save"].tap()
 
         let chartKey = app.buttons["Key, Em"]
-        XCTAssertTrue(chartKey.waitForExistence(timeout: 10), "the chart lost its minor key")
+        XCTAssertTrue(chartKey.appears(within: 10), "the chart lost its minor key")
         chartKey.tap()
-        XCTAssertTrue(app.staticTexts["The original recording is in F♯m."].waitForExistence(timeout: 5), "the Key sheet does not name the minor recording key")
+        XCTAssertTrue(app.staticTexts["The original recording is in F♯m."].appears(within: 5), "the Key sheet does not name the minor recording key")
         XCTAssertEqual(element(app, "key-play-in-original").label, "Play in F♯m, the original key")
         app.terminate()
     }
@@ -171,15 +171,15 @@ final class EditorUITests: UITestCase {
     func testAnAddedSectionShowsInTheChartBoxReadyToType() {
         let app = launch(route: Self.longSong, state: "groups=2,large=200")
         let editor = app.textViews["chart-editor"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 60), "the song editor did not open")
+        XCTAssertTrue(editor.appears(within: 60), "the song editor did not open")
         XCTAssertEqual(editor.frame.height, 300, accuracy: 1, "the chart is not in a box of 300 points")
 
         app.buttons["Add verse"].tap()
-        XCTAssertFalse(app.keyboards.firstMatch.waitForExistence(timeout: 2), "adding a section brought the keyboard up")
+        XCTAssertFalse(app.keyboards.firstMatch.appears(within: 2), "adding a section brought the keyboard up")
         shoot("box-verse-added-keys-down", app)
         // Two thirds down the box stands a line of the chart's last screenful, so what is typed there lands near the end.
         editor.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.66)).tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "the box did not take the keyboard")
+        XCTAssertTrue(app.keyboards.firstMatch.appears(within: 10), "the box did not take the keyboard")
         editor.typeText("Zz")
         let typed = (editor.value as? String) ?? ""
         XCTAssertTrue(typed.suffix(200).contains("Zz"), "the box did not show the end of the chart: \(typed.suffix(200))")
@@ -214,13 +214,13 @@ final class EditorUITests: UITestCase {
     func testTheWholeChartBoxStaysAboveTheKeyboard() {
         let app = launch(route: Self.longSong, state: "groups=2,large=200")
         let editor = app.textViews["chart-editor"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 60), "the song editor did not open")
+        XCTAssertTrue(editor.appears(within: 60), "the song editor did not open")
         if UIDevice.current.userInterfaceIdiom == .pad {
             addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
             XCUIDevice.shared.orientation = .landscapeLeft
         }
         editor.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.3)).tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "the box did not take the keyboard")
+        XCTAssertTrue(app.keyboards.firstMatch.appears(within: 10), "the box did not take the keyboard")
         // Read once: a bar the simulator leaves out of the page for a moment measures as zero, and a box behind it would then pass.
         let barEnd = app.navigationBars["Song editor"].frame.maxY
         let box = element(app, "chart-box")
@@ -283,10 +283,10 @@ final class EditorUITests: UITestCase {
             route: Self.longSong, state: "groups=2,large=200",
             extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         let editor = app.textViews["chart-editor"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 60), "the song editor did not open")
+        XCTAssertTrue(editor.appears(within: 60), "the song editor did not open")
         app.revealBelowTheBar(editor, bar: app.navigationBars.firstMatch)
         editor.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.1)).tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "the box did not take the keyboard")
+        XCTAssertTrue(app.keyboards.firstMatch.appears(within: 10), "the box did not take the keyboard")
         editor.typeText("Zz")
         shoot("box-largest-typed", app)
         let bar = app.navigationBars["Song editor"]
@@ -300,16 +300,16 @@ final class EditorUITests: UITestCase {
     func testOnceAFieldHasTheKeyboardOnlyBackLeaves() {
         // Opened from a chart, so the editor is pushed on iPad too: opened on its own it fills the iPad's detail column, with no Back.
         let app = launch(route: "song-editor", state: "editor=sample")
-        XCTAssertTrue(app.textViews["chart-editor"].waitForExistence(timeout: 10), "the song editor did not open")
+        XCTAssertTrue(app.textViews["chart-editor"].appears(within: 10), "the song editor did not open")
         app.buttons["Save"].tap()
-        XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 10), "the new song's chart did not open")
+        XCTAssertTrue(app.buttons["Key, G"].appears(within: 10), "the new song's chart did not open")
         app.openTextEditor()
         let editor = app.textViews["chart-editor"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
+        XCTAssertTrue(editor.appears(within: 10), "the song editor did not open")
         editor.tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.keyboards.firstMatch.appears(within: 10))
         let back = app.buttons["editor-back"]
-        XCTAssertTrue(back.waitForExistence(timeout: 5), "the Back that asks was not put up with the keyboard")
+        XCTAssertTrue(back.appears(within: 5), "the Back that asks was not put up with the keyboard")
         // From the left edge of the editor's own column: on iPad the screen's edge brings the sidebar instead.
         let column = app.navigationBars["Song editor"].frame
         let edge = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: column.minX + 1, dy: app.frame.height * 0.3))
@@ -327,13 +327,13 @@ final class EditorUITests: UITestCase {
         addTeardownBlock { UIPasteboard.general.items = [] }
         let app = launch(route: "song-editor")
         let editor = app.textViews["chart-editor"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
+        XCTAssertTrue(editor.appears(within: 10), "the song editor did not open")
         let paste = app.descendants(matching: .any)["paste-chordpro"].firstMatch
         XCTAssertEqual(paste.frame.midY, app.buttons["Add verse"].frame.midY, accuracy: 1, "Paste does not stand level with the chips")
         UIPasteboard.general.string = (1...30).map { "[G]Line \($0)" }.joined(separator: "\n")
         paste.tap()
         let status = element(app, "chart-status")
-        XCTAssertTrue(status.waitForExistence(timeout: 10), "the pasted sheet was not read")
+        XCTAssertTrue(status.appears(within: 10), "the pasted sheet was not read")
         XCTAssertEqual(status.label, "30 chords read, in ChordPro brackets")
         shoot("box-pasted-once", app)
         UIPasteboard.general.string = "[C]The very end"
@@ -343,7 +343,7 @@ final class EditorUITests: UITestCase {
         shoot("box-pasted-twice", app)
         // The lowest line of the box is the chart's last one once its end shows.
         editor.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.97)).tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "the box did not take the keyboard")
+        XCTAssertTrue(app.keyboards.firstMatch.appears(within: 10), "the box did not take the keyboard")
         editor.typeText("!")
         XCTAssertTrue(((editor.value as? String) ?? "").hasSuffix("[C]The very end!"), "the second paste's end did not show in the box")
         app.terminate()
@@ -354,7 +354,7 @@ final class EditorUITests: UITestCase {
     func testPasteStandsLevelWithTheChipsAtTheLargestTextSize() {
         let app = launch(route: "song-editor", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         let paste = app.descendants(matching: .any)["paste-chordpro"].firstMatch
-        XCTAssertTrue(paste.waitForExistence(timeout: 10), "the song editor did not open")
+        XCTAssertTrue(paste.appears(within: 10), "the song editor did not open")
         let verse = app.buttons["Add verse"].frame
         XCTAssertGreaterThan(verse.minX, paste.frame.maxX, "+ Verse is not beside Paste, so their heights compare nothing")
         XCTAssertGreaterThan(abs(verse.height - paste.frame.height), 2, "Paste is as tall as the chips, so no alignment shows")
@@ -369,7 +369,7 @@ final class EditorUITests: UITestCase {
     func testChordsAboveWordsTypedIntoTheOneEditorShowTheChartAndSaveIt() {
         let app = launch(route: "song-editor")
         let editor = app.textViews["chart-editor"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
+        XCTAssertTrue(editor.appears(within: 10), "the song editor did not open")
         XCTAssertFalse(app.buttons["Save"].isEnabled, "Save is off until there is a chart and credits")
         let copyright = app.textFields["Public domain, or © and the publisher"]
         reveal(copyright, in: app)
@@ -379,12 +379,12 @@ final class EditorUITests: UITestCase {
         editor.tap()
         editor.typeText(
             "{title: Amazing Grace}\n{lyricist: John Newton}\nVerse 1\nG       G7         C         G\nAmazing grace, how sweet the sound\nG  C  D  repeat\n")
-        XCTAssertTrue(element(app, "unreadable-lines").waitForExistence(timeout: 5), "the line the app could not read as chords was not listed")
+        XCTAssertTrue(element(app, "unreadable-lines").appears(within: 5), "the line the app could not read as chords was not listed")
         XCTAssertEqual(element(app, "chart-status").label, "4 chords read, written above the words", "the status line did not count the chords")
         XCTAssertFalse(app.otherElements["beats-editor"].exists, "Beats per chord shows only for bracket chords")
         XCTAssertTrue(app.buttons["Save"].isEnabled, "Save did not come on with the chart and credits filled")
         app.buttons["Save"].tap()
-        XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 10), "the pasted song's chart did not open")
+        XCTAssertTrue(app.buttons["Key, G"].appears(within: 10), "the pasted song's chart did not open")
         XCTAssertTrue(app.staticTexts["John Newton · 4/4 · 80 BPM"].exists)
         app.terminate()
     }
@@ -394,23 +394,23 @@ final class EditorUITests: UITestCase {
     func testAnAddressThatDoesNotLoadSaysSoAndStaysInTheBox() {
         let app = launch(route: "song-editor")
         let editor = app.textViews["chart-editor"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
+        XCTAssertTrue(editor.appears(within: 10), "the song editor did not open")
         app.revealBelowTheBar(editor, bar: app.navigationBars.firstMatch)
         editor.tap()
         editor.typeText("http://127.0.0.1:1/song")
         let read = element(app, "read-this-page")
-        XCTAssertTrue(read.waitForExistence(timeout: 5), "a lone web address did not offer Read this page")
+        XCTAssertTrue(read.appears(within: 5), "a lone web address did not offer Read this page")
         dragIntoView(read, in: app)
         shoot("read-page-offer", app)
         read.tap()
         let warning = app.staticTexts["This page did not load. Check your connection. The address stays in the box."]
-        XCTAssertTrue(warning.waitForExistence(timeout: 30), "the failed reading was not said")
+        XCTAssertTrue(warning.appears(within: 30), "the failed reading was not said")
         shoot("read-page-offline", app)
         XCTAssertEqual(editor.value as? String, "http://127.0.0.1:1/song", "the address left the box")
         XCTAssertFalse(app.buttons["Save"].isEnabled)
         // Reading put the keyboard away. Low in the box, below its one line, the caret lands at the address's end.
         editor.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "the box did not take the keyboard")
+        XCTAssertTrue(app.keyboards.firstMatch.appears(within: 10), "the box did not take the keyboard")
         editor.typeText("2")
         XCTAssertTrue(warning.waitForNonExistence(timeout: 5), "editing the address left the failed reading's line up")
         app.terminate()
@@ -424,12 +424,12 @@ final class EditorUITests: UITestCase {
         }
         let app = launch(route: "song-editor")
         let editor = app.textViews["chart-editor"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
+        XCTAssertTrue(editor.appears(within: 10), "the song editor did not open")
         app.revealBelowTheBar(editor, bar: app.navigationBars.firstMatch)
         editor.tap()
         editor.typeText(address)
         let read = element(app, "read-this-page")
-        XCTAssertTrue(read.waitForExistence(timeout: 5), "a lone web address did not offer Read this page")
+        XCTAssertTrue(read.appears(within: 5), "a lone web address did not offer Read this page")
         dragIntoView(read, in: app)
         read.tap()
         let status = element(app, "chart-status")
@@ -454,12 +454,12 @@ final class EditorUITests: UITestCase {
         let address = served.replacingOccurrences(of: "chord-page-amazing-grace.html", with: "chord-page-in-d.html")
         let app = launch(route: "song-editor")
         let editor = app.textViews["chart-editor"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
+        XCTAssertTrue(editor.appears(within: 10), "the song editor did not open")
         app.revealBelowTheBar(editor, bar: app.navigationBars.firstMatch)
         editor.tap()
         editor.typeText(address)
         let read = element(app, "read-this-page")
-        XCTAssertTrue(read.waitForExistence(timeout: 5), "a lone web address did not offer Read this page")
+        XCTAssertTrue(read.appears(within: 5), "a lone web address did not offer Read this page")
         dragIntoView(read, in: app)
         read.tap()
         expectation(for: NSPredicate(format: "label CONTAINS 'chords read'"), evaluatedWith: element(app, "chart-status"))
@@ -476,14 +476,14 @@ final class EditorUITests: UITestCase {
     func testAnImportedSheetWithNoCreditsSavesANewTitle() throws {
         let app = launch(route: "library", state: "justMe=1,events=solo-leader", extra: ["-plImport", try NotSongSelect.hosanna(), "-plImportSave"])
         let row = showChurchSongs(app)
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "the imported sheet is not in the Library")
+        XCTAssertTrue(row.appears(within: 10), "the imported sheet is not in the Library")
         row.tap()
-        XCTAssertTrue(app.buttons["Edit chart"].waitForExistence(timeout: 10), "the leader's Edit is not on the imported song's chart")
+        XCTAssertTrue(app.buttons["Edit chart"].appears(within: 10), "the leader's Edit is not on the imported song's chart")
         app.openTextEditor()
 
         // The Library's search, which still reads "Hosanna", stays on screen beside the editor on an iPad.
         let title = app.textFields.matching(NSPredicate(format: "value BEGINSWITH 'Hosanna' AND NOT placeholderValue CONTAINS 'Search'")).firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 10), "the editor did not open on the imported title")
+        XCTAssertTrue(title.appears(within: 10), "the editor did not open on the imported title")
         // A whole song's live preview sits above the credits.
         reveal(title, in: app, swipes: 20)
         title.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
@@ -498,10 +498,10 @@ final class EditorUITests: UITestCase {
         XCTAssertTrue(app.buttons["Save"].isEnabled, "Save stayed off for a song that came without writers or a copyright line")
         app.buttons["Save"].tap()
 
-        XCTAssertTrue(app.staticTexts["Hosanna"].waitForExistence(timeout: 10), "the chart did not show the new title")
+        XCTAssertTrue(app.staticTexts["Hosanna"].appears(within: 10), "the chart did not show the new title")
         shoot("chart-renamed", app)
         back(app)
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "the Library did not show")
+        XCTAssertTrue(row.appears(within: 5), "the Library did not show")
         XCTAssertTrue(row.label.hasPrefix("Hosanna"), "the Library row lost the song")
         XCTAssertFalse(row.label.contains("Acoustic"), "the Library still shows the title read off the sheet")
         app.terminate()
@@ -520,7 +520,7 @@ final class EditorUITests: UITestCase {
         }
         let app = launch(route: "import", extra: ["-plImport", folder.path])
         let first = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Song 001'")).firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: 120), "the import review did not open on a folder of 120 songs")
+        XCTAssertTrue(first.appears(within: 120), "the import review did not open on a folder of 120 songs")
         app.terminate()
     }
 
@@ -529,10 +529,10 @@ final class EditorUITests: UITestCase {
     func testASheetEditedOnItsCheckPageSavesWithoutCredits() throws {
         let app = launch(route: "import", extra: ["-plImport", try NotSongSelect.hosanna()])
         let edit = element(app, "check-edit")
-        XCTAssertTrue(edit.waitForExistence(timeout: 120), "the check page did not open on the sheet")
+        XCTAssertTrue(edit.appears(within: 120), "the check page did not open on the sheet")
         edit.tap()
         XCTAssertTrue(
-            app.textFields.matching(NSPredicate(format: "value BEGINSWITH 'Hosanna'")).firstMatch.waitForExistence(timeout: 10),
+            app.textFields.matching(NSPredicate(format: "value BEGINSWITH 'Hosanna'")).firstMatch.appears(within: 10),
             "the editor did not open on the sheet's title")
         XCTAssertTrue(app.buttons["Save"].isEnabled, "Save stayed off for a sheet that came without writers or a copyright line")
         app.buttons["Save"].tap()
@@ -545,12 +545,12 @@ final class EditorUITests: UITestCase {
     func testASheetWithoutWritersShowsTimeAndTempoUnderItsTitle() throws {
         let app = launch(route: "library", state: "justMe=1,events=solo-leader", extra: ["-plImport", try NotSongSelect.hosanna(), "-plImportSave"])
         let row = showChurchSongs(app)
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "the imported sheet is not in the Library")
+        XCTAssertTrue(row.appears(within: 10), "the imported sheet is not in the Library")
         reveal(row, in: app)
         shoot("library-no-writers", app)
         let rowLabel = row.label
         row.tap()
-        XCTAssertTrue(app.buttons["Edit chart"].waitForExistence(timeout: 10), "the imported song's chart did not open")
+        XCTAssertTrue(app.buttons["Edit chart"].appears(within: 10), "the imported song's chart did not open")
         shoot("chart-no-writers", app)
         // The row's words are title, subtitle and key, in that order.
         XCTAssertTrue(rowLabel.contains(", 4/4 · 80 BPM, "), "the Library row reads: \(rowLabel)")
@@ -564,13 +564,13 @@ final class EditorUITests: UITestCase {
     func testTheEditorShowsTheGuessedBeatsAndACorrectionReplacesThem() {
         let app = launch(route: "song-editor")
         let editor = app.textViews["chart-editor"]
-        XCTAssertTrue(editor.waitForExistence(timeout: 10), "the song editor did not open")
+        XCTAssertTrue(editor.appears(within: 10), "the song editor did not open")
         editor.tap()
         editor.typeText(Self.amazingGrace)
         // A guessed chord starts on a bar line or half way through a bar, and a bar of 3/4 has no half: each of the first line's four
         // chords holds a whole bar, so G is held three beats.
         let chord = element(app, "beats-0.0-0")
-        XCTAssertTrue(chord.waitForExistence(timeout: 5), "the beats editor did not show")
+        XCTAssertTrue(chord.appears(within: 5), "the beats editor did not show")
         // The keyboard covers the card: drag the page up in small steps until the chord clears it.
         for _ in 0..<8 where !chord.isHittable {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).press(
@@ -592,14 +592,14 @@ final class EditorUITests: UITestCase {
     /// the church's own songs, where it is found by its id.
     private func showChurchSongs(_ app: XCUIApplication) -> XCUIElement {
         let back = app.buttons["library-back"]
-        if back.waitForExistence(timeout: 120) { back.tap() }
+        if back.appears(within: 120) { back.tap() }
         let every = app.textFields["Search all libraries"]
-        if every.waitForExistence(timeout: 20) {
+        if every.appears(within: 20) {
             every.tap()
             every.typeText("Hosanna")
         }
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'song-' AND label CONTAINS[c] 'hosanna'")).firstMatch
-        _ = row.waitForExistence(timeout: 120)
+        _ = row.appears(within: 120)
         return row
     }
 
@@ -617,24 +617,24 @@ final class EditorUITests: UITestCase {
 
     func testLeaderBuildsReordersAndPublishesTheLineup() {
         let app = launch(route: "lineup-editor")
-        XCTAssertTrue(app.staticTexts["Songs · 5"].waitForExistence(timeout: 10), "the lineup editor did not open on this Sunday's five songs")
+        XCTAssertTrue(app.staticTexts["Songs · 5"].appears(within: 10), "the lineup editor did not open on this Sunday's five songs")
         XCTAssertTrue(app.staticTexts["Published"].exists, "the sample lineup starts published")
         // Build: take Amazing Grace out, then add a starter hymn from the library. Amazing Grace is one of the old starter songs, which
         // the library no longer offers (PLS-445); the lineup keeps playing the ones it has.
         let remove = app.buttons["Remove Amazing Grace"]
         reveal(remove, in: app)
         remove.tap()
-        XCTAssertTrue(app.staticTexts["Songs · 4"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Songs · 4"].appears(within: 5))
         XCTAssertTrue(app.staticTexts["Draft"].exists, "an edit makes the lineup a draft")
         for _ in 0..<6 where !app.buttons["Add from library"].isHittable { app.swipeDown() }
         app.buttons["Add from library"].tap()
         app.searchSongSheet("Amazing Grace")
-        XCTAssertTrue(app.staticTexts["No songs match “Amazing Grace”."].waitForExistence(timeout: 5), "the library sheet offers an old starter song")
+        XCTAssertTrue(app.staticTexts["No songs match “Amazing Grace”."].appears(within: 5), "the library sheet offers an old starter song")
         app.searchSongSheet("A Mighty Fortress")
         let fortress = element(app, "add-mighty-fortress")
-        XCTAssertTrue(fortress.waitForExistence(timeout: 5), "the library sheet did not show the starter hymn")
+        XCTAssertTrue(fortress.appears(within: 5), "the library sheet did not show the starter hymn")
         fortress.tap()
-        XCTAssertTrue(app.staticTexts["Songs · 5"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Songs · 5"].appears(within: 5))
         // Reorder: Come Thou Fount to the top.
         // Press and hold the song, then drag it above the first one (PLS-61: drag instead of the arrows).
         let fountRow = element(app, "lineup-fount")
@@ -645,11 +645,11 @@ final class EditorUITests: UITestCase {
         let fortressRow = element(app, "lineup-mighty-fortress")
         reveal(fortressRow, in: app)
         fortressRow.tap()
-        XCTAssertTrue(app.buttons["Save for this Sunday"].waitForExistence(timeout: 5), "the song's sheet did not open")
+        XCTAssertTrue(app.buttons["Save for this Sunday"].appears(within: 5), "the song's sheet did not open")
         app.buttons["Increase"].tap()
         app.buttons["Increase"].tap()
         app.buttons["Save for this Sunday"].tap()
-        XCTAssertTrue(app.staticTexts["86 BPM"].waitForExistence(timeout: 5), "the row did not show this Sunday's tempo")
+        XCTAssertTrue(app.staticTexts["86 BPM"].appears(within: 5), "the row did not show this Sunday's tempo")
         // Publish.
         let publish = app.buttons["Publish and notify the team"]
         reveal(publish, in: app)
@@ -658,11 +658,11 @@ final class EditorUITests: UITestCase {
         XCTAssertTrue(
             app.staticTexts.matching(
                 NSPredicate(format: "label BEGINSWITH 'Published on this' AND label ENDSWITH 'Your team is told once you create or join a church.'")
-            ).firstMatch.waitForExistence(timeout: 5), "the lineup did not publish")
+            ).firstMatch.appears(within: 5), "the lineup did not publish")
 
         // This Sunday shows the new order and tempo; the library keeps the song's own tempo.
         back(app)
-        XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 5), "This Sunday did not come back")
+        XCTAssertTrue(app.buttons["Start stage mode"].appears(within: 5), "This Sunday did not come back")
         let fount = element(app, "song-fount")
         let holy = element(app, "song-holy")
         XCTAssertTrue(fount.exists && holy.exists)
@@ -673,7 +673,7 @@ final class EditorUITests: UITestCase {
         XCTAssertTrue(library.openLibrary("Starter"), "the Songbook did not open")
         library.searchLibrary("Mighty Fortress")
         XCTAssertTrue(
-            library.staticTexts["Martin Luther; tr. Frederic H. Hedge · 4/4 · 84 BPM"].waitForExistence(timeout: 10), "the library's own tempo changed")
+            library.staticTexts["Martin Luther; tr. Frederic H. Hedge · 4/4 · 84 BPM"].appears(within: 10), "the library's own tempo changed")
         library.terminate()
     }
 }

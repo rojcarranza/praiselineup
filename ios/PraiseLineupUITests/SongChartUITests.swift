@@ -14,23 +14,23 @@ final class SongChartUITests: UITestCase {
     private func launchGrace(extra: [String] = []) -> XCUIApplication {
         let app = launch(
             LaunchScenario(arguments: ["-plRoute", "song-grace", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14"] + extra, freshRoot: true))
-        XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 10), "the dock did not show the song's key")
+        XCTAssertTrue(app.buttons["Key, G"].appears(within: 10), "the dock did not show the song's key")
         return app
     }
 
     func testKeyChangesInTwoTaps() {
         let app = launchGrace()
         app.buttons["Key, G"].tap()  // tap 1: the Key sheet
-        XCTAssertTrue(app.buttons["A"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["A"].appears(within: 5))
         app.buttons["A"].tap()  // tap 2: the new key
         XCTAssertTrue(
-            app.buttons["Not the team key. Back to G"].waitForExistence(timeout: 5),
+            app.buttons["Not the team key. Back to G"].appears(within: 5),
             "the chart did not say it left the team key")
-        XCTAssertTrue(app.buttons["Key, A"].waitForExistence(timeout: 5), "the dock did not show the new key")
+        XCTAssertTrue(app.buttons["Key, A"].appears(within: 5), "the dock did not show the new key")
         // The chart itself transposed: G7 over "grace" became A7 (each segment reads "chord <name> <lyric>").
         let segments = app.descendants(matching: .any)
         XCTAssertTrue(
-            segments.matching(NSPredicate(format: "label BEGINSWITH 'chord A7 '")).firstMatch.waitForExistence(timeout: 5),
+            segments.matching(NSPredicate(format: "label BEGINSWITH 'chord A7 '")).firstMatch.appears(within: 5),
             "no chord A7 in the chart after choosing A")
         XCTAssertFalse(segments.matching(NSPredicate(format: "label BEGINSWITH 'chord G7 '")).firstMatch.exists, "a G7 is still on the chart")
 
@@ -38,7 +38,7 @@ final class SongChartUITests: UITestCase {
         app.buttons["Close"].tap()
         XCTAssertTrue(app.buttons["Close"].waitForNonExistence(timeout: 5))
         app.buttons["Not the team key. Back to G"].tap()
-        XCTAssertTrue(app.buttons["Key, G"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Key, G"].appears(within: 5))
         app.terminate()
     }
 
@@ -47,22 +47,22 @@ final class SongChartUITests: UITestCase {
     func testASongInEMinorShowsItsChordsAsWrittenAndItsKeyInMinor() {
         let app = launch(
             LaunchScenario(arguments: ["-plRoute", "song-three-kings", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14"], freshRoot: true))
-        XCTAssertTrue(app.buttons["Key, Em"].waitForExistence(timeout: 10), "the dock did not show the song's key")
+        XCTAssertTrue(app.buttons["Key, Em"].appears(within: 10), "the dock did not show the song's key")
         let segments = app.descendants(matching: .any)
         func chord(_ name: String) -> XCUIElement { segments.matching(NSPredicate(format: "label BEGINSWITH %@", "chord \(name) ")).firstMatch }
-        XCTAssertTrue(chord("B7").waitForExistence(timeout: 5), "the chart does not show its written B7")
+        XCTAssertTrue(chord("B7").appears(within: 5), "the chart does not show its written B7")
         XCTAssertFalse(chord("G7").exists, "the chart moved B7 to G7")
 
         app.buttons["Key, Em"].tap()
         let chartKey = app.buttons["Em, chart key"]
-        XCTAssertTrue(chartKey.waitForExistence(timeout: 5), "the Key sheet does not offer Em as the chart's key")
+        XCTAssertTrue(chartKey.appears(within: 5), "the Key sheet does not offer Em as the chart's key")
         XCTAssertTrue(chartKey.isSelected, "the Key sheet does not show Em chosen")
         app.buttons["½ step up"].tap()
-        XCTAssertTrue(app.buttons["Key, Fm"].waitForExistence(timeout: 5), "the half step did not reach the dock as Fm")
+        XCTAssertTrue(app.buttons["Key, Fm"].appears(within: 5), "the half step did not reach the dock as Fm")
         // The chart's chords are buttons named for their chord too; of the Fm buttons only the sheet's key can be chosen.
         XCTAssertTrue(
             app.buttons.matching(NSPredicate(format: "label == 'Fm' AND selected == true")).firstMatch.exists, "the Key sheet does not show Fm chosen")
-        XCTAssertTrue(chord("C7").waitForExistence(timeout: 5), "the chart did not move B7 to C7")
+        XCTAssertTrue(chord("C7").appears(within: 5), "the chart did not move B7 to C7")
         app.terminate()
     }
 
@@ -74,13 +74,13 @@ final class SongChartUITests: UITestCase {
                 arguments: [
                     "-plRoute", "song-three-kings", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "key=G",
                 ], freshRoot: true))
-        XCTAssertTrue(app.buttons["Key, Gm"].waitForExistence(timeout: 10), "the dock does not name the key the chart plays")
+        XCTAssertTrue(app.buttons["Key, Gm"].appears(within: 10), "the dock does not name the key the chart plays")
         let segments = app.descendants(matching: .any)
         XCTAssertTrue(
-            segments.matching(NSPredicate(format: "label BEGINSWITH %@", "chord D7 ")).firstMatch.waitForExistence(timeout: 5), "the chart is not in G minor")
+            segments.matching(NSPredicate(format: "label BEGINSWITH %@", "chord D7 ")).firstMatch.appears(within: 5), "the chart is not in G minor")
 
         app.buttons["Key, Gm"].tap()
-        XCTAssertTrue(app.buttons["Em, chart key"].waitForExistence(timeout: 5), "the Key sheet does not offer the minor keys")
+        XCTAssertTrue(app.buttons["Em, chart key"].appears(within: 5), "the Key sheet does not offer the minor keys")
         // The chart's chords are buttons named for their chord too; of the Gm buttons only the sheet's key can be chosen.
         XCTAssertTrue(
             app.buttons.matching(NSPredicate(format: "label == 'Gm' AND selected == true")).firstMatch.exists, "the Key sheet does not show Gm chosen")
@@ -95,22 +95,22 @@ final class SongChartUITests: UITestCase {
                 arguments: [
                     "-plRoute", "song-three-kings", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "key=Dbm",
                 ], freshRoot: true))
-        XCTAssertTrue(app.buttons["Key, C♯m"].waitForExistence(timeout: 10), "the dock does not name the key as C♯m")
+        XCTAssertTrue(app.buttons["Key, C♯m"].appears(within: 10), "the dock does not name the key as C♯m")
         let segments = app.descendants(matching: .any)
         func chord(_ name: String) -> XCUIElement { segments.matching(NSPredicate(format: "label BEGINSWITH %@", "chord \(name) ")).firstMatch }
-        XCTAssertTrue(chord("G♯7").waitForExistence(timeout: 5), "the chart's B7 is not spelled from C sharp")
+        XCTAssertTrue(chord("G♯7").appears(within: 5), "the chart's B7 is not spelled from C sharp")
         XCTAssertFalse(chord("A♭7").exists, "the chart is spelled from D flat")
 
         app.buttons["Key, C♯m"].tap()
         // The chart's chords are buttons named for their chord too; of those only the sheet's key can be chosen.
         func chosen(_ key: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label == %@ AND selected == true", key)).firstMatch }
-        XCTAssertTrue(chosen("C♯m").waitForExistence(timeout: 5), "the Key sheet does not show C♯m chosen")
+        XCTAssertTrue(chosen("C♯m").appears(within: 5), "the Key sheet does not show C♯m chosen")
         XCTAssertFalse(app.buttons["D♭m"].exists, "the Key sheet offers D♭m")
         for _ in 0..<5 { app.buttons["½ step down"].tap() }
-        XCTAssertTrue(app.buttons["Key, G♯m"].waitForExistence(timeout: 5), "five half steps down from C♯m did not reach the dock as G♯m")
+        XCTAssertTrue(app.buttons["Key, G♯m"].appears(within: 5), "five half steps down from C♯m did not reach the dock as G♯m")
         XCTAssertTrue(chosen("G♯m").exists, "the Key sheet does not show G♯m chosen")
         XCTAssertFalse(app.buttons["A♭m"].exists, "the Key sheet offers A♭m")
-        XCTAssertTrue(chord("D♯7").waitForExistence(timeout: 5), "the chart's B7 is not spelled from G sharp")
+        XCTAssertTrue(chord("D♯7").appears(within: 5), "the chart's B7 is not spelled from G sharp")
         app.terminate()
     }
 
@@ -126,29 +126,29 @@ final class SongChartUITests: UITestCase {
         }
         shot("song-after")
         app.buttons["song-listen"].tap()
-        XCTAssertTrue(app.buttons["listen-open"].waitForExistence(timeout: 5), "Listen did not open its sheet")
+        XCTAssertTrue(app.buttons["listen-open"].appears(within: 5), "Listen did not open its sheet")
         shot("listen-sheet")
         let field = app.textFields.firstMatch
         field.tap()
         field.typeText("not a link")
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))  // the sheet rises with the keyboard; tap Save where it settles
+        XCTAssertTrue(app.standsAboveKeys(app.buttons["listen-save"], within: 5), "Listen did not come to rest above the keyboard")
         app.buttons["listen-save"].tap()
-        XCTAssertTrue(app.staticTexts["That is not a Spotify link."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["That is not a Spotify link."].appears(within: 5))
         // A fresh sheet has an empty field.
         app.buttons["Close"].tap()
         app.buttons["song-listen"].tap()
-        XCTAssertTrue(app.buttons["listen-open"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["listen-open"].appears(within: 5))
         field.tap()
         field.typeText("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc")
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.standsAboveKeys(app.buttons["listen-save"], within: 5), "Listen did not come to rest above the keyboard")
         app.buttons["listen-save"].tap()
-        XCTAssertTrue(app.buttons["listen-forget"].waitForExistence(timeout: 5), "the pasted link was not kept")
+        XCTAssertTrue(app.buttons["listen-forget"].appears(within: 5), "the pasted link was not kept")
         shot("listen-saved")
         app.buttons["Close"].tap()
         app.buttons["song-listen"].tap()
-        XCTAssertTrue(app.buttons["listen-forget"].waitForExistence(timeout: 5), "the link was not remembered when the sheet reopened")
+        XCTAssertTrue(app.buttons["listen-forget"].appears(within: 5), "the link was not remembered when the sheet reopened")
         app.buttons["listen-forget"].tap()
-        XCTAssertTrue(app.buttons["listen-save"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["listen-save"].appears(within: 5))
         app.terminate()
     }
 
@@ -157,17 +157,17 @@ final class SongChartUITests: UITestCase {
     func testALaunchFromAnEmptyStoreForgetsAPastedLink() {
         var app = launchGrace()
         app.buttons["song-listen"].tap()
-        XCTAssertTrue(app.buttons["listen-open"].waitForExistence(timeout: 5), "Listen did not open its sheet")
+        XCTAssertTrue(app.buttons["listen-open"].appears(within: 5), "Listen did not open its sheet")
         let field = app.textFields.firstMatch
         field.tap()
         field.typeText("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.standsAboveKeys(app.buttons["listen-save"], within: 5), "Listen did not come to rest above the keyboard")
         app.buttons["listen-save"].tap()
-        XCTAssertTrue(app.buttons["listen-forget"].waitForExistence(timeout: 5), "the pasted link was not kept")
+        XCTAssertTrue(app.buttons["listen-forget"].appears(within: 5), "the pasted link was not kept")
         app.terminate()
         app = launchGrace()
         app.buttons["song-listen"].tap()
-        XCTAssertTrue(app.buttons["listen-open"].waitForExistence(timeout: 5), "Listen did not open its sheet after the second launch")
+        XCTAssertTrue(app.buttons["listen-open"].appears(within: 5), "Listen did not open its sheet after the second launch")
         XCTAssertTrue(app.textFields.firstMatch.exists, "the pasted link outlived a launch from an empty store")
         XCTAssertFalse(app.buttons["listen-forget"].exists, "the sheet still offers to forget a link")
         app.terminate()
@@ -182,8 +182,8 @@ final class SongChartUITests: UITestCase {
             var arguments: [String] = ["-plRoute", "song-holy", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14"]
             if !state.isEmpty { arguments += ["-plState", state] }
             let app = launch(LaunchScenario(arguments: arguments, freshRoot: true))
-            XCTAssertTrue(app.buttons["Key, D"].waitForExistence(timeout: 10), "the song did not open for \(state)")
-            XCTAssertTrue(app.staticTexts.matching(identifier: "chart-section-name").firstMatch.waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["Key, D"].appears(within: 10), "the song did not open for \(state)")
+            XCTAssertTrue(app.staticTexts.matching(identifier: "chart-section-name").firstMatch.appears(within: 5))
             let starts = Set(app.staticTexts.matching(identifier: "chart-section-name").allElementsBoundByIndex.map { Int($0.frame.minX.rounded()) })
             XCTAssertEqual(starts.count, columns, "the song page drew \(starts.count) columns for \"\(state)\", at \(starts.sorted())")
             app.terminate()
@@ -216,7 +216,7 @@ final class SongChartUITests: UITestCase {
                             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(state.category)",
                             "-plState", "page=\(page)" + (state.lyricsOnly ? ",lyricsOnly=1" : ""),
                         ], freshRoot: true))
-                XCTAssertTrue(app.buttons["Key, D"].waitForExistence(timeout: 30), "the song did not open")
+                XCTAssertTrue(app.buttons["Key, D"].appears(within: 30), "the song did not open")
                 let texts = try chartTexts(app)
                 // A line on one row keeps the head of such a word inside a longer text, so a text that is only the head comes from a wrapped line.
                 wrapped = wrapped || texts.contains { text in words.contains { $0.0 == text.lyric } }
@@ -255,7 +255,7 @@ final class SongChartUITests: UITestCase {
                             "-showStarterSongs", "1", "-songOrder", "YES",
                         ], freshRoot: true))
                 let markers = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN {'chart-section-name', 'chart-continued'}"))
-                XCTAssertTrue(markers.firstMatch.waitForExistence(timeout: 10), "\(title)'s chart did not show at \(size)")
+                XCTAssertTrue(markers.firstMatch.appears(within: 10), "\(title)'s chart did not show at \(size)")
                 let pager = app.collectionViews.matching(NSPredicate(format: "label BEGINSWITH 'Chart page '")).firstMatch
                 guard pager.exists, let count = Int(pager.label.split(separator: " ").last ?? "") else {
                     XCTAssertFalse(app.pageIndicators.firstMatch.exists, "\(title)'s chart scrolls at \(size), yet page dots show")
@@ -343,12 +343,12 @@ final class SongChartUITests: UITestCase {
         // The chart's first section name stands for its fit: its place and size follow the chart's text size. A chord would not do:
         // once the count-in ends the chord playing is lit on a pill that grows outward, and its frame takes in the pill.
         let heading = app.staticTexts.matching(identifier: "chart-section-name").firstMatch
-        XCTAssertTrue(heading.waitForExistence(timeout: 5), "the chart did not show")
+        XCTAssertTrue(heading.appears(within: 5), "the chart did not show")
         let fit = (pages: pages.exists ? pages.label : nil, heading: heading.frame)
 
         app.buttons["Click"].tap()
         let stop = app.buttons["Stop click"]
-        XCTAssertTrue(stop.waitForExistence(timeout: 5), "the metronome bar did not appear")
+        XCTAssertTrue(stop.appears(within: 5), "the metronome bar did not appear")
         XCTAssertTrue(
             app.otherElements["72 beats per minute"].exists || app.staticTexts["72 beats per minute"].exists,
             "the click did not start at the song's 72 bpm")
@@ -363,25 +363,28 @@ final class SongChartUITests: UITestCase {
         XCTAssertTrue(app.buttons["Click, 72"].exists, "the Click button did not show the tempo while the bar was hidden")
         XCTAssertEqual(heading.frame, fit.heading, "the chart moved when the bar hid")
 
-        // A tap on the Click button brings the bar back, and each touch on the bar starts its 3 seconds again:
-        // three touches about 2 seconds apart keep it up longer than 3 seconds. The first touch comes as soon as the bar is
-        // back: with a second's wait before it, the test's own steps took it about 3 seconds past the tap and it raced the hiding.
+        // A tap on the Click button brings the bar back, and each touch on the bar starts its 3 seconds again: touches over 5
+        // seconds keep it up. Nothing waits between two touches: with a second's wait there, a busy Mac put 3.4 seconds between
+        // them, and the bar rightly hid.
         app.buttons["Click, 72"].tap()
-        XCTAssertTrue(stop.waitForExistence(timeout: 5), "a tap on the Click button did not bring the bar back")
-        for _ in 0..<3 {
+        XCTAssertTrue(stop.appears(within: 5), "a tap on the Click button did not bring the bar back")
+        let back = Date()
+        var tempo = 72
+        while Date().timeIntervalSince(back) < 5 {
             app.buttons["Faster"].tap()
-            XCTAssertFalse(stop.waitForNonExistence(timeout: 1), "the bar hid within 3 seconds of a touch")
+            tempo += 1
         }
+        XCTAssertTrue(stop.exists, "the bar hid within 3 seconds of a touch")
         // It hides again, and the Click button shows the tempo you now hear.
         XCTAssertTrue(stop.waitForNonExistence(timeout: 6), "the bar did not hide after the last touch")
-        XCTAssertTrue(app.buttons["Click, 75"].exists, "the Click button did not show the new tempo")
+        XCTAssertTrue(app.buttons["Click, \(tempo)"].exists, "the Click button did not show the new tempo")
 
         // With the bar back, its pause stops the click and the bar goes.
-        app.buttons["Click, 75"].tap()
-        XCTAssertTrue(stop.waitForExistence(timeout: 5))
+        app.buttons["Click, \(tempo)"].tap()
+        XCTAssertTrue(stop.appears(within: 5))
         stop.tap()
-        XCTAssertTrue(app.buttons["Click"].waitForExistence(timeout: 5), "the Click button did not go back to its icon")
-        XCTAssertFalse(app.buttons["Tap tempo"].exists, "the metronome bar stayed after stopping the click")
+        XCTAssertTrue(app.buttons["Click"].appears(within: 5), "the Click button did not go back to its icon")
+        XCTAssertTrue(app.buttons["Tap tempo"].waitForNonExistence(timeout: 5), "the metronome bar stayed after stopping the click")
         app.terminate()
     }
 
@@ -395,7 +398,7 @@ final class SongChartUITests: UITestCase {
                     "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL",
                 ], freshRoot: true))
         let panel = app.descendants(matching: .any)["tempo-panel"]
-        XCTAssertTrue(panel.waitForExistence(timeout: 10), "the drummer's tempo panel did not show")
+        XCTAssertTrue(panel.appears(within: 10), "the drummer's tempo panel did not show")
         // Amazing Grace's feel in the sample church.
         let feel = panel.staticTexts["Cross-stick waltz · drums out verse 3"]
         XCTAssertTrue(feel.exists, "the drummer's tempo panel shows no feel line")
@@ -417,10 +420,10 @@ final class SongChartUITests: UITestCase {
         let start = app.buttons["Start click"]
         let stop = app.buttons["Stop click"]
         let tap = app.buttons["Tap tempo"]
-        XCTAssertTrue(start.waitForExistence(timeout: 10), "the drummer's tempo panel did not show")
+        XCTAssertTrue(start.appears(within: 10), "the drummer's tempo panel did not show")
 
         start.tap()
-        XCTAssertTrue(stop.waitForExistence(timeout: 5), "the click did not start")
+        XCTAssertTrue(stop.appears(within: 5), "the click did not start")
         XCTAssertTrue(tap.exists, "the full panel did not stay while the click counted in")
         XCTAssertTrue(tap.waitForNonExistence(timeout: 12), "the panel did not fold by itself")
         let strip = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Tempo panel, '")).firstMatch
@@ -440,9 +443,9 @@ final class SongChartUITests: UITestCase {
 
         // Stopping from the strip brings back the full panel, so the tempo can be set before playing.
         stop.tap()
-        XCTAssertTrue(start.waitForExistence(timeout: 5), "the click did not stop")
+        XCTAssertTrue(start.appears(within: 5), "the click did not stop")
         XCTAssertTrue(tap.exists, "the full panel did not come back when the click stopped")
-        XCTAssertFalse(strip.exists, "the strip stayed after the click stopped")
+        XCTAssertTrue(strip.waitForNonExistence(timeout: 5), "the strip stayed after the click stopped")
         app.terminate()
     }
 
@@ -457,10 +460,10 @@ final class SongChartUITests: UITestCase {
                         "-plRoute", route, "-plSilentAudio", "-myPart", "Drums", "-smallestTextSize", "14", "-plState", "me=Ruth Jansen",
                     ], freshRoot: true))
             let faster = app.buttons["Faster"]
-            XCTAssertTrue(faster.waitForExistence(timeout: 10), "\(route): the drummer's tempo panel did not show")
+            XCTAssertTrue(faster.appears(within: 10), "\(route): the drummer's tempo panel did not show")
             faster.tap()
             let back = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Back to '")).firstMatch
-            XCTAssertTrue(back.waitForExistence(timeout: 5), "\(route): a changed tempo offers no way back to the team's")
+            XCTAssertTrue(back.appears(within: 5), "\(route): a changed tempo offers no way back to the team's")
             let save = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Save ' AND label ENDSWITH ' for team'")).firstMatch
             XCTAssertEqual(save.exists, offered, "\(route): Save for team \(offered ? "is missing" : "is offered to a member")")
             app.terminate()

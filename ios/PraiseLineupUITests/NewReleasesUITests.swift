@@ -17,18 +17,17 @@ final class NewReleasesUITests: UITestCase {
                     "-plRoute", "sunday", "-smallestTextSize", "14", "-myPart", "Chords", "-appearance", "Light",
                     "-plState", "appleMusic=demo,announce=0,artistSong=1",
                 ], freshRoot: true))
-        XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Start stage mode"].appears(within: 10))
         for _ in 0..<4 { app.swipeUp(velocity: .fast) }
         let open = element(app, "new-releases")
-        XCTAssertTrue(open.waitForExistence(timeout: 5), "no New releases button under the setlist")
+        XCTAssertTrue(open.appears(within: 5), "no New releases button under the setlist")
         open.tap()
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'new-release-demo-new'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "no recent release was listed")
+        XCTAssertTrue(row.appears(within: 10), "no recent release was listed")
         XCTAssertTrue(row.label.contains("New Mercies"))
         XCTAssertTrue(element(app, "new-release-demo-new-Brian Johnson").exists, "the second writer of the song was not asked about")
-        XCTAssertFalse(
-            app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'new-release-demo-old'")).firstMatch.exists,
-            "an old album was listed")
+        let old = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'new-release-demo-old'")).firstMatch
+        XCTAssertFalse(old.appears(within: 1), "an old album was listed")
         if let dir = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"].flatMap({ $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) }) {
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             try? XCUIScreen.main.screenshot().pngRepresentation.write(to: dir.appendingPathComponent("new-releases-phone.png"))

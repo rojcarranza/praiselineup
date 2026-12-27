@@ -62,7 +62,7 @@ final class PushDeliveryUITests: UITestCase {
     /// Waits for Apple's banner on the home screen, naming what arrived.
     private func expectBanner(_ words: String, picture: String, file: StaticString = #filePath, line: UInt = #line) {
         let banner = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
-        XCTAssertTrue(banner.waitForExistence(timeout: 60), "no notification saying \"\(words)\" arrived", file: file, line: line)
+        XCTAssertTrue(banner.appears(within: 60), "no notification saying \"\(words)\" arrived", file: file, line: line)
         shoot(picture)
         banner.swipeUp()
     }
@@ -103,16 +103,16 @@ final class PushDeliveryUITests: UITestCase {
         app.buttons["Sign in and join"].tap()
         app.chooseSignIn()
         let access = app.descendants(matching: .any)["notifications-access"]
-        XCTAssertTrue(access.waitForExistence(timeout: 30), "joining opens the notification settings this launch names")
+        XCTAssertTrue(access.appears(within: 30), "joining opens the notification settings this launch names")
         let on = app.staticTexts["Notifications are on"]
-        if !on.waitForExistence(timeout: 3) {  // a simulator that already allowed them is not asked twice
+        if !on.appears(within: 3) {  // a simulator that already allowed them is not asked twice
             access.tap()
             // iOS 27 lists each of the question's buttons twice, one inside the other on the same spot, so the tap takes the first.
             let allow = springboard.buttons["Allow"].firstMatch
-            XCTAssertTrue(allow.waitForExistence(timeout: 90), "the system did not ask for permission")  // a just-made simulator takes its time
-            allow.tap()
+            XCTAssertTrue(allow.appears(within: 90), "the system did not ask for permission")  // a just-made simulator takes its time
+            XCTAssertTrue(allow.answersQuestion(within: 10), "the system takes Allow for an answer")
         }
-        XCTAssertTrue(on.waitForExistence(timeout: 15))
+        XCTAssertTrue(on.appears(within: 15))
         Thread.sleep(forTimeInterval: 10)  // the token goes to the server in the background
         shoot("push-allowed")
         let member = signIn(memberID, name: "Daniel Bakker")
@@ -141,7 +141,7 @@ final class PushDeliveryUITests: UITestCase {
         // Mute announcements on the phone: Apple is not asked to send one, and a team post still comes.
         app.activate()
         let announcements = app.switches["Announcements"]
-        XCTAssertTrue(announcements.waitForExistence(timeout: 15))
+        XCTAssertTrue(announcements.appears(within: 15))
         announcements.tap()
         Thread.sleep(forTimeInterval: 5)  // the muted kinds go to the server in the background
         XCUIDevice.shared.press(.home)

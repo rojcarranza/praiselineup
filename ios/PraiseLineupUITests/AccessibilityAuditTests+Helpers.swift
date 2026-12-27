@@ -8,7 +8,7 @@ extension AccessibilityAuditTests {
     /// 1,182 songs before a song added on the device and draws only the rows near its top, so the row is not there until the search narrows the list (PLS-1116).
     func importedSongRow(in app: XCUIApplication, searching words: String) -> XCUIElement {
         let search = app.textFields["Title, artist or key"]
-        XCTAssertTrue(search.waitForExistence(timeout: 10), "Add from library did not open")
+        XCTAssertTrue(search.appears(within: 10), "Add from library did not open")
         search.tap()
         search.typeText(words)
         return app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'add-cho-'")).firstMatch

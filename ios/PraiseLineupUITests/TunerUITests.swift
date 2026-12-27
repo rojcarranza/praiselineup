@@ -32,27 +32,28 @@ final class TunerUITests: UITestCase {
         XCUIApplication().resetAuthorizationStatus(for: .microphone)
         let app = launch(LaunchScenario(route: "tools", arguments: ["-myPart", "Chords", "-smallestTextSize", "14"], freshRoot: true))
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        XCTAssertTrue(app.buttons["Start click"].waitForExistence(timeout: 5), "Tools opens on the metronome")
-        XCTAssertFalse(springboard.alerts.firstMatch.waitForExistence(timeout: 2), "no microphone question on the metronome")
+        XCTAssertTrue(app.buttons["Start click"].appears(within: 5), "Tools opens on the metronome")
+        XCTAssertFalse(springboard.alerts.firstMatch.appears(within: 2), "no microphone question on the metronome")
         app.buttons["Tuner"].tap()
         let alert = springboard.alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 5), "opening the Tuner asks for the microphone")
+        XCTAssertTrue(alert.appears(within: 5), "opening the Tuner asks for the microphone")
         XCTAssertTrue(
             alert.staticTexts.allElementsBoundByIndex.contains { $0.label.localizedCaseInsensitiveContains("microphone") },
             "the question is about the microphone")
         // iOS 27 lists each of the question's buttons twice, one inside the other on the same spot, so the tap takes the first.
-        alert.buttons.matching(NSPredicate(format: "label IN %@", ["Don’t Allow", "Don't Allow"])).firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Microphone is off"].waitForExistence(timeout: 3), "saying no leaves the page explaining itself")
+        let refuse = alert.buttons.matching(NSPredicate(format: "label IN %@", ["Don’t Allow", "Don't Allow"])).firstMatch
+        XCTAssertTrue(refuse.answersQuestion(within: 10), "the system takes Don't Allow for an answer")
+        XCTAssertTrue(app.staticTexts["Microphone is off"].appears(within: 3), "saying no leaves the page explaining itself")
         XCTAssertTrue(app.buttons["Open Settings"].exists)
         app.buttons["Metronome"].tap()
-        XCTAssertTrue(app.buttons["Start click"].waitForExistence(timeout: 3), "leaving the tuner returns to the metronome")
+        XCTAssertTrue(app.buttons["Start click"].appears(within: 3), "leaving the tuner returns to the metronome")
     }
 
     /// The plan's reading, shown without the microphone (`tuner=demo`): the A string 12 cents flat, so the words say Tighten.
     func testDemoReadingSaysWhichWayToTurnAndLocksOnTap() {
         let app = launch(
             LaunchScenario(arguments: ["-plRoute", "tools-tuner", "-plState", "tuner=demo", "-myPart", "Chords", "-smallestTextSize", "14"], freshRoot: true))
-        XCTAssertTrue(app.descendants(matching: .any)["tuner-note"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["tuner-note"].appears(within: 5))
         XCTAssertEqual(app.descendants(matching: .any)["tuner-note"].label, "A2")
         XCTAssertTrue(app.staticTexts["Tighten"].exists, "a flat string says Tighten")
         XCTAssertTrue(app.staticTexts["12 cents flat"].exists)
@@ -75,13 +76,13 @@ final class TunerUITests: UITestCase {
                 arguments: [
                     "-plRoute", "tools", "-plState", "tuner=demo", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14",
                 ], freshRoot: true))
-        XCTAssertTrue(app.buttons["Start click"].waitForExistence(timeout: 5), "Tools opens on the metronome")
+        XCTAssertTrue(app.buttons["Start click"].appears(within: 5), "Tools opens on the metronome")
         app.buttons["Tuner"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["tuner-note"].waitForExistence(timeout: 5), "the Tuner did not open")
+        XCTAssertTrue(app.descendants(matching: .any)["tuner-note"].appears(within: 5), "the Tuner did not open")
         app.section("Library").tap()
         XCTAssertTrue(app.descendants(matching: .any)["tuner-note"].waitForNonExistence(timeout: 5), "the Library did not open")
         app.section("Tools").tap()
-        XCTAssertTrue(app.descendants(matching: .any)["tuner-note"].waitForExistence(timeout: 5), "Tools went back to the metronome")
+        XCTAssertTrue(app.descendants(matching: .any)["tuner-note"].appears(within: 5), "Tools went back to the metronome")
         XCTAssertTrue(app.buttons["Tuner"].isSelected, "the Tuner is not the picked side")
         XCTAssertFalse(app.buttons["Start click"].exists, "the metronome shows under the Tuner")
     }
@@ -93,11 +94,11 @@ final class TunerUITests: UITestCase {
         }
         let live = launchTuner("demo")
         let status = live.descendants(matching: .any)["tuner-status"]
-        XCTAssertTrue(status.waitForExistence(timeout: 5))
+        XCTAssertTrue(status.appears(within: 5))
         XCTAssertEqual(status.label, "A string, tighten, 12 cents flat")
         let held = launchTuner("demo-held")
         let heldStatus = held.descendants(matching: .any)["tuner-status"]
-        XCTAssertTrue(heldStatus.waitForExistence(timeout: 5))
+        XCTAssertTrue(heldStatus.appears(within: 5))
         XCTAssertEqual(heldStatus.label, "Last reading: A string, tighten, 7 cents flat", "VoiceOver says it is an old reading")
     }
 }

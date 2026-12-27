@@ -152,7 +152,7 @@ final class ChordTimingUITests: UITestCase {
     func testTheNextLineupsSongIsTimedWithoutBeingOpened() throws {
         let app = try launch(tempo: 109, title: "Praise You Anywhere Ahead", route: false, extra: noSongPage + ["-plImportLineup", "-plTimingReadout"])
         let readout = app.otherElements["chord-timing-readout"]
-        XCTAssertTrue(readout.waitForExistence(timeout: 20), "the debug readout is missing")
+        XCTAssertTrue(readout.appears(within: 20), "the debug readout is missing")
         let timed = NSPredicate(format: "label CONTAINS 'cho-praiseyouanywhereahead=timed'")
         let result = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: timed, object: readout)], timeout: 60)
         print("TIMING-READOUT:", readout.label)
@@ -163,7 +163,7 @@ final class ChordTimingUITests: UITestCase {
     /// Waits until the debug readout's label satisfies `predicate`, and returns the label (what it said last when the wait ran out).
     private func waitForReadout(_ app: XCUIApplication, timeout: TimeInterval = 60, _ predicate: @escaping (String) -> Bool) -> (String, Bool) {
         let readout = app.otherElements["chord-timing-readout"]
-        guard readout.waitForExistence(timeout: 20) else { return ("", false) }
+        guard readout.appears(within: 20) else { return ("", false) }
         let met = NSPredicate { _, _ in predicate(readout.label) }
         let result = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: met, object: nil)], timeout: timeout)
         return (readout.label, result == .completed)
@@ -215,7 +215,7 @@ final class ChordTimingUITests: UITestCase {
 
         let second = try launch(tempo: 109, title: "Praise You Anywhere Sings", extra: args + ["-songOrder", "YES", "-plTimingServices", "offline"])
         let strip = second.buttons["song-order"]
-        XCTAssertTrue(strip.waitForExistence(timeout: 20), "the song page shows no song order")
+        XCTAssertTrue(strip.appears(within: 20), "the song page shows no song order")
         let sungLabel = "Song order: Intro, Verse 1, Verse 2, Chorus, Verse 3, Chorus, Outro"
         let followed = NSPredicate(format: "label == %@", sungLabel)
         XCTAssertEqual(
@@ -223,7 +223,7 @@ final class ChordTimingUITests: UITestCase {
             "the page does not show the recording's order: \(strip.label)")
         strip.tap()
         let source = second.staticTexts["song-order-source"]
-        XCTAssertTrue(source.waitForExistence(timeout: 5), "Song order did not open")
+        XCTAssertTrue(source.appears(within: 5), "Song order did not open")
         XCTAssertEqual(source.label, "As the recording sings it")
         shot(second, "song-order-recording")
         second.buttons["song-order-written"].tap()
@@ -243,9 +243,9 @@ final class ChordTimingUITests: UITestCase {
         let chartsBefore = before.components(separatedBy: "|charts:").last ?? ""
         openForEveryone(app)
         let chord = app.staticTexts["chord G♯m"].firstMatch
-        XCTAssertTrue(chord.waitForExistence(timeout: 5), "no G♯m on the chart")
+        XCTAssertTrue(chord.appears(within: 5), "no G♯m on the chart")
         chord.tap()
-        XCTAssertTrue(app.buttons["Remove chord"].waitForExistence(timeout: 5), "the chord menu did not open")
+        XCTAssertTrue(app.buttons["Remove chord"].appears(within: 5), "the chord menu did not open")
         app.buttons["Remove chord"].tap()
         app.buttons["Save"].firstMatch.tap()
         XCTAssertEqual(app.staticTexts["edit-status"].label, "Saved as version 1")
@@ -264,7 +264,7 @@ final class ChordTimingUITests: UITestCase {
         XCTAssertTrue(timed, "the song was not timed with the tempo service failing: \(label)")
         openForEveryone(app)
         XCTAssertEqual(app.staticTexts["edit-status"].label, "No changes")
-        XCTAssertFalse(app.staticTexts["far-tempo-message"].exists, "a far-tempo note shows with no tempo")
+        XCTAssertFalse(app.staticTexts["far-tempo-message"].appears(within: 1), "a far-tempo note shows with no tempo")
         shot(app, "tempo-failure-edit")
     }
 
@@ -276,10 +276,10 @@ final class ChordTimingUITests: UITestCase {
 
     private func openForEveryone(_ app: XCUIApplication) {
         let edit = app.buttons["song-edit"]
-        XCTAssertTrue(edit.waitForExistence(timeout: 20), "the imported chart did not open")
+        XCTAssertTrue(edit.appears(within: 20), "the imported chart did not open")
         edit.tap()
         let everyone = app.buttons["For everyone"]
-        XCTAssertTrue(everyone.waitForExistence(timeout: 5), "the leader was not offered the team's chart")
+        XCTAssertTrue(everyone.appears(within: 5), "the leader was not offered the team's chart")
         everyone.tap()
     }
 
@@ -287,11 +287,11 @@ final class ChordTimingUITests: UITestCase {
     /// recording playing, no chord lights and the strip has no Chord light button; the recording keeps playing.
     func testTheLightDoesNotFollowTheRecordingThatPlaysInListen() throws {
         let app = try launch(tempo: 108, title: "Praise You Anywhere Follows", timed: true, extra: ["-plState", "spotify=demo", "-plTimingReadout"])
-        XCTAssertTrue(app.buttons["strip-toggle"].waitForExistence(timeout: 20), "the recording's bar did not show")
+        XCTAssertTrue(app.buttons["strip-toggle"].appears(within: 20), "the recording's bar did not show")
         let (label, matched) = waitForReadout(app) { $0.contains("cho-praiseyouanywherefollows=not-timed:alreadyTimed") }
         XCTAssertTrue(matched, "the recording's timed lyrics did not match the chart's typed beats: \(label)")
         let lit = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS ', playing now'")).firstMatch
-        XCTAssertFalse(lit.waitForExistence(timeout: 40), "a chord lit while a recording played")
+        XCTAssertFalse(lit.appears(within: 40), "a chord lit while a recording played")
         XCTAssertFalse(app.buttons["strip-light"].exists, "the strip still has a Chord light button")
         shot(app, "light-ignores-recording")
     }
@@ -314,7 +314,7 @@ final class ChordTimingUITests: UITestCase {
         XCTAssertTrue(timed, "a chart near the recording's tempo was not timed: \(label)")
         openForEveryone(app)
         shot(app, "near-tempo")
-        XCTAssertFalse(app.staticTexts["far-tempo-message"].exists, "a near chart shows the far-tempo note")
+        XCTAssertFalse(app.staticTexts["far-tempo-message"].appears(within: 1), "a near chart shows the far-tempo note")
     }
 
     /// The captain's far_tempo answer (PLS-767): a chart 150 BPM against the recording's 108 is more than a quarter from 54, 108 and 216, so the
@@ -323,7 +323,7 @@ final class ChordTimingUITests: UITestCase {
         let app = try launch(tempo: 150, title: "Praise You Anywhere Far", extra: ["-plState", "spotify=demo"])
         openForEveryone(app)
         let far = app.staticTexts["far-tempo-message"]
-        XCTAssertTrue(far.waitForExistence(timeout: 60), "Edit chart does not say the chart's tempo is far from the recording's")
+        XCTAssertTrue(far.appears(within: 60), "Edit chart does not say the chart's tempo is far from the recording's")
         shot(app, "far-tempo-standing")
         XCTAssertTrue(far.label.contains("150 BPM") && far.label.contains("about 108 BPM"), far.label)
         XCTAssertFalse(app.buttons["time-from-recording"].exists, "Time chords is still offered")
@@ -336,7 +336,7 @@ final class ChordTimingUITests: UITestCase {
     func testEditChartHasNoTimeChordsButton() throws {
         let app = try launch(tempo: 109, title: "Praise You Anywhere Off", live: false)
         openForEveryone(app)
-        XCTAssertTrue(app.staticTexts["edit-status"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["edit-status"].appears(within: 5))
         XCTAssertTrue(app.buttons["Edit as text"].exists, "Versions and Edit as text are gone")
         shot(app, "no-button")
         XCTAssertFalse(app.buttons["time-from-recording"].exists, "the Time chords button shows")

@@ -27,10 +27,10 @@ final class SpotifyAttributionUITests: UITestCase {
         let app = launch(["-plRoute", "stage", "-plState", "stageSong=5,spotify=demo"])
         defer { app.terminate() }
         let stage = app.descendants(matching: .any)["stage-mode"]
-        XCTAssertTrue(stage.buttons["stage-play"].waitForExistence(timeout: 10), "stage mode has no recording control")
+        XCTAssertTrue(stage.buttons["stage-play"].appears(within: 10), "stage mode has no recording control")
         shot("stage-spotify", of: app)
         let playing = stage.descendants(matching: .any)["stage-now-playing"]
-        XCTAssertTrue(playing.waitForExistence(timeout: 5), "stage mode does not show what Spotify plays")
+        XCTAssertTrue(playing.appears(within: 5), "stage mode does not show what Spotify plays")
         XCTAssertTrue(playing.staticTexts["Who You Say I Am"].exists, "the stage does not name the track")
         XCTAssertTrue(playing.staticTexts["Hillsong Worship"].exists, "the stage does not name the artist")
         XCTAssertTrue(playing.images["stage-now-playing-cover"].exists, "the stage shows no cover")
@@ -46,10 +46,10 @@ final class SpotifyAttributionUITests: UITestCase {
         let app = launch(["-plRoute", "song-grace", "-plState", "spotify=demo"])
         defer { app.terminate() }
         let change = app.buttons["strip-change"]
-        XCTAssertTrue(change.waitForExistence(timeout: 10), "no player bar for the demo recording")
+        XCTAssertTrue(change.appears(within: 10), "no player bar for the demo recording")
         change.tap()
         let results = app.buttons.matching(identifier: "listen-result")
-        XCTAssertTrue(results.firstMatch.waitForExistence(timeout: 10), "Listen listed no Spotify results")
+        XCTAssertTrue(results.firstMatch.appears(within: 10), "Listen listed no Spotify results")
         shot("listen-spotify-results", of: app)
         let links = app.buttons.matching(identifier: "listen-result-open")
         XCTAssertEqual(results.count, 3, "the demo search answers three recordings")
@@ -62,10 +62,10 @@ final class SpotifyAttributionUITests: UITestCase {
 
         results.matching(NSPredicate(format: "label CONTAINS %@", "Who You Say I Am (Live)")).firstMatch.tap()
         let listen = app.buttons["song-listen"]
-        XCTAssertTrue(listen.waitForExistence(timeout: 10), "Listen did not close after the pick")
+        XCTAssertTrue(listen.appears(within: 10), "Listen did not close after the pick")
         listen.tap()
         let pick = app.buttons["listen-pick-open"]
-        XCTAssertTrue(pick.waitForExistence(timeout: 10), "the saved pick does not link to its track")
+        XCTAssertTrue(pick.appears(within: 10), "the saved pick does not link to its track")
         XCTAssertEqual(pick.label, "Open Who You Say I Am (Live) in Spotify")
         shot("listen-spotify-saved", of: app)
     }

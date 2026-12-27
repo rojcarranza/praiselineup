@@ -5,7 +5,7 @@ import XCTest
 final class WelcomeSignInUITests: UITestCase {
     func testWelcomeOffersSignInForAnExistingAccount() {
         let app = launch(LaunchScenario(arguments: ["-plRoute", "welcome", "-appearance", "Dark"], freshRoot: true))
-        XCTAssertTrue(app.buttons["Get started"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["Get started"].appears(within: 8))
         XCTAssertTrue(app.buttons["I have an invite code"].exists)
         let signIn = app.buttons["I already have an account"]
         XCTAssertTrue(signIn.exists, "a returning person sees the sign-in on Welcome")

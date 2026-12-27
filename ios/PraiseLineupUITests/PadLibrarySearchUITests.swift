@@ -34,15 +34,15 @@ final class PadLibrarySearchUITests: UITestCase {
     /// Types `words` into `search`, taps the starter song `id` it finds, and photographs the song once its keys have had time to go.
     /// Returns whether they went.
     private func open(_ id: String, typing words: String, into search: XCUIElement, in app: XCUIApplication, shot: String) -> Bool {
-        XCTAssertTrue(search.waitForExistence(timeout: 15), "the Library has no search")
+        XCTAssertTrue(search.appears(within: 15), "the Library has no search")
         search.tap()
         search.typeText(words)
         let song = app.descendants(matching: .any)["song-\(id)"].firstMatch
-        XCTAssertTrue(song.waitForExistence(timeout: 10), "the search did not find \(id)")
+        XCTAssertTrue(song.appears(within: 10), "the search did not find \(id)")
         // Without keys up while typing, the song would open with no keys over its dock however the Library behaved.
         XCTAssertTrue(app.keyboards.firstMatch.exists, "no keys came up for the search")
         song.tap()
-        XCTAssertTrue(app.buttons["Click"].waitForExistence(timeout: 10), "\(id) did not open")
+        XCTAssertTrue(app.buttons["Click"].appears(within: 10), "\(id) did not open")
         let keysGone = app.keyboards.firstMatch.waitForNonExistence(timeout: 5)
         shoot(shot)
         return keysGone
@@ -52,7 +52,7 @@ final class PadLibrarySearchUITests: UITestCase {
     private func clickStarts(at tempo: Int, in app: XCUIApplication) -> Bool {
         app.buttons["Click"].tap()
         // While the click plays, the dock's Click shows its tempo. The bar's Stop click hides 3 s after the count-in, so a later step can miss it.
-        return app.buttons["Click, \(tempo)"].waitForExistence(timeout: 5)
+        return app.buttons["Click, \(tempo)"].appears(within: 5)
     }
 
     func testASongFoundInTheLibrarySearchOpensWithItsDockInReach() {
@@ -103,11 +103,11 @@ final class PadLibrarySearchUITests: UITestCase {
     func testASongFoundInOneLibrarysSearchOpensWithItsDockInReach() {
         let app = launchLibrariesFirst()
         let everyLibrary = searchOfEveryLibrary(in: app)
-        XCTAssertTrue(everyLibrary.waitForExistence(timeout: 15), "the Library opens on no search of every library")
+        XCTAssertTrue(everyLibrary.appears(within: 15), "the Library opens on no search of every library")
         everyLibrary.tap()
         everyLibrary.typeText("Mighty")
         let seeAll = app.descendants(matching: .any)["see-all-Starter"].firstMatch
-        XCTAssertTrue(seeAll.waitForExistence(timeout: 10), "the Songbook's Mighty songs end with no See all")
+        XCTAssertTrue(seeAll.appears(within: 10), "the Songbook's Mighty songs end with no See all")
         seeAll.tap()
         let songbook = app.textFields.matching(NSPredicate(format: "placeholderValue == 'Search Songbook'")).firstMatch
         let opened = open("i-sing-the-mighty-power-of-god", typing: " Power", into: songbook, in: app, shot: "songbook-search-song")

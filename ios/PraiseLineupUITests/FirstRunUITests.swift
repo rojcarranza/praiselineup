@@ -49,7 +49,7 @@ final class FirstRunUITests: UITestCase {
     /// Settings' first row reads as one button: the person's name, then the group and role (PLS-569).
     private func profileRow(_ app: XCUIApplication, endsWith words: String, timeout: TimeInterval = 5) -> Bool {
         let row = app.buttons["settings-profile"]
-        guard row.waitForExistence(timeout: timeout) else { return false }
+        guard row.appears(within: timeout) else { return false }
         return row.label.hasSuffix(words)
     }
 
@@ -131,10 +131,10 @@ final class FirstRunUITests: UITestCase {
     func testSignInCreateGroupAndSeeMembersThenDeleteTheAccount() {
         let id = "ui-leader-\(UUID().uuidString.prefix(8))"
         let app = launch(id, name: "Anna Visser")
-        XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 5), "a fresh app opens on Welcome")
+        XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].appears(within: 5), "a fresh app opens on Welcome")
         app.buttons["Get started"].tap()
         app.buttons["choice-church"].tap()
-        XCTAssertTrue(app.staticTexts["Create a church"].waitForExistence(timeout: 20), "signing in leads to Create a church")
+        XCTAssertTrue(app.staticTexts["Create a church"].appears(within: 20), "signing in leads to Create a church")
         shoot(app, "create-church")
         let create = app.buttons["Sign in and create"]
         XCTAssertFalse(create.isEnabled, "nothing is created before the form is filled in")
@@ -149,15 +149,15 @@ final class FirstRunUITests: UITestCase {
         XCTAssertTrue(create.isEnabled)
         create.tap()
         app.chooseSignIn()
-        XCTAssertTrue(app.staticTexts["Invite your team"].waitForExistence(timeout: 20), "a new church shows its invite")
+        XCTAssertTrue(app.staticTexts["Invite your team"].appears(within: 20), "a new church shows its invite")
         shoot(app, "invite")
         let code = app.staticTexts["invite-code-value"].label
         XCTAssertTrue(code.hasPrefix("Invite code "), "the invite shows the server's code: \(code)")
         app.buttons["Done"].tap()
-        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 10), "creating a church lands on This Sunday")
+        XCTAssertTrue(app.navigationBars["This Sunday"].appears(within: 10), "creating a church lands on This Sunday")
         XCTAssertTrue(app.buttons["Settings, Anna Visser"].exists, "you are the signed-in person")
         // PLS-442: a church started now shows the Getting started card, with a leader's five steps.
-        XCTAssertTrue(app.staticTexts["guide-count"].waitForExistence(timeout: 10), "a new church shows its Getting started card")
+        XCTAssertTrue(app.staticTexts["guide-count"].appears(within: 10), "a new church shows its Getting started card")
         XCTAssertTrue(app.staticTexts["guide-count"].label.hasSuffix("of 5 done"))
         app.buttons["Settings, Anna Visser"].tap()
         XCTAssertTrue(profileRow(app, endsWith: "New Life Church · Leader"), "the church and role come from the server")
@@ -165,7 +165,7 @@ final class FirstRunUITests: UITestCase {
         // Delete my account: the sole admin of an empty church may leave, and first run shows again.
         app.buttons["delete-account"].tap()
         app.buttons.matching(identifier: "delete-erase").firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 20), "after deleting the account first run shows")
+        XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].appears(within: 20), "after deleting the account first run shows")
     }
 
     /// Intent (PLS-265, "Signed in on any first-run step, the page says Signed in with ..., with Sign out and Delete this account"): a person
@@ -177,16 +177,16 @@ final class FirstRunUITests: UITestCase {
         let app = launch(id, name: "Gerrit Stuck")
         app.buttons["welcome-sign-in"].tap()
         app.chooseSignIn()
-        XCTAssertTrue(app.staticTexts["How will you play?"].waitForExistence(timeout: 20), "a sign-in with no group goes on to choose")
+        XCTAssertTrue(app.staticTexts["How will you play?"].appears(within: 20), "a sign-in with no group goes on to choose")
         XCTAssertTrue(app.staticTexts["first-run-signed-in"].exists, "first run says who is signed in")
         shoot(app, "first-run-signed-in")
         app.buttons["first-run-delete"].tap()
-        XCTAssertTrue(app.buttons.matching(identifier: "delete-keep").firstMatch.waitForExistence(timeout: 5), "Delete offers to keep the songs")
+        XCTAssertTrue(app.buttons.matching(identifier: "delete-keep").firstMatch.appears(within: 5), "Delete offers to keep the songs")
         XCTAssertTrue(app.buttons.matching(identifier: "delete-erase").firstMatch.exists, "and to erase the device")
         shoot(app, "first-run-delete-options")
         app.assertQuestion(pointsAt: app.buttons["first-run-delete"], "first run's Delete this account")
         app.buttons.matching(identifier: "delete-erase").firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 20), "the account is gone and Welcome shows")
+        XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].appears(within: 20), "the account is gone and Welcome shows")
     }
 
     /// Intent (PLS-612, "On an iPad, Settings, Sign out, Delete my account and Start over name the device the person holds (this iPad), and
@@ -201,12 +201,12 @@ final class FirstRunUITests: UITestCase {
         let app = launch(leaderID, name: "Anna Visser", extra: ["-plRoute", "settings"])
         app.buttons["I have an invite code"].tap()
         app.signInFromInviteCode()
-        XCTAssertTrue(app.buttons["rename-group"].waitForExistence(timeout: 20), "signed in, Settings shows the leader's church")
+        XCTAssertTrue(app.buttons["rename-group"].appears(within: 20), "signed in, Settings shows the leader's church")
         let signOut = app.buttons["sign-out"]
         app.reveal(signOut)
         signOut.tap()
         let signOutErase = app.buttons.matching(identifier: "sign-out-erase").firstMatch
-        XCTAssertTrue(signOutErase.waitForExistence(timeout: 5), "Sign out asks what stays")
+        XCTAssertTrue(signOutErase.appears(within: 5), "Sign out asks what stays")
         shoot(app, "sign-out-options")
         XCTAssertEqual(signOutErase.label, "Sign out and erase this \(thisDevice)")
         app.assertQuestion(pointsAt: signOut, "Sign out")
@@ -221,7 +221,7 @@ final class FirstRunUITests: UITestCase {
         app.reveal(delete)
         delete.tap()
         let deleteErase = app.buttons.matching(identifier: "delete-erase").firstMatch
-        XCTAssertTrue(deleteErase.waitForExistence(timeout: 5), "Delete asks what stays")
+        XCTAssertTrue(deleteErase.appears(within: 5), "Delete asks what stays")
         shoot(app, "delete-options")
         XCTAssertEqual(deleteErase.label, "Delete and erase this \(thisDevice)")
         app.assertQuestion(pointsAt: delete, "Delete my account")
@@ -230,7 +230,7 @@ final class FirstRunUITests: UITestCase {
             "the question says what erasing this \(thisDevice) removes")
         XCTAssertEqual(app.words(naming: otherDevice).count, 0, "no words in Delete name the \(otherDevice)")
         deleteErase.tap()
-        XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 20), "the account is gone and Welcome shows")
+        XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].appears(within: 20), "the account is gone and Welcome shows")
     }
 
     /// Intent (PLS-11, PRD K acceptance): "A UI test starts a band, invites a member and posts a note" and "A band never shows CCLI,
@@ -240,9 +240,9 @@ final class FirstRunUITests: UITestCase {
         let id = "ui-band-\(UUID().uuidString.prefix(8))"
         let app = launch(id, name: "Sam Mulder")
         app.buttons["Get started"].tap()
-        XCTAssertTrue(app.buttons["choice-band"].waitForExistence(timeout: 5), "a new person can start a band")
+        XCTAssertTrue(app.buttons["choice-band"].appears(within: 5), "a new person can start a band")
         app.buttons["choice-band"].tap()
-        XCTAssertTrue(app.staticTexts["Start your band"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Start your band"].appears(within: 5))
         shoot(app, "start-band")
         XCTAssertFalse(app.textFields["church-country"].exists || app.textFields["church-ccli"].exists, "a band has no country and no CCLI licence")
         let start = app.buttons["Sign in and start"]
@@ -257,13 +257,13 @@ final class FirstRunUITests: UITestCase {
         XCTAssertTrue(start.isEnabled)
         start.tap()
         app.chooseSignIn()
-        XCTAssertTrue(app.staticTexts["Invite your band"].waitForExistence(timeout: 20), "a new band shows its invite")
+        XCTAssertTrue(app.staticTexts["Invite your band"].appears(within: 20), "a new band shows its invite")
         shoot(app, "band-invite")
         let code = String(app.staticTexts["invite-code-value"].label.dropFirst("Invite code ".count)).filter { !$0.isWhitespace }
         XCTAssertEqual(code.count, 6, "the invite shows the server's code")
         app.buttons["Done"].tap()
-        XCTAssertTrue(app.navigationBars["Next gig"].waitForExistence(timeout: 10), "a band lands on its own first page")
-        XCTAssertTrue(app.section("Gigs").waitForExistence(timeout: 5) && app.section("Band").exists, "the tabs, or an iPad's sidebar, follow the band")
+        XCTAssertTrue(app.navigationBars["Next gig"].appears(within: 10), "a band lands on its own first page")
+        XCTAssertTrue(app.section("Gigs").appears(within: 5) && app.section("Band").exists, "the tabs, or an iPad's sidebar, follow the band")
         XCTAssertFalse(app.section("Sunday").exists || app.section("Team").exists)
 
         // A bandmate joins with the code, through the API, and is listed with their part.
@@ -274,14 +274,14 @@ final class FirstRunUITests: UITestCase {
         XCTAssertEqual(api("POST", "invites/\(code)/accept", token: ruth.token).0, 200)
 
         app.section("Band").tap()
-        XCTAssertTrue(app.staticTexts["The Wanderers"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Band · 1 person"].waitForExistence(timeout: 5), "the band starts with its starter")
+        XCTAssertTrue(app.staticTexts["The Wanderers"].appears(within: 5))
+        XCTAssertTrue(app.staticTexts["Band · 1 person"].appears(within: 5), "the band starts with its starter")
         pull(app)
-        XCTAssertTrue(app.staticTexts["Band · 2 people"].waitForExistence(timeout: 20), "the band page names its kind and size")
+        XCTAssertTrue(app.staticTexts["Band · 2 people"].appears(within: 20), "the band page names its kind and size")
         XCTAssertTrue(app.staticTexts["Nothing in the feed yet. Share a note with the band, or a leader can pin an announcement."].exists)
         app.buttons["New note"].tap()
         let text = app.descendants(matching: .any)["post-text"].firstMatch
-        XCTAssertTrue(text.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.standsAboveKeys(text, within: 5), "New note did not open with the keyboard")
         text.tap()
         text.typeText("New intro for Rising Sun: four bars of guitar alone, then all in.")
         XCTAssertTrue(app.buttons["Post to The Wanderers"].isEnabled)
@@ -289,7 +289,7 @@ final class FirstRunUITests: UITestCase {
         shoot(app, "band-new-note")
         app.buttons["Post to The Wanderers"].tap()
         XCTAssertTrue(
-            app.staticTexts["New intro for Rising Sun: four bars of guitar alone, then all in."].waitForExistence(timeout: 10), "the note is in the feed")
+            app.staticTexts["New intro for Rising Sun: four bars of guitar alone, then all in."].appears(within: 10), "the note is in the feed")
         shoot(app, "band-feed")
         for word in ["CCLI", "SongSelect", "devotion", "prayer", "Pray", "Sunday"] {
             XCTAssertEqual(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", word)).count, 0, "a band reads \(word)")
@@ -325,9 +325,9 @@ final class FirstRunUITests: UITestCase {
         app.buttons["I am 16 or older"].tap()
         join.tap()
         app.chooseSignIn()
-        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20), "joining lands on This Sunday")
+        XCTAssertTrue(app.navigationBars["This Sunday"].appears(within: 20), "joining lands on This Sunday")
         // PLS-442: a person who joins now gets the member's four steps.
-        XCTAssertTrue(app.staticTexts["guide-count"].waitForExistence(timeout: 10), "joining shows the Getting started card")
+        XCTAssertTrue(app.staticTexts["guide-count"].appears(within: 10), "joining shows the Getting started card")
         XCTAssertTrue(app.staticTexts["guide-count"].label.hasSuffix("of 4 done"))
         app.buttons["Settings, Daniel Bakker"].tap()
         XCTAssertTrue(profileRow(app, endsWith: "New Life Church · Member"), "you joined as a member")
@@ -338,14 +338,14 @@ final class FirstRunUITests: UITestCase {
         let lead = launch(leaderID, name: "Anna Visser", extra: ["-plRoute", "team-members"])
         lead.buttons["I have an invite code"].tap()
         lead.signInFromInviteCode()
-        XCTAssertTrue(lead.staticTexts["2 members"].waitForExistence(timeout: 20), "the leader sees both people from the server")
+        XCTAssertTrue(lead.staticTexts["2 members"].appears(within: 20), "the leader sees both people from the server")
         XCTAssertTrue(lead.staticTexts["Daniel Bakker"].exists)
         shoot(lead, "members")
         lead.terminate()
         let again = launch(leaderID, name: "Anna Visser", extra: ["-plRoute", "settings"])
         again.buttons["I have an invite code"].tap()
         again.signInFromInviteCode()
-        XCTAssertTrue(again.buttons["hand-over"].waitForExistence(timeout: 20), "the church admin can hand the church over")
+        XCTAssertTrue(again.buttons["hand-over"].appears(within: 20), "the church admin can hand the church over")
         again.buttons["hand-over"].tap()
         again.buttons["Daniel Bakker, Member"].tap()
         shoot(again, "hand-over")
@@ -377,14 +377,14 @@ final class FirstRunUITests: UITestCase {
         let app = launch(memberID, name: "Daniel Bakker")
         app.buttons["welcome-sign-in"].tap()
         app.chooseSignIn()
-        XCTAssertTrue(app.staticTexts["How will you play?"].waitForExistence(timeout: 20), "a sign-in with no group goes on to choose")
+        XCTAssertTrue(app.staticTexts["How will you play?"].appears(within: 20), "a sign-in with no group goes on to choose")
         app.buttons["Join with a code or link"].tap()
         let field = app.textFields["invite-code"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(field.appears(within: 5))
         field.tap()
         field.typeText(code.lowercased())
         let age = app.buttons["I am 16 or older"]
-        XCTAssertTrue(age.waitForExistence(timeout: 20), "the code's group shows once looked up")
+        XCTAssertTrue(age.appears(within: 20), "the code's group shows once looked up")
         // XCUITest scrolls an element into view before it taps it, so where the age line sits is checked before any tap.
         let join = app.buttons["Join"]
         let above = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in age.frame.maxY <= join.frame.minY }, object: nil)
@@ -395,7 +395,7 @@ final class FirstRunUITests: UITestCase {
         age.tap()
         XCTAssertTrue(join.isEnabled, "the age line turns Join on")
         join.tap()
-        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20), "joining lands on This Sunday")
+        XCTAssertTrue(app.navigationBars["This Sunday"].appears(within: 20), "joining lands on This Sunday")
     }
 
     /// Intent (PLS-47, the captain: "as an admin, I want to be able to delete person and rename church name ... for example i want to
@@ -416,7 +416,7 @@ final class FirstRunUITests: UITestCase {
         let app = launch(leaderID, name: "Anna Visser", extra: ["-plRoute", "settings"])
         app.buttons["I have an invite code"].tap()
         app.signInFromInviteCode()
-        XCTAssertTrue(app.buttons["rename-group"].waitForExistence(timeout: 20), "the church admin can rename the church")
+        XCTAssertTrue(app.buttons["rename-group"].appears(within: 20), "the church admin can rename the church")
         XCTAssertTrue(profileRow(app, endsWith: "Praise Church · Leader"))
         app.swipeUp()
         app.swipeUp()
@@ -426,7 +426,7 @@ final class FirstRunUITests: UITestCase {
         // Rename: the sheet starts from the church's name, and Praise is saved on the server for everyone in the church.
         app.buttons["rename-group"].tap()
         let field = app.textFields["group-name"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(field.appears(within: 5))
         XCTAssertEqual(field.value as? String, "Praise Church", "the sheet starts from the name the church has")
         XCTAssertFalse(app.buttons["save-group-name"].isEnabled, "an unchanged name has nothing to save")
         field.tap()
@@ -442,7 +442,7 @@ final class FirstRunUITests: UITestCase {
 
         // Remove: Daniel is picked and removed, and the server no longer lets him into the church.
         app.buttons["remove-member"].tap()
-        XCTAssertTrue(app.buttons["Daniel Bakker, Member"].waitForExistence(timeout: 5), "the sheet lists everyone else")
+        XCTAssertTrue(app.buttons["Daniel Bakker, Member"].appears(within: 5), "the sheet lists everyone else")
         XCTAssertFalse(app.buttons["remove-confirm"].isEnabled, "nobody is removed before someone is picked")
         app.buttons["Daniel Bakker, Member"].tap()
         shoot(app, "remove")
@@ -459,7 +459,7 @@ final class FirstRunUITests: UITestCase {
         shoot(app, "settings-renamed")
         app.section("Team").tap()
         app.buttons["Members"].tap()
-        XCTAssertTrue(app.staticTexts["1 member"].waitForExistence(timeout: 5), "Members counts only the people left")
+        XCTAssertTrue(app.staticTexts["1 member"].appears(within: 5), "Members counts only the people left")
         XCTAssertFalse(app.staticTexts["Daniel Bakker"].exists)
         XCTAssertTrue(app.buttons["Leave Praise"].exists, "the leave button names the church Praise")
         shoot(app, "members-after")
@@ -479,13 +479,13 @@ final class FirstRunUITests: UITestCase {
         app.openSignInSheetFromInviteCode()
         let apple = app.buttons["sign-in-apple"]
         let google = app.buttons["sign-in-google"]
-        XCTAssertTrue(google.waitForExistence(timeout: 10), "the sign-in sheet offers Google")
+        XCTAssertTrue(google.appears(within: 10), "the sign-in sheet offers Google")
         XCTAssertEqual(apple.label, "Sign in with Apple")
         XCTAssertEqual(google.label, "Sign in with Google")
         XCTAssertLessThan(apple.frame.maxY, google.frame.minY, "Apple comes first and Google under it")
         shoot(app, "sign-in-sheet")
         google.tap()
-        XCTAssertTrue(app.buttons["rename-group"].waitForExistence(timeout: 20), "signed in, Settings shows the leader's church")
+        XCTAssertTrue(app.buttons["rename-group"].appears(within: 20), "signed in, Settings shows the leader's church")
         // Settings is drawn under the sheet while the sheet slides away, so the sheet can still be there when Settings first shows
         // (the nightly run, 2026-11-28, and one run in ten on a task's simulator): it is given time to go, not read at that moment.
         XCTAssertTrue(google.waitForNonExistence(timeout: 5), "the sheet goes once the person is signed in")
@@ -512,7 +512,7 @@ final class FirstRunUITests: UITestCase {
         let app = launch(leaderID, name: "Anna Visser", extra: ["-plRoute", "settings"])
         app.buttons["I have an invite code"].tap()
         app.signInFromInviteCode()
-        XCTAssertTrue(app.buttons["rename-group"].waitForExistence(timeout: 20), "signed in, Settings shows the leader's church")
+        XCTAssertTrue(app.buttons["rename-group"].appears(within: 20), "signed in, Settings shows the leader's church")
         let link = app.buttons["link-google"]
         for _ in 0..<8 where !link.isHittable { app.swipeUp() }
         XCTAssertTrue(link.isHittable, "Settings offers to link the sign-in that is not linked yet")
@@ -569,14 +569,14 @@ final class FirstRunUITests: UITestCase {
         let app = launch(memberID, name: "Daniel Bakker")
         app.buttons["I have an invite code"].tap()
         app.signInFromInviteCode()
-        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20), "a member with a church lands on This Sunday")
+        XCTAssertTrue(app.navigationBars["This Sunday"].appears(within: 20), "a member with a church lands on This Sunday")
         func scriptNote(_ title: String) -> XCUIElement {
             app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
         }
 
         // The church has no Sunday on the server yet.
         let noLeader = app.staticTexts["The leader hasn't published this Sunday's songs yet."]
-        XCTAssertTrue(noLeader.waitForExistence(timeout: 5), "no Sunday yet: the card says the leader")
+        XCTAssertTrue(noLeader.appears(within: 5), "no Sunday yet: the card says the leader")
         shoot(app, "no-sunday")
 
         // A Sunday with a script note and no leader set, published because the server sends a member no Sunday before that.
@@ -588,7 +588,7 @@ final class FirstRunUITests: UITestCase {
         XCTAssertFalse(sundayID.isEmpty)
         XCTAssertEqual(api("POST", "churches/\(church.id)/sundays/\(sundayID)/publish", token: leader.token).0, 200)
         pull(app)
-        XCTAssertTrue(scriptNote("The leader's script note").waitForExistence(timeout: 40), "no leader set: the script note says the leader")
+        XCTAssertTrue(scriptNote("The leader's script note").appears(within: 40), "no leader set: the script note says the leader")
         XCTAssertTrue(noLeader.exists, "no leader set: the card says the leader")
         shoot(app, "no-leader")
 
@@ -599,7 +599,7 @@ final class FirstRunUITests: UITestCase {
                 body: ["roles": [["userID": leader.userID, "roleName": "Leader"]]]
             ).0, 300)
         pull(app)
-        XCTAssertTrue(scriptNote("Anna's script note").waitForExistence(timeout: 40), "a leader set: the script note names them")
+        XCTAssertTrue(scriptNote("Anna's script note").appears(within: 40), "a leader set: the script note names them")
         XCTAssertTrue(app.staticTexts["Anna hasn't published this Sunday's songs yet."].exists, "a leader set: the card names them")
         shoot(app, "leader-set")
     }
@@ -622,16 +622,16 @@ final class FirstRunUITests: UITestCase {
         let app = launch(memberID, name: "Daniel Bakker")
         app.buttons["I have an invite code"].tap()
         app.signInFromInviteCode()
-        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20), "a member with a church lands on This Sunday")
+        XCTAssertTrue(app.navigationBars["This Sunday"].appears(within: 20), "a member with a church lands on This Sunday")
         shoot(app, "session-signed-in")
         pull(app)
-        XCTAssertTrue(app.staticTexts["Rehearsal at nine"].waitForExistence(timeout: 40), "a sync round has saved the church's schedule")
+        XCTAssertTrue(app.staticTexts["Rehearsal at nine"].appears(within: 40), "a sync round has saved the church's schedule")
         XCTAssertTrue(app.staticTexts["The leader hasn't published this Sunday's songs yet."].exists, "the church has no Sunday")
         shoot(app, "session-on-this-sunday")
 
         XCTAssertEqual(api("DELETE", "me", token: member.token).0, 204, "the server ends the member's session")
         pull(app)
-        XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].waitForExistence(timeout: 40), "the app goes back to Welcome")
+        XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].appears(within: 40), "the app goes back to Welcome")
         shoot(app, "session-welcome")
     }
 
@@ -679,22 +679,22 @@ final class FirstRunUITests: UITestCase {
         let app = launch(memberID, name: "Daniel Bakker")
         app.buttons["I have an invite code"].tap()
         app.signInFromInviteCode()
-        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20), "a member with a church lands on This Sunday")
+        XCTAssertTrue(app.navigationBars["This Sunday"].appears(within: 20), "a member with a church lands on This Sunday")
         pull(app)
-        XCTAssertTrue(app.staticTexts["You're scheduled this Sunday"].waitForExistence(timeout: 40), "the member's Sundays arrive from the server")
+        XCTAssertTrue(app.staticTexts["You're scheduled this Sunday"].appears(within: 40), "the member's Sundays arrive from the server")
         app.buttons["See schedule"].tap()
 
         func check(_ sundayID: String, tells who: String, shot: String) {
             let card = app.descendants(matching: .any)["service-\(sundayID.uppercased())"].firstMatch
-            XCTAssertTrue(card.waitForExistence(timeout: 10), "the Sunday is on the Schedule")
+            XCTAssertTrue(card.appears(within: 10), "the Sunday is on the Schedule")
             let button = card.buttons["Can't make it? Tell \(who)"]
             // Only the next date shows whole; a folded row opens on a tap.
             if !button.exists { card.tap() }
-            XCTAssertTrue(button.waitForExistence(timeout: 5), "the opened Sunday has no Can't make it button")
+            XCTAssertTrue(button.appears(within: 5), "the opened Sunday has no Can't make it button")
             XCTAssertTrue(button.exists, "the button names \(who)")
             button.tap()
             let alert = app.alerts["Can't make it?"]
-            XCTAssertTrue(alert.waitForExistence(timeout: 5), "the button opens the alert")
+            XCTAssertTrue(alert.appears(within: 5), "the button opens the alert")
             XCTAssertTrue(alert.buttons["Tell \(who)"].exists, "the alert names \(who)")
             shoot(app, "alert-\(shot)")
             alert.buttons["Cancel"].tap()
@@ -712,10 +712,10 @@ final class FirstRunUITests: UITestCase {
 
         // Intent (PLS-289): Tell sends the notice through the server, and the button then offers to take it back.
         let card = app.descendants(matching: .any)["service-\(ledByLea.uppercased())"].firstMatch
-        XCTAssertTrue(card.buttons["Can't make it? Tell Lea"].waitForExistence(timeout: 5))
+        XCTAssertTrue(card.buttons["Can't make it? Tell Lea"].appears(within: 5))
         card.buttons["Can't make it? Tell Lea"].tap()
         app.alerts["Can't make it?"].buttons["Tell Lea"].tap()
-        XCTAssertTrue(card.buttons["You told Lea you can't make it. Undo"].waitForExistence(timeout: 5), "the card says Lea was told")
+        XCTAssertTrue(card.buttons["You told Lea you can't make it. Undo"].appears(within: 5), "the card says Lea was told")
         shoot(app, "told-lea")
         let told = NSPredicate { _, _ in self.apiUserIDs("churches/\(church.id)/sundays/\(ledByLea)/unavailable", token: lea.token).1 == [member.userID] }
         wait(for: [XCTNSPredicateExpectation(predicate: told, object: nil)], timeout: 30)
@@ -767,19 +767,19 @@ final class FirstRunUITests: UITestCase {
         var app = launch(memberID, name: "Daniel Bakker")
         app.buttons["I have an invite code"].tap()
         app.signInFromInviteCode()
-        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.navigationBars["This Sunday"].appears(within: 20))
         pull(app)
-        XCTAssertTrue(app.staticTexts["You're scheduled this Sunday"].waitForExistence(timeout: 40), "the member's date arrives from the server")
+        XCTAssertTrue(app.staticTexts["You're scheduled this Sunday"].appears(within: 40), "the member's date arrives from the server")
         app.buttons["See schedule"].tap()
         app.buttons["away-dates"].tap()
-        XCTAssertTrue(app.staticTexts["No away dates yet."].waitForExistence(timeout: 5), "the sheet opens with nothing marked")
+        XCTAssertTrue(app.staticTexts["No away dates yet."].appears(within: 5), "the sheet opens with nothing marked")
         shoot(app, "away-member-empty")
         app.buttons["away-add"].tap()
         let today = { () -> String in
             let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: .now)
             return String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)
         }()
-        XCTAssertTrue(app.descendants(matching: .any)["away-\(today)/\(today)"].waitForExistence(timeout: 5), "today joins the list")
+        XCTAssertTrue(app.descendants(matching: .any)["away-\(today)/\(today)"].appears(within: 5), "today joins the list")
         shoot(app, "away-member-marked")
         let kept = NSPredicate { _, _ in
             self.apiRows("me/away", token: member.token).map { "\($0["startsOn"] ?? "")/\($0["endsOn"] ?? "")" } == ["\(today)/\(today)"]
@@ -793,20 +793,20 @@ final class FirstRunUITests: UITestCase {
         app = launch(leadID, name: "Lea Leader")
         app.buttons["I have an invite code"].tap()
         app.signInFromInviteCode()
-        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.navigationBars["This Sunday"].appears(within: 20))
         pull(app)
-        XCTAssertTrue(app.staticTexts["You're scheduled this Sunday"].waitForExistence(timeout: 40), "the leader's date arrives from the server")
+        XCTAssertTrue(app.staticTexts["You're scheduled this Sunday"].appears(within: 40), "the leader's date arrives from the server")
         app.buttons["See schedule"].tap()
         let card = app.descendants(matching: .any)["service-\(sundayID.uppercased())"].firstMatch
-        XCTAssertTrue(card.waitForExistence(timeout: 10))
-        XCTAssertTrue(card.staticTexts["1 away"].waitForExistence(timeout: 40), "the leader's full refresh brings the away day")
+        XCTAssertTrue(card.appears(within: 10))
+        XCTAssertTrue(card.staticTexts["1 away"].appears(within: 40), "the leader's full refresh brings the away day")
         XCTAssertTrue(card.descendants(matching: .any)["Keys, Daniel Bakker, away"].exists, "his part says so")
         shoot(app, "away-leader-schedule")
         card.buttons["Edit \(Self.longDate(tonight))"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["away-line"].waitForExistence(timeout: 5), "the rota editor names who is away")
+        XCTAssertTrue(app.descendants(matching: .any)["away-line"].appears(within: 5), "the rota editor names who is away")
         XCTAssertTrue(app.staticTexts["Away this day: Daniel"].exists)
         app.descendants(matching: .any)["assign-Keys"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Daniel Bakker, away"].waitForExistence(timeout: 5), "his chip is marked away")
+        XCTAssertTrue(app.buttons["Daniel Bakker, away"].appears(within: 5), "his chip is marked away")
         shoot(app, "away-leader-editor")
     }
 
@@ -829,7 +829,7 @@ final class FirstRunUITests: UITestCase {
         let app = launch(id, name: "Anna Visser", extra: ["-plRoute", "song-holy"])
         app.buttons["I have an invite code"].tap()
         app.signInFromInviteCode()
-        XCTAssertTrue(app.buttons["Key, E"].waitForExistence(timeout: 40), "the chart opens in the key the person chose on their other phone")
+        XCTAssertTrue(app.buttons["Key, E"].appears(within: 40), "the chart opens in the key the person chose on their other phone")
         XCTAssertTrue(app.buttons["Capo, 2"].exists, "with their capo")
         shoot(app, "starter-settings-other-phone")
     }
@@ -842,7 +842,7 @@ final class FirstRunUITests: UITestCase {
         let app = launch(id, name: "")
         app.buttons["Get started"].tap()
         app.buttons["choice-church"].tap()
-        XCTAssertTrue(app.staticTexts["Create a church"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["Create a church"].appears(within: 20))
         for (field, text) in [("church-name", "New Life Church"), ("church-country", "Netherlands")] {
             let f = app.textFields[field]
             f.tap()
@@ -856,16 +856,16 @@ final class FirstRunUITests: UITestCase {
 
         // Asked once, before the church is made.
         let name = app.textFields["profile-name"]
-        XCTAssertTrue(name.waitForExistence(timeout: 20), "a person named Member is asked for a name before the church is made")
+        XCTAssertTrue(name.appears(within: 20), "a person named Member is asked for a name before the church is made")
         XCTAssertFalse(app.buttons["save-profile-name"].isEnabled, "an empty name cannot be saved")
         shoot(app, "add-your-name")
         name.tap()
         name.typeText("Roj Carranza")
         app.buttons["save-profile-name"].tap()
-        XCTAssertTrue(app.staticTexts["Invite your team"].waitForExistence(timeout: 30), "the church is made once the name is saved")
+        XCTAssertTrue(app.staticTexts["Invite your team"].appears(within: 30), "the church is made once the name is saved")
         XCTAssertEqual(api("GET", "me", token: signInThroughAPI(id, name: "").token).1?["displayName"] as? String, "Roj Carranza", "the server holds the name")
         app.buttons["Done"].tap()
-        XCTAssertTrue(app.navigationBars["This Sunday"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["This Sunday"].appears(within: 10))
 
         // Settings shows the name in a row that opens Profile.
         app.buttons["Settings, Roj Carranza"].tap()
@@ -873,7 +873,7 @@ final class FirstRunUITests: UITestCase {
         XCTAssertTrue(app.buttons["settings-profile"].label.hasPrefix("Roj Carranza"))
         shoot(app, "settings-profile-row")
         app.buttons["settings-profile"].tap()
-        XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: 10), "the row opens Profile")
+        XCTAssertTrue(app.navigationBars["Profile"].appears(within: 10), "the row opens Profile")
         let field = app.textFields["profile-name"]
         XCTAssertEqual(field.value as? String, "Roj Carranza", "Profile starts from the current name")
         XCTAssertFalse(app.buttons["save-profile-name"].isEnabled, "an unchanged name has nothing to save")
@@ -884,7 +884,7 @@ final class FirstRunUITests: UITestCase {
         field.typeText(" bitch")
         app.buttons["save-profile-name"].tap()
         XCTAssertTrue(
-            app.staticTexts["This name has a word that is not allowed in a group. Change it and try again."].waitForExistence(timeout: 5),
+            app.staticTexts["This name has a word that is not allowed in a group. Change it and try again."].appears(within: 5),
             "a filtered word is held back with a message")
         XCTAssertEqual(api("GET", "me", token: signInThroughAPI(id, name: "").token).1?["displayName"] as? String, "Roj Carranza", "nothing was sent")
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: " bitch".count))
@@ -895,7 +895,7 @@ final class FirstRunUITests: UITestCase {
         }
         wait(for: [XCTNSPredicateExpectation(predicate: saved, object: nil)], timeout: 30)
         app.buttons["BackButton"].tap()
-        XCTAssertTrue(app.buttons["settings-profile"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["settings-profile"].appears(within: 10))
         XCTAssertTrue(
             app.buttons["settings-profile"].label.hasPrefix("Roj Carranza Jr"), "Settings reads the new name: \(app.buttons["settings-profile"].label)")
         shoot(app, "settings-profile-renamed")

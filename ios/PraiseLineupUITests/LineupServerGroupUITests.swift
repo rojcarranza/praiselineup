@@ -56,7 +56,7 @@ final class LineupServerGroupUITests: UITestCase {
     }
 
     private func wait(_ element: XCUIElement, _ timeout: TimeInterval, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(element.waitForExistence(timeout: timeout), message, file: file, line: line)
+        XCTAssertTrue(element.appears(within: timeout), message, file: file, line: line)
     }
 
     private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
@@ -286,7 +286,7 @@ final class LineupServerGroupUITests: UITestCase {
 
         // Closed and opened again without the reset: the saved copy still has the rows.
         let again = launch(id, reset: false)
-        if again.buttons["I have an invite code"].waitForExistence(timeout: 6) {
+        if again.buttons["I have an invite code"].appears(within: 6) {
             again.buttons["I have an invite code"].tap()
             again.signInFromInviteCode()
         }
@@ -659,7 +659,7 @@ final class LineupServerGroupUITests: UITestCase {
         app.buttons["Save"].tap()
         // On a good connection the answer comes within seconds of Save, as soon as this test can look at the chart.
         try waitForServer(session, "the song's first save") { $0.songs.values.contains("Evening Hymn") }
-        let blank = app.staticTexts["Song not found"].waitForExistence(timeout: 5)
+        let blank = app.staticTexts["Song not found"].appears(within: 5)
         shoot("chart-1-after-first-save")
         XCTAssertFalse(blank, "the chart went blank when the first save's answer gave the song the server's id")
         wait(app.buttons["Key, G"], 15, "the chart lost its dock")
@@ -738,7 +738,7 @@ final class LineupServerGroupUITests: UITestCase {
 
         try hold("")
         try waitForServer(session, "the hymn's first save") { $0.songs.values.contains("All Hail the Power of Jesus' Name") }
-        let blank = app.staticTexts["Song not found"].waitForExistence(timeout: 5)
+        let blank = app.staticTexts["Song not found"].appears(within: 5)
         shoot("sunday-chart-after-first-save")
         XCTAssertFalse(blank, "the chart went blank when the first save's answer gave the hymn the church song's id")
         XCTAssertTrue(app.buttons["Key, G"].exists, "the chart lost its dock")

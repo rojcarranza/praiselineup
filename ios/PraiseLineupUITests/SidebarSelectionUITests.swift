@@ -23,13 +23,13 @@ final class SidebarSelectionUITests: UITestCase {
         var arguments: [String] = ["-plRoute", "sunday", "-myPart", "Chords", "-smallestTextSize", "14"] + extra
         let app = launch(LaunchScenario(arguments: arguments, freshRoot: true))
         let sidebar = app.collectionViews["Sidebar"]
-        XCTAssertTrue(sidebar.waitForExistence(timeout: 15), "the sidebar did not show")
+        XCTAssertTrue(sidebar.appears(within: 15), "the sidebar did not show")
         let names = ["Library", "Tools", "Team", "Settings", "Sunday"]
         var problems: [String] = []
         for name in names {
             sidebar.staticTexts[name].tap()
             let row = sidebar.cells.containing(.staticText, identifier: name).firstMatch
-            guard row.waitForExistence(timeout: 5) else {
+            guard row.appears(within: 5) else {
                 problems.append("\(name) has no row")
                 continue
             }

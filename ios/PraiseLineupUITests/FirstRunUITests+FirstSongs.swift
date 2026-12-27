@@ -20,7 +20,7 @@ extension FirstRunUITests {
     private func pickerRow(_ app: XCUIApplication, _ query: String, id: String) -> XCUIElement {
         app.searchSongbookPicker(query)
         let row = app.buttons["songbook-pick-\(id)"]
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "the picker lists \(id)")
+        XCTAssertTrue(row.appears(within: 5), "the picker lists \(id)")
         return row
     }
 
@@ -28,9 +28,9 @@ extension FirstRunUITests {
         let id = "ui-first-songs-\(UUID().uuidString.prefix(8))"
         let app = launch(id, name: "Sam Mulder")
         app.buttons["Get started"].tap()
-        XCTAssertTrue(app.buttons["choice-band"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["choice-band"].appears(within: 5))
         app.buttons["choice-band"].tap()
-        XCTAssertTrue(app.staticTexts["Start your band"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Start your band"].appears(within: 5))
         for (field, text) in [("band-name", "The Wanderers"), ("band-part", "Drums")] {
             let f = app.textFields[field]
             f.tap()
@@ -40,9 +40,9 @@ extension FirstRunUITests {
         app.buttons["I am 16 or older"].tap()
         app.buttons["Sign in and start"].tap()
         app.chooseSignIn()
-        XCTAssertTrue(app.staticTexts["Invite your band"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["Invite your band"].appears(within: 20))
         app.buttons["Done"].tap()
-        XCTAssertTrue(app.navigationBars["Next gig"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Next gig"].appears(within: 10))
 
         let leader = signInThroughAPI(id, name: "Sam Mulder")
         let church = try XCTUnwrap(apiRows("churches", token: leader.token).first?["id"] as? String, "the server holds the band")
@@ -50,17 +50,17 @@ extension FirstRunUITests {
         // Getting started's Add your songs: Pick from the Songbook, two songs, into the band.
         let pick = app.buttons["guide-pick-songbook"]
         for _ in 0..<4 where !pick.isHittable { app.swipeUp() }
-        XCTAssertTrue(pick.waitForExistence(timeout: 5), "Add your songs offers the Songbook")
+        XCTAssertTrue(pick.appears(within: 5), "Add your songs offers the Songbook")
         let before = app.staticTexts["guide-count"].label
         pick.tap()
-        XCTAssertTrue(app.staticTexts["songbook-picker-group"].waitForExistence(timeout: 10), "the picker says the songs go to the band")
+        XCTAssertTrue(app.staticTexts["songbook-picker-group"].appears(within: 10), "the picker says the songs go to the band")
         XCTAssertTrue(app.staticTexts["songbook-picker-group"].label.contains("The Wanderers"))
         pickerRow(app, "Mighty Fortress", id: "mighty-fortress").tap()
         pickerRow(app, "All Hail", id: "all-hail").tap()
         XCTAssertEqual(app.buttons["songbook-picker-add"].label, "Add 2 songs to The Wanderers")
         shoot(app, "first-songs-band-picker")
         app.buttons["songbook-picker-add"].tap()
-        XCTAssertTrue(app.buttons["guide-addSongs"].waitForExistence(timeout: 10), "Add your songs is a done row now")
+        XCTAssertTrue(app.buttons["guide-addSongs"].appears(within: 10), "Add your songs is a done row now")
         XCTAssertEqual(app.buttons["guide-addSongs"].value as? String, "Done")
         XCTAssertNotEqual(app.staticTexts["guide-count"].label, before, "the step ticks")
         shoot(app, "first-songs-band-guide")
@@ -71,12 +71,12 @@ extension FirstRunUITests {
         // The Library's Add song, as the leader of this one band: its Pick from the Songbook adds to the band too.
         app.section("Library").tap()
         let add = app.buttons["Add song"].firstMatch
-        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        XCTAssertTrue(add.appears(within: 5))
         add.tap()
         let songbookRow = app.buttons["add-song-songbook"]
-        XCTAssertTrue(songbookRow.waitForExistence(timeout: 5), "Add song offers the Songbook")
+        XCTAssertTrue(songbookRow.appears(within: 5), "Add song offers the Songbook")
         songbookRow.tap()
-        XCTAssertTrue(app.staticTexts["songbook-picker-group"].waitForExistence(timeout: 10), "the picker says the songs go to the band")
+        XCTAssertTrue(app.staticTexts["songbook-picker-group"].appears(within: 10), "the picker says the songs go to the band")
         let held = pickerRow(app, "Mighty Fortress", id: "mighty-fortress")
         XCTAssertEqual(held.value as? String, "In the library", "a song the band holds reads In the library")
         pickerRow(app, "Abide", id: "abide").tap()

@@ -71,7 +71,7 @@ final class OwnerAdminUITests: UITestCase {
                     "-appearance", "Light",
                 ], freshRoot: true))
         let invite = app.buttons["I have an invite code"]
-        XCTAssertTrue(invite.waitForExistence(timeout: 15))
+        XCTAssertTrue(invite.appears(within: 15))
         invite.tap()
         app.signInFromInviteCode()
         return app
@@ -101,16 +101,16 @@ final class OwnerAdminUITests: UITestCase {
         _ = account(memberID, name: "Ruth de Vries")
         let app = launch(memberID, name: "Ruth de Vries")
         let banner = app.staticTexts["Update 1.2"]
-        XCTAssertTrue(banner.waitForExistence(timeout: 30), "a signed-in member sees the owner's announcement")
+        XCTAssertTrue(banner.appears(within: 30), "a signed-in member sees the owner's announcement")
         XCTAssertTrue(app.staticTexts["Charts load faster."].exists)
         shoot(app, "member-banner")
         app.buttons["Dismiss"].firstMatch.tap()
-        XCTAssertFalse(banner.waitForExistence(timeout: 3), "closing the banner removes it")
+        XCTAssertTrue(banner.waitForNonExistence(timeout: 3), "closing the banner removes it")
 
         app.buttons["Settings, Ruth de Vries"].tap()
-        XCTAssertTrue(app.buttons["rename-group"].waitForExistence(timeout: 10) || app.buttons["sign-out"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["rename-group"].appears(within: 10) || app.buttons["sign-out"].appears(within: 10))
         for _ in 0..<6 where !app.buttons["sign-out"].isHittable { app.swipeUp() }
-        XCTAssertFalse(app.buttons["owner-admin"].exists, "only the owner's account has the admin row")
+        XCTAssertFalse(app.buttons["owner-admin"].appears(within: 1), "only the owner's account has the admin row")
     }
 
     // MARK: The owner
@@ -121,17 +121,17 @@ final class OwnerAdminUITests: UITestCase {
         let owner = account(ownerID, name: "Roj Owner")
         cleanup.append { self.api("PUT", "admin/config", token: owner, body: [:]) }
         let app = launch(ownerID, name: "Roj Owner")
-        XCTAssertTrue(app.buttons["Settings, Roj Owner"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["Settings, Roj Owner"].appears(within: 30))
         app.buttons["Settings, Roj Owner"].tap()
         let row = app.buttons["owner-admin"]
         // The row appears once the server has answered the owner check, which can be after Settings has opened.
-        XCTAssertTrue(row.waitForExistence(timeout: 30), "the owner's Settings has the admin row")
+        XCTAssertTrue(row.appears(within: 30), "the owner's Settings has the admin row")
         for _ in 0..<8 where !row.isHittable { app.swipeUp() }
         XCTAssertTrue(row.isHittable, "the admin row can be tapped")
         shoot(app, "owner-settings-row")
         row.tap()
-        XCTAssertTrue(app.navigationBars["Owner admin"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.descendants(matching: .any)["admin-stat-groups"].waitForExistence(timeout: 20), "the counts come from the server")
+        XCTAssertTrue(app.navigationBars["Owner admin"].appears(within: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["admin-stat-groups"].appears(within: 20), "the counts come from the server")
         shoot(app, "owner-admin")
 
         let new = app.buttons["admin-new-announcement"]
@@ -142,7 +142,7 @@ final class OwnerAdminUITests: UITestCase {
         type("Charts load faster.", into: text)
         shoot(app, "owner-new-announcement")
         app.buttons["admin-post"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["admin-announcement"].waitForExistence(timeout: 20), "the posted announcement is listed")
+        XCTAssertTrue(app.descendants(matching: .any)["admin-announcement"].appears(within: 20), "the posted announcement is listed")
         XCTAssertTrue(app.staticTexts["Update 1.2"].exists)
         shoot(app, "owner-announcement-listed")
         app.buttons["Remove"].firstMatch.tap()

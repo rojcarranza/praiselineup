@@ -31,7 +31,7 @@ final class PerformanceUITests: UITestCase {
     func testLaunchTime() {
         let app = app(route: "sunday", state: "offline=1")
         measure(metrics: [XCTApplicationLaunchMetric(waitUntilResponsive: true)], options: options) { launchOnFreshDataRoot(app) }
-        XCTAssertTrue(app.buttons["Start stage mode"].waitForExistence(timeout: 10), "This Sunday did not show")
+        XCTAssertTrue(app.buttons["Start stage mode"].appears(within: 10), "This Sunday did not show")
     }
 
     /// Peak memory of the app while stage mode pages through the five sample songs, in a newly launched app for each run, from the moment
@@ -43,7 +43,8 @@ final class PerformanceUITests: UITestCase {
         let app = app(route: "stage")
         measure(metrics: [XCTMemoryMetric(application: app)], options: manualOptions) {
             launchOnFreshDataRoot(app)
-            XCTAssertTrue(app.buttons["Hold to exit"].waitForExistence(timeout: 30), "stage mode did not open")
+            XCTAssertTrue(app.buttons["Hold to exit"].appears(within: 30), "stage mode did not open")
+            Thread.sleep(forTimeInterval: 1.5)  // a measurement must not overlap the previous step's own work
             startMeasuring()
             for _ in 0..<5 { app.buttons["stage-next"].tap() }
             for _ in 0..<5 { app.buttons["stage-previous"].tap() }
@@ -57,15 +58,16 @@ final class PerformanceUITests: UITestCase {
         let app = app(route: "sunday", state: "offline=1")
         start(app)
         let start = app.buttons["Start stage mode"]
-        XCTAssertTrue(start.waitForExistence(timeout: 10), "This Sunday did not show")
+        XCTAssertTrue(start.appears(within: 10), "This Sunday did not show")
         let hold = app.buttons["Hold to exit"]
         measure(metrics: [XCTClockMetric()], options: manualOptions) {
+            Thread.sleep(forTimeInterval: 1.5)  // a measurement must not overlap the previous step's own work
             startMeasuring()
             start.tap()
-            XCTAssertTrue(app.staticTexts["SONG 1 OF 5"].waitForExistence(timeout: 5), "stage mode did not open")
+            XCTAssertTrue(app.staticTexts["SONG 1 OF 5"].appears(within: 5), "stage mode did not open")
             stopMeasuring()
             hold.press(forDuration: 1.3)
-            XCTAssertTrue(start.waitForExistence(timeout: 5), "This Sunday did not come back")
+            XCTAssertTrue(start.appears(within: 5), "This Sunday did not come back")
         }
         app.terminate()
     }
@@ -79,13 +81,13 @@ final class PerformanceUITests: UITestCase {
         let app = app(route: "sunday", state: "groups=2,large=400")
         start(app)
         let bar = app.tabBars.firstMatch
-        XCTAssertTrue(bar.waitForExistence(timeout: 30), "the tab bar did not show")
+        XCTAssertTrue(bar.appears(within: 30), "the tab bar did not show")
         let metrics = ["ToLibrary", "ToTools", "ToLineup"].map {
             XCTOSSignpostMetric(subsystem: "com.rojcarranza.praiselineup.speed", category: "TabSwitch", name: $0)
         }
         func visit(_ tab: String) {
             bar.buttons[tab].tap()
-            XCTAssertTrue(app.navigationBars[tab].waitForExistence(timeout: 10), "\(tab) did not show")
+            XCTAssertTrue(app.navigationBars[tab].appears(within: 10), "\(tab) did not show")
             // Leaves the switch's own work, and what it set going after the frame, time to finish before the next tap.
             Thread.sleep(forTimeInterval: 1.5)
         }
@@ -109,14 +111,16 @@ final class PerformanceUITests: UITestCase {
         measure(metrics: metrics, options: options) {
             launchOnFreshDataRoot(app)
             let bar = app.tabBars.firstMatch
-            XCTAssertTrue(bar.waitForExistence(timeout: 60), "the tab bar did not show")
+            XCTAssertTrue(bar.appears(within: 60), "the tab bar did not show")
+            Thread.sleep(forTimeInterval: 1.5)  // a measurement must not overlap the previous step's own work
             bar.buttons["Library"].tap()
             let search = app.textFields["Search all libraries"]
-            XCTAssertTrue(search.waitForExistence(timeout: 30), "Library did not show")
+            XCTAssertTrue(search.appears(within: 30), "Library did not show")
+            Thread.sleep(forTimeInterval: 1.5)  // a measurement must not overlap the previous step's own work
             search.tap()
             search.typeText("g")
             let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'song-'")).firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 30), "the search did not answer")
+            XCTAssertTrue(row.appears(within: 30), "the search did not answer")
             // Leaves the letter's own work time to finish before the app goes.
             Thread.sleep(forTimeInterval: 1.5)
             app.terminate()
@@ -138,17 +142,18 @@ final class PerformanceUITests: UITestCase {
         measure(metrics: metrics, options: options) {
             launchOnFreshDataRoot(app)
             let add = app.buttons["Add from library"]
-            XCTAssertTrue(add.waitForExistence(timeout: 60), "the lineup editor did not open")
+            XCTAssertTrue(add.appears(within: 60), "the lineup editor did not open")
+            Thread.sleep(forTimeInterval: 1.5)  // a measurement must not overlap the previous step's own work
             for _ in 0..<6 where !add.isHittable { app.swipeDown() }
             add.tap()
             let search = app.textFields["Title, artist or key"]
-            XCTAssertTrue(search.waitForExistence(timeout: 30), "Add from library did not open")
+            XCTAssertTrue(search.appears(within: 30), "Add from library did not open")
             // Leaves the opening's own work time to finish before the first letter.
             Thread.sleep(forTimeInterval: 1.5)  // a measurement must not overlap the previous step's own work
             search.tap()
             search.typeText("h")
             let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'add-'")).firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 30), "the search did not answer")
+            XCTAssertTrue(row.appears(within: 30), "the search did not answer")
             Thread.sleep(forTimeInterval: 1.5)  // a measurement must not overlap the previous step's own work
             app.terminate()
         }
@@ -163,7 +168,7 @@ final class PerformanceUITests: UITestCase {
         let app = app(route: "song-editor-C0C0C0C0-0000-4000-8000-000000000198", state: "groups=2,large=200")
         start(app)
         let chart = app.textViews["chart-editor"]
-        XCTAssertTrue(chart.waitForExistence(timeout: 60), "the song editor did not open")
+        XCTAssertTrue(chart.appears(within: 60), "the song editor did not open")
         // The seed picks its charts by position among the starter songs, so a starter song added, removed or moved would open another
         // chart here and the journeys would time a short one without failing.
         let eyebrow = app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Editing · Soldiers of Christ, Arise")).firstMatch
@@ -177,7 +182,7 @@ final class PerformanceUITests: UITestCase {
     private func takesKeys(_ field: XCUIElement, tapping point: XCUICoordinate, in app: XCUIApplication) -> Bool {
         for _ in 0..<4 {
             point.tap()
-            if app.keyboards.firstMatch.waitForExistence(timeout: 5), field.value(forKey: "hasKeyboardFocus") as? Bool == true { return true }
+            if app.givesKeys(to: field, within: 5) { return true }
         }
         return false
     }
@@ -233,10 +238,11 @@ final class PerformanceUITests: UITestCase {
         measure(metrics: metrics, options: options) {
             launchOnFreshDataRoot(app)
             let build = app.buttons["build-setlist"]
-            XCTAssertTrue(build.waitForExistence(timeout: 60), "Practice did not show")
+            XCTAssertTrue(build.appears(within: 60), "Practice did not show")
+            Thread.sleep(forTimeInterval: 1.5)  // a measurement must not overlap the previous step's own work
             for _ in 0..<6 where !build.isHittable { app.swipeUp() }
             build.tap()
-            XCTAssertTrue(app.buttons["save-setlist"].waitForExistence(timeout: 30), "Build a setlist did not open")
+            XCTAssertTrue(app.buttons["save-setlist"].appears(within: 30), "Build a setlist did not open")
             Thread.sleep(forTimeInterval: 1.5)  // a measurement must not overlap the previous step's own work
             app.terminate()
         }

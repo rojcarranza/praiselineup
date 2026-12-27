@@ -7,7 +7,7 @@ extension XCUIApplication {
     /// On Settings: My part on Drums, Dark, the Sunrise light theme (and its app icon), stage mode Light and the smallest text size at
     /// 17 pt, from wherever this simulator was left.
     func chooseDisplayChoices(file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(buttons["my-part-drums"].waitForExistence(timeout: 10), "Settings shows My part", file: file, line: line)
+        XCTAssertTrue(buttons["my-part-drums"].appears(within: 10), "Settings shows My part", file: file, line: line)
         buttons["my-part-drums"].tap()
         displaySegment("appearance", "Dark").tap()
         let sunrise = buttons["light-theme-sunrise"]
@@ -51,18 +51,18 @@ extension XCUIApplication {
         buttons["Get started"].tap()
         buttons["choice-just-me"].tap()
         let skip = buttons["instrument-skip"]
-        XCTAssertTrue(skip.waitForExistence(timeout: 5), "first run asks for an instrument", file: file, line: line)
+        XCTAssertTrue(skip.appears(within: 5), "first run asks for an instrument", file: file, line: line)
         skip.tap()
         let settings = buttons.matching(NSPredicate(format: "label BEGINSWITH 'Settings'")).firstMatch
-        XCTAssertTrue(settings.waitForExistence(timeout: 10), "Practice's avatar opens Settings", file: file, line: line)
+        XCTAssertTrue(settings.appears(within: 10), "Practice's avatar opens Settings", file: file, line: line)
         settings.tap()
-        XCTAssertTrue(buttons["my-part-guitar"].waitForExistence(timeout: 5), "Settings shows My part", file: file, line: line)
+        XCTAssertTrue(buttons["my-part-guitar"].appears(within: 5), "Settings shows My part", file: file, line: line)
     }
 
     /// A new install's choices, on Settings: My part on Guitar (chords, with guitar diagrams), Automatic, the Volt by day light theme, stage
     /// mode the same as the app, and the smallest text size at 14 pt, the design's chart-size-min.
     func assertNewInstallChoices(_ when: String, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(buttons["my-part-guitar"].waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(buttons["my-part-guitar"].appears(within: 5), file: file, line: line)
         XCTAssertTrue(buttons["my-part-guitar"].isSelected, "My part is not back on Guitar \(when)", file: file, line: line)
         XCTAssertTrue(displaySegment("appearance", "Automatic").isSelected, "the appearance is not back on Automatic \(when)", file: file, line: line)
         XCTAssertTrue(buttons["light-theme-volt"].isSelected, "the light theme is not back on Volt by day \(when)", file: file, line: line)
@@ -77,7 +77,7 @@ extension XCUIApplication {
     func chooseDrumBeat(file: StaticString = #filePath, line: UInt = #line) {
         section("Tools").tap()
         let drums = buttons["Drum beat"]
-        XCTAssertTrue(drums.waitForExistence(timeout: 10), "Tools shows the metronome's sounds", file: file, line: line)
+        XCTAssertTrue(drums.appears(within: 10), "Tools shows the metronome's sounds", file: file, line: line)
         drums.tap()
         XCTAssertTrue(drums.isSelected, "Drum beat took", file: file, line: line)
         section(UIDevice.current.userInterfaceIdiom == .pad ? "Settings" : "Practice").tap()
@@ -87,7 +87,7 @@ extension XCUIApplication {
     func assertClickSound(_ when: String, file: StaticString = #filePath, line: UInt = #line) {
         section("Tools").tap()
         let click = buttons["Click"]
-        XCTAssertTrue(click.waitForExistence(timeout: 10), "Tools shows the metronome's sounds", file: file, line: line)
+        XCTAssertTrue(click.appears(within: 10), "Tools shows the metronome's sounds", file: file, line: line)
         XCTAssertTrue(click.isSelected, "the metronome is not back on Click \(when)", file: file, line: line)
     }
 

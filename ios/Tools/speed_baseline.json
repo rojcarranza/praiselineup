@@ -10,7 +10,7 @@
     "allowedSlowdownPercent": 15
   },
   "Stage opening": {
-    "median": 1.8526,
+    "median": 0.8825,
     "unit": "s",
     "allowedSlowdownPercent": 30
   },

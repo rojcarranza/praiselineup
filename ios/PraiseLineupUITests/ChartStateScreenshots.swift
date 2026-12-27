@@ -125,7 +125,7 @@ final class ChartStateScreenshots: UITestCase {
                 }
                 for tap in [shot.tap, shot.tap2, shot.tap3].compactMap({ $0 }) {
                     let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", tap)).firstMatch
-                    _ = button.waitForExistence(timeout: 5)
+                    _ = button.appears(within: 5)
                     // A tap while the sheet is still sliding in is dropped (seen on iPad), so wait until the button can be hit.
                     for _ in 0..<20 where !button.isHittable { Thread.sleep(forTimeInterval: 0.25) }
                     button.tap()

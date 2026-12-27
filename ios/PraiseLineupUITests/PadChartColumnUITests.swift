@@ -28,20 +28,20 @@ final class PadChartColumnUITests: UITestCase {
 
     private func remove(_ title: String, in app: XCUIApplication) {
         let remove = app.buttons["Remove \(title)"]
-        XCTAssertTrue(remove.waitForExistence(timeout: 10), "the editor did not offer to remove \(title)")
+        XCTAssertTrue(remove.appears(within: 10), "the editor did not offer to remove \(title)")
         remove.tap()
     }
 
     func testTheChartColumnStopsShowingASongTakenOutOfThisSundaysSetlist() {
         let app = launch(route: "sunday", state: "announce=0")
         let holy = element(app, "song-holy")
-        XCTAssertTrue(holy.waitForExistence(timeout: 15), "This Sunday did not open")
+        XCTAssertTrue(holy.appears(within: 15), "This Sunday did not open")
         holy.tap()
         XCTAssertTrue(app.staticTexts["Choose a song"].waitForNonExistence(timeout: 10), "the chart did not open beside This Sunday")
         shoot("this-sunday-before-removal")
         app.buttons["Edit setlist"].tap()
         remove("Holy, Holy, Holy", in: app)
-        XCTAssertTrue(app.staticTexts["Choose a song"].waitForExistence(timeout: 5), "the chart column kept showing a song taken out of the setlist")
+        XCTAssertTrue(app.staticTexts["Choose a song"].appears(within: 5), "the chart column kept showing a song taken out of the setlist")
         shoot("this-sunday-after-removal")
     }
 
@@ -50,11 +50,11 @@ final class PadChartColumnUITests: UITestCase {
     func testTheEmptyColumnsHintHasEnoughContrast() throws {
         let app = launch(route: "sunday", state: "announce=0")
         let editSetlist = app.buttons["Edit setlist"]
-        XCTAssertTrue(editSetlist.waitForExistence(timeout: 15), "This Sunday did not open")
+        XCTAssertTrue(editSetlist.appears(within: 15), "This Sunday did not open")
         editSetlist.tap()
         remove("Holy, Holy, Holy", in: app)
         let hint = "Pick a song from the setlist to see its chart."
-        XCTAssertTrue(app.staticTexts[hint].waitForExistence(timeout: 5), "the chart column is not empty")
+        XCTAssertTrue(app.staticTexts[hint].appears(within: 5), "the chart column is not empty")
         shoot("empty-setlist-column")
         var findings: [String] = []
         try app.performAccessibilityAudit(for: .contrast) { issue in
@@ -67,22 +67,22 @@ final class PadChartColumnUITests: UITestCase {
     func testTheChartColumnStopsShowingASongTakenOutOfADatesSetlist() {
         let app = launch(route: "schedule", state: "band=1,announce=0,rehearsalSetlist=1")
         let dates = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'open-'")).firstMatch
-        XCTAssertTrue(dates.waitForExistence(timeout: 10), "the Schedule shows no date")
+        XCTAssertTrue(dates.appears(within: 10), "the Schedule shows no date")
         let open = app.buttons["Open rehearsal"].firstMatch
         let folded = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'service-'")).firstMatch
         if !open.exists, folded.exists { folded.tap() }
-        XCTAssertTrue(open.waitForExistence(timeout: 5), "the Schedule has no Open rehearsal button")
+        XCTAssertTrue(open.appears(within: 5), "the Schedule has no Open rehearsal button")
         for _ in 0..<4 where !open.isHittable { app.swipeUp() }
         open.tap()
         let vision = element(app, "song-vision")
-        XCTAssertTrue(vision.waitForExistence(timeout: 10), "the rehearsal's setlist does not list Be Thou My Vision")
+        XCTAssertTrue(vision.appears(within: 10), "the rehearsal's setlist does not list Be Thou My Vision")
         vision.tap()
-        XCTAssertTrue(app.buttons["Key, E"].waitForExistence(timeout: 10), "the rehearsal's chart did not open beside its page")
+        XCTAssertTrue(app.buttons["Key, E"].appears(within: 10), "the rehearsal's chart did not open beside its page")
         shoot("date-before-removal")
         element(app, "edit-setlist").tap()
         remove("Be Thou My Vision", in: app)
         XCTAssertTrue(
-            app.staticTexts["Choose a song"].waitForExistence(timeout: 5),
+            app.staticTexts["Choose a song"].appears(within: 5),
             "the chart column kept showing a song taken out of the date's setlist")
         shoot("date-after-removal")
     }
@@ -90,22 +90,22 @@ final class PadChartColumnUITests: UITestCase {
     func testAnEditChartSessionSurvivesItsSongLeavingTheSetlistUntilItEnds() {
         let app = launch(route: "sunday", state: "announce=0")
         let edit = app.buttons["song-edit"]
-        XCTAssertTrue(edit.waitForExistence(timeout: 15), "no chart is open beside This Sunday")
+        XCTAssertTrue(edit.appears(within: 15), "no chart is open beside This Sunday")
         edit.tap()
         let chord = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'chord D'")).firstMatch
-        XCTAssertTrue(chord.waitForExistence(timeout: 5), "Edit chart did not open")
+        XCTAssertTrue(chord.appears(within: 5), "Edit chart did not open")
         chord.tap()
-        XCTAssertTrue(app.buttons["Hide for me"].waitForExistence(timeout: 5), "the chord's menu did not open")
+        XCTAssertTrue(app.buttons["Hide for me"].appears(within: 5), "the chord's menu did not open")
         app.buttons["Hide for me"].tap()
         app.buttons["Edit setlist"].tap()
         remove("Holy, Holy, Holy", in: app)
-        XCTAssertFalse(app.staticTexts["Choose a song"].waitForExistence(timeout: 3), "the unsaved Edit chart work was dropped when its song left the setlist")
+        XCTAssertFalse(app.staticTexts["Choose a song"].appears(within: 3), "the unsaved Edit chart work was dropped when its song left the setlist")
         XCTAssertTrue(app.buttons["edit-done"].exists, "Edit chart closed under the leader")
         app.buttons["edit-done"].tap()
         let asks = app.alerts["Save your changes?"]
-        XCTAssertTrue(asks.waitForExistence(timeout: 5), "Done did not ask about the unsaved chart change")
+        XCTAssertTrue(asks.appears(within: 5), "Done did not ask about the unsaved chart change")
         asks.buttons["Discard changes"].tap()
-        XCTAssertTrue(app.staticTexts["Choose a song"].waitForExistence(timeout: 10), "the column kept a song taken out of the setlist after the edit ended")
+        XCTAssertTrue(app.staticTexts["Choose a song"].appears(within: 10), "the column kept a song taken out of the setlist after the edit ended")
     }
 
     /// Intent (the captain's choice on the review of PLS-1135): the column follows the song the chart shows, so a drummer's Next moves
@@ -114,22 +114,22 @@ final class PadChartColumnUITests: UITestCase {
         let app = launch(
             LaunchScenario(arguments: ["-plRoute", "sunday", "-myPart", "Drums", "-smallestTextSize", "14", "-plState", "announce=0"], freshRoot: true))
         let holy = element(app, "song-holy")
-        XCTAssertTrue(holy.waitForExistence(timeout: 15), "This Sunday did not open")
+        XCTAssertTrue(holy.appears(within: 15), "This Sunday did not open")
         holy.tap()
         let next = app.buttons["Next song"]
-        XCTAssertTrue(next.waitForExistence(timeout: 10), "the drummer's chart has no Next song")
+        XCTAssertTrue(next.appears(within: 10), "the drummer's chart has no Next song")
         next.tap()
-        XCTAssertTrue(app.staticTexts["Come Thou Fount"].waitForExistence(timeout: 5), "Next did not move the chart to Come Thou Fount")
+        XCTAssertTrue(app.staticTexts["Come Thou Fount"].appears(within: 5), "Next did not move the chart to Come Thou Fount")
         // The row of the song the chart opened as is no longer the open one: a tap on it opens Holy, the first song, again.
         holy.tap()
         XCTAssertTrue(app.buttons["Previous song"].isEnabled == false, "a tap on Holy did not bring its chart back")
         next.tap()
-        XCTAssertTrue(app.staticTexts["Come Thou Fount"].waitForExistence(timeout: 5), "Next did not move the chart on again")
+        XCTAssertTrue(app.staticTexts["Come Thou Fount"].appears(within: 5), "Next did not move the chart on again")
         app.buttons["Edit setlist"].tap()
         remove("Holy, Holy, Holy", in: app)
-        XCTAssertFalse(app.staticTexts["Choose a song"].waitForExistence(timeout: 3), "taking out the first song cleared a chart that shows another")
+        XCTAssertFalse(app.staticTexts["Choose a song"].appears(within: 3), "taking out the first song cleared a chart that shows another")
         remove("Come Thou Fount", in: app)
-        XCTAssertTrue(app.staticTexts["Choose a song"].waitForExistence(timeout: 5), "the chart stayed after the song it shows left the setlist")
+        XCTAssertTrue(app.staticTexts["Choose a song"].appears(within: 5), "the chart stayed after the song it shows left the setlist")
     }
 
     /// Intent (the review of this change): a tap on a song opens its chart even after the song the chart showed has left the setlist.
@@ -137,17 +137,17 @@ final class PadChartColumnUITests: UITestCase {
         let app = launch(
             LaunchScenario(arguments: ["-plRoute", "sunday", "-myPart", "Drums", "-smallestTextSize", "14", "-plState", "announce=0"], freshRoot: true))
         let holy = element(app, "song-holy")
-        XCTAssertTrue(holy.waitForExistence(timeout: 15), "This Sunday did not open")
+        XCTAssertTrue(holy.appears(within: 15), "This Sunday did not open")
         holy.tap()
         let next = app.buttons["Next song"]
-        XCTAssertTrue(next.waitForExistence(timeout: 10), "the drummer's chart has no Next song")
+        XCTAssertTrue(next.appears(within: 10), "the drummer's chart has no Next song")
         next.tap()
-        XCTAssertTrue(app.staticTexts["Come Thou Fount"].waitForExistence(timeout: 5), "Next did not move the chart to Come Thou Fount")
+        XCTAssertTrue(app.staticTexts["Come Thou Fount"].appears(within: 5), "Next did not move the chart to Come Thou Fount")
         app.buttons["Edit setlist"].tap()
         remove("Come Thou Fount", in: app)
-        XCTAssertTrue(app.staticTexts["Choose a song"].waitForExistence(timeout: 5), "the chart stayed after its song left the setlist")
+        XCTAssertTrue(app.staticTexts["Choose a song"].appears(within: 5), "the chart stayed after its song left the setlist")
         app.buttons["BackButton"].tap()
-        XCTAssertTrue(holy.waitForExistence(timeout: 10), "This Sunday did not come back")
+        XCTAssertTrue(holy.appears(within: 10), "This Sunday did not come back")
         holy.tap()
         XCTAssertTrue(app.staticTexts["Choose a song"].waitForNonExistence(timeout: 5), "a tap on Holy opened nothing")
     }

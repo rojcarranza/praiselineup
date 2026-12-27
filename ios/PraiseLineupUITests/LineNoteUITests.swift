@@ -25,9 +25,8 @@ final class LineNoteUITests: UITestCase {
 
     private func write(_ text: String, in app: XCUIApplication) {
         let field = app.textViews["line-note-field"].exists ? app.textViews["line-note-field"] : app.textFields["line-note-field"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "the note sheet did not open")
+        XCTAssertTrue(app.standsAboveKeys(field, within: 5), "the note sheet did not open with the keyboard")
         field.tap()
-        _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
         field.typeText(text)
         app.buttons["line-note-save"].tap()
     }
@@ -35,19 +34,19 @@ final class LineNoteUITests: UITestCase {
     func testANoteOnASectionHeadingShowsOnTheChartAndShowNotesHidesIt() {
         let app = launch()
         let heading = app.chartHeading("Verse 1")
-        XCTAssertTrue(heading.waitForExistence(timeout: 10), "no Verse 1 heading on the chart")
+        XCTAssertTrue(heading.appears(within: 10), "no Verse 1 heading on the chart")
         shot(app, "note-before")
         heading.tap()
         XCTAssertFalse(app.switches["Share with the team"].exists, "a member was offered to share a note")
         shot(app, "note-sheet")
         write("build to the chorus", in: app)
-        XCTAssertTrue(app.staticTexts["build to the chorus"].waitForExistence(timeout: 5), "the note is not on the chart")
+        XCTAssertTrue(app.staticTexts["build to the chorus"].appears(within: 5), "the note is not on the chart")
         shot(app, "note-after")
 
         // The Show notes switch hides typed notes with the chart's own.
         app.buttons["Display"].firstMatch.tap()
         let show = app.switches["Show notes"]
-        XCTAssertTrue(show.waitForExistence(timeout: 5))
+        XCTAssertTrue(show.appears(within: 5))
         show.tap()
         XCTAssertFalse(app.staticTexts["build to the chorus"].exists, "Show notes off left the typed note on the chart")
     }
@@ -55,18 +54,18 @@ final class LineNoteUITests: UITestCase {
     func testTappingALineAddsANoteThatCanBeEditedAndDeleted() {
         let app = launch()
         let piece = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'wretch'")).firstMatch
-        XCTAssertTrue(piece.waitForExistence(timeout: 10), "the line with 'wretch' is not on the chart")
+        XCTAssertTrue(piece.appears(within: 10), "the line with 'wretch' is not on the chart")
         piece.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).tap()
         write("hold the last chord", in: app)
         shot(app, "line-after")
         // The chart's own comment on this line ("softly here") shares its chip: the typed note stands after it.
         let chip = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'hold the last chord'")).firstMatch
-        XCTAssertTrue(chip.waitForExistence(timeout: 5), "the note is not on its line")
+        XCTAssertTrue(chip.appears(within: 5), "the note is not on its line")
         chip.tap()
         let delete = app.buttons["Delete"]
-        XCTAssertTrue(delete.waitForExistence(timeout: 5), "tapping the note did not reopen it")
+        XCTAssertTrue(delete.appears(within: 5), "tapping the note did not reopen it")
         delete.tap()
-        XCTAssertFalse(chip.waitForExistence(timeout: 2), "the deleted note is still on the chart")
+        XCTAssertTrue(chip.waitForNonExistence(timeout: 2), "the deleted note is still on the chart")
     }
 
     /// Intent (PLS-372): a section's heading, whose words stand 13 to 18 points tall, takes the tap that adds its note across its column and
@@ -75,7 +74,7 @@ final class LineNoteUITests: UITestCase {
     func testASectionHeadingTakesATapAcrossItsColumnAndAboveItsWords() {
         let app = launch(route: "song-holy", state: "me=member,columns=1")
         let heading = app.chartHeading("Verse 2")
-        XCTAssertTrue(heading.waitForExistence(timeout: 10), "no Verse 2 heading on the chart")
+        XCTAssertTrue(heading.appears(within: 10), "no Verse 2 heading on the chart")
         let note = app.staticTexts["full band"]
         XCTAssertTrue(note.exists, "Verse 2's heading shows no full band note")
         let row = heading.frame.union(note.frame)
@@ -87,9 +86,11 @@ final class LineNoteUITests: UITestCase {
             XCTAssertLessThan(point.dx, app.frame.maxX - 30, "the tap \(place) would land off the chart")
             shot(app, "heading-tap-\(place.replacingOccurrences(of: " ", with: "-"))")
             origin.withOffset(point).tap()
-            XCTAssertTrue(sheetTitle.waitForExistence(timeout: 5), "a tap \(place) did not open Verse 2's note")
+            XCTAssertTrue(sheetTitle.appears(within: 5), "a tap \(place) did not open Verse 2's note")
             shot(app, "heading-tap-\(place.replacingOccurrences(of: " ", with: "-"))-opened")
-            app.buttons["Close"].firstMatch.tap()
+            let close = app.buttons["Close"].firstMatch
+            XCTAssertTrue(app.standsAboveKeys(close, within: 5), "Verse 2's note did not come to rest above the keyboard")
+            close.tap()
             XCTAssertTrue(sheetTitle.waitForNonExistence(timeout: 5), "Verse 2's note did not close")
         }
     }
@@ -97,8 +98,8 @@ final class LineNoteUITests: UITestCase {
     func testALeaderOpeningASongFromTheLineupCanShareANote() {
         let app = launch(route: "lineup-song-grace", state: "sharedInk=1")
         let heading = app.chartHeading("Verse 1")
-        XCTAssertTrue(heading.waitForExistence(timeout: 10))
+        XCTAssertTrue(heading.appears(within: 10))
         heading.tap()
-        XCTAssertTrue(app.switches["Share with the team"].waitForExistence(timeout: 5), "the leader was not offered Share with the team")
+        XCTAssertTrue(app.switches["Share with the team"].appears(within: 5), "the leader was not offered Share with the team")
     }
 }
