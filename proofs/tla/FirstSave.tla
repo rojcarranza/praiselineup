@@ -33,9 +33,10 @@
 (* deleteGroupEvent and removeService, and the server's key for a first    *)
 (* save (clientID).                                                        *)
 (*                                                                         *)
-(* The spec follows one of a date's words, such as its script note.  The   *)
-(* app sends a date whole, so an edit to anything else on it (EditBeside)  *)
-(* sends this word too.                                                    *)
+(* The spec follows one of a date's words, such as its script note.  Once  *)
+(* the date is on the server the app sends only the words edited here, so  *)
+(* an edit to anything else on it (EditBeside) leaves this word at home;   *)
+(* an app that sent a date whole (SendsWhole) sent this word too.          *)
 (*                                                                         *)
 (* A song a setlist uses is archived, not deleted: it stays on the phone   *)
 (* and the server, out of the library.  That is one more change to the     *)
@@ -70,6 +71,7 @@ CONSTANTS
     MaxRefusals,   \* how often the server or the phone refuses a first save for good, the first send or one sent again
     MaxOthers,     \* how often another leader changes what the server holds
     MaxBesides,    \* how often something else on the same date is edited here
+    SendsWhole,    \* TRUE: a change to a date carries this word also when only something else was edited.  As built this is FALSE
     SendsKey,      \* TRUE: a first save carries a key, and the server answers a repeat with what it already has
     KeyIsID,       \* TRUE: the key is the thing's own id on the phone.  As built this is TRUE for events only
     KeepsKey,      \* TRUE: a refusal leaves the key of a save sent before, since the server may have taken that send
@@ -151,11 +153,11 @@ Archive ==
     /\ edited' = (edited \/ (started /\ known = 0))
     /\ UNCHANGED <<known, started, leaving, beside, base, del, req, server, others, atFirst, besides, told, held, asked, tookBack, limits, keys>>
 
-\* Something else on the same date is edited here, and the date goes whole.
+\* Something else on the same date is edited here.
 EditBeside ==
     /\ words # 0 /\ besides < MaxBesides
-    /\ besides' = besides + 1 /\ save' = TRUE
-    /\ beside' = (beside \/ (started /\ known = 0))
+    /\ besides' = besides + 1 /\ save' = (save \/ SendsWhole)
+    /\ beside' = (beside \/ (SendsWhole /\ started /\ known = 0))
     /\ UNCHANGED <<words, typed, known, started, leaving, edited, base, del, req, server, others, atFirst, told, held, asked, removal, tookBack, limits, keys>>
 
 \* The first save is over, with no answer: the phone knows nothing of it, and the next one goes with a key of its own.

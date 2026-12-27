@@ -38,18 +38,17 @@ extension Store {
 
     /// Saves a service's lineup. An edit leaves it a draft, or in a group on the server an edit waiting that the team does not see until the leader publishes again; `publish`
     /// publishes it: at once on this device, and once the server has taken it in a group on the server, until then it reads Publishing.
-    func saveLineup(_ lineup: Lineup, for serviceID: String, publish: Bool = false, tweak: Bool = false) {
+    /// An edit made before the server has taken a publish goes to the team with it (PRD 6.6 rule 22), so it asks for a publish too.
+    func saveLineup(_ lineup: Lineup, for serviceID: String, publish: Bool = false) {
+        let publishes = publish || outbox.contains(.publish(serviceID))
         var all = fullSchedule
         // A gig's songs are kept set by set, so the order here is the order the server answers in.
         var lineup = lineup
         if let service = all.first(where: { $0.id == serviceID }) { lineup.entries = lineup.ordered(bySets: service.setCount) }
         if let i = all.firstIndex(where: { $0.id == serviceID }) {
             let count = lineup.entries.count
-            // A tweak to a setlist (a set clamped) leaves a published setlist published, so
-            // it stays visible to the team. Its lineup save then tells the server to keep it published (`keepPublished`, SyncEngine.sendLineup),
-            // so nothing is published again.
-            var phase = all[i].lineup.after(tweak ? .tweaked(songCount: count) : .edited(songCount: count, keptForTeam: isSynced))
-            if publish && !tweak && !lineup.entries.isEmpty {
+            var phase = all[i].lineup.after(.edited(songCount: count, keptForTeam: isSynced))
+            if publishes && !lineup.entries.isEmpty {
                 phase = phase.after(.publishTapped)
                 if !isSynced { phase = phase.after(.serverPublished) }
             }
@@ -67,7 +66,8 @@ extension Store {
         if isSynced {
             enqueue(.sunday(serviceID))
             enqueue(.lineup(serviceID))
-            if publish { enqueue(.publish(serviceID)) }
+            // Behind the edit it shows the team. The server may already have taken a publish that is on its way, so that one is followed by another.
+            if publishes { enqueueLast(.publish(serviceID)) }
         }
     }
 

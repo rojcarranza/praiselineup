@@ -55,6 +55,8 @@ struct Outbox: Equatable {
         case .offline:
             if let op = sending {
                 next.sending = nil
+                // A publish asked for again waits behind the edit it shows the team, so that one stands for both.
+                if case .publish = op, waiting.contains(op) { break }
                 next.waiting.removeAll { $0 == op }
                 next.waiting.insert(op, at: 0)
             }

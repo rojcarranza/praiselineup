@@ -166,11 +166,17 @@ func storedSong(from body: Data, id: String, version: Int = 1) -> String {
     return String(decoding: try! JSONSerialization.data(withJSONObject: json), as: UTF8.self)
 }
 
-/// The server's answer to a Sunday's save, in the live server's shape: the body it was sent, stored under its own id.
-func storedSunday(from body: Data, id: String, teamID: String? = nil) -> String {
+/// The server's answer to a change of a Sunday it holds, as the backend's `updateSunday` stores it: a word the body leaves out stays as it was.
+func changedSunday(_ stored: String, by body: Data) -> String {
+    let held = try! JSONSerialization.jsonObject(with: Data(stored.utf8)) as! [String: Any]
+    let change = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+    return String(decoding: try! JSONSerialization.data(withJSONObject: held.merging(change) { $1 }), as: UTF8.self)
+}
+
+/// The server's answer to a new Sunday's save, in the live server's shape: the body it was sent, stored under its own id.
+func storedSunday(from body: Data, id: String) -> String {
     var json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
     json["id"] = id
-    json["teamID"] = teamID ?? json["teamID"]
     json["title"] = ""
     json["songs"] = [Any]()
     json["roles"] = [Any]()

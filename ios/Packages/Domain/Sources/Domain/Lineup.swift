@@ -69,6 +69,15 @@ public struct Lineup: Hashable, Codable, Sendable {
         return (index, inSet.count)
     }
 
+    /// Moves the songs of a set that is gone into the last set left, as the server does when it takes a date's sets. Says whether one moved.
+    @discardableResult
+    public mutating func keepInSets(_ count: Int) -> Bool {
+        let last = max(count, 1) - 1
+        let gone = entries.indices.filter { (entries[$0].set ?? 0) > last }
+        for i in gone { entries[i].set = last == 0 ? nil : last }
+        return !gone.isEmpty
+    }
+
     /// The same entries set by set, so a song moved to another set takes its place there.
     public func ordered(bySets count: Int) -> [LineupEntry] {
         (0..<max(count, 1)).flatMap { entries(inSet: $0, of: count) }

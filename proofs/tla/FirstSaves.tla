@@ -18,11 +18,11 @@ all == <<words, typed, known, started, leaving, edited, beside, save, del, base,
          tookBack, made, drops, closes, key, resent, refused, keyOf, refusals>>
 
 \* Each has the guards its `today` runs show.
-Song == INSTANCE FirstSave WITH KeyIsID <- FALSE, ChecksAnswer <- TRUE, NotesEdit <- TRUE, AdoptsAnswer <- TRUE, ChecksVersion <- TRUE,
+Song == INSTANCE FirstSave WITH SendsWhole <- FALSE, KeyIsID <- FALSE, ChecksAnswer <- TRUE, NotesEdit <- TRUE, AdoptsAnswer <- TRUE, ChecksVersion <- TRUE,
                                 DeleteFollows <- TRUE, MayArchive <- TRUE, SeesRemoval <- TRUE
-Date == INSTANCE FirstSave WITH KeyIsID <- FALSE, ChecksAnswer <- TRUE, NotesEdit <- TRUE, AdoptsAnswer <- TRUE, ChecksVersion <- FALSE,
+Date == INSTANCE FirstSave WITH SendsWhole <- FALSE, KeyIsID <- FALSE, ChecksAnswer <- TRUE, NotesEdit <- TRUE, AdoptsAnswer <- TRUE, ChecksVersion <- FALSE,
                                 DeleteFollows <- TRUE, MayArchive <- FALSE, SeesRemoval <- TRUE
-Event == INSTANCE FirstSave WITH KeyIsID <- TRUE, ChecksAnswer <- TRUE, NotesEdit <- TRUE, AdoptsAnswer <- FALSE, ChecksVersion <- FALSE,
+Event == INSTANCE FirstSave WITH SendsWhole <- FALSE, KeyIsID <- TRUE, ChecksAnswer <- TRUE, NotesEdit <- TRUE, AdoptsAnswer <- FALSE, ChecksVersion <- FALSE,
                                  DeleteFollows <- TRUE, MayArchive <- FALSE, SeesRemoval <- TRUE
 
 Init == kind \in {"song", "date", "event"} /\ Song!Init

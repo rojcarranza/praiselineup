@@ -50,6 +50,16 @@ extension Store {
         onOutboxChange?()
     }
 
+    /// Queues a change that must go after every other: one already waiting gives up its earlier place.
+    func enqueueLast(_ op: OutboxOp) {
+        guard isSynced else { return }
+        mutate {
+            $0.sync?.move(.discard { $0 == op })
+            $0.sync?.move(.enqueue(op))
+        }
+        onOutboxChange?()
+    }
+
     /// Takes back a change still waiting. The one on its way is never taken back. Says whether there was one.
     @discardableResult
     func cancel(_ op: OutboxOp) -> Bool {
@@ -78,7 +88,7 @@ extension Store {
     /// was on its way stays.
     func finishSending() { mutate { $0.sync?.move(.finish) } }
 
-    /// The send stopped and the change was not taken (offline, a server fault, update required): it waits at the front again.
+    /// The send stopped and the change was not taken (offline, a server fault, update required): it waits again, where `Outbox.after` puts it.
     func sendStopped() { mutate { $0.sync?.move(.offline) } }
 
     /// The server refused the change on its way for good (this person may not, or it is gone): drop it and say so. The pull asks only for what
@@ -110,10 +120,13 @@ extension Store {
         }
         mutate {
             $0.sync?.move(.refuse)
-            $0.sync?.lastRefusal = message
-            $0.sync?.since = nil
+            $0.noteRefusal(message)
         }
     }
+
+    /// The server refused part of the change on its way for good, and the rest still goes: it is said at once, since the next request may find
+    /// no connection.
+    func partRefused(because message: String) { mutate { $0.noteRefusal(message) } }
 
     /// A removal the server refused: the song shows in the library again, unless a setlist plays it (then it stays archived).
     private func showAgain(_ id: String) {
@@ -359,19 +372,37 @@ extension Store {
     }
     /// The server's answer to a new date's first save. A save sent again is answered with the date the server holds, so the words edited here
     /// since the first send go as a change. The others are another leader's where they differ, and are taken now and not left to the pull:
-    /// a date is sent whole, so any change that goes before the pull would put the old ones back.
+    /// the setlist goes before it, and must not name a set they removed.
     func applyDateSaved(_ dto: DateDTO, replacing localID: String) {
         let id = dto.id.uuidString
         let editedHere = state.sync?.firstSaves[localID]?.dateWords ?? []
         renameService(localID, to: id)
         guard let date = state.services?.first(where: { $0.id == id }) else { return }
         let differing = state.sundayBody(date).words(otherThan: DateBody(dto))
-        mutate { $0.takeDateWords(differing.subtracting(editedHere), from: dto) }
-        if !differing.isDisjoint(with: editedHere) { enqueue(.sunday(id)) }
+        mutate {
+            $0.takeDateWords(differing.subtracting(editedHere), from: dto)
+            $0.sync?.dateEdited(differing.intersection(editedHere), for: id)
+        }
+        guard !differing.isDisjoint(with: editedHere) else { return }
+        enqueue(.sunday(id))
+        // A link or a note taken after the publish would wait on the server for the next one.
+        if outbox.contains(.publish(id)) { enqueueLast(.publish(id)) }
     }
     func renamePost(_ old: String, to new: String) { mutate { $0.renamePost(old, to: new) } }
-    /// The server took a publish: the team now sees the songs.
-    func serverPublished(_ serviceID: String) { mutate { $0.setlistEvent(.serverPublished, for: serviceID) } }
+    /// The server took a publish: the team now sees the songs, or, when an edit made since asked for another, the songs as they were before it.
+    func serverPublished(_ serviceID: String) {
+        let another = outbox.waiting.contains(.publish(serviceID))
+        mutate { $0.setlistEvent(another ? .earlierPublished : .serverPublished, for: serviceID) }
+    }
+    func dateHeard(_ change: DateChange, for id: String) { mutate { $0.dateHeard(change, for: id) } }
+    /// Takes the server's sets for a date, unless they were changed here meanwhile. Says whether the setlist may fit them now.
+    func takeSets(from dto: DateDTO) -> Bool {
+        let id = dto.id.uuidString
+        if state.sync?.unsentDateWords[id]?.contains(.sets) == true { return true }
+        let before = state.lineup(for: id)
+        mutate { $0.takeDateWords([.sets], from: dto) }
+        return state.lineup(for: id) != before
+    }
     func adoptLineupIDs(_ d: DateDTO, for serviceID: String) { mutate { $0.adoptLineupIDs(d, for: serviceID) } }
     func refreshMyReady() { mutate { $0.refreshMyReady() } }
 

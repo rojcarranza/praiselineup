@@ -273,7 +273,15 @@ Only the account and sync code call `APIClient`.
   - A new Sunday's first save carries a `clientID` the same way.
     The server answers a repeated key with the Sunday it stored.
     Another leader may have changed that copy since, so the phone notes which of the date's words (link, script note, kind, time, place, sets) were edited on it after that save first left (`FirstSave.dateWords`).
-    Those go as an ordinary `PATCH` when the answer differs from them; the others become the answer's at once, since a `PATCH` carries the whole date (`Store.applyDateSaved`).
+    Those go as an ordinary `PATCH` when the answer differs from them, ahead of a publish that waits; the others become the answer's at once, since the setlist goes before the next pull and must not name a set another leader removed (`Store.applyDateSaved`).
+  - A change to a date the server holds is a `PATCH` with only the words an edit on this phone changed, which `SyncState.unsentDateWords` keeps until the server has taken them (`SavedState.dateChange`).
+    The Edit date form saves everything it shows, so a word another leader changed while it was open goes as the form has it.
+    The server leaves a word it is not sent as it is, so a phone that has not read another leader's note or link does not put its old one back.
+    When both were edited, the words the team reads at once (kind, time, place, sets) go in a `PATCH` of their own before the script note and link: in one request the server would keep the sets from the team until the next publish.
+    When the server refuses one of the two, its words are dropped, Settings says so at once, and the other still goes.
+    A set removed and added again before the server heard of it goes as two changes, the fewer sets first (`SyncState.fewestSets`): the server moves a removed set's songs only when it is told of fewer sets.
+    A setlist sent before its date's own change takes only the date's new sets along, ahead of itself, so a place or a time the server refuses never costs the setlist (`SyncEngine.sendLineup`).
+    A change left waiting by a version that did not keep the words goes whole.
   - A new church event's first save carries its local id as the `clientID`.
     The server answers a repeated key with the event it holds, which another leader may have changed since.
     An event edited on the phone after that save first left (`FirstSave` phase `editedHere`) goes as an ordinary `PATCH` when the answer differs from it; one nobody edited there takes the server's words with the pull.
@@ -281,8 +289,14 @@ Only the account and sync code call `APIClient`.
     When the group was made and only its load failed, Try again loads it without a second request.
   - A date's setlist goes as `PUT sundays/{id}/songs`.
     A save that changes a published setlist leaves an edit waiting on the server until a leader publishes again: members keep reading the earlier setlist, and the phone holds it as `editWaiting` (the Edited badge), read from `firstPublishedAt`, a field every date answer carries, with `publishedAt` empty (PLS-374, PLS-492; a phone in a group with no server makes a draft; the server's side is the backend's TECH-SPEC section 3i).
-    While the phone still holds the date as published, the save carries `keepPublished: true`: every edit that leaves an edit waiting or a draft has already done so on the phone (`SetlistPhase.keepsPublishedOnSend`), so what is left is a tweak, songs moved by a removed set, and the server keeps the date published.
-    The app sends no second publish for a tweak.
+    While the phone still holds the date as published, the save carries `keepPublished: true`: every edit that leaves an edit waiting or a draft has already done so on the phone (`SetlistPhase.keepsPublishedOnSend`), so such a save changes nothing the team may not read yet, and the server keeps the date published.
+    It goes when a tempo, a key or a ready mark needs a song's place on the server and the phone does not have it yet.
+    A change to a published setlist's sets sends no setlist: the phone and the server each move the songs of a removed set into the last one left (`Lineup.keepInSets`).
+    When the server answers 400 because a song is in a set another leader removed, the phone reads the date, takes its sets and sends the setlist once more.
+  - An edit saved while the setlist says Publishing asks for a publish of its own, behind the edit (`Store.enqueueLast`): the first one may have left already, or reached the server and lost its answer.
+    Until the last of them is taken the badge stays Publishing (`SetlistPhase.Event.earlierPublished`).
+    A publish whose answer is lost does not go back to the front of the queue while another waits (`Outbox.after`).
+    A publish shows the team whatever the server holds, so it also publishes an edit of another leader that waited there.
   - A chart opened from a date's setlist, This Sunday's, a later date's or a passed one's, plays that date's version of the song: its key, tempo, time and note (`Store.lineupSong(_:on:)`, `SongScreen.Setlist`); on iPad a date page in the Sunday columns, which opens over the Schedule in its column (from a band date's Open link, the Earlier list or All earlier dates), opens it in the chart's column beside the page, through the same question about unsaved Edit chart work as This Sunday's songs, and pushes its setlist editor over itself in its own column.
     A leader's key for the team writes that date's key, and Save for team there writes its tempo; a date that has passed offers neither.
     The date page's Remove button (leaders only) calls `Store.removeService` for a coming or a passed date; the date identity machine moves `ended` to `gone`, and the server's `DELETE /churches/{id}/sundays/{id}` accepts any date (the server side is unverified here).

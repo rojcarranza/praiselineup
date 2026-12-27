@@ -614,21 +614,32 @@ final class SyncEngine {
         }
     }
 
-    /// Creates a new Sunday on the server or changes its date, script note and link. Answers the Sunday's server id. A first save the
-    /// phone gave up on may have reached the server: sent again with its key, it is answered with what the server holds, which an
-    /// edit made here since, or another leader's, can have overtaken (`Store.applyDateSaved`).
+    /// Creates a new Sunday on the server, or sends the words of it edited here (`DateChange`), which is nothing when only its setlist
+    /// changed. Answers the Sunday's server id. A first save the phone gave up on may have reached the server: sent again with its key, it is
+    /// answered with what the server holds, which an edit made here since, or another leader's, can have overtaken (`Store.applyDateSaved`).
     @discardableResult
     private func sendSunday(_ id: String, in g: GroupScope) async throws -> String {
+        if SavedState.isServerID(id) {
+            var refusal: APIError?
+            while let change = g.on({ $0.state.dateChange(id) }) ?? nil {
+                do {
+                    let _: DateDTO = try await api.value(.patch, "\(g.path)/sundays/\(id)", body: change.body)
+                } catch let error as APIError where error.refusesChange {
+                    // A refused place or set must not take a script note down with it.
+                    if refusal == nil { g.on { $0.partRefused(because: error.message) } }
+                    refusal = refusal ?? error
+                }
+                g.on { $0.dateHeard(change, for: id) }
+            }
+            if let refusal { throw refusal }
+            return id
+        }
         guard
             var body = g.on({ s -> DateBody? in
                 guard let service = s.state.services?.first(where: { $0.id == id }) ?? s.state.sync?.leavingSunday(id) else { return nil }
                 return s.state.sundayBody(service)
             }) ?? nil
         else { return id }
-        if SavedState.isServerID(id) {
-            let _: DateDTO = try await api.value(.patch, "\(g.path)/sundays/\(id)", body: body)
-            return id
-        }
         guard let teamID = g.on({ $0.state.account?.teamID }) ?? nil else {
             g.on { $0.firstSaveStopped(.notSent, for: id) }
             throw APIError(status: 400, message: String(localized: "This church has no team yet."))
@@ -644,18 +655,40 @@ final class SyncEngine {
     /// copy of it, never as itself (PLS-517). An own song the swap could not copy is not sent either: its id is no server id, so the
     /// body leaves it out, and the server's setlist goes without it until a later save can copy it, while the phone keeps it.
     /// Answers the Sunday's server id.
-    /// While the phone holds the setlist as published, the save says `keepPublished`: every edit that makes it a draft has already done
-    /// so on the phone, so what is left is a tweak (songs moved by a removed set), which the
-    /// server then keeps published, with no second publish. Any other save leaves it out, and the server makes the setlist a draft too.
+    /// While the phone holds the setlist as published, the save says `keepPublished` (`SetlistPhase.keepsPublishedOnSend`), with no second
+    /// publish. Any other save leaves it out, and the server makes the setlist a draft too.
     @discardableResult
     private func sendLineup(_ id: String, in g: GroupScope) async throws -> String {
         let sid = SavedState.isServerID(id) ? id : try await sendSunday(id, in: g)
+        try await sendSets(sid, in: g)
         let unsent =
             g.on { s -> [String] in
                 s.swapOwnSongsForGroupCopies(in: sid)
                 return s.state.lineup(for: sid).entries.filter { !SavedState.isServerID($0.songID) && s.song($0.songID)?.own != true }.map(\.songID)
             } ?? []
         for songID in unsent { try await sendSong(songID, in: g) }
+        do { try await putLineup(sid, in: g) } catch let error as APIError where error.status == 400 {
+            // A song in a set another leader removed: this phone takes the server's sets, which moves the song into the last one left.
+            let date: DateDTO = try await api.value(.get, "\(g.path)/sundays/\(sid)")
+            guard g.on({ $0.takeSets(from: date) }) == true else { throw error }
+            try await sendSets(sid, in: g)
+            try await putLineup(sid, in: g)
+        }
+        return sid
+    }
+
+    /// Sends a date's sets changed here before its setlist, which may have a song in one the server has not heard of. The date's own change waits
+    /// behind the setlist then, and says so when the server refuses them.
+    private func sendSets(_ id: String, in g: GroupScope) async throws {
+        while let change = g.on({ $0.state.dateChange(id, of: [.sets]) }) ?? nil {
+            do {
+                let _: DateDTO = try await api.value(.patch, "\(g.path)/sundays/\(id)", body: change.body)
+            } catch let error as APIError where error.refusesChange { return }
+            g.on { $0.dateHeard(change, for: id) }
+        }
+    }
+
+    private func putLineup(_ sid: String, in g: GroupScope) async throws {
         guard
             let (songs, keep) = g.on({ s -> ([LineupSongBody], Bool) in
                 let songs = s.state.lineup(for: sid).entries.compactMap { e -> LineupSongBody? in
@@ -666,11 +699,10 @@ final class SyncEngine {
                 }
                 return (songs, s.state.services?.first { $0.id == sid }?.lineup.keepsPublishedOnSend == true)
             })
-        else { return sid }
+        else { return }
         let body = LineupBody(songs: songs, keepPublished: keep ? true : nil)
         let dto: DateDTO = try await api.value(.put, "\(g.path)/sundays/\(sid)/songs", body: body)
         g.on { $0.adoptLineupIDs(dto, for: sid) }
-        return sid
     }
 
     /// A song's place in a server Sunday, saving the lineup first when the server does not know it yet.

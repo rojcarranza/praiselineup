@@ -16,7 +16,7 @@ How to move a spec and write its proof is in the new-project skill's page on a p
 | [x] | 2 | Prove R1: move `FirstSave` into `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R1 | `sh scripts/proofs.sh R1` | independent | the check passes |
 | [x] | 3 | Prove R2: move `SongSync` into `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R2 | `sh scripts/proofs.sh R2` | independent | the check passes |
 | [ ] | 4 | Prove R3: add the rule's two configs and replay it on the shipped code | 3 | R3 | `sh scripts/proofs.sh R3` | independent | the check passes |
-| [ ] | 5 | Prove R4: move `SetlistSync` into `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R4 | `sh scripts/proofs.sh R4` | independent | the check passes |
+| [x] | 5 | Prove R4: move `SetlistSync` into `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R4 | `sh scripts/proofs.sh R4` | independent | the check passes |
 | [x] | 6 | Prove R5: add the rule's two configs and replay it on the shipped code | 3 | R5 | `sh scripts/proofs.sh R5` | independent | the check passes |
 | [ ] | 7 | Prove R6: add the rule's two configs and replay it on the shipped code | 5 | R6 | `sh scripts/proofs.sh R6` | independent | the check passes |
 | [ ] | 8 | Prove R7: move `FollowTheLeader` into `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R7 | `sh scripts/proofs.sh R7` | independent | the check passes |

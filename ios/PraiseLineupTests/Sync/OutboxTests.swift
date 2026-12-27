@@ -32,6 +32,16 @@ final class OutboxMovesTests: XCTestCase {
         XCTAssertEqual(box.waiting, [.song("a"), .song("b")], "back to the front; its follow-up merged into it")
     }
 
+    /// Intent (PRD 6.6 rule 22, an edit made while it says Publishing goes to the team with that publish): a publish asked for again by an edit
+    /// goes behind it, also when the first one's answer is lost. Back at the front, it would leave the edit waiting for the next tap on Publish.
+    func testAPublishWhoseAnswerIsLostGoesBehindTheEditThatAskedForItAgain() {
+        let edits: [OutboxOp] = [.sunday("a"), .lineup("a"), .publish("a")]
+        let box = edits.reduce(Outbox().after(.enqueue(.publish("a"))).after(.begin)) { $0.after(.enqueue($1)) }
+        XCTAssertEqual(box.after(.offline).waiting, edits)
+        let alone = Outbox().after(.enqueue(.publish("a"))).after(.enqueue(.sunday("b"))).after(.begin)
+        XCTAssertEqual(alone.after(.offline).waiting, [.publish("a"), .sunday("b")], "with no edit since, it goes first again")
+    }
+
     func testDiscardingNeverDropsTheChangeOnItsWayAndRenamingRewritesIt() {
         var box = Outbox().after(.enqueue(.song("a"))).after(.enqueue(.ink("a"))).after(.begin)
         box = box.after(.discard { $0 == .song("a") || $0 == .ink("a") })

@@ -116,23 +116,19 @@ extension Store {
         return service
     }
 
-    /// Saves a date's kind, time, place and sets. A song in a set that is gone moves into the last set left.
+    /// Saves a date's kind, time, place and sets. A song in a set that is gone moves into the last set left. The server moves it too when it takes
+    /// the sets, so the setlist is not sent: a phone that has not read another leader's publish would take it back from the team with its own copy.
     func updateDate(_ id: String, kind: DateKind, date: Date, place: String, sets: [GigSet]) {
         let id = state.currentServiceID(id)
-        var count = 0
         let changed = changeDate(id) {
             $0.kind = kind
             $0.date = date
             $0.place = place.trimmingCharacters(in: .whitespacesAndNewlines)
             $0.sets = sets
-            count = $0.setCount
         }
         guard changed else { return }
-        var lineup = lineup(for: id)
-        let clamped = lineup.entries.contains { ($0.set ?? 0) >= count }
-        for j in lineup.entries.indices where (lineup.entries[j].set ?? 0) >= count { lineup.entries[j].set = count - 1 > 0 ? count - 1 : nil }
+        mutate { $0.keepSongsInSets(of: id) }
         enqueue(.sunday(id))
-        if clamped { saveLineup(lineup, for: id, tweak: true) }
     }
 
     /// The most roles a group can have; the server takes the same.

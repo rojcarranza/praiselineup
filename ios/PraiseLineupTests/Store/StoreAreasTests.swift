@@ -327,6 +327,8 @@ final class StoreAreasTests: XCTestCase {
         for row in ["sync", "parked.\(bandID.uuidString).rows.sync"] {
             let sync = try XCTUnwrap(read.value(forKeyPath: row) as? NSMutableDictionary, row)
             sync["unheardSongSaves"] = [String: Any]()
+            sync["unsentDateWords"] = [String: Any]()
+            sync["fewestSets"] = [String: Any]()
             sync["removedSongsRead"] = false
         }
         read["heldChordsCounted"] = true

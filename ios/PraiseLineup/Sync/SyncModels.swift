@@ -187,7 +187,25 @@ extension DateBody {
 }
 
 /// The words of a date a leader edits and `DateBody` sends. The setlist and the parts go on their own.
-enum DateWord: String, Codable { case link, scriptNote, kind, time, place, sets }
+enum DateWord: String, Codable, CaseIterable { case link, scriptNote, kind, time, place, sets }
+
+/// A change to a date on the server: the words edited here, out of the date as it stood when the change was built. The server leaves a word it is
+/// not sent as it is, so a phone that has not read another leader's change to the others puts nothing back.
+struct DateChange {
+    var words: Set<DateWord>
+    var date: DateBody
+
+    var body: DateBody {
+        var body = date
+        if !words.contains(.link) { body.notes = nil }
+        if !words.contains(.scriptNote) { body.scriptNote = nil }
+        if !words.contains(.kind) { body.kind = nil }
+        if !words.contains(.time) { body.serviceAt = nil }
+        if !words.contains(.place) { body.place = nil }
+        if !words.contains(.sets) { body.sets = nil }
+        return body
+    }
+}
 
 struct SetBody: Codable, Hashable {
     var name: String
@@ -206,9 +224,8 @@ struct LineupSongBody: Encodable {
 
 struct LineupBody: Encodable {
     var songs: [LineupSongBody]
-    /// True for a save that keeps a published setlist published: one the phone still holds as published, because the change is songs
-    /// moved by a removed set. Without it, a save that changes a published setlist makes
-    /// it a draft on the server until a leader publishes again. Left out (nil) otherwise.
+    /// True for a save of a setlist the phone still holds as published (`SetlistPhase.keepsPublishedOnSend`). Without it, a save that changes a
+    /// published setlist makes it a draft on the server until a leader publishes again. Left out (nil) otherwise.
     var keepPublished: Bool?
 }
 
@@ -571,6 +588,12 @@ struct SyncState: Codable, Equatable {
     /// The saves of each church song that went to the server and whose answer has not come, by song id. One of them may be the version the
     /// server holds (`SavedState.takeOwnSave`). Written only through `songSent` and `songHeard`.
     private(set) var unheardSongSaves: [String: [SongBody]] = [:]
+    /// The words of each date on the server that were edited here and that the server has not taken yet, by date id. A date that has some has its
+    /// `.sunday` change queued. Written only through `dateEdited` and `dateHeard`.
+    private(set) var unsentDateWords: [String: Set<DateWord>] = [:]
+    /// The fewest sets a date on the server was left with here since the server last took its sets, by date id, while a removed set is still to be
+    /// told: the server moves its songs only when it hears of fewer sets, also when one was added again since.
+    private(set) var fewestSets: [String: Int] = [:]
     /// Everyone's ready marks: lineup song id, then person id.
     var readyMarks: [String: [String: Bool]] = [:]
     /// The dates this person told the leader they cannot make.
@@ -632,8 +655,8 @@ struct SyncState: Codable, Equatable {
     var legacySundaysLeaving: [String: GroupDate]?
 
     private enum CodingKeys: String, CodingKey {
-        case churchID, since, lastSyncedAt, outbox, songVersions, unheardSongSaves, readyMarks, cantMake, unavailable, away, conflicts, starters, catalog,
-            adopted, lastRefusal
+        case churchID, since, lastSyncedAt, outbox, songVersions, unheardSongSaves, unsentDateWords, fewestSets, readyMarks, cantMake, unavailable, away,
+            conflicts, starters, catalog, adopted, lastRefusal
         case renamedSongs, renamedServices, renamedPosts, removedServices, pastDatesRead, eventsRead, removedSongsRead, firstSaves, people, reports, events,
             renamedEvents, removedEvents
         case legacySongClientIDs = "songClientIDs"
@@ -654,6 +677,9 @@ extension SyncState {
         outbox = try c.decode(Outbox.self, forKey: .outbox)
         songVersions = try c.decode([String: Int].self, forKey: .songVersions)
         unheardSongSaves = try c.decode(.unheardSongSaves, default: [:])
+        // A version before this field sent a date whole and did not keep which words were edited, so a change it left waiting still goes whole.
+        unsentDateWords = try c.decode(.unsentDateWords, default: Self.wholeDates(in: outbox))
+        fewestSets = try c.decode(.fewestSets, default: [:])
         readyMarks = try c.decode([String: [String: Bool]].self, forKey: .readyMarks)
         cantMake = try c.decode(.cantMake, default: [])
         unavailable = try c.decode(.unavailable, default: [:])
@@ -692,6 +718,28 @@ extension SyncState {
     mutating func songHeard(_ id: String, version: Int?) {
         songVersions[id] = version
         unheardSongSaves[id] = nil
+    }
+
+    /// These words of a date on the server were edited here.
+    mutating func dateEdited(_ words: Set<DateWord>, for id: String) {
+        if !words.isEmpty { unsentDateWords[id, default: []].formUnion(words) }
+    }
+
+    /// A date on the server was left with this many sets here, fewer than it had. Its sets are among the edited words.
+    mutating func setsRemoved(leaving count: Int, for id: String) { fewestSets[id] = min(count, fewestSets[id] ?? count) }
+
+    /// These words of a date need no sending any more. `sets` is how many sets went, when they did. Sets that went before one was removed leave the
+    /// removal to be told.
+    mutating func dateHeard(_ words: Set<DateWord>, sets: Int?, for id: String) {
+        if let sets, let fewest = fewestSets[id], fewest >= sets { fewestSets[id] = nil }
+        guard let left = unsentDateWords[id]?.subtracting(fewestSets[id] == nil ? words : words.subtracting([.sets])) else { return }
+        unsentDateWords[id] = left.isEmpty ? nil : left
+    }
+
+    private static func wholeDates(in outbox: Outbox) -> [String: Set<DateWord>] {
+        outbox.reduce(into: [:]) { dates, op in
+            if case .sunday(let id) = op, SavedState.isServerID(id) { dates[id] = Set(DateWord.allCases) }
+        }
     }
 
     /// The one move of a first save. Answers the key a first save goes with after `.start`.

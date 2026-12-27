@@ -207,7 +207,7 @@ final class SyncSaveTests: SyncTestCase {
         }
         SyncStub.routes["PATCH churches/\(church)/sundays/\(first)"] = { body in
             let key = stored.keys.first!
-            stored[key] = storedSunday(from: body, id: first, teamID: self.team)
+            stored[key] = changedSunday(stored[key]!, by: body)
             return (200, stored[key]!)
         }
         SyncStub.routes["PUT churches/\(church)/sundays/\(first)/songs"] = { _ in (200, stored.values.first!) }

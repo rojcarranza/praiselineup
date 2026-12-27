@@ -1,7 +1,7 @@
 // `SyncLiveTests` (a leader and a member through the real engine against a local server named by `PL_SYNC_SERVER`, a
 // tempo and key a leader saves for the team from a chart keeping the date published on the server with its publish
 // time and reaching the member, a tempo a member saves for the team from a chart reaching the leader with nothing
-// refused, people without the app added, assigned, linked by a leader, linked on joining by an exact name and
+// refused, the sets of a published setlist reaching the member at once and its script note with the publish, people without the app added, assigned, linked by a leader, linked on joining by an exact name and
 // removed, a removal after a service started earlier today leaving the name on it on the leader's phone, on the
 // server and on a member's phone, a drawing over 16 KB following the leader to another device and reaching a member
 // when shared until unshared, and a member's report reaching the leader's review list, where Keep and Remove reach
@@ -209,6 +209,76 @@ final class SyncLiveTests: XCTestCase {
         XCTAssertEqual(seen.kind, .post)
 
         _ = await member.account.deleteAccount()
+    }
+
+    /// Intent (PRD 6.6 rule 22): a change to the sets of a published setlist reaches the team at once, also from a phone that has not read the
+    /// last publish; a script note waits for a publish, and one written while the setlist says Publishing goes with that publish. It holds the
+    /// server to what the phone counts on: a word of a date it is not sent stays as it is.
+    func testSetsReachTheMemberAtOnceAndANoteWithThePublishOnTheServer() async throws {
+        try await requireLocalServer()
+        let run = UUID().uuidString.prefix(8)
+        let leader = person("leader")
+        let otherPhone = person("leader")
+        let member = person("member")
+        await leader.account.signInForTest(id: "sets-leader-\(run)", name: "Lea Leader")
+        let created = await leader.account.createBand(name: "Sets check \(run)", part: "Keys")  // Only a band's gig has sets.
+        XCTAssertTrue(created, leader.account.failure ?? "")
+        await leader.engine.syncNow()
+        let gig = leader.store.planDate(kind: .gig, date: PLClock.now.addingTimeInterval(3 * 86_400), place: "Town hall", sets: [], assignments: [:])
+        leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy"), LineupEntry(songID: "grace")]), for: gig.id, publish: true)
+        await leader.engine.syncNow()
+        await otherPhone.account.signInForTest(id: "sets-leader-\(run)", name: "Lea Leader")
+        await otherPhone.engine.syncNow()
+        let code = try XCTUnwrap(leader.account.snapshot?.inviteCode)
+        await member.account.signInForTest(id: "sets-member-\(run)", name: "Dan Member")
+        let joined = await member.account.join(code: code)
+        XCTAssertTrue(joined, member.account.failure ?? "")
+        let date = leader.store.nextDate.id
+
+        func saveSets(_ count: Int, on phone: Person) {
+            let held = phone.store.nextDate
+            let sets = (1...count).map { GigSet(name: "Set \($0)", minutes: 40) }
+            phone.store.updateDate(date, kind: held.kind, date: held.date, place: held.place, sets: sets)
+        }
+        func saveNote(_ note: String, publish: Bool = false) {
+            var lineup = leader.store.lineup(for: date)
+            lineup.scriptNote = note
+            leader.store.saveLineup(lineup, for: date, publish: publish)
+        }
+
+        // Both made before the phone reaches the server.
+        saveSets(2, on: leader)
+        saveNote("Pray later")
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.nextDate.lineup, .editWaiting)
+        await member.engine.syncNow()
+        XCTAssertEqual(member.store.nextDate.setCount, 2, "the sets are with the team at once")
+        XCTAssertEqual(member.store.lineup(for: date).scriptNote ?? "", "", "the note waits for the publish")
+
+        // The note is changed again while the publish is on its way.
+        saveNote("Pray later", publish: true)
+        async let round: Void = leader.engine.syncNow()
+        while leader.store.outbox.sending != .publish(date), !leader.store.outbox.isEmpty { await Task.yield() }
+        XCTAssertEqual(leader.store.outbox.sending, .publish(date))
+        saveNote("Pray last")
+        await round
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.outbox, [], leader.store.lastRefusal ?? "")
+        XCTAssertEqual(leader.store.nextDate.lineup, .published)
+        await member.engine.syncNow()
+        XCTAssertEqual(member.store.lineup(for: date).scriptNote, "Pray last")
+
+        // The leader's other phone has read neither the note nor the publish.
+        XCTAssertEqual(otherPhone.store.lineup(for: date).scriptNote ?? "", "")
+        saveSets(3, on: otherPhone)
+        await otherPhone.engine.syncNow()
+        await member.engine.syncNow()
+        XCTAssertEqual(member.store.nextDate.setCount, 3)
+        XCTAssertEqual(member.store.nextDate.lineup, .published)
+        XCTAssertEqual(member.store.lineup(for: date).scriptNote, "Pray last", "the older note did not come back")
+
+        _ = await member.account.deleteAccount()
+        _ = await leader.account.deleteAccount()
     }
 
     /// Intent (the follow-up to the server's rule that an edited published setlist returns to draft, PLSB-74): a leader's tempo and key

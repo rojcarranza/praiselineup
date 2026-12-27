@@ -486,6 +486,7 @@ extension SavedState {
         var removed = sync.removedServices
         removed.insert(id)
         sync.removedServices = removed
+        sync.dateHeard(Set(DateWord.allCases), sets: 0, for: id)
         self.sync = sync
     }
 
@@ -536,9 +537,50 @@ extension SavedState {
             sets: service.sets.map { SetBody(name: $0.name, minutes: $0.minutes) })
     }
 
-    /// Notes which of a date's words an edit changed while its first save has no answer (`applyDateSaved`).
+    /// Notes which of a date's words an edit changed: what its next save carries, or, while its first save has no answer, what the phone keeps
+    /// over that answer (`applyDateSaved`).
     mutating func noteDateEdit(of id: String, from before: DateBody, to after: DateBody) {
-        sync?.firstSave(.dateEditedHere(after.words(otherThan: before)), for: id)
+        let words = after.words(otherThan: before)
+        guard Self.isServerID(id) else {
+            sync?.firstSave(.dateEditedHere(words), for: id)
+            return
+        }
+        sync?.dateEdited(words, for: id)
+        if let had = before.sets?.count, let left = after.sets?.count, left < had { sync?.setsRemoved(leaving: left, for: id) }
+    }
+
+    /// The next change a date on the server still has to be told, out of these words; nil when nobody edited one here since the last change.
+    /// The words the team reads at once go first and on their own: sent with a new script note or link, the sets of a published setlist would
+    /// wait with it for the next publish. A set removed and added again goes as two changes, the fewer sets first (`SyncState.fewestSets`).
+    func dateChange(_ id: String, of some: Set<DateWord> = Set(DateWord.allCases)) -> DateChange? {
+        guard let words = sync?.unsentDateWords[id]?.intersection(some), !words.isEmpty, let service = services?.first(where: { $0.id == id }) else {
+            return nil
+        }
+        var date = sundayBody(service)
+        if words.contains(.sets), let fewest = sync?.fewestSets[id], let sets = date.sets, fewest < sets.count {
+            date.sets = Array(sets.prefix(fewest))
+            return DateChange(words: [.sets], date: date)
+        }
+        let atOnce = words.subtracting([.link, .scriptNote])
+        return DateChange(words: atOnce.isEmpty ? words : atOnce, date: date)
+    }
+
+    /// The server took a date's change, or refused it for good. A word edited again since it went is still to be sent.
+    mutating func dateHeard(_ change: DateChange, for id: String) {
+        let now = services?.first { $0.id == id }.map { sundayBody($0) } ?? change.date
+        sync?.dateHeard(change.words.subtracting(now.words(otherThan: change.date)), sets: change.body.sets?.count, for: id)
+    }
+
+    /// The line Settings shows, and the whole group read once with the next pull, which brings back the server's copy of what it refused.
+    mutating func noteRefusal(_ message: String) {
+        sync?.lastRefusal = message
+        sync?.since = nil
+    }
+
+    /// Moves the songs of a date's removed set into the last set left.
+    mutating func keepSongsInSets(of id: String) {
+        guard let count = services?.first(where: { $0.id == id })?.setCount, var lineup = lineups?[id], lineup.keepInSets(count) else { return }
+        lineups?[id] = lineup
     }
 
     /// Puts these words of the server's copy on the date here.
@@ -554,6 +596,7 @@ extension SavedState {
         if words.contains(.place) { all[i].place = theirs.place }
         if words.contains(.sets) { all[i].sets = theirs.sets }
         services = all.sorted { $0.date < $1.date }
+        if words.contains(.sets) { mine.keepInSets(theirs.setCount) }
         lineups = (lineups ?? [:]).merging([id: mine]) { $1 }
     }
 

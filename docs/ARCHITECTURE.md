@@ -314,7 +314,7 @@ R17 and R33 have Lean proofs, `proofs/Rules/R17.lean` and `R33.lean`.
 R21 has a Lean proof, `proofs/Rules/R21.lean`.
 R23 has a Lean proof, `proofs/Rules/R23.lean`.
 R31 has a Lean proof, `proofs/Rules/R31.lean`.
-R2 and R5 are checked on the spec `proofs/tla/SongSync.tla`.
+R2 and R5 are checked on the spec `proofs/tla/SongSync.tla`, and R4 on `proofs/tla/SetlistSync.tla`.
 R9 and R11 are stated in the spec `proofs/tla/SessionGroups.tla`, and wait for a fix.
 R10 is stated in the spec `proofs/tla/PushRegistration.tla`, and waits for a fix.
 R12 is checked on the spec `proofs/tla/SoundSession.tla`.
@@ -395,6 +395,10 @@ A command that is stopped in the line and takes its place back is not in `proofs
 `proofs/cases/R15.sh` ties it to the script: it plays the order that breaks the rule and others like it on the shipped `ios/Tools/task_simulator.sh` and an app's copy of it, and counts the running simulators after every boot.
 Stand-ins take the place of `simctl`, `ps`, `xcodebuild` and the Mac's line, so no real simulator boots.
 Neither covers a simulator booted outside the script, a copy of the script older than the shared limit, or the simulators of the full run and `gate_unit_tests.sh`, which the limit leaves out.
+R4 holds in the spec for every order of two leaders' phones, one change to the songs, one to the script note and one to the sets, with their publishes and pulls; the spec's other runs add a lost answer, a tempo, a key and a member's phone, by hand with `ios/Tools/check_specs.py`.
+`proofs/cases/R4.sh` ties it to the app: the program `SetlistCases` in `proofs/cases/app/` plays the orders in `proofs/cases/R4.txt` on the app's own store and sync, on two leaders' phones and a member's, and compares what the team reads at the end, and the badges a line names, with what the rule says.
+It makes the calls the screens make, and a pretend server answers, which holds a leader's edit back from the team as [TECH-SPEC.md](TECH-SPEC.md) section 6 says the real one does.
+So it does not reach the real server's code, where the rule has the gap PRD rule 22 names, or a publish the server refuses for good; a refused save it plays once.
 R20's spec plays every order of picks, other changes, saves, lost answers, refusals and pulls of a person's two phones, up to three picks, two other changes and one lost or refused save, and `proofs/cases/R20.sh` ties it to the app: it plays the orders that broke the rule, then every order of two picks, one other change and one lost or refused save, on the app's own store, built through the same links.
 R20's replay does not reach `SyncEngine`, whose calls to the store it repeats and which `NewerSettingsStayTests` runs, or the server's own code.
 Both leave out a mark picked on a starter song while signed out or as Just me: it is not marked as waiting to go, so the first pull after sign-in replaces it with the server's, also a lower one.

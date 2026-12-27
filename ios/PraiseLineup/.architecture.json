@@ -139,7 +139,7 @@
         { "from": "sending", "to": "idle", "why": "the server took the change, or refused it for good, and nothing else waits", "by": "Sync" },
         { "from": "sending", "to": "waiting", "why": "the server took or refused it and more waits, or the send stopped (offline, a fault, update required) and the change goes back first", "by": "Sync" },
         { "from": "sending with a follow-up", "to": "waiting", "why": "the answer finishes the change on its way and the follow-up waits for the next round", "by": "Sync" },
-        { "from": "sending with a follow-up", "to": "waiting", "why": "the send stopped offline, and the follow-up merges back into the change, which goes back first", "by": "Sync" }
+        { "from": "sending with a follow-up", "to": "waiting", "why": "the send stopped offline, and the follow-up merges back into the change, which goes back first; a publish stays behind the edit that asked for it again", "by": "Sync" }
       ]
     },
     {

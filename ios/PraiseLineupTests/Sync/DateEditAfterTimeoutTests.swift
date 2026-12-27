@@ -37,8 +37,8 @@ final class DateEditAfterTimeoutTests: SyncTestCase {
             if server.fields == nil { server.store(storedSunday(from: body, id: id)) }
             return (200, server.json)
         }
-        SyncStub.routes[patch] = { [id, team] body in
-            server.store(storedSunday(from: body, id: id, teamID: team))
+        SyncStub.routes[patch] = { body in
+            server.store(changedSunday(server.json, by: body))
             return (200, server.json)
         }
         SyncStub.routes["PUT churches/\(church)/sundays/\(id)/songs"] = { _ in (200, server.json) }
@@ -144,7 +144,7 @@ final class DateEditAfterTimeoutTests: SyncTestCase {
         XCTAssertEqual(store.lineup(for: id).link, "https://second.example")
     }
 
-    /// A change to the setlist queues the date's own save too, which carries the link and the note with it.
+    /// A change to the setlist queues the date's own save too, which must carry neither the link nor the note then.
     func testASongAddedHereTakesBackNeitherTheLinkNorTheScriptNoteOfAnotherLeader() async {
         let (store, engine, server) = await leader()
         let date = await planWithALostAnswer(store, engine, server)
@@ -159,7 +159,25 @@ final class DateEditAfterTimeoutTests: SyncTestCase {
         XCTAssertEqual(server["notes"], "https://second.example")
     }
 
-    /// The date's change goes whole, so the words nobody edited here must be the server's by then.
+    /// PRD 6.6 rule 22: sent after the publish, the note would wait on the server for the next one.
+    func testAScriptNoteEditedHereReachesTheServerBeforeThePublishTappedAfterIt() async {
+        let (store, engine, server) = await leader()
+        let date = await planWithALostAnswer(store, engine, server)
+        let publish = "POST churches/\(church)/sundays/\(id)/publish"
+        nonisolated(unsafe) var published: [String?] = []
+        SyncStub.routes[publish] = { _ in
+            published.append(server["scriptNote"])
+            return (200, server.json)
+        }
+        var lineup = store.lineup(for: date)
+        lineup.entries = [LineupEntry(songID: song)]
+        lineup.scriptNote = "Pray last"
+        store.saveLineup(lineup, for: date, publish: true)
+        await engine.syncNow()
+        XCTAssertEqual(published, ["Pray last"])
+        assertNothingWaits(store)
+    }
+
     func testAScriptNoteEditedHereReachesTheServerBesideTheLinkAnotherLeaderChanged() async {
         let (closed, engine, server) = await leader()
         let date = await planWithALostAnswer(closed, engine, server)
