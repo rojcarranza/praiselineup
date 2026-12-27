@@ -15,6 +15,9 @@ open a copy signed with one that does not, and says so only at the launch. `--se
 account, so it leaves the account alone on a Mac that can sign, and passes on Xcode's own reason when it cannot. `xcodebuild` is a
 stand-in there: no account is reached.
 
+Intent (the same check opens its copy on that Mac): macOS never starts an iPad app that lies in the temporary folder, and holds it with
+no message, so the copy goes in a folder of the person's own.
+
 No app is built, signed or launched. Run with: python3 ios/Tools/test_mac_smoke.py
 """
 
@@ -84,6 +87,14 @@ def profile(app_id="ABCDE12345.*", devices=(AN_IPHONE, THIS_MAC), expires=dateti
     if devices:
         fields["ProvisionedDevices"] = list(devices)
     return fields
+
+
+class CopyFolder(unittest.TestCase):
+    def test_the_copy_is_not_in_the_temporary_folder(self):
+        with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, {"HOME": home}):
+            folder = mac_smoke.copy_folder()
+            self.assertEqual(os.path.dirname(folder), os.path.join(home, "Library/Caches/PraiseLineup"))
+            self.assertTrue(os.path.isdir(folder))
 
 
 def stand_in(folder, name, prints, status=0):

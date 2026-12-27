@@ -250,6 +250,14 @@ def build(folder):
     return os.path.join(folder, "derived", "Build", "Products", "Debug-iphoneos", "PraiseLineup.app")
 
 
+def copy_folder():
+    """A new folder for the signed copy. macOS (27.0.1) never starts an iPad app that lies in the temporary folder: the process stays
+    before its first instruction and `open` still succeeds, so every page would run into LAUNCH_LIMIT."""
+    caches = os.path.expanduser("~/Library/Caches/PraiseLineup")
+    os.makedirs(caches, exist_ok=True)
+    return tempfile.mkdtemp(prefix="mac-smoke-run-", dir=caches)
+
+
 def wrap(built, folder):
     """A signed copy of the built app, laid out as macOS runs an iPad app."""
     certificate, profile_path, profile = signing()
@@ -360,7 +368,7 @@ def main():
             return NOT_RUN if isinstance(e, NotRun) else 1
     out = os.path.abspath(args.out or tempfile.mkdtemp(prefix="praiselineup-mac-smoke-"))
     os.makedirs(out, exist_ok=True)
-    work = tempfile.mkdtemp(prefix="praiselineup-mac-smoke-run-")
+    work = copy_folder()
     wrapper = None
     # The nightly run's time limit ends this with a TERM: the cleanup below still quits and unregisters the copy.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
