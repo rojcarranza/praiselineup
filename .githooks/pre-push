@@ -67,13 +67,12 @@ fi
 [ "$status" = 0 ] || exit 1
 
 # A fix to a released build is cut from its release branch and merges there, and an older release
-# holds no plan, so such a commit is judged against that branch. It is one that holds the release
-# branch's tip and took nothing from main after it.
+# holds no plan, so such a commit is judged against that branch. It is one that left main where the
+# release branch did: its tip would not do, since another fix may have merged there meanwhile.
 base_of() {
   fork=$(git merge-base "$1" refs/remotes/origin/main 2>/dev/null) || fork=
   for release in $(git for-each-ref --format='%(refname)' refs/remotes/origin/release); do
-    if [ -n "$fork" ] && git merge-base --is-ancestor "$release" "$1" 2>/dev/null &&
-      git merge-base --is-ancestor "$fork" "$release" 2>/dev/null; then
+    if [ -n "$fork" ] && [ "$(git merge-base "$release" refs/remotes/origin/main 2>/dev/null)" = "$fork" ]; then
       echo "${release#refs/remotes/}"
       return
     fi

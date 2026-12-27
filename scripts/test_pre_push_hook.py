@@ -298,14 +298,18 @@ class CheckedPushes(Clone):
         self.assertEqual(self.origin_head(), self.head())
 
     def test_a_release_fix_is_judged_against_a_release_that_holds_checks(self):
-        for kind in ("pass", "stage-refuses", "proof-refuses"):
-            with self.subTest(release=kind):
+        for kind, another_fix_merged in itertools.product(("pass", "stage-refuses", "proof-refuses"), (False, True)):
+            with self.subTest(release=kind, another_fix_merged=another_fix_merged):
                 self.setUp()
                 self.on_main(kind)
                 git(self.clone, "update-ref", "refs/remotes/origin/release/0.4", self.head(), env=self.env)
                 self.on_main("pass")
                 git(self.clone, "checkout", "-qB", TASK_BRANCH, "origin/release/0.4", env=self.env)
                 self.commit("fix")
+                if another_fix_merged:
+                    git(self.clone, "checkout", "-qB", "inf/first-fix", "origin/release/0.4", env=self.env)
+                    git(self.clone, "update-ref", "refs/remotes/origin/release/0.4", self.commit("first fix"), env=self.env)
+                    git(self.clone, "checkout", "-q", TASK_BRANCH, env=self.env)
                 self.env["JUDGED_AGAINST"] = "origin/release/0.4"
                 result = self.push("origin")
                 self.assertEqual(result.returncode == 0, kind == "pass", result.stderr)
