@@ -97,6 +97,8 @@ final class SourceFilterUITests: UITestCase {
         // Another group's date: that group's button in the first place, All picked, and no song of the church.
         // Back from the editor to the date's page, and from there to Home.
         for _ in 0..<2 where !app.buttons["lineup-date-gig-perf-100"].appears(within: 3) { app.buttons["BackButton"].firstMatch.tap() }
+        // Lineup's rows exist while the date's page still slides off them, and a tap sent then is lost.
+        XCTAssertTrue(app.buttons["edit-setlist"].waitForNonExistence(timeout: 5), "Back did not leave the date's page")
         openAddFromLibrary(forADateOf: "The Wanderers", in: app)
         XCTAssertEqual(sources(in: app).names, ["All", "The Wanderers", "Mine", "Songbook"])
         XCTAssertEqual(sources(in: app).picked, ["All"], "another date starts on All")

@@ -21,6 +21,19 @@ extension XCUIElement {
         holds(within: timeout) { !exists || !isHittable }
     }
 
+    /// True once the element has kept one place for half a second, within `timeout` seconds. A page that turns with the phone lays its bar and
+    /// its rows out at different moments, so a place read during the turn is not where a tap then lands.
+    func standsStill(within timeout: TimeInterval) -> Bool {
+        var last = CGRect.null
+        var since = Date()
+        return holds(within: timeout) {
+            guard exists else { return false }
+            let now = frame
+            if now != last { (last, since) = (now, Date()) }
+            return Date().timeIntervalSince(since) >= 0.5
+        }
+    }
+
     /// Answers a question iOS itself asks, such as for notifications, by tapping this button of it until the question has gone: true once
     /// it has, false when it still shows after `timeout` seconds. For about half a second while its question comes up iOS drops every touch.
     /// XCTest waits that out before a tap, except now and then on a simulator that has just started, and a test cannot read when it ends:

@@ -82,6 +82,7 @@ final class SettingsRowsUITests: UITestCase {
         let app = launch("settings")
         walkTheRows(in: app, "upright")
         XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(app.buttons["library-looks-row"].standsStill(within: 10), "Settings did not come to rest on its side")
         walkTheRows(in: app, "turned")
         XCTAssertEqual(problems, [], "a Settings row did not open its page")
     }
