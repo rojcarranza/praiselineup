@@ -14,10 +14,12 @@ struct RequestSongSheet: View {
     private var ready: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     private var height: CGFloat { PLSheetDetent.height(clearOfKeyboardTop: keyboardTop) }
 
-    var body: some View {
+    var body: some View { GroupForm(store) { form($0) } }
+
+    private func form(_ group: FormGroup) -> some View {
         PLSheetContent(title: "Request a song", onClose: onDone) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
-                Text(verbatim: String(localized: "Your \(store.words.group) and its leaders will see your request.")).plText(
+                Text(verbatim: String(localized: "Your \(group.words.group) and its leaders will see your request.")).plText(
                     .footnote, color: PLColor.textSecondary)
                 PLTextField(
                     placeholder: String(localized: "Song title and artist"), text: $text, error: held ? WordFilter.message : nil,
@@ -33,8 +35,7 @@ struct RequestSongSheet: View {
                     held = true
                     return
                 }
-                store.post(.songRequest, body: text.trimmingCharacters(in: .whitespacesAndNewlines))
-                onDone()
+                if group.save(in: store, { store.post(.songRequest, body: text.trimmingCharacters(in: .whitespacesAndNewlines)) }) != nil { onDone() }
             }
             .accessibilityIdentifier("request-song-send")
             .disabled(!ready)

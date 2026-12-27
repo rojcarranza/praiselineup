@@ -88,7 +88,9 @@ struct LeaveGroupSheet: View {
     private var mustHandOver: Bool { LeaveRule.of(store.account) == .handOverFirst }
     private var isLast: Bool { LeaveRule.of(store.account) == .deletesGroup }
 
-    var body: some View {
+    var body: some View { GroupForm(store, onLost: onClose) { form($0) } }
+
+    private func form(_ group: FormGroup) -> some View {
         PLSheetContent(title: String(localized: "Leave \(name)?"), onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
                 PLListGroup(inset: false) {
@@ -131,7 +133,7 @@ struct LeaveGroupSheet: View {
                         onClose()
                         return
                     }
-                    Task { if await account.leaveChurch() { onClose() } }
+                    Task { if await group.ask(in: store, { await account.leaveChurch() }) { onClose() } }
                 }
                 .disabled(account.busy).accessibilityIdentifier("leave-confirm")
                 PLButton(title: "Close", variant: .plain, full: true, action: onClose)

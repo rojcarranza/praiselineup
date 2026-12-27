@@ -37,6 +37,12 @@ struct CongregationLink: Equatable {
     enum Effect: Equatable {
         case read(church: UUID, generation: Int)
         case change(Change, church: UUID, generation: Int)
+
+        var church: UUID {
+            switch self {
+            case .read(let church, _), .change(_, let church, _): return church
+            }
+        }
     }
 
     private(set) var church: UUID?

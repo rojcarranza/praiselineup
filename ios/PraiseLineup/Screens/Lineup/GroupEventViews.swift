@@ -164,7 +164,9 @@ struct GroupEventFormSheet: View {
 
     private var isValid: Bool { Store.eventIsValid(title: title, startsAt: start, endsAt: endsAt, place: place, note: note) }
 
-    var body: some View {
+    var body: some View { GroupForm(store) { form($0) } }
+
+    private func form(_ group: FormGroup) -> some View {
         PLSheetContent(title: editing == nil ? String(localized: "New church event") : String(localized: "Edit church event"), onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 PLTextField(
@@ -187,23 +189,25 @@ struct GroupEventFormSheet: View {
             .onChange(of: place) { held = [] }
             .onChange(of: note) { held = [] }
         } footer: {
-            PLButton(title: "Save", full: true, action: save).disabled(!isValid).accessibilityIdentifier("save-church-event")
+            PLButton(title: "Save", full: true) { save(to: group) }.disabled(!isValid).accessibilityIdentifier("save-church-event")
         }
     }
 
-    private func save() {
+    private func save(to group: FormGroup) {
         // The server refuses an event whose title, place or note holds a filtered word: it is held back here, as a post is, never queued.
         let filtered = Set(["title": title, "place": place, "note": note].filter { WordFilter.isFiltered($0.value) }.keys)
         guard filtered.isEmpty else {
             held = filtered
             return
         }
-        if let editing {
-            store.updateGroupEvent(editing.id, title: title, startsAt: start, endsAt: endsAt, place: place, note: note)
-        } else {
-            store.addGroupEvent(title: title, startsAt: start, endsAt: endsAt, place: place, note: note)
+        group.save(in: store) {
+            if let editing {
+                store.updateGroupEvent(editing.id, title: title, startsAt: start, endsAt: endsAt, place: place, note: note)
+            } else {
+                store.addGroupEvent(title: title, startsAt: start, endsAt: endsAt, place: place, note: note)
+            }
+            onClose()
         }
-        onClose()
     }
 }
 

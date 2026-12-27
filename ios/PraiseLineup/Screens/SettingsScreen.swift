@@ -445,7 +445,9 @@ private struct HandOverSheet: View {
 
     private var others: [MemberDTO] { (store.account?.members ?? []).filter { $0.userID != store.account?.user.id } }
 
-    var body: some View {
+    var body: some View { GroupForm(store, onLost: done) { form($0) } }
+
+    private func form(_ group: FormGroup) -> some View {
         VStack(alignment: .leading, spacing: PLSpace.s6) {
             Text("Hand over \(store.churchName)").plText(.title2).accessibilityAddTraits(.isHeader)
             if others.isEmpty {
@@ -471,7 +473,7 @@ private struct HandOverSheet: View {
             if let failure = account.failure { Text(failure).plText(.subhead, color: PLColor.danger) }
             PLButton(title: picked.map { String(localized: "Hand over to \($0.displayName)") } ?? String(localized: "Hand over"), size: .lg, full: true) {
                 guard let picked else { return }
-                Task { if await account.handOver(to: picked) { done() } }
+                Task { if await group.ask(in: store, { await account.handOver(to: picked) }) { done() } }
             }
             .disabled(picked == nil || account.busy)
             Spacer(minLength: 0)
@@ -490,7 +492,9 @@ private struct RenameGroupSheet: View {
 
     private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    var body: some View {
+    var body: some View { GroupForm(store, onLost: done) { form($0) } }
+
+    private func form(_ group: FormGroup) -> some View {
         PLSheetContent(title: store.words.isBand ? String(localized: "Rename the band") : String(localized: "Rename the church"), onClose: done) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
                 PLTextField(
@@ -503,7 +507,7 @@ private struct RenameGroupSheet: View {
             }
         } footer: {
             PLButton(title: "Save name", size: .lg, full: true) {
-                Task { if await account.renameGroup(to: trimmed) { done() } }
+                Task { if await group.ask(in: store, { await account.renameGroup(to: trimmed) }) { done() } }
             }
             .disabled(trimmed.isEmpty || trimmed == store.churchName || account.busy)
             .accessibilityIdentifier("save-group-name")
@@ -524,7 +528,9 @@ private struct RemoveMemberSheet: View {
 
     private var others: [MemberDTO] { (store.account?.members ?? []).filter { $0.userID != store.account?.user.id } }
 
-    var body: some View {
+    var body: some View { GroupForm(store, onLost: done) { form($0) } }
+
+    private func form(_ group: FormGroup) -> some View {
         PLSheetContent(title: "Remove someone", onClose: done) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
                 if others.isEmpty {
@@ -550,7 +556,7 @@ private struct RemoveMemberSheet: View {
                 title: picked.map { String(localized: "Remove \($0.displayName)") } ?? String(localized: "Remove"), variant: .destructive, size: .lg, full: true
             ) {
                 guard let picked else { return }
-                Task { if await account.remove(picked) { done() } }
+                Task { if await group.ask(in: store, { await account.remove(picked) }) { done() } }
             }
             .disabled(picked == nil || account.busy)
             .accessibilityIdentifier("remove-confirm")
