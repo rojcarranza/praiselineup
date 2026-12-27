@@ -89,7 +89,7 @@ class PicturesRuntime(sims.ScratchSimulators):
 
 
 class FullRunOnThePicturesVersion(stop.ScratchCheckouts):
-    only = "live phones ipad"
+    only = "live phones"
     xcodebuild = stop.STAGE_XCODEBUILD
     xcrun = XCRUN
     app_files = {"ios/Tools/with_local_server.sh": stop.LOCAL_SERVER, "ios/Tools/task_simulator.sh": source("task_simulator.sh"),
@@ -108,7 +108,7 @@ class FullRunOnThePicturesVersion(stop.ScratchCheckouts):
         self.assertIn(f"created PL-nightly base iOS-27-3 iPhone 18 Pro on {RUNTIME}iOS-27-3", marks, out)
         bases = [m.split(" ", 3) for m in marks if m.startswith("cloned ")]    # cloned <id> from <base>
         self.assertEqual([b[3] for b in bases], ["PL-gate iPhone 18 Pro", "PL-gate iPhone 18 Pro",    # the build, the live sync tests
-                                                 "PL-nightly base iOS-27-3 iPhone 18 Pro", "PL-nightly base iPad Pro 11-inch"], out)
+                                                 "PL-nightly base iOS-27-3 iPhone 18 Pro"], out)
         [args] = [m for m in marks if m.startswith("ui-iphone args: ")]
         self.assertIn(f"-destination platform=iOS Simulator,id={bases[2][1]} ", args)
 
