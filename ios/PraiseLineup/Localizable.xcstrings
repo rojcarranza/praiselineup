@@ -11435,12 +11435,12 @@
         }
       }
     },
-    "A band, a church team or a code. Your own songs stay on this %@.": {
+    "A band, a church team or a code. Your own songs stay yours.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Een band, een kerkteam of een code. Je eigen nummers blijven op deze %@."
+            "value": "Een band, een kerkteam of een code. Je eigen nummers blijven van jou."
           }
         }
       }

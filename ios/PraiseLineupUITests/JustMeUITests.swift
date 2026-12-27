@@ -189,7 +189,9 @@ final class JustMeUITests: UITestCase {
     /// Intent (PLS-265, the captain's "I accidentally chose Just me ... i cant go back to the welcome page and no delete or logout"):
     /// with nobody signed in, Settings says so, offers Sign in, has no Delete my account, and Start over erases the device and shows Welcome.
     /// Intent (PLS-612, "On an iPad, Settings, Sign out, Delete my account and Start over name the device the person holds (this iPad), and
-    /// an iPhone keeps its words"): Settings' footers and the Start over question say this iPad on an iPad and this iPhone on an iPhone.
+    /// an iPhone keeps its words"): Settings' Account footer and the Start over question say this iPad on an iPad and this iPhone on an iPhone.
+    /// Intent (issue #1455): starting or joining a group signs the person in, which sends their own songs to the server, so the Groups footer
+    /// does not say that the songs stay on the device.
     func testStartOverFromSettingsWhenNobodyIsSignedIn() {
         let app = launch(state: "justMe=1", route: "settings", extra: ["-plDesignSystem", "0"])
         XCTAssertTrue(app.navigationBars["Settings"].appears(within: 10))
@@ -197,8 +199,8 @@ final class JustMeUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Not signed in"].exists)
         shoot(app, "settings-groups-footer")
         XCTAssertTrue(
-            app.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", "Your own songs stay on this \(thisDevice).")).firstMatch.exists,
-            "the Groups footer says the songs stay on this \(thisDevice)")
+            app.staticTexts["A band, a church team or a code. Your own songs stay yours."].exists,
+            "the Groups footer says the songs stay the person's own, not where they are kept")
         let startOver = app.buttons["start-over"]
         app.reveal(startOver)
         XCTAssertTrue(startOver.exists, "nobody is signed in: Start over is offered")
