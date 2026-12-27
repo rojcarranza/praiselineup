@@ -17,7 +17,7 @@ enum LibraryRoute: Hashable {
     var isImportReview: Bool { if case .importReview = self { true } else { false } }
 }
 
-/// Launch argument `-plState key=A,capo=2,lyricsOnly=1,notes=0,practice=60,playing=1,autoScroll=1,size=18,fit=0,columns=2,focus=1,sheet=chord:G,ready=1,part=drums,page=1,sharedInk=1,loop=1,ladder=1`
+/// Launch argument `-plState key=A,capo=2,lyricsOnly=1,notes=0,practice=60,playing=1,autoScroll=1,size=18,fit=0,columns=2,focus=1,sheet=chord:G,ready=1,part=drums,page=1,sharedInk=1,movedNote=1,loop=1,ladder=1`
 /// sets up the routed song for screenshots and tests (`edit=me` or `edit=all` opens Edit chart in that scope), and `me=member,readySongs=holy+fount,offline=1,announce=0,unscheduled=1,stageSong=2`
 /// sets up This Sunday and stage mode; `team=14` makes the sample band that many people; `band=1,rehearsalSetlist=1` gives the sample band's rehearsal a setlist of its own; `reported=sample-prayer` reports those posts (ids joined by +) as this person; `editor=sample` pastes PRD 7.5's Amazing Grace
 /// into the song editor (`editor=pasted`, on route `song-editor`, fills the chart box with a chord sheet laid out above the words); `away=Ruth Jansen:2026-11-15` marks people away (`sampleAway`);
@@ -263,6 +263,7 @@ struct LaunchState {
         // a drawing on it, and a member (`me=member`) finds Anna's drawing shared on it, so pictures and tests show both sides without a server.
         #if DEBUG
             if flag("sharedInk") == true { store.seedSharedInk(on: songID) }
+            if flag("movedNote") == true { store.seedMovedNote(on: songID) }
         #endif
     }
 }
@@ -309,6 +310,16 @@ struct LaunchState {
                 key: song.key, capo: 0, lyricsOnly: false, groups: groups, noteID: "sample-shared-ink", lineupSongID: lineupSongID, shared: true,
                 author: "Anna Visser")
             setSharedInk([layer], for: songID)
+        }
+
+        /// The first section's heading shows two notes of this person's: one shared with the team, and a private one whose line a chart edit took out.
+        func seedMovedNote(on songID: String) {
+            mutate {
+                $0.lineNotes[songID] = [
+                    LineNote(section: 0, line: LineNote.heading, text: "build here", shared: true),
+                    LineNote(section: 0, line: 90, text: "watch my left hand"),
+                ]
+            }
         }
     }
 #endif

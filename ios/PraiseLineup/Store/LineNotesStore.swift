@@ -33,7 +33,8 @@ extension Store {
         return LineNotes.apply(notes, to: sections, lineCounts: song.chart.sections.map(\.lines.count))
     }
 
-    /// Saves what was typed at a place; nothing but spaces deletes the note. The place keeps one note: others the chart moved there are deleted.
+    /// Saves what was typed at a place; nothing but spaces deletes the note. The place keeps one note: others the chart moved there are deleted,
+    /// and it stays shared only when all of them were.
     func setLineNote(_ text: String, for songID: String, section: Int, line: Int) {
         let cleaned = LineNotes.cleaned(text)
         guard !cleaned.isEmpty else { return removeLineNote(for: songID, section: section, line: line) }
@@ -42,6 +43,8 @@ extension Store {
         updateLineNotes(songID) { notes in
             let here = LineNotes.shownAt(notes, section: section, line: line, lineCounts: counts)
             if let i = here.first ?? notes.firstIndex(where: { $0.sits(at: section, line) }) {
+                // Read from the notes shown, so a deleted note still waiting for the server brings no shared mark back to a new text.
+                notes[i].shared = LineNotes.staysShared(here.map { notes[$0] }) ? true : nil
                 notes[i].text = cleaned
                 notes[i].deleted = nil
                 Self.drop(Array(here.dropFirst()), from: &notes, sent: sent)

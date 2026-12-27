@@ -81,6 +81,10 @@ public enum LineNotes: Sendable {
             + live.filter { !notes[$0].sits(at: section, line) && resolved([notes[$0]], lineCounts: lineCounts).first?.sits(at: section, line) == true }
     }
 
+    /// Whether the one note these are saved into is shared: only when the author shared every one of them, so a private note's words never go
+    /// out with a shared note's (PRD 6.6 rule 3).
+    public static func staysShared(_ notes: [LineNote]) -> Bool { !notes.isEmpty && notes.allSatisfy { $0.shared == true } }
+
     /// The words one note shows on the chart: a teammate's carries their first name.
     public static func shownText(_ note: LineNote) -> String {
         guard let author = note.author else { return note.text }
