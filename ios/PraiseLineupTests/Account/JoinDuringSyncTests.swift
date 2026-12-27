@@ -4,7 +4,7 @@ import XCTest
 @testable import PraiseLineup
 
 /// A person joins, makes or leaves a group while the server's list of their groups is on its way, so the list is older than that (#1358,
-/// #1391, and two rules of `docs/state-machines/SessionGroups.tla`: JoinedStays, "A group a person joined stays on the phone for as long
+/// #1391, and two rules of `proofs/tla/SessionGroups.tla`: JoinedStays, "A group a person joined stays on the phone for as long
 /// as the server has them in it", and LeftStaysAway, "A group a person left on this phone stays off it until they are in it again"). Each
 /// test plays one order of the list, the join or leave and their answers.
 @MainActor

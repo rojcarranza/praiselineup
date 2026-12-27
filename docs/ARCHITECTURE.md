@@ -308,6 +308,7 @@ R1 to R15 are about something a TLA+ spec in [state-machines](state-machines/spe
 R24 has its own spec, `proofs/tla/ChordTimingStays.tla`.
 R21 has a Lean proof, `proofs/Rules/R21.lean`.
 R2 and R5 are checked on the spec `proofs/tla/SongSync.tla`.
+R9 and R11 are stated in the spec `proofs/tla/SessionGroups.tla`, and wait for a fix.
 The others have no spec or proof yet, and each one's piece writes it: a TLA+ spec where the rule turns on the order of events, a Lean proof where it must hold for every input.
 PRD rule 10 rests on two specs, so it is listed as two rules.
 PRD rule 23 is listed as four: songs, setlists, dates with church events, and the feed.
@@ -331,8 +332,13 @@ R2 and R5 hold in the spec for every order of two leaders' phones, two edits, on
 It makes the calls the screens make, and a pretend server answers.
 That server lists a deleted song, marked as deleted, also when a phone reads the whole group again, as the real one does; R5 rests on it.
 R3 does not hold today: Edit chart's Save sends the whole song, and does not ask when a teammate changed only its tempo ([#1485](https://github.com/rojcarranza/praiselineup/issues/1485)).
+R9 and R11 do not hold today: a group song's saved versions and a person's song settings stay on the phone after Sign out, and the next person of that group who signs in there sees them ([#1496](https://github.com/rojcarranza/praiselineup/issues/1496)).
+The spec keeps both rules once those copies leave with the rest, for every order of two sign-ins, one join, one leave and one removal by a leader.
+The program `SessionGroupsReplay` in `proofs/cases/app/` plays the orders in `proofs/cases/app/session-groups.txt` on the app's own store, sign-in and sync, with a pretend server: it holds back each request of a sync, a refresh, a reopening, a join, a leave and a change of the open group in turn, ends the sign-in, and lets the answer come before or after the next person signs in.
+`sh proofs/cases/app/replay.sh SessionGroupsReplay < proofs/cases/app/session-groups.txt` runs it by hand, and it fails until the fix; the fix adds each rule's own script to `proofs/cases/`, which runs its lines on every push.
+It does not read a store file the app set aside as unreadable, or the real server's code.
 R1, R2, R3, R4, R5, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.
-R3, R4, R16, R17, R21, R27 and R33 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 6, 16, 22 and 30 and the paragraph on R3 above says.
+R3, R4, R9, R11, R16, R17, R21, R27 and R33 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 6, 16, 22 and 30 and the paragraphs on R3, R9 and R11 above say.
 Listing a rule does not show that the app keeps it.
 Three rules of PRD section 6.6 are not listed, and this check does not hold them:
 

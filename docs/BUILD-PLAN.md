@@ -51,6 +51,8 @@ A piece that moves a spec also points `ios/Tools/check_specs.py` and the links t
 A piece is done only if the check on each push, timed with its proof in, still takes under five minutes.
 The first Lean piece adds the Lean project under `proofs/`.
 Piece 4 waits for a fix: Edit chart's Save undoes a teammate's new tempo unasked ([#1485](https://github.com/rojcarranza/praiselineup/issues/1485)), which breaks R3, and the file to fix is also covered by R18, R31 and R33.
+Pieces 10 and 12 wait for a fix: a group song's saved versions and a person's song settings stay on the phone after Sign out ([#1496](https://github.com/rojcarranza/praiselineup/issues/1496)), which breaks R9 and R11, and the file to fix is also covered by R16, R23 and R29.
+Their spec, configs and replay program are in place.
 A Lean rule's cases run on the Mac, so where the app target makes the decision, the piece first moves it into a package in `ios/Packages/`.
 Where the stage check refuses that move, because another rule with no finished piece covers the same file, the piece builds the app's files as they stand for the Mac, as `proofs/cases/app/` does.
 
