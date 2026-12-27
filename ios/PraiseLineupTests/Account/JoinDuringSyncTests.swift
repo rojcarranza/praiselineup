@@ -5,8 +5,9 @@ import XCTest
 
 /// A person joins, makes or leaves a group while the server's list of their groups is on its way, so the list is older than that (#1358,
 /// #1391, and two rules of `proofs/tla/SessionGroups.tla`: JoinedStays, "A group a person joined stays on the phone for as long
-/// as the server has them in it", and LeftStaysAway, "A group a person left on this phone stays off it until they are in it again"). Each
-/// test plays one order of the list, the join or leave and their answers.
+/// as the server has them in it", and LeftStaysAway, "A group a person left on this phone stays off it until they are in it again"). The same
+/// holds for what they change of a group meanwhile: its name, its look or, handing it over, their own role (#1536). Each test plays one
+/// order of the list, the change and their answers.
 @MainActor
 final class JoinDuringSyncTests: XCTestCase {
     private var dir: URL!
@@ -32,7 +33,10 @@ final class JoinDuringSyncTests: XCTestCase {
         StubServer.routes[list] = (
             200, "[\(group(newLife, "New Life", kind: "church", role: "church_admin")),\(group(praise, "Praise Church", kind: "church", role: "church_admin"))]"
         )
-        for id in [newLife, praise, band] {
+        for (id, name, kind, role) in [
+            (newLife, "New Life", "church", "church_admin"), (praise, "Praise Church", "church", "church_admin"), (band, "The Wanderers", "band", "member"),
+        ] {
+            StubServer.routes["GET churches/\(id)"] = (200, group(id, name, kind: kind, role: role))
             StubServer.routes["GET churches/\(id)/members"] = (
                 200, #"[{"teamIDs":["\#(team)"],"role":"member","displayName":"Anna","userID":"\#(anna)","part":"Keys"}]"#
             )
@@ -130,15 +134,14 @@ final class JoinDuringSyncTests: XCTestCase {
     }
 
     /// #1391: the sync asked for the list before she left. The next list was asked for after it, so a group on that one is hers again.
-    func testAGroupLeftWhileAnOlderListIsOnItsWayStaysAway() async throws {
+    func testAGroupLeftWhileAnOlderListIsOnItsWayStaysAway() async {
         let refresh = await holding(list) { await self.account.refreshGroups() }
         await leaveNewLife()
         StubServer.release(list)
         await refresh.value
         XCTAssertEqual(names, ["Praise Church"], "the list is older than the leave")
 
-        // With one group left `refreshGroups` asks for no list, so this one is read as the check for a blocked group reads it.
-        try await account.refreshGroupList()
+        await account.refreshGroups()
         XCTAssertEqual(names, ["New Life", "Praise Church"], "a leader added her again since")
     }
 
@@ -162,5 +165,41 @@ final class JoinDuringSyncTests: XCTestCase {
         await restore.value
         XCTAssertEqual(names, ["Praise Church"])
         XCTAssertEqual(store.account?.church?.name, "Praise Church")
+    }
+
+    // MARK: What the person changed of the open group meanwhile
+
+    /// Asks for the list as a full round does, makes the change, and lets the older list come after it.
+    private func change(beforeAnOlderListComes change: () async -> Bool) async {
+        let refresh = await holding(list) { await self.account.refreshGroups() }
+        let changed = await change()
+        XCTAssertTrue(changed, account.failure ?? "")
+        StubServer.release(list)
+        await refresh.value
+    }
+
+    func testANewNameStaysWhenAnOlderListComesAfterIt() async {
+        StubServer.routes["PATCH churches/\(newLife)"] = (200, group(newLife, "New Life Church", kind: "church", role: "church_admin"))
+        await change { await account.renameGroup(to: "New Life Church") }
+        XCTAssertEqual(store.churchName, "New Life Church")
+    }
+
+    func testANewLookStaysWhenAnOlderListComesAfterIt() async throws {
+        let id = try XCTUnwrap(UUID(uuidString: newLife))
+        let look = GroupLook(icon: .dove, color: .sky)
+        StubServer.routes["PUT churches/\(newLife)/look"] = (204, "")
+        StubServer.routes[list] = (
+            200, #"[{"name":"New Life","id":"\#(newLife)","role":"church_admin","country":"NL","kind":"church","icon":"church","color":"green"}]"#
+        )
+        await change { await account.setLook(look, for: id) }
+        XCTAssertEqual(store.openLook, look)
+    }
+
+    func testAPersonWhoHandedTheGroupOverStaysALeaderWhenAnOlderListComesAfterIt() async {
+        let ben = MemberDTO(userID: UUID(), displayName: "Ben", role: .member, teamIDs: [])
+        StubServer.routes["POST churches/\(newLife)/transfer"] = (204, "")
+        StubServer.routes["GET churches/\(newLife)"] = (200, group(newLife, "New Life", kind: "church", role: "leader"))
+        await change { await account.handOver(to: ben) }
+        XCTAssertEqual(store.account?.church?.role, .leader)
     }
 }

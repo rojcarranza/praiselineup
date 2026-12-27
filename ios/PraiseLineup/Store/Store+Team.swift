@@ -34,7 +34,7 @@ extension Store {
     func setAccount(_ account: AccountSnapshot) {
         var account = account
         account.members = account.members.naming(account.user)
-        if let church = account.church { account.church = keepingLook(church) }
+        if let church = account.church { account.church = state.keepingOwn(church) }
         // Only a sign-in says which kind it was; every later refresh of the same person keeps it.
         if account.signedInWith == nil, state.account?.user.id == account.user.id { account.signedInWith = state.account?.signedInWith }
         mutate { state in

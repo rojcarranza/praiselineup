@@ -150,9 +150,15 @@ final class SyncEngine {
                 await account.refreshMembers()
                 await account.refreshGroups()
             }
-            try await pull(own, full: round.full)
-            // A round whose sign-in left wrote nothing, so the next person's full refresh is still due.
-            if round.full, api.token() == round.signIn { lastFull = clock.now }
+            if own.on({ _ in true }) == true {
+                try await pull(own, full: round.full)
+                // A round whose sign-in left wrote nothing, so the next person's full refresh is still due.
+                if round.full, api.token() == round.signIn { lastFull = clock.now }
+            } else {
+                // The person is not in this round's group any more, as the list of groups just said: asking about it would only fail, and
+                // the group that is open now has not been read.
+                lastFull = nil
+            }
             try await flushOthers(in: round)
             if !refusedInRound { own.on { $0.clearRefusal() } }
             status.after(.roundEnded(.idle))

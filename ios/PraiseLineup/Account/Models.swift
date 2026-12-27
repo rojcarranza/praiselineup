@@ -120,6 +120,13 @@ struct GroupDTO: Codable, Hashable {
 
     /// The one place the blocked mark moves (`GroupBlock.after`).
     mutating func handle(_ event: GroupBlock.Event) { blocked = GroupBlock.after(blocked, event) }
+
+    /// The server listed the group again: the record is the list's, this person's role in the group included.
+    mutating func take(_ listed: GroupDTO) {
+        let mark = GroupBlock.after(blocked, .listed(blocked: listed.blocked))
+        self = listed
+        blocked = mark
+    }
 }
 
 /// Whether the owner blocked a group, as this phone knows it. A blocked group keeps its rows and its unsent changes here, shows a notice,

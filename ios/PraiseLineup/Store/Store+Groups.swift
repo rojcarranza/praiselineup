@@ -550,17 +550,12 @@ extension Store {
         }
     }
 
-    /// A group's new name from the server, for the open group or a parked one. A band's one team carries the band's name, so it is
-    /// renamed with it, as the server does.
+    /// A group's new name from the server, for the open group or a parked one.
     func renameGroup(_ id: UUID, to name: String) {
         mutate { state in
-            if state.account?.church?.id == id {
-                if state.account?.church?.kind == .band, state.account?.teamName == state.account?.church?.name { state.account?.teamName = name }
-                state.account?.church?.name = name
-            } else if let group = state.parked[id.uuidString] {
-                if group.church.kind == .band, group.teamName == group.church.name { state.parked[id.uuidString]?.teamName = name }
-                state.parked[id.uuidString]?.church.name = name
-            }
+            guard var church = state.groups[id.uuidString]?.church else { return }
+            church.name = name
+            state.groups[id.uuidString]?.take(church)
         }
     }
 
@@ -604,7 +599,7 @@ extension Store {
     // MARK: Server's list
 
     /// What `GET churches` says: a group the server no longer lists leaves this device; one it lists that this device has not seen is
-    /// parked empty until it is opened.
+    /// parked empty until it is opened; every other one, the open one too, takes the list's record.
     func reconcileGroups(_ churches: [GroupDTO]) {
         let ids = Set(churches.map(\.id))
         let lostOpen = state.account?.church.map { !ids.contains($0.id) } ?? false
@@ -614,18 +609,10 @@ extension Store {
                 state.parked[id] = nil
                 state.groupGuide[id] = nil
             }
-            for church in churches.map { state.keepingLook($0) } {
-                if state.account?.church?.id == church.id {
-                    state.account?.church?.handle(.listed(blocked: church.blocked))
-                    continue
-                }
-                if state.parked[church.id.uuidString] != nil {
-                    state.parked[church.id.uuidString]?.church = church
-                    continue
-                }
-                var all = state.parked
-                all[church.id.uuidString] = ParkedGroup(church: church, owner: state.account?.user.id)
-                state.parked = all
+            for church in churches.map({ state.keepingOwn($0) }) {
+                var group = state.groups[church.id.uuidString] ?? ParkedGroup(church: church, owner: state.account?.user.id)
+                group.take(church)
+                state.groups[church.id.uuidString] = group
             }
             state.move(.groupsRead(hasGroups: !churches.isEmpty))
         }
@@ -652,6 +639,16 @@ extension Store {
             mutate { $0.parked[id.uuidString] = nil }
         }
         mutate { $0.groupGuide[id.uuidString] = nil }
+    }
+}
+
+extension ParkedGroup {
+    /// The group's record from the server, with what follows from it: a band's one team carries the band's name, so it is renamed with it, as
+    /// the server does, and the invite link leaves with the leader's role.
+    mutating func take(_ record: GroupDTO) {
+        if church.kind == .band, teamName == church.name { teamName = record.name }
+        if !record.role.isLeader { inviteCode = nil }
+        church.take(record)
     }
 }
 

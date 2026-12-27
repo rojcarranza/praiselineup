@@ -136,7 +136,7 @@ final class SyncTests: SyncTestCase {
         XCTAssertEqual(
             Set(full),
             [
-                "GET churches/\(church)/members", "GET churches/\(church)/changes", "GET starter-songs",
+                "GET churches", "GET churches/\(church)/members", "GET churches/\(church)/changes", "GET starter-songs",
                 "GET churches/\(church)/teams/\(team)/posts", "GET blocks",
                 "GET churches/\(church)/sundays/\(sunday)/unavailable", "GET churches/\(church)/reports",
                 "GET me/away", "GET churches/\(church)/away",

@@ -34,8 +34,8 @@ final class AccountModel {
     /// Names the create request for the server, so it can tell a repeat from a second group (an older server ignores it). It lives as long as the
     /// request does: the same kind and name again sends the same one, a different request gets its own.
     private var madeClientID = UUID()
-    /// How many times this person joined, made or left a group here. It counts as the server's answer comes, not as the request leaves: a
-    /// list of groups asked for in between can still be from before the join or leave.
+    /// How many times this person joined, made or left a group here, or changed one's name, look or admin. It counts as the server's answer
+    /// comes, not as the request leaves: a list of groups asked for in between can still be from before the change.
     private var groupChanges = 0
 
     /// The made group is loaded, or the person it was made for is gone: the next create is a new request.
@@ -203,7 +203,7 @@ final class AccountModel {
         let churches: [GroupDTO] = try await client.value(.get, "churches")
         store.reconcileGroups(churches)
         if let church = churches.first { try await load(church) }
-        await refreshGroups()
+        if store.holdsParkedGroups { await refreshGroups() }
     }
 
     /// Reads the groups again after a failed read at sign-in ("Try again" on first run). False when there is nothing to read or it failed again.
@@ -389,9 +389,9 @@ final class AccountModel {
         }
     }
 
-    /// The server's list of this person's groups; nil when they joined, made or left a group while it was on its way. A joined group may not be in
-    /// it and would leave the phone, and one they left may still be in it and would come back, so the list is dropped and the next round asks
-    /// again (#1358, #1391).
+    /// The server's list of this person's groups; nil when they joined, made, left or changed a group while it was on its way. A joined group may
+    /// not be in it and would leave the phone, one they left may still be in it and would come back, and one they renamed may have its old name in
+    /// it, so the list is dropped and the next round asks again (#1358, #1391).
     private func listGroups() async throws -> [GroupDTO]? {
         let asked = groupChanges
         let churches: [GroupDTO] = try await client.value(.get, "churches")
@@ -404,10 +404,16 @@ final class AccountModel {
         store.reconcileGroups(churches)
     }
 
-    /// The cheap part of a refresh for the groups that are not open: the server's list, and each one's coming dates for Home.
+    /// The server's list of this person's groups, which says their role in each and what each is called, and for the groups that are not open
+    /// the cheap part of a refresh, such as each one's coming dates for Home.
     func refreshGroups() async {
         let signIn = storage.token
-        guard let me = snapshot?.user.id, store.holdsParkedGroups, (try? await refreshGroupList()) != nil else { return }
+        guard let me = snapshot?.user.id, (try? await refreshGroupList()) != nil else { return }
+        // What only opening a group reads: the invite link, for someone made a leader since, and the team, for a group that opened just now in
+        // place of one the person was taken out of.
+        if let open = snapshot, let church = open.church, !church.blocked, open.teamID == nil || (church.role.isLeader && open.inviteCode == nil) {
+            await refresh()
+        }
         for group in store.groups where !group.isOpen && !group.church.blocked {
             // A group this phone has not opened yet has no members or songs here: read them so Groups and Library are right before it is opened.
             if let members: [MemberDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/members") { store.applyMembers(members, to: group.id) }
@@ -630,6 +636,7 @@ final class AccountModel {
         guard let church = snapshot?.church else { return false }
         return await perform {
             try await self.client.run(.post, "churches/\(church.id.uuidString)/transfer", body: TransferBody(toUserID: member.userID))
+            self.groupChanges += 1
             try await self.load(try await self.client.value(.get, "churches/\(church.id.uuidString)"))
         }
     }
@@ -641,6 +648,7 @@ final class AccountModel {
         guard let church = snapshot?.church else { return false }
         return await perform {
             let renamed: GroupDTO = try await self.client.value(.patch, "churches/\(church.id.uuidString)", body: GroupNameBody(name: name))
+            self.groupChanges += 1
             self.store.renameGroup(church.id, to: renamed.name)
         }
     }
@@ -667,6 +675,7 @@ final class AccountModel {
             failure = error.localizedDescription
             return false
         }
+        groupChanges += 1
         store.applyLook(look, to: id)
         return true
     }
