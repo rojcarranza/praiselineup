@@ -10,18 +10,21 @@ struct SongOrderSheet: View {
     let teamOrder: String
     /// Why this person cannot change the order here; nil when they can.
     let readOnly: String?
-    /// Saves the order; false when the chart changed under the sheet so the order no longer fits it.
-    var onSave: ([String]) -> Bool
+    /// Saves the order, given the chart the sheet opened on; false when the chart changed under the sheet, so the order no longer fits it or
+    /// would replace one a teammate set meanwhile.
+    var onSave: ([String], ChordProSong) -> Bool
     var onClose: () -> Void
     /// The sheet opened on the order a recording sings, not the chart's own: it is headed so until the person changes it.
     let fromRecording: Bool
     @State private var draft: SongOrderDraft
+    /// State, since the page draws the sheet again with the newer chart when a sync brings one.
+    @State private var opened: ChordProSong
     @State private var failed = false
 
     /// `chart` is the song's saved chart, which Back to written order and Add a section read; `timed` is the chart as the click plays it while
     /// a recording times the song, whose order the sheet opens on when it differs from the saved chart's own.
     init(
-        chart: ChordProSong, timed: ChordProSong, teamOrder: String, readOnly: String?, onSave: @escaping ([String]) -> Bool,
+        chart: ChordProSong, timed: ChordProSong, teamOrder: String, readOnly: String?, onSave: @escaping ([String], ChordProSong) -> Bool,
         onClose: @escaping () -> Void
     ) {
         self.teamOrder = teamOrder
@@ -30,6 +33,7 @@ struct SongOrderSheet: View {
         self.readOnly = readOnly
         self.onSave = onSave
         self.onClose = onClose
+        _opened = State(initialValue: chart)
         _draft = State(initialValue: SongOrderDraft(saved: opening.order, written: SongOrder.written(chart.sections)))
     }
 
@@ -77,7 +81,7 @@ struct SongOrderSheet: View {
                             message: String(localized: "The chart changed while this was open. Close and open Song order again."))
                     }
                     PLButton(title: "Save", size: .md, full: true) {
-                        if onSave(draft.order) { onClose() } else { failed = true }
+                        if onSave(draft.order, opened) { onClose() } else { failed = true }
                     }
                     .disabled(!draft.changed)
                     .accessibilityIdentifier("song-order-save")

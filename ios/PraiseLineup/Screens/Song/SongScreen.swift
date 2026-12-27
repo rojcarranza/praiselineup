@@ -86,13 +86,6 @@ struct SongScreen: View {
     private var shownID: Binding<String> { shown ?? $ownID }
     private var currentID: String { shownID.wrappedValue }
 
-    /// Read by the id the song goes by now: the chart can open just before the song's first save is answered, and the answer renames it.
-    /// A song that left the date's setlist while its chart is open shows as the library has it.
-    private var current: Song? {
-        let id = store.currentSongID(currentID)
-        return context.lineupDate.flatMap { store.lineupSong(id, on: $0) } ?? store.song(id)
-    }
-
     private var songSettings: SongSettings {
         SongSettings(
             drums: settings.myPart == .drums, chords: settings.myPart == .chords, smallestTextSize: settings.smallestTextSize,
@@ -104,7 +97,7 @@ struct SongScreen: View {
     }
 
     var body: some View {
-        if let song = current {
+        if let song = model.song(currentID, on: context.lineupDate, in: store) {
             content(song)
         } else {
             ContentUnavailableView("Song not found", systemImage: "music.note")

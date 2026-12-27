@@ -211,14 +211,14 @@
     {
       "name": "edit chart newer chart",
       "in": "Song page",
-      "about": "Whether the team's chart moved on while Edit chart was open. ChartEditSession keeps the server version it opened on; ChartEditSession.save is the one rule for what Save does, and Store.saveChart carries it out.",
+      "about": "Whether a teammate changed the song while Edit chart was open. ChartEditSession keeps the song and the server version it opened on; ChartEditSession.save is the one rule for what Save does, and Store.saveChart carries it out.",
       "states": ["clean", "changed", "behind", "asked"],
       "moves": [
         { "from": "clean", "to": "changed", "why": "the person changes the chart", "by": "Song page" },
-        { "from": "clean", "to": "behind", "why": "a pull brings a teammate's newer chart while the editor is open", "by": "Sync" },
-        { "from": "changed", "to": "behind", "why": "a pull brings a teammate's newer chart while the editor is open", "by": "Sync" },
+        { "from": "clean", "to": "behind", "why": "a pull brings a teammate's change to the song, such as its chart or its tempo, while the editor is open", "by": "Sync" },
+        { "from": "changed", "to": "behind", "why": "a pull brings a teammate's change to the song, such as its chart or its tempo, or their removal of it, while the editor is open", "by": "Sync" },
         { "from": "changed", "to": "clean", "why": "Save for everyone on the version the editor opened on, or Revert", "by": "Song page" },
-        { "from": "behind", "to": "asked", "why": "Save for everyone hands both charts to the question of whose to keep, and nothing is sent", "by": "Song page" }
+        { "from": "behind", "to": "asked", "why": "Save for everyone hands both versions of the song to the question of whose to keep, and nothing is sent", "by": "Song page" }
       ]
     },
     {
@@ -399,7 +399,7 @@
     {
       "name": "song conflict",
       "in": "Sync",
-      "about": "A song changed on the server while the phone edited it: whose version to keep. SongConflict.after(_:) is the only place a move is decided; SyncState.record, songDeleted and choose are the only writers of the list.",
+      "about": "A song changed on the server while the phone edited it: whose version to keep. SongConflict.after(_:) is the only place a move is decided; SyncState.record, songDeleted and choose are the only writers of the list. Save in Edit chart over a song already removed records the question and moves it to song gone at once.",
       "states": ["open", "song gone", "answered"],
       "moves": [
         { "from": "open", "to": "open", "why": "a pull brings a teammate's newer copy; Use mine still goes on the version the person was shown, so the newer copy answers 409 and asks again", "by": "Sync" },

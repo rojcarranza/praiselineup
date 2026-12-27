@@ -15,7 +15,7 @@ How to move a spec and write its proof is in the new-project skill's page on a p
 | [x] | 1 | The code as it was | - | none | the project's tests | normal | it joined |
 | [x] | 2 | Prove R1: move `FirstSave` into `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R1 | `sh scripts/proofs.sh R1` | independent | the check passes |
 | [x] | 3 | Prove R2: move `SongSync` into `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R2 | `sh scripts/proofs.sh R2` | independent | the check passes |
-| [ ] | 4 | Prove R3: add the rule's two configs and replay it on the shipped code | 3 | R3 | `sh scripts/proofs.sh R3` | independent | the check passes |
+| [x] | 4 | Prove R3: add the rule's two configs and replay it on the shipped code | 3 | R3 | `sh scripts/proofs.sh R3` | independent | the check passes |
 | [x] | 5 | Prove R4: move `SetlistSync` into `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R4 | `sh scripts/proofs.sh R4` | independent | the check passes |
 | [x] | 6 | Prove R5: add the rule's two configs and replay it on the shipped code | 3 | R5 | `sh scripts/proofs.sh R5` | independent | the check passes |
 | [x] | 7 | Prove R6: add the rule's two configs and replay it on the shipped code | 5 | R6 | `sh scripts/proofs.sh R6` | independent | the check passes |
@@ -50,7 +50,6 @@ How to move a spec and write its proof is in the new-project skill's page on a p
 A piece that moves a spec also points `ios/Tools/check_specs.py` and the links to the spec at its new place, in the same change.
 A piece is done only if the check on each push, timed with its proof in, still takes under six minutes.
 The first Lean piece adds the Lean project under `proofs/`.
-Piece 4 waits for a fix: Edit chart's Save undoes a teammate's new tempo unasked ([#1485](https://github.com/rojcarranza/praiselineup/issues/1485)), which breaks R3, and the file to fix is also covered by R18, R31 and R33.
 Pieces 10 and 12 wait for a fix: a group song's saved versions and a person's song settings stay on the phone after Sign out ([#1496](https://github.com/rojcarranza/praiselineup/issues/1496)), which breaks R9 and R11, and the file to fix is also covered by R16, R23 and R29.
 Piece 17 waits for a fix: a practice reminder can name a group's songs after the person left the group ([#1523](https://github.com/rojcarranza/praiselineup/issues/1523)), and the Lock Screen goes on showing a group's song when the person is removed during stage mode ([#1524](https://github.com/rojcarranza/praiselineup/issues/1524)), which break R16; the first one's file is also covered by R26 and R27.
 Piece 20 waits for two fixes: on a phone that goes from one person to another, the next person sees the last person's progress marks and practice tempos ([#1496](https://github.com/rojcarranza/praiselineup/issues/1496)) and practice days ([#1521](https://github.com/rojcarranza/praiselineup/issues/1521)), which breaks R19, and the files to fix are also covered by other rules with no finished piece; its proof, cases and program are in place.

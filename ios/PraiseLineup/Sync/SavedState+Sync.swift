@@ -176,7 +176,9 @@ extension SavedState {
     }
 
     /// The body that saves a song on the server: the credits come from the chart's directives, else from the credit lines.
-    func songBody(_ song: Song, baseVersion: Int?) -> SongBody {
+    func songBody(_ song: Song, baseVersion: Int?) -> SongBody { Self.songBody(song, baseVersion: baseVersion) }
+
+    static func songBody(_ song: Song, baseVersion: Int?) -> SongBody {
         let meta = song.chart.meta
         let credits = song.credits.filter { !$0.hasPrefix("CCLI Lic") }
         let copyright =
@@ -192,7 +194,9 @@ extension SavedState {
             feel: song.feel ?? "", countIn: song.countInBars > 0, archived: song.archived == true ? true : nil, baseVersion: baseVersion)
     }
 
-    func song(from dto: SongDTO, keeping local: Song? = nil) -> Song {
+    func song(from dto: SongDTO, keeping local: Song? = nil) -> Song { Self.song(from: dto, keeping: local) }
+
+    static func song(from dto: SongDTO, keeping local: Song? = nil) -> Song {
         var credits = [dto.writers, dto.copyright, dto.publisher].filter { !$0.isEmpty }
         if let n = dto.ccliSongNumber, !n.isEmpty { credits.append("CCLI Song #\(n)") }
         let licence = dto.licensor.flatMap { $0.isEmpty ? nil : SongLicence(licensor: $0, until: dto.licensedUntil) }
@@ -380,14 +384,20 @@ extension SavedState {
         sync?.songHeard(mine.id, version: theirs.version)
     }
 
-    /// An edit made on a chart the team has since changed (Edit chart's Save for everyone): the same question as a save the server answered
-    /// 409, asked before anything is sent. The team's chart is the library's now, as that question leaves it. False when the phone holds no
-    /// server copy of the song to ask against.
-    mutating func askWhoseChart(mine: Song) -> Bool {
-        guard let theirs = customSongs.first(where: { $0.id == mine.id }), let version = sync?.songVersions[mine.id] else { return false }
-        let conflict = SongConflict(mine: mine, theirs: theirs, theirsVersion: version)
+    /// An edit made on a song a teammate has since changed (Edit chart's and the song editor's Save): the same question as a save the server
+    /// answered 409, asked before anything is sent. The team's song is the library's now, as that question leaves it; a song a teammate removed
+    /// for good is asked about on the copy the edit opened on, the last one the phone held. False when the phone holds no server copy of the
+    /// song to ask against.
+    mutating func askWhoseChart(mine: Song, openedOn opening: SongEditorOpening) -> Bool {
+        let theirs = customSongs.first { $0.id == mine.id }
+        let version = sync?.songVersions[mine.id]
+        guard theirs == nil || version != nil else { return false }
+        // A removed song's version is never sent: Bring mine back makes a new song.
+        let conflict = SongConflict(mine: mine, theirs: theirs ?? opening.song, theirsVersion: version ?? opening.version ?? 0)
         sync?.record(conflict)
         keepBoth(conflict)
+        // The pull that brought a teammate's removal found no question up to tell (`applyChanges`).
+        if theirs == nil || (theirs?.archived == true && mine.archived != true && !isUsed(mine.id)) { sync?.songDeleted(mine.id) }
         return true
     }
 

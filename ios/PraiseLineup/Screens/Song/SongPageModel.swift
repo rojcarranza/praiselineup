@@ -1,4 +1,5 @@
 import ChordKit
+import Domain
 import PracticeAudio
 import SwiftUI
 
@@ -20,6 +21,8 @@ final class SongPageModel {
 
     /// Edit chart (PLS-112): the draft while the chart is edited by tapping, nil while it is read.
     private(set) var edit: ChartEditSession?
+    /// The group Edit chart was opened in.
+    private var editGroup: UUID?
     /// Done, or Edit as text, with unsaved changes: Save, Discard changes or Keep editing.
     var leaving: SongScreen.EditLeave?
     /// What the last Save kept, read beside Save until the next change.
@@ -54,9 +57,22 @@ final class SongPageModel {
 
     @discardableResult func handle(_ event: PracticeLoop.Event) -> [PracticeLoop.Effect] { practiceLoop.handle(event) }
 
-    func beginEdit(_ session: ChartEditSession) {
+    func beginEdit(_ session: ChartEditSession, in group: UUID?) {
         savedNote = nil
         edit = session
+        editGroup = group
+    }
+
+    /// The song the page shows, by the id it goes by now: the chart can open just before the song's first save is answered, and the answer
+    /// renames it. A song that left the date's setlist while its chart is open shows as the library has it. One a teammate removed stays while
+    /// Edit chart holds an unsaved change for everyone that Save would ask about; any other song Save would add to the group's library
+    /// unasked, and so it would in another group than the one the change was made in.
+    func song(_ id: String, on date: String?, in store: Store) -> Song? {
+        let id = store.currentSongID(id)
+        if let held = date.flatMap({ store.lineupSong(id, on: $0) }) ?? store.song(id) { return held }
+        guard var edit, edit.mayChangeTeam, edit.songChanged, editGroup == store.account?.church?.id else { return nil }
+        edit.follow(id: id)
+        return edit.isBehind(stored: nil, version: nil) ? edit.saved.song : nil
     }
 
     func endEdit() { edit = nil }
@@ -83,7 +99,7 @@ final class SongPageModel {
         case .saved(let number):  // A song on the server gets its version number there, which this device's count does not match.
             savedNote = SavedState.isServerID(e.song.id) ? String(localized: "Saved") : String(localized: "Saved as version \(number)")
         case .savedMarks: savedNote = String(localized: "Saved your marks")
-        case .asked:  // The team's chart changed while this was open: the question of whose to keep is up, so the editor closes on it.
+        case .asked:  // A teammate changed the song while this was open: the question of whose to keep is up, so the editor closes on it.
             edit = nil
             leaving = nil
             return

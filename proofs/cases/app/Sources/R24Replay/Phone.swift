@@ -33,8 +33,8 @@ final class Phone {
     let store: Store
     private let account: AccountModel, engine: SyncEngine, services = Services()
     private let timer: ChordTimer
-    /// The Song order sheet while it is open: the order it shows and whether a recording sings it.
-    private var sheet: (draft: SongOrderDraft, fromRecording: Bool)?
+    /// The Song order sheet while it is open: the order it shows, the chart it opened on and whether a recording sings the order.
+    private var sheet: (draft: SongOrderDraft, chart: ChordProSong, fromRecording: Bool)?
     /// The last order this person saved.
     private(set) var savedOrder: [String]?
 
@@ -87,16 +87,16 @@ final class Phone {
         let song = song
         let timed = page.timedChart(song)
         let opening = SongOrder.opening(saved: song.chart, timed: timed)
-        sheet = (SongOrderDraft(saved: opening.order, written: SongOrder.written(song.chart.sections)), opening.fromRecording)
+        sheet = (SongOrderDraft(saved: opening.order, written: SongOrder.written(song.chart.sections)), song.chart, opening.fromRecording)
     }
 
     /// SongOrderSheet's Save, which needs a change: the person has the chorus played once more.
     func saveOrder() {
-        guard var (draft, fromRecording) = sheet else { fatalError("no sheet is open") }
+        guard var (draft, opened, fromRecording) = sheet else { fatalError("no sheet is open") }
         draft.add("Chorus")
         sheet = nil
         savedOrder = draft.order
-        guard store.saveSongOrder(draft.order, for: song.id, overRecording: fromRecording) else { fatalError("the order was refused") }
+        guard store.saveSongOrder(draft.order, for: song.id, openedOn: opened, overRecording: fromRecording) else { fatalError("the order was refused") }
     }
 
     /// Edit chart for everyone (SongClick.startEditing and Store.saveChart): the first chord becomes another.

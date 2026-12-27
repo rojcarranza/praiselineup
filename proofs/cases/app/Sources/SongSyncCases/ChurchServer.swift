@@ -28,7 +28,7 @@ final class ChurchServer {
     /// Every save of the song refused because the song is gone.
     private(set) var refused: [(who: String, words: Words)] = []
 
-    /// Whose next answer to a save of the song never arrives, though the server did what it asked.
+    /// Whose next answer to a save never arrives, though the server did what it asked.
     var losesAnswerOf: String?
     /// What a person does while their next request of a kind is on its way: the server has answered, the phone has not heard it yet.
     var meanwhile: [String: () -> Void] = [:]
@@ -54,6 +54,8 @@ final class ChurchServer {
 
     /// The song as the team's library has it; nil once it is deleted, or archived for the setlists that play it.
     var held: Words? { gone || songs[Self.song]!["archived"] as! Bool ? nil : Words(songs[Self.song]!) }
+    /// The songs the phones added.
+    var added: [Words] { songs.filter { $0.key != Self.song && $0.key != Self.other }.map { Words($0.value) } }
     var eventTitle: String { event["title"] as! String }
     var place: String { date["place"] as? String ?? "" }
     var setlist: [String] { (date["songs"] as! [[String: Any]]).map { $0["songID"] as! String } }
@@ -106,6 +108,15 @@ final class ChurchServer {
         case "GET \(church)/events": return .body([event])
         case "POST \(church)/invites":
             return .body(["expiresAt": "2036-11-06T08:51:17Z", "code": "RT4MWL", "role": "member", "usedCount": 0, "teamID": Self.team] as [String: Any])
+        case "POST \(church)/songs":
+            // What a body leaves out is filled in, as the phone's reading of the answer needs every field.
+            let id = UUID().uuidString
+            let blank: [String: Any] = [
+                "artist": "", "writers": "", "publisher": "", "stageNote": "", "feel": "", "timeSignature": "4/4", "countIn": true, "archived": false,
+            ]
+            songs[id] = blank.merging(body) { $1 }.merging(["id": id, "version": 1, "starter": false]) { $1 }
+            note(id)
+            return .body(songs[id]!)
         case "PUT \(church)/songs/\(Self.song)": return save(body, from: person)
         case "DELETE \(church)/songs/\(Self.song)":
             // A song a setlist plays is not deleted; the phone then saves it as archived.
@@ -115,7 +126,7 @@ final class ChurchServer {
         case "PATCH \(date)":
             self.date.merge(body) { $1 }
             note(Self.date)
-            return .body(self.date)
+            return deliver(.body(self.date), to: person)
         case "PUT \(date)/songs":
             self.date["songs"] = (body["songs"] as! [[String: Any]]).enumerated().map { i, row in
                 [
@@ -124,11 +135,11 @@ final class ChurchServer {
                 ] as [String: Any]
             }
             note(Self.date)
-            return .body(self.date)
+            return deliver(.body(self.date), to: person)
         case "PATCH \(church)/events/\(Self.event)":
             event.merge(body) { $1 }
             note(Self.event)
-            return .body(event)
+            return deliver(.body(event), to: person)
         default:
             // A change with no answer above would end as a refusal the case never meant.
             precondition(request.hasPrefix("GET ") || request.hasSuffix("/prefs"), "the server has no answer to \(request)")
@@ -138,7 +149,7 @@ final class ChurchServer {
 
     private func save(_ body: [String: Any], from person: String) -> Answer {
         let old = songs[Self.song]!
-        var answer: Answer
+        let answer: Answer
         if gone {
             answer = .refused(404, ["error": true, "reason": "Not found"])
             refused.append((person, Words(old.merging(body) { $1 })))
@@ -152,12 +163,15 @@ final class ChurchServer {
             taken.append((person, Words(old), Words(new)))
             answer = .body(new)
         }
-        if losesAnswerOf == person {
-            losesAnswerOf = nil
-            answer = .lost
-        }
+        return deliver(answer, to: person)
+    }
+
+    /// The answer to a save, once what its phone's person does meanwhile is done.
+    private func deliver(_ answer: Answer, to person: String) -> Answer {
+        let lost = losesAnswerOf == person
+        if lost { losesAnswerOf = nil }
         meanwhile.removeValue(forKey: "\(person) save")?()
-        return answer
+        return lost ? .lost : answer
     }
 
     private func user(_ name: String) -> [String: Any] { ["id": Self.people[name]!, "displayName": name, "ageConfirmed16": true] }
@@ -179,7 +193,8 @@ struct Words: Hashable, CustomStringConvertible {
     }
     var description: String {
         let chords = chart.matches(of: /\[([^\]]+)\]/).map { String($0.1) }.joined(separator: ",")
-        return "\(title) \(tempo) \(chords)\(chart.contains("{x_order") ? " reordered" : "")"
+        let order = chart.firstMatch(of: /\{x_order: ([^}]+)\}/).map { " as " + $0.1.replacing("; ", with: "+").replacing(" ", with: "_") }
+        return "\(title) \(tempo) \(chords)\(order ?? "")"
     }
 }
 

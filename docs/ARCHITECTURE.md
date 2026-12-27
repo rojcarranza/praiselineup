@@ -259,7 +259,7 @@ While a recording times the song, the song page reads the order from the timed c
 It is the same order the timeline plays, so the click, the band backing and the chord light follow what the strip shows.
 `SongOrderSheet` edits a `SongOrderDraft` (each place keeps its id through moves, and only a section played more than once can lose a place), and `Store.saveSongOrder` writes the order into the chart's text with `ChordPro.settingOrder` through `saveEdited`, as Edit as text saves a chart: a version of the song, sent to the server like any chart edit.
 The written order takes the line out again.
-A chart whose sections cannot all be named once (`ChordTiming.isOrderable`), or an order that no longer fits the song as it is now, is refused.
+A chart whose sections cannot all be named once (`ChordTiming.isOrderable`), an order that no longer fits the song as it is now, or a save over an order or sections that changed since the sheet opened, is refused.
 `DisplaySettings.showSongOrder` (on by default, kept on the device, erased by Start over) hides the strip on every song.
 Nothing new goes to the server: the order rides in the chart's text.
 
@@ -315,7 +315,7 @@ R6 is checked on the spec `proofs/tla/SetlistSongChange.tla`, which adds a chang
 R21 has a Lean proof, `proofs/Rules/R21.lean`.
 R23 has a Lean proof, `proofs/Rules/R23.lean`.
 R31 has a Lean proof, `proofs/Rules/R31.lean`.
-R2 and R5 are checked on the spec `proofs/tla/SongSync.tla`, R4 on `proofs/tla/SetlistSync.tla`, and R10 on `proofs/tla/PushRegistration.tla`.
+R2, R3 and R5 are checked on the spec `proofs/tla/SongSync.tla`, R4 on `proofs/tla/SetlistSync.tla`, and R10 on `proofs/tla/PushRegistration.tla`.
 R9 and R11 are stated in the spec `proofs/tla/SessionGroups.tla`, and wait for a fix.
 R12 is checked on the spec `proofs/tla/SoundSession.tla`.
 R15 is checked on the spec `proofs/tla/TaskSimulators.tla`.
@@ -377,11 +377,16 @@ R31's proof is of a design of one song and its credits (`proofs/Rules/R31/Design
 R31's cases do not reach how a PDF, a picture or a web page is read into lines, the server's own code, or how two lines joined into one look.
 R31's proof leaves three printed lines out of the song's credits: the church's own licence, the words "Copyright not stated", and what a song was combined from.
 A chart with two `{ccli}` lines keeps the last, and one that says more than a number keeps its first run of digits.
-R2 and R5 hold in the spec for every order of two leaders' phones, two edits, one lost answer and a deletion, but without a leader removing a song: the spec's `SongSync-planned-removal*` runs cover that, by hand with `ios/Tools/check_specs.py` and for an Edit chart that always asks, and the replay plays removals on the app on each push.
+R2 and R5 hold in the spec for every order of two leaders' phones, two edits, one lost answer and a deletion, but without a leader removing a song: the spec's `SongSync-planned-removal*` runs cover that, by hand with `ios/Tools/check_specs.py`, and the replay plays removals on the app on each push.
 `proofs/cases/R2.sh` and `R5.sh` tie them to the app: the program `SongSyncCases` in `proofs/cases/app/` plays the order that breaks each rule in the spec, and other orders like it, on two phones, and holds the rule after every step.
 It makes the calls the screens make, and a pretend server answers.
 That server lists a deleted song, marked as deleted, also when a phone reads the whole group again, as the real one does; R5 rests on it.
 The song it holds names its credits in its chart, as the app saves it; a song saved before the app did so gets those lines on the phone at once, and on the server with its next save.
+R3 holds in the same spec within the same limits: `SongSync-planned-removal` covers its half about songs when a leader removes one.
+The last save is the one that reached the server last: a phone whose save reached the server and lost its answer sends it again, so for a setlist, a date or an event that repeat can replace what a teammate saved in between.
+`proofs/cases/R3.sh` ties it to the app through `SongSyncCases`: it plays the song editor, Edit chart, Song order, the song page's Save for team and "your version or theirs" against a teammate's change to a song, Edit chart against a teammate's removal of it, and two leaders' saves of one date, setlist and event.
+It does not compare a song's artist, credits or place in the library, which `SongEditorOpeningTests` covers for the two editors, or play a page's save sent again, a group's name, its members' roles or the real server's code.
+The broken setup breaks the rule's half about songs; `SongSync-broken-page-refused` breaks the half about pages, by hand with `ios/Tools/check_specs.py`.
 R12 holds in the spec for every order of a page shown or left, the app behind another one or back, the answer to the microphone question, calls, Hear the note, also during a call, and the click, within the bounds in `proofs/tla/R12.cfg`.
 `proofs/cases/R12.sh` ties it to the app: the program `SoundReplay` in `proofs/cases/app/` plays the orders that broke the rule, others like them and every short order after a few of them on the app's own tuner and sound session, and holds the rule after every step.
 A tuner that never listened again would keep R12, so the program also holds the spec's `TunerComesBack` after every order: a tuner a call stopped listens again once the call ends, if its page still shows.
@@ -404,7 +409,6 @@ Every order of those, for two leaders and up to three changes to the songs, is i
 R20's spec plays every order of picks, other changes, saves, lost answers, refusals and pulls of a person's two phones, up to three picks, two other changes and one lost or refused save, and `proofs/cases/R20.sh` ties it to the app: it plays the orders that broke the rule, then every order of two picks, one other change and one lost or refused save, on the app's own store, built through the same links.
 R20's replay does not reach `SyncEngine`, whose calls to the store it repeats and which `NewerSettingsStayTests` runs, or the server's own code.
 Both leave out a mark picked on a starter song while signed out or as Just me: it is not marked as waiting to go, so the first pull after sign-in replaces it with the server's, also a lower one.
-R3 does not hold today: Edit chart's Save sends the whole song, and does not ask when a teammate changed only its tempo ([#1485](https://github.com/rojcarranza/praiselineup/issues/1485)).
 R6 holds in the spec for every order of a leader's and a member's phone, one setlist edit, a tempo and a key saved for the date, one Ready and one change of the song's own key and tempo, and so does the rule that no phone, and not the server, gives a planned date the song's new ones.
 A lost answer and a second leader (with a tempo saved for the date and no key) are in the spec's `SetlistSongChange-planned*` runs, by hand with `ios/Tools/check_specs.py`.
 `proofs/cases/R6.sh` ties it to the app: the program `SetlistCases` in `proofs/cases/app/` plays the orders in `proofs/cases/R6.txt` on two leaders' phones and a member's, with a pretend server, and compares what the date then says with what the leaders saved for it, and what each phone shows with what the server holds for that person.
@@ -478,7 +482,7 @@ The cases also leave out one song in both slots of Combine songs.
 R1's spec, `proofs/tla/FirstSaves.tla`, is checked for up to two edits, one lost answer, one app close and two refusals, by the server or by the phone itself, and `proofs/cases/R1.sh` plays each order of up to three such moves on the app's own store and sync in that same build, and counts what a pretend server made.
 Another leader deleting the new thing before its first save is answered is in neither.
 R1, R2, R3, R4, R5, R6, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.
-R3, R4, R9, R11, R16, R17, R19, R25, R26, R27, R28, R29 and R32 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 4, 14, 15, 16, 22, 23 and 29, and the paragraphs on R3, R9, R11, R16, R19, R25, R26, R27, R28 and R29 above say.
+R4, R9, R11, R16, R17, R19, R25, R26, R27, R28, R29 and R32 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 4, 14, 15, 16, 22, 23 and 29, and the paragraphs on R9, R11, R16, R19, R25, R26, R27, R28 and R29 above say.
 Listing a rule does not show that the app keeps it.
 Three rules of PRD section 6.6 are not listed, and this check does not hold them:
 
@@ -490,7 +494,7 @@ Three rules of PRD section 6.6 are not listed, and this check does not hold them
 |---|---|---|---|---|
 | R1 | A new song, date or event is made once on the server, however often the phone sends it. | TLA+ | `ios/PraiseLineup/Sync/`, `ios/PraiseLineup/Store/Store+Events.swift`, `ios/PraiseLineup/Store/Store+Dates.swift`, `ios/PraiseLineup/Store/Store+Lineup.swift`, `ios/PraiseLineup/Store/Store.swift` | PRD 6.6 rule 19; FirstSave |
 | R2 | The last words a leader saved stay on their phone, or in the question "your version or theirs", until the server has them, the leader lets them go, or the app says the server refused them. | TLA+ | `ios/PraiseLineup/Sync/`, `ios/PraiseLineup/Screens/Library/SongEditorScreen.swift`, `ios/PraiseLineup/Store/Store.swift`, `ios/PraiseLineup/Store/Store+Lineup.swift`, `ios/PraiseLineup/Store/Store+ChartEdit.swift`, `ios/PraiseLineup/Store/Store+JustMe.swift`, `ios/PraiseLineup/Store/Store+TempoTarget.swift`, `ios/PraiseLineup/Screens/Song/ChartEditSession.swift` | PRD 6.6 rule 20; SongSync |
-| R3 | A save never replaces a teammate's version of a song that the person who saved was not shown; for setlists, dates and events the last save wins. | TLA+ | `ios/PraiseLineup/Sync/`, `ios/PraiseLineup/Screens/Library/SongEditorScreen.swift`, `ios/PraiseLineup/Store/Store.swift`, `ios/PraiseLineup/Store/Store+Lineup.swift`, `ios/PraiseLineup/Store/Store+ChartEdit.swift`, `ios/PraiseLineup/Store/Store+JustMe.swift`, `ios/PraiseLineup/Store/Store+TempoTarget.swift`, `ios/PraiseLineup/Screens/Song/ChartEditSession.swift` | PRD 6.6 rule 21; SongSync |
+| R3 | A save never replaces a teammate's version of a song that the person who saved was not shown; for setlists, dates and events the last save wins. | TLA+ | `ios/PraiseLineup/Sync/`, `ios/PraiseLineup/Screens/Library/SongEditorScreen.swift`, `ios/PraiseLineup/Store/Store.swift`, `ios/PraiseLineup/Store/Store+Lineup.swift`, `ios/PraiseLineup/Store/Store+ChartEdit.swift`, `ios/PraiseLineup/Store/Store+JustMe.swift`, `ios/PraiseLineup/Store/Store+TempoTarget.swift`, `ios/PraiseLineup/Store/Store+SongOrder.swift`, `ios/PraiseLineup/Screens/Song/ChartEditSession.swift`, `ios/PraiseLineup/Screens/Song/SongOrderSheet.swift` | PRD 6.6 rule 21; SongSync |
 | R4 | The team never reads a setlist edit before a leader publishes it, except that a key or tempo change for one song, or a change to the sets, on a published setlist reaches the team at once, and an edit made while it says Publishing goes to the team with that publish. | TLA+ | `ios/PraiseLineup/Sync/`, `ios/Packages/Domain/Sources/Domain/Schedule.swift`, `ios/PraiseLineup/Store/Store+Lineup.swift`, `ios/PraiseLineup/Store/Store+TempoTarget.swift` | PRD 6.6 rule 22; SetlistSync |
 | R5 | A phone with nothing left to send that has read the server since its last change shows the songs the server holds. | TLA+ | `ios/PraiseLineup/Sync/`, `ios/PraiseLineup/Screens/Library/SongEditorScreen.swift`, `ios/PraiseLineup/Store/Store.swift`, `ios/PraiseLineup/Store/Store+Lineup.swift`, `ios/PraiseLineup/Store/Store+ChartEdit.swift`, `ios/PraiseLineup/Store/Store+JustMe.swift`, `ios/PraiseLineup/Store/Store+TempoTarget.swift` | PRD 6.6 rule 23; SongSync |
 | R6 | A phone with nothing left to send that has read the server since its last change shows the setlists the server holds. | TLA+ | `ios/PraiseLineup/Sync/`, `ios/Packages/Domain/Sources/Domain/Schedule.swift`, `ios/PraiseLineup/Store/Store+Lineup.swift`, `ios/PraiseLineup/Store/Store+TempoTarget.swift` | PRD 6.6 rule 23; SetlistSync |

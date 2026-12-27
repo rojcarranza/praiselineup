@@ -5,7 +5,7 @@ import Foundation
 // Replays orders of song sync on two leaders' phones, one order a line, and holds R2, R3 and R5 after every step. An order is
 // "<who> <change> <value> ; ...", where "A while saving <change> <value>" and "A while reading <change> <value>" happen during A's next
 // request, "A loses answer" drops the answer to A's next save, and "server delete" removes the song from some other phone.
-// R3 is held too, and a date's place and an event can be changed, for the orders of R3's own piece.
+// A date's place, its setlist and an event can be changed too: they are taken as they come, so an order's ending shows R3 for them.
 // It prints how the server and both phones end, or the rule that broke and the step that broke it.
 
 setvbuf(stdout, nil, _IOLBF, 0)
@@ -43,8 +43,8 @@ var number = 0
         for name in ["A", "B"] { if let broken = phones[name]!.broken { return "after step \(n + 1), \(broken)" } }
     }
     let server = ChurchServer.now
-    let others = [server.place, server.setlist.map { $0 == ChurchServer.song ? "Holy" : "Grace" }.joined(separator: "+"), server.eventTitle]
-        .filter { !$0.isEmpty && $0 != "Picnic" }
+    let pages = [server.place, server.setlist.map { $0 == ChurchServer.song ? "Holy" : "Grace" }.joined(separator: "+"), server.eventTitle]
+    let others = server.added.map { "new \($0)" } + pages.filter { !$0.isEmpty && $0 != "Picnic" }
     precondition(server.meanwhile.isEmpty && server.losesAnswerOf == nil, "a step waits for a request that never came")
     let held = ([server.held.map { "\($0)" } ?? "no song"] + others).joined(separator: ", ")
     return "server \(held) | A \(phones["A"]!.shows) | B \(phones["B"]!.shows)"

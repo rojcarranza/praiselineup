@@ -129,33 +129,67 @@ final class SongOrderTests: XCTestCase {
         XCTAssertTrue(
             store.add(Song(id: id, title: "Blessed Assurance", artist: "Fanny Crosby", key: "D", time: "4/4", bpm: 76, chordPro: Self.blessedAssurance)))
 
+        func opened() -> ChordProSong { store.song(id)!.chart }
         let agreed = ["Intro", "Verse 1", "Chorus", "Verse 2", "Chorus", "Bridge", "Chorus"]
-        XCTAssertTrue(store.saveSongOrder(agreed, for: id))
+        XCTAssertTrue(store.saveSongOrder(agreed, for: id, openedOn: opened()))
         let saved = try XCTUnwrap(store.song(id))
         XCTAssertEqual(saved.chart.order, agreed)
         XCTAssertEqual(SongOrder.shown(saved.chart), agreed)
         XCTAssertEqual(store.revisions(of: id).count, 1, "the save is kept as a version of the song")
         XCTAssertEqual(Store(directory: dir).song(id)?.chart.order, agreed, "and after a relaunch")
 
-        XCTAssertFalse(store.saveSongOrder(["Intro", "Verse 1", "Chorus", "Verse 2", "Chorus"], for: id), "an order without the Bridge is refused")
+        XCTAssertFalse(
+            store.saveSongOrder(["Intro", "Verse 1", "Chorus", "Verse 2", "Chorus"], for: id, openedOn: opened()), "an order without the Bridge is refused")
         XCTAssertEqual(store.song(id)?.chart.order, agreed)
 
-        XCTAssertTrue(store.saveSongOrder(["Intro", "Verse 1", "Chorus", "Verse 2", "Chorus", "Bridge"], for: id))
+        XCTAssertTrue(store.saveSongOrder(["Intro", "Verse 1", "Chorus", "Verse 2", "Chorus", "Bridge"], for: id, openedOn: opened()))
         XCTAssertNil(store.song(id)?.chart.order, "the written order needs no line")
         XCTAssertFalse(try XCTUnwrap(store.song(id)).chordPro.contains("{x_order"))
 
-        XCTAssertTrue(store.saveSongOrder(agreed, for: id))
+        XCTAssertTrue(store.saveSongOrder(agreed, for: id, openedOn: opened()))
         let writtenOrder = ["Intro", "Verse 1", "Chorus", "Verse 2", "Chorus", "Bridge"]
-        XCTAssertTrue(store.saveSongOrder(writtenOrder, for: id, overRecording: true))
+        XCTAssertTrue(store.saveSongOrder(writtenOrder, for: id, openedOn: opened(), overRecording: true))
         XCTAssertEqual(store.song(id)?.chart.order, writtenOrder, "over a recording's order the written order keeps its line")
 
         let twoChoruses = "cho-twochoruses"
         let text = Self.blessedAssurance.replacingOccurrences(of: "{chorus}", with: "{start_of_chorus}\n[D]This is my story\n{end_of_chorus}")
         XCTAssertTrue(store.add(Song(id: twoChoruses, title: "Two Choruses", artist: "Me", key: "D", time: "4/4", bpm: 76, chordPro: text)))
         XCTAssertFalse(
-            store.saveSongOrder(["Intro", "Verse 1", "Chorus", "Verse 2", "Bridge", "Chorus"], for: twoChoruses),
+            store.saveSongOrder(
+                ["Intro", "Verse 1", "Chorus", "Verse 2", "Bridge", "Chorus"], for: twoChoruses, openedOn: store.song(twoChoruses)!.chart),
             "two parts named Chorus cannot be told apart in an order")
         XCTAssertEqual(store.song(twoChoruses)?.chordPro, text)
+    }
+
+    /// Intent (PRD 6.6 rule 21): "A save never replaces a teammate's version of a song that the person who saved was not shown." The sheet
+    /// stays open while a sync brings what a teammate saved, and its Save sends the song whole.
+    func testAnOrderATeammateSavedUnderTheOpenSheetIsNotReplaced() throws {
+        let store = Store(directory: dir)
+        let id = "cho-blessedassurance"
+        XCTAssertTrue(
+            store.add(Song(id: id, title: "Blessed Assurance", artist: "Fanny Crosby", key: "D", time: "4/4", bpm: 76, chordPro: Self.blessedAssurance)))
+        let opened = try XCTUnwrap(store.song(id)).chart
+        let mine = ["Intro", "Verse 1", "Chorus", "Verse 2", "Chorus", "Bridge", "Chorus"]
+
+        var theirs = try XCTUnwrap(store.song(id))
+        theirs.bpm = 90
+        store.saveEdited(theirs)
+        XCTAssertTrue(store.saveSongOrder(mine, for: id, openedOn: opened), "a new tempo is no other order")
+        XCTAssertEqual(store.song(id)?.bpm, 90, "and the save keeps it")
+
+        theirs = try XCTUnwrap(store.song(id))
+        let teamOrder = ["Intro", "Verse 1", "Verse 2", "Chorus", "Bridge"]
+        theirs.chordPro = SongOrder.setting(teamOrder, in: theirs.chordPro)
+        store.saveEdited(theirs)
+        XCTAssertFalse(store.saveSongOrder(mine + ["Chorus"], for: id, openedOn: opened), "a teammate set another order meanwhile")
+        XCTAssertEqual(store.song(id)?.chart.order, teamOrder)
+
+        // The sections written in another order are another order too, though every name still fits.
+        theirs.chordPro = Self.blessedAssurance.replacingOccurrences(of: "{chorus}\n", with: "") + "\n{chorus}"
+        store.saveEdited(theirs)
+        XCTAssertNil(store.song(id)?.chart.order, "the chart has no play order, as when the sheet opened")
+        XCTAssertFalse(store.saveSongOrder(mine, for: id, openedOn: opened))
+        XCTAssertEqual(store.song(id)?.chordPro, theirs.chordPro)
     }
 
     // "this can be enabled and disabled feature": the song order shows until the person turns it off, on this device, and Start over shows it again.

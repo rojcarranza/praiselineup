@@ -21,6 +21,8 @@ final class Phone {
     private(set) var store: Store, account: AccountModel, engine: SyncEngine
     private var editor: (opening: SongEditorOpening, draft: SongEditorDraft, existing: Song)?
     private var chart: ChartEditSession?
+    /// The song as the open Song order sheet read it.
+    private var sheet: Song?
     /// The last words this leader saved that are not settled yet: not on the server, not let go and not refused.
     private(set) var last: Words?
 
@@ -58,7 +60,7 @@ final class Phone {
         case "sync": await engine.syncNow()
         case "restart":
             (store, account, engine) = Self.app(at: folder, signIn)
-            (editor, chart) = (nil, nil)
+            (editor, chart, sheet) = (nil, nil, nil)
             await account.restore()
         default: edit(change, value)
         }
@@ -88,7 +90,16 @@ final class Phone {
         // The song page's own saves, each made on the song as it shows.
         case "teamtempo": direct { store.saveTeamTempo(Int(value)!, for: id, from: .library) }
         case "order":
-            direct { precondition(store.saveSongOrder(value.replacingOccurrences(of: "_", with: " ").split(separator: "+").map(String.init), for: id)) }
+            direct { precondition(store.saveSongOrder(order(value), for: id, openedOn: song!.chart)) }
+        // The Song order sheet, kept open (SongOrderSheet and SongPageSheets).
+        case "ordersheet": sheet = song
+        case "saveorder":
+            let opened = sheet!
+            let now = store.song(id)!
+            sheet = nil
+            // The save keeps the rest of the chart as it is now, so only an order it was not opened on is one this leader was not shown.
+            let base = now.chart.order == opened.chart.order ? now : opened
+            if store.saveSongOrder(order(value), for: id, openedOn: opened.chart) { saved(Words(store.song(id)!), builtOn: Words(base)) }
         case "remove":
             _ = store.removeSong(id)
             last = nil
@@ -116,6 +127,8 @@ final class Phone {
         default: fatalError("no change is named \(change)")
         }
     }
+
+    private func order(_ value: String) -> [String] { value.replacingOccurrences(of: "_", with: " ").split(separator: "+").map(String.init) }
 
     /// The words are read back after the save, so a save that did nothing or the wrong thing is caught by the order's ending, not by R2 here.
     private func direct(_ save: () -> Void) {
@@ -145,9 +158,10 @@ final class Phone {
     var shows: String {
         let page = store.service(ChurchServer.date)!
         let setlist = store.lineup(for: ChurchServer.date).entries.compactMap { store.song($0.songID)?.title }.joined(separator: "+")
-        let others = [page.place, setlist, store.churchEvent(ChurchServer.event)!.title].filter { !$0.isEmpty && $0 != "Picnic" }
+        let added = store.songs.filter { $0.id != id && $0.id != ChurchServer.other && !$0.starter }.map { "new \(Words($0))" }
+        let pages = [page.place, setlist, store.churchEvent(ChurchServer.event)!.title].filter { !$0.isEmpty && $0 != "Picnic" }
         return
-            ([song.map { "\(Words($0))" } ?? "no song"] + others + (waits ? ["waits"] : [])
+            ([song.map { "\(Words($0))" } ?? "no song"] + added + pages + (waits ? ["waits"] : [])
             + (question.map { ["asks \(Words($0.mine)) or \($0.state == .songGone ? "gone" : "\(Words($0.theirs))")"] } ?? [])).joined(separator: ", ")
     }
 }

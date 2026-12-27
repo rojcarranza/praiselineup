@@ -106,7 +106,7 @@ struct SongPageSheets: ViewModifier {
             let overRecording = SongOrder.opening(saved: song.chart, timed: timed).fromRecording
             SongOrderSheet(
                 chart: song.chart, timed: timed, teamOrder: teamOrder, readOnly: songOrderReadOnly(song),
-                onSave: { store.saveSongOrder($0, for: song.id, overRecording: overRecording) }, onClose: close)
+                onSave: { store.saveSongOrder($0, for: song.id, openedOn: $1, overRecording: overRecording) }, onClose: close)
         case .ladder:
             SongLadderSheet(song: song, click: click, onClose: { sheet = nil })
         case .chord(let name):

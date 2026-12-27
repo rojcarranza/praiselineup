@@ -49,7 +49,8 @@ Each has an issue that holds the test or the order, or stands in the file of ord
 | `SongSync`, AsksAboutOthers | Fixed: a save reached the server and its answer was lost, and the app asked the leader to choose between their own words and their own words. | [#1348](https://github.com/rojcarranza/praiselineup/issues/1348) |
 | `SongSync`, RemovedSongLeaves | Fixed: a leader removed a song after the answer to their last save of it was lost, a date their phone had not read played it, and the song came back. | [#1390](https://github.com/rojcarranza/praiselineup/issues/1390) |
 | `SongSync`, PhonesAgree | Fixed: a leader removed a song that a teammate had just changed and a date their phone had not read played: the removal ended, and the song was missing on that leader's phone until somebody changed it again. | [#1392](https://github.com/rojcarranza/praiselineup/issues/1392) |
-| `SongSync`, NoUnseenOverwrite | A leader saves a chord in Edit chart after a teammate saved a new tempo for the song: nothing is asked, and the old tempo comes back for the team. | [#1485](https://github.com/rojcarranza/praiselineup/issues/1485) |
+| `SongSync`, NoUnseenOverwrite | Fixed: a leader saved a chord in Edit chart after a teammate saved a new tempo for the song: nothing was asked, and the old tempo came back for the team. | [#1485](https://github.com/rojcarranza/praiselineup/issues/1485) |
+| `SongSync`, R3 | Fixed: a leader saved an order in the Song order sheet after a teammate saved another one while it was open: nothing was said, and the teammate's order was lost. | None; the order is in [`R3.sh`](../../proofs/cases/R3.sh) |
 | `SessionGroups`, R9 | A person who saved a group's song signs out and keeps their own songs: the song's saved versions stay on the phone. | [#1496](https://github.com/rojcarranza/praiselineup/issues/1496) |
 | `SessionGroups`, R11 | Another person of that group then signs in on the phone: the song's Versions shows what the first person saved, and it opens with the first person's capo. | [#1496](https://github.com/rojcarranza/praiselineup/issues/1496) |
 | `SetlistSync`, TeamSaveKeepsEdits | Fixed: a leader saved a tempo for the team before their phone had read another leader's setlist edit, and that edit was taken back. | [#1349](https://github.com/rojcarranza/praiselineup/issues/1349) |
@@ -115,7 +116,7 @@ A replay on the app's own code found the first of the two faults of `NewInAClose
 These orders look like faults and are not:
 
 - An edit made while a setlist says Publishing goes to the team with that publish.
-- Two leaders who edit one setlist at the same time: the last save wins, and no document says otherwise.
+- Two leaders who edit one setlist at the same time: the last save wins, as R3 says ([Rules to prove](../ARCHITECTURE.md#rules-to-prove)).
   So a song one leader took out comes back with the next save of a leader whose phone still showed it.
 - An unregister that waits for the network is lost when the app is closed, since the old sign-in is kept in memory only, on purpose.
 - An edit to a song another leader deleted is dropped, and Settings says so.

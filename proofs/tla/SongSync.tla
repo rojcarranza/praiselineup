@@ -1,7 +1,9 @@
 ------------------------------ MODULE SongSync ------------------------------
 (***************************************************************************)
 (* One group song on several leaders' phones and on the server: edits,     *)
-(* sends whose answer is lost, pulls, and "your version or theirs".        *)
+(* sends whose answer is lost, pulls, and "your version or theirs".  Or,   *)
+(* in the runs that say so, a page: a date, its setlist or an event, which *)
+(* goes the same way but is taken as it comes.                             *)
 (*                                                                         *)
 (* The rules, in plain words (docs/TECH-SPEC.md section 6):                *)
 (*                                                                         *)
@@ -13,8 +15,13 @@
 (*                       does not count: nothing sends a leader there.     *)
 (*   AskHoldsLastWords   "Your version" in the question is the last thing   *)
 (*                       the leader saved.                                 *)
-(*   NoUnseenOverwrite   A save never replaces a teammate's version that   *)
-(*                       the leader who saved was not shown.               *)
+(*   NoUnseenOverwrite   A save never replaces a teammate's version of a   *)
+(*                       song that the leader who saved was not shown.     *)
+(*   R3                  The same, and for a page the last save wins: the  *)
+(*                       server holds the last save that reached it, and   *)
+(*                       nobody is asked.  A save made without a network,  *)
+(*                       or sent again after a lost answer, counts from    *)
+(*                       when it reached the server.                       *)
 (*   AsksAboutOthers     "Your version or theirs" is asked only when       *)
 (*                       somebody else saved theirs.                       *)
 (*   PhonesAgree         A phone with nothing left to send or answer that  *)
@@ -31,9 +38,10 @@
 (* It covers Outbox.after, SongConflict.after, SyncEngine.sync and         *)
 (* sendSong and sendRemoveSong, SavedState.applySaved, takeOwnSave,        *)
 (* recordConflict, resolve and applyChanges and Store.saveFromEditor       *)
-(* (ios/PraiseLineup/Sync), Store.saveEdited, saveChart and removeSong     *)
-(* (ios/PraiseLineup/Store) and the song editor's Save                     *)
-(* (Screens/Library/SongEditorScreen.swift).                               *)
+(* (ios/PraiseLineup/Sync), Store.saveEdited, saveChart, saveTeamTempo,    *)
+(* saveSongOrder and removeSong (ios/PraiseLineup/Store) and the song      *)
+(* editor's Save (Screens/Library/SongEditorScreen.swift); for a page,     *)
+(* SyncEngine.sendSunday, sendLineup and sendEvent.                        *)
 (*                                                                         *)
 (* Left out: a song's first save, marks and ink, which other machines      *)
 (* hold; a request that reaches the server after its phone already sent    *)
@@ -41,7 +49,11 @@
 (* a removal on a phone that knows a date plays the song, which is an      *)
 (* ordinary save that archives it; a removal tapped while a save of the    *)
 (* song is on its way (SongEditDuringSaveTests has one such order); two    *)
-(* leaders' removals at the same time.                                     *)
+(* leaders' removals at the same time; a Song order the app refuses to     *)
+(* save, since a teammate changed the order after the sheet opened, which  *)
+(* sends nothing; what a removal takes with it, since it sends no version  *)
+(* and a teammate's newest words go with the song; for a page, one that is *)
+(* removed, and its first save.                                            *)
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets
 
@@ -52,20 +64,23 @@ CONSTANTS
     MayDelete,         \* TRUE: a leader may delete the song
     KeepsNewerEdit,    \* TRUE: an answer never replaces words saved while the send was on its way (as built)
     EditorAsks,        \* the answers a Save may give to "does it ask when the song changed since it was opened": {TRUE} for one that
-                       \* always asks (the song editor), {TRUE, FALSE} as built, since Edit chart's does not when a teammate changed
-                       \* only the tempo, {FALSE} for one that never asks
+                       \* always asks (as built, in the song editor and in Edit chart), {TRUE, FALSE} for one that misses some changes,
+                       \* as Edit chart's did when a teammate changed only the tempo, {FALSE} for one that never asks
     KnowsOwnSave,      \* TRUE: a refusal that holds this phone's own earlier save is taken as saved (as built)
     MayRemove,         \* TRUE: a leader may remove the song on their phone, and a date none of the phones know may play it
     ArchivesOverOwn,   \* TRUE: a removal refused over this phone's own earlier save goes on, on the version that save made (as built)
     KeepsTheirs,       \* TRUE: a removal refused over a teammate's version leaves the phone holding their song (as built)
-    RereadsAll         \* TRUE: after a refusal the next pull reads the whole group (as built)
+    RereadsAll,        \* TRUE: after a refusal the next pull reads the whole group (as built)
+    Kinds,             \* what is saved: {"song"}, or {"song", "page"} for a page in some behaviours
+    TakesPages         \* TRUE: a page is saved whichever version it was edited on (as built); FALSE: it is checked as a song is
 
 Edits == 1..MaxEdits
 Texts == 0..MaxEdits   \* 0: the words the song starts with
 
 VARIABLES
-    server,    \* [ver, text, who, gone, rev, arch, played]: who saved this version; rev counts every change,
-               \* a delete too; arch is out of the library; played is TRUE when a date plays the song, so a delete is refused
+    server,    \* [kind, ver, text, who, gone, rev, arch, played, came]: who saved this version; rev counts every change,
+               \* a delete too; arch is out of the library; played is TRUE when a date plays the song, so a delete is refused;
+               \* came, which only R3 reads, is the last save of a page that reached the server, taken or not
     edits,     \* how many edits were saved so far
     by,        \* who saved each edit ("nobody" before)
     drops,     \* how many answers were lost so far
@@ -97,8 +112,9 @@ NoAsk    == [open |-> FALSE, mine |-> 0, theirs |-> 0, who |-> "nobody", ver |->
 NoEditor == [open |-> FALSE, text |-> 0, ver |-> 0]
 
 Init ==
-    /\ \E played \in IF MayRemove THEN BOOLEAN ELSE {FALSE} :
-         server = [ver |-> 1, text |-> 0, who |-> "nobody", gone |-> FALSE, rev |-> 1, arch |-> FALSE, played |-> played]
+    /\ \E played \in IF MayRemove THEN BOOLEAN ELSE {FALSE}, kind \in Kinds :
+         server = [kind |-> kind, ver |-> 1, text |-> 0, who |-> "nobody", gone |-> FALSE, rev |-> 1, arch |-> FALSE,
+                   played |-> played, came |-> 0]
     /\ edits = 0 /\ drops = 0
     /\ by = [e \in Edits |-> "nobody"]
     /\ lib = [p \in Leaders |-> 0]
@@ -124,10 +140,14 @@ OpenEditor(p) ==
     /\ UNCHANGED <<server, edits, by, drops, lib, base, here, since, waiting, wire, ask,
                    last, unheard, shown, unseen, stayed, removing>>
 
+\* A save made on an older version is refused, and a Save on a song that changed meanwhile asks.
+Checked == server.kind = "song" \/ ~TakesPages
+
 \* A text and every text it was built on.
 Behind(t) == IF t = 0 THEN {0} ELSE {t} \cup shown[t]
 
-\* Save, in the song editor or in Edit chart.  A song removed meanwhile is saved as a new song (SongEditorSession), so that is no move here.
+\* Save, in the song editor or in Edit chart.  Over a song removed meanwhile neither changes it: the song editor saves a new song
+\* (SongEditorSession), and Edit chart asks, where Bring mine back makes a new song too (Store.askWhoseChart).  So that is no move here.
 Save(p) ==
     LET e == edits + 1
         moved == lib[p] # editor[p].text
@@ -138,7 +158,7 @@ Save(p) ==
         /\ shown' = [shown EXCEPT ![e] = Behind(editor[p].text)]
         /\ editor' = [editor EXCEPT ![p] = NoEditor]
         /\ \E asks \in EditorAsks :
-           IF asks /\ moved
+           IF asks /\ moved /\ Checked
            THEN \* Store.askWhoseChart: the question a 409 asks, before anything is sent.
                 /\ ask' = [ask EXCEPT ![p] = [open |-> TRUE, mine |-> e, theirs |-> lib[p],
                                               who |-> IF lib[p] = 0 THEN "nobody" ELSE by[lib[p]],
@@ -174,7 +194,7 @@ KeepTheirs(p) ==
 
 \* Remove song.  Its waiting edits are dropped: the removal takes the song whole (Store.removeSong).
 Remove(p) ==
-    /\ MayRemove /\ here[p] /\ ~removing[p] /\ ~ask[p].open /\ ~editor[p].open
+    /\ MayRemove /\ server.kind = "song" /\ here[p] /\ ~removing[p] /\ ~ask[p].open /\ ~editor[p].open
     /\ wire[p].is \notin {"put", "saved", "stale", "missing"}
     /\ \A q \in Leaders : ~removing[q]
     /\ removing' = [removing EXCEPT ![p] = TRUE]
@@ -186,7 +206,7 @@ Remove(p) ==
 
 \* A leader deletes the song on some other phone, at once.
 Delete ==
-    /\ MayDelete /\ ~server.gone
+    /\ MayDelete /\ server.kind = "song" /\ ~server.gone
     /\ server' = [server EXCEPT !.gone = TRUE, !.rev = @ + 1]
     /\ UNCHANGED <<edits, by, drops, lib, base, here, since, waiting, wire, ask, editor,
                    last, unheard, shown, unseen, stayed, removing>>
@@ -220,13 +240,14 @@ ServerDeletes(p) ==
     /\ UNCHANGED <<edits, by, drops, lib, base, here, since, waiting, ask, editor,
                    last, unheard, shown, unseen, stayed, removing>>
 
-\* What the server makes of a save: the version it was built on must be the one it holds.
-Stores(p) == ~server.gone /\ wire[p].ver = server.ver
+\* What the server makes of a save: the version a song's was built on must be the one it holds.
+Stores(p) == ~server.gone /\ (Checked => wire[p].ver = server.ver)
 
 ServerAfter(p) ==
-    IF Stores(p)
-    THEN [server EXCEPT !.ver = @ + 1, !.rev = @ + 1, !.text = wire[p].text, !.who = p, !.arch = wire[p].arch]
-    ELSE server
+    LET came == IF server.kind = "page" THEN wire[p].text ELSE 0
+    IN  IF Stores(p)
+        THEN [server EXCEPT !.ver = @ + 1, !.rev = @ + 1, !.text = wire[p].text, !.who = p, !.arch = wire[p].arch, !.came = came]
+        ELSE [server EXCEPT !.came = came]
 
 \* A save replaces what its leader was not shown when the replaced words are a teammate's.
 Replaces(p) ==
@@ -242,7 +263,7 @@ ServerTakes(p) ==
     /\ wire[p].is = "put"
     /\ server' = ServerAfter(p)
     /\ last' = Settle(p)
-    /\ unseen' = (unseen \/ Replaces(p))
+    /\ unseen' = (unseen \/ (server.kind = "song" /\ Replaces(p)))
     /\ wire' = [wire EXCEPT ![p] =
          IF server.gone THEN [@ EXCEPT !.is = "missing"]
          ELSE IF Stores(p) THEN [@ EXCEPT !.is = "saved", !.ver = server.ver + 1]
@@ -426,6 +447,11 @@ LastWordsStay == R2
 AskHoldsLastWords == \A p \in Leaders : ask[p].open => last[p] \in {0, ask[p].mine}
 
 NoUnseenOverwrite == ~unseen
+
+\* Build plan rule R3.
+R3 ==
+    /\ ~unseen
+    /\ server.kind = "page" => server.text = server.came /\ \A p \in Leaders : ~ask[p].open
 
 AsksAboutOthers ==
     \A p \in Leaders : ask[p].open => ask[p].who # p

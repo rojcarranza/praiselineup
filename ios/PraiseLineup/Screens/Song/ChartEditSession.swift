@@ -209,22 +209,22 @@ struct ChartEditSession: Equatable {
         future = []
     }
 
-    // MARK: A newer chart
+    // MARK: A newer version of the song
 
-    /// What Save does, as far as the server's copy goes: `saveSong` queues the team's chart, `saveMarks` keeps this person's marks only,
-    /// `conflict` hands both charts to the question of whose to keep, and `nothing` means there is nothing to save.
+    /// What Save does, as far as the server's copy goes: `saveSong` queues the team's song, `saveMarks` keeps this person's marks only,
+    /// `conflict` hands both versions to the question of whose to keep, and `nothing` means there is nothing to save.
     enum SaveEffect: Equatable { case saveSong, saveMarks, conflict, nothing }
 
-    /// Whether the team's chart moved on while this session was open: the server's version is not the one the session opened on, and the
-    /// chart the library holds is not the one this session last saved. A version that only moved because this session's own save was
-    /// answered leaves the chart as it was, so it is not behind. A song the server first held while the session was open has no version to
-    /// compare, so its chart alone decides. `stored` and `version` are the library's song and its server version now.
+    /// Whether a teammate changed the song while this session was open: the server's version is not the one the session opened on, and the
+    /// song the library holds is not the one this session last saved. A song the server first held while the session was open has no version
+    /// to compare, so its words alone decide. `stored` and `version` are the library's song and its server version now.
     func isBehind(stored: Song?, version: Int?) -> Bool {
-        guard let version, version != base, let stored else { return false }
-        return stored.chordPro != saved.song.chordPro
+        opening.isBehind(stored: stored, version: version)
     }
 
-    /// The one rule for Save: a change to the team's chart made on an old copy is never sent over a teammate's newer one unasked.
+    var opening: SongEditorOpening { SongEditorOpening(song: saved.song, version: base) }
+
+    /// The one rule for Save: a song edited on an old copy is never sent over a teammate's newer one unasked.
     func save(stored: Song?, version: Int?) -> SaveEffect {
         if songChanged, mayChangeTeam { return isBehind(stored: stored, version: version) ? .conflict : .saveSong }
         return marksChanged ? .saveMarks : .nothing

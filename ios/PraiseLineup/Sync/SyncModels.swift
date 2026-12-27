@@ -24,13 +24,23 @@ struct SongBody: Codable, Equatable {
     /// A new song's first save only: the key that says a send repeated after a timeout or a kill is the same save (`SyncState.firstSaves`).
     var clientID: String?
 
-    /// Whether the server's copy says what this body says. The server trims the words and fills in what a body leaves out.
-    func isSaved(in dto: SongDTO) -> Bool {
+    /// The server's copy once it took this body: it trims the words and fills in what a body leaves out. Its id and version are the server's
+    /// to give, so they mean nothing here.
+    var kept: SongDTO {
         func words(_ s: String?) -> String { (s ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
-        return words(title) == dto.title && words(artist) == dto.artist && words(writers) == dto.writers && words(copyright) == dto.copyright
-            && words(publisher) == dto.publisher && ccliSongNumber == dto.ccliSongNumber && chordpro == dto.chordpro && key == dto.key && tempo == dto.tempo
-            && (timeSignature ?? "4/4") == dto.timeSignature && (stageNote ?? "") == dto.stageNote && (feel ?? "") == dto.feel
-            && (countIn ?? true) == dto.countIn
+        return SongDTO(
+            id: UUID(), starter: false, title: words(title), artist: words(artist), writers: words(writers), copyright: words(copyright),
+            publisher: words(publisher), ccliSongNumber: ccliSongNumber, chordpro: chordpro, key: key, tempo: tempo, timeSignature: timeSignature ?? "4/4",
+            stageNote: stageNote ?? "", feel: feel ?? "", countIn: countIn ?? true, archived: archived ?? false, version: 0)
+    }
+
+    /// Whether the server's copy says what this body says.
+    func isSaved(in dto: SongDTO) -> Bool {
+        let kept = kept
+        return kept.title == dto.title && kept.artist == dto.artist && kept.writers == dto.writers && kept.copyright == dto.copyright
+            && kept.publisher == dto.publisher && kept.ccliSongNumber == dto.ccliSongNumber && kept.chordpro == dto.chordpro && kept.key == dto.key
+            && kept.tempo == dto.tempo && kept.timeSignature == dto.timeSignature && kept.stageNote == dto.stageNote && kept.feel == dto.feel
+            && kept.countIn == dto.countIn
     }
 
     /// Whether the server's copy can be what this save left there: the same words, and the same place in or out of the library.
