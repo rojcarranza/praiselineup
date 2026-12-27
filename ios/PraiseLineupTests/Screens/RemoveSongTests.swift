@@ -1,7 +1,7 @@
 // `RemoveSongTests` (a leader deletes a group song nobody uses, anyone deletes their own song and frees a slot under
-// 30, a song a setlist uses is archived instead of deleted and plays on every date a phone reads before or after it, an own
-// song deleted here does not come back from another device with Plus, the server refusing a delete with a 409 because
-// a lineup uses the song archives it instead)
+// 30, a song a setlist uses is archived instead of deleted and plays on every date a phone reads before or after it, also
+// when an older app had dropped the song, an own song deleted here does not come back from another device with Plus, the
+// server refusing a delete with a 409 because a lineup uses the song archives it instead)
 
 import XCTest
 
@@ -128,6 +128,78 @@ final class RemoveSongTests: SyncTestCase {
         XCTAssertEqual(store.lineup(for: sunday).entries.map(\.songID), [song], "the date came")
         XCTAssertEqual(store.song(song)?.chordPro, "{title: Holy}\n[D]Holy", "and its song has its chart")
         XCTAssertFalse(store.librarySongs.contains { $0.id == song }, "and Library still does not list it")
+    }
+
+    /// Intent (docs/TECH-SPEC.md, "Delete or archive a song"): a phone whose older app dropped a removed song shows its chart on every date
+    /// that plays it once the app is updated. Every case of when the date came and how the updated app's first round went, for a leader and a
+    /// member, against a server that sends only what changed after the `since` it is asked with.
+    func testASongAnOlderAppDroppedPlaysOnItsDatesOnceTheAppIsUpdated() async throws {
+        enum DateCame: CaseIterable { case beforeTheUpdate, afterTheUpdate }
+        enum FirstRound: CaseIterable { case ended, answerLost, stoppedAfterTheAnswer }
+        let changes = "GET churches/\(church)/changes"
+        let archived = songJSON.replacingOccurrences(of: #""archived":false"#, with: #""archived":true"#)
+        let removedAt = "2026-10-30T11:00:00Z"
+        for role in ["leader", "member"] {
+            for came in DateCame.allCases {
+                for round in FirstRound.allCases {
+                    let phone = "a \(role)'s phone, date \(came), first round \(round)"
+                    let home = dir.appendingPathComponent("\(role)-\(came)-\(round)", isDirectory: true)
+                    nonisolated(unsafe) var now = "2026-10-30T12:00:00Z"
+                    nonisolated(unsafe) var publishedAt = came == .beforeTheUpdate ? "2026-10-30T11:30:00Z" : nil
+                    stubChurch(role: role)
+                    // Times in one ISO 8601 form sort as text.
+                    SyncStub.routes[changes] = { _ in
+                        let since = SyncStub.log.last?.query?.replacingOccurrences(of: "since=", with: "") ?? ""
+                        let songs = since < removedAt ? archived : ""
+                        let dates = publishedAt.map { since < $0 } == true ? self.sundayJSON() : ""
+                        return (200, #"{"notes":[],"serverTime":"\#(now)","prefs":[],"sundays":[\#(dates)],"readyMarks":[],"songs":[\#(songs)]}"#)
+                    }
+                    let (_, _, before) = await device(at: home)
+                    await before.syncNow()
+                    try saveAsAnOlderAppThatDroppedTheSong(at: home)
+
+                    let (store, _, engine) = await device(at: home)
+                    XCTAssertNil(store.song(song), "\(phone): the older app dropped it")
+                    XCTAssertNotNil(store.since, "\(phone): and had read the group")
+                    now = "2026-10-30T13:00:00Z"
+                    if came == .afterTheUpdate { publishedAt = "2026-10-30T12:30:00Z" }
+                    switch round {
+                    case .ended: break
+                    case .answerLost: SyncStub.lostAnswers.insert(changes)
+                    case .stoppedAfterTheAnswer: SyncStub.routes["GET starter-songs"] = { _ in (500, #"{"error":true,"reason":"Down"}"#) }
+                    }
+                    await engine.syncNow()
+                    if round != .ended {
+                        XCTAssertNotEqual(engine.status.outcome, .idle, "\(phone): the first round failed")
+                        SyncStub.routes["GET starter-songs"] = { _ in (200, "[]") }
+                        await engine.syncNow()
+                    }
+
+                    XCTAssertEqual(store.lineup(for: sunday).entries.map(\.songID), [song], phone)
+                    XCTAssertEqual(store.song(song)?.chordPro, "{title: Holy}\n[D]Holy", "\(phone): the date has its chart")
+                    XCTAssertFalse(store.librarySongs.contains { $0.id == song }, "\(phone): Library does not list it")
+                    SyncStub.log.removeAll()
+                    await engine.syncNow()
+                    XCTAssertEqual(
+                        SyncStub.log.filter { $0.key == changes }.map(\.query), ["since=\(now)"], "\(phone): the whole group is read only once")
+                }
+            }
+        }
+    }
+
+    /// Takes out of the saved file what an app from before issue #1404's fix did not hold: the removed song, its version, and the note that
+    /// the whole group was read since.
+    private func saveAsAnOlderAppThatDroppedTheSong(at home: URL) throws {
+        let file = home.appendingPathComponent("church.json")
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        let songs = try XCTUnwrap(json["customSongs"] as? [[String: Any]])
+        XCTAssertTrue(songs.contains { $0["id"] as? String == song }, "the file holds the song this takes out")
+        json["customSongs"] = songs.filter { $0["id"] as? String != song }
+        var sync = try XCTUnwrap(json["sync"] as? [String: Any])
+        sync["songVersions"] = (sync["songVersions"] as? [String: Any])?.filter { $0.key != song }
+        sync["removedSongsRead"] = nil
+        json["sync"] = sync
+        try JSONSerialization.data(withJSONObject: json).write(to: file)
     }
 
     func testTheServerRefusingTheDeleteBecauseADateUsesItArchivesTheSong() async {

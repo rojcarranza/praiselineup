@@ -604,6 +604,9 @@ struct SyncState: Codable, Equatable {
     /// Whether this phone has read the church's whole event list once, to hold the events added before it pulled them with `/changes`
     /// (a phone updated from a version without events asks only for what changed since).
     var eventsRead = false
+    /// Whether this phone has read the whole group once with an app that keeps every removed song. An older app dropped a removed song no date
+    /// here played, and the server sends a song again only when it changes, so until then a pull leaves `since` out.
+    var removedSongsRead = false
     /// Each new song's, date's or event's first save that started and is not answered, by local id: the key it goes with (a song's local id
     /// comes from its title and a date's from its day, so neither can be the key itself) and, after a delete here, what is deleted. Written
     /// only through `firstSave(_:for:)`.
@@ -630,8 +633,8 @@ struct SyncState: Codable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case churchID, since, lastSyncedAt, outbox, songVersions, unheardSongSaves, readyMarks, cantMake, unavailable, away, conflicts, starters, catalog,
             adopted, lastRefusal
-        case renamedSongs, renamedServices, renamedPosts, removedServices, pastDatesRead, eventsRead, firstSaves, people, reports, events, renamedEvents,
-            removedEvents
+        case renamedSongs, renamedServices, renamedPosts, removedServices, pastDatesRead, eventsRead, removedSongsRead, firstSaves, people, reports, events,
+            renamedEvents, removedEvents
         case legacySongClientIDs = "songClientIDs"
         case legacySundayClientIDs = "sundayClientIDs"
         case legacyEventsTried = "eventsTried"
@@ -665,6 +668,7 @@ extension SyncState {
         removedServices = try c.decode(.removedServices, default: [])
         pastDatesRead = try c.decode(.pastDatesRead, default: false)
         eventsRead = try c.decode(.eventsRead, default: false)
+        removedSongsRead = try c.decode(.removedSongsRead, default: false)
         firstSaves = try c.decode(.firstSaves, default: [:])
         people = try c.decode(.people, default: [])
         reports = try c.decode(.reports, default: [])

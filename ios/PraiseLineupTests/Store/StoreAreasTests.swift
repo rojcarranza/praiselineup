@@ -323,9 +323,11 @@ final class StoreAreasTests: XCTestCase {
         let (store, fixture) = try storeFromFixture()
         store.save()
         let read = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fixture), options: .mutableContainers) as? NSMutableDictionary)
-        // The one field added since that release: each group's sync row gains it, empty.
+        // The fields added since that release: each group's sync row gains them, each at its default.
         for row in ["sync", "parked.\(bandID.uuidString).rows.sync"] {
-            try XCTUnwrap(read.value(forKeyPath: row) as? NSMutableDictionary, row)["unheardSongSaves"] = [String: Any]()
+            let sync = try XCTUnwrap(read.value(forKeyPath: row) as? NSMutableDictionary, row)
+            sync["unheardSongSaves"] = [String: Any]()
+            sync["removedSongsRead"] = false
         }
         let written = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: dir.appendingPathComponent("church.json"))) as? NSDictionary)
         XCTAssertEqual(Set(written.allKeys.compactMap { $0 as? String }), Set(read.allKeys.compactMap { $0 as? String }))

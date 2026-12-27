@@ -130,11 +130,13 @@ extension Store {
         mutate { $0.sync?.lastRefusal = nil }
     }
 
+    /// A pull whose answer was taken and whose round ended: the next one may ask only for what changed (`SyncState.removedSongsRead`).
     func recordSync(at date: Date, since: Date?) {
         // Only the sync bookkeeping area changes: a reader of `state` is not registered for it, so no screen but Settings' sync line is redrawn (PLS-567).
         mutate {
             $0.sync?.lastSyncedAt = date
             if let since { $0.sync?.since = since }
+            $0.sync?.removedSongsRead = true
         }
         syncStamp.rounds += 1
     }
