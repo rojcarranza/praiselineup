@@ -115,7 +115,7 @@ final class SettingsRowsUITests: UITestCase {
         for (place, swipes, id) in [("part way", 1, "language-row"), ("at its end", 6, "link-apple")] {
             device.appearance = .light
             let app = launch(LaunchScenario(route: "settings", state: "events=solo-admin", arguments: ["-appearance", "Automatic"], freshRoot: true))
-            XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15), "Settings did not open")
+            XCTAssertTrue(app.navigationBars["Settings"].appears(within: 15), "Settings did not open")
             for _ in 0..<swipes { app.swipeUp() }
             let row = app.descendants(matching: .any)[id].firstMatch
             app.waitUntilIdle()
