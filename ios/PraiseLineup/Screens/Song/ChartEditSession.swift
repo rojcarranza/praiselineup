@@ -212,8 +212,9 @@ struct ChartEditSession: Equatable {
     // MARK: A newer version of the song
 
     /// What Save does, as far as the server's copy goes: `saveSong` queues the team's song, `saveMarks` keeps this person's marks only,
-    /// `conflict` hands both versions to the question of whose to keep, and `nothing` means there is nothing to save.
-    enum SaveEffect: Equatable { case saveSong, saveMarks, conflict, nothing }
+    /// `conflict` hands both versions to the question of whose to keep, `askAsNew` asks whether the change becomes a new song, and `nothing`
+    /// means there is nothing to save.
+    enum SaveEffect: Equatable { case saveSong, saveMarks, conflict, askAsNew, nothing }
 
     /// Whether a teammate changed the song while this session was open: the server's version is not the one the session opened on, and the
     /// song the library holds is not the one this session last saved. A song the server first held while the session was open has no version
@@ -222,11 +223,17 @@ struct ChartEditSession: Equatable {
         opening.isBehind(stored: stored, version: version)
     }
 
+    /// Whether the song was deleted while this session was open and the server never held it, so there is no version to put beside the draft in
+    /// the question of whose to keep: a song of the person's own, or one of the group's that was not sent yet.
+    func isGone(stored: Song?) -> Bool { stored == nil && mayChangeTeam && !isBehind(stored: nil, version: nil) }
+
     /// Its chords are the draft's, which sit on the chart Save would send.
     var opening: SongEditorOpening { SongEditorOpening(song: saved.song, version: base, chords: MyChords(marks: marks, added: added)) }
 
-    /// The one rule for Save: a song edited on an old copy is never sent over a teammate's newer one unasked.
+    /// The one rule for Save: a song edited on an old copy is never sent over a teammate's newer one unasked, and a deleted one never comes
+    /// back unasked.
     func save(stored: Song?, version: Int?) -> SaveEffect {
+        if hasChanges, isGone(stored: stored) { return .askAsNew }
         if songChanged, mayChangeTeam { return isBehind(stored: stored, version: version) ? .conflict : .saveSong }
         return marksChanged ? .saveMarks : .nothing
     }

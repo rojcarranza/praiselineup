@@ -15,6 +15,22 @@ extension InkLayer {
     }
 }
 
+extension [InkLayer] {
+    /// The ink on one edited line, moved to where `map` (ChartLineModel.segmentMap) says each segment's words are now.
+    func following(_ map: [Int: Int], section: Int, line: Int) -> [InkLayer] {
+        self.map { layer in
+            var moved = layer
+            moved.groups = layer.groups.map { group in
+                guard group.anchor.section == section, group.anchor.line == line, let to = map[group.anchor.segment] else { return group }
+                var g = group
+                g.anchor.segment = to
+                return g
+            }
+            return moved
+        }
+    }
+}
+
 extension Store {
     /// This person's drawing in this view (`InkView.shown`).
     func ink(_ songID: String, key: String, capo: Int, lyricsOnly: Bool) -> InkLayer? {
@@ -29,16 +45,8 @@ extension Store {
     /// Ink on one edited line follows its segments through `map` (ChartLineModel.segmentMap), in every key and view it was drawn in, so a chord
     /// added or taken away earlier in the line leaves each stroke by its word (PLS-112); the moved layers go to the server like any change.
     func remapInk(_ songID: String, section: Int, line: Int, by map: [Int: Int], sends: Bool = true) {
-        guard var layers = state.ink[songID], !map.isEmpty else { return }
-        for l in layers.indices {
-            layers[l].groups = layers[l].groups.map { group in
-                guard group.anchor.section == section, group.anchor.line == line, let to = map[group.anchor.segment] else { return group }
-                var g = group
-                g.anchor.segment = to
-                return g
-            }
-        }
-        mutate { $0.ink[songID] = layers }
+        guard let layers = state.ink[songID], !map.isEmpty else { return }
+        mutate { $0.ink[songID] = layers.following(map, section: section, line: line) }
         if sends { queueInk(songID) }
     }
 

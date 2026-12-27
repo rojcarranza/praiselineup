@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// What Edit chart's Save did, for the line beside the Save button.
@@ -8,6 +9,8 @@ enum ChartSaveOutcome: Equatable {
     case savedMarks
     /// A teammate changed the song while the person edited: both versions wait on the question of whose to keep, and nothing was sent.
     case asked
+    /// The song was deleted while the person edited it, and nothing was written: the page asks whether to save the change as a new song.
+    case removed
     case nothing
 }
 
@@ -22,6 +25,7 @@ extension Store {
         let stored = song(id)
         let effect = session.save(stored: stored, version: state.sync?.songVersions[id])
         guard effect != .nothing else { return .nothing }
+        guard effect != .askAsNew else { return .removed }
         // What was marked on a song the group no longer has is held here for Bring mine back, and never sent for the removed song.
         let removed = stored == nil && effect == .conflict
         if session.marksChanged {
@@ -44,11 +48,32 @@ extension Store {
             var asked = false
             mutate { asked = $0.askWhoseChart(mine: session.song, openedOn: session.opening) }
             outcome = asked ? .asked : .saved(version: saveUnasked(session.song, openedOn: session.opening))
-        case .saveMarks, .nothing:
+        case .saveMarks, .askAsNew, .nothing:
             // The page's marks sit on the chart the session opened on; the library's may be newer.
             reconcileMarks(id)
         }
         session.markSaved()
         return outcome
+    }
+
+    /// Save as a new song, once Save answered `removed`. The song goes to the library it was in, with what the person had on it at its delete
+    /// and what this session changed since. It takes its old id, which the delete left free: a setlist still finds it by that one.
+    /// False when nothing was saved: the library takes no more songs, or Start over erased the song.
+    func saveAsNew(_ session: inout ChartEditSession) -> Bool {
+        let id = state.currentSongID(session.song.id)
+        session.follow(id: id)
+        let own = session.saved.song.own == true
+        guard session.isGone(stored: song(id)), var mine = own ? deletedMarkup[id] : state.markup(on: id) else { return false }
+        addTarget = editorTarget(editing: session.saved.song, picked: nil)
+        guard canAddNewSong else { return false }
+        var settings = mine.prefs ?? SongPrefs()
+        settings.marks = session.marks.isEmpty ? nil : session.marks
+        settings.addedChords = session.added.isEmpty ? nil : session.added
+        mine.prefs = settings
+        for m in session.segmentMaps { mine.ink = mine.ink.following(m.map, section: m.section, line: m.line) }
+        saveEdited(session.song)
+        mutate { $0.takeMyPart(mine, to: id) }
+        session.markSaved()
+        return true
     }
 }

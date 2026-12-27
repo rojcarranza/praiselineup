@@ -212,15 +212,18 @@
     {
       "name": "edit chart newer chart",
       "in": "Song page",
-      "about": "Whether a teammate changed the song while Edit chart was open. ChartEditSession keeps the song and the server version it opened on; ChartEditSession.save is the one rule for what Save does, and Store.saveChart carries it out.",
-      "states": ["clean", "changed", "behind", "asked"],
+      "about": "Whether a teammate changed the song, or it was deleted, while Edit chart was open. ChartEditSession keeps the song and the server version it opened on; ChartEditSession.save is the one rule for what Save does, and Store.saveChart carries it out.",
+      "states": ["clean", "changed", "behind", "asked", "gone"],
       "moves": [
         { "from": "clean", "to": "changed", "why": "the person changes the chart", "by": "Song page" },
         { "from": "clean", "to": "behind", "why": "a pull brings a teammate's change to the song, such as its chart or its tempo, while the editor is open", "by": "Sync" },
         { "from": "changed", "to": "behind", "why": "a pull brings a teammate's change to the song, such as its chart or its tempo, or their removal of it, while the editor is open", "by": "Sync" },
         { "from": "changed", "to": "clean", "why": "Save for everyone on the version the editor opened on, or Revert", "by": "Song page" },
         { "from": "behind", "to": "asked", "why": "Save for everyone hands both versions of the song to the question of whose to keep, and nothing is sent", "by": "Song page" },
-        { "from": "behind", "to": "clean", "why": "the person brings back the song a teammate removed while the editor stays open, which goes on as an edit of the new song", "by": "Song page" }
+        { "from": "behind", "to": "clean", "why": "the person brings back the song a teammate removed while the editor stays open, which goes on as an edit of the new song", "by": "Song page" },
+        { "from": "changed", "to": "gone", "why": "a song the server never held, the person's own or a group's not sent yet, is deleted here or on their other device; the page stays, and Save asks", "by": "Sync" },
+        { "from": "gone", "to": "changed", "why": "their other device saved the song again", "by": "Sync" },
+        { "from": "gone", "to": "clean", "why": "Save as a new song", "by": "Song page" }
       ]
     },
     {

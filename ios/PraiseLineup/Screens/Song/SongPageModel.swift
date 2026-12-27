@@ -25,6 +25,8 @@ final class SongPageModel {
     private var editGroup: UUID?
     /// Done, or Edit as text, with unsaved changes: Save, Discard changes or Keep editing.
     var leaving: SongScreen.EditLeave?
+    /// Save found the song deleted: Save as a new song, or Keep editing.
+    var askingAsNew = false
     /// What the last Save kept, read beside Save until the next change.
     var savedNote: String?
 
@@ -64,15 +66,19 @@ final class SongPageModel {
     }
 
     /// The song the page shows, by the id it goes by now: the chart can open just before the song's first save is answered, and the answer
-    /// renames it. A song that left the date's setlist while its chart is open shows as the library has it. One a teammate removed stays while
-    /// Edit chart holds an unsaved change for everyone that Save would ask about; any other song Save would add to the group's library
-    /// unasked, and so it would in another group than the one the change was made in.
+    /// renames it. A song that left the date's setlist while its chart is open shows as the library has it. One that was deleted stays while Edit
+    /// chart holds an unsaved change that Save would ask about. A group's song stays only in the group the change was made in, or Save would
+    /// add it to another one; the person's own stays whichever group is open, and goes with everything else at Start over.
     func song(_ id: String, on date: String?, in store: Store) -> Song? {
         let id = store.currentSongID(id)
         if let held = date.flatMap({ store.lineupSong(id, on: $0) }) ?? store.song(id) { return held }
-        guard var edit, edit.mayChangeTeam, edit.songChanged, editGroup == store.account?.church?.id else { return nil }
+        guard var edit else { return nil }
         edit.follow(id: id)
-        return edit.isBehind(stored: nil, version: nil) ? edit.saved.song : nil
+        let effect = edit.save(stored: nil, version: nil)
+        guard effect == .conflict || effect == .askAsNew else { return nil }
+        let song = edit.saved.song
+        let stays = song.own == true ? store.deletedMarkup[id] != nil : editGroup == store.account?.church?.id
+        return stays ? song : nil
     }
 
     func endEdit() { edit = nil }
@@ -107,9 +113,18 @@ final class SongPageModel {
             edit = nil
             leaving = nil
             return
+        case .removed: askingAsNew = true
         case .nothing: break
         }
         edit = e
+    }
+
+    /// Save as a new song. False when nothing was saved, and then the change stays in the editor.
+    func saveAsNew(in store: Store) -> Bool {
+        guard var e = edit, store.saveAsNew(&e) else { return false }
+        savedNote = String(localized: "Saved")
+        edit = e
+        return true
     }
 
     /// The bar comes back and its wait to fold starts again.

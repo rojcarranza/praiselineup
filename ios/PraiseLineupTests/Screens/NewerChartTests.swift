@@ -186,21 +186,13 @@ final class NewerChartTests: SyncTestCase {
         XCTAssertEqual(page.song("typed-holy", on: nil, in: store)?.id, song)
     }
 
-    /// Intent (docs/PRD.md, section 6.6 rule 2: a group's song "is never copied to ... another group", and a person's own songs are theirs):
-    /// Save on a page that went on showing such a song after its library lost it would add it to the group that is open.
-    func testThePageKeepsNoSongThatSaveWouldAddToTheGroupUnasked() async {
+    /// Intent (docs/PRD.md, section 6.6 rule 2: a group's song "is never copied to ... another group"): Save on a page that went on showing
+    /// a song of another group after its library lost it would add it to the group that is open.
+    func testThePageKeepsNoSongThatSaveWouldAddToAnotherGroup() async {
         let (store, _, session) = await editOverAPull(firstPull: onlySong(songJSON), was: #""archived":false"#, now: Self.deleted)
         let page = SongPageModel()
         page.beginEdit(session, in: UUID(uuidString: "0E0E2D0B-6C5C-4B53-9D34-0B9B1B1F2A11"))
         XCTAssertNil(page.song(song, on: nil, in: store), "a song of another group")
-
-        var own = mine
-        own.id = "0E0E2D0B-6C5C-4B53-9D34-0B9B1B1F2A12"
-        own.own = true
-        var changed = ChartEditSession(song: own, marks: [], scope: .all)
-        changed.restore(Song(id: "x", title: "Holy", artist: "", key: "D", time: "4/4", bpm: 92, chordPro: "[G]Holy edited"))
-        page.beginEdit(changed, in: store.account?.church?.id)
-        XCTAssertNil(page.song(own.id, on: nil, in: store), "a person's own song, deleted on their other device")
     }
 
     /// Intent (docs/TECH-SPEC.md, section 6): Edit chart asks "before anything is sent", a mark made in the same sitting too.
