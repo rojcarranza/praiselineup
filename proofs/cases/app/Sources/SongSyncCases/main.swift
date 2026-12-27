@@ -5,6 +5,7 @@ import Foundation
 // Replays orders of song sync on two leaders' phones, one order a line, and holds R2, R3 and R5 after every step. An order is
 // "<who> <change> <value> ; ...", where "A while saving <change> <value>" and "A while reading <change> <value>" happen during A's next
 // request, "A loses answer" drops the answer to A's next save, and "server delete" removes the song from some other phone.
+// R3 is held too, and a date's place and an event can be changed, for the orders of R3's own piece.
 // It prints how the server and both phones end, or the rule that broke and the step that broke it.
 
 setvbuf(stdout, nil, _IOLBF, 0)

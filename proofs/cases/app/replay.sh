@@ -5,7 +5,11 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 orders=$(mktemp -d "${TMPDIR:-/tmp}/replay.XXXXXX")
 trap 'rm -rf "$orders"' EXIT
-grep ' => ' >"$orders/all"
+cat >"$orders/all"
+if grep -v ' => ' "$orders/all" >&2; then
+  echo "a line above has no ' => ' and an ending" >&2
+  exit 1
+fi
 sed 's/ => .*//' "$orders/all" >"$orders/order"
 sed 's/.* => //' "$orders/all" >"$orders/wanted"
 sh "$here/run.sh" "$1" <"$orders/order" >"$orders/got"

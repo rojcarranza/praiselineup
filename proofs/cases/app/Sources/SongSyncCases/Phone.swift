@@ -117,6 +117,7 @@ final class Phone {
         }
     }
 
+    /// The words are read back after the save, so a save that did nothing or the wrong thing is caught by the order's ending, not by R2 here.
     private func direct(_ save: () -> Void) {
         let base = Words(song!)
         save()

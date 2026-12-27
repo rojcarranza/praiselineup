@@ -162,16 +162,19 @@ final class ChurchServer {
     private func user(_ name: String) -> [String: Any] { ["id": Self.people[name]!, "displayName": name, "ageConfirmed16": true] }
 }
 
-/// What a teammate can have changed in the song: the words a rule compares. `Phone` and `ChurchServer` each fill it from their own copy.
+/// What a teammate can have changed in the song, as a rule compares it. `Phone` and `ChurchServer` each fill it from their own copy. The
+/// artist and credits are left out: the app keeps them in another form than it sends, so the two copies would never compare equal.
 struct Words: Hashable, CustomStringConvertible {
-    var title: String, tempo: Int, key: String, note: String, feel: String, chart: String
+    var title: String, tempo: Int, key: String, note: String, feel: String, chart: String, meter: String, countIn: Bool
 
     init(_ song: Song) {
         (title, tempo, key, note, feel, chart) = (song.title, song.bpm, song.key, song.stageNote ?? "", song.feel ?? "", song.chordPro)
+        (meter, countIn) = (song.time, song.countInBars > 0)
     }
     init(_ row: [String: Any]) {
         (title, tempo, key) = (row["title"] as! String, row["tempo"] as! Int, row["key"] as! String)
         (note, feel, chart) = (row["stageNote"] as! String, row["feel"] as! String, row["chordpro"] as! String)
+        (meter, countIn) = (row["timeSignature"] as! String, row["countIn"] as! Bool)
     }
     var description: String {
         let chords = chart.matches(of: /\[([^\]]+)\]/).map { String($0.1) }.joined(separator: ",")
