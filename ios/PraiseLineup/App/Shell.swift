@@ -32,6 +32,7 @@ struct PhoneShell: View {
                             NavigationStack { PlaceholderScreen(section: s) }
                         }
                     }
+                    .environment(\.keptTab, s == .lineup ? .home : s == .library ? .library : nil)
                     // The tab's content is built and on its way to the screen: this is where the switch the speed test times ends.
                     .onAppear { TabSwitchTiming.arrived(at: s) }
                 }
