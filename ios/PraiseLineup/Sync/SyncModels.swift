@@ -494,18 +494,22 @@ struct SongConflict: Codable, Hashable, Identifiable {
     var theirs: Song
     /// The version of the server's copy the person was shown: Use mine is sent as a change on it.
     var theirsVersion: Int
+    /// The chord marks and added chords the person has on `mine`. Theirs is in the library while the question is up, so the song's own are
+    /// matched to that one meanwhile.
+    var myChords: MyChords
     private(set) var standing: State
     var id: String { mine.id }
     var state: State { standing }
 
-    init(mine: Song, theirs: Song, theirsVersion: Int) {
+    init(mine: Song, theirs: Song, theirsVersion: Int, myChords: MyChords = MyChords()) {
         self.mine = mine
         self.theirs = theirs
         self.theirsVersion = theirsVersion
+        self.myChords = myChords
         standing = .open
     }
 
-    private enum CodingKeys: String, CodingKey { case mine, theirs, theirsVersion, standing }
+    private enum CodingKeys: String, CodingKey { case mine, theirs, theirsVersion, myChords, standing }
 
     /// A field added to `SongConflict` must be read here too: a field left out still compiles, then is lost at the next launch and save.
     init(from decoder: Decoder) throws {
@@ -513,6 +517,7 @@ struct SongConflict: Codable, Hashable, Identifiable {
         mine = try c.decode(Song.self, forKey: .mine)
         theirs = try c.decode(Song.self, forKey: .theirs)
         theirsVersion = try c.decode(Int.self, forKey: .theirsVersion)
+        myChords = try c.decode(.myChords, default: MyChords())
         standing = try c.decode(.standing, default: State.open)
     }
 

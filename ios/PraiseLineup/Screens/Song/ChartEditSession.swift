@@ -222,7 +222,8 @@ struct ChartEditSession: Equatable {
         opening.isBehind(stored: stored, version: version)
     }
 
-    var opening: SongEditorOpening { SongEditorOpening(song: saved.song, version: base) }
+    /// Its chords are the draft's, which sit on the chart Save would send.
+    var opening: SongEditorOpening { SongEditorOpening(song: saved.song, version: base, chords: MyChords(marks: marks, added: added)) }
 
     /// The one rule for Save: a song edited on an old copy is never sent over a teammate's newer one unasked.
     func save(stored: Song?, version: Int?) -> SaveEffect {

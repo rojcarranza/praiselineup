@@ -185,7 +185,8 @@ final class BroughtBackSongTests: SyncTestCase {
 
     /// Rule: whatever the order of marking a song, opening its editor, deleting it on either device, getting it back, typing its title again,
     /// starting over and saving, Save as a new song gives the new song what was on the old one at its last delete, and every other song under
-    /// that id starts with nothing. Every order of up to five steps, leaving out a step that would do nothing where it stands.
+    /// that id starts with nothing. Every order of up to five steps, leaving out a step that would do nothing where it stands. The marks and
+    /// added chords the editor opened with come too, when a change between then and the delete took them off (`UseMineMarksTests`).
     func testInEveryOrderOnlySaveAsANewSongGivesBackWhatWasOnADeletedSong() {
         enum Step { case put, open, deleteHere, deleteThere, comesBack, typeAgain, startOver, saveAgain }
         let pens = (1...5).map { n in InkGroup(anchor: pen.anchor, drawing: pen.drawing + Data([UInt8(n)])) }

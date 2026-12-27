@@ -379,7 +379,8 @@ extension SavedState {
         // waits for the person's pick: sent now, it would only send theirs back as a new version.
         let mine = customSong(sent.id) ?? sent
         sync?.move(.discard { $0 == .song(sent.id) })
-        let conflict = SongConflict(mine: mine, theirs: song(from: theirs, keeping: mine), theirsVersion: theirs.version)
+        let conflict = SongConflict(
+            mine: mine, theirs: song(from: theirs, keeping: mine), theirsVersion: theirs.version, myChords: prefs[mine.id]?.chords ?? MyChords())
         sync?.record(conflict)
         keepBoth(conflict)
         if let i = customSongs.firstIndex(where: { $0.id == mine.id }) { customSongs[i] = conflict.theirs }
@@ -395,7 +396,8 @@ extension SavedState {
         let version = sync?.songVersions[mine.id]
         guard theirs == nil || version != nil else { return false }
         // A removed song's version is never sent: Bring mine back makes a new song.
-        let conflict = SongConflict(mine: mine, theirs: theirs ?? opening.song, theirsVersion: version ?? opening.version ?? 0)
+        let conflict = SongConflict(
+            mine: mine, theirs: theirs ?? opening.song, theirsVersion: version ?? opening.version ?? 0, myChords: opening.chords)
         sync?.record(conflict)
         keepBoth(conflict)
         // The pull that brought a teammate's removal found no question up to tell (`applyChanges`).
@@ -423,12 +425,14 @@ extension SavedState {
         case .sendMine(let version):
             sync?.songVersions[id] = version
             if let i = customSongs.firstIndex(where: { $0.id == id }) { customSongs[i] = conflict.mine }
+            takeBack(conflict.myChords, on: id)
             return id
         case .bringBack:
             var song = conflict.mine
             song.id = newID
             customSongs.append(song)
             takeMyPart(from: id, to: newID)
+            takeBack(conflict.myChords, on: newID)
             return newID
         }
     }

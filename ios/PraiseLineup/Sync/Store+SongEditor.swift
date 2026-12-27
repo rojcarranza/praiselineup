@@ -2,10 +2,12 @@ import Domain
 import Foundation
 
 /// The song as the song editor or Edit chart opened on it, and the server's version of it then; the version is nil for a song the server did
-/// not hold yet.
+/// not hold yet. `chords` are the person's marks and added chords on their version: by Save, a pull may have matched the song's own to a
+/// teammate's chart.
 struct SongEditorOpening {
     let song: Song
     let version: Int?
+    var chords = MyChords()
 
     /// Whether the team's song is another one than the editor opened on: `stored` is the library's song now and `now` its server version.
     /// A group's song the library no longer holds was removed, and Save would add it again.
@@ -23,7 +25,7 @@ struct SongEditorOpening {
 
 extension Store {
     func editorOpening(_ song: Song) -> SongEditorOpening {
-        SongEditorOpening(song: song, version: songVersion(song.id))
+        SongEditorOpening(song: song, version: songVersion(song.id), chords: prefs(song.id).chords)
     }
 
     /// Where the song editor puts a new song. A song it opened that was removed before Save is saved again in the library it was in, whatever
@@ -38,7 +40,7 @@ extension Store {
     /// over it unasked: it goes to the question a save the server answered 409 asks (SongSync.tla, NoUnseenOverwrite).
     func saveFromEditor(_ song: Song, openedOn opening: SongEditorOpening) {
         guard let stored = self.song(song.id), opening.isBehind(stored: stored, version: songVersion(song.id)) else {
-            saveEdited(song)
+            saveUnasked(song, openedOn: opening)
             return
         }
         // With nothing typed there are no words of this person's to ask about, and saving would put the old ones back.
@@ -46,19 +48,34 @@ extension Store {
         guard SavedState.songBody(song, baseVersion: nil) != SavedState.songBody(untouched, baseVersion: nil) else { return }
         var asked = false
         mutate { asked = $0.askWhoseChart(mine: song, openedOn: opening) }
-        if !asked { saveEdited(song) }
+        if !asked { saveUnasked(song, openedOn: opening) }
     }
 
-    /// The song editor's Save as a new song, of a song that left the library while the editor was open.
+    /// Saves the person's version with nobody to ask about it. Another chart can still have come into the library since they opened the song:
+    /// their other device's, when the song is their own. Matched to that one, the song's chords may have lost some of theirs.
+    @discardableResult func saveUnasked(_ song: Song, openedOn opening: SongEditorOpening) -> Int {
+        let sameChart = self.song(song.id)?.chordPro == opening.song.chordPro
+        let number = saveEdited(song)
+        guard !sameChart else { return number }
+        mutate { $0.takeBack(opening.chords, on: song.id) }
+        reconcileMarks(song.id)
+        return number
+    }
+
+    /// The song editor's Save as a new song, of a song that left the library while the editor was open. A teammate can have changed it before
+    /// it left, so the chords this person had on it come from `opening`.
     func saveAgain(_ song: Song, openedOn opening: SongEditorOpening) {
         // Read before the save: a song the editor opened on before its first save was answered had this same local id, which then names the new one.
         let old = state.currentSongID(opening.song.id)
         saveEdited(song)
         if opening.song.own == true {
-            if let mine = deletedMarkup[old] { mutate { $0.takeMyPart(mine, to: song.id) } }
+            // Nothing is left of a song from before Start over.
+            guard let mine = deletedMarkup[old] else { return }
+            mutate { $0.takeMyPart(mine, to: song.id) }
         } else {
             mutate { $0.takeMyPart(from: old, to: song.id) }
         }
+        mutate { $0.takeBack(opening.chords, on: song.id) }
         reconcileMarks(song.id)
     }
 }
@@ -81,5 +98,14 @@ extension SavedState {
         if !drawn.isEmpty { ink[new] = drawn }
         let noted = mine.lineNotes.compactMap(\.onNewSong)
         if !noted.isEmpty { lineNotes[new] = noted }
+    }
+
+    /// The library's song is the person's own version again, so what they had on its chords comes back.
+    mutating func takeBack(_ mine: MyChords, on id: String) {
+        guard let song = customSong(id) else { return }
+        let before = prefs[id] ?? SongPrefs()
+        var now = before
+        now.takeBack(mine, on: song.chart.sections)
+        if now != before { prefs[id] = now }
     }
 }

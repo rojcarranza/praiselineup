@@ -38,12 +38,12 @@ extension Store {
         var outcome = ChartSaveOutcome.savedMarks
         switch effect {
         case .saveSong:
-            outcome = .saved(version: saveEdited(session.song))
+            outcome = .saved(version: saveUnasked(session.song, openedOn: session.opening))
         case .conflict:
             // With no server copy to ask against, the edit is saved as usual rather than dropped.
             var asked = false
             mutate { asked = $0.askWhoseChart(mine: session.song, openedOn: session.opening) }
-            outcome = asked ? .asked : .saved(version: saveEdited(session.song))
+            outcome = asked ? .asked : .saved(version: saveUnasked(session.song, openedOn: session.opening))
         case .saveMarks, .nothing:
             // The page's marks sit on the chart the session opened on; the library's may be newer.
             reconcileMarks(id)

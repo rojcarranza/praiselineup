@@ -350,7 +350,12 @@ extension Store {
         var queued: String?
         mutate { queued = $0.resolve(songID: conflict.id, choosing: choice, newID: newID) }
         reconcileMarks(queued ?? conflict.id)
-        if let queued { enqueue(.song(queued)) }
+        guard let queued else { return }
+        enqueue(.song(queued))
+        // The chords go after the song: this person's other device, still on the teammate's chart, would match them to it and send back what
+        // is left. A new song's go once its first save is answered (`renameSong`).
+        let mine = prefs(queued)
+        if SavedState.isServerID(queued), mine.isUnsent(.marks) || mine.isUnsent(.addedChords) { enqueueLast(.prefs(queued)) }
     }
 
     @discardableResult
