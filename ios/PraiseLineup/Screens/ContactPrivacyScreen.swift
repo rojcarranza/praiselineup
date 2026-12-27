@@ -141,7 +141,10 @@ struct PrivacyPolicyScreen: View {
             String(localized: "Safety"),
             String(localized: "You can report a post, block a member, and a leader can remove posts. Write to the contact address if something is wrong.")
         ),
-        (String(localized: "Contact"), String(localized: "Write to \(PLContact.contactAddress) with any question about your data, or to ask for a copy of it or a correction.")),
+        (
+            String(localized: "Contact"),
+            String(localized: "Write to \(PLContact.contactAddress) with any question about your data, or to ask for a copy of it or a correction.")
+        ),
     ]
 
     var body: some View {
