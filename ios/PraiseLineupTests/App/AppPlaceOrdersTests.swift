@@ -15,7 +15,7 @@ import XCTest
 ///    it. One the iPad picked shows on the iPad alone.
 /// 3. Both layouts have the same pages under it.
 /// 4. Tools shows the tool last picked, until sign-out.
-/// And (issue #ISSUE) an unsaved change in the first tab "is still there, or asked about, when another tab is in front and the person taps a
+/// And (issue #1549) an unsaved change in the first tab "is still there, or asked about, when another tab is in front and the person taps a
 /// push for a date, opens another group, or the first tab gets another first page":
 /// 5. A push that would close a song with unsaved edits asks first, wherever the song is, and moves nothing until it is answered.
 /// 6. A song with unsaved edits that comes back to the front has its own group open, where a save belongs. No other move opens a group.
@@ -228,13 +228,13 @@ final class AppPlaceOrdersTests: XCTestCase {
 
     /// Rules 5 and 6, before the rules on what is open take away what the step left.
     private func checkStep(from start: World, _ expected: Expected, _ order: [Step], line: UInt = #line) {
-        let order = order.map(\.rawValue).joined(separator: ", ")
-        if movedUnasked { XCTFail("\(order): the push moved before its question was answered", line: line) }
+        var steps: String { order.map(\.rawValue).joined(separator: ", ") }
+        if movedUnasked { XCTFail("\(steps): the push moved before its question was answered", line: line) }
         let comesBack = world.firstTabIsUp && !start.firstTabIsUp && world.unsaved
         if comesBack, let song = expected.song, song.inBand || world.isInChurch {
-            if song.inBand != world.bandIsOpen { XCTFail("\(order): the unsaved song came back with another group open", line: line) }
+            if song.inBand != world.bandIsOpen { XCTFail("\(steps): the unsaved song came back with another group open", line: line) }
         } else if openedAGroup {
-            XCTFail("\(order): a group opened by itself", line: line)
+            XCTFail("\(steps): a group opened by itself", line: line)
         }
     }
 

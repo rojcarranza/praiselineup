@@ -9,8 +9,7 @@ struct MembersSegment: View {
 
     @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
-    @Environment(AppNav.self) private var nav
-    @Environment(LeaveGate.self) private var gate
+    @Environment(\.askBeforeLosingGroup) private var askBeforeLosingGroup
     @State private var leaving = false
     @State private var showingRoles = false
 
@@ -22,8 +21,7 @@ struct MembersSegment: View {
 
     /// The group's songs close with it, so unsaved changes on one under this tab are asked about first. The only admin cannot leave yet.
     private func leave() {
-        let closesWork = nav.openGroupHoldsHiddenWork && LeaveRule.of(store.account) != .handOverFirst
-        gate.request(closing: closesWork ? .home : nil) { leaving = true }
+        if LeaveRule.of(store.account) == .handOverFirst { leaving = true } else { askBeforeLosingGroup { leaving = true } }
     }
 
     var body: some View {
@@ -206,5 +204,15 @@ struct CalendarLinkSection: View {
         if let failure = link.failure { return failure }
         if case .linkUnchecked = link.shown { return String(localized: "Could not check the link just now. It may still work.") }
         return String(localized: "People who add the link see this church's events in their own calendar. It holds no songs, setlists, parts or names.")
+    }
+}
+
+/// Goes on at once, or asks the person first when leaving the open group would lose unsaved changes on one of its songs.
+private struct AskBeforeLosingGroupKey: EnvironmentKey { static let defaultValue: @MainActor (@escaping () -> Void) -> Void = { $0() } }
+
+extension EnvironmentValues {
+    var askBeforeLosingGroup: @MainActor (@escaping () -> Void) -> Void {
+        get { self[AskBeforeLosingGroupKey.self] }
+        set { self[AskBeforeLosingGroupKey.self] = newValue }
     }
 }

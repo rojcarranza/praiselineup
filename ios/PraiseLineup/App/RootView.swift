@@ -154,7 +154,7 @@ struct RootView: View {
                     arrive()
                     show(next)
                 }
-            })
+            }, askBeforeLosingGroup: { leaveGate.request(closing: nav.openGroupHoldsHiddenWork ? .home : nil, $0) })
         shell
             .environment(imports).environment(\.plPresentationCarry, outerCarry.adding(carry))
             .alert("Discard your changes?", isPresented: Binding(get: { leaveGate.isAsking }, set: { if !$0 { leaveGate.keepEditing() } })) {
@@ -174,6 +174,7 @@ struct RootView: View {
             .environment(\.startStage, actions.startStage)
             .environment(\.openFirstRun, actions.openFirstRun)
             .environment(\.openSection, actions.openSection)
+            .environment(\.askBeforeLosingGroup, actions.askBeforeLosingGroup)
             .alert("No songs to play yet", isPresented: $nothingToPlay) {
                 Button("OK") {}
             } message: {
@@ -368,20 +369,22 @@ struct RootView: View {
     }
 }
 
-/// The three actions the screens reach through the environment. The closures handed to the environment never change; `bind` points them at the
+/// The four actions the screens reach through the environment. The closures handed to the environment never change; `bind` points them at the
 /// current view each time it redraws. Nothing observes the properties, so binding redraws nothing.
 @MainActor final class ShellActions {
     private var startStageNow: (String?) -> Void = { _ in }
     private var openFirstRunNow: (FirstRunStep) -> Void = { _ in }
     private var openSectionNow: (AppSection, @escaping @MainActor () -> Void) -> Void = { _, _ in }
+    private var askBeforeLosingGroupNow: (@escaping () -> Void) -> Void = { _ in }
 
     func bind(
         startStage: @escaping (String?) -> Void, openFirstRun: @escaping (FirstRunStep) -> Void,
-        openSection: @escaping (AppSection, @escaping @MainActor () -> Void) -> Void
+        openSection: @escaping (AppSection, @escaping @MainActor () -> Void) -> Void, askBeforeLosingGroup: @escaping (@escaping () -> Void) -> Void
     ) {
         startStageNow = startStage
         openFirstRunNow = openFirstRun
         openSectionNow = openSection
+        askBeforeLosingGroupNow = askBeforeLosingGroup
     }
 
     private(set) lazy var startStage = StartStageAction { [unowned self] id in self.startStageNow(id) }
@@ -389,6 +392,7 @@ struct RootView: View {
     private(set) lazy var openSection: @MainActor (AppSection, @escaping @MainActor () -> Void) -> Void = { [unowned self] section, arrive in
         self.openSectionNow(section, arrive)
     }
+    private(set) lazy var askBeforeLosingGroup: @MainActor (@escaping () -> Void) -> Void = { [unowned self] proceed in self.askBeforeLosingGroupNow(proceed) }
 }
 
 /// Tells the place that a page under it is gone. A modifier of its own: it alone is drawn again as setlists and songs change.

@@ -192,7 +192,7 @@ final class AppNavTests: XCTestCase {
         XCTAssertEqual(nav.phonePath, [])
     }
 
-    /// Issue #ISSUE: "An unsaved change in Edit chart in the first tab is still there ... when another tab is in front and the person ... opens
+    /// Issue #1549: "An unsaved change in Edit chart in the first tab is still there ... when another tab is in front and the person ... opens
     /// another group." A save goes to the open group, so the song's own is open again when the person is back.
     func testUnsavedEditsUnderAnotherTabWaitWhileAnotherGroupIsOpen() {
         let (store, nav) = twoGroups()
@@ -225,7 +225,7 @@ final class AppNavTests: XCTestCase {
         withExtendedLifetime(page) {}
     }
 
-    /// Issue #ISSUE: "... or the first tab gets another first page", which its stack is made again for: here the person's other group is gone.
+    /// Issue #1549: "... or the first tab gets another first page", which its stack is made again for: here the person's other group is gone.
     func testAnotherFirstPageWaitsForUnsavedEdits() {
         for isHidden in [true, false] {
             let gate = LeaveGate()

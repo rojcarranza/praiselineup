@@ -3,7 +3,7 @@ import XCTest
 /// Intent (issue #1261): the iPhone and the iPad draw one navigation model, so a song a leader takes out of its setlist closes on the
 /// iPhone's stack as it does in the iPad's chart column (`PadChartColumnUITests`), and an iPhone wide enough for the iPad's columns when it
 /// is turned keeps the page open and the Tools pick. An unsaved chord in Home is still there, or asked about, whatever the person does under
-/// another tab (issue #ISSUE). With PL_SHOTS_DIR set it photographs what each test ends on.
+/// another tab (issue #1549). With PL_SHOTS_DIR set it photographs what each test ends on.
 final class OpenSongUITests: UITestCase {
     private let church = "C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A"
     private let band = "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"
@@ -154,7 +154,7 @@ final class OpenSongUITests: UITestCase {
         alert.buttons[button].tap()
     }
 
-    /// Intent (issue #ISSUE): a tapped push for a date opens its page in Home, so it asks about the unsaved chord there first.
+    /// Intent (issue #1549): a tapped push for a date opens its page in Home, so it asks about the unsaved chord there first.
     func testAPushAsksAboutAnUnsavedChordUnderAnotherTab() {
         let push = #"{"kind":"moved","teamID":"7E0481C8-C4FA-45E4-A5F3-32083E14130E","sundayID":"gig-1"}"#
         let app = launchWithAnUnsavedChord(state: ",pushOn=tools", push: push)
@@ -172,7 +172,7 @@ final class OpenSongUITests: UITestCase {
         shoot("push-discarded")
     }
 
-    /// Intent (issue #ISSUE): opening another group loses no unsaved chord. It waits in Home, and is saved in the group it belongs to.
+    /// Intent (issue #1549): opening another group loses no unsaved chord. It waits in Home, and is saved in the group it belongs to.
     func testAnUnsavedChordWaitsWhileAnotherGroupIsOpen() {
         let app = launchWithAnUnsavedChord()
         app.tabBars.buttons["Groups"].tap()
@@ -195,7 +195,7 @@ final class OpenSongUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["2 members"].appears(within: 5), "the church, whose song it is, did not open again")
     }
 
-    /// Intent (issue #ISSUE): starting a group and leaving one give Home another first page, so both ask about the unsaved chord there.
+    /// Intent (issue #1549): starting a group and leaving one give Home another first page, so both ask about the unsaved chord there.
     func testStartingAGroupAndLeavingOneAskAboutAnUnsavedChord() {
         let app = launchWithAnUnsavedChord()
         app.tabBars.buttons["Groups"].tap()

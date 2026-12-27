@@ -148,7 +148,7 @@ final class SongEditorSessionTests: XCTestCase {
         XCTAssertFalse(gate.keepsSongWork(in: .home))
     }
 
-    /// Intent (issue #ISSUE): an unsaved change in the first tab "is still there, or asked about, when another tab is in front and the person
+    /// Intent (issue #1549): an unsaved change in the first tab "is still there, or asked about, when another tab is in front and the person
     /// taps a push for a date".
     func testAMoveThatClosesAHiddenPageAsksAboutItsWork() {
         let gate = LeaveGate()
