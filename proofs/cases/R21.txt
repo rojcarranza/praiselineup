@@ -1,0 +1,200 @@
+C 80 C,G/B,Am7,F ; L key F# ; M key E ; L teamkey Bb ; M teamkey Bb
+C 80 C,G/B,Am7,F ; L key F# ; M key E ; L teamtempo 97 ; M teamtempo 97
+C 80 C,G/B,Am7,F ; L key F# ; M key E ; L songtempo 98 ; M songtempo 98
+C 80 C,G/B,Am7,F ; L key F# ; M key E ; L chord 1 F#m7/C# ; M chord 1 F#m7/C#
+C 80 C,G/B,Am7,F ; L key F# ; M key E ; L turn ; M turn
+C 80 C,G/B,Am7,F ; L capo 3 ; M key E ; L teamkey Bb ; M teamkey Bb
+C 80 C,G/B,Am7,F ; L capo 3 ; M key E ; L teamtempo 97 ; M teamtempo 97
+C 80 C,G/B,Am7,F ; L capo 3 ; M key E ; L songtempo 98 ; M songtempo 98
+C 80 C,G/B,Am7,F ; L capo 3 ; M key E ; L chord 1 F#m7/C# ; M chord 1 F#m7/C#
+C 80 C,G/B,Am7,F ; L capo 3 ; M key E ; L turn ; M turn
+C 80 C,G/B,Am7,F ; L lyrics on ; M key E ; L teamkey Bb ; M teamkey Bb
+C 80 C,G/B,Am7,F ; L lyrics on ; M key E ; L teamtempo 97 ; M teamtempo 97
+C 80 C,G/B,Am7,F ; L lyrics on ; M key E ; L songtempo 98 ; M songtempo 98
+C 80 C,G/B,Am7,F ; L lyrics on ; M key E ; L chord 1 F#m7/C# ; M chord 1 F#m7/C#
+C 80 C,G/B,Am7,F ; L lyrics on ; M key E ; L turn ; M turn
+C 80 C,G/B,Am7,F ; L practice 61 ; M key E ; L teamkey Bb ; M teamkey Bb
+C 80 C,G/B,Am7,F ; L practice 61 ; M key E ; L teamtempo 97 ; M teamtempo 97
+C 80 C,G/B,Am7,F ; L practice 61 ; M key E ; L songtempo 98 ; M songtempo 98
+C 80 C,G/B,Am7,F ; L practice 61 ; M key E ; L chord 1 F#m7/C# ; M chord 1 F#m7/C#
+C 80 C,G/B,Am7,F ; L practice 61 ; M key E ; L turn ; M turn
+C 80 C,G/B,Am7,F ; L stagetempo 62 ; M key E ; L teamkey Bb ; M teamkey Bb
+C 80 C,G/B,Am7,F ; L stagetempo 62 ; M key E ; L teamtempo 97 ; M teamtempo 97
+C 80 C,G/B,Am7,F ; L stagetempo 62 ; M key E ; L songtempo 98 ; M songtempo 98
+C 80 C,G/B,Am7,F ; L stagetempo 62 ; M key E ; L chord 1 F#m7/C# ; M chord 1 F#m7/C#
+C 80 C,G/B,Am7,F ; L stagetempo 62 ; M key E ; L turn ; M turn
+C 80 C,G/B,Am7,F ; L pages 3 ; M key E ; L teamkey Bb ; M teamkey Bb
+C 80 C,G/B,Am7,F ; L pages 3 ; M key E ; L teamtempo 97 ; M teamtempo 97
+C 80 C,G/B,Am7,F ; L pages 3 ; M key E ; L songtempo 98 ; M songtempo 98
+C 80 C,G/B,Am7,F ; L pages 3 ; M key E ; L chord 1 F#m7/C# ; M chord 1 F#m7/C#
+C 80 C,G/B,Am7,F ; L pages 3 ; M key E ; L turn ; M turn
+C 80 C,G/B,Am7,F ; L teamkey Bb ; L key F# ; L chord 1 F#m7/C# ; M capo 2
+C 80 C,G/B,Am7,F ; L teamkey Bb ; L capo 3 ; L chord 1 F#m7/C# ; M capo 2
+C 80 C,G/B,Am7,F ; L teamkey Bb ; L key Ab ; L capo 5 ; L chord 1 F#m7/C# ; M capo 2
+C 80 C,G/B,Am7,F ; L teamkey Bb ; L key B ; L practice 61 ; L chord 1 F#m7/C# ; M capo 2
+F#m 72 F#m,D,A/C#,E ; L key F# ; M key E ; L teamkey Bb ; M teamkey Bb
+F#m 72 F#m,D,A/C#,E ; L key F# ; M key E ; L teamtempo 97 ; M teamtempo 97
+F#m 72 F#m,D,A/C#,E ; L key F# ; M key E ; L songtempo 98 ; M songtempo 98
+F#m 72 F#m,D,A/C#,E ; L key F# ; M key E ; L chord 1 F#m7/C# ; M chord 1 F#m7/C#
+F#m 72 F#m,D,A/C#,E ; L key F# ; M key E ; L turn ; M turn
+F#m 72 F#m,D,A/C#,E ; L capo 3 ; M key E ; L teamkey Bb ; M teamkey Bb
+F#m 72 F#m,D,A/C#,E ; L capo 3 ; M key E ; L teamtempo 97 ; M teamtempo 97
+F#m 72 F#m,D,A/C#,E ; L capo 3 ; M key E ; L songtempo 98 ; M songtempo 98
+F#m 72 F#m,D,A/C#,E ; L capo 3 ; M key E ; L chord 1 F#m7/C# ; M chord 1 F#m7/C#
+F#m 72 F#m,D,A/C#,E ; L capo 3 ; M key E ; L turn ; M turn
+F#m 72 F#m,D,A/C#,E ; L lyrics on ; M key E ; L teamkey Bb ; M teamkey Bb
+F#m 72 F#m,D,A/C#,E ; L lyrics on ; M key E ; L teamtempo 97 ; M teamtempo 97
+F#m 72 F#m,D,A/C#,E ; L lyrics on ; M key E ; L songtempo 98 ; M songtempo 98
+F#m 72 F#m,D,A/C#,E ; L lyrics on ; M key E ; L chord 1 F#m7/C# ; M chord 1 F#m7/C#
+F#m 72 F#m,D,A/C#,E ; L lyrics on ; M key E ; L turn ; M turn
+F#m 72 F#m,D,A/C#,E ; L practice 61 ; M key E ; L teamkey Bb ; M teamkey Bb
+F#m 72 F#m,D,A/C#,E ; L practice 61 ; M key E ; L teamtempo 97 ; M teamtempo 97
+F#m 72 F#m,D,A/C#,E ; L practice 61 ; M key E ; L songtempo 98 ; M songtempo 98
+F#m 72 F#m,D,A/C#,E ; L practice 61 ; M key E ; L chord 1 F#m7/C# ; M chord 1 F#m7/C#
+F#m 72 F#m,D,A/C#,E ; L practice 61 ; M key E ; L turn ; M turn
+F#m 72 F#m,D,A/C#,E ; L stagetempo 62 ; M key E ; L teamkey Bb ; M teamkey Bb
+F#m 72 F#m,D,A/C#,E ; L stagetempo 62 ; M key E ; L teamtempo 97 ; M teamtempo 97
+F#m 72 F#m,D,A/C#,E ; L stagetempo 62 ; M key E ; L songtempo 98 ; M songtempo 98
+F#m 72 F#m,D,A/C#,E ; L stagetempo 62 ; M key E ; L chord 1 F#m7/C# ; M chord 1 F#m7/C#
+F#m 72 F#m,D,A/C#,E ; L stagetempo 62 ; M key E ; L turn ; M turn
+F#m 72 F#m,D,A/C#,E ; L pages 3 ; M key E ; L teamkey Bb ; M teamkey Bb
+F#m 72 F#m,D,A/C#,E ; L pages 3 ; M key E ; L teamtempo 97 ; M teamtempo 97
+F#m 72 F#m,D,A/C#,E ; L pages 3 ; M key E ; L songtempo 98 ; M songtempo 98
+F#m 72 F#m,D,A/C#,E ; L pages 3 ; M key E ; L chord 1 F#m7/C# ; M chord 1 F#m7/C#
+F#m 72 F#m,D,A/C#,E ; L pages 3 ; M key E ; L turn ; M turn
+F#m 72 F#m,D,A/C#,E ; L teamkey Bb ; L key F# ; L chord 1 F#m7/C# ; M capo 2
+F#m 72 F#m,D,A/C#,E ; L teamkey Bb ; L capo 3 ; L chord 1 F#m7/C# ; M capo 2
+F#m 72 F#m,D,A/C#,E ; L teamkey Bb ; L key Ab ; L capo 5 ; L chord 1 F#m7/C# ; M capo 2
+F#m 72 F#m,D,A/C#,E ; L teamkey Bb ; L key B ; L practice 61 ; L chord 1 F#m7/C# ; M capo 2
+Eb 121 Amaj7,A#sus4 ; M chord 0 Cbm7b5/G# ; L teamkey E ; L capo 10
+F 144 Bbmaj7/D#,A#m7,Csus4,A ; L teamtempo 57 ; M chord 1 Fbadd9
+Bbm 53 Fbsus4 ; L practice 183 ; L key Bb ; L lyrics off
+Bbm 79 G#add9/B,D#maj7,Eb ; M practice 154 ; L practice 87
+G 111 F#6/9,Fm,Bb7 ; M stagetempo 65 ; L chord 1 Ab ; M turn ; M capo 6 ; L turn
+Db 113 G6/9,Cm7b5,Gm,Db ; L stagetempo 198 ; L songtempo 60 ; L key Am ; L lyrics on ; L songtempo 119 ; M lyrics on
+Fm 114 E#add9,C7/B#,Eb,Gbadd9 ; L stagetempo 55 ; M practice 89 ; L capo 7 ; L practice 139
+F# 54 Abdim,Fbm7,Gb,B ; M chord 1 Abmaj7 ; L chord 2 N.C.
+G 149 Fb7,Cmaj7/C#,F6/9 ; L teamtempo 90 ; L stagetempo 184 ; M stagetempo 125 ; L capo 0 ; M teamtempo 170 ; L chord 0 N.C.
+F 54 F#/E# ; L capo 2 ; M pages 1 ; L key Em ; M practice 167 ; L chord 0 Db6/9 ; L capo 4 ; M stagetempo 161
+G#m 90 B#m7/Fb,A#m ; L pages 4 ; M pages 1 ; L songtempo 46 ; L capo 2 ; L chord 0 E#
+Bm 128 B#,Dbm7/Eb,C#/F# ; L practice 94 ; M key F ; L practice 116
+F# 137 Dbmaj7,Ebdim,C,A# ; M turnback ; M teamtempo 97 ; M turn
+Ebm 86 A6/9,E#m,A# ; L capo 9 ; L turn ; M songtempo 86
+F 125 /Gb,A#m7 ; L capo 1 ; L lyrics on
+Ebm 63 F#sus4/G,Ebadd9/A#,/F#,N.C. ; M turn ; L key Ebm ; L songtempo 102 ; L chord 0 A ; L songtempo 148
+Ab 145 /Cb,Am7b5 ; L capo 0 ; L turn ; L key E
+Bb 120 Ebm7b5/Cb,Eb7,Dbdim/C ; L teamkey D ; L turn ; L teamkey G#m ; L practice 76
+Gm 131 B#7/E# ; M practice 144 ; L chord 0 F#dim ; L capo 5 ; L practice 125 ; M turnback ; M teamkey F#m
+E 149 Ab ; L capo 3 ; M teamtempo 165
+D 86 B#6/9,G#dim/Eb ; M chord 0 B#/A ; L teamtempo 114 ; L lyrics on ; M chord 1 Db/Gb
+C 146 Cb/Fb,Dbm7/F,D# ; M pages 2 ; L capo 11 ; L capo 0 ; L stagetempo 116 ; L chord 1 A#
+Am 155 Dbmaj7 ; L key B ; L lyrics on ; M chord 0 G#m7b5 ; L capo 4 ; L chord 0 Gmaj7
+Fm 99 D6/9,Dbdim ; L pages 1 ; L lyrics on ; L pages 1 ; M turnback ; L chord 1 Bb6/9 ; L capo 5
+Fm 58 Cbsus4,C6/9 ; L practice 87 ; L key Ab ; L practice 89
+E 144 Am7/D#,C#add9,A/C# ; L key F ; L teamtempo 151 ; M teamtempo 159
+Ab 123 Dbm7b5/G ; L key F ; M stagetempo 79
+C 76 Dm ; L lyrics off ; L capo 5 ; L capo 7
+C#m 70 Fbadd9/G,Bbmaj7/Fb,G#m7b5,Cb6/9 ; L stagetempo 78 ; M key Bbm ; L key A
+F 97 A#,Ab/Db,Gdim ; M practice 125 ; M practice 136 ; L chord 1 F ; L capo 2 ; L teamtempo 113 ; L chord 2 G#m
+Cm 102 Ebdim ; L chord 0 Ab ; L songtempo 72 ; M capo 3 ; M capo 5 ; L key F# ; L practice 162 ; M capo 6
+D 65 G#sus4,D,G#add9/D ; M key G ; L turn ; L capo 6 ; M turn ; L pages 3
+Db 154 G#dim/Cb ; M key G ; L practice 190 ; L chord 0 Cbdim/B ; L teamtempo 103
+Dm 146 D#m ; L chord 0 Abmaj7 ; L capo 11 ; L key Dm
+Em 152 B#add9/Bb,Absus4/Db ; L chord 1 N.C. ; L lyrics off ; L pages 4 ; M capo 11
+A 141 Bbadd9 ; M key D ; L key Bb
+Gm 107 Dm7b5/Gb,E#add9,D#m/D ; M turnback ; L key B ; M capo 4
+B 137 A7/D,/A,Ab,A#m ; M capo 9 ; M songtempo 171 ; L lyrics on ; L key Bbm ; M key C ; L pages 1 ; L key D
+D 130 Ebm7b5/C#,Abdim,F#7,C7 ; L key Am ; M chord 3 G#/Cb ; L turn
+C 114 C#sus4,Gb6/9,B7 ; M capo 5 ; L key G#m ; L chord 0 Cdim/G ; L pages 3 ; L turn
+Db 54 E#m ; M songtempo 133 ; M teamtempo 68 ; L stagetempo 143
+Cm 148 F#m7,Gbm,E#/G ; L chord 0 Ebsus4 ; L chord 2 Emaj7 ; L key G ; M chord 0 Gm7 ; L lyrics on ; L turn ; L capo 5
+Am 62 Bbm7b5,G#,E/E ; L chord 0 Dbadd9 ; M turnback ; L key F ; M teamkey G ; L capo 3 ; L key Bbm ; M key C
+Fm 112 C#sus4/Bb ; M key Em ; L capo 8 ; M capo 8 ; M turn ; M lyrics off ; L stagetempo 153
+Cm 58 E ; L chord 0 E#m7b5 ; M songtempo 181 ; L songtempo 84
+Em 93 D#sus4/C,Fb,F#7 ; M practice 89 ; L capo 0 ; L lyrics on ; M turnback ; L key Em ; L pages 4
+Em 146 B ; M key D ; M teamtempo 56
+Bbm 107 F#/Gb,Cm7b5,Am7b5 ; M turnback ; M teamkey Dm ; L chord 1 Cdim ; L chord 1 Gb6/9
+G 61 B#/Bb ; L practice 46 ; L key B ; L capo 4 ; M capo 3
+F# 102 /C#,Eadd9,E#/Db ; L key C ; M pages 1 ; L teamkey Bb ; L turn
+Ab 152 Em7,C#maj7,Cdim/F# ; L lyrics off ; L capo 11 ; L songtempo 100 ; M teamtempo 171 ; L capo 5 ; M chord 1 B#sus4
+Am 109 E#7,F#add9,G#,D#6/9 ; L capo 7 ; M key Ab ; M lyrics on ; L capo 9 ; L capo 6 ; M teamtempo 101 ; L key Ebm
+Em 105 G#maj7/F ; L key Bbm ; M turn ; L key G#m ; L chord 0 N.C.
+Db 52 A#m7 ; M lyrics on ; L songtempo 169 ; L songtempo 155 ; L turn
+E 85 A,Bbdim,A7 ; L turn ; L key Db ; L chord 1 N.C. ; L chord 1 Gadd9
+Am 131 Fbmaj7,Cb/C# ; M chord 0 F ; L key Cm ; L lyrics off ; M key Eb
+A 56 Fb ; L practice 131 ; L songtempo 42 ; L chord 0 /Db
+Db 136 Dsus4/Eb,C#add9/B# ; L chord 0 Fmaj7 ; M pages 1 ; M key Fm ; L chord 0 Bb7 ; L chord 1 B#add9 ; L chord 0 Asus4/A ; L teamtempo 75
+Ab 160 E#,Gbmaj7 ; L chord 1 N.C. ; L chord 0 B7/E# ; L teamkey Ebm
+D 143 /A#,Gm7,F#,Gbmaj7/Bb ; L teamtempo 83 ; M chord 0 N.C.
+Cm 100 F# ; L key Db ; M turn ; L capo 0 ; L chord 0 B#m/Cb ; L teamtempo 98 ; M stagetempo 92 ; L chord 0 /E
+Em 66 B/Db,Fbm/Cb,D#m7/E,E6/9 ; M practice 185 ; L key E ; M key B ; L capo 0 ; M chord 2 Dbm7b5 ; M teamkey C
+Em 84 E#maj7/Ab ; M capo 5 ; L teamkey Bm ; M chord 0 F#6/9
+Ab 59 C/Bb,D#/D# ; L capo 11 ; M capo 5 ; L stagetempo 48 ; L capo 4 ; L chord 1 /Gb ; L teamkey C#m
+D 158 C#sus4,D#m7/Eb,Fm7b5,Bdim ; L turnback ; L key Db ; L chord 2 /E#
+F#m 126 D#m7b5,Abm7/A# ; M lyrics off ; L teamtempo 188 ; L chord 1 Gb ; M chord 0 Gb ; L key Dm
+Dm 91 C# ; L lyrics on ; L stagetempo 123 ; L chord 0 Abm7b5
+C 128 N.C.,Ab,Fb,E#m7/A ; L pages 1 ; M capo 9 ; L key C ; M chord 2 Em7b5
+Em 96 E#,Cm7b5,Fsus4 ; M chord 1 Gb6/9 ; L capo 10
+Bbm 50 F#m7/Ab ; L capo 11 ; M key C
+Eb 140 Db ; L key F#m ; M stagetempo 97 ; M lyrics on ; L chord 0 Gb7/Cb
+Am 138 Cmaj7/E,B#add9 ; L stagetempo 169 ; L capo 7 ; L key E ; M teamtempo 114 ; M practice 134
+Bb 141 G7/F,G#,Gmaj7 ; M practice 182 ; L pages 2 ; L chord 1 F#m7b5 ; L teamkey Eb ; L songtempo 60 ; M key C#m
+C 114 Fbm7b5/G,Ebm7b5/E#,Gadd9 ; L practice 44 ; M capo 1 ; L teamtempo 188 ; M lyrics on ; L chord 1 D#
+C 59 /E#,D#7,Ebdim,C6/9 ; L key Am ; L pages 1 ; L chord 3 Em ; L stagetempo 127 ; L turnback ; L pages 1
+Ebm 116 N.C.,Fm7b5,Gbsus4/B#,Cm7b5/E# ; M capo 9 ; L chord 1 Ddim ; L chord 0 G ; M capo 1 ; M chord 0 D ; L songtempo 168 ; M capo 4
+G#m 149 Cb ; L turn ; L key Ebm ; L chord 0 Bb ; L capo 2 ; L key A ; L lyrics off
+Cm 52 F#/E,E ; L chord 0 Bmaj7 ; M turn ; L turnback
+C#m 102 B,G/C#,/B ; L chord 0 E#/Fb ; L practice 120 ; L key Db ; L capo 0 ; L capo 11
+G 129 Eb6/9,E#add9,F#m7,Fbm7 ; M chord 2 Fmaj7 ; L teamkey F# ; L turnback ; L stagetempo 180 ; L turnback ; M key F#m
+G#m 110 C#dim,F#/A# ; L teamtempo 102 ; M turnback ; L lyrics off ; M stagetempo 188 ; L capo 6 ; L key Bm ; L chord 1 /B
+Bb 126 E#m7 ; M turn ; L capo 1 ; L pages 2
+Bm 67 N.C.,G#m7b5,A#add9 ; L practice 171 ; M key C ; L turnback
+Eb 85 G#,Am7 ; L chord 1 N.C. ; L turn ; M chord 1 Cm7 ; L stagetempo 104
+Eb 102 Cb7 ; M capo 10 ; L songtempo 108 ; L chord 0 B#m
+Db 121 E7/Bb,Bb,Bmaj7,Bbmaj7/B ; M teamkey Dm ; M stagetempo 79 ; L capo 8 ; M chord 2 Cmaj7/D ; L teamkey F#
+F 113 Gb/Gb,C#,/C,Cb7/F# ; L practice 88 ; L teamkey Db ; L capo 4
+C#m 132 G7/F#,Eadd9,Db ; L key F ; M capo 0 ; L chord 0 E# ; M stagetempo 182
+Eb 60 C#,Cb,Gb ; L teamkey Gm ; M teamkey C ; L capo 8 ; L capo 2 ; L lyrics off
+Db 143 E7 ; M teamkey G ; L teamkey G#m
+Bb 113 A,Fbm,E ; M key Em ; L songtempo 197 ; L capo 1 ; L teamtempo 129 ; L key G ; L chord 1 Gbm7/Fb
+Db 147 Ebm ; L turnback ; L songtempo 193
+B 135 Adim,Fb/G,C#7/Gb ; L practice 77 ; L chord 0 Dbm7/Eb ; M key Bb ; M chord 1 /Gb ; M key E ; L pages 1
+Dm 65 Fadd9,N.C. ; M songtempo 132 ; M capo 5 ; L capo 11
+F#m 122 /E#,C,C#m7,E#6/9 ; L turnback ; L chord 3 A7 ; L stagetempo 85 ; L chord 0 N.C.
+Em 160 Ebmaj7,B#m7,Fbm7b5 ; L pages 3 ; L turnback
+B 60 Gb/F#,Gbm/Fb ; L turn ; L capo 4 ; M teamtempo 87 ; M practice 191 ; L capo 7 ; M teamtempo 121 ; M chord 0 Am
+Ab 142 Ab7 ; L pages 2 ; M lyrics on ; L teamkey Gm ; L chord 0 A#m7 ; M key F ; L capo 9
+Em 50 A#m/G#,Bb ; L songtempo 62 ; L pages 1
+Cm 80 E/E#,G#/A ; L key G#m ; M songtempo 160
+F#m 51 F# ; L chord 0 Fb6/9 ; L capo 3 ; L turn ; L chord 0 G#/Eb
+G 50 Bbdim,/C# ; L chord 1 A#dim/A# ; M chord 1 B7/B ; M key F ; M capo 6 ; L capo 5 ; L chord 1 F#m7 ; L chord 1 G
+E 146 Emaj7,Gadd9,Gsus4,Gb6/9 ; L chord 1 Ab ; M teamkey Am ; L teamtempo 152 ; M lyrics on ; M chord 3 B#dim/E# ; M turnback
+Am 115 A#,C#dim ; M capo 4 ; L capo 7 ; L turnback ; L key G#m
+Eb 80 C6/9,Dm/E#,Fb7 ; L pages 2 ; M teamkey Gm
+Em 139 Fmaj7,D#m7/G ; L key Bm ; L turn ; M key E ; M practice 159 ; L turnback ; M chord 0 Em7b5
+G 108 Am7b5,F ; L turnback ; L key F ; L teamkey D ; L pages 1 ; M teamkey A ; L practice 179 ; M chord 0 C#
+A 123 C#add9/C# ; L chord 0 E6/9 ; M key Ebm ; L songtempo 119 ; L practice 90 ; L capo 0
+Cm 160 Fbadd9,N.C.,N.C.,N.C. ; L teamtempo 118 ; M capo 9 ; L pages 4 ; L pages 2
+E 98 Gb,Ab ; L songtempo 113 ; L chord 0 N.C.
+C 72 G#m,F7/B#,Fdim/G# ; L chord 0 Dmaj7 ; L songtempo 197 ; M songtempo 88 ; L practice 48
+F# 109 B/G#,Ab,Gm7b5 ; L capo 5 ; L key F#m ; L songtempo 63 ; L capo 6
+Eb 86 Gadd9,Dbadd9/E,Gbsus4 ; L capo 9 ; M pages 4 ; M chord 2 Am ; L chord 2 Fbdim ; L songtempo 200
+G 115 Dadd9,F#m7b5/G# ; L chord 0 Dmaj7 ; L lyrics on ; M capo 7 ; L practice 164 ; L key Bb ; L stagetempo 193
+Bb 97 A#7,Bbm7b5,B#m7b5 ; M turnback ; L turnback
+Em 92 Am7b5,/E,E6/9 ; M chord 2 /Cb ; L turn ; L songtempo 118 ; M songtempo 175 ; L practice 189
+Gm 153 Cbm7b5,F#m7,Gb/F,Fmaj7 ; M turn ; L teamtempo 110 ; M chord 1 Bbmaj7 ; M teamkey Ab
+Am 89 B,C#6/9 ; L teamkey Db ; M practice 198 ; L key Cm ; M turnback
+Bm 60 A#6/9,N.C.,Bm7b5 ; M stagetempo 84 ; M turnback ; L chord 0 Bbdim ; L key G ; M pages 4
+Am 137 G,D,G#sus4 ; M chord 0 G#m/Bb ; L chord 2 E ; L stagetempo 115 ; L key C#m ; L pages 4 ; L teamkey Gm
+B 74 A#m,A#sus4,N.C. ; L chord 2 C#dim ; M pages 4 ; M practice 173 ; M teamtempo 126
+Gm 95 A#m7/Bb,Db,/E,Gb/E ; L practice 145 ; M pages 3 ; L turnback ; L stagetempo 200 ; L turn ; L teamkey Bb ; M capo 0
+Gm 138 /C ; L practice 110 ; L chord 0 F#
+Db 69 G#/G ; L lyrics off ; L capo 11 ; M chord 0 E#7/Cb ; M capo 10 ; L chord 0 E#dim ; M capo 2
+B 75 Fadd9 ; L capo 1 ; L turn ; L turn ; L turnback ; L capo 7 ; L turn ; L chord 0 B6/9
+E 112 A6/9,C#7,A#,Dbm7 ; L chord 2 Cdim ; L turn ; L teamkey G ; M chord 1 B ; L pages 1 ; L capo 5
+Am 139 Fb7,/G,Fb ; L turn ; M pages 3 ; M key F#
+Bbm 135 D#add9/E#,Bbm7b5 ; L capo 4 ; L chord 0 Db ; L chord 1 Am7 ; L stagetempo 191 ; M teamtempo 81 ; L capo 11 ; L chord 0 Fadd9
+G 81 D#,B#/B ; L chord 0 C7/Bb ; M chord 1 Bb6/9 ; L lyrics off ; M chord 1 Gb ; M chord 0 A#m7 ; L stagetempo 151 ; M chord 1 Fb
+B 98 Cbdim,Em/G#,E# ; L turnback ; M practice 188 ; L capo 8 ; L practice 124 ; M chord 2 B#m/F#
+Ab 50 Emaj7,F#,D#m/A#,Db/D# ; L key D ; M chord 1 Eb ; M stagetempo 186 ; L chord 3 D#m7b5/B#
+D 62 D#m7b5,D#add9/Ab,D#dim/Eb ; M lyrics on ; L turn ; M teamtempo 142 ; M chord 2 Dbm7b5/Bb ; M capo 1 ; L key Dm
