@@ -54,6 +54,9 @@ final class Phone {
         case "publish": store.saveLineup(lineup, for: date, publish: true)  // LineupEditorScreen, Publish
         case "tempo": store.saveTeamTempo(Int(change[1])!, for: song, from: .date(date))
         case "key": store.setLineupKey(change[1], for: song, on: date)
+        case "time":  // LineupEditorScreen, a song's sheet
+            lineup.entries[0].time = change[1]
+            store.saveLineup(lineup, for: date)
         case "sets":  // The date's own page
             let service = store.service(date)!
             let sets = (0..<Int(change[1])!).map { GigSet(name: "Set \($0 + 1)", minutes: 45) }
@@ -62,11 +65,26 @@ final class Phone {
             let service = store.service(date)!
             store.updateDate(date, kind: .gig, date: service.date, place: change[1], sets: service.sets)
         case "songtempo": store.saveTeamTempo(Int(change[1])!, for: song, from: .library)  // Save for team in the library
-        case "songkey":  // The song editor
+        case "songkey":  // The song editor, with the chords retyped in the new key
             var edited = store.song(song)!
             edited.chordPro = edited.chordPro.replacingOccurrences(of: "[\(edited.key)]", with: "[\(change[1])]")
             edited.key = change[1]
             store.saveEdited(edited)
+        case "songtime":  // The song editor
+            var edited = store.song(song)!
+            edited.time = change[1]
+            store.saveEdited(edited)
+        case "olderapp":  // What the app kept before it held a date's own key, tempo and time: nothing, where they are the song's own.
+            let own = store.song(song)!
+            for i in lineup.entries.indices where lineup.entries[i].songID == song {
+                if lineup.entries[i].key == own.key { lineup.entries[i].key = nil }
+                if lineup.entries[i].bpm == own.bpm { lineup.entries[i].bpm = nil }
+                if lineup.entries[i].time == own.time { lineup.entries[i].time = nil }
+            }
+            store.mutate {
+                $0.lineups?[date] = lineup
+                $0.sync?.plannedValuesRead = false
+            }
         case "ready": store.setReady(true, for: song)
         default: fatalError("no change is named \(change[0])")
         }
@@ -82,7 +100,8 @@ final class Phone {
         return SetlistServer.Setlist(
             rows: lineup.entries.map {
                 let song = store.lineupSong($0)!
-                return .init(id: $0.lineupSongID ?? "", songID: $0.songID, set: $0.set ?? 0, key: song.key, tempo: song.bpm, notes: $0.note ?? "")
+                return .init(
+                    id: $0.lineupSongID ?? "", songID: $0.songID, set: $0.set ?? 0, key: song.key, tempo: song.bpm, time: song.time, notes: $0.note ?? "")
             }, scriptNote: lineup.scriptNote ?? "", link: lineup.link ?? "",
             sets: service.sets.map { ["name": $0.name, "minutes": $0.minutes] })
     }

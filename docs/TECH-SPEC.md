@@ -287,7 +287,8 @@ Only the account and sync code call `APIClient`.
     An event edited on the phone after that save first left (`FirstSave` phase `editedHere`) goes as an ordinary `PATCH` when the answer differs from it; one nobody edited there takes the server's words with the pull.
   - A new group's `POST churches` carries a `clientID` the same way, kept while the same kind and name are asked for, until the group loads, so a server that knows the key can answer a repeat with the group it made; an older server ignores the field (the server side is unverified here).
     When the group was made and only its load failed, Try again loads it without a second request.
-  - A date's setlist goes as `PUT sundays/{id}/songs`.
+  - A date's setlist goes as `PUT sundays/{id}/songs`, each song with the key, tempo and time signature it is planned with, also where they are the song's own at that moment (`LineupEntry.planned`).
+    The phone keeps the three as the server sends them for the date (`SavedState.apply`), so a later change of the song in the library moves no planned date.
     A save that changes a published setlist leaves an edit waiting on the server until a leader publishes again: members keep reading the earlier setlist, and the phone holds it as `editWaiting` (the Edited badge), read from `firstPublishedAt`, a field every date answer carries, with `publishedAt` empty (PLS-374, PLS-492; a phone in a group with no server makes a draft; the server's side is the backend's TECH-SPEC section 3i).
     While the phone still holds the date as published, the save carries `keepPublished: true`: every edit that leaves an edit waiting or a draft has already done so on the phone (`SetlistPhase.keepsPublishedOnSend`), so such a save changes nothing the team may not read yet, and the server keeps the date published.
     It goes when a tempo, a key or a ready mark needs a song's place on the server and the phone does not have it yet.
@@ -301,7 +302,7 @@ Only the account and sync code call `APIClient`.
     A leader's key for the team writes that date's key, and Save for team there writes its tempo; a date that has passed offers neither.
     The date page's Remove button (leaders only) calls `Store.removeService` for a coming or a passed date; the date identity machine moves `ended` to `gone`, and the server's `DELETE /churches/{id}/sundays/{id}` accepts any date (the server side is unverified here).
   - Save for team on a chart opened from a date's setlist, a leader's or a member's, changes this phone's copy of that setlist, for their chart and stage view, and sends only the lineup song's tempo, `PUT sundays/{id}/songs/{lineupSongID}/tempo`, which the server takes from a leader or anyone on the date's team. No setlist goes with it, so it takes back nobody's edit (issue #1349).
-  - A leader's key for the team (`Store.setLineupKey`) changes this phone's copy of that setlist and sends only the lineup song's key, `PUT sundays/{id}/songs/{lineupSongID}/key` with `{"key": null}` for the song's own key, which the server takes from a leader only.
+  - A leader's key for the team (`Store.setLineupKey`) changes this phone's copy of that setlist and sends only the lineup song's key, `PUT sundays/{id}/songs/{lineupSongID}/key`, which the server takes from a leader only and only as `Bb` or `F#m`, not with ♭ or ♯ (`KeyNames.chordPro`).
     No setlist goes with it, so it takes back nobody's edit.
     The date and setlist saves are a leader's, and the server refuses them from a member (PLS-484).
   - On a chart opened from the Library, Save for team changes the song's own tempo, which goes as the song's save, `PUT churches/{id}/songs/{songID}`, and the server takes that from a leader only.
@@ -763,6 +764,7 @@ Only the account and sync code call `APIClient`.
     A song a date's lineup or the Just me setlist uses is archived instead: the app hides it from the library but the setlist keeps playing it.
     A phone keeps every archived song it reads, for the open group (`SavedState.applyChanges`) and the others (`applyParkedSongs`), and no list shows it: the server sends the song once, and a date that plays it may come in a later answer, such as one published after the song was removed.
     An app from before this rule dropped such songs, so once per group (`SyncState.removedSongsRead`) a pull leaves `since` out and reads the whole group again (`SyncEngine.pull`), which brings them back.
+    `SyncState.plannedValuesRead` asks for the same whole read once, for the key, tempo and time of each date, which an older app dropped where they were the song's own.
     Deleting an own song frees a place under the 30 free songs and, with Plus, syncs to the other devices so it never comes back.
     `Store/Store+JustMe.swift` holds `removeSong(_)`, which answers whether the song was archived.
     A song removed for good, here or by a Plus sync row with `deleted: true` for an own song held here, leaves nothing under its id (`SavedState.forgetSong` in `Sync/SavedState+Sync.swift`: settings, saved versions, ready mark, team tempo, drawings and line notes), so a new song that gets the same id from its title or CCLI number starts clean.

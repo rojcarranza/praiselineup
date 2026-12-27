@@ -311,6 +311,7 @@ Each rule is a sentence from the PRD (section 6.6) or `AGENTS.md`.
 R1 to R15 are about something a TLA+ spec in [state-machines](state-machines/specs.md) or `proofs/tla/` models.
 R24 has its own spec, `proofs/tla/ChordTimingStays.tla`.
 R17 and R33 have Lean proofs, `proofs/Rules/R17.lean` and `R33.lean`.
+R6 is checked on the spec `proofs/tla/SetlistSongChange.tla`, which adds a change of the song itself to `proofs/tla/SetlistSync.tla`.
 R21 has a Lean proof, `proofs/Rules/R21.lean`.
 R23 has a Lean proof, `proofs/Rules/R23.lean`.
 R31 has a Lean proof, `proofs/Rules/R31.lean`.
@@ -403,6 +404,14 @@ R20's spec plays every order of picks, other changes, saves, lost answers, refus
 R20's replay does not reach `SyncEngine`, whose calls to the store it repeats and which `NewerSettingsStayTests` runs, or the server's own code.
 Both leave out a mark picked on a starter song while signed out or as Just me: it is not marked as waiting to go, so the first pull after sign-in replaces it with the server's, also a lower one.
 R3 does not hold today: Edit chart's Save sends the whole song, and does not ask when a teammate changed only its tempo ([#1485](https://github.com/rojcarranza/praiselineup/issues/1485)).
+R6 holds in the spec for every order of a leader's and a member's phone, one setlist edit, a tempo and a key saved for the date, one Ready and one change of the song's own key and tempo, and so does the rule that no phone, and not the server, gives a planned date the song's new ones.
+A lost answer and a second leader (with a tempo saved for the date and no key) are in the spec's `SetlistSongChange-planned*` runs, by hand with `ios/Tools/check_specs.py`.
+`proofs/cases/R6.sh` ties it to the app: the program `SetlistCases` in `proofs/cases/app/` plays the orders in `proofs/cases/R6.txt` on two leaders' phones and a member's, with a pretend server, and compares what the date then says with what the leaders saved for it, and what each phone shows with what the server holds for that person.
+Among them are the order that breaks the rule in the spec, the same for a key and for a time signature, keys named with ♭ or ♯, and phones that still hold a date as an older app kept it.
+The pretend server keeps a date's key, tempo and time signature when the song changes, as the real one's code does; R6 rests on it.
+The full run asks the real one, in `SyncLiveTests.testADateKeepsItsPlanOnTheServerAndEveryPhoneAfterItsSongChanges`.
+A leader whose app is older still sends a setlist's song without the values that were the song's own when that phone read it, and the server fills in the song's new ones, so a date is sure to keep its plan only once every leader has updated and synced once.
+The replay makes the calls the screens make, and does not reach the screens' own lines or the real server's code.
 R19 does not hold today on a phone that goes from one person to another: after Sign out with the songs kept, or once the server ended the sign-in, the next person sees the last person's progress marks and practice tempos ([#1496](https://github.com/rojcarranza/praiselineup/issues/1496)) and their practice days ([#1521](https://github.com/rojcarranza/praiselineup/issues/1521)), and a Save for team there can send such a tempo to the group.
 Between phones it holds in every case that was played: nothing the app sends the group carries a mark, a practice day or a practice tempo that nobody saved for the team.
 The proof is of a design of one group's people, phones and server, where a phone lets go of the last person's practice when another signs in, and it compares every history with the same one without a person's practice: nobody else can tell the two apart.
@@ -468,7 +477,7 @@ Both leave out what the server changes, a change of the person's groups or role,
 The cases also leave out one song in both slots of Combine songs.
 R1's spec, `proofs/tla/FirstSaves.tla`, is checked for up to two edits, one lost answer, one app close and two refusals, by the server or by the phone itself, and `proofs/cases/R1.sh` plays each order of up to three such moves on the app's own store and sync in that same build, and counts what a pretend server made.
 Another leader deleting the new thing before its first save is answered is in neither.
-R1, R2, R3, R4, R5, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.
+R1, R2, R3, R4, R5, R6, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.
 R3, R4, R9, R10, R11, R16, R17, R19, R25, R26, R27, R28, R29 and R32 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 4, 14, 15, 16, 22, 23 and 29, and the paragraphs on R3, R9, R10, R11, R16, R19, R25, R26, R27, R28 and R29 above say.
 Listing a rule does not show that the app keeps it.
 Three rules of PRD section 6.6 are not listed, and this check does not hold them:

@@ -32,7 +32,7 @@ final class SyncTests: SyncTestCase {
         XCTAssertEqual(lineup.entries.map(\.songID), [song])
         XCTAssertEqual(lineup.entries.first?.lineupSongID, lineupSong)
         XCTAssertEqual(lineup.entries.first?.bpm, 80, "the lineup's own tempo differs from the song's 92")
-        XCTAssertNil(lineup.entries.first?.key, "the lineup plays the song's own key")
+        XCTAssertEqual(lineup.entries.first?.key, "D", "the lineup keeps its key also where it is the song's own")
         XCTAssertEqual(lineup.scriptNote, "Pray first")
         XCTAssertEqual(lineup.link, "https://x.org")
         XCTAssertEqual(store.lineupSongs(for: sunday).first?.bpm, 80)

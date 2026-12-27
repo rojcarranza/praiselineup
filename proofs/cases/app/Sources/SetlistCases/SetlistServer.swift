@@ -1,3 +1,4 @@
+import ChordKit
 import Domain
 import Foundation
 
@@ -20,15 +21,22 @@ final class SetlistServer {
     static var now = SetlistServer()
 
     struct Row: Equatable {
-        var id: String, songID: String, set = 0, key = "G", tempo = 90, notes = ""
+        var id: String, songID: String, set = 0, key = "G", tempo = 90, time = "4/4", notes = ""
     }
     /// What of a date an edit changes and a publish shows.
     struct Setlist: Equatable {
         var rows: [Row], scriptNote = "", link = "", sets: [[String: AnyHashable]] = []
+
+        /// As it is played: the server holds a key as it was sent, B♭ or Bb, and counts one as a change of the other.
+        var played: Setlist {
+            var played = self
+            for i in rows.indices { played.rows[i].key = KeyNames.normalized(rows[i].key) }
+            return played
+        }
     }
 
-    /// The songs' own keys and tempos, which a leader's edit in the library changes. No date is touched by it.
-    private var library = SetlistServer.songs.mapValues { (id: $0, key: "G", tempo: 90, version: 1, changedAt: 1) }
+    /// The songs' own keys, tempos and times, which a leader's edit in the library changes. No date is touched by it.
+    private var library = SetlistServer.songs.mapValues { (id: $0, key: "G", tempo: 90, time: "4/4", version: 1, changedAt: 1) }
 
     private(set) var setlist = Setlist(rows: [Row(id: UUID().uuidString, songID: songs["Holy"]!)])
     /// The setlist members read while an edit waits; nil while it is published.
@@ -67,7 +75,7 @@ final class SetlistServer {
 
     private func dto(_ row: Row, at position: Int) -> [String: Any] {
         [
-            "id": row.id, "songID": row.songID, "position": position, "setIndex": row.set, "key": row.key, "tempo": row.tempo, "timeSignature": "4/4",
+            "id": row.id, "songID": row.songID, "position": position, "setIndex": row.set, "key": row.key, "tempo": row.tempo, "timeSignature": row.time,
             "notes": row.notes, "links": [String](), "arrangement": [String](),
         ]
     }
@@ -88,14 +96,14 @@ final class SetlistServer {
         let song = library[title]!
         return [
             "id": song.id, "title": title, "artist": "", "writers": "", "copyright": "Public domain", "publisher": "", "source": "public_domain",
-            "chordpro": "{title: \(title)}\n[\(song.key)]la", "key": song.key, "tempo": song.tempo, "timeSignature": "4/4", "stageNote": "", "feel": "",
+            "chordpro": "{title: \(title)}\n[\(song.key)]la", "key": song.key, "tempo": song.tempo, "timeSignature": song.time, "stageNote": "", "feel": "",
             "countIn": true, "starter": false, "archived": false, "version": song.version,
         ]
     }
 
-    private func own(_ songID: String) -> (key: String, tempo: Int) {
+    private func own(_ songID: String) -> (key: String, tempo: Int, time: String) {
         let song = library.values.first { $0.id == songID }!
-        return (song.key, song.tempo)
+        return (song.key, song.tempo, song.time)
     }
 
     private func user(_ name: String) -> [String: Any] { ["id": Self.people[name]!.id, "displayName": name, "ageConfirmed16": true] }
@@ -131,6 +139,7 @@ final class SetlistServer {
             clock += 1
             library[title]!.key = body["key"] as! String
             library[title]!.tempo = body["tempo"] as! Int
+            library[title]!.time = body["timeSignature"] as! String
             library[title]!.version += 1
             library[title]!.changedAt = clock
             return (200, songDTO(title))
@@ -157,7 +166,8 @@ final class SetlistServer {
                 Row(
                     id: row["id"] as? String ?? UUID().uuidString, songID: row["songID"] as! String, set: row["setIndex"] as? Int ?? 0,
                     key: row["key"] as? String ?? own(row["songID"] as! String).key,
-                    tempo: row["tempo"] as? Int ?? own(row["songID"] as! String).tempo, notes: row["notes"] as? String ?? "")
+                    tempo: row["tempo"] as? Int ?? own(row["songID"] as! String).tempo,
+                    time: row["timeSignature"] as? String ?? own(row["songID"] as! String).time, notes: row["notes"] as? String ?? "")
             }
             if rows != setlist.rows, body["keepPublished"] as? Bool != true { edited() }
             setlist.rows = rows
@@ -169,6 +179,9 @@ final class SetlistServer {
             touch()
             return (200, dateDTO(for: person)!)
         case _ where request.hasPrefix("PUT \(date)/songs/") && ["tempo", "key"].contains(words.last!):
+            if let key = body["key"] as? String, key.wholeMatch(of: /[A-G][#b]?m?/) == nil {
+                return (400, ["reason": "Give the key as a note name, like E or Bbm"])
+            }
             func save(_ rows: inout [Row]) {
                 for i in rows.indices where rows[i].id == words[5] {
                     if words.last == "tempo" { rows[i].tempo = body["tempo"] as! Int } else { rows[i].key = body["key"] as? String ?? own(rows[i].songID).key }

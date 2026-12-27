@@ -36,7 +36,7 @@ extension Store {
         lineup(for: dateID).entries.first { $0.songID == songID }.flatMap(lineupSong)
     }
 
-    /// Saves a service's lineup. An edit leaves it a draft, or in a group on the server an edit waiting that the team does not see until the leader publishes again; `publish`
+    /// Saves a service's lineup, each song with the key, tempo and time it is planned with (`LineupEntry.planned`). An edit leaves it a draft, or in a group on the server an edit waiting that the team does not see until the leader publishes again; `publish`
     /// publishes it: at once on this device, and once the server has taken it in a group on the server, until then it reads Publishing.
     /// An edit made before the server has taken a publish goes to the team with it (PRD 6.6 rule 22), so it asks for a publish too.
     func saveLineup(_ lineup: Lineup, for serviceID: String, publish: Bool = false) {
@@ -45,6 +45,7 @@ extension Store {
         // A gig's songs are kept set by set, so the order here is the order the server answers in.
         var lineup = lineup
         if let service = all.first(where: { $0.id == serviceID }) { lineup.entries = lineup.ordered(bySets: service.setCount) }
+        lineup.entries = lineup.entries.map { entry in song(entry.songID).map(entry.planned) ?? entry }
         if let i = all.firstIndex(where: { $0.id == serviceID }) {
             let count = lineup.entries.count
             var phase = all[i].lineup.after(.edited(songCount: count, keptForTeam: isSynced))
@@ -78,8 +79,7 @@ extension Store {
         let serviceID = state.currentServiceID(dateID)
         var current = lineup(for: serviceID)
         guard let i = current.entries.firstIndex(where: { $0.songID == songID }), let library = song(songID) else { return }
-        let played = KeyNames.inMode(key, of: library.key)
-        current.entries[i].key = played == library.key ? nil : played
+        current.entries[i].key = KeyNames.inMode(key, of: library.key)
         update(songID) { $0.key = nil }
         mutate { state in
             var lineups = state.lineups ?? [:]

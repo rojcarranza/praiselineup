@@ -318,17 +318,7 @@ struct DateDTO: Codable, Hashable {
 
 struct TempoBody: Encodable { var tempo: Int }
 
-struct KeyBody: Encodable {
-    var key: String?
-
-    private enum CodingKeys: CodingKey { case key }
-
-    /// Written by hand so the song's own key goes as `"key": null`, which the server reads as no key of the setlist's own.
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(key, forKey: .key)
-    }
-}
+struct KeyBody: Encodable { var key: String }
 
 /// A song note (`POST churches/{id}/songs/{songID}/notes`, `PATCH churches/{id}/notes/{noteID}`): a drawing's body is an
 /// `InkLayer` as JSON (`InkLayer.noteBody`), a typed note's body is its text, with its section and line. The server keeps a note private to its author; a leader may share one that names a lineup song.
@@ -631,6 +621,9 @@ struct SyncState: Codable, Equatable {
     /// Whether this phone has read the whole group once with an app that keeps every removed song. An older app dropped a removed song no date
     /// here played, and the server sends a song again only when it changes, so until then a pull leaves `since` out.
     var removedSongsRead = false
+    /// Whether this phone has read the whole group once with an app that keeps a date's key, tempo and time as the server has them. An older
+    /// app kept one that was the song's own as nothing, which follows the song, and the server sends a date again only when the date changes.
+    var plannedValuesRead = false
     /// Each new song's, date's or event's first save that started and is not answered, or was refused after an earlier send, by local id: the
     /// key it goes with (a song's local id comes from its title and a date's from its day, so neither can be the key itself) and, after a
     /// delete here, what is deleted. Written only through `firstSave(_:for:)`.
@@ -659,6 +652,7 @@ struct SyncState: Codable, Equatable {
             conflicts, starters, catalog, adopted, lastRefusal
         case renamedSongs, renamedServices, renamedPosts, removedServices, pastDatesRead, eventsRead, removedSongsRead, firstSaves, people, reports, events,
             renamedEvents, removedEvents
+        case plannedValuesRead
         case legacySongClientIDs = "songClientIDs"
         case legacySundayClientIDs = "sundayClientIDs"
         case legacyEventsTried = "eventsTried"
@@ -696,6 +690,7 @@ extension SyncState {
         pastDatesRead = try c.decode(.pastDatesRead, default: false)
         eventsRead = try c.decode(.eventsRead, default: false)
         removedSongsRead = try c.decode(.removedSongsRead, default: false)
+        plannedValuesRead = try c.decode(.plannedValuesRead, default: false)
         firstSaves = try c.decode(.firstSaves, default: [:])
         people = try c.decode(.people, default: [])
         reports = try c.decode(.reports, default: [])
@@ -708,6 +703,9 @@ extension SyncState {
         legacyEventsLeaving = try c.decodeIfPresent([String: GroupEvent].self, forKey: .legacyEventsLeaving)
         legacySundaysLeaving = try c.decodeIfPresent([String: GroupDate].self, forKey: .legacySundaysLeaving)
     }
+
+    /// Whether a pull may ask only for what changed since the last one: the whole group was read once with an app that keeps all of the answer.
+    var readsOnlyChanges: Bool { removedSongsRead && plannedValuesRead }
 
     /// A change to a church song is about to go. Kept before it goes, so closing the app before the answer loses nothing.
     mutating func songSent(_ body: SongBody, for id: String) {

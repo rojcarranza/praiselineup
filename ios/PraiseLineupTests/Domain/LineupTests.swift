@@ -59,7 +59,7 @@ final class LineupTests: XCTestCase {
         XCTAssertEqual(store.song("grace")?.bpm, 72)
         XCTAssertEqual(store.nextDate.lineup, .published, "a tempo saved for the team keeps the lineup published")
 
-        // The song's own team tempo still changes in the library, and a lineup song without its own tempo follows it.
+        // The song's own team tempo still changes in the library, and the lineup keeps the one it was planned with (PRD 6.1 D).
         store.mutate {
             $0.customSongs.append(
                 Song(
@@ -71,7 +71,7 @@ final class LineupTests: XCTestCase {
         store.saveLineup(current, for: store.nextDate.id)
         store.saveTeamTempo(70, for: "group-groove", from: .library)
         XCTAssertEqual(store.song("group-groove")?.bpm, 70)
-        XCTAssertEqual(store.lineup.first { $0.id == "group-groove" }?.bpm, 70)
+        XCTAssertEqual(store.lineup.first { $0.id == "group-groove" }?.bpm, 92)
     }
 
     /// Intent (PLS-661): a song opened from a later date's setlist plays as that date has it - its key, tempo, time and note - and a key or tempo
@@ -113,7 +113,7 @@ final class LineupTests: XCTestCase {
         XCTAssertNil(store.prefs("grace").key, "the leader's own key gives way to the team's")
         XCTAssertEqual(store.song("grace")?.key, "G", "the song in the library keeps its own key")
         store.setLineupKey("G", for: "grace", on: store.nextDate.id)
-        XCTAssertNil(store.lineup(for: store.nextDate.id).entries.first { $0.songID == "grace" }?.key, "the song's own key needs no override")
+        XCTAssertEqual(store.lineup(for: store.nextDate.id).entries.first { $0.songID == "grace" }?.key, "G")
     }
 
     /// Intent (PLS-61: drag songs to reorder, within a set and into another set): the drop rewrites the one saved list.

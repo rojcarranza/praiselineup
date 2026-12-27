@@ -7,8 +7,8 @@
 // when shared until unshared, and a member's report reaching the leader's review list, where Keep and Remove reach
 // the server, and two people who sign in without a name each seeing their own part, only their own post as theirs and
 // a block for the other account alone, and three leaders in stage mode on one date, where a late page turn, tap or exit neither takes over nor
-// ends the next leader's set; skipped when no local server is named or it is unreachable; it never uses the
-// shared test server)
+// ends the next leader's set, and a date keeping the key, tempo and time it was planned with after its songs change; skipped when no local
+// server is named or it is unreachable; it never uses the shared test server)
 
 import PencilKit
 import StarterSongs
@@ -332,6 +332,65 @@ final class SyncLiveTests: XCTestCase {
         XCTAssertEqual(member.store.nextDate.lineup, .published)
         XCTAssertEqual(member.store.lineup.map(\.bpm), [84, 72], "the member reads the tempo saved for the team")
         XCTAssertEqual(member.store.lineup.map(\.key), ["D", "A"], "and the key")
+
+        _ = await member.account.deleteAccount()
+        _ = await leader.account.deleteAccount()
+    }
+
+    /// Intent (PRD 6.1 D and 6.6 rule 23): a date keeps the key, tempo and time it was planned with after a leader changes the song in the
+    /// library, and everyone reads the same. That rests on the server keeping the three on the date and taking a key such as B♭, so the
+    /// real one is asked. (`PlannedDateTests` owns what a phone does with each answer.)
+    func testADateKeepsItsPlanOnTheServerAndEveryPhoneAfterItsSongChanges() async throws {
+        try await requireLocalServer()
+        let run = UUID().uuidString.prefix(8)
+        let leader = person("leader")
+        let member = person("member")
+        await leader.account.signInForTest(id: "plan-leader-\(run)", name: "Lea Leader")
+        let created = await leader.account.createGroup(name: "Planned date check \(run)", country: "NL", ccli: "", team: "Band")
+        XCTAssertTrue(created, leader.account.failure ?? "")
+        await leader.engine.syncNow()
+        leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy"), LineupEntry(songID: "grace")]), for: leader.store.nextDate.id, publish: true)
+        await leader.engine.syncNow()
+        let songs = leader.store.lineup.map(\.id)
+        leader.store.setLineupKey("B♭", for: songs[0], on: leader.store.nextDate.id)
+        await leader.engine.syncNow()
+        XCTAssertNil(leader.store.lastRefusal)
+
+        let code = try XCTUnwrap(leader.account.snapshot?.inviteCode)
+        await member.account.signInForTest(id: "plan-member-\(run)", name: "Dan Member")
+        let joined = await member.account.join(code: code)
+        XCTAssertTrue(joined, member.account.failure ?? "")
+        await member.engine.syncNow()
+        let planned = ["B♭ 92 4/4", "G 72 3/4"]
+        XCTAssertEqual(member.store.lineup.map { "\($0.key) \($0.bpm) \($0.time)" }, planned)
+
+        // What the server answers starts a little before a phone's last read, so for the first seconds it sends the date again with the changed
+        // songs, and a phone that lets the date follow them would look right.
+        let saved = Date.now
+        for phone in [leader, member] {
+            for _ in 0..<40 where try XCTUnwrap(phone.store.since) <= saved {
+                try await Task.sleep(for: .milliseconds(250))
+                await phone.engine.syncNow()
+            }
+            XCTAssertGreaterThan(try XCTUnwrap(phone.store.since), saved)
+        }
+
+        for id in songs {
+            var song = try XCTUnwrap(leader.store.song(id))
+            (song.key, song.bpm, song.time) = ("E", 120, "6/8")
+            leader.store.saveEdited(song)
+        }
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.outbox, [], leader.store.lastRefusal ?? "")
+        await member.engine.syncNow()
+        for (who, store) in [("leader", leader.store), ("member", member.store)] {
+            let own = songs.compactMap { store.song($0) }.map { "\($0.key) \($0.bpm) \($0.time)" }
+            XCTAssertEqual(own, ["E 120 6/8", "E 120 6/8"], "\(who): the songs changed")
+            XCTAssertEqual(store.lineup.map { "\($0.key) \($0.bpm) \($0.time)" }, planned, "\(who): the date did not")
+        }
+        let church = try XCTUnwrap(leader.store.state.account?.church?.id.uuidString)
+        let date: DateDTO = try await leader.account.api.value(.get, "churches/\(church)/sundays/\(leader.store.nextDate.id)")
+        XCTAssertEqual(date.songs.sorted { $0.position < $1.position }.map { "\($0.key) \($0.tempo ?? 0) \($0.timeSignature)" }, ["Bb 92 4/4", "G 72 3/4"])
 
         _ = await member.account.deleteAccount()
         _ = await leader.account.deleteAccount()

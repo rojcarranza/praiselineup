@@ -46,7 +46,7 @@ extension Store {
         let serviceID = state.currentServiceID(dateID)
         var current = lineup(for: serviceID)
         guard let i = current.entries.firstIndex(where: { $0.songID == songID }) else { return }
-        current.entries[i].bpm = bpm == song(songID)?.bpm ? nil : bpm
+        current.entries[i].bpm = bpm
         update(songID) { $0.practiceBpm = nil }
         mutate { state in
             var lineups = state.lineups ?? [:]

@@ -16,7 +16,8 @@ defer { try? FileManager.default.removeItem(at: folder) }
 
 @MainActor func words(_ setlist: SetlistServer.Setlist) -> String {
     var words = setlist.rows.map { row in
-        "\(SetlistServer.songs.first { $0.value == row.songID }!.key)/\(row.key)/\(row.tempo)/set\(row.set + 1)" + (row.notes.isEmpty ? "" : "/\(row.notes)")
+        "\(SetlistServer.songs.first { $0.value == row.songID }!.key)/\(row.key)/\(row.tempo)/set\(row.set + 1)"
+            + (row.time == "4/4" ? "" : "/\(row.time)") + (row.notes.isEmpty ? "" : "/\(row.notes)")
     }
     if words.isEmpty { words = ["no songs"] }
     if !setlist.scriptNote.isEmpty { words.append("note \(setlist.scriptNote)") }
@@ -67,7 +68,7 @@ while let line = readLine() {
         guard let held = server.reads(name) else { return "\(name) \(phone.shows == nil ? "agrees" : "shows a date the server does not")" }
         guard let shows = phone.shows else { return "\(name) shows no date, server \(words(held))" }
         let phase = server.phase(for: name)
-        if shows == held, phone.phase == phase { return "\(name) agrees" }
+        if shows.played == held.played, phone.phase == phase { return "\(name) agrees" }
         return "\(name) shows \(words(shows)) \(badge(phone.phase)), server \(words(held)) \(badge(phase))"
     }
     let team = server.reads("ruth").map(words) ?? "nothing"

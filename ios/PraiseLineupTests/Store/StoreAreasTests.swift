@@ -330,6 +330,7 @@ final class StoreAreasTests: XCTestCase {
             sync["unsentDateWords"] = [String: Any]()
             sync["fewestSets"] = [String: Any]()
             sync["removedSongsRead"] = false
+            sync["plannedValuesRead"] = false
         }
         read["heldChordsCounted"] = true
         let written = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: dir.appendingPathComponent("church.json"))) as? NSDictionary)

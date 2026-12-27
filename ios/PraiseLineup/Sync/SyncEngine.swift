@@ -1,3 +1,4 @@
+import ChordKit
 import Domain
 import Foundation
 import Observation
@@ -273,7 +274,12 @@ final class SyncEngine {
             let _: LineupSongDTO = try await api.value(.put, "\(path)/sundays/\(sid)/songs/\(lineupSongID)/tempo", body: TempoBody(tempo: bpm))
         case .key(let id, let songID):
             guard let (sid, lineupSongID, entry) = try await lineupSong(id, songID, in: g) else { return }
-            let _: LineupSongDTO = try await api.value(.put, "\(path)/sundays/\(sid)/songs/\(lineupSongID)/key", body: KeyBody(key: entry.key))
+            // An older app queued the song's own key as no key.
+            let key = entry.key ?? g.on({ $0.song(songID)?.key }) ?? nil
+            guard let key else { return }
+            // This route refuses a key written with ♭ or ♯, and a refused change is dropped.
+            let body = KeyBody(key: KeyNames.chordPro(key))
+            let _: LineupSongDTO = try await api.value(.put, "\(path)/sundays/\(sid)/songs/\(lineupSongID)/key", body: body)
         case .ready(let id, let songID):
             guard let (sid, lineupSongID, _) = try await lineupSong(id, songID, in: g) else { return }
             if g.on({ $0.isReady(songID, on: id) }) == true {
@@ -734,8 +740,8 @@ final class SyncEngine {
     /// meanwhile never takes another group's `since` and skips its own changes, and an answer with a date left out is asked for again.
     private func pull(_ g: GroupScope, full: Bool) async throws {
         var path = "\(g.path)/changes"
-        // Once per group the whole group is read again, for the removed songs an older app dropped (`SyncState.removedSongsRead`).
-        if let since = g.on({ $0.state.sync?.removedSongsRead == true ? $0.since : nil }) ?? nil { path += "?since=\(APIClient.iso(since))" }
+        // Once per group the whole group is read again, for what an older app dropped (`SyncState.readsOnlyChanges`).
+        if let since = g.on({ $0.state.sync?.readsOnlyChanges == true ? $0.since : nil }) ?? nil { path += "?since=\(APIClient.iso(since))" }
         let changes: ChangesDTO = try await api.value(.get, path)
         guard let leftOutDate = g.on({ $0.applyChanges(changes) }) else { return }
         // Once per group: a phone that dropped its past dates before they were kept reads them back, so Home can show them.

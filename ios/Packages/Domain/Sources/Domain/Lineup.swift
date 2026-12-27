@@ -1,7 +1,10 @@
 import Foundation
 
 /// One song in a service's lineup with what the leader set for that Sunday (PRD 6.1 D): a key, tempo, time and note that are
-/// this lineup's own. nil means the song's own value; the song in the library is never changed by a lineup.
+/// this lineup's own. The song in the library is never changed by a lineup, and a later change of the song's own key, tempo or time leaves
+/// the lineup as it was planned: the server keeps the three on the date, so a phone that let one follow the song would play another than
+/// the rest of the team. A key, tempo or time of nil plays the song's own: in the sample lineup, and in one an older app saved until its
+/// next save or whole read.
 public struct LineupEntry: Hashable, Codable, Identifiable, Sendable {
     public var songID: String
     public var key: String?
@@ -28,6 +31,15 @@ public struct LineupEntry: Hashable, Codable, Identifiable, Sendable {
         self.links = links
         self.set = set
         self.lineupSongID = lineupSongID
+    }
+
+    /// The entry as planned: a key, tempo or time not chosen for the date is the one `song` has now, which is what the leader sees.
+    public func planned(with song: Song) -> LineupEntry {
+        var entry = self
+        entry.key = key ?? song.key
+        entry.bpm = bpm ?? song.bpm
+        entry.time = time ?? song.time
+        return entry
     }
 }
 

@@ -669,10 +669,9 @@ private struct LineupSongSheet: View {
     private func saveButton(size: PLButtonSize = .md, full: Bool = false) -> some View {
         PLButton(title: "Save for this Sunday", size: size, full: full) {
             var saved = entry
-            let played = KeyNames.inMode(key, of: song.key)
-            saved.key = played == song.key ? nil : played
-            saved.bpm = bpm == song.bpm ? nil : bpm
-            saved.time = time == song.time ? nil : time
+            saved.key = KeyNames.inMode(key, of: song.key)
+            saved.bpm = bpm
+            saved.time = time
             let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
             saved.note = trimmed.isEmpty ? nil : trimmed
             if let pending = ReferenceLink.parse(newLink), !links.contains(pending) { links.append(pending) }

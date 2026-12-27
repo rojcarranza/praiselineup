@@ -90,6 +90,7 @@ Each has an issue that holds the test or the order, or stands in the file of ord
 | `FirstSave`, RemovalReaches | Fixed: a leader removed a new song a setlist uses before its first save was answered, the answer was still in the library, and the song came back for the whole team. | [#1405](https://github.com/rojcarranza/praiselineup/issues/1405) |
 | `AddSongIntake`, R14 | Fixed: a PDF with one page of text and one page that is a picture of the sheet was read as a whole song, and saved without the picture page's chords. So was a page the reader could make nothing of, and a document's picture. | [#1476](https://github.com/rojcarranza/praiselineup/issues/1476) |
 | `FirstSaves`, R1 | Fixed: a new song or date reached the server and its answer was lost, the server refused it when it was sent again, and the next edit made it there a second time. | [#1484](https://github.com/rojcarranza/praiselineup/issues/1484) |
+| `SetlistSongChange`, R6 | Fixed: a leader changed a song's own key, tempo or time signature after a date was planned with it, and phones that had read the date played the new one while the server, and every phone that read the date later, kept the planned one. | The orders with `songtempo`, `songkey` and `songtime` in [R6.txt](../../proofs/cases/R6.txt) |
 
 `AddSongIntake` came with the change that built what it plans, so its `today` runs show Add song as it was before.
 `SoundSession` broke none of its rules until it held the app going behind another one and the wait before a listen starts; the faults it then showed ([#1504](https://github.com/rojcarranza/praiselineup/issues/1504)) are fixed, and its runs `broken-start-waits` and `broken-open-behind` are the app before that.
@@ -123,6 +124,7 @@ The names are the ones in the map files (`ios/PraiseLineup/.architecture.json` a
 | `SongSync` | outbox, song conflict, edit chart newer chart |
 | `SetlistSync`, in `proofs/tla/` | setlist, ready marks, team tempo and key, and the outbox for one date |
 | `FirstSave` | first save |
+| `SetlistSongChange`, in `proofs/tla/` | the same with a change of the song itself, which a planned date does not follow |
 | `SessionGroups`, in `proofs/tla/` | session, group rows, and the copies kept of a group's songs |
 | `PushRegistration`, in `proofs/tla/` | push device, and when the server ends a sign-in |
 | `GroupContent`, in `proofs/tla/` | group rows, stage run, and every place outside the app's pages that shows a group |

@@ -418,6 +418,7 @@ Stage mode keeps only what is needed while playing.
 
 - Build a setlist from the library: song order, and per song the key, tempo, time signature, notes and reference links, plus the leader's script note.
   The order of a song's sections is set on the song (Song order) and is the same for every date.
+  A date keeps the key, tempo and time signature it was planned with, also when a leader later changes the song's own in the library, and everyone in the group reads the same.
 - **Singers' keys** (PLS-328).
   A song keeps the key each singer leads it in, such as "Anna: G, Ruth: B♭".
   A leader sets them in the song editor, picking from the group's people, and they travel in the chart like the Original key, so every device of the group has them, offline too.
@@ -437,6 +438,7 @@ Stage mode keeps only what is needed while playing.
 - For a band, a date is a gig or a rehearsal with a place and, if wanted, sets (M).
 - Acceptance:
   - [ ] A drummer's saved tempo change for one setlist does not change the song's master tempo.
+  - [ ] A new key, tempo or time signature for a song in the library leaves the key, tempo and time signature of every date that was planned with it as they were, on every phone in the group.
   - [ ] A rota change shows in the member's calendar the next time their app syncs.
 
 **E. Practice**

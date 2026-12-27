@@ -18,8 +18,9 @@ enum StoreArea: CaseIterable {
     case practice
     /// Prefs: this person's settings on each song.
     case prefs
-    /// Sync bookkeeping: what a sync round's end writes (`since`, `lastSyncedAt`, `removedSongsRead`). Only Settings' sync line draws it, so a reader
-    /// of `state` is not registered for this area: the end of a round redraws nothing else (PLS-567). The rest of the sync row is in `syncQueue`.
+    /// Sync bookkeeping: what a sync round's end writes (`since`, `lastSyncedAt`, `removedSongsRead`, `plannedValuesRead`). Only Settings' sync
+    /// line draws it, so a reader of `state` is not registered for this area: the end of a round redraws nothing else (PLS-567). The rest of the
+    /// sync row is in `syncQueue`.
     case syncBookkeeping
     /// Sync queue: the outbox, conflicts, versions and the rest of a group's sync row. A screen that shows a pending count reads it through `state`.
     case syncQueue
@@ -207,6 +208,7 @@ struct SyncQueueArea: Equatable {
             sync.since = nil
             sync.lastSyncedAt = nil
             sync.removedSongsRead = false
+            sync.plannedValuesRead = false
             return Snapshot(sync)
         }
     }
@@ -272,6 +274,7 @@ struct SyncBookkeepingArea: Equatable {
         var since: Date?
         var lastSyncedAt: Date?
         var removedSongsRead: Bool?
+        var plannedValuesRead: Bool?
     }
 
     var open: UUID?
@@ -281,7 +284,9 @@ struct SyncBookkeepingArea: Equatable {
     init(_ s: SavedState) {
         open = s.openGroupID
         rounds = rowsByGroup(s) {
-            Round(since: $0.sync?.since, lastSyncedAt: $0.sync?.lastSyncedAt, removedSongsRead: $0.sync?.removedSongsRead)
+            Round(
+                since: $0.sync?.since, lastSyncedAt: $0.sync?.lastSyncedAt, removedSongsRead: $0.sync?.removedSongsRead,
+                plannedValuesRead: $0.sync?.plannedValuesRead)
         }
     }
 }
