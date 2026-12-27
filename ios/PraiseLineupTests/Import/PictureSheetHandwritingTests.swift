@@ -171,7 +171,7 @@ import UIKit
     @Test func onlyTheChordsTheSecondLookChangedAreMarked() async throws {
         let hand = "ChalkboardSE-Regular"
         let page = try #require(Self.page(hand: hand))
-        let lines = try await PictureSheet.lookedAgain(try Self.firstLook(hand: hand), in: page, ink: .init(page))
+        let lines = try await PictureSheet.lookedAgain(Self.firstLook(hand: hand), in: page, ink: .init(page))
         let reading = try #require(PictureSheet.chart(pages: [(lines, CGSize(width: page.width, height: page.height))], previews: []))
         let chords = reading.sections.flatMap { $0.lines.flatMap { $0.segments.compactMap(\.chord) } }
         #expect(

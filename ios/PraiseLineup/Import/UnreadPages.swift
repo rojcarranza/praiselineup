@@ -1,3 +1,4 @@
+import Accelerate
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -110,29 +111,19 @@ enum UnreadPages {
         guard let page = GrayPage(image) else { return (image, CGRect(x: 0, y: 0, width: image.width, height: image.height)) }
         page.context.setFillColor(gray: CGFloat(page.paper) / 255, alpha: 1)
         for box in boxes { page.context.fill(CGRect(x: box.minX, y: CGFloat(page.height) - box.maxY, width: box.width, height: box.height)) }
-        var marks = 0
-        var left = page.width
-        var right = 0
-        var top = page.height
-        var bottom = 0
-        for y in 0..<page.height {
-            let row = y * page.width
-            for x in 0..<page.width where abs(Int(page.pixels[row + x]) - Int(page.paper)) > leastContrast {
-                marks += 1
-                left = min(left, x)
-                right = max(right, x)
-                top = min(top, y)
-                bottom = y
-            }
-        }
-        guard marks > leastInk, let drawn = page.context.makeImage() else { return nil }
-        return (drawn, CGRect(x: left, y: top, width: right - left + 1, height: bottom - top + 1))
+        guard page.marks(in: CGRect(x: 0, y: 0, width: page.width, height: page.height)) > leastInk, let drawn = page.context.makeImage() else { return nil }
+        let rows = stride(from: 0, to: page.height, by: strip).filter { page.marks(in: CGRect(x: 0, y: $0, width: page.width, height: strip)) > 0 }
+        let columns = stride(from: 0, to: page.width, by: strip).filter { page.marks(in: CGRect(x: $0, y: 0, width: strip, height: page.height)) > 0 }
+        guard let top = rows.first, let bottom = rows.last, let left = columns.first, let right = columns.last else { return nil }
+        return (drawn, CGRect(x: left, y: top, width: right - left + strip, height: bottom - top + strip))
     }
 
     /// Pixels of a page drawn 3,200 high that differ from its paper: three small chords are over a thousand, the specks of a scan a few hundred.
     private static let leastInk = 500
     /// Paper kept around the ink, in pixels of the same page: a reader finds no writing that touches the edge of its picture.
     private static let margin: CGFloat = 60
+    /// Pixels in the bands the ink is looked for in, across and down.
+    private static let strip = 32
     /// Levels of gray, of 256, between the paper and a mark on it.
     private static let leastContrast = 24
 
@@ -155,9 +146,30 @@ enum UnreadPages {
             self.context = context
             pixels = data.bindMemory(to: UInt8.self, capacity: width * height)
             context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-            // An odd step, so the samples do not all fall in a few columns.
-            let sample = stride(from: 0, to: width * height, by: 31).map { [pixels] in pixels[$0] }.sorted()
-            paper = sample[sample.count / 2]
+            var seen = 0
+            let half = width * height / 2
+            let middle = Self.levels(pixels, width: width, height: height, rowBytes: width).firstIndex {
+                seen += $0
+                return seen > half
+            }
+            paper = UInt8(middle ?? 255)
+        }
+
+        /// How many pixels of a part of the page, y from the top, stand out from its paper.
+        func marks(in part: CGRect) -> Int {
+            let part = part.intersection(CGRect(x: 0, y: 0, width: width, height: height))
+            guard !part.isEmpty else { return 0 }
+            let start = pixels + Int(part.minY) * width + Int(part.minX)
+            let levels = Self.levels(start, width: Int(part.width), height: Int(part.height), rowBytes: width)
+            return levels.indices.filter { abs($0 - Int(paper)) > leastContrast }.reduce(0) { $0 + levels[$1] }
+        }
+
+        /// How many pixels have each level of gray. Counted by vImage: a loop over a page's seven million takes over a second in a debug build.
+        private static func levels(_ start: UnsafeMutablePointer<UInt8>, width: Int, height: Int, rowBytes: Int) -> [Int] {
+            var part = vImage_Buffer(data: start, height: vImagePixelCount(height), width: vImagePixelCount(width), rowBytes: rowBytes)
+            var levels = [vImagePixelCount](repeating: 0, count: 256)
+            vImageHistogramCalculation_Planar8(&part, &levels, vImage_Flags(kvImageNoFlags))
+            return levels.map { Int($0) }
         }
     }
 
