@@ -10,9 +10,11 @@ enum SheetPage: String, CaseIterable, Sendable {
     case dark, pale, blurred, sideways, turned, shifted
     /// The first line of chords and words as text, the rest a picture under it.
     case mixed
+    /// A scan with its words as invisible text over it, as scanner apps save one, whose text lacks a row of chords.
+    case searchable
 
     static let plain: [SheetPage] = [.text, .picture, .blank]
-    static let hard: [SheetPage] = [.dark, .pale, .blurred, .sideways, .turned, .shifted, .mixed]
+    static let hard: [SheetPage] = [.dark, .pale, .blurred, .sideways, .turned, .shifted, .mixed, .searchable]
 }
 
 /// The sheet's two pages.
@@ -50,6 +52,12 @@ func pastedPDF(_ pages: [SheetPage], footerOnFirst: Bool = false) throws -> URL 
         case .blurred: pdf.draw(blurred(picture(of: lines)), in: paper)
         case .sideways, .turned:
             pdf.draw(changed(CIImage(cgImage: picture(of: lines)).oriented(.left)), in: page == .turned ? wide : paper)
+        case .searchable:
+            // Low on the page: the check reads only the part with ink, and has to keep the typed lines in step with it.
+            let low = Array(repeating: "", count: 20) + lines
+            pdf.draw(picture(of: low), in: paper)
+            let row = low.lastIndex { $0.contains("D") && !$0.contains("a") }!
+            draw(low.enumerated().map { $0.offset == row ? "" : $0.element }, scale: 1, ink: .clear, in: pdf)
         case .mixed:
             let typed = lines.firstIndex { $0.contains("grace") }! + 1
             draw(Array(lines[..<typed]), scale: 1, in: pdf)
@@ -67,9 +75,34 @@ func pastedPDF(_ pages: [SheetPage], footerOnFirst: Bool = false) throws -> URL 
     return url
 }
 
-/// A file of more than one part picked in Files: its first page as text with a picture of its second, or one picture file of both pages.
+/// Where the song's second verse can stand as text after its first, other than plainly on the next page.
+enum SecondVerse: CaseIterable, Sendable {
+    case underTheFooter, onThePageAfterTheFooter, inAnotherKey, overAFooterOfItsOwn
+}
+
+func pastedPDF(_ verse: SecondVerse) throws -> URL {
+    let pages =
+        switch verse {
+        case .underTheFooter: [verses[0] + footer + [""] + verses[1]]
+        case .onThePageAfterTheFooter: [verses[0] + footer, verses[1], ["Key: D", "CCLI Song # 1234567", ""] + verses[1]]
+        case .inAnotherKey: [verses[0], ["Key: A", ""] + verses[1]]
+        case .overAFooterOfItsOwn: verses.map { $0 + footer }
+        }
+    let url = try folder().appendingPathComponent("grace.pdf")
+    var box = paper
+    let pdf = CGContext(url as CFURL, mediaBox: &box, nil)!
+    for lines in pages {
+        pdf.beginPDFPage(nil)
+        draw(lines, scale: 1, in: pdf)
+        pdf.endPDFPage()
+    }
+    pdf.closePDF()
+    return url
+}
+
+/// A file of more than one part picked in Files: its first page as text with a picture of its second, or one picture file of both.
 enum SheetFile: CaseIterable, Sendable {
-    case textWithAPicture, pictureOfTwoPages
+    case textWithAPicture, richTextWithAPicture, pictureOfTwoPages
 }
 
 func pickedFile(_ kind: SheetFile) throws -> URL {
@@ -83,6 +116,14 @@ func pickedFile(_ kind: SheetFile) throws -> URL {
         words.append(NSAttributedString(attachment: NSTextAttachment(fileWrapper: file)))
         let whole = NSRange(location: 0, length: words.length)
         try words.fileWrapper(from: whole, documentAttributes: [.documentType: NSAttributedString.DocumentType.rtfd]).write(to: url, originalContentsURL: nil)
+        return url
+    case .richTextWithAPicture:
+        let url = try folder().appendingPathComponent("grace.rtf")
+        let png = NSBitmapImageRep(cgImage: picture(of: verses[1])).representation(using: .png, properties: [:])!
+        // The digits stand on lines of 64 bytes, as word processors write them.
+        let digits = png.enumerated().map { ($0.offset % 64 == 0 ? "\n" : "") + String(format: "%02x", $0.element) }.joined()
+        let words = verses[0].joined(separator: "\\par\n")
+        try Data("{\\rtf1\\ansi \(words)\\par\n{\\pict\\pngblip\\picw1836\\pich2376\(digits)}}".utf8).write(to: url)
         return url
     case .pictureOfTwoPages:
         let url = try folder().appendingPathComponent("grace.tiff")

@@ -9,7 +9,7 @@ import UIKit
 
 @testable import PraiseLineup
 
-@Suite struct PictureSheetHandwritingTests {
+@Suite(.serialized) struct PictureSheetHandwritingTests {
 
     // MARK: One mark
 

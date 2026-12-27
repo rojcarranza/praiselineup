@@ -1044,17 +1044,23 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
 - `Import/SongSelectPDF.swift` reads a SongSelect PDF's text layer with PDFKit: the title, writers and the `Key - E | Tempo - 125 | Time - 4/4` line from the header; sections, chords and lyrics from the body, in one or two columns, each chord placed over the syllable the sheet drew at the chord's left edge.
   Bar grids (lines with bar marks and chords on their beats) are recognized and stored as structured bar rows, so they render with one box per bar and wrap as boxes, not as runs of "/" and "|" chords.
   The copyright, the CCLI song number (`CCLI Song #` in English sheets, `CCLI Lied #` in Dutch ones) and the licence number from the footer end the song even when another document follows in the same file.
+  A sheet can print that footer on every page: the song is read on to a next page with chords over words whose own footer has the same CCLI number, or the same line with the song's title.
   A reading is complete with a title, a key and chords; the CCLI number and copyright are not required.
   A PDF without SongSelect's CCLI footer goes through the pasted-chart reader instead, and pictures of chord sheets (PDF or image files) are read by `Import/PictureSheet.swift` with Vision text recognition.
   Anything unreadable (no text, no chords) is named in the review and never saved.
   A file read only in part is named, as in **Page 2 could not be read fully**, and not saved (`Import/UnreadPages.swift`):
   - A PDF read by its text layer has every page drawn with the text painted over, and what is left is looked at as a picture sheet is.
     A page whose text gave chords counts as unread when the rest holds chords over words; a page whose text gave none counts when the rest holds any chord, or writing the reader could make nothing of.
+    A chord row right over typed words counts too: a scan's text layer can miss a row, and chords can be written in by hand.
   - A page of a picture PDF, a scan or a picture file of several pages counts when it gave no chord and holds writing the reader could make nothing of.
     Writing is that when it stands in rows with no text read from them, when nothing on the page has an edge (out of focus), or when most of its lines stand on end (a page lying on its side).
-    A blank page, words alone, a letterhead, a logo or a row of icons is not.
+    A blank page, words alone, a letterhead, a logo, a row of icons or the even shades of a cover is not.
+    A small copy of the first page inside a TIFF, made for a file browser, is not a page.
+  - A picture the text reader fails on counts as unread, never as empty.
   - A Word, RTF or RTFD file whose pictures hold chords over words is named **A picture in it could not be read**.
-  - Pages after the one with the song's footer are left alone when one of them has a key line or CCLI number of its own, which makes them other sheets; otherwise they count as the song's.
+  - What follows the song's footer is left alone from where another sheet starts: at a CCLI number that is not the song's, or at a title on top, the song's own or one in larger letters than the rest.
+    Before that, chords over words in the same column or on a later page are the song's own and were not read; a key line alone starts no sheet, since a song can change key.
+    So another song after the footer with neither a CCLI number nor a larger title keeps the file from being saved.
   - Not found: chords missing from a picture page that gave some others, which the check page shows beside the picture for the person to compare; a blurred or sideways picture beside chords that are text; a picture in a document of a kind the system cannot decode, such as Word's EMF drawings.
 - `Import/PictureSheet.swift` reads a chord sheet that is a picture (a picture-only PDF, a JPEG, PNG or HEIC file, a photo from Photos, or the pages of a camera scan) on the phone with Vision text recognition: every word keeps its box, small marks the first look left are read again (tiles, then a second look at unread ink, then lone letters matched to chords already read), and the chart is built with SongSelectPDF's own line kinds and chord placement.
   On a picture every run of a lyric line starts a new word, so a space goes between runs even where their boxes nearly touch, as the words of a tall observation do (a PDF's runs can be syllables of one word, so the PDF reader keeps touching runs together).

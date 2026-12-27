@@ -130,6 +130,14 @@ struct R14 {
         try expectEveryChordOrNothing(app, of: [.text, second], mustSave: false)
     }
 
+    /// The second verse as text where the reader stops reading the song.
+    @Test(arguments: SecondVerse.allCases)
+    func saveTakesEveryChordOrNothingWhereverTheSecondVerseStands(_ verse: SecondVerse) async throws {
+        let app = AddSong()
+        try await app.pick(try pastedPDF(verse))
+        try expectEveryChordOrNothing(app, of: [.text, .text], mustSave: verse == .overAFooterOfItsOwn)
+    }
+
     /// TLC's order for a picked file that is no PDF and has its sheet in two parts.
     @Test(arguments: SheetFile.allCases)
     func saveTakesEveryChordOfAPickedFileOrNothing(_ file: SheetFile) async throws {

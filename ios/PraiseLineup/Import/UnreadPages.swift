@@ -15,22 +15,41 @@ enum UnreadPages {
             if reading.pagesLeftOut.contains(index) || isStopped() { return true }
             return autoreleasepool {
                 guard let page = document.page(at: index), let image = PictureSheet.render(page) else { return true }
-                guard let rest = blanked(image, textBoxes(on: page, in: image)) else { return false }
-                return holdsUnreadChords(rest, besideChords: !reading.pagesWithoutChords.contains(index))
+                let typed = textBoxes(on: page, in: image)
+                guard let rest = blanked(image, typed.map(\.box)) else { return false }
+                guard !reading.pagesWithoutChords.contains(index) else { return holdsUnreadChords(rest.page, besideChords: false) }
+                // Most sheets leave only a logo, and reading the whole page for it takes a second or more.
+                let part = rest.ink.insetBy(dx: -margin, dy: -margin).intersection(CGRect(x: 0, y: 0, width: rest.page.width, height: rest.page.height))
+                guard part.width * part.height * 4 < CGFloat(rest.page.width * rest.page.height), let piece = rest.page.cropping(to: part) else {
+                    return holdsUnreadChords(rest.page, besideChords: true, typed: typed)
+                }
+                return holdsUnreadChords(
+                    piece, besideChords: true,
+                    typed: typed.map { TypedLine(box: $0.box.offsetBy(dx: -part.minX, dy: -part.minY), isWords: $0.isWords) })
             }
         }
     }
 
     /// Whether a picture holds a chord sheet's chords, or writing too poor to tell. `besideChords`: the text around it has chords of its own, so
-    /// a row of chord names with no words under it is taken for the names over chord diagrams.
-    static func holdsUnreadChords(_ image: CGImage, besideChords: Bool) -> Bool {
-        let lines = PictureSheet.readLines(image)
+    /// a row of chord names with no words under it, in the picture or `typed`, is taken for the names over chord diagrams.
+    static func holdsUnreadChords(_ image: CGImage, besideChords: Bool, typed: [TypedLine] = []) -> Bool {
+        guard let lines = PictureSheet.readLines(image) else { return true }
         let read = PictureSheet.chart(pages: [(lines, CGSize(width: image.width, height: image.height))], previews: [])
         if besideChords {
             let rows = read?.sections.flatMap(\.lines) ?? []
             return rows.contains { row in row.segments.contains { $0.chord != nil } && row.segments.contains { $0.text.contains(where: \.isLetter) } }
+                || lines.contains { isChordRow($0, over: typed) }
         }
         return (read?.chordCount ?? 0) > 0 || isTooPoor(image, lines: lines)
+    }
+
+    /// Whether the line is chords standing right over typed words: a scan whose text layer missed the row, or chords drawn or written in by hand.
+    private static func isChordRow(_ line: PictureSheet.Line, over typed: [TypedLine]) -> Bool {
+        let tokens = line.text.split(separator: " ").map(String.init)
+        guard line.confidence >= 0.5, !tokens.isEmpty, tokens.allSatisfy(SongSelectPDF.isChord) else { return false }
+        let middle = (line.minY + line.maxY) / 2
+        let below = typed.filter { $0.box.midY > middle && $0.box.minX < line.maxX && $0.box.maxX > line.minX }.min { $0.box.minY < $1.box.minY }
+        return below.map { $0.isWords && $0.box.minY - line.maxY < $0.box.height } ?? false
     }
 
     /// Whether a page that gave no chord holds rows of writing the reader could make nothing of, as a blurred scan does. A letterhead is read,
@@ -51,17 +70,16 @@ enum UnreadPages {
         return rows.filter { $0.count >= 3 }.count >= 2
     }
 
-    /// The pictures inside an RTFD, RTF or Word file, for `holdsUnreadChords`.
-    static func holdsUnreadChords(inPictures pictures: [Data], besideChords: Bool) -> Bool {
-        pictures.contains { data in
-            autoreleasepool {
-                guard let source = CGImageSourceCreateWithData(data as CFData, nil), let image = PictureSheet.upright(source, at: 0) else { return false }
-                return holdsUnreadChords(image, besideChords: besideChords)
-            }
+    /// The same for a picture between the words of an RTFD, RTF or Word file. A kind of drawing the system cannot decode counts as none.
+    static func holdsUnreadChords(_ picture: Data) -> Bool {
+        autoreleasepool {
+            guard let source = CGImageSourceCreateWithData(picture as CFData, nil), let image = PictureSheet.upright(source, at: 0) else { return false }
+            return holdsUnreadChords(image, besideChords: true)
         }
     }
 
-    /// Whether nothing on the page has an edge: writing, rules and icons end within a pixel or two, a picture out of focus fades over many.
+    /// Whether nothing on the page has an edge: writing, rules and icons end within a pixel or two, writing out of focus fades over many, and
+    /// the shades of a cover or uneven light over far more, which is no writing.
     /// Looked at a third of its size, which evens out a scan's grain. `Ink` finds no mark on such a page, and a reader makes nothing of it.
     static func isOutOfFocus(_ image: CGImage) -> Bool {
         let shrink = 3
@@ -83,24 +101,38 @@ enum UnreadPages {
             } ?? 0
         }
         let contrast = reached(apart)
-        return contrast > leastContrast && reached(steps) * 10 < contrast * 3
+        let step = reached(steps)
+        return contrast > leastContrast && step * 10 < contrast * 3 && step * 40 >= contrast
     }
 
-    /// The page with its text painted over in the color of its paper, or nil when no more than specks is left.
-    private static func blanked(_ image: CGImage, _ boxes: [CGRect]) -> CGImage? {
-        guard let page = GrayPage(image) else { return image }
+    /// The page with its text painted over in the color of its paper, and where the ink that is left stands; nil when no more than specks is left.
+    private static func blanked(_ image: CGImage, _ boxes: [CGRect]) -> (page: CGImage, ink: CGRect)? {
+        guard let page = GrayPage(image) else { return (image, CGRect(x: 0, y: 0, width: image.width, height: image.height)) }
         page.context.setFillColor(gray: CGFloat(page.paper) / 255, alpha: 1)
         for box in boxes { page.context.fill(CGRect(x: box.minX, y: CGFloat(page.height) - box.maxY, width: box.width, height: box.height)) }
         var marks = 0
-        for i in 0..<(page.width * page.height) where abs(Int(page.pixels[i]) - Int(page.paper)) > leastContrast {
-            marks += 1
-            if marks > leastInk { return page.context.makeImage() }
+        var left = page.width
+        var right = 0
+        var top = page.height
+        var bottom = 0
+        for y in 0..<page.height {
+            let row = y * page.width
+            for x in 0..<page.width where abs(Int(page.pixels[row + x]) - Int(page.paper)) > leastContrast {
+                marks += 1
+                left = min(left, x)
+                right = max(right, x)
+                top = min(top, y)
+                bottom = y
+            }
         }
-        return nil
+        guard marks > leastInk, let drawn = page.context.makeImage() else { return nil }
+        return (drawn, CGRect(x: left, y: top, width: right - left + 1, height: bottom - top + 1))
     }
 
     /// Pixels of a page drawn 3,200 high that differ from its paper: three small chords are over a thousand, the specks of a scan a few hundred.
     private static let leastInk = 500
+    /// Paper kept around the ink, in pixels of the same page: a reader finds no writing that touches the edge of its picture.
+    private static let margin: CGFloat = 60
     /// Levels of gray, of 256, between the paper and a mark on it.
     private static let leastContrast = 24
 
@@ -129,8 +161,14 @@ enum UnreadPages {
         }
     }
 
+    /// A line of the text layer, and whether it holds words and not only chords.
+    struct TypedLine {
+        var box: CGRect
+        var isWords: Bool
+    }
+
     /// The text layer's lines in pixels of the drawn page, y from the top, a little wider than the letters.
-    private static func textBoxes(on page: PDFPage, in image: CGImage) -> [CGRect] {
+    private static func textBoxes(on page: PDFPage, in image: CGImage) -> [TypedLine] {
         let bounds = page.bounds(for: .mediaBox)
         let turn = ((page.rotation % 360) + 360) % 360
         let scale = CGFloat(image.width) / (turn % 180 == 0 ? bounds.width : bounds.height)
@@ -144,7 +182,10 @@ enum UnreadPages {
                 case 270: CGRect(x: flat.minY, y: bounds.width - flat.maxX, width: flat.height, height: flat.width)
                 default: flat
                 }
-            return turned.applying(CGAffineTransform(scaleX: scale, y: scale))
+            let words = (line.string ?? "").split(whereSeparator: \.isWhitespace).map(String.init)
+            return TypedLine(
+                box: turned.applying(CGAffineTransform(scaleX: scale, y: scale)),
+                isWords: words.contains { $0.contains(where: \.isLetter) && !SongSelectPDF.isChord($0) })
         }
     }
 }

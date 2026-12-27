@@ -39,23 +39,25 @@ enum WordDocument {
         }
     }
 
-    /// The pictures a Word file holds.
-    static func pictures(url: URL) -> [Data] {
-        guard let data = try? Data(contentsOf: url) else { return [] }
-        return entries(in: data) { $0.hasPrefix("word/media/") }
+    /// Whether one of the pictures a Word file holds is as asked.
+    static func hasPicture(url: URL, where isAsked: (Data) -> Bool) -> Bool {
+        guard let data = try? Data(contentsOf: url) else { return false }
+        return firstEntry(in: data) { $0.hasPrefix("word/media/") && isAsked($1()) } != nil
     }
 
     /// One file of a zip archive.
-    static func entry(_ name: String, in zip: Data) -> Data? { entries(in: zip) { $0 == name }.first }
+    static func entry(_ name: String, in zip: Data) -> Data? { firstEntry(in: zip) { entryName, _ in entryName == name } }
 
-    /// The files of a zip archive with a wanted name, found through its central directory and inflated when deflated; one that cannot be
-    /// inflated is left out.
-    private static func entries(in zip: Data, named isWanted: (String) -> Bool) -> [Data] {
+    /// No document's text or picture is larger; a file can claim any size, and the room for it is taken before it is read.
+    private static let largestEntry = 200_000_000
+
+    /// The first file of a zip archive that is wanted, found through its central directory and inflated when deflated, one at a time. One that
+    /// cannot be inflated is empty.
+    private static func firstEntry(in zip: Data, isWanted: (String, () -> Data) -> Bool) -> Data? {
         let bytes = [UInt8](zip)
         func u16(_ at: Int) -> Int { at + 2 <= bytes.count ? Int(bytes[at]) | Int(bytes[at + 1]) << 8 : 0 }
         func u32(_ at: Int) -> Int { u16(at) | u16(at + 2) << 16 }
-        var found: [Data] = []
-        guard bytes.count > 22, let end = (0...(bytes.count - 22)).reversed().first(where: { u32($0) == 0x0605_4b50 }) else { return found }
+        guard bytes.count > 22, let end = (0...(bytes.count - 22)).reversed().first(where: { u32($0) == 0x0605_4b50 }) else { return nil }
         var at = u32(end + 16)
         for _ in 0..<u16(end + 10) where u32(at) == 0x0201_4b50 {
             let method = u16(at + 10)
@@ -68,16 +70,19 @@ enum WordDocument {
             guard at + 46 + nameLength <= bytes.count else { break }
             let entryName = String(decoding: bytes[(at + 46)..<(at + 46 + nameLength)], as: UTF8.self)
             at += 46 + nameLength + extra + comment
-            guard isWanted(entryName), u32(local) == 0x0403_4b50 else { continue }
+            guard u32(local) == 0x0403_4b50 else { continue }
             let start = local + 30 + u16(local + 26) + u16(local + 28)
-            guard start + packed <= bytes.count else { continue }
-            let packedBytes = Array(bytes[start..<(start + packed)])
-            if method == 0 { found.append(Data(packedBytes)) }
-            guard method == 8 else { continue }
-            var out = [UInt8](repeating: 0, count: size)
-            let written = compression_decode_buffer(&out, size, packedBytes, packed, nil, COMPRESSION_ZLIB)
-            if written == size { found.append(Data(out)) }
+            guard start + packed <= bytes.count, size <= largestEntry else { continue }
+            func unpacked() -> Data {
+                let packedBytes = Array(bytes[start..<(start + packed)])
+                if method == 0 { return Data(packedBytes) }
+                guard method == 8 else { return Data() }
+                var out = [UInt8](repeating: 0, count: size)
+                let written = compression_decode_buffer(&out, size, packedBytes, packed, nil, COMPRESSION_ZLIB)
+                return written == size ? Data(out) : Data()
+            }
+            if isWanted(entryName, unpacked) { return unpacked() }
         }
-        return found
+        return nil
     }
 }

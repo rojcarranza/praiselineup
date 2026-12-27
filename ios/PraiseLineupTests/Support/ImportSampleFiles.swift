@@ -92,16 +92,28 @@ enum ImportSampleFiles {
     static var songSelectPDF: Data { pdf(footer: ["", "CCLI Song # 1234567"]) }
 
     private static func pdf(footer: [String]) -> Data {
-        let font = UIFont.monospacedSystemFont(ofSize: 12, weight: .regular)
-        return UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792)).pdfData { context in
+        UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792)).pdfData { context in
             context.beginPage()
-            var y: CGFloat = 40
-            for line in amazingGrace.components(separatedBy: "\n") + footer {
-                (line as NSString).draw(at: CGPoint(x: 40, y: y), withAttributes: [.font: font])
-                y += 16
+            drawText((amazingGrace.components(separatedBy: "\n") + footer).joined(separator: "\n"))
+        }
+    }
+
+    /// A song of two pages with its footer at the foot of both, as some publishers print it: with a CCLI number, or with only the song's name.
+    static func pdfWithAFooterOnEveryPage(_ footer: String, title: String) -> Data {
+        UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792)).pdfData { context in
+            for text in [amazingGrace.replacingOccurrences(of: "Amazing Grace\nJohn Newton", with: title), secondVerse] {
+                context.beginPage()
+                drawText(text)
+                for (index, line) in footer.components(separatedBy: "\n").enumerated() {
+                    (line as NSString).draw(at: CGPoint(x: 200, y: 700 + 12 * CGFloat(index)), withAttributes: [.font: UIFont.systemFont(ofSize: 8)])
+                }
             }
         }
     }
+
+    static let secondVerse = "Am            D7       G\nThrough many dangers, toils and snares"
+    /// The chords the first page does not have.
+    static let secondVerseChords = ["Am", "D7"]
 
     /// The sheet once on each page, as text or as a picture of it, as a scan added to a typed sheet makes.
     static func pdf(pagesAsText: [Bool]) -> Data {
@@ -116,7 +128,7 @@ enum ImportSampleFiles {
 
     /// What can follow a sheet's last chords.
     enum SecondPage: CaseIterable, Sendable {
-        case blank, logo, words, turnedWords, wordsInAShiftedBox, scannedWords, icons
+        case blank, logo, words, turnedWords, wordsInAShiftedBox, scannedWords, icons, shadedCover, nextSong
     }
 
     static let lastWords = "Sing the last line twice\nThen end softly and hold"
@@ -124,13 +136,19 @@ enum ImportSampleFiles {
     static func textPDF(then second: SecondPage) -> Data {
         let data = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792)).pdfData { context in
             context.beginPage()
-            drawText(amazingGrace)
+            drawText(second == .nextSong ? amazingGrace + "\n\nCCLI Song # 1234567" : amazingGrace)
             context.beginPage()
             switch second {
             case .blank: break
             case .logo: UIBezierPath(ovalIn: CGRect(x: 280, y: 700, width: 40, height: 40)).fill()
             case .scannedWords: picture(of: lastWords).draw(in: CGRect(x: 0, y: 0, width: 612, height: 459))
             case .icons: for x in 0..<5 { UIBezierPath(ovalIn: CGRect(x: 60 + 40 * x, y: 60, width: 14, height: 14)).stroke() }
+            case .shadedCover:
+                let shades = CGGradient(colorsSpace: nil, colors: [UIColor.orange.cgColor, UIColor.blue.cgColor] as CFArray, locations: nil)!
+                context.cgContext.drawLinearGradient(shades, start: .zero, end: CGPoint(x: 612, y: 792), options: [])
+            case .nextSong:
+                ("How Firm" as NSString).draw(at: CGPoint(x: 40, y: 20), withAttributes: [.font: UIFont.boldSystemFont(ofSize: 18)])
+                drawText("\nD         A\nHow firm a foundation, ye saints\n\nCCLI Song # 7654321")
             case .words, .turnedWords, .wordsInAShiftedBox: drawText(lastWords)
             }
         }

@@ -104,9 +104,17 @@ enum PictureSheet {
     private static func read(source: CGImageSource) -> Reading? {
         // A TIFF from a scanner can hold every page of the sheet; the other kinds hold more than one picture only as an animation or a small copy.
         let isTIFF = CGImageSourceGetType(source).map { $0 as String == UTType.tiff.identifier } ?? false
-        let images = (0..<(isTIFF ? CGImageSourceGetCount(source) : 1)).map { upright(source, at: $0) }
-        guard images.contains(where: { $0 != nil }) else { return nil }
-        return read(images: images)
+        guard let first = upright(source, at: 0) else { return nil }
+        guard isTIFF else { return read(images: [first] as [CGImage?]) }
+        let whole = size(of: source, at: 0)
+        // A small copy of the first page is for a file browser to show.
+        let pages = (1..<max(1, CGImageSourceGetCount(source))).filter { size(of: source, at: $0).height * 2 > whole.height }
+        return read(images: ([0] + pages).lazy.map { $0 == 0 ? first : upright(source, at: $0) })
+    }
+
+    private static func size(of source: CGImageSource, at index: Int) -> CGSize {
+        let facts = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any]
+        return CGSize(width: facts?[kCGImagePropertyPixelWidth] as? Int ?? 0, height: facts?[kCGImagePropertyPixelHeight] as? Int ?? 0)
     }
 
     /// The picture upright whatever the camera's orientation and no bigger than the size the reader works at.
@@ -115,6 +123,8 @@ enum PictureSheet {
             kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: readSize,
         ]
+        // The source keeps every page it has decoded until told not to, which a long TIFF has no room for.
+        defer { CGImageSourceRemoveCacheAtIndex(source, index) }
         return CGImageSourceCreateThumbnailAtIndex(source, index, options as CFDictionary)
     }
 
@@ -129,8 +139,8 @@ enum PictureSheet {
         while !isStopped() {
             let isLast = autoreleasepool {
                 guard let drawn = next.next() else { return true }
-                if let image = drawn {
-                    let page = (lines: readLines(image), size: CGSize(width: image.width, height: image.height))
+                if let image = drawn, let lines = readLines(image) {
+                    let page = (lines: lines, size: CGSize(width: image.width, height: image.height))
                     pages.append(page)
                     if (chart(pages: [page], previews: [])?.chordCount ?? 0) == 0, UnreadPages.isTooPoor(image, lines: page.lines) { unread.append(index) }
                     if let small = preview(image) { previews.append(small) }
@@ -190,29 +200,29 @@ enum PictureSheet {
 
     // MARK: Recognition
 
-    /// The lines of one page: the first look, then a second look at the ink it left, then lone marks matched to chords already read.
+    /// The lines of one page, or nil when the text reader failed on it, which is no empty page: the first look, then a second look at the ink it left, then lone marks matched to chords already read.
     /// `firstLook` stands in for the whole-page look with the lines another device's reader returned for the same picture: the Mac's
     /// reader measures lines differently from the simulator's, and a test replays the Mac's reading through every later step.
-    static func readLines(_ image: CGImage, firstLook: [Line]? = nil) -> [Line] {
-        blocking { await lines(of: image, firstLook: firstLook) }
+    static func readLines(_ image: CGImage, firstLook: [Line]? = nil) -> [Line]? {
+        blocking { try? await lines(of: image, firstLook: firstLook) }
     }
 
     /// The looks that need nothing from each other run at the same time: the whole page, its six tiles and the search for ink, then
     /// every unread cluster. What each look adds is still decided in the order they ran one after another, so the page reads the same.
-    private static func lines(of image: CGImage, firstLook: [Line]?) async -> [Line] {
+    private static func lines(of image: CGImage, firstLook: [Line]?) async throws -> [Line] {
         let tiles = tileRects(of: image)
         async let whole = wholePage(image, given: firstLook)
         async let tileReads = recognise(tiles.map { image.cropping(to: $0) })
         let ink = Ink(image)
-        var lines = await whole
+        var lines = try await whole
         guard !lines.isEmpty else { return [] }
-        lines = await rowByRow(lines, image: image, ink: ink)
-        lines += kept(await tileReads, from: tiles, known: lines)
+        lines = try await rowByRow(lines, image: image, ink: ink)
+        lines += kept(try await tileReads, from: tiles, known: lines)
         // A line with no letter in it ("~") has named no writing, and an m by itself is the end of a chord whose letter was not read: the
         // ink under them is still unread.
         lines.removeAll { !matches($0.text, #"[\p{L}\p{N}#|-]"#) || $0.text == "m" }
         let unread = ink.unreadClusters(covered: lines.flatMap(\.covered))
-        let rereads = await recognise(unread.map { crop(image, $0, pad: Int($0.height)) })
+        let rereads = try await recognise(unread.map { crop(image, $0, pad: Int($0.height)) })
         for (cluster, got) in zip(unread, rereads) {
             for line in onPage(got, readIn: cluster) { if let new = withoutRepeats(line, over: lines) { lines.append(new) } }
         }
@@ -221,14 +231,14 @@ enum PictureSheet {
         let usual = heights[heights.count / 2]
         // A stroke many times as wide as it is tall is a rule or a line drawn under the words.
         let marks = ink.unreadClusters(covered: lines.flatMap(\.covered)).map(ink.whole).filter { $0.height > usual * 0.4 && $0.width < $0.height * 12 }
-        lines += await namedMarks(marks, in: image, ink: ink)
+        lines += try await namedMarks(marks, in: image, ink: ink)
         lines += ink.matchLoneMarks(lines: lines)
-        return await lookedAgain(droppingEchoes(lines), in: image, ink: ink)
+        return try await lookedAgain(droppingEchoes(lines), in: image, ink: ink)
     }
 
-    private static func wholePage(_ image: CGImage, given: [Line]?) async -> [Line] {
+    private static func wholePage(_ image: CGImage, given: [Line]?) async throws -> [Line] {
         if let given { return given }
-        return await recognise(image)
+        return try await recognise(image)
     }
 
     /// An observation half as tall again as the usual line, or more, has read writing from several rows as one line, as happens with chords
@@ -236,7 +246,7 @@ enum PictureSheet {
     /// holds two or more rows of ink with clear paper between them, it is read again one row at a time and the rows take its place.
     /// With no clear paper, a line of words gives up the upper part of its box, so the chords there are looked for again; a title,
     /// whose letters are wider than those of the page's other words, keeps its whole box.
-    private static func rowByRow(_ lines: [Line], image: CGImage, ink: Ink) async -> [Line] {
+    private static func rowByRow(_ lines: [Line], image: CGImage, ink: Ink) async throws -> [Line] {
         let heights = lines.map { $0.maxY - $0.minY }.sorted()
         let usual = heights[heights.count / 2]
         // Capitals and figures stand lower than words with their tails, so a line of words is measured against the others.
@@ -256,7 +266,7 @@ enum PictureSheet {
                 out.append(line)
             }
         }
-        let reads = await recognise(bands.map { crop(image, $0, pad: Int($0.height)) })
+        let reads = try await recognise(bands.map { crop(image, $0, pad: Int($0.height)) })
         // A crop's margin takes in the rows above and below the band, which are read whole elsewhere.
         for (band, got) in zip(bands, reads) {
             for line in onPage(got, readIn: band) where band.minY...band.maxY ~= (line.minY + line.maxY) / 2 {
@@ -365,23 +375,23 @@ enum PictureSheet {
     private static let turns = ReadingTurns(4)
 
     /// Each picture read, the results in the order given; a missing picture reads as nothing.
-    static func recognise(_ images: [CGImage?]) async -> [[Line]] {
-        await withTaskGroup(of: (Int, [Line]).self) { group in
+    static func recognise(_ images: [CGImage?]) async throws -> [[Line]] {
+        try await withThrowingTaskGroup(of: (Int, [Line]).self) { group in
             for (index, image) in images.enumerated() {
                 group.addTask {
                     guard let image else { return (index, []) }
-                    return (index, await recognise(image))
+                    return (index, try await recognise(image))
                 }
             }
             var results = [[Line]](repeating: [], count: images.count)
-            for await (index, lines) in group { results[index] = lines }
+            for try await (index, lines) in group { results[index] = lines }
             return results
         }
     }
 
     /// Lines with the box of each word. The text is read with the minimum text height lowered to nothing, so the small chords above the
     /// words are read too; the older request class reads fewer of them.
-    private static func recognise(_ image: CGImage) async -> [Line] {
+    private static func recognise(_ image: CGImage) async throws -> [Line] {
         var request = RecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = false  // chord names and lyrics' own spellings are not words to correct
@@ -389,8 +399,10 @@ enum PictureSheet {
         request.recognitionLanguages = [Locale.Language(identifier: "en-US")]
         request.minimumTextHeightFraction = 0
         await turns.take()
-        let observations = (try? await request.perform(on: image)) ?? []
+        let read: Result<[RecognizedTextObservation], any Error>
+        do { read = .success(try await request.perform(on: image)) } catch { read = .failure(error) }
         await turns.give()
+        let observations = try read.get()
         let width = CGFloat(image.width)
         let height = CGFloat(image.height)
         return observations.compactMap { observation -> Line? in
@@ -429,7 +441,8 @@ enum PictureSheet {
         }
     }
 
-    /// Runs an async job to its end on the thread that asks; the reader is only ever called off the main thread or in tests.
+    /// Runs an async job to its end on the thread that asks; the reader is only ever called off the main thread or in tests. Vision
+    /// needs a thread of Swift's shared pool to finish, so callers must never hold all of those at once.
     private static func blocking<T: Sendable>(_ job: @escaping @Sendable () async -> T) -> T {
         let box = Box<T>()
         let done = DispatchSemaphore(value: 0)

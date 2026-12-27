@@ -17,14 +17,14 @@ extension PictureSheet {
 
     /// What each mark was read as in each look: the words the reader found on its row from left to right. `marks` are boxes in the page's
     /// pixels.
-    private static func readings(of marks: [CGRect], in image: CGImage, ink: Ink) async -> [[[String]]] {
+    private static func readings(of marks: [CGRect], in image: CGImage, ink: Ink) async throws -> [[[String]]] {
         var out = [[[String]]](repeating: gaps.map { _ in [] }, count: marks.count)
         let drawings = marks.map(ink.drawing)
         let sheets = gaps.indices.flatMap { look in
             stride(from: 0, to: marks.count, by: rowsPerSheet).map { (look: look, marks: $0..<min($0 + rowsPerSheet, marks.count)) }
         }
         let drawn = sheets.map { sheet(Array(drawings[$0.marks]), gap: gaps[$0.look], of: image) }
-        for ((sheet, drawn), lines) in zip(zip(sheets, drawn), await recognise(drawn.map { $0?.image })) {
+        for ((sheet, drawn), lines) in zip(zip(sheets, drawn), try await recognise(drawn.map { $0?.image })) {
             guard let drawn else { continue }
             for line in lines.sorted(by: { $0.minX < $1.minX }) {
                 let middle = (line.minY + line.maxY) / 2
@@ -97,8 +97,8 @@ extension PictureSheet {
     private static func isRead(_ token: String) -> Bool { SongSelectPDF.isChord(token) && !token.hasPrefix("/") || token == "-" || isCount(token) }
 
     /// The unread marks that are chords, as lines of one word each.
-    static func namedMarks(_ marks: [CGRect], in image: CGImage, ink: Ink) async -> [Line] {
-        zip(marks, await readings(of: marks, in: image, ink: ink)).compactMap { mark, readings in
+    static func namedMarks(_ marks: [CGRect], in image: CGImage, ink: Ink) async throws -> [Line] {
+        zip(marks, try await readings(of: marks, in: image, ink: ink)).compactMap { mark, readings in
             guard let chords = agreed(looks: readings) else { return nil }
             let line = Line(text: "", letters: [], minX: mark.minX, maxX: mark.maxX, minY: mark.minY, maxY: mark.maxY, confidence: 0.5)
             return Line(words(chords, over: mark), of: line)
@@ -126,7 +126,7 @@ extension PictureSheet {
     /// The page's lines with each word that stands on a row of chords and is no chord looked at again, and each that has a bar line or a
     /// raised figure its text says nothing of. A word is changed only when the new readings agree on chords; words of the song are left alone,
     /// and so is a word the new readings say the same of, which is surer than before and not marked for it.
-    static func lookedAgain(_ lines: [Line], in image: CGImage, ink: Ink) async -> [Line] {
+    static func lookedAgain(_ lines: [Line], in image: CGImage, ink: Ink) async throws -> [Line] {
         var doubts: [(line: Int, word: Int, pieces: [Piece])] = []
         for (number, line) in lines.enumerated() where !isWords(line) {
             // The small letters of a section's name before the chords would make the bar lines' neighbours look low.
@@ -141,7 +141,7 @@ extension PictureSheet {
             }
         }
         let marks = doubts.flatMap(\.pieces).compactMap { if case .mark(let box) = $0 { box } else { nil } }
-        var read = await readings(of: marks, in: image, ink: ink)[...]
+        var read = try await readings(of: marks, in: image, ink: ink)[...]
         var changed: [Int: [Int: [Word]]] = [:]
         for (number, index, pieces) in doubts {
             var own = texts(of: lines[number].words[index].text, between: pieces)[...]

@@ -88,7 +88,7 @@ final class PictureSheetTests: XCTestCase {
         let document = try XCTUnwrap(PDFDocument(url: url))
         return try (0..<document.pageCount).map { index in
             let image = try XCTUnwrap(document.page(at: index).flatMap(PictureSheet.render))
-            return (PictureSheet.readLines(image), CGSize(width: image.width, height: image.height))
+            return (try XCTUnwrap(PictureSheet.readLines(image)), CGSize(width: image.width, height: image.height))
         }
     }
 

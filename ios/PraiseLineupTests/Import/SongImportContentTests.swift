@@ -110,7 +110,7 @@ private struct NotSheet: Sendable {
 /// chord sheet named .md or .csv is refused although the Files picker offers it, and folder files with unknown endings are left out with
 /// nothing said." Model rule 1: the same thing is read the same way whatever its file is called. Rule 3: nothing brought is lost without
 /// a word. Rule 8: only a chord sheet becomes a song; an empty, damaged or unrelated file is never saved.
-struct SongImportContentTests {
+@Suite(.serialized) struct SongImportContentTests {
     // MARK: Rule 1: the same sheet reads the same under any file name
 
     @Test(arguments: Sheet.allCases)
@@ -214,6 +214,22 @@ struct SongImportContentTests {
         #expect(SongImport.review([c], existing: []).unreadable.map(\.fileName) == ["grace.pdf"])
     }
 
+    /// The same intent: a real sheet prints its footer on both pages, and was saved without the bridge on its second page, since the first
+    /// footer was taken for the song's end.
+    @Test(arguments: [
+        ("CCLI Song # 1234567", "Amazing Grace\nJohn Newton"),
+        (
+            "“Amazing Grace” | Words and music by John Newton\n© 1779 Public Domain\nAll Rights Reserved. Used By Permission.",
+            "AMAZING GRACE   John Newton"
+        ),
+    ])
+    func aSongWithItsFooterOnEveryPageIsReadToItsEnd(_ footer: String, _ title: String) throws {
+        let scratch = try Scratch()
+        let c = SongImport.candidate(for: try scratch.write(ImportSampleFiles.pdfWithAFooterOnEveryPage(footer, title: title), named: "grace.pdf"))
+        #expect(c.problems == [])
+        #expect(c.song?.chart.chords == ImportSampleFiles.chords + ImportSampleFiles.secondVerseChords)
+    }
+
     /// A picture between the words of a document can hold the rest of the song, and one with no chords, such as a church's name, changes nothing.
     @Test(arguments: [(ImportSampleFiles.amazingGrace, false), (ImportSampleFiles.lastWords, true)])
     func aWordFileIsSavedOnlyWhenItsPicturesHoldNoChords(_ inPicture: String, _ isSaved: Bool) throws {
@@ -232,6 +248,18 @@ struct SongImportContentTests {
         let c = SongImport.candidate(scan: pages, name: "Scanned sheet")
         #expect(c.song == nil)
         #expect(c.problems == ["Page 2 could not be read fully"])
+    }
+
+    /// The text reader can fail on a page, as it does when it is stopped: that was taken for a page with nothing on it, whose chords were then
+    /// missing from the saved song. `readLines` gives no lines at all after such a failure, and its page counts as unread.
+    @Test
+    func aPictureTheTextReaderFailsOnIsNotTakenForAnEmptyOne() async throws {
+        let picture = try #require(ImportSampleFiles.image.cgImage)
+        let reading = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await PictureSheet.recognise([picture])
+        }
+        await #expect(throws: (any Error).self) { try await reading.value }
     }
 
     /// The other side: a page with nothing the reader left out does not hold the song back, whatever its box or turn.

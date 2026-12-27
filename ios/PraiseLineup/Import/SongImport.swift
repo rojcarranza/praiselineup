@@ -258,25 +258,21 @@ extension SongImport {
             return notRead(url, kind: kind)
         }
         let read = textCandidate(url: url, kind: kind, text: text, emptyProblem: notReadLine)
-        guard read.song != nil, UnreadPages.holdsUnreadChords(inPictures: pictures(url: url, format: format), besideChords: true) else { return read }
+        guard read.song != nil, hasPictureWithChords(url: url, format: format) else { return read }
         return read.leavingOut(because: String(localized: "A picture in it could not be read"))
     }
 
-    /// The pictures between the words of a document.
-    private static func pictures(url: URL, format: Format) -> [Data] {
+    /// Whether a picture between the words of a document holds chords. The pictures are taken out one at a time, since together they can be large.
+    private static func hasPictureWithChords(url: URL, format: Format) -> Bool {
         switch format {
-        case .word: return WordDocument.pictures(url: url)
+        case .word: return WordDocument.hasPicture(url: url, where: UnreadPages.holdsUnreadChords)
         case .rtfd:
             let inside = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)) ?? []
-            return inside.filter { $0.pathExtension.lowercased() != "rtf" }.compactMap { try? Data(contentsOf: $0) }
-        case .rtf:
-            // RTF writes a picture's bytes as hexadecimal digits after its size.
-            guard let text = (try? Data(contentsOf: url)).map({ String(decoding: $0, as: UTF8.self) }) else { return [] }
-            return text.matches(of: /\\(?:png|jpeg)blip[^{}]*(?:\{[^{}]*\}[^{}]*?)?\s([0-9a-fA-F\s]{200,})/).map { match in
-                let digits = match.1.utf8.compactMap { Character(UnicodeScalar($0)).hexDigitValue.map(UInt8.init) }
-                return Data(stride(from: 0, to: digits.count - 1, by: 2).map { digits[$0] << 4 | digits[$0 + 1] })
+            return inside.contains {
+                $0.pathExtension.lowercased() != "rtf" && (try? Data(contentsOf: $0)).map(UnreadPages.holdsUnreadChords) ?? false
             }
-        case .pdf, .picture, .text, .folder, .unreadable: return []
+        case .rtf: return (try? Data(contentsOf: url)).map { RTFPictures.contains(in: $0, where: UnreadPages.holdsUnreadChords) } ?? false
+        case .pdf, .picture, .text, .folder, .unreadable: return false
         }
     }
 
