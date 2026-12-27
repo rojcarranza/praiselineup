@@ -301,6 +301,44 @@ final class AwayDatesTests: SyncTestCase {
         XCTAssertEqual(store.state.myAway, MyAway())
     }
 
+    /// Intent: "Away dates added or edited while the server has ended the sign-in are still there after signing in again, or no screen
+    /// can change them then." The list is hidden then, so a change would start from an empty one and take the kept one's place: nothing
+    /// changes it, and the same person signing in again finds it as it was, sent or still waiting to be sent. Every order of one or two
+    /// changes, with and without a relaunch before the sign-in.
+    func testNothingChangesAwayDatesOnceTheServerEndedTheSignIn() async {
+        let changes: [(name: String, make: @MainActor (Store) -> Void)] = [
+            ("add", { $0.addAway(self.weekend) }), ("edit", { $0.setMyAway([self.weekend]) }), ("remove", { $0.removeAway(self.christmas) }),
+        ]
+        for tried in changes.map({ [$0] }) + changes.flatMap({ first in changes.map { [first, $0] } }) {
+            for sent in [true, false] {
+                for relaunched in [true, false] {
+                    let order =
+                        "\(tried.map(\.name).joined(separator: " then ")), \(sent ? "sent" : "unsent") before, \(relaunched ? "relaunched" : "left open")"
+                    stubChurch(role: "member")
+                    let kept = stubAwayServer()
+                    let phone = dir.appendingPathComponent(order, isDirectory: true)
+                    var (store, account, engine) = await device(at: phone)
+                    await engine.syncNow()
+                    store.addAway(christmas)
+                    if sent { await engine.syncLight() }
+
+                    account.signOut()
+                    for change in tried { change.make(store) }
+                    XCTAssertEqual(store.myAway, [], "\(order): the list stays hidden while nobody is signed in")
+                    if relaunched {
+                        (store, account, engine) = await device(at: phone)
+                    } else {
+                        await account.signInForTest(id: "anna", name: "Anna Probe")
+                    }
+                    XCTAssertEqual(store.myAway, [christmas], "\(order): the list is back as it was")
+                    await engine.syncNow()
+                    XCTAssertEqual(store.myAway, [christmas], "\(order): and stays after a round")
+                    XCTAssertEqual(kept(), [christmas], "\(order): and is what the leaders see")
+                }
+            }
+        }
+    }
+
     /// A range names days where the phone is: a Sunday service late in the evening is still that Sunday.
     func testARangeHoldsADateByItsDayWhereThePhoneIs() {
         var calendar = Calendar(identifier: .gregorian)
