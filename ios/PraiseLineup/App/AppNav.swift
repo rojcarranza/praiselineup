@@ -41,11 +41,7 @@ final class AppNav {
 
     // Properties, so `ToolsPage` can bind to them from its state.
     var toolSegment: ToolSegment {
-        get {
-            // Counted where Tools reads it, since `Screens/` uses nothing of `App/`.
-            TabSwitchTiming.drew(.tools)
-            return tools.segment
-        }
+        get { tools.segment }
         set { send(.toolSegment(newValue)) }
     }
     var metronomeWalk: MetronomeWalk {

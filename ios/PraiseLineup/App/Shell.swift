@@ -64,7 +64,18 @@ private struct ToolsPage: View {
     init(nav: AppNav) { _nav = State(initialValue: nav) }
 
     var body: some View {
-        ToolsScreen(segment: $nav.toolSegment, walk: $nav.metronomeWalk)
+        CountedTools(segment: $nav.toolSegment, walk: $nav.metronomeWalk)
+    }
+}
+
+/// Between the page and its screen because `Screens/` uses nothing of `App/`: it takes what `ToolsScreen` takes, so it is drawn again when that is.
+private struct CountedTools: View {
+    @Binding var segment: ToolSegment
+    @Binding var walk: MetronomeWalk
+
+    var body: some View {
+        let _ = TabSwitchTiming.drew(.tools)
+        ToolsScreen(segment: $segment, walk: $walk)
     }
 }
 
