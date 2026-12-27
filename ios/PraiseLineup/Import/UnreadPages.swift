@@ -139,7 +139,6 @@ enum UnreadPages {
         }
         let contrast = reached(apart)
         let step = reached(steps)
-        print("PROBE   focus size", image.width, image.height, "paper", page.paper, "contrast", contrast, "step", step)
         return contrast > leastContrast && step * 10 < contrast * 3 && step * 40 >= contrast
     }
 
