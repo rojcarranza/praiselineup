@@ -70,7 +70,7 @@ struct PrivacyPolicyScreen: View {
             String(localized: "What we keep when you sign in"),
             String(
                 localized:
-                    "When you sign in to start or join a team, or to buy Plus, we keep your display name, a profile photo if you choose to add one, your sign-in with Apple or Google, your team memberships and the songs, setlists, dates, posts and notes you or your team add. If you buy Plus, the songs of your own sync between your devices."
+                    "When you sign in, we keep your display name, a profile photo if you choose to add one, your sign-in with Apple or Google, your team memberships and the songs, setlists, dates, posts and notes you or your team add. Your own songs are kept with your account too, including the ones you added before you signed in, so they are the same on all your devices. Your team does not see them unless you add them to the team. Deleting your account deletes them from our server."
             )
         ),
         (
