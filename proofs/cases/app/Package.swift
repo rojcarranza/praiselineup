@@ -1,8 +1,9 @@
 // swift-tools-version: 6.2
 import PackageDescription
 
-// The app's own store, sync, push, stage, chart and chord timing files, and those that show a group in a widget, a reminder, the calendar or on
-// the Lock Screen (the links in Sources/PraiseLineup/Shipped), built for the Mac, so a rule's cases run on the shipped code with no simulator.
+// The app's own store, sync, push, import, stage, chart and chord timing files, and those that show a group in a widget, a reminder, the
+// calendar or on the Lock Screen (the links in Sources/PraiseLineup/Shipped), built for the Mac, so a rule's cases run on the shipped code
+// with no simulator.
 // A rule adds a program of its own; run.sh builds and runs one that answers cases. The app's Swift files stay where they are, since several
 // rules cover the same ones and the stage check holds those until each rule's piece is done.
 let package = Package(
@@ -14,7 +15,8 @@ let package = Package(
         .package(path: "../../../ios/Packages/Domain"), .package(path: "../../../ios/Packages/PracticeAudio"),
     ],
     targets: [
-        // The Mac has no UIKit; stage mode's session asks it only for the names of a pedal's keys, and the push code for a push token.
+        // The Mac has no UIKit; stage mode's session asks it only for the names of a pedal's keys, the push code for a push token and the
+        // import for a letter's font.
         .target(name: "UIKit"),
         // The Mac has no Live Activities.
         .target(name: "ActivityKit"),
@@ -52,6 +54,9 @@ let package = Package(
             name: "R27Cases",
             dependencies: ["PraiseLineup", "UserNotifications", .product(name: "Domain", package: "Domain")]),
         .executableTarget(name: "R32Cases", dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
+        .executableTarget(
+            name: "R31Cases",
+            dependencies: ["PraiseLineup", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain")]),
         .executableTarget(
             name: "SessionGroupsReplay",
             dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),

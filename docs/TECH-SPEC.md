@@ -655,6 +655,9 @@ Only the account and sync code call `APIClient`.
      Read in the song's own key, a typed name is saved as typed.
 4. Each chord is a tappable element that knows its spelled name and, with a capo, its shape name, so the diagram sheet looks up the right fingering.
 5. Credits directives: `{title}`, `{artist}`, `{composer}`, `{lyricist}`, `{copyright}`, `{ccli}`.
+   `{meta: artist Jane Writer}` reads as `{artist: Jane Writer}`, and writer or copyright lines a chart repeats add up; of two `{ccli}` lines the last counts.
+   A song's chart names every credit printed under it but the church's own licence line: `SongCredits` (`Domain/SongCredits.swift`) makes the two agree whenever a song is made or its chart is set, except a licensed catalog song's.
+   The server keeps the chart and one field each for the writers, the copyright line and the number, so a second writer or copyright line reaches the group's other phones only in the chart (rule R31, `docs/ARCHITECTURE.md`, "Rules to prove").
    Import maps them to song fields instead of dropping them; the SongSelect PDF reader writes them from the sheet's header and footer (section 15).
    `{tag: ...}` lines are the song's tags, once each and in order (PRD "Song tags", `ChordKit/SongTags.swift`).
    - Key directives beside them: `{key}` is the chart's written key, `{original_key}` the recording's, and one `{x_singer_key: Anna Visser: G}` line per singer holds the key that person leads the song in (PLS-328, `SingerKey` in `ChordKit/ChordPro.swift`).
