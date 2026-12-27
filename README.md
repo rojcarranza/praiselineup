@@ -12,6 +12,7 @@ Its server is a separate repository, [praiselineup-backend](https://github.com/r
 | Page | What it covers |
 |---|---|
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | The app's parts, its three targets, the state machines, the data on the phone, the server each build talks to, sign-in, sync, push, diagnostics, analytics, Apple frameworks and third-party code. |
+| [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md) | The pieces still to prove for the rules in the architecture document, and when a change has to wait for one. |
 | [docs/SERVICES.md](docs/SERVICES.md) | Every outside service and account, with its dashboard, what the app uses it for and how to set it up. Includes Apple Developer, App Store Connect, TestFlight, Google sign-in, Spotify, TelemetryDeck, Infisical, GitHub and the baseline gate. |
 | [docs/SECRETS.md](docs/SECRETS.md) | Where every secret is kept (Infisical project, environment and key name), what stays on the device and the Mac, and what to do if one leaks. Never values. |
 | [docs/SETUP-FROM-ZERO.md](docs/SETUP-FROM-ZERO.md) | A walkthrough for setting up the app, its accounts and its release from nothing, step by step. |
