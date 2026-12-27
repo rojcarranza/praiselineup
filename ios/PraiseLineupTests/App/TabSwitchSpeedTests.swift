@@ -158,20 +158,24 @@ final class TabSwitchSpeedTests: XCTestCase {
 
 @MainActor private final class RootDraws {
     private(set) var count = 0
-    func drew() { count += 1 }
+    func drew() -> Int {
+        count += 1
+        return count
+    }
 }
 
-/// Stands where the root view does: drawn again on each switch, and handing the tabs a closure that is a new one each time.
+/// Stands where the root view does: drawn again on each switch, and handing the tabs closures that hold something else each time, since SwiftUI
+/// drew no tab again for new closures that held the same.
 private struct TabsUnderTheRoot: View {
     let root: RootDraws
     @Environment(AppNav.self) private var nav
 
-    private func open(_ step: FirstRunStep?) { XCTFail("no switch opens stage mode or first run") }
+    private func opened(_ draw: Int) { XCTFail("no switch opens stage mode or first run, handed over in draw \(draw)") }
 
     var body: some View {
         let _ = nav.tab
-        let _ = root.drew()
-        PhoneShell(onStage: { open(nil) }, onGroups: { open($0) })
+        let draw = root.drew()
+        PhoneShell(onStage: { opened(draw) }, onGroups: { _ in opened(draw) })
     }
 }
 
