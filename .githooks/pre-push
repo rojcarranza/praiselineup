@@ -1,5 +1,6 @@
 #!/bin/sh
-# Refuse a push that is not a branch (other than main or release/*) or a new release tag.
+# Refuse a push that is not a branch (other than main or release/*) or a new release tag,
+# then run the stage and proof checks on each pushed branch commit once the project has them.
 # Git passes the remote name as $1 and its URL as $2; both are the URL when the
 # push names no remote. Enable per clone with:
 #   git config core.hooksPath .githooks
@@ -19,6 +20,7 @@ zero=0000000000000000000000000000000000000000
 zero256=0000000000000000000000000000000000000000000000000000000000000000
 seen=0
 status=0
+commits=
 while read -r local_ref local_sha remote_ref remote_sha; do
   seen=1
   case "$local_sha" in
@@ -46,7 +48,10 @@ while read -r local_ref local_sha remote_ref remote_sha; do
       status=1
       continue
       ;;
-    refs/heads/*) ;;
+    refs/heads/*)
+      # Commits already on main have nothing new to check.
+      git merge-base --is-ancestor "$local_sha" refs/remotes/origin/main 2>/dev/null || commits="$commits $local_sha"
+      ;;
     *)
       echo "pre-push: refusing '$remote_ref' to origin: only a branch or a new v* tag may go there." >&2
       status=1
@@ -58,4 +63,50 @@ if [ "$seen" = 0 ]; then
   echo "pre-push: refusing a push to origin that names no ref." >&2
   exit 1
 fi
-exit "$status"
+[ "$status" = 0 ] || exit 1
+
+# The project has the checks once main or the pushed commit holds the stage check.
+planned() {
+  git cat-file -e refs/remotes/origin/main:scripts/plan-first.sh 2>/dev/null ||
+    git cat-file -e "$1:scripts/plan-first.sh" 2>/dev/null
+}
+checked=
+for commit in $commits; do
+  ! planned "$commit" || checked="$checked $commit"
+done
+[ -n "$checked" ] || exit 0
+
+# Git points GIT_DIR and friends at this clone while a hook runs; left set, the checks' git
+# commands would act on it instead of their own checkout.
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
+
+scratch=$(mktemp -d) || exit 1
+tree=$scratch/tree
+# shellcheck disable=SC2329 # the traps call it
+cleanup() {
+  git worktree remove --force "$tree" >/dev/null 2>&1
+  rm -rf "$scratch"
+}
+trap cleanup EXIT
+trap 'exit 130' HUP INT TERM
+
+# Each commit is checked out on its own, so uncommitted files can neither pass nor fail a push.
+# main's copies of the scripts judge it, so a branch that edits one gains nothing; only the
+# branch that brings them is judged by its own.
+for commit in $checked; do
+  echo "pre-push: checking stages and proofs on $commit" >&2
+  git worktree add --quiet --detach "$tree" "$commit" >&2 || exit 1
+  rm -rf "$scratch/check"
+  mkdir "$scratch/check" || exit 1
+  for script in plan-first.sh proofs.sh; do
+    git show "refs/remotes/origin/main:scripts/$script" >"$scratch/check/$script" 2>/dev/null ||
+      cp "$tree/scripts/$script" "$scratch/check/$script" || exit 1
+  done
+  if ! (cd "$tree" && sh "$scratch/check/plan-first.sh" guard origin/main && sh "$scratch/check/proofs.sh") >&2; then
+    echo "pre-push: refusing $commit: the stage check or a proof did not pass." >&2
+    exit 1
+  fi
+  git worktree remove --force "$tree" || exit 1
+done
+exit 0

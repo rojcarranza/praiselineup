@@ -3,7 +3,8 @@
 
 Why these tests exist: the hook stops a push to main or a release/* branch, a delete, another remote and another ref, which change only
 through a merged pull request or release.py. Release tags keep their own path
-to origin (ios/Tools/release.py upload).
+to origin (ios/Tools/release.py upload). PraiseLineup joins the new-project stages, and a private repository of a free account cannot
+require a check, so the hook runs the stage and proof checks on each pushed branch once the project has them.
 Run with: python3 scripts/test_pre_push_hook.py
 """
 
@@ -60,8 +61,8 @@ class Scratch(unittest.TestCase):
 TASK_BRANCH = "inf/remove-baseline-from-praiselineup-2ade"
 
 
-class CloneHooks(Scratch):
-    """.githooks in a crewmate's clone: origin takes a task branch and new release tags; commits run as before."""
+class Clone(Scratch):
+    """A crewmate's clone with a bare origin and the project's hooks."""
 
     def setUp(self):
         super().setUp()
@@ -82,6 +83,13 @@ class CloneHooks(Scratch):
 
     def head(self):
         return git(self.clone, "rev-parse", "HEAD", env=self.env).stdout.strip()
+
+    def push_refs(self, remote, *refs):
+        return git(self.clone, "push", remote, *refs, env=self.env, check=False)
+
+
+class CloneHooks(Clone):
+    """.githooks in a crewmate's clone: origin takes a task branch and new release tags; commits run as before."""
 
     def test_allows_a_task_branch(self):
         result = self.push("origin")
@@ -118,9 +126,6 @@ class CloneHooks(Scratch):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("refusing to delete 'refs/heads/%s'" % TASK_BRANCH, result.stderr)
         self.assertNotEqual(self.origin_head(), "")
-
-    def push_refs(self, remote, *refs):
-        return git(self.clone, "push", remote, *refs, env=self.env, check=False)
 
     def test_allows_new_release_tags_to_origin_and_no_other_tag(self):
         # PLS-565 option B, piece 1: the upload step pushes the tags of an uploaded build, only new v* tags.
@@ -168,13 +173,18 @@ def may_go(local_ref, local_sha, remote_ref, remote_sha):
     return name != "main" and not name.startswith("release/")
 
 
-class EveryPush(unittest.TestCase):
+class EveryPush(Scratch):
     """The hook run on every push of one or two refs built from the names above (the owner keeps main and release/* behind pull requests)."""
+
+    def setUp(self):
+        # Away from this clone, so that no check the project holds runs on the made-up commits.
+        super().setUp()
+        self.repo = make_repo(os.path.join(self.scratch, "repo"), self.env)
 
     def hook(self, remote, refs):
         lines = "".join(" ".join(ref) + "\n" for ref in refs)
-        return subprocess.run(["sh", os.path.join(GIT_HOOKS, "pre-push"), remote, "url"], input=lines, capture_output=True, text=True,
-                              timeout=60).returncode
+        return subprocess.run(["sh", os.path.join(GIT_HOOKS, "pre-push"), remote, "url"], input=lines, cwd=self.repo, env=self.env,
+                              capture_output=True, text=True, timeout=60).returncode
 
     def refs(self, shas):
         return list(itertools.product(("refs/tags/v0.2.0", "HEAD"), shas, REMOTE_REFS, shas))
@@ -190,6 +200,79 @@ class EveryPush(unittest.TestCase):
 
     def test_a_push_naming_no_ref_is_refused(self):
         self.assertNotEqual(self.hook("origin", []), 0)
+
+
+# What a commit's copy of the two checks does; "none" is a commit without them.
+CHECKS = {"pass": (0, 0), "stage-refuses": (1, 0), "stage-cannot-judge": (2, 0), "proof-refuses": (0, 1)}
+
+
+class CheckedPushes(Clone):
+    """Once the project has the checks, a branch reaches origin only when they pass on each commit it pushes."""
+
+    def put_checks(self, kind):
+        # Stand-ins for the two scripts of the new-project skill: the hook is what is under test, and it reads only their exits.
+        folder = os.path.join(self.clone, "scripts")
+        if kind == "none":
+            git(self.clone, "rm", "-rq", "--ignore-unmatch", "scripts", env=self.env)
+            return
+        os.makedirs(folder, exist_ok=True)
+        stage, proof = CHECKS[kind]
+        write(os.path.join(folder, "plan-first.sh"), '[ "$1 $2" = "guard origin/main" ] || exit 2\nexit %d\n' % stage)
+        write(os.path.join(folder, "proofs.sh"), "exit %d\n" % proof)
+        git(self.clone, "add", "scripts", env=self.env)
+
+    def commit(self, message):
+        git(self.clone, "commit", "-qm", message, "--allow-empty", env=self.env)
+        return self.head()
+
+    def on_main(self, kind):
+        git(self.clone, "checkout", "-qB", "main", env=self.env)
+        self.put_checks(kind)
+        sha = self.commit("main")
+        git(self.clone, "update-ref", "refs/remotes/origin/main", sha, env=self.env)
+        git(self.clone, "checkout", "-qB", TASK_BRANCH, env=self.env)
+
+    def test_every_mix_of_the_checks_on_main_and_on_the_branch(self):
+        for on_main, on_branch in itertools.product(("none", *CHECKS), repeat=2):
+            with self.subTest(on_main=on_main, on_branch=on_branch):
+                self.setUp()
+                self.on_main(on_main)
+                self.put_checks(on_branch)
+                self.commit("change")
+                judge = on_branch if on_main == "none" else on_main
+                result = self.push("origin")
+                self.assertEqual(result.returncode == 0, judge in ("none", "pass"), result.stderr)
+                self.assertEqual(self.origin_head() != "", judge in ("none", "pass"))
+
+    def test_one_refused_commit_holds_the_whole_push(self):
+        self.on_main("none")
+        self.put_checks("pass")
+        self.commit("fine")
+        git(self.clone, "checkout", "-qb", "inf/second", env=self.env)
+        self.put_checks("stage-refuses")
+        self.commit("refused")
+        result = self.push_refs("origin", TASK_BRANCH, "inf/second")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.origin_head(), "")
+
+    def test_an_uncommitted_edit_does_not_pass_a_push(self):
+        self.on_main("none")
+        self.put_checks("proof-refuses")
+        self.commit("change")
+        write(os.path.join(self.clone, "scripts", "proofs.sh"), "exit 0\n")
+        self.assertNotEqual(self.push("origin").returncode, 0)
+
+    def test_a_commit_already_on_main_is_not_checked_again(self):
+        self.on_main("stage-refuses")
+        result = self.push("origin")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_release_tags_are_not_checked(self):
+        self.on_main("stage-refuses")
+        self.commit("change")
+        git(self.clone, "tag", "-a", "v0.2.0", "-m", "x", env=self.env)
+        result = self.push_refs("origin", "refs/tags/v0.2.0")
+        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 if __name__ == "__main__":

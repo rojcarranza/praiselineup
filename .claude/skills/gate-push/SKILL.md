@@ -12,7 +12,9 @@ AGENTS.md, "Pushing", holds the push command.
 
 - Open an issue that describes the problem first, then put a plain `Closes #<n>` in the pull request's text, the story's project text and its Why, as GitHub reads a closing line anywhere in the description that merges.
 - When Infinitary merges changes together through a batch pull request, it closes each change's own pull request unmerged with the note "This change merged as part of #N", and `.github/workflows/close-batched-issues.yml` then closes the issues that pull request named in its description; the job matches those words, so it stops if Infinitary changes them.
-- A crew push runs the checks the change reaches by hand, then `git push origin <branch>`; no hook runs or asks for them.
+- A crew push runs the checks the change reaches by hand, then `git push origin <branch>`; no hook runs or asks for those.
+- Once `main` or the pushed commit holds the stage check, scripts/plan-first.sh, the hook checks out each new branch commit and runs the stage check (guard against origin/main) and the proof check on it, using `main`'s copies; a refusal stops the push.
+  Fetch first when the hook's answer looks out of date: it judges against the `origin/main` your clone has.
 - `origin` accepts two kinds of push (`.githooks/pre-push`): a branch other than `main` and `release/*`, and new `refs/tags/v*` tags, which `ios/Tools/release.py upload` makes after a successful upload.
   It refuses `main`, any `release/*` branch, a delete, any other ref and any other remote.
 - A fix to a released build goes to `main` first, then onto `release/X.Y` (a branch `release.py fix-branch X.Y` makes on GitHub after the captain's yes on a card, never pushed), then `git push origin <branch>`.

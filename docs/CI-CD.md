@@ -14,7 +14,7 @@ Every statement is marked:
 
 - **No hosted checks.**
   GitHub runs no checks on pull requests here.
-  Infinitary's own review and checks come first, and `.githooks/pre-push` keeps `main` and `release/*` from being pushed to.
+  Infinitary's own review and checks come first, `.githooks/pre-push` keeps `main` and `release/*` from being pushed to, and once the project holds the stage and proof checks it runs them on each pushed branch commit.
   (Fact: `.github/workflows` holds one workflow, which runs no check.)
 - **One GitHub workflow.** `.github/workflows/close-batched-issues.yml` closes the issues named by a change that merged through a batch pull request.
   It runs on comments, not on pushes.
@@ -36,7 +36,9 @@ flowchart TD
     task["Task branch inf/... or fm/...<br/>one change"] --> checks["The checks the change reaches,<br/>run by hand"]
     checks --> prepush{"pre-push: a branch other than main and release/*?"}
     prepush -- "no" --> fix["Refused"]
-    prepush -- "yes" --> branch["git push origin branch<br/>its sender opens the pull request"]
+    prepush -- "yes" --> proofs{"stage and proof checks pass,<br/>once the project has them?"}
+    proofs -- "no" --> fix
+    proofs -- "yes" --> branch["git push origin branch<br/>its sender opens the pull request"]
     branch --> closes["Pull request text carries<br/>Closes #N"]
     closes --> ghnochecks["GitHub runs no checks"]
     ghnochecks --> merge["Merged into main by the batch,<br/>squashed into one commit (section 3)"]
@@ -45,6 +47,9 @@ flowchart TD
 **Facts**
 
 - `.githooks/pre-push` refuses a push to any remote other than `origin`, and takes two kinds of push to `origin`: a branch other than `main` and `release/*`, and a new `refs/tags/v*` tag.
+  (Fact: `.githooks/pre-push`.)
+- Once `main` or the pushed commit holds the stage check, scripts/plan-first.sh, the hook checks out each branch commit that is not yet on `main` and runs the stage check (guard against origin/main) and the proof check on it, with `main`'s copies of both, and refuses the whole push when either does not pass.
+  It judges against the `origin/main` the clone has, and a clone with the hook turned off runs nothing.
   (Fact: `.githooks/pre-push`.)
 - Nothing runs the checks below before a push or a merge: the sender runs the ones the change reaches, from the repository root, then `git push origin <branch>`.
   (Fact: `AGENTS.md`, "Pushing".)
@@ -334,7 +339,7 @@ flowchart TD
   (Fact: `.github/workflows`.)
 - **Issues:** `close-batched-issues.yml`, on comments only.
   (Fact: the workflow.)
-- **Branches and tags:** the pre-push hook lets a task branch reach `origin`, and otherwise only new release tags.
+- **Branches and tags:** the pre-push hook lets a task branch reach `origin`, after the stage and proof checks once the project has them (section 1), and otherwise only new release tags.
   (Fact: `.githooks/pre-push`.)
 
 ## Not checked here
