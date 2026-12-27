@@ -1,8 +1,8 @@
 // Add song reads a file by what is inside it, never by its name (PLS-1190, part read-by-content; spec proofs/tla/AddSongIntake.tla, rules 1, 3 and 8):
 // the same sheet reads the same under any file name and in any folder, a file that is no chord sheet is named and never saved, a Word file over
-// 25 MB is named without being opened, a folder's files are all counted, the Files picker offers every file, and the reading overlay
-// tells a PDF, a picture or a folder from a text file by its first bytes. One sheet, Amazing Grace, is written as each kind of file
-// (`Support/ImportSampleFiles.swift`); the readers of each kind keep their own tests in SongImportTests.
+// 25 MB is named without being opened, an RTF file with a picture stored as raw bytes keeps the words after it, a folder's files are all counted,
+// the Files picker offers every file, and the reading overlay tells a PDF, a picture or a folder from a text file by its first bytes. One sheet,
+// Amazing Grace, is written as each kind of file (`Support/ImportSampleFiles.swift`); the readers of each kind keep their own tests in SongImportTests.
 
 import Foundation
 import Testing
@@ -85,6 +85,62 @@ private enum NotSaved {
 /// Names a person or another app gives a file; the wrong ones (a text file called .pdf, a PDF called .txt) are the sharpest.
 private let names = ["grace", "grace.md", "grace.csv", "grace.txt", "grace.pdf", "grace.png", "grace.docx", "grace.rtf", "grace.pro", "grace.cho"]
 private let pictureNames = ["grace", "grace.md", "grace.txt", "grace.pdf"]
+
+/// The same numbers for the same seed on every run (SplitMix64), so a failing file can be made again.
+private struct SeededRandom: RandomNumberGenerator {
+    var state: UInt64
+
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+}
+
+/// A song of three verses with other chords in each, so a picture between two of them shows which part was lost.
+private enum RawPictureSong {
+    static let verses = [
+        """
+        Amazing Grace
+        Key: G
+
+        Verse 1
+        G         C      G
+        Amazing grace, how sweet the sound
+        """,
+        """
+
+        Verse 2
+        Em       D
+        That saved a wretch like me
+        """,
+        """
+
+        Verse 3
+        Am            D7
+        Through many dangers, toils and snares
+        """,
+    ]
+
+    static var icon: Data {
+        get throws {
+            let ios = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            return try Data(contentsOf: ios.appendingPathComponent("PraiseLineup/Assets.xcassets/AppIcon.appiconset/AppIcon-Tinted.png"))
+        }
+    }
+
+    static func expectWhole(_ c: ImportCandidate, _ label: String, sourceLocation: SourceLocation = #_sourceLocation) {
+        #expect(c.problems == [], "\(label)", sourceLocation: sourceLocation)
+        #expect(c.song?.title == "Amazing Grace", "\(label)", sourceLocation: sourceLocation)
+        #expect(c.song?.chart.sections.map(\.chords) == [["G", "C"], ["Em", "D"], ["Am", "D7"]], "\(label)", sourceLocation: sourceLocation)
+        #expect(
+            c.song?.chart.sections.flatMap(\.lines).map(\.lyrics) == [
+                "Amazing grace, how sweet the sound", "That saved a wretch like me", "Through many dangers, toils and snares",
+            ], "\(label)", sourceLocation: sourceLocation)
+    }
+}
 
 private struct NotSheet: Sendable {
     let label: String
@@ -270,6 +326,70 @@ private struct NotSheet: Sendable {
         let c = SongImport.candidate(for: try scratch.write(ImportSampleFiles.textPDF(then: second), named: "grace.pdf"))
         #expect(c.isComplete, "\(second): \(c.problems.joined(separator: ", "))")
         #expect(c.song?.chart.chords == ImportSampleFiles.chords, "\(second)")
+    }
+
+    // MARK: An RTF file with a picture stored as raw bytes
+
+    /// Intent (issue #1555): "Importing an RTF file whose picture is stored as raw bytes gives every chord and word after the picture, or names the
+    /// file as not read." The app's own icon is a PNG with more `}` than `{` among its bytes, which ended the text at the picture.
+    @Test(arguments: [false, true])
+    func anRTFFileWithARawPictureIsReadPastIt(_ isPackage: Bool) throws {
+        let scratch = try Scratch()
+        let picture = try RawPictureSong.icon
+        #expect(picture.filter { $0 == UInt8(ascii: "}") }.count > picture.filter { $0 == UInt8(ascii: "{") }.count)
+        let file = ImportSampleFiles.rtf([.text(RawPictureSong.verses[0]), .rawPicture(picture), .text(RawPictureSong.verses[1...].joined(separator: "\n"))])
+        let c = SongImport.candidate(
+            for: isPackage
+                ? try scratch.write(file, named: "TXT.rtf", in: try scratch.folder("grace.rtfd")).deletingLastPathComponent()
+                : try scratch.write(file, named: "grace.rtf"))
+        RawPictureSong.expectWhole(c, "package: \(isPackage)")
+    }
+
+    /// The same intent for any picture: its bytes are often the braces, backslashes and control words that RTF itself is written with.
+    @Test
+    func wordsAfterARawPictureAreReadWhateverItsBytes() throws {
+        let scratch = try Scratch()
+        var random = SeededRandom(state: 1555)
+        let signs = [#"{"#, #"}"#, #"\"#, #"\bin9 "#, #"\par "#, "\n", " "].map { Array($0.utf8) }
+        for number in 0..<200 {
+            // Which of the three verses have a picture before them, at least one.
+            let places = Int.random(in: 1...7, using: &random)
+            var pieces: [ImportSampleFiles.RTFPiece] = []
+            for (index, verse) in RawPictureSong.verses.enumerated() {
+                if places & (1 << index) != 0 {
+                    var picture: [UInt8] = []
+                    for _ in 0..<Int.random(in: 1...300, using: &random) {
+                        picture += Bool.random(using: &random) ? signs.randomElement(using: &random)! : [UInt8.random(in: 0...255, using: &random)]
+                    }
+                    pieces.append(.rawPicture(Data(picture), kind: "wmetafile8"))
+                }
+                pieces.append(.text(verse))
+            }
+            RawPictureSong.expectWhole(
+                SongImport.candidate(for: try scratch.write(ImportSampleFiles.rtf(pieces), named: "grace.rtf")), "file \(number), pictures \(places)")
+        }
+    }
+
+    /// The other half of the intent: where the picture ends cannot be told, so the file is named instead of offered with its first verse alone.
+    @Test
+    func anRTFFileWhoseRawPictureHasNoKnownEndIsNamedAndNotSaved() throws {
+        let scratch = try Scratch()
+        let picture = try RawPictureSong.icon
+        func file(count: String) -> Data {
+            ImportSampleFiles.rtf([
+                .text(RawPictureSong.verses[0]), .rawPicture(picture, count: count), .text(RawPictureSong.verses[1...].joined(separator: "\n")),
+            ])
+        }
+        let size = picture.count
+        var damaged = ["1", "\(size - 1)", "\(size + 1)", "\(size * 10)", "99999999999999999999"].map { ("\(size) bytes said to be \($0)", file(count: $0)) }
+        let whole = file(count: "\(size)")
+        let start = try #require(whole.range(of: Data(#"\bin"#.utf8))).lowerBound
+        damaged += [4, 6, 10, 11, 12, 5_000, 10 + size].map { ("cut \($0) bytes after the control word's start", whole.prefix(start + $0)) }
+        for (label, data) in damaged {
+            let c = SongImport.candidate(for: try scratch.write(data, named: "grace.rtf"))
+            #expect(c.song == nil, "\(label)")
+            #expect(c.problems == [NotSaved.unreadable], "\(label)")
+        }
     }
 
     // MARK: Rule 3: nothing brought is lost without a word

@@ -78,6 +78,25 @@ enum ImportSampleFiles {
         return try! body.data(from: NSRange(location: 0, length: body.length), documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf])
     }
 
+    /// What an RTF file holds, in order: lines of text, and pictures stored as raw bytes, with the number of bytes the file gives for them.
+    enum RTFPiece {
+        case text(String)
+        case rawPicture(Data, kind: String = "pngblip", count: String? = nil)
+    }
+
+    /// An RTF file as a program that stores its pictures raw writes it.
+    static func rtf(_ pieces: [RTFPiece]) -> Data {
+        var file = Data(#"{\rtf1\ansi\ansicpg1252\deff0{\fonttbl{\f0\fmodern Courier New;}}\f0\fs24 "#.utf8)
+        for piece in pieces {
+            switch piece {
+            case .text(let lines): file += Data("\(lines)\n".replacingOccurrences(of: "\n", with: "\\par\n").utf8)
+            case .rawPicture(let bytes, let kind, let count):
+                file += Data(#"{\pict\\#(kind)\picwgoal4000\pichgoal4000\bin\#(count ?? String(bytes.count)) "#.utf8) + bytes + Data("}\\par\n".utf8)
+            }
+        }
+        return file + Data("}".utf8)
+    }
+
     /// An .rtfd package: a folder holding the text and its pictures, which is a file to the person who picks it.
     static var rtfd: FileWrapper {
         let font = UIFont.monospacedSystemFont(ofSize: 12, weight: .regular)

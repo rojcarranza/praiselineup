@@ -282,8 +282,11 @@ extension SongImport {
 
     /// The words of an RTF or RTFD file (Word text comes from `classify`); the chords are read from where they sit in the text.
     private static func documentText(url: URL, format: Format) -> String? {
-        let type: NSAttributedString.DocumentType = format == .rtfd ? .rtfd : .rtf
-        guard let text = try? NSAttributedString(url: url, options: [.documentType: type], documentAttributes: nil) else { return nil }
+        // The text is in the package's TXT.rtf, and its pictures are files beside it.
+        guard let file = try? Data(contentsOf: format == .rtfd ? url.appendingPathComponent("TXT.rtf") : url),
+            let readable = RTFRawBytes.writtenAsDigits(in: file),
+            let text = try? NSAttributedString(data: readable, options: [.documentType: NSAttributedString.DocumentType.rtf], documentAttributes: nil)
+        else { return nil }
         return text.string.replacingOccurrences(of: "\u{2028}", with: "\n").replacingOccurrences(of: "\u{2029}", with: "\n")
     }
 
