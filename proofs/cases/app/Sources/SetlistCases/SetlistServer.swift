@@ -90,7 +90,7 @@ final class SetlistServer {
             prefs[person]!.body["viewKey"] = corrected(key)
             prefs[person]!.at = clock
         }
-        dateChangedAt = clock
+        if (setlist.rows + (copy?.rows ?? [])).contains(where: { $0.songID == old.id }) { dateChangedAt = clock }
     }
 
     /// The key a person chose for themselves on Holy and the chords it makes of the chart; nil when they chose none.
