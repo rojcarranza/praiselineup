@@ -1,6 +1,11 @@
 #!/bin/sh
-# Builds one of this package's programs for the Mac and prints where it is: build.sh <program>. When it cannot, its last line says why, and
-# scripts/proofs.sh shows that line alone.
+# Builds one of this package's programs for the Mac and prints where it is: build.sh <program> [folder]. When it cannot, its last line
+# says why, and scripts/proofs.sh shows that line alone.
+#
+# The push check judges each commit in a new checkout at a new path, where Swift would build everything again. So the sources are
+# copied into one folder kept on this computer and built there: PL_PROOF_BUILD, else ~/.cache/praiselineup/proof-build, and the
+# program is copied from there into the folder given. A new empty folder there builds from nothing. Whenever the kept folder cannot
+# be used, or its build fails, the checkout itself is built, and that build alone judges the code.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
@@ -22,13 +27,71 @@ fi
 
 log=$(mktemp "${TMPDIR:-/tmp}/build.XXXXXX")
 trap 'rm -f "$log"' EXIT
-# shellcheck disable=SC2086 # one option or none
-swift build $nested --package-path "$here" --product "$1" -j 4 >"$log" 2>&1 || {
+
+# compile <package folder> <build folder>: builds and prints the folder that holds the programs.
+compile() {
+  # shellcheck disable=SC2086 # one option or none
+  swift build $nested --package-path "$1" --scratch-path "$2" --product "$product" -j 4 >"$log" 2>&1 || return 1
+  # shellcheck disable=SC2086
+  swift build $nested --package-path "$1" --scratch-path "$2" --show-bin-path
+}
+
+# take <folder that holds the programs>: copies the program asked for, with the resources it loads.
+take() {
+  cp "$1/$product" "$out/" || return 1
+  for bundle in "$1"/*.bundle; do
+    [ ! -d "$bundle" ] || cp -R "$bundle" "$out/" || return 1
+  done
+}
+
+# Run by lockf below, so one check at a time reads and writes the kept folder. The program is copied out before the lock is let go.
+if [ "$1" = --kept ]; then
+  kept=$2 product=$3 out=$4
+  # A module cache in the checkout would be gone at the next check, while what is kept still names it.
+  [ -z "$nested" ] || export CLANG_MODULE_CACHE_PATH="$kept/module-cache"
+  # What an earlier build was made with. Another toolchain or SDK starts over.
+  tools=$(swift --version 2>&1 && xcrun --sdk macosx --show-sdk-path && xcrun --sdk macosx --show-sdk-build-version) || exit 1
+  if [ "$(cat "$kept/tools" 2>/dev/null)" != "$tools" ]; then
+    rm -rf "$kept/build" "$kept/tools"
+    printf '%s\n' "$tools" >"$kept/tools"
+  fi
+  python3 "$here/mirror.py" "$here/../../.." "$kept/src" || exit 1
+  bin=$(compile "$kept/src/proofs/cases/app" "$kept/build") || exit 1
+  take "$bin"
+  exit
+fi
+
+product=$1 out=${2:-}
+kept=${PL_PROOF_BUILD:-${XDG_CACHE_HOME:-${HOME:-/nonexistent}/.cache}/praiselineup/proof-build}
+failed=""
+# A sandbox may allow no write outside the checkout, or none in it.
+if { [ -n "$out" ] || { mkdir -p "$here/.build" 2>/dev/null && out=$(mktemp -d "$here/.build/taken.XXXXXX" 2>/dev/null); }; } &&
+  mkdir -p "$kept" 2>/dev/null && (: >>"$kept/lock") 2>/dev/null; then
+  kept=$(cd "$kept" && pwd)
+  # -k keeps the lock file, so every check locks the same one. The system drops the lock if a check is killed. A check that waited
+  # 15 minutes builds its own instead.
+  status=0
+  lockf -k -t 900 "$kept/lock" sh "$here/build.sh" --kept "$kept" "$product" "$out" || status=$?
+  if [ "$status" = 0 ]; then
+    echo "$out/$product"
+    exit 0
+  fi
+  # 75 is lockf giving up the wait, so nothing is wrong with what is kept.
+  [ "$status" = 75 ] || failed=yes
+  echo "proof build: the kept build in $kept was not used, so this one builds from nothing" >&2
+fi
+
+bin=$(compile "$here" "$here/.build") || {
   grep 'error:' "$log" | sort -u | cut -c1-300 | tail -5
   why=$(grep -m1 'Operation not permitted' "$log" || grep -m1 'error:' "$log" || tail -1 "$log")
   echo "the app's files did not build for the Mac: $why" | cut -c1-500
   exit 1
 } >&2
-# shellcheck disable=SC2086
-folder=$(swift build $nested --package-path "$here" --show-bin-path)
-echo "$folder/$1"
+# The checkout built what the kept folder could not, so what is kept is at fault. A check that holds the lock now keeps it.
+[ -z "$failed" ] || lockf -k -t 0 "$kept/lock" rm -rf "$kept/src" "$kept/build" "$kept/tools" 2>/dev/null || true
+if [ -n "$out" ]; then
+  take "$bin"
+  echo "$out/$product"
+else
+  echo "$bin/$product"
+fi

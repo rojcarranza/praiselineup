@@ -39,17 +39,28 @@ Changes reach `main` only as a pull request (see `AGENTS.md`); a release is cut 
 
 1. Pick a commit on `origin/main` that the full run passed (`latest/summary.md`), or that a rerun of it passed (the rerun's own `summary.md` in `runs/`); start the full run by hand when none has.
    `main` may move on: the passed commit itself is built, in a clean clone.
-2. The unit tests pass (`ios/Tools/gate_unit_tests.sh`).
-3. Run the two tests `docs/TECH-SPEC.md` section 16 requires before each TestFlight build: the stage mode UI test with networking off, and the onboarding UI test with an invite code.
-4. Run the release steps in [RELEASING.md](RELEASING.md): the What's New text is already merged to `main` (`notes-check`), then `upload` on a passed commit; the change log is drafted after the upload.
-5. Check that Infisical is signed in on this Mac (`infisical login`), or that the upload runs with the release login ([SECRETS.md](SECRETS.md), "The release login"), which needs no sign-in.
+2. Run the whole proof check from nothing on that commit, so nothing kept from an earlier push can pass it.
+   A fresh clone and a new, empty `PL_PROOF_BUILD` folder leave no earlier build to reuse:
+
+   ```sh
+   clean="$(mktemp -d)"
+   git clone -q . "$clean/repo" && git -C "$clean/repo" checkout -q <commit> &&
+     (cd "$clean/repo" && PL_PROOF_BUILD="$clean/build" sh scripts/proofs.sh)
+   ```
+
+   It must end with `ok: every proof asked for holds.`; a `Refused` line stops the release.
+   Then `rm -rf "$clean"`.
+3. The unit tests pass (`ios/Tools/gate_unit_tests.sh`).
+4. Run the two tests `docs/TECH-SPEC.md` section 16 requires before each TestFlight build: the stage mode UI test with networking off, and the onboarding UI test with an invite code.
+5. Run the release steps in [RELEASING.md](RELEASING.md): the What's New text is already merged to `main` (`notes-check`), then `upload` on a passed commit; the change log is drafted after the upload.
+6. Check that Infisical is signed in on this Mac (`infisical login`), or that the upload runs with the release login ([SECRETS.md](SECRETS.md), "The release login"), which needs no sign-in.
    `release.py upload` writes the Google and Spotify client ids and the TelemetryDeck app id from it into the build (`ios/Tools/write_google_config.sh`, `write_spotify_config.sh` and `write_telemetrydeck_config.sh`) and stops before the yes if any cannot be read.
    After the archive it reads the archived app's `PLGoogleClientID`, `PLSpotifyClientID` and `PLTelemetryDeckAppID`, and uploads nothing when any is empty: a build without them has no Sign in with Google, no in-app Spotify player or no anonymous usage signals.
    Secrets stay in Infisical; never commit them.
-6. Confirm which server the build talks to.
+7. Confirm which server the build talks to.
    Release builds use the live server and Debug builds keep the test server (PR #282).
    Never upload a build that points at the test server once the church pilot has moved to the live server.
-7. Read the feature switches `release.py upload` lists before its yes (`docs/TECH-SPEC.md` section 13).
+8. Read the feature switches `release.py upload` lists before its yes (`docs/TECH-SPEC.md` section 13).
    Each one needs a section in [app-store/review-notes.md](app-store/review-notes.md), which `release.py notes-check` and `upload` enforce; paste that file into Notes for Review when you submit.
    A switch that the review should see on is turned on for the review account's group before submitting (see "Turning a feature on").
 
