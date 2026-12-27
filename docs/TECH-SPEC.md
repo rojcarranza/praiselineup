@@ -742,7 +742,8 @@ Only the account and sync code call `APIClient`.
   **Who leads:** the first leader in leads.
   A leader whose group role is leader asks once when stage mode opens: with no fresh position they lead and send the place they opened on; with one, they follow it and see **Lead the team** beside the pill, which sends their place and takes the lead.
   The server keeps who leads, by sign-in: `GET` answers `mine`, and `PUT` takes `lead` (`turn`, or `tap` with `tapAge`, the seconds since the tap) and answers 412 to a turn while another leader holds the lead, and to a tap made before that leader took it.
-  A leader who leads keeps asking, and on a 412 or an answer with `mine` false they step back to following, so the last tap on Lead the team keeps the lead whatever arrives late.
+  A leader who leads keeps asking, and on a 412 or an answer with `mine` false they step back to following, so the last tap on Lead the team keeps the lead when a turn, an exit or a tap that waited on a phone arrives late.
+  `tapAge` is measured when the phone sends, so a tap that is slow on its way counts as made later by that time, and can take the lead from a tap made after it.
   A server that answers no `mine` (one without this) is read the old way: a position they did not send means a later leader took the lead.
   A leader whose first ask failed sends nothing on opening: only their next real turn.
   Opening stage mode sends nothing when another leader leads, and a leader who reopens before their own end was sent takes the end back (`Store.cancel`) and carries on without sending.
