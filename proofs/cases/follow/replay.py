@@ -28,7 +28,7 @@ DEPTH = 45
 def constants(config, most=99):
     """The setup a settings file checks: its CONSTANTS part, with `most` of each thing it counts, since an order names every step itself.
 
-    R7.cfg gives the leaders as TLC's own values, which it can swap; an order names them as text."""
+    R7.cfg and R8.cfg give the leaders as TLC's own values, which it can swap; an order names them as text."""
     with open(os.path.join(SPECS, config), encoding="utf-8") as fh:
         setup = re.search(r"^CONSTANTS\n(?: .*\n)+", fh.read(), re.M).group(0)
     setup = re.sub(r"^ +(\w+) = \1\n", "", setup, flags=re.M)
