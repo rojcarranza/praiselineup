@@ -195,7 +195,7 @@ Follow [iphone-and-testflight.md](iphone-and-testflight.md), part 2, and [RELEAS
 
 Run the checks in `docs/CI-CD.md`, "Checks run by hand", from the repository root.
 
-Run the checks your change reaches, commit, then push with `git push origin <branch>`; `.githooks/pre-push` refuses `main`, `release/*` and every other ref but a branch or a new `v*` tag.
+Run the checks your change reaches, commit, then push with `git push origin <branch>`; `.githooks/pre-push` refuses `main`, `release/*` and every other ref but a branch or a new `v*` tag, and runs the stage and proof checks once the project has them (`docs/CI-CD.md`, section 1).
 Open the pull request yourself with `Closes #<issue number>` in its text.
 
 ## 15. Run the full run on a Mac
