@@ -24,15 +24,48 @@ struct PlayWithOthersCard: View {
                 }
             }
         }
-        .plSheet(isPresented: $choosing, detent: .auto) {
-            PLSheetContent(title: "Start a group", onClose: { choosing = false }) {
-                VStack(spacing: PLSpace.s3) {
-                    row(icon: "users", title: "With my band", detail: "Shared songs, setlists and a feed for notes.", id: "start-group-band") {
-                        onGroups(.band)
-                    }
-                    row(icon: "church", title: "With my church team", detail: "Sunday setlists, the rota and the team feed.", id: "start-group-church") {
-                        onGroups(.create)
-                    }
+        .startGroupSheet(isPresented: $choosing, onGroups: onGroups)
+    }
+}
+
+/// The + in the title bar of a group's page, for a person in only that group (PRD journey 12): with one group the Groups tab opens the group
+/// itself, so there is no list to hold `PlayWithOthersCard`.
+struct StartOrJoinMenu: View {
+    var onStart: () -> Void
+    var onJoin: () -> Void
+
+    var body: some View {
+        Menu {
+            Button("Start a group", systemImage: "person.2", action: onStart)
+            Button("Join with a code", systemImage: "ticket", action: onJoin)
+        } label: {
+            PLIcon(name: "plus", size: 16, color: PLColor.accentSoftText).frame(width: 36, height: 36)
+                .background(PLColor.accentSoft, in: Circle()).contentShape(Circle())
+        }
+        .menuStyle(.button).buttonStyle(PLPressStyle(scale: 0.94))  // the system's own style pads the circle away from the bar's edge
+        .accessibilityLabel("Start or join a group").accessibilityIdentifier("start-or-join-group")
+    }
+}
+
+extension View {
+    /// Asks which kind of group to start, band or church team, then opens that kind's form through `onGroups`.
+    func startGroupSheet(isPresented: Binding<Bool>, onGroups: @escaping (FirstRunStep) -> Void) -> some View {
+        plSheet(isPresented: isPresented, detent: .auto) { StartGroupSheet(isPresented: isPresented, onGroups: onGroups) }
+    }
+}
+
+private struct StartGroupSheet: View {
+    @Binding var isPresented: Bool
+    var onGroups: (FirstRunStep) -> Void
+
+    var body: some View {
+        PLSheetContent(title: "Start a group", onClose: { isPresented = false }) {
+            VStack(spacing: PLSpace.s3) {
+                row(icon: "users", title: "With my band", detail: "Shared songs, setlists and a feed for notes.", id: "start-group-band") {
+                    onGroups(.band)
+                }
+                row(icon: "church", title: "With my church team", detail: "Sunday setlists, the rota and the team feed.", id: "start-group-church") {
+                    onGroups(.create)
                 }
             }
         }
@@ -40,7 +73,7 @@ struct PlayWithOthersCard: View {
 
     private func row(icon: String, title: LocalizedStringKey, detail: LocalizedStringKey, id: String, step: @escaping () -> Void) -> some View {
         Button {
-            choosing = false
+            isPresented = false
             step()
         } label: {
             HStack(alignment: .top, spacing: 14) {

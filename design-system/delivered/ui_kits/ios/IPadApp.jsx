@@ -45,11 +45,12 @@ function IPadApp({ viewAs = 'Leader', announce = true, scheduled = true }) {
   };
   const dark = st.theme === 'Dark';
   const left = k => { const rest = window.PL.mode().groups.filter(x => x !== k); window.PL.setMode(rest.length === 2 ? 'Band + church' : rest[0] === 'band' ? 'Band' : rest[0] === 'church' ? 'Church' : 'Just me'); };
+  const startOrJoin = window.PL.mode().groups.length === 1 ? go : undefined;
   const split = nav === 'sunday' || nav === 'library' || nav.startsWith('lib:');
   const hideCols = split && focus && detail.screen === 'song';
   const col = { width: 372, flexShrink: 0, height: '100%', overflow: 'auto', position: 'relative', borderRight: '0.5px solid var(--separator)', background: 'var(--bg-app)' };
   return (
-    <div data-theme={dark ? 'dark' : undefined} style={{ position: 'relative', display: 'flex', height: '100%', background: 'var(--bg-app)', color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>
+    <div data-kit-screen data-theme={dark ? 'dark' : undefined} style={{ position: 'relative', display: 'flex', height: '100%', background: 'var(--bg-app)', color: 'var(--text-primary)', fontFamily: 'var(--font-sans)' }}>
       <aside style={{ width: 236, flexShrink: 0, display: hideCols ? 'none' : 'flex', flexDirection: 'column', gap: 4, padding: '44px 12px 18px', background: 'var(--surface-sunken)', borderRight: '0.5px solid var(--separator)' }}>
         <img className="jb-lockup-light" src="../../assets/logos/praise-lineup-lockup.svg" alt="Praise Lineup" style={{ width: 160, margin: '0 0 18px 6px' }} />
         <img className="jb-lockup-dark" src="../../assets/logos/praise-lineup-lockup-reversed.svg" alt="Praise Lineup" style={{ width: 160, margin: '0 0 18px 6px' }} />
@@ -81,8 +82,8 @@ function IPadApp({ viewAs = 'Leader', announce = true, scheduled = true }) {
         <main style={{ flex: 1, minWidth: 0, height: '100%', overflow: 'hidden' }}>
           <div style={{ maxWidth: 760, height: '100%', margin: '0 auto' }}>
             {nav === 'tools' && <ToolsScreen />}
-            {nav === 'group:church' && <TeamScreen key="church" schedule={st.schedule} setSchedule={st.setSchedule} me={st.me} leader={st.leader} onLeft={left} />}
-            {nav === 'group:band' && <BandScreen key="band" onLeft={left} />}
+            {nav === 'group:church' && <TeamScreen key="church" schedule={st.schedule} setSchedule={st.setSchedule} me={st.me} leader={st.leader} startOrJoin={startOrJoin} onLeft={left} />}
+            {nav === 'group:band' && <BandScreen key="band" startOrJoin={startOrJoin} onLeft={left} />}
             {nav === 'groups' && <GroupsScreen go={go} open={k => setNav('group:' + k)} />}
             {nav.startsWith('welcome:') && <WelcomeScreen key={nav} initial={nav.slice(8) || 'choose'} done={() => setNav('sunday')} />}
             {nav === 'settings' && <SettingsScreen back={() => setNav('sunday')} theme={st.theme} setTheme={st.setTheme} go={go} />}

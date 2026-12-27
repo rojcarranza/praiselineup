@@ -13,8 +13,10 @@ struct TeamScreen: View {
     @Environment(Store.self) private var store
     @Environment(SyncEngine.self) private var sync
     @Environment(PushModel.self) private var push
+    @Environment(\.openFirstRun) private var openFirstRun
     @State var segment: TeamSegment = .feed
     @State private var composing = false
+    @State private var startingGroup = false
     @State private var requesting = false
     @State private var menuPost: Post?
     @State private var confirming: PostConfirm?
@@ -30,6 +32,7 @@ struct TeamScreen: View {
             .toolbar { toolbar }
             .plSheet(isPresented: $composing, detent: .large, takesTyping: true, followsKeyboard: true) { NewPostSheet { composing = false } }
             .plSheet(isPresented: $requesting, detent: .large, takesTyping: true, followsKeyboard: true) { RequestSongSheet { requesting = false } }
+            .startGroupSheet(isPresented: $startingGroup, onGroups: openFirstRun)
             .confirmationDialog("Post by \(menuPost.map(store.authorName(of:)) ?? "")", isPresented: menuShown, titleVisibility: .visible, presenting: menuPost)
         { post in
             PostMenu(post: post, confirming: $confirming)
@@ -86,6 +89,13 @@ struct TeamScreen: View {
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        // In two or more groups, the Groups list this page opens from holds Start a group and Join with a code.
+        if !store.isJustMe, !store.hasSeveralGroups {
+            ToolbarItem(placement: .topBarTrailing) {
+                StartOrJoinMenu(onStart: { startingGroup = true }, onJoin: { openFirstRun(.join) })
+            }
+            .sharedBackgroundVisibility(.hidden)
+        }
         if segment == .feed {
             ToolbarItem(placement: .topBarTrailing) {
                 PLIconButton(icon: "square.and.pencil", variant: .tinted, size: 36, label: store.words.isBand ? "New note" : "New post") { composing = true }

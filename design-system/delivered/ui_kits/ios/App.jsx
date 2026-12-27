@@ -40,15 +40,16 @@ function PraiseApp({ route, setRoute, viewAs = 'Leader', announce = true, schedu
       const g = M.groups.length === 1 ? M.groups[0] : (route.arg === 'band' || route.arg === 'church' ? route.arg : null);
       const left = k => { const rest = M.groups.filter(x => x !== k); window.PL.setMode(rest.length === 2 ? 'Band + church' : rest[0] === 'band' ? 'Band' : rest[0] === 'church' ? 'Church' : 'Just me'); setRoute({ screen: 'sunday' }); };
       const toList = M.groups.length > 1 ? () => setRoute({ screen: 'team' }) : undefined;
-      body = g === 'band' ? <BandScreen key="band" back={toList} onLeft={left} />
-        : g === 'church' ? <TeamScreen key={'church' + (route.arg || '')} initial={route.arg === 'Schedule' ? 'Schedule' : undefined} schedule={st.schedule} setSchedule={st.setSchedule} me={st.me} leader={st.leader} back={toList} onLeft={left} />
+      const startOrJoin = M.groups.length === 1 ? go : undefined;
+      body = g === 'band' ? <BandScreen key="band" startOrJoin={startOrJoin} back={toList} onLeft={left} />
+        : g === 'church' ? <TeamScreen key={'church' + (route.arg || '')} initial={route.arg === 'Schedule' ? 'Schedule' : undefined} schedule={st.schedule} setSchedule={st.setSchedule} me={st.me} leader={st.leader} startOrJoin={startOrJoin} back={toList} onLeft={left} />
         : <GroupsScreen go={go} open={k => setRoute({ screen: 'team', arg: k })} />; break; }
     case 'settings': body = <SettingsScreen back={() => setRoute({ screen: 'sunday' })} theme={st.theme} setTheme={st.setTheme} go={go} />; break;
     default: body = <HomeFor go={go} st={st} announce={announce} />;
   }
   const dark = st.theme === 'Dark';
   return (
-    <div data-theme={dark ? 'dark' : undefined} style={{ position: 'relative', height: '100%', background: route.screen === 'song' ? 'var(--surface-card)' : 'var(--bg-app)', color: 'var(--text-primary)', fontFamily: 'var(--font-sans)', overflow: 'hidden' }}>
+    <div data-kit-screen data-theme={dark ? 'dark' : undefined} style={{ position: 'relative', height: '100%', background: route.screen === 'song' ? 'var(--surface-card)' : 'var(--bg-app)', color: 'var(--text-primary)', fontFamily: 'var(--font-sans)', overflow: 'hidden' }}>
       <div style={{ height: '100%', overflow: 'auto' }}>{body}</div>
       {tab && <TabBar tabs={tabsFor(window.PL.mode())} active={tab} onChange={id => setRoute({ screen: id })} style={{ position: 'absolute', left: 14, right: 14, bottom: 22, zIndex: 20 }} />}
     </div>

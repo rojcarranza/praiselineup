@@ -26,7 +26,7 @@ Screens (PRD 7.3 numbers in brackets):
 - `MergeScreen.jsx` — combine two songs: pick sections from each, reorder, choose one key (other song is transposed), live preview; saved as a new "Combined" song keeping both songs' credits
 - `IPadApp.jsx` - iPad frame + sidebar layout: sidebar, list column (This Sunday or Library), song chart detail (2 columns auto); Tools, Groups and Settings centered; stage mode full screen. With **iPad libraries** on Songs column (the default), the sidebar lists Home, Library, Tools and Groups with each group under it, and the column works as on iPhone: Library's home lists the libraries, and a library opens in the column with Back to Library; on Sidebar, each library sits under Library in the sidebar with its count, the column shows that library's songs, and Library itself shows search across libraries and the shelf
 - `ToolsScreen.jsx` — metronome [17], tuner [16], own-audio player [15]
-- `TeamScreen.jsx` — feed, schedule, members, new post sheet [18–21]
+- `TeamScreen.jsx` — feed, schedule, members, new post sheet [18–21]; a person in only this group also gets a + in the title bar, Start or join a group (`StartOrJoin` in `HomeScreens.jsx`), with Start a group and Join with a code
 - `ScheduleView.jsx` — schedule by service date with every role; your rows highlighted; leaders get Edit (assign sheet, per-role person picker, Save and notify team) and Add service; members get "Can't make it? Tell Anna" [20]
 - `SettingsScreen.jsx` — settings [22]
 - `App.jsx` — routing + floating tab bar; `data.js` — sample hymns, team, chord shapes
