@@ -326,10 +326,10 @@ PRD rule 23 is listed as four: songs, setlists, dates with church events, and th
 The rules `scripts/proofs.sh` holds are those whose piece is marked done in the [build plan](BUILD-PLAN.md).
 For the others, `ios/Tools/check_specs.py` runs the specs there are, which check the design, and that check is not tied to the shipped code.
 So a change to a file under `Covers` waits for the piece of each rule that covers it.
-R13 and R14 share one spec, `proofs/tla/AddSongIntake.tla`, and the tests in `proofs/cases/app/Tests/AddSongReplay` play its orders on the app's own `Import` folder, built for the Mac.
+R13 and R14 share one spec, `proofs/tla/AddSongIntake.tla`, and the program `AddSongReplay` in `proofs/cases/app/` plays its orders on the app's own `Import` folder, built for the Mac.
 That replay does not reach the screens' own code: that `ImportReviewScreen`, `SongEditorScreen` and `CombineScreen` save only from their Save button, and that `ImportRunOverlay` hands the run its library, is read, not checked.
 R14's replay plays a named set of sheets, not every sheet: what the reader is known to miss is in [TECH-SPEC.md](TECH-SPEC.md), section 15.
-`proofs/cases/app/` builds the app's own files for the Mac once, through links, and each rule that needs them adds a program or tests of its own there.
+`proofs/cases/app/` builds the app's own files for the Mac once, through links, and each rule that needs them adds a program of its own there.
 A file the linked folders gain is built with them, so a new type it takes from a screen needs a stand-in in `proofs/cases/app/Sources/PraiseLineup/StandIns.swift`.
 `proofs/cases/app/build.sh` builds it, and in Claude Code's sandbox on a Mac it builds without Swift's own sandbox, since macOS starts none inside another.
 That sandbox also has to let commands write to the temporary folder macOS gives each person, which Swift's build and the app's saves use there; until it does, the check says so and names the folder ([SETUP-FROM-ZERO.md](SETUP-FROM-ZERO.md), section 5).
