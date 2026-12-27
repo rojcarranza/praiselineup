@@ -173,7 +173,7 @@ def signing():
     if not profiles:
         raise NotRun("no wildcard provisioning profile lists a device, as a development profile does")
     mac = this_mac()
-    # macOS refuses to open a copy whose profile leaves this Mac out, and only `open` says so, after the build.
+    # A development profile covers only the devices it lists, and neither `codesign` nor the build checks that.
     profiles = [p for p in profiles if mac in p[1]["ProvisionedDevices"]]
     if not profiles:
         raise NotRun("no wildcard development profile lists this Mac")
