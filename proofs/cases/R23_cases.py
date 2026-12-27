@@ -17,9 +17,10 @@ A case is "<step> ; <step> ; ...", played on one phone in Just me. Grace and Hol
     relaunch                  the app is closed and opened again
     unreadable                the store's file is broken and the app is opened again, which keeps the file aside
     erase                     Start over
+    erase full                Start over on a phone with no room, which refuses the emptied store's file; there is room again right after
 
-First each thing alone, with Start over and without; then each lookup with Start over before each of its answers; the rest are drawn with a
-fixed seed.
+First each thing alone, with Start over and without; then each lookup with Start over before each of its answers; then what the store's file
+holds, on a phone with no room; the rest are drawn with a fixed seed, the last of them on a phone with no room.
 """
 
 import random
@@ -32,6 +33,7 @@ PICKS = ["link", "spotify", "apple", "spotify-sing-along", "apple-sing-along", "
 SINGLE = (
     ["save Grace", "save Grace ; note Grace", "open Grace", "share Grace", "share Grace ; front", "read Grace", "save Grace ; unreadable"]
     + [f"choose {c}" for c in CHOICES] + [f"pick {p} Grace" for p in PICKS])
+IN_THE_STORE = ["save Grace", "save Grace ; note Grace", "share Grace ; front", "save Grace ; unreadable", "save Grace ; unreadable ; save Holy"]
 LOOKUPS = {"time Grace": 4, "playlist D1": 1, "connect": 2, "connect ; answer ; answer ; spotify": 1}
 SONGS, DATES = ["Grace", "Holy"], ["D1", "D2"]
 
@@ -60,6 +62,8 @@ def cases():
             yield asked
             yield " ; ".join([asked, "erase"] + ["answer"] * 4)
             yield " ; ".join([asked, "erase", "relaunch", "answer"])
+    for step in IN_THE_STORE:
+        yield f"{step} ; erase full ; front ; relaunch"
     # What the next person does after Start over is theirs, and an answer still on its way to the one before is not kept beside it.
     yield "time Grace ; answer ; erase ; save Holy ; answer ; time Holy ; answer ; answer ; answer ; answer"
     yield "connect ; answer ; answer ; spotify ; erase ; connect ; answer ; answer ; answer"
@@ -67,6 +71,8 @@ def cases():
     draw = random.Random(23)
     for _ in range(110):
         yield drawn(draw)
+    for _ in range(40):
+        yield drawn(draw).replace("erase", "erase full")
 
 
 if __name__ == "__main__":

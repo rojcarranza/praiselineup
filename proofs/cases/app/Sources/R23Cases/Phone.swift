@@ -72,9 +72,10 @@ final class Phone {
                     return try await RecordingTempo.lookup(for: $0, store: answers, send: Self.send(web))
                 })
             let erase = DeviceErase(
-                chordTimer: timer, recentlyOpened: recent, settings: display, metronome: metronome, stageFocus: focus, calendar: calendar, push: push,
-                spotify: spotify, playback: SpotifyPlayback(), appStatus: status, analytics: analytics, practice: practice, defaults: settings,
-                groupDefaults: groupSettings, groupFolder: group, webAnswers: webAnswers, appIcon: { _ in })
+                storeFile: StoreFile.url(in: folder), chordTimer: timer, recentlyOpened: recent, settings: display, metronome: metronome,
+                stageFocus: focus, calendar: calendar, push: push, spotify: spotify, playback: SpotifyPlayback(), appStatus: status,
+                analytics: analytics, practice: practice, defaults: settings, groupDefaults: groupSettings, groupFolder: group,
+                webAnswers: webAnswers, appIcon: { _ in })
             store.onWiped = { erase.run() }
         }
 
@@ -155,10 +156,27 @@ final class Phone {
         case "unreadable":
             try! Data("no store".utf8).write(to: home.appendingPathComponent("store/church.json"))
             relaunch()
+        case "erase" where value == "full":
+            refuseNewFiles(true)
+            app.store.wipe()
+            refuseNewFiles(false)
         case "erase": app.store.wipe()
         default: fatalError("no step reads \(step)")
         }
         await app.web.rest()
+    }
+
+    /// Has the store's folder answer as on a phone with no room: a new file is refused, so the store's save is too, and a delete works. A folder
+    /// nobody may write to refuses deletes as well, so it takes an access control list.
+    private func refuseNewFiles(_ refused: Bool) {
+        let folder = home.appendingPathComponent("store")
+        let rule = refused ? "group:ABCDEFAB-CDEF-ABCD-EFAB-CDEF0000000C:everyone:12:deny:write\n" : ""
+        guard let list = acl_from_text("!#acl 1\n\(rule)") else { fatalError("no access control list: errno \(errno)") }
+        defer { acl_free(UnsafeMutableRawPointer(list)) }
+        guard acl_set_file(folder.path, ACL_TYPE_EXTENDED, list) == 0 else { fatalError("the folder took no list: errno \(errno)") }
+        let written = (try? Data().write(to: folder.appendingPathComponent("probe"), options: .atomic)) != nil
+        guard written != refused else { fatalError("the folder \(refused ? "still takes" : "takes no") new files") }
+        if written { try? FileManager.default.removeItem(at: folder.appendingPathComponent("probe")) }
     }
 
     private func relaunch() {

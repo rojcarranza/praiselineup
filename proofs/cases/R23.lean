@@ -35,7 +35,8 @@ def readEvent : List String → IO Event
   | ["noaccess"] => return .noAccess
   | ["relaunch"] => return .relaunch
   | ["unreadable"] => return .unreadable
-  | ["erase"] => return .startOver
+  | ["erase"] => return .startOver true
+  | ["erase", "full"] => return .startOver false
   | words => throw <| .userError s!"no step reads {words}"
 
 def shown : Entry → String

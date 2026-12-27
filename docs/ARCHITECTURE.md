@@ -340,8 +340,9 @@ R23's proof is of a design of everything the app keeps on the device for a Just 
 One thing stays, and only while the app has no Calendar access: which calendar entries it wrote, so it can remove them once access is back.
 `proofs/cases/R23.sh` ties it to the app: the program `R23Cases` in `proofs/cases/app/` plays the cases in `proofs/cases/R23.txt` on the app's own store, settings, lookups and erase code, one pretend phone a case, and lists everything left in its settings, its folders and the web answers it kept.
 The web, the calendar, the Keychain and the recording players are stand-ins there.
+In some cases the phone is full: its store folder refuses the emptied store's file, so only the erase's own delete removes the old one.
 Each step waits until every lookup is over or waits for the web, however long that takes, and the stand-in for the web is slow on purpose, so a busy computer gives the same answers as an idle one.
-The cases do not reach the lines of `AppDependencies` that hand the erase its parts, what Apple's and Spotify's own code keeps, a store file that cannot be written because the phone is full, or a song opened from another app that still waits for its review.
+The cases do not reach the lines of `AppDependencies` that hand the erase its parts, what Apple's and Spotify's own code keeps, what else a full phone refuses to write (its settings and the lists the widget and the share panel read), or a song opened from another app that still waits for its review.
 R2 and R5 hold in the spec for every order of two leaders' phones, two edits, one lost answer and a deletion, but without a leader removing a song: the spec's `SongSync-planned-removal*` runs cover that, by hand with `ios/Tools/check_specs.py` and for an Edit chart that always asks, and the replay plays removals on the app on each push.
 `proofs/cases/R2.sh` and `R5.sh` tie them to the app: the program `SongSyncCases` in `proofs/cases/app/` plays the order that breaks each rule in the spec, and other orders like it, on two phones, and holds the rule after every step.
 It makes the calls the screens make, and a pretend server answers.
