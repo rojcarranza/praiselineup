@@ -1089,6 +1089,8 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
 - The review (`ImportReviewScreen`) lists one song per CCLI number: several keys of one song become one song in the first file's key, with the other keys named.
   Songs already in the library are marked and not saved again, so importing the same files twice adds nothing.
   Save adds the new songs to `Store` with the writers, copyright, CCLI song number and licence as credits.
+  On an iPhone the review opens over the page the Library holds, and Save closes the review alone (`AppPlace.Event.reviewClosed`): a song page under it shows again, on the song it showed, with what is unsaved in Edit chart or in Edit as text (`LibraryPagesOrdersTests`, `ImportReviewUITests`).
+  Edit as text is a page the song page pushes itself, which SwiftUI closes when the stack's path grows, so that editor shows the review instead (`PLPageOver`).
 - ChordPro files go through the ChordPro parser; the credits directives of section 9 become song fields and credits.
 - The owner's church songs are the SongSelect sheets in the `SongSelect` folder of its Worship Chords folder (193 files and 140 songs when the import was built; the church keeps adding sheets), imported this way; nothing in Worship Lineup is read (PRD Q12), and the backend's `scripts/worship-lineup-import` is not needed for them.
 - `SongImportTests` read that folder in place on the owner's Mac (`PL_WORSHIP_CHORDS` points elsewhere) and are skipped where it is absent.

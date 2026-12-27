@@ -161,6 +161,7 @@ struct ToolsPlace: Equatable {
 ///   editor holds unsaved changes on it, also on an iPhone while another tab or Settings is in front. Another first page (a second group
 ///   joined, the last group left) starts with no page open.
 /// - Library keeps its pages. A song page goes when no group on this phone holds the song, unless it holds unsaved changes in the same way.
+///   An import review opened over a page closes alone.
 /// - Tools keeps Metronome or Tuner and the metronome's song.
 /// - A group's page stays open and shows whichever group is open. The iPad goes back to the list when another section is chosen.
 /// - Settings opens over the first tab. The iPhone keeps it there under another tab; the iPad closes it when another section is chosen.
@@ -214,6 +215,8 @@ struct AppPlace: Equatable {
         /// The Library's pages, as the system or a page that saved left them.
         case libraryStack([LibraryRoute])
         case libraryMoved(String)
+        /// The import review was saved or left: it alone closes, and the page it was opened over shows again with the work left on it.
+        case reviewClosed
         case toolSegment(ToolSegment)
         case walk(MetronomeWalk)
         /// A page that was open no longer shows. It is let go for good, so a song that comes back to the setlist opens no page by itself.
@@ -266,11 +269,14 @@ struct AppPlace: Equatable {
             next.lineup.pages = routes.compactMap(\.lineup)
         case .libraryOpened(let route, let onTop):
             guard !library.shows(route, facts) else { break }
-            next.library = LibraryPages(routes: onTop ? next.library.routes + [route] : [route], opens: library.opens + 1)
+            // The song page under a new page keeps the song Next or Previous moved it to, as its unsaved work is on that song.
+            next.library = LibraryPages(
+                routes: onTop ? next.library.routes + [route] : [route], moved: onTop && !route.isSong ? library.moved : nil, opens: library.opens + 1)
         case .libraryStack(let routes):
             if routes.first(where: \.isSong) != library.routes.first(where: \.isSong) { next.library.moved = nil }
             next.library.routes = routes
         case .libraryMoved(let id): next.library.moved = id
+        case .reviewClosed: next.library.routes.removeAll(where: \.isImportReview)
         case .toolSegment(let segment): next.tools.segment = segment
         case .walk(let walk): next.tools.walk = walk
         case .pagesLeft: break

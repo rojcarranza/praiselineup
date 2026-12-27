@@ -273,6 +273,7 @@ The UI test classes in `ios/PraiseLineupUITests`:
 - `GigUITests`
 - `GroupEventsUITests`
 - `GroupsUITests`
+- `ImportReviewUITests`
 - `InkUITests`
 - `JustMeUITests`
 - `LaunchContractUITests`

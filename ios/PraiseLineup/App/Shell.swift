@@ -46,13 +46,31 @@ struct PhoneShell: View {
 private struct LibraryStack: View {
     @Environment(AppNav.self) private var nav
     @Environment(LeaveGate.self) private var gate
+    /// The song page whose text editor is up. Edit as text pushes the editor itself, so the Library's pages do not hold it.
+    @State private var editorOver: LibraryRoute?
+
+    /// The import review opened over a song's text editor: that editor shows it (`PLPageOver`), as in the path it would close the editor.
+    private var reviewOverEditor: LibraryRoute? {
+        let pages = nav.libraryStack
+        guard let review = pages.last, review.isImportReview, let editorOver, pages.dropLast().last == editorOver else { return nil }
+        return review
+    }
 
     var body: some View {
-        NavigationStack(path: Binding(get: { nav.libraryStack }, set: { nav.send(.libraryStack($0)) })) {
+        NavigationStack(
+            path: Binding(
+                get: { reviewOverEditor == nil ? nav.libraryStack : nav.libraryStack.dropLast() }, set: { nav.send(.libraryStack($0)) })
+        ) {
             LibraryScreen { route in gate.request { nav.send(.libraryOpened(route, onTop: true)) } }.equatable()
                 .navigationDestination(for: LibraryRoute.self) { LibraryPage(route: $0) }
         }
         .environment(\.keptTab, .library)
+        .environment(
+            \.plPageOver,
+            PLPageOver(
+                page: reviewOverEditor.map { review in PLPageOver.Page(id: review) { AnyView(LibraryPage(route: review)) } },
+                pushed: { up in editorOver = up ? nav.libraryStack.last { !$0.isImportReview } : nil },
+                close: { nav.send(.reviewClosed) }))
     }
 }
 
@@ -85,7 +103,7 @@ private struct LibraryPage: View {
         case .song(let id):
             StackSongPage(opened: id, focus: focus, shown: nav.libraryStack.contains(route) ? nav.library.moved ?? id : nil) { nav.send(.libraryMoved($0)) }
         case .combine(let target): CombineScreen(target: target, onSaved: saved)
-        case .importReview(let review, let target): ImportReviewScreen(review: review, target: target, onSaved: { _ in nav.send(.libraryStack([])) })
+        case .importReview(let review, let target): ImportReviewScreen(review: review, target: target, onSaved: { _ in nav.send(.reviewClosed) })
         case .songEditor(let id): SongEditorScreen(songID: id, onSaved: saved)
         case .newSong(let target, let pasted): SongEditorScreen(songID: nil, pasted: pasted, target: target, onSaved: saved)
         }
