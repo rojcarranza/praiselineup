@@ -39,8 +39,8 @@ extension PictureSheet {
     /// One thing a row gives the chart. A row can hold several: "INTRO E" is a section name and a chord, and "4X" after a row is a note.
     enum Part {
         case label(String)
-        /// Chords with their places; `lead` is what stands before them ("for repeat:"), `trimmed` when marks that are no chord were left out.
-        case chords([SongSelectPDF.ChordToken], lead: String?, trimmed: Bool)
+        /// Chords with their places; `lead` is what stands before them ("for repeat:").
+        case chords([SongSelectPDF.ChordToken], lead: String?)
         case lyrics([SongSelectPDF.Run])
         /// How the line is played: "2x", "8 sec", "KEY CHANGE".
         case note(String)
@@ -58,7 +58,7 @@ extension PictureSheet {
         func isMark(_ word: String) -> Bool { SongSelectPDF.isChord(word) || SongSelectPDF.isBarMark(word) || word == "-" || isCount(word) }
         // Chords between bar lines, with how many times they are played: "D | C - G || 2X".
         if said.allSatisfy(isMark), said.contains(where: { $0.contains("|") }), said.contains(where: SongSelectPDF.isChord) {
-            return [.chords(words.map { .init(text: isCount($0.text) ? $0.text.lowercased() : $0.text, x: $0.x) }, lead: nil, trimmed: false)]
+            return [.chords(words.map { .init(text: isCount($0.text) ? $0.text.lowercased() : $0.text, x: $0.x, isUnsure: $0.isUnsure) }, lead: nil)]
         }
         // A section name, or words ending in a colon, with nothing but chords after them.
         if let start = words.indices.dropFirst().first(where: { said[$0...].allSatisfy(isMark) }), said[start...].contains(where: SongSelectPDF.isChord) {
@@ -67,18 +67,18 @@ extension PictureSheet {
             let chords = Array(words[start...])
             let played = isPlayedSection(title)
             if played || ChordsAboveWords.isLabel(title) && (chords.count > 1 || chords[0].text.count > 1) {
-                return [.label(SongSelectPDF.sectionTitle(title)), .chords(chords, lead: nil, trimmed: false)] + notes.map { .note($0) }
+                return [.label(SongSelectPDF.sectionTitle(title)), .chords(chords, lead: nil)] + notes.map { .note($0) }
             }
             // "(for repeat: G/B - A/C#)" is played; "Key: G" and "Key: D - E" say what the song is in.
             if name.hasSuffix(":"), start <= 4, chords.filter({ SongSelectPDF.isChord($0.text) }).count >= 2, !matches(name, #"(?i)\bkey\b"#) {
-                return [.chords(chords, lead: name.trimmingCharacters(in: CharacterSet(charactersIn: "( ")), trimmed: false)] + notes.map { .note($0) }
+                return [.chords(chords, lead: name.trimmingCharacters(in: CharacterSet(charactersIn: "( ")))] + notes.map { .note($0) }
             }
         }
         // Three chords or more and then words: a row of chords with the words they are played to written beside it.
         if let end = said.firstIndex(where: { !isMark($0) }), said[..<end].filter(SongSelectPDF.isChord).count >= 3, words.count - end >= 2,
             said[end...].filter({ matches($0, "[a-z]{2}") }).count * 2 > words.count - end, !said[end...].contains(where: SongSelectPDF.isChord)
         {
-            return [.chords(Array(words[..<end]), lead: nil, trimmed: false)] + (notes + [said[end...].joined(separator: " ")]).map { .note($0) }
+            return [.chords(Array(words[..<end]), lead: nil)] + (notes + [said[end...].joined(separator: " ")]).map { .note($0) }
         }
         let kept = notes.isEmpty ? row : cut(row, before: words.last.map(\.x) ?? first.x)
         let (_, kind, trimmed) = classified(kept)
@@ -88,7 +88,7 @@ extension PictureSheet {
             // Words written in capitals beside the chords say what happens there, "KEY CHANGE"; one of note letters and strokes alone,
             // "DIAA", is chords nobody could name.
             let beside = trimmed ? said.filter { matches($0, "^[A-Z]{3,}$") && matches($0, "[J-Z]") }.joined(separator: " ") : ""
-            return [.chords(tokens, lead: nil, trimmed: trimmed)] + ((beside.isEmpty ? [] : [beside]) + notes).map { .note($0) }
+            return [.chords(tokens, lead: nil)] + ((beside.isEmpty ? [] : [beside]) + notes).map { .note($0) }
         case .lyrics:
             // "(REPEAT)" with nothing else on its row says how the line above is played.
             let whole = said.joined(separator: " ")
@@ -131,11 +131,11 @@ extension PictureSheet {
             for glyph in run.glyphs {
                 if glyph.isWhitespace {
                     isInWord = false
-                } else if isInWord {
-                    words[words.count - 1].text += glyph.text
                 } else {
-                    words.append(.init(text: glyph.text, x: glyph.minX))
+                    if !isInWord { words.append(.init(text: "", x: glyph.minX)) }
                     isInWord = true
+                    words[words.count - 1].text += glyph.text
+                    if glyph.isUnsure { words[words.count - 1].isUnsure = true }
                 }
             }
         }

@@ -14,17 +14,25 @@ enum PictureSheet {
     /// The longest side, in pixels, a picture is read at; a bigger photo is scaled down first.
     static let readSize = 3200
 
+    /// One word of a line with its own box. `reread` is true for a word read in a second look at ink the first look left, or changed by a
+    /// repair; the check page marks its chords, and no others of its row.
+    struct Word {
+        var text: String
+        var rect: CGRect
+        var reread = false
+    }
+
     /// One recognised line: every letter with the left and right edge of its word spread over it, in pixels, y from the top.
     struct Line {
         var text: String
         var letters: [Letter]
         var minX: CGFloat, maxX: CGFloat, minY: CGFloat, maxY: CGFloat
         var confidence: Float
-        /// Each word with its own box. A tall observation can hold two lines of writing (chords written above the words), and the
-        /// words' boxes say which line each belongs to.
-        var words: [(text: String, rect: CGRect)] = []
-        /// True for text read in a second look at ink the first look left, matched to a chord or changed by a repair; the check page marks it.
-        var reread = false
+        /// A tall observation can hold two lines of writing (chords written above the words), and the words' boxes say which line each
+        /// belongs to.
+        var words: [Word] = []
+        /// True when any of its letters was read again or changed by a repair.
+        var reread: Bool { letters.contains(where: \.reread) }
         /// What the line covers on the page: its words' boxes, which hug slanted writing closer than the line's own box.
         var covered: [CGRect] {
             words.isEmpty
@@ -37,7 +45,9 @@ enum PictureSheet {
         func lowered(to height: CGFloat) -> Line {
             var line = self
             line.minY = maxY - height
-            line.words = words.map { ($0.text, CGRect(x: $0.rect.minX, y: $0.rect.maxY - height, width: $0.rect.width, height: height)) }
+            for index in words.indices {
+                line.words[index].rect = CGRect(x: words[index].rect.minX, y: words[index].rect.maxY - height, width: words[index].rect.width, height: height)
+            }
             return line
         }
     }
@@ -46,6 +56,8 @@ enum PictureSheet {
         var char: Character
         var minX: CGFloat
         var maxX: CGFloat
+        /// Its word's `reread`.
+        var reread = false
     }
 
     /// What a picture holds as a chart: the sections, the title and key it says, and which chords the reader was unsure of.
@@ -242,13 +254,12 @@ enum PictureSheet {
         let dy = rect.minY - CGFloat(Int(rect.height))
         return got.map { read in
             var line = read
-            line.letters = line.letters.map { Letter(char: $0.char, minX: $0.minX + dx, maxX: $0.maxX + dx) }
-            line.words = line.words.map { ($0.text, $0.rect.offsetBy(dx: dx, dy: dy)) }
+            line.letters = line.letters.map { Letter(char: $0.char, minX: $0.minX + dx, maxX: $0.maxX + dx, reread: true) }
+            line.words = line.words.map { Word(text: $0.text, rect: $0.rect.offsetBy(dx: dx, dy: dy), reread: true) }
             line.minX += dx
             line.maxX += dx
             line.minY += dy
             line.maxY += dy
-            line.reread = true
             return line
         }
     }
@@ -265,7 +276,7 @@ enum PictureSheet {
             }
         }
         if new.count == line.words.count { return line }
-        return new.isEmpty ? nil : Line(new, of: line)
+        return new.isEmpty ? nil : Line(new.map { Word(text: $0.text, rect: $0.rect, reread: true) }, of: line)
     }
 
     /// A second look can read the same mark the first look read, its box having missed the ink a little; a reread single chord
@@ -311,7 +322,7 @@ enum PictureSheet {
         for (tile, read) in zip(tiles, reads) {
             for var line in read {
                 line.letters = line.letters.map { Letter(char: $0.char, minX: $0.minX + tile.minX, maxX: $0.maxX + tile.minX) }
-                line.words = line.words.map { ($0.text, $0.rect.offsetBy(dx: tile.minX, dy: tile.minY)) }
+                line.words = line.words.map { Word(text: $0.text, rect: $0.rect.offsetBy(dx: tile.minX, dy: tile.minY)) }
                 line.minX += tile.minX
                 line.maxX += tile.minX
                 line.minY += tile.minY
@@ -365,7 +376,7 @@ enum PictureSheet {
             guard let candidate = observation.topCandidates(1).first else { return nil }
             let text = candidate.string
             var letters: [Letter] = []
-            var words: [(text: String, rect: CGRect)] = []
+            var words: [Word] = []
             var index = text.startIndex
             while index < text.endIndex {
                 if text[index] == " " {
@@ -378,7 +389,10 @@ enum PictureSheet {
                 let word = text[index..<end]
                 // A letter's own box comes back as its word's or line's box; the word's is reliable, so its letters share it equally.
                 if let box = candidate.boundingBox(for: index..<end)?.boundingBox.cgRect {
-                    words.append((String(word), CGRect(x: box.minX * width, y: (1 - box.maxY) * height, width: box.width * width, height: box.height * height)))
+                    words.append(
+                        Word(
+                            text: String(word),
+                            rect: CGRect(x: box.minX * width, y: (1 - box.maxY) * height, width: box.width * width, height: box.height * height)))
                     let minX = box.minX * width
                     let step = box.width * width / CGFloat(word.count)
                     for (k, char) in word.enumerated() {
@@ -483,10 +497,10 @@ enum PictureSheet {
                             started = true
                             notes.settle(&builder)
                             builder.label(name)
-                        case .chords(let tokens, let lead, let trimmed):
+                        case .chords(let tokens, let lead):
                             started = true
                             notes.settle(&builder)
-                            builder.chords(tokens, size: size, y: y, unsure: trimmed || row.contains { $0.isUnsure })
+                            builder.chords(tokens, size: size, y: y)
                             if let lead { builder.lyrics([SongSelectPDF.Glyph(text: lead, minX: 0, maxX: 0)], size: size, y: y) }
                         case .note(let text):
                             if started, !inFooter { notes.add(text, y: y) }
@@ -563,7 +577,7 @@ enum PictureSheet {
             kind = .label(SongSelectPDF.sectionTitle(named))
         }
         // Handwriting leaves a stray mark or two on a row of chords: a row that is mostly chords is a chord row, and
-        // the marks that are no chord are left out. Its chords are marked for the check page.
+        // the marks that are no chord are left out.
         var trimmed = false
         if case .lyrics = kind {
             let tokens = SongSelectPDF.tokens(of: row)
@@ -610,10 +624,10 @@ enum PictureSheet {
             return line.words.map { word in
                 var piece = Line(
                     text: word.text, letters: [], minX: word.rect.minX, maxX: word.rect.maxX, minY: word.rect.minY, maxY: word.rect.maxY,
-                    confidence: line.confidence, reread: line.reread)
+                    confidence: line.confidence)
                 let step = word.rect.width / CGFloat(word.text.count)
                 piece.letters = word.text.enumerated().map {
-                    Letter(char: $1, minX: word.rect.minX + step * CGFloat($0), maxX: word.rect.minX + step * CGFloat($0 + 1))
+                    Letter(char: $1, minX: word.rect.minX + step * CGFloat($0), maxX: word.rect.minX + step * CGFloat($0 + 1), reread: word.reread)
                 }
                 piece.words = [word]
                 return piece
@@ -653,14 +667,14 @@ enum PictureSheet {
     /// "G/B      C" is two runs at their own places, as a PDF draws them. Points of a 612-wide page, y up.
     private static func runs(of line: Line, scale: CGFloat, pageHeight: CGFloat) -> [SongSelectPDF.Run] {
         // A space has no box of its own: it sits between the letters around it.
-        var points: [(char: String, minX: CGFloat, maxX: CGFloat)] = []
+        var points: [(char: String, minX: CGFloat, maxX: CGFloat, reread: Bool)] = []
         for (i, letter) in line.letters.enumerated() {
             if letter.char == " " {
                 let left = points.last?.maxX ?? line.minX * scale
                 let right = line.letters[(i + 1)...].first { $0.char != " " }.map { $0.minX * scale } ?? left
-                points.append((" ", left, max(left, right)))
+                points.append((" ", left, max(left, right), false))
             } else {
-                points.append((String(letter.char), letter.minX * scale, letter.maxX * scale))
+                points.append((String(letter.char), letter.minX * scale, letter.maxX * scale, letter.reread))
             }
         }
         let size = (line.maxY - line.minY) * scale
@@ -668,7 +682,8 @@ enum PictureSheet {
         // "[Chorus]"; a bracket can read as J
         if label.hasPrefix("["), label.hasSuffix("]") || label.hasSuffix("J") { label = String(label.dropFirst().dropLast()) }
         let minY = pageHeight - line.maxY * scale
-        let unsure = line.confidence < 0.5 || line.reread
+        // The reader says how sure it was of a line, not of each word.
+        let isUnsureLine = line.confidence < 0.5
         var out: [SongSelectPDF.Run] = []
         var current: [SongSelectPDF.Glyph] = []
         func flush() {
@@ -679,9 +694,8 @@ enum PictureSheet {
             }
             var text = current.map(\.text).joined().trimmingCharacters(in: .whitespaces)
             if label != line.text.trimmingCharacters(in: .whitespaces), out.isEmpty { text = label }
-            var run = SongSelectPDF.Run(
+            let run = SongSelectPDF.Run(
                 text: text, glyphs: Array(current.drop(while: \.isWhitespace)), minX: first.minX, maxX: last.maxX, minY: minY, fontName: "", size: size)
-            run.isUnsure = unsure
             out.append(run)
             current = []
         }
@@ -689,7 +703,9 @@ enum PictureSheet {
         for point in points {
             let isSpace = point.char == " "
             if !isSpace, let lastInk, point.minX - lastInk > size * runGap { flush() }
-            current.append(SongSelectPDF.Glyph(text: point.char, minX: point.minX, maxX: point.maxX, startsRun: current.isEmpty))
+            current.append(
+                SongSelectPDF.Glyph(
+                    text: point.char, minX: point.minX, maxX: point.maxX, startsRun: current.isEmpty, isUnsure: isUnsureLine || point.reread))
             if !isSpace { lastInk = point.maxX }
         }
         flush()
@@ -929,8 +945,8 @@ struct Ink {
             guard clear, let letter = order.first?.key else { continue }
             found.append(
                 PictureSheet.Line(
-                    text: letter, letters: [.init(char: Character(letter), minX: r.minX, maxX: r.maxX)],
-                    minX: r.minX, maxX: r.maxX, minY: r.minY, maxY: r.maxY, confidence: 0.5, reread: true))
+                    text: letter, letters: [.init(char: Character(letter), minX: r.minX, maxX: r.maxX, reread: true)],
+                    minX: r.minX, maxX: r.maxX, minY: r.minY, maxY: r.maxY, confidence: 0.5))
         }
         return found
     }

@@ -105,13 +105,13 @@ extension PictureSheet {
         }
     }
 
-    /// Words spread over one box by their lengths.
-    private static func words(_ words: [String], over box: CGRect) -> [(text: String, rect: CGRect)] {
+    /// Words spread over one box by their lengths. `reread` says which were read again or repaired; without it all were.
+    private static func words(_ words: [String], over box: CGRect, reread: [Bool]? = nil) -> [Word] {
         let step = box.width / CGFloat(words.reduce(0) { $0 + $1.count })
         var x = box.minX
-        return words.map { word in
+        return zip(words, reread ?? words.map { _ in true }).map { word, reread in
             defer { x += step * CGFloat(word.count) }
-            return (word, CGRect(x: x, y: box.minY, width: step * CGFloat(word.count), height: box.height))
+            return Word(text: word, rect: CGRect(x: x, y: box.minY, width: step * CGFloat(word.count), height: box.height), reread: reread)
         }
     }
 
@@ -124,7 +124,8 @@ extension PictureSheet {
     }
 
     /// The page's lines with each word that stands on a row of chords and is no chord looked at again, and each that has a bar line or a
-    /// raised figure its text says nothing of. A word is changed only when the new readings agree on chords; words of the song are left alone.
+    /// raised figure its text says nothing of. A word is changed only when the new readings agree on chords; words of the song are left alone,
+    /// and so is a word the new readings say the same of, which is surer than before and not marked for it.
     static func lookedAgain(_ lines: [Line], in image: CGImage, ink: Ink) async -> [Line] {
         var doubts: [(line: Int, word: Int, pieces: [Piece])] = []
         for (number, line) in lines.enumerated() where !isWords(line) {
@@ -141,22 +142,25 @@ extension PictureSheet {
         }
         let marks = doubts.flatMap(\.pieces).compactMap { if case .mark(let box) = $0 { box } else { nil } }
         var read = await readings(of: marks, in: image, ink: ink)[...]
-        var changed: [Int: [Int: [(text: String, rect: CGRect)]]] = [:]
+        var changed: [Int: [Int: [Word]]] = [:]
         for (number, index, pieces) in doubts {
             var own = texts(of: lines[number].words[index].text, between: pieces)[...]
-            let texts = pieces.map { piece -> [(text: String, rect: CGRect)]? in
+            let texts = pieces.map { piece -> [Word]? in
                 switch piece {
-                case .bar(let box, let text): return [(text, box)]
+                case .bar(let box, let text): return [Word(text: text, rect: box)]
                 case .mark(let box):
                     let said = read.removeFirst()
                     // A dash that runs into a bar line joins nothing.
                     guard pieces.count > 1 else { return agreed(looks: said).map { words($0, over: box) } }
-                    if let own = own.popFirst() { return words(own, over: box) }
+                    if let own = own.popFirst() { return words(own.pieces, over: box, reread: areRepaired(own.pieces, from: own.text)) }
                     let trimmed = said.map { $0.map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "-")) } }
                     return (agreed(looks: trimmed) ?? agreed(looks: trimmed, with: lines[number].words[index].text)).map { words($0, over: box) }
                 }
             }
-            if texts.allSatisfy({ $0 != nil }) { changed[number, default: [:]][index] = texts.flatMap { $0 ?? [] } }
+            let read = texts.compactMap { $0 }
+            if read.count == texts.count, read.joined().map(\.text) != [lines[number].words[index].text] {
+                changed[number, default: [:]][index] = Array(read.joined())
+            }
         }
         return lines.enumerated().map { number, line in
             guard let changed = changed[number] else { return line }
@@ -185,15 +189,15 @@ extension PictureSheet {
         return pieces
     }
 
-    /// The chords of a word at each of its marks when its text names every bar line by a letter it looks like, "D", "C-G" and "2X" of
-    /// "DIC-GH2X", where the H is a double bar; empty when it does not.
-    private static func texts(of word: String, between pieces: [Piece]) -> [[String]] {
+    /// The text of a word at each of its marks and the chords it stands for, when the text names every bar line by a letter it looks like:
+    /// "D", "C-G" and "2X" of "DIC-GH2X", where the H is a double bar. Empty when it does not.
+    private static func texts(of word: String, between pieces: [Piece]) -> [(text: String, pieces: [String])] {
         let marks = pieces.filter { if case .mark = $0 { true } else { false } }.count
         let hasDouble = pieces.contains { if case .bar(_, "||") = $0 { true } else { false } }
-        let texts = word.split(whereSeparator: { (hasDouble ? "|Il1f!H" : "|Il1f!").contains($0) }).map {
-            repairedToken(String($0)).map { isCount($0) ? $0.lowercased() : $0 }
+        let texts = word.split(whereSeparator: { (hasDouble ? "|Il1f!H" : "|Il1f!").contains($0) }).map(String.init).map { text in
+            (text: text, pieces: repairedToken(text).map { isCount($0) ? $0.lowercased() : $0 })
         }
-        guard texts.count == marks, texts.joined().allSatisfy(isRead) else { return [] }
+        guard texts.count == marks, texts.flatMap(\.pieces).allSatisfy(isRead) else { return [] }
         return texts
     }
 
@@ -217,8 +221,8 @@ extension PictureSheet {
 }
 
 extension PictureSheet.Line {
-    /// `line` with these words in place of its own, their letters spread evenly over them, marked as read again.
-    init(_ words: [(text: String, rect: CGRect)], of line: Self) {
+    /// `line` with these words in place of its own, their letters spread evenly over them.
+    init(_ words: [PictureSheet.Word], of line: Self) {
         self = line
         self.words = words
         text = words.map(\.text).joined(separator: " ")
@@ -228,8 +232,9 @@ extension PictureSheet.Line {
         for word in words {
             if !letters.isEmpty { letters.append(.init(char: " ", minX: -1, maxX: -1)) }
             let step = word.rect.width / CGFloat(word.text.count)
-            letters += word.text.enumerated().map { .init(char: $1, minX: word.rect.minX + step * CGFloat($0), maxX: word.rect.minX + step * CGFloat($0 + 1)) }
+            letters += word.text.enumerated().map {
+                .init(char: $1, minX: word.rect.minX + step * CGFloat($0), maxX: word.rect.minX + step * CGFloat($0 + 1), reread: word.reread)
+            }
         }
-        reread = true
     }
 }
