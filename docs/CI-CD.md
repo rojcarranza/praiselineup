@@ -106,6 +106,7 @@ Tests of the scripts:
 - `python3 ios/Tools/test_sanitizer_crash.py`
 - `python3 ios/Tools/test_nightly_uncounted_crash.py`
 - `python3 ios/Tools/test_nightly_chart_fit.py`
+- `python3 ios/Tools/test_nightly_pictures_ios.py`
 - `python3 ios/Tools/test_nightly_rerun.py`
 - `python3 ios/Tools/test_nightly_rerun_run.py`
 - `python3 ios/Tools/test_build_in_checkout.py`
@@ -181,7 +182,9 @@ flowchart TD
     start["Started by hand before a TestFlight upload,<br/>on the Mac the release is cut from"] --> check{"Newest origin/main already has a result on this Mac,<br/>or a run holds the lock?"}
     check -- "yes" --> idle["Stop: nothing to do"]
     check -- "no" --> ff["Fast-forward a clean clone of main"]
-    ff --> stages["Stages: live sync tests, two-person journey,<br/>speed stage, unsigned release archive,<br/>Mac smoke check, Thread Sanitizer stages, the chart fit on every song without the sanitizer,<br/>every UI suite on an iPhone and an iPad"]
+    ff --> ios{"A simulator runtime of the<br/>approved pictures' iOS version?"}
+    ios -- "no" --> refuse["Stop: name the version and<br/>how to install it, write no result"]
+    ios -- "yes" --> stages["Stages: live sync tests, two-person journey,<br/>speed stage, unsigned release archive,<br/>Mac smoke check, Thread Sanitizer stages, the chart fit on every song without the sanitizer,<br/>every UI suite on an iPhone and an iPad"]
     stages --> result["result file: passed or failed, with the commit<br/>summary.md in the run folder"]
     result --> notify["macOS notification, a comment on issue 690<br/>with the failing test ids and the commit range,<br/>and a commit status on the tested commit"]
     result --> upload["release.py upload reads the result<br/>for the commit it builds"]
@@ -195,6 +198,8 @@ flowchart TD
 - It tests the newest `origin/main` once: it stops when that commit already has a result (unless given `--again`), or when a run holds the lock.
   Merges made during a run are not in it.
   (Fact: the script, `test_nightly_stop.py`.)
+- Its iPhone UI stage runs on the iOS version `ios/ShotBaselines/ios-version` names, the only one the approved pictures are compared on; a Mac without that simulator runtime is refused before anything is built, with status 4 and no result.
+  (Fact: `ios/Tools/pictures_runtime.sh`, `test_nightly_pictures_ios.py`.)
 - The stages are listed in `docs/TECH-SPEC.md` section 16 ("Full run" and the other rows): the live sync tests, the two-person journey, the speed stage, the unsigned release archive (`ios/Tools/check_archive.py build`: the upload's id writers, then checks that the three ids are not empty, the live server address, the privacy manifest, that the ChordDiagrams resource bundle holds both chord shape files and their licence and the StarterSongs bundle the starter songs, the three extensions, that `Payments.releaseEnabled` is false, and that neither the binary nor its dSYM holds the name of a test seed or stand-in such as `seedTwoGroups` or `FakeStorefront`; PLS-813, part 3), the Mac smoke check (`ios/Tools/mac_smoke.py`, on a Mac whose nightly folder holds `mac-smoke-signing`), both Thread Sanitizer stages, the chart fit on every song without the sanitizer (the one test that takes a sample of them under it), and every UI suite on an iPhone 18 Pro and an iPad Pro 11-inch, one simulator each by default (`PL_NIGHTLY_UI_WORKERS`).
 - A finished full run that failed only in tests can be rerun on the same app code with test-only fixes from `main` (`--rerun <commit> --fix <commit>`): only the failed and changed tests run, and when all pass the failed commit is passed by both runs.
   What refuses it is in `docs/RELEASING.md`, "Rerun what failed".

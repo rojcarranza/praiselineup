@@ -351,8 +351,9 @@ class GatePackages(GateFixture):
 
 
 class GateSimulatorRuntime(unittest.TestCase):
-    """Intent (PLS-1233, the captain's choice): the nightly's iPhone stage runs on iOS 27.0 like a task's checks, so the gate's base simulator
-    it clones is on the lowest runtime at or above the app's 27.0, not simctl's newest; a base on another runtime is replaced."""
+    """Intent (PLS-1233, the captain's choice): the full run's stages run on iOS 27.0 like a task's checks, so the gate's base simulator
+    they clone is on the lowest runtime at or above the app's 27.0, not simctl's newest; a base on another runtime is replaced.
+    The iPhone UI stage has a base of its own (test_nightly_pictures_ios.py)."""
 
     RUNTIMES = "27.0 com.apple.CoreSimulator.SimRuntime.iOS-27-0\n27.2 com.apple.CoreSimulator.SimRuntime.iOS-27-2\n27.3 com.apple.CoreSimulator.SimRuntime.iOS-27-3\n"
     R270 = "com.apple.CoreSimulator.SimRuntime.iOS-27-0"

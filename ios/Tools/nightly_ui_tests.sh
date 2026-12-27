@@ -35,6 +35,7 @@
 #   6. the server's tests under the Thread Sanitizer (the backend's scripts/test-tsan.sh, built in the kept folder PL_TEST_SCRATCH,
 #      default ~/Library/Caches/PraiseLineup/server-tests), and
 #   7. every UI suite on an iPhone 18 Pro and then, once that has ended, every UI suite on an iPad Pro 11-inch, each from its own copy of the build.
+#      The iPhone's runs on the iOS version the approved pictures are for (ios/ShotBaselines/ios-version, pictures_runtime.sh), since it compares them. A Mac without that version ends the run with status 4 before anything is built, with no result.
 #      Each stage is one simulator (PL_NIGHTLY_UI_WORKERS, default 1). The iPad's clone is booted and settled (settle_simulator.py) only
 #      when its stage starts. PL_NIGHTLY_UI_LANES=together runs them at the same time instead, two simulators in use at once, with both
 #      clones booted and settled one after the other before either stage starts its tests: four did not fit a 24 GB Mac (issue #716).
@@ -364,14 +365,14 @@ cleanup() {
   [ -n "$lanes" ] && lane_rows "the run ended while it ran"
   stop_child "$wd"
   stop_child "$dpid"
-  finish
+  [ -n "$refused" ] || finish
   for s in $(cat "$sims"); do xcrun simctl shutdown "$s" 2> /dev/null; xcrun simctl delete "$s" 2> /dev/null; done
   stop_server
   # The builds are not needed once the run has ended: the result bundles, logs and summary stay, the derived data goes (GBs a run).
   rm -rf "$run/DerivedData" "$run/DerivedDataSpeed" "$run/DerivedDataArchive" "$run/DerivedData-ipad"
   [ -n "$work" ] && git -C "$repo" worktree remove --force "$work" 2> /dev/null
   [ -n "$backend_work" ] && git -C "$backend_repo" worktree remove --force "$backend_work" 2> /dev/null
-  rm -rf "$lock"
+  rm -rf "$lock" ${refused:+"$run"}
 }
 # Stops a child of this script and everything it started, and waits for it. A process that ended on its own may have handed its pid
 # to an unrelated one, so only a pid whose parent is this script is stopped.
@@ -386,6 +387,7 @@ dpid=""    # phase D's run, in the background while C runs
 lanes=""   # the UI stages, started together though the iPad's waits for the iPhone's, "<pid>:<key>" each, in the order their rows go into stages.tsv
 commit=unknown
 full_commit=
+refused=   # 1 when this Mac cannot run what was asked: the run leaves no folder, so no result says the commit was tested
 trap cleanup EXIT
 # The whole run stops after PL_NIGHTLY_TOTAL_LIMIT seconds (default 9 hours), even when a simulator command hangs. The timer acts
 # only when its sleep ran out: cleanup stops that sleep first, and the timer's shell must then end without a row or a kill (issue #180).
@@ -423,6 +425,12 @@ else
   git -C "$repo" worktree add --detach --quiet "$work" "$ref" || { log "no checkout of $ref"; exit 1; }
   src=$work
 fi
+# Every picture test fails on another iOS version, so a Mac without the pictures' one hears it now, not hours into the run.
+pictures=""
+if wanted phones && ! pictures=$(sh "$here/pictures_runtime.sh" "$src"); then
+  echo "Nothing was run. The iPhone UI stage compares the pictures; --only runs the other stages without it." >&2
+  refused=1; exit 4
+fi
 if [ $mode = here ]; then
   backend_src=$backend_repo
 elif [ -f "$backend_repo/Package.swift" ]; then
@@ -452,20 +460,18 @@ proj="$src/ios/PraiseLineup.xcodeproj"
 
 # --- Simulators: a base per device kept shut down, a clone per run ---
 # A clone of a shut-down simulator starts from the base's clean state; nothing runs on a base.
-# Prints the id of a new clone of the base called $1 (made from device type $2 when missing), named $3.
+# Prints the id of a new clone of the base called $1 (made from device type $2 when missing, on runtime $4 or the newest), named $3.
 clone_of() {
   base=$(xcrun simctl list devices available | sed -n "s/^ *$1 (\([0-9A-F-]*\)).*/\1/p" | head -n 1)
-  if [ -z "$base" ]; then
-    base=$(xcrun simctl create "$1" "$2") || return 1
-  fi
+  [ -n "$base" ] || base=$(xcrun simctl create "$1" "$2" ${4:+"$4"}) || return 1
   xcrun simctl shutdown "$base" 2> /dev/null
   clone=$(xcrun simctl clone "$base" "$3") || return 1
   # The bases are never booted, so every clone needs its look stored before its first start.
   sh "$here/store_look.sh" "$clone" || return 1
   echo "$clone"
 }
-new_sim() { # $1 label, $2 base name, $3 device type
-  id=$(clone_of "$2" "$3" "PL-nightly run $$ $1") || { log "no simulator for $1"; return 1; }
+new_sim() { # $1 label, $2 base name, $3 device type, $4 the base's runtime or nothing
+  id=$(clone_of "$2" "$3" "PL-nightly run $$ $1" "${4:-}") || { log "no simulator for $1"; return 1; }
   echo "$id" >> "$sims"
   echo "$id"
 }
@@ -479,6 +485,7 @@ xcrun simctl list devices | sed -n 's/^ *PL-nightly run \([0-9]*\) .*(\([0-9A-F-
 done
 sh "$here/make_gate_simulator.sh" > /dev/null
 phone_base='PL-gate iPhone 18 Pro'
+pictures_base=${pictures:+"PL-nightly base ${pictures##*.} iPhone 18 Pro"}   # one for each version, so new pictures never run on the old one's
 ipad_base='PL-nightly base iPad Pro 11-inch'
 ipad_type='iPad Pro 11-inch (M5)'
 
@@ -619,11 +626,8 @@ ui_lane() { # $1 iphone or ipad, $2 udid, $3 derived data, $4 pid to wait for
     # the first runs everything but the four suites that share this run's local server on that many simulators at once
     # (xcodebuild clones the lane's simulator for each further worker); the second runs those four one at a time on the lane's
     # own simulator, since they write to the one server. Only a whole-bundle selection has a second pass.
-    if [ "$ui_workers" -gt 1 ]; then
-      parallel="-parallel-testing-enabled YES -parallel-testing-worker-count $ui_workers"
-    else
-      parallel="-parallel-testing-enabled NO"
-    fi
+    parallel="-parallel-testing-enabled NO"
+    [ "$ui_workers" -gt 1 ] && parallel="-parallel-testing-enabled YES -parallel-testing-worker-count $ui_workers"
     # The four screenshot harnesses are in this pass and skip unless asked: on the iPhone they compare each steady state with its
     # approved picture in ios/ShotBaselines. Nothing else ran the comparison, so 53 commits over 12 days left most pictures
     # failing unseen (PLS-1233). The iPad has no approved pictures, and the local server pass holds no harness.
@@ -947,9 +951,7 @@ fi
 # --- The UI suites on an iPhone and then an iPad (side by side with PL_NIGHTLY_UI_LANES=together) ---
 # The two xcodebuild runs each take derived data of their own, so they could run at once: the iPad's is a copy of the build's, an APFS clone where it can be.
 if [ $built -eq 0 ] && { wanted phones || wanted ipad; }; then
-  if wanted phones; then
-    phone_sim=$(new_sim iphone "$phone_base" 'iPhone 18 Pro')
-  fi
+  wanted phones && phone_sim=$(new_sim iphone "${pictures_base:-$phone_base}" 'iPhone 18 Pro' "$pictures")
   if wanted ipad; then
     ipad_sim=$(new_sim ipad "$ipad_base" "$ipad_type")
     cp -c -R "$dd" "$run/DerivedData-ipad" 2> /dev/null || { rm -rf "$run/DerivedData-ipad"; cp -R "$dd" "$run/DerivedData-ipad"; }

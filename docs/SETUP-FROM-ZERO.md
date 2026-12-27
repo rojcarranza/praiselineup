@@ -200,7 +200,7 @@ Open the pull request yourself with `Closes #<issue number>` in its text.
 
 ## 15. Run the full run on a Mac
 
-The full run (`ios/Tools/nightly_ui_tests.sh`, see `ios/README.md`) needs a Mac with Xcode, the iOS simulator runtime, Docker with Postgres for the backend's tests, `gh` signed in to GitHub and `gh-axi` installed (the run's post to GitHub uses it, and it runs `gh` underneath), a clone of the backend at `~/Dev/github.com/rojcarranza/praiselineup-backend` (or `PL_BACKEND_DIR`), and about 24 GB of memory for the two simulators it uses at most at once.
+The full run (`ios/Tools/nightly_ui_tests.sh`, see `ios/README.md`) needs a Mac with Xcode, the iOS simulator runtime, one of the version `ios/ShotBaselines/ios-version` names (`xcodebuild -downloadPlatform iOS -buildVersion <version>` installs it; without it the run refuses to start), Docker with Postgres for the backend's tests, `gh` signed in to GitHub and `gh-axi` installed (the run's post to GitHub uses it, and it runs `gh` underneath), a clone of the backend at `~/Dev/github.com/rojcarranza/praiselineup-backend` (or `PL_BACKEND_DIR`), and about 24 GB of memory for the two simulators it uses at most at once.
 Keep this clone clean and on `main`: the script fast-forwards it before a full run and runs the scripts in it.
 Its release archive stage writes the Google, Spotify and TelemetryDeck ids from Infisical, so the Mac also needs the `infisical` command and the nightly's own Infisical login ([SECRETS.md](SECRETS.md), "The nightly's own Infisical login"); without them every run's `Release archive, unsigned` row fails.
 

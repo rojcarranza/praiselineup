@@ -8,8 +8,8 @@ set -u
 
 name='PL-gate iPhone 18 Pro'
 # The runtime is task_simulator.sh's pick, the lowest one at or above the app's own lowest iOS, not simctl's newest: the full run's
-# iPhone stage clones this simulator, so it runs on what the tasks' simulators run on, and the approved pictures pass only on the
-# iOS ios/ShotBaselines/ios-version names. Empty when the pick cannot be read, so a Mac that cannot say keeps simctl's choice and an existing simulator.
+# stages clone this simulator too, so they run on what the tasks' simulators run on. Only its iPhone UI stage does not: that one
+# compares the approved pictures and needs their iOS version (pictures_runtime.sh). Empty when the pick cannot be read, so a Mac that cannot say keeps simctl's choice and an existing simulator.
 wanted=$(sh "$(dirname "$0")/task_simulator.sh" runtime --device 'iPhone 18 Pro' 2> /dev/null || true)
 # Prints "<runtime> <udid>" for each simulator of the gate's name.
 placed() {

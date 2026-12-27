@@ -14,7 +14,8 @@
 #   task_simulator.sh sweep                                    shut down every booted PL-<id> or base simulator no run is using
 #   task_simulator.sh expire                                   shut down the simulators that runs left booted $idle_limit seconds ago or longer
 #   task_simulator.sh list                                     list the PL-<id> simulators and their state
-#   task_simulator.sh runtime [--device <type>]                print the runtime a new simulator of that type gets (PL_SIM_RUNTIME ignored), or nothing
+#   task_simulator.sh runtime [--device <type>] [--ios <v>]    print the runtime a new simulator of that type gets (PL_SIM_RUNTIME ignored), or nothing;
+#                                                              with --ios 27.3, this Mac's runtime of that iOS version, or nothing when it has none
 #
 # --second is the task's second simulator of that device, "PL-<id> <type> 2", for a task that runs on two at once
 # (compare_screenshots.sh --two). It takes one of the Mac's places like any other, and up, down and delete take --second too.
@@ -96,6 +97,7 @@ usage() {
 usage: task_simulator.sh run [--task <id>] [--device <type>] [--second] [--processors <n> --memory-mib <n>] -- <program> [arguments]
        task_simulator.sh up|down|delete [--task <id>] [--device <type>] [--second]
        task_simulator.sh sweep | expire | list
+       task_simulator.sh runtime [--device <type>] [--ios <version>]
 EOF
   exit 2
 }
@@ -296,7 +298,8 @@ device_type_id() {
 
 # Sets $runtime to the runtime to make device type $type_id with: PL_SIM_RUNTIME when set, else the lowest available runtime,
 # at or above $lowest_ios, whose supported device types include it, or to nothing when this Mac has none. It is read from
-# the Mac, never assumed: one Mac can lack iOS 27.0, and only the iPhone Duo's own runtimes make an iPhone Duo. Call it
+# the Mac, never assumed: one Mac can lack iOS 27.0, and only the iPhone Duo's own runtimes make an iPhone Duo. With $ios set,
+# only a runtime of that version counts, by its major and minor numbers, as ShotRun.swift compares them. Call it
 # directly, never inside $( ), so that a runtime list that cannot be read ends the script.
 pick_runtime() {
   runtime=$runtime_asked
@@ -306,12 +309,13 @@ pick_runtime() {
 import json, sys
 def version(text):
     return tuple(int(part) for part in text.split("."))
-device_type, lowest = sys.argv[1], version(sys.argv[2])
+device_type, lowest, ios = sys.argv[1], version(sys.argv[2]), sys.argv[3]
 fits = [r for r in json.load(sys.stdin)["runtimes"]
-        if version(r["version"]) >= lowest and any(t["identifier"] == device_type for t in r["supportedDeviceTypes"])]
+        if version(r["version"]) >= lowest and any(t["identifier"] == device_type for t in r["supportedDeviceTypes"])
+        and (not ios or version(r["version"])[:2] == version(ios)[:2])]
 if fits:
     print(min(fits, key=lambda r: version(r["version"]))["identifier"])
-' "$type_id" "$lowest_ios")
+' "$type_id" "$lowest_ios" "$ios")
 }
 
 # Shuts down the simulator with id $2 of a closed task of app $1, and deletes it when that is this app. Fails when a build or
@@ -809,10 +813,11 @@ cmd_sweep() {
 }
 
 # Prints the runtime a new simulator of $device would get, for make_gate_simulator.sh, so the gate's base simulator and the tasks'
-# own use one pick and one lowest iOS.
+# own use one pick and one lowest iOS; with --ios, the runtime of that version, for pictures_runtime.sh.
 cmd_runtime() {
   type_id=$(device_type_id)
-  [ -n "$type_id" ] || return 0
+  # No device type means simctl did not answer: asked for a version, nothing printed would read as "not installed".
+  [ -n "$type_id" ] || { [ -z "$ios" ]; return; }
   runtime_asked=""
   pick_runtime
   [ -z "$runtime" ] || echo "$runtime"
@@ -835,11 +840,13 @@ task=""
 device=iphone
 second=""
 program=""
+ios=""
 while [ $# -gt 0 ]; do
   case $1 in
     --task) task=$2; shift 2 ;;
     --device) device=$2; shift 2 ;;
     --second) second=--second; shift ;;
+    --ios) [ "$cmd" = runtime ] && [ -n "${2:-}" ] || usage; ios=$2; shift 2 ;;
     --processors) [ "$cmd" = run ] || usage; processors=$2; shift 2 ;;
     --memory-mib) [ "$cmd" = run ] || usage; memory=$2; shift 2 ;;
     # From run_in_line only: the run is inside the Mac's line, and the file $placed says it found no place there.

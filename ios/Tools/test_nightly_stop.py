@@ -41,7 +41,7 @@ when no run holds the lock, and starts again from the new files when the tools c
 main has; every run deletes its derived data when it ends and the next run deletes what a killed one left, and a run older than 14 days
 keeps only its result (which release.py upload reads) and its summary.
 
-Everything runs in a scratch PL_NIGHTLY_HOME with stand-ins for xcodebuild, xcrun, osascript and caffeinate on
+Everything runs in a scratch PL_NIGHTLY_HOME with stand-ins for xcodebuild, xcrun, osascript, caffeinate and one ps call on
 PATH; no simulator and no real nightly folder is touched. Run with: python3 ios/Tools/test_nightly_stop.py
 """
 
@@ -231,6 +231,8 @@ BUILD_PASSES = '#!/bin/sh\necho "** TEST BUILD SUCCEEDED **"\n'
 # With PL_SLOW_PKILL set: the real pkill, then a pause, the order that lost the race on the Mac. Cleanup stops the total-limit
 # timer's sleep with pkill; the pause lets the timer's own shell run on before cleanup's next step does anything.
 PKILL = '#!/bin/sh\n/usr/bin/pkill "$@"; s=$?\n[ -n "${PL_SLOW_PKILL:-}" ] && sleep 1\nexit $s\n'
+# settle_simulator.py's list of every process, empty: no stand-in clone has one, and the real list can take over a minute while a simulator boots on this Mac, longer than a test waits.
+PS = '#!/bin/sh\n[ "$1" = -axww ] || exec /bin/ps "$@"\n'
 # The tested commit's Thread Sanitizer scripts print what real passing runs print (lines from the nightly's tsan logs).
 APP_TSAN = ("#!/bin/sh\nprintf '\\t Executed 19 tests, with 0 failures (0 unexpected) in 0.174 (0.189) seconds\\n'\n"
             "echo '✔ Test run with 4 tests in 1 suite passed after 0.079 seconds.'\necho '** TEST SUCCEEDED **'\n")
@@ -252,26 +254,24 @@ class ScratchCheckouts(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         root = self.tmp.name
         gitconfig = os.path.join(root, "gitconfig")
-        with open(gitconfig, "w") as f:
-            f.write("[user]\n\tname = Nightly test\n\temail = nightly@example.invalid\n[commit]\n\tgpgsign = false\n")
+        write(gitconfig, "[user]\n\tname = Nightly test\n\temail = nightly@example.invalid\n[commit]\n\tgpgsign = false\n")
         bins = os.path.join(root, "bin")
         os.mkdir(bins)
-        for name, body in (("xcodebuild", self.xcodebuild), ("xcrun", self.xcrun), ("xcrun-devices", SIMCTL), ("pkill", PKILL),
+        for name, body in (("xcodebuild", self.xcodebuild), ("xcrun", self.xcrun), ("xcrun-devices", SIMCTL), ("pkill", PKILL), ("ps", PS),
                            ("osascript", OSASCRIPT), ("caffeinate", CAFFEINATE)):
             write(os.path.join(bins, name), body)
         self.home = os.path.join(root, "nightly")
         self.marks = os.path.join(root, "marks.txt")
         self.devices = os.path.join(root, "devices.txt")
         open(self.marks, "w").close()
-        with open(self.devices, "w") as f:
-            f.write(DEVICE_BASE)
+        write(self.devices, DEVICE_BASE)
         self.env = dict(os.environ, PATH=bins + ":" + os.environ["PATH"], PL_NIGHTLY_HOME=self.home, PL_MARKS=self.marks,
                         PL_DEVICES=self.devices, GIT_CONFIG_GLOBAL=gitconfig, GIT_CONFIG_NOSYSTEM="1", PL_NIGHTLY_QUIET_WAIT="0")
         for name in ("PL_NIGHTLY_ISSUE", "PL_NIGHTLY_TOTAL_LIMIT", "PL_NIGHTLY_END_RESERVE", "PL_NIGHTLY_STAGE_LIMIT",
                      "PL_SLOW_PKILL", "PL_SLOW_DELETE", "PL_UI_WORKS_FOR", "PL_NIGHTLY_UI_WORKERS", "PL_NIGHTLY_KEEP_DAYS", "PL_NIGHTLY_UPDATED"):
             self.env.pop(name, None)
         tools = {}
-        for n in ("nightly_ui_tests.sh", "nightly_summary.py", "ui_minutes.py", "ui_test_times.tsv", "nightly_rerun.py", "slow_tests.py", "mac_quiet.py", "sanitizer_crash.py", "make_gate_simulator.sh", "settle_simulator.py", "slow_proxy.py", "remove_app.sh", "ios_project.sh", "store_look.sh"):
+        for n in ("nightly_ui_tests.sh", "nightly_summary.py", "ui_minutes.py", "ui_test_times.tsv", "nightly_rerun.py", "slow_tests.py", "mac_quiet.py", "sanitizer_crash.py", "make_gate_simulator.sh", "settle_simulator.py", "slow_proxy.py", "remove_app.sh", "ios_project.sh", "store_look.sh", "pictures_runtime.sh"):
             with open(os.path.join(TOOLS, n)) as f:
                 tools[f"ios/Tools/{n}"] = f.read()
         tools["ios/Tools/tsan_unit_tests.sh"] = APP_TSAN
