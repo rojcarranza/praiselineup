@@ -24,17 +24,12 @@ extension Store {
 
     /// Whether a new song saved now is this person's own. Only a leader adds to a group's library (PRD Q15): a member's new song is their own,
     /// kept apart from the group's songs, so it is never queued for a send the server would refuse and Sign out, keep my songs keeps it.
-    var newSongIsMine: Bool { newSongHome(for: addTarget) == .mine }
-
-    /// Where `add(_:to:)` saves a new song, which is not always where Add to stands: with one group nobody is asked, and a group this person
-    /// does not lead takes none.
-    func newSongHome(for target: AddTarget) -> SongHome {
+    var newSongIsMine: Bool {
         if hasSeveralGroups {
-            guard case .group(let id) = target, groupsToAddTo.contains(where: { $0.church.id == id }) else { return .mine }
-            return .group(id)
+            guard case .group(let id) = addTarget else { return true }
+            return !groupsToAddTo.contains { $0.church.id == id }
         }
-        let church = contentState.account?.church
-        return isJustMe || (church != nil && !isLeader) ? .mine : .group(church?.id)
+        return isJustMe || (contentState.account?.church != nil && !isLeader)
     }
 
     /// Add song and `add(_:)` share this check, so the sheet offers Plus exactly when a save would be refused.

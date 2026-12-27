@@ -21,11 +21,9 @@ final class SourceFilterUITests: UITestCase {
 
     /// Opens Combine songs' First song sheet for a song added to New Life Church, whose songs the sheet then offers beside Mine and the Songbook.
     private func openFirstSong(size: String? = nil) -> XCUIApplication {
-        let app = open("combine-C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A", size: size)
-        let first = app.buttons["First song"].firstMatch
-        XCTAssertTrue(first.appears(within: 20), "Combine songs did not open")
-        first.tap()
-        XCTAssertTrue(app.buttons["source-all"].appears(within: 10), "the song sheet shows no source buttons")
+        let app = open("library", size: size)
+        XCTAssertTrue(app.openLibrary("C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A"), "Library has no New Life Church")
+        app.openFirstSongOfCombine()
         return app
     }
 

@@ -432,18 +432,8 @@ final class GroupsUITests: UITestCase {
     func testCombineSongsOffersAGroupsSongsOnlyForASongAddedToThatGroup() {
         let device = isPad ? "ipad" : "iphone"
         var app = launch("library", state: "groups=2,repro=leads")
-        let first = { app.buttons["First song"].firstMatch }
-        let openCombine = {
-            app.buttons["Add song"].firstMatch.tap()
-            XCTAssertTrue(app.buttons["add-song-create"].appears(within: 5))
-            app.buttons["add-song-create"].tap()
-            app.buttons["add-song-combine"].tap()
-            XCTAssertTrue(first().appears(within: 10), "Combine songs did not open")
-            first().tap()
-            XCTAssertTrue(app.buttons["source-all"].appears(within: 5), "the song sheet shows no source buttons")
-        }
         XCTAssertTrue(libraryRow("Mine", in: app).appears(within: 20))
-        openCombine()
+        app.openFirstSongOfCombine()
         XCTAssertTrue(app.buttons["source-mine"].exists)
         XCTAssertFalse(app.buttons["source-group"].exists, "a song added to Mine is offered the open group's songs")
         shoot("combine-\(device)-first-song-sheet-mine")
@@ -457,7 +447,7 @@ final class GroupsUITests: UITestCase {
         XCTAssertTrue(libraryRow("The Wanderers", in: app).appears(within: 20))
         libraryRow("The Wanderers", in: app).tap()
         XCTAssertTrue(app.staticTexts["House of the Rising Sun"].appears(within: 5))
-        openCombine()
+        app.openFirstSongOfCombine()
         XCTAssertTrue(app.buttons["source-group"].exists, "a song added to The Wanderers is not offered their songs")
         shoot("combine-\(device)-first-song-sheet-band")
         app.buttons["combine-pick-22222222-2222-2222-2222-222222222222"].tap()

@@ -2,6 +2,14 @@ import Domain
 import Foundation
 
 extension Store {
+    /// Where `add(_:to:)` saves a new song, which is not always where Add to stands: with one group nobody is asked, and a group this person
+    /// does not lead takes none.
+    func newSongHome(for target: AddTarget) -> SongHome {
+        guard hasSeveralGroups else { return newSongIsMine ? .mine : .group(contentState.account?.church?.id) }
+        guard case .group(let id) = target, groupsToAddTo.contains(where: { $0.church.id == id }) else { return .mine }
+        return .group(id)
+    }
+
     /// The song in a slot of Combine songs while it may go into a new song saved at `target`, nil otherwise. The page asks again on every draw and
     /// `saveMix` at Save, because another group can open, or the person's role change, while the page stays open.
     func mixSong(_ id: String, for target: AddTarget) -> Song? {
