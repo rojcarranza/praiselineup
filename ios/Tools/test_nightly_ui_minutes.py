@@ -3,7 +3,8 @@
 150 minutes, and a full run stops a hung UI test and says in its summary when its UI tests took longer than the saved ones.
 
 Intent (issue #1298): "A change's UI and speed tests can no longer pass 2 h 30 min unseen", "A hung test stops after 10 minutes" and
-"The nightly summary compares its UI total with the saved one and reports growth over 10 percent".
+"The nightly summary compares its UI total with the saved one and reports growth over 10 percent". A speed stage limited to some
+journeys counts those alone (issue #1294).
 The runs use the scratch checkouts and stand-ins of test_nightly_stop.py. Run with: python3 ios/Tools/test_nightly_ui_minutes.py
 """
 import json
@@ -38,8 +39,8 @@ class ScratchRun(stop.ScratchCheckouts):
 
 
 class SpeedTestsOfAChange(ScratchRun):
-    def speed(self):
-        return subprocess.run(["/bin/sh", os.path.join(self.app, "ios/Tools/nightly_ui_tests.sh"), "--here", "--only", "speed", "--no-post"],
+    def speed(self, *journeys):
+        return subprocess.run(["/bin/sh", os.path.join(self.app, "ios/Tools/nightly_ui_tests.sh"), "--here", "--only", "speed", *journeys, "--no-post"],
                               env=self.env, capture_output=True, text=True, timeout=180)
 
     def test_they_count_toward_its_limit(self):
@@ -50,17 +51,27 @@ class SpeedTestsOfAChange(ScratchRun):
         # The first run takes the Debug build's three tests, the second the Speed build's seven.
         self.assertEqual([(r["tests"], r["spent"] is not None) for r in runs], [(3, True), (7, True)])
 
-    def test_they_are_refused_over_it_before_anything_is_built(self):
+    def used(self, minutes):
         change = ui_minutes.tally(self.app)
         run_id, _ = change.ask("iphone", ["StageModeUITests/testStageMode"], 0, os.getpid())
         with change.held() as data:
-            data["runs"][0]["since"] -= 140 * 60
+            data["runs"][0]["since"] -= minutes * 60
         change.end(run_id)
+
+    def test_they_are_refused_over_it_before_anything_is_built(self):
+        self.used(140)
         done = self.speed()
         self.assertEqual(done.returncode, 3, done.stdout + done.stderr)
         self.assertIn("refused. This run plans 10 tests on the iPhone", done.stderr)
         self.assertEqual(self.marks_seen(), [])
         self.assertFalse(os.path.exists(os.path.join(self.home, "runs")))
+
+    def test_one_listed_journey_still_fits_where_all_ten_do_not(self):
+        self.used(140)
+        done = self.speed("--speed-journeys", "testSongEditorChartTyping")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        with open(ui_minutes.tally(self.app).path) as f:
+            self.assertEqual([r["tests"] for r in json.load(f)["runs"][1:]], [1])
 
 
 class UIStagesOfAFullRun(ScratchRun):

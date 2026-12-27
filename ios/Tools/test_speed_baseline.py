@@ -9,6 +9,8 @@ times; the other measurements stand in with one number each.
 Intent (PLS-1003): a speed row measured while the Mac was still busy says so first, and the load changes no verdict: on 6 December 2026
 the run measured Library's first open on a loaded Mac and failed it, and that night's medians, against the baseline of that night,
 still fail the same two measurements with the same words.
+
+Intent (issue #1294): a run of the speed stage limited to some journeys is held to those journeys' measurements alone.
 Run with: python3 ios/Tools/test_speed_baseline.py
 """
 import json
@@ -149,6 +151,42 @@ class EditorKeysOnALongSong(unittest.TestCase):
     def test_the_keys_that_draw_only_what_they_change_pass(self):
         row = self.row({self.NAMES[0]: 0.084797, self.NAMES[1]: 0.05615})
         self.assertEqual(row[1:5], ["passed", len(speed_baseline.TRACKED), 0, 0])
+
+
+class OnlySomeJourneys(unittest.TestCase):
+    """The medians are a real run's, 26 December 2026, held to the baseline saved before it."""
+    CHART, TITLE = "testSongEditorChartTyping", "testSongEditorTitleTyping"
+    CHART_KEY, TITLE_KEY = EditorKeysOnALongSong.NAMES
+    SAVED = {CHART_KEY: 0.0572, TITLE_KEY: 0.0477, "Launch time": 5.851}
+
+    def check(self, medians, *journeys):
+        found = {n: {"median": m, "unit": "s", "runs": 5} for n, m in medians.items()}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(speed_baseline, "measurements", lambda paths: found):
+            path = os.path.join(d, "speed_baseline.json")
+            with open(path, "w") as f:
+                json.dump({n: {"median": m, "unit": "s", "allowedSlowdownPercent": 100} for n, m in self.SAVED.items()}, f)
+            return speed_baseline.check("speed-tabs.xcresult", path, "0", journeys=journeys)
+
+    def test_measurements_of_the_other_journeys_are_not_missed(self):
+        row = self.check({self.CHART_KEY: 0.0654, self.TITLE_KEY: 0.057}, self.CHART, self.TITLE)
+        self.assertEqual(row, [f"Speed: only {self.CHART}, {self.TITLE}", "passed", 2, 0, 0,
+                               "ok: Song editor key in the chart of a long song 0.065 s against 0.057 (+14%, allowed +100%, at most 0.1 s) | "
+                               "ok: Song editor key in the title of a long song 0.057 s against 0.048 (+19%, allowed +100%, at most 0.1 s)"])
+
+    def test_a_listed_journey_that_measured_nothing_fails(self):
+        row = self.check({self.CHART_KEY: 0.0654}, self.CHART, self.TITLE)
+        self.assertEqual(row[1:5], ["failed", 1, 1, 0])
+        self.assertIn(f"{self.TITLE_KEY}: not measured", row[5])
+
+    def test_a_listed_journey_that_got_slower_fails(self):
+        row = self.check({self.TITLE_KEY: 0.21755}, self.TITLE)
+        self.assertEqual(row[1:5], ["failed", 0, 1, 0])
+        self.assertIn(f"slower: {self.TITLE_KEY}", row[5])
+
+    def test_a_listed_journey_no_measurement_is_held_for_fails(self):
+        row = self.check({self.TITLE_KEY: 0.057}, self.TITLE, "testSetlistTyping")
+        self.assertEqual(row[1:5], ["failed", 1, 1, 0])
+        self.assertIn("testSetlistTyping: no measurement is held for it", row[5])
 
 
 if __name__ == "__main__":

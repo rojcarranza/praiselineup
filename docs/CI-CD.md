@@ -116,6 +116,7 @@ Tests of the scripts:
 - `python3 ios/Tools/test_nightly_pictures_ios.py`
 - `python3 ios/Tools/test_nightly_rerun.py`
 - `python3 ios/Tools/test_nightly_rerun_run.py`
+- `python3 ios/Tools/test_nightly_speed_journeys.py`
 - `python3 ios/Tools/test_build_in_checkout.py`
 - `python3 ios/Tools/test_mac_smoke.py`
 - `python3 ios/Tools/test_check_doc_facts.py`

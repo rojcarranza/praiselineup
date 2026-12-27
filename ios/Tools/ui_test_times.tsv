@@ -301,7 +301,7 @@ PerformanceUITests/testLaunchTime	55	-
 PerformanceUITests/testLibraryAt2000Songs	99	-	measures a speed five times in a row
 PerformanceUITests/testLibraryAt5000Songs	108	-	measures a speed five times in a row
 PerformanceUITests/testSongEditorChartTyping	50	-
-PerformanceUITests/testSongEditorTitleTyping	260	-	measures a speed five times in a row
+PerformanceUITests/testSongEditorTitleTyping	42	-
 PerformanceUITests/testStageModeMemory	92	-	measures a speed five times in a row
 PerformanceUITests/testStageOpening	37	-
 PerformanceUITests/testTabSwitches	111	-	measures a speed five times in a row

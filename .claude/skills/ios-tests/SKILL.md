@@ -67,6 +67,7 @@ After a later fix, only the tests that fix can reach run again, by name.
 A test run by name must pass on its own, not only after the other tests of its class.
 An edited UI test runs three times in a row on each device, with no retries, not ten.
 A speed journey in `PerformanceUITests` is not repeated this way.
+A change that needs speeds as evidence measures only its own screen's journeys: `sh ios/Tools/nightly_ui_tests.sh --here --speed-journeys <test>,<test> --no-post`, with tests of `PerformanceUITests`; its values compare with the saved ones, and `ios/README.md` says what it leaves out.
 The full run still runs every UI suite on both devices.
 
 ### The limit of 150 minutes
@@ -75,7 +76,7 @@ A change's UI and speed tests stop at 150 minutes in all, and the rest waits for
 
 - `task_simulator.sh run` counts every `xcodebuild` its program starts that runs UI tests, in a script of your own too: the saved seconds of the tests it names on that device, times `-test-iterations`, and two minutes when it builds.
   Once a run has ended it counts what it took, its build included and its waits in line not.
-  The speed stage a change runs by itself (`nightly_ui_tests.sh --here --only speed`) counts too.
+  The speed stage a change runs by itself (`nightly_ui_tests.sh --here --only speed`) counts too, and with `--speed-journeys` only the journeys it lists.
 - A run that would go over is refused with exit 3 before it waits for anything, or, from a script, when the script reaches it.
   The refusal names the tests that still fit, the ones your branch edits first and then in the order you named them, so name the changed screen's suite first.
   Run those; the rest waits for the full run.
