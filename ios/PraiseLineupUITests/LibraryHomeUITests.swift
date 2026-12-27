@@ -127,8 +127,8 @@ final class LibraryHomeUITests: UITestCase {
         return (max(light(a), light(b)) + 0.05) / (min(light(a), light(b)) + 0.05)
     }
 
-    /// Intent (issue #1270, the owner's answer "Those nine, plus any color you like"): a nearly white and a nearly black pick, for Mine and
-    /// for a group, keep the icon readable at 4.5:1 in light and dark. Where the pick reads already it is not moved: nearly black under the
+    /// Intent (issue #1270, the owner's answer "Those nine, plus any color you like"): a nearly white and a black pick, for Mine and
+    /// for a group, keep the icon readable at 4.5:1 in light and dark. Where the pick reads already it is not moved: black under the
     /// light mode's white icon, nearly white under the dark mode's dark one.
     func testAVeryLightAndAVeryDarkPickStayReadableInLightAndDark() throws {
         let device = XCUIDevice.shared.appearance
@@ -138,10 +138,10 @@ final class LibraryHomeUITests: UITestCase {
         let mine = library("Mine", in: app)
         let group = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'library-A1B2C3D4'")).firstMatch
         XCTAssertTrue(mine.waitForExistence(timeout: 15) && group.exists, "Library lists Mine and the band")
-        for (row, height) in [(mine, 0.03), (group, 0.97)] {
+        for (row, across) in [(mine, 0.125), (group, 0.96)] {
             openIconAndColor(of: row, in: app)
             app.buttons["look-color-any"].tap()
-            pickAColorOfTheirOwn(at: CGVector(dx: 0.5, dy: height), in: app)
+            pickAColorOfTheirOwn(at: CGVector(dx: across, dy: 0.05), in: app)
             XCTAssertTrue(app.staticTexts["look-color-note"].label.hasSuffix("so the icon stays readable."), "the sheet says the app shifts the colour")
             app.buttons["look-save"].tap()
             XCTAssertTrue(app.buttons["look-save"].waitForNonExistence(timeout: 10), "Save closes the sheet")
@@ -149,13 +149,13 @@ final class LibraryHomeUITests: UITestCase {
         let (white, night) = ([255, 255, 255], [11, 18, 14])
         shoot(app, "9-light-and-dark-picks-light")
         XCTAssertGreaterThanOrEqual(contrast(try tileColor(of: mine, in: app), white), 4.5, "a nearly white pick in light mode")
-        XCTAssertGreaterThanOrEqual(contrast(try tileColor(of: group, in: app), white), 12, "a nearly black pick in light mode is drawn as picked")
+        XCTAssertGreaterThanOrEqual(contrast(try tileColor(of: group, in: app), white), 12, "a black pick in light mode is drawn as picked")
         XCUIDevice.shared.appearance = .dark
         let turnedDark = XCTNSPredicateExpectation(
             predicate: NSPredicate { _, _ in ((try? self.tileColor(of: mine, in: app)).map { self.contrast($0, night) } ?? 0) >= 12 }, object: nil)
         XCTAssertEqual(XCTWaiter().wait(for: [turnedDark], timeout: 15), .completed, "a nearly white pick in dark mode is drawn as picked")
         shoot(app, "9-light-and-dark-picks-dark")
-        XCTAssertGreaterThanOrEqual(contrast(try tileColor(of: group, in: app), night), 4.5, "a nearly black pick in dark mode")
+        XCTAssertGreaterThanOrEqual(contrast(try tileColor(of: group, in: app), night), 4.5, "a black pick in dark mode")
     }
 
     /// Intent (issue #1270): the colours' names, which VoiceOver reads, are in the person's language.
@@ -219,7 +219,8 @@ final class LibraryHomeUITests: UITestCase {
         XCTAssertTrue(app.buttons["look-save"].waitForExistence(timeout: 5), "Icon and color did not open")
     }
 
-    /// Taps `spot` on the system picker's spectrum, then closes the picker. The spectrum's top is nearly white and its foot nearly black.
+    /// Taps `spot` on the system picker's grid, then closes the picker. The grid's top row goes from white on the left to black on the right.
+    /// UIKit names the grid "Color Spectrum".
     private func pickAColorOfTheirOwn(at spot: CGVector = CGVector(dx: 0.12, dy: 0.5), in app: XCUIApplication) {
         let picker = app.otherElements["UIColorPickerView"].firstMatch
         let close = picker.buttons.matching(NSPredicate(format: "label ==[c] 'close'")).firstMatch
