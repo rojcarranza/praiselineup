@@ -460,7 +460,7 @@ Stage mode keeps only what is needed while playing.
   The card also shows this week's practice days against a weekly goal the person picks (1 to 7 days, Every day; 3 until changed), as one circle for each day of the week, starting on the first weekday of the person's region.
   A week short of the goal shows the count and nothing else: no warning, no streak and no score (7.1).
   The app logs practice by itself: a day counts once the click or the band plays on one song's page for 2 minutes in all that day (a section loop counts too, since it plays through the click).
-  The log stays on the device, is never sent to the group or the server, and goes with Start over.
+  The log stays on the device, is never sent to the group or the server, and goes with Start over, or when somebody else signs in on the device; the same person signing in again finds it.
   An optional daily reminder at a time the person picks names today's songs.
   It has its own switch in Settings > Notifications, under Practice, off until the person turns it on; it never comes while stage mode runs or in the 3 hours before a date.
 - Acceptance:
@@ -731,7 +731,6 @@ The reasons and details are in the sections above, VISION.md and the technical d
    Not kept yet: when a group's song is removed while its leader has it open in the song editor, saving it as a new song can put its words in their own songs or in another group they lead.
 3. A private note, drawing or chord mark is shown to nobody else until its author shares it with the group.
 4. A person's progress marks, practice days and practice tempos are never shown to a band, a church or its leader; a ready mark is the only practice signal a team shares.
-   Not kept yet: on a phone that goes from one person to another, the next person can see the last person's practice days.
 5. The app never lowers a person's progress mark.
 6. A person's own key, capo, lyrics view or practice tempo never changes what the rest of the team sees or hears.
 7. Only a group's leaders and church admins plan its dates, publish its setlists and change its events.

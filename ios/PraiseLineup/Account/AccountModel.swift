@@ -11,6 +11,8 @@ enum LeaveChoice { case keepSongs, erase }
 @MainActor
 final class AccountModel {
     private let store: Store
+    /// The practice log, which names no person itself, so it is told who signs in.
+    private let practice: PracticeModel?
     private let storage: SessionStorage
     private let client: APIClient
     /// The same client sync uses: this server, this session.
@@ -46,14 +48,20 @@ final class AccountModel {
     }
 
     init(
-        store: Store, storage: SessionStorage = KeychainSessionStorage(), baseURL: URL = ServerConfig.baseURL, session: URLSession = .shared,
-        photosDirectory: URL? = ProfilePhotos.defaultDirectory
+        store: Store, practice: PracticeModel? = nil, storage: SessionStorage = KeychainSessionStorage(), baseURL: URL = ServerConfig.baseURL,
+        session: URLSession = .shared, photosDirectory: URL? = ProfilePhotos.defaultDirectory
     ) {
         self.store = store
+        self.practice = practice
         self.storage = storage
         self.base = baseURL
         self.client = APIClient(baseURL: baseURL, session: session, token: { [storage] in storage.token })
         self.photos = ProfilePhotos(store: store, client: client, directory: photosDirectory)
+        // An app updated while someone was signed in, or after the server ended their sign-in, holds practice that names nobody yet.
+        switch store.session {
+        case .loadingGroups(let user), .noGroups(let user), .inGroup(let user, _), .ended(let user): practice?.handOver(to: user)
+        case .signedOut: break
+        }
     }
 
     var snapshot: AccountSnapshot? { store.account }
@@ -192,6 +200,7 @@ final class AccountModel {
         storage.token = session.token
         forgetMade()
         let wasJustMe = store.isJustMe
+        practice?.handOver(to: session.user.id)
         store.startSession(AccountSnapshot(user: session.user, signedInWith: provider))
         if wasJustMe { store.keepDeviceStarterSongs() }
         await followStarterSongs(session.user)

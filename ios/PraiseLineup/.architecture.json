@@ -56,6 +56,7 @@
     { "from": "Sync", "to": "Store", "why": "applies pulled rows and reads waiting changes" },
     { "from": "Sync", "to": "server", "why": "sends changes and pulls" },
     { "from": "Account", "to": "server", "why": "signs in and reads groups" },
+    { "from": "Account", "to": "Domain", "why": "clears the last person's practice days when somebody else signs in" },
     { "from": "Notifications", "to": "Store", "why": "reads dates to remind about and write" },
     { "from": "Notifications", "to": "Calendar", "why": "writes services as events" },
     { "from": "Listen", "to": "Spotify and Apple Music", "why": "starts and stops a recording" },

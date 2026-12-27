@@ -2,13 +2,15 @@ import Foundation
 import Observation
 
 /// This person's practice on this device (Today's practice, PRD 6.2): the practice log, their weekly goal and their daily reminder. All of it
-/// stays in this device's settings, is never sent to the server or the group, and goes with Start over (`DeviceErase`).
+/// stays in this device's settings, is never sent to the server or the group, and goes with Start over (`DeviceErase`) or once somebody else
+/// signs in (`handOver`).
 @Observable @MainActor
 public final class PracticeModel {
     private static let logKey = "practiceLog"
     private static let goalKey = "practiceWeeklyGoal"
     private static let reminderKey = "practiceReminderOn"
     private static let reminderTimeKey = "practiceReminderMinutes"
+    private static let ownerKey = "practiceOwner"
     /// 18:00, after school or work and before the evening: a time the person changes in Settings > Notifications.
     public static let defaultReminderMinutes = 18 * 60
 
@@ -55,12 +57,22 @@ public final class PracticeModel {
         defaults.set(reminderMinutes, forKey: Self.reminderTimeKey)
     }
 
-    /// This device is erased: no practice, the default goal and no reminder, as on a new install.
+    /// `person` signed in here. Another person's practice leaves first, their goal and reminder with it. Practice kept while nobody had signed
+    /// in, or before this device noted whose it is, becomes `person`'s.
+    public func handOver(to person: UUID) {
+        let owner = defaults.string(forKey: Self.ownerKey)
+        guard owner != person.uuidString else { return }
+        // Forgotten before the new name is written: an app that stops in between must not find the old days under the new person.
+        if owner != nil { forget() }
+        defaults.set(person.uuidString, forKey: Self.ownerKey)
+    }
+
+    /// This device is erased, or goes to another person: no practice, the default goal and no reminder, as on a new install.
     public func forget() {
         log = PracticeLog()
         weeklyGoal = TodaysPractice.defaultGoal
         reminderOn = false
         reminderMinutes = Self.defaultReminderMinutes
-        for key in [Self.logKey, Self.goalKey, Self.reminderKey, Self.reminderTimeKey] { defaults.removeObject(forKey: key) }
+        for key in [Self.logKey, Self.goalKey, Self.reminderKey, Self.reminderTimeKey, Self.ownerKey] { defaults.removeObject(forKey: key) }
     }
 }

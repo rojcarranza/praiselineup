@@ -26,7 +26,7 @@
     { "from": "Domain", "to": "ChordKit", "why": "reads and writes a song's chart" },
     { "from": "Domain", "to": "Practice audio", "why": "keeps a song's band choices in the band's own styles and parts, and reads the tuner for the tuning round" },
     { "from": "App shell", "to": "Domain", "why": "opens first run and asks before the song editor loses typed work" },
-    { "from": "Account", "to": "Domain", "why": "ends first run when sign-in or a join finds a group" },
+    { "from": "Account", "to": "Domain", "why": "ends first run when sign-in or a join finds a group; clears the last person's practice days when somebody else signs in" },
     { "from": "Store", "to": "Domain", "why": "holds the models and rules it saves and changes" },
     { "from": "Sync", "to": "Domain", "why": "moves a setlist, the drawing steps, the ready marks, who can make it and a post's or event's delivery as the server answers" },
     { "from": "Song page", "to": "Domain", "why": "records the drawing steps and the ready marks" },

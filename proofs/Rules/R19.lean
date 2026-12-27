@@ -19,7 +19,7 @@ A ready mark is not left out, and `ready_is_shared` shows that it reaches the te
 panel the person tapped, theirs to give, so the event names it.
 
 A phone therefore has to let go of the marks, tempos and days of the person before when somebody else signs in: `Handover.keeps` is the
-other design, and `keeping_breaks` is a history where it breaks the rule. The app keeps the days (issue #1521).
+other design, and `keeping_breaks` is a history where it breaks the rule. The app lets go of them.
 
 Not in it: what a phone shows while nobody is signed in, the marks on a person's own songs, which they choose to leave on a phone with Keep my
 songs, two leaders who save one song at once (R3), other groups, analytics (R22), and the server's own code, which must give a person's settings

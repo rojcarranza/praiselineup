@@ -10,6 +10,7 @@ import XCTest
 @MainActor
 final class SessionTests: XCTestCase {
     private var dir: URL!
+    private var practiceDefaults: UserDefaults!
     private let userID = "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A"
     private let otherUserID = "9DA417F8-4019-42AF-B2B2-5CA463ED2D9A"
     private let churchID = "E982D215-C45E-4CA3-89E8-7E19F253B3B7"
@@ -18,16 +19,21 @@ final class SessionTests: XCTestCase {
 
     override func setUp() async throws {
         dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-session-\(UUID().uuidString)", isDirectory: true)
+        practiceDefaults = try XCTUnwrap(UserDefaults(suiteName: dir.lastPathComponent))
         StubServer.reset()
     }
-    override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
+    override func tearDown() async throws {
+        practiceDefaults.removePersistentDomain(forName: dir.lastPathComponent)
+        try? FileManager.default.removeItem(at: dir)
+    }
 
-    private func model(token: String? = nil) -> (AccountModel, Store, MemorySessionStorage) {
+    private func model(token: String? = nil, practice: PracticeModel? = nil) -> (AccountModel, Store, MemorySessionStorage) {
         let store = Store(directory: dir)
         let storage = MemorySessionStorage(token: token)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
-        let account = AccountModel(store: store, storage: storage, baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+        let account = AccountModel(
+            store: store, practice: practice, storage: storage, baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
         return (account, store, storage)
     }
 
@@ -280,6 +286,54 @@ final class SessionTests: XCTestCase {
         account.signOut()
         await account.signInForTest(id: "anna", name: "Anna Visser")
         XCTAssertEqual(store.lineNotes("group-song").map(\.text), ["Anna's"])
+    }
+
+    /// Issue #1521: when another person signs in on a phone, after Sign out with the songs kept or after the server ended the sign-in, the
+    /// last person's practice days are gone; when the same person signs in again they stay.
+    func testPracticeDaysStayForTheSamePersonAndLeaveWhenAnotherSignsIn() async throws {
+        let wednesday = try XCTUnwrap(PracticeDay(key: "2026-11-11"))
+        let ways: [(name: String, leave: (AccountModel) async -> Void)] = [
+            ("Sign out, keep my songs", { await $0.signOut(.keepSongs) }),
+            ("a sign-in the server ended", { $0.signOut() }),
+        ]
+        for way in ways {
+            let practice = PracticeModel(defaults: practiceDefaults)
+            let (account, _, _) = model(practice: practice)
+            stubServer()
+            await account.signInForTest(id: "anna", name: "Anna Visser")
+            practice.send(.played(song: "abide", seconds: PracticeLog.practisedSeconds, day: wednesday))
+            await way.leave(account)
+            await account.signInForTest(id: "anna", name: "Anna Visser")
+            XCTAssertTrue(practice.log.isPractiseDay(wednesday), "Anna's day is there when she comes back after \(way.name)")
+
+            await way.leave(account)
+            stubServer(as: otherUserID, name: "Daniel Bakker")
+            await account.signInForTest(id: "daniel", name: "Daniel Bakker")
+            XCTAssertTrue(account.isSignedIn)
+            XCTAssertFalse(practice.log.isPractiseDay(wednesday), "Daniel sees Anna's day after \(way.name)")
+        }
+    }
+
+    /// The same words of issue #1521 on a phone whose app is updated while Anna is signed in, or after the server ended her sign-in: the days
+    /// it holds name nobody, and are still hers when Daniel signs in.
+    func testPracticeDaysFromBeforeTheUpdateLeaveWhenAnotherSignsIn() async throws {
+        let wednesday = try XCTUnwrap(PracticeDay(key: "2026-11-11"))
+        for endsFirst in [false, true] {
+            stubServer()
+            let (before, _, _) = model()
+            await before.signInForTest(id: "anna", name: "Anna Visser")
+            if endsFirst { before.signOut() }
+            let practice = PracticeModel(defaults: practiceDefaults)
+            practice.forget()
+            practice.send(.played(song: "abide", seconds: PracticeLog.practisedSeconds, day: wednesday))
+
+            let (account, _, _) = model(token: endsFirst ? nil : "tok", practice: practice)
+            XCTAssertTrue(practice.log.isPractiseDay(wednesday), "the update keeps Anna's day")
+            if !endsFirst { await account.signOut(.keepSongs) }
+            stubServer(as: otherUserID, name: "Daniel Bakker")
+            await account.signInForTest(id: "daniel", name: "Daniel Bakker")
+            XCTAssertFalse(practice.log.isPractiseDay(wednesday), "Daniel sees Anna's day, signed out first: \(!endsFirst)")
+        }
     }
 
     /// Fault 4 of PLS-399 and the owner's answer `landing: just-me`.

@@ -312,8 +312,7 @@ R1 to R15 are about something a TLA+ spec in [state-machines](state-machines/spe
 R24 has its own spec, `proofs/tla/ChordTimingStays.tla`.
 R17 and R33 have Lean proofs, `proofs/Rules/R17.lean` and `R33.lean`.
 R6 is checked on the spec `proofs/tla/SetlistSongChange.tla`, which adds a change of the song itself to `proofs/tla/SetlistSync.tla`.
-R21 has a Lean proof, `proofs/Rules/R21.lean`.
-R23 has a Lean proof, `proofs/Rules/R23.lean`.
+R19, R21 and R23 have Lean proofs, `proofs/Rules/R19.lean`, `proofs/Rules/R21.lean` and `proofs/Rules/R23.lean`.
 R31 has a Lean proof, `proofs/Rules/R31.lean`.
 R2, R3 and R5 are checked on the spec `proofs/tla/SongSync.tla`, R4 on `proofs/tla/SetlistSync.tla`, and R10 on `proofs/tla/PushRegistration.tla`.
 R9 and R11 are checked on the spec `proofs/tla/SessionGroups.tla`.
@@ -417,13 +416,11 @@ The pretend server keeps a date's key, tempo and time signature when the song ch
 The full run asks the real one, in `SyncLiveTests.testADateKeepsItsPlanOnTheServerAndEveryPhoneAfterItsSongChanges`.
 A leader whose app is older still sends a setlist's song without the values that were the song's own when that phone read it, and the server fills in the song's new ones, so a date is sure to keep its plan only once every leader has updated and synced once.
 The replay makes the calls the screens make, and does not reach the screens' own lines or the real server's code.
-R19 does not hold today on a phone that goes from one person to another: after Sign out with the songs kept, or once the server ended the sign-in, the next person sees the last person's practice days ([#1521](https://github.com/rojcarranza/praiselineup/issues/1521)).
-Between phones it holds in every case that was played: nothing the app sends the group carries a mark, a practice day or a practice tempo that nobody saved for the team.
-The proof is of a design of one group's people, phones and server, where a phone lets go of the last person's practice when another signs in, and it compares every history with the same one without a person's practice: nobody else can tell the two apart.
+R19's proof is of a design of one group's people, phones and server, where a phone lets go of the last person's practice when another signs in, and it compares every history with the same one without a person's practice: nobody else can tell the two apart.
 A tempo a person gives with Save for team is theirs to give, so it counts as the team's.
-The program `R19Cases` in `proofs/cases/app/` plays the cases in `proofs/cases/R19.txt` on the app's own store, sign-in, sync and practice log, with a pretend server that writes down every word sent to the group, and `proofs/cases/R19.lean` answers the same cases from the proof's design.
-`sh proofs/cases/app/run.sh R19Cases < proofs/cases/R19.txt` runs it by hand, and its answers differ from the design's until the fix; the fix adds the rule's own script to `proofs/cases/`, which compares them on every push.
-The cases do not reach the real server's code, the lines of a screen that call the store, which they repeat, marks on a person's own songs, which Sign out keeps on the phone, or what the phone sends to be counted, which is R22's.
+`proofs/cases/R19.sh` ties it to the app: the program `R19Cases` in `proofs/cases/app/` plays the cases in `proofs/cases/R19.txt` on the app's own store, sign-in, sync and practice log, with a pretend server that writes down every word sent to the group, and compares what each phone shows and what was sent with the design's answers.
+In them nothing the app sends the group carries a mark, a practice day or a practice tempo that nobody saved for the team, and a phone that goes from one person to another, after Sign out with the songs kept or once the server ended the sign-in, shows the next person none of the last one's.
+The cases do not reach the real server's code, the lines of a screen that call the store, which they repeat, marks on a person's own songs, which Sign out keeps on the phone, practice days left by somebody who signed out before the app noted whose they are, which go to the next person who signs in, or what the phone sends to be counted, which is R22's.
 R9 and R11 hold in the spec for every order of two sign-ins, one join, one leave and one removal by a leader, and what a person made of a group's songs, such as their saved versions and settings, has to leave with the songs.
 A person's settings for the starter songs are no group's: they stay on the phone when that person signs out, and leave when somebody else signs in.
 `proofs/cases/R9.sh` and `R11.sh` tie both rules to the app: the program `SessionGroupsReplay` in `proofs/cases/app/` runs the app's own store, sign-in and sync, with a pretend server.
@@ -483,7 +480,7 @@ The cases also leave out one song in both slots of Combine songs.
 R1's spec, `proofs/tla/FirstSaves.tla`, is checked for up to two edits, one lost answer, one app close and two refusals, by the server or by the phone itself, and `proofs/cases/R1.sh` plays each order of up to three such moves on the app's own store and sync in that same build, and counts what a pretend server made.
 Another leader deleting the new thing before its first save is answered is in neither.
 R1, R2, R3, R4, R5, R6, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.
-R4, R16, R17, R19, R25, R26, R27, R28, R29 and R32 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 4, 14, 15, 16, 22, 23 and 29, and the paragraphs on R16, R19, R25, R26, R27, R28 and R29 above say.
+R4, R16, R17, R25, R26, R27, R28, R29 and R32 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 14, 15, 16, 22, 23 and 29, and the paragraphs on R16, R25, R26, R27, R28 and R29 above say.
 Listing a rule does not show that the app keeps it.
 Three rules of PRD section 6.6 are not listed, and this check does not hold them:
 
