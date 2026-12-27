@@ -105,7 +105,8 @@ final class DeviceEraseTests: XCTestCase {
         XCTAssertNotNil(webAnswers.cachedResponse(for: lyrics))
 
         let erase = DeviceErase(
-            chordTimer: chordTimer, recentlyOpened: recent, settings: settings, metronome: metronome, stageFocus: focus, calendar: calendar, push: push,
+            storeFile: nil, chordTimer: chordTimer, recentlyOpened: recent, settings: settings, metronome: metronome, stageFocus: focus, calendar: calendar,
+            push: push,
             spotify: spotify, playback: playback, appStatus: appStatus, analytics: analytics, defaults: defaults, groupDefaults: group,
             groupFolder: groupFolder, webAnswers: webAnswers, appIcon: { icons.append($0.id) })
         await erase.run().value

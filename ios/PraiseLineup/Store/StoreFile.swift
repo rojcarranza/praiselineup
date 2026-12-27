@@ -20,6 +20,9 @@ enum StoreFile {
 
     static let log = PLLog.store
 
+    /// The file a store in `folder` keeps; nil for a store with no folder, which saves nothing.
+    static func url(in folder: URL?) -> URL? { folder?.appendingPathComponent("church.json") }
+
     static func load(_ file: URL, now: Date = Date(), files: FileManager = .default) -> Load {
         let data: Data
         do {

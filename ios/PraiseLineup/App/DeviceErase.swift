@@ -7,6 +7,8 @@ import PracticeAudio
 /// so the app reads as a new install now and on the next launch. What stays on purpose is in TECH-SPEC section 7.
 @MainActor
 struct DeviceErase {
+    /// The store's file (`StoreFile.url(in:)`), nil when the store keeps none. No default, so that a new caller cannot leave the file out.
+    let storeFile: URL?
     var chordTimer: ChordTimer
     var recentlyOpened: RecentlyOpened
     var settings: DisplaySettings
@@ -32,6 +34,7 @@ struct DeviceErase {
     /// sends nothing then, and the next sign-in registers with none muted.
     @discardableResult
     func run() -> Task<Void, Never> {
+        forgetStoreFile()
         chordTimer.forgetAll()
         recentlyOpened.forgetAll()
         settings.forget()
@@ -61,5 +64,12 @@ struct DeviceErase {
             FileManager.default.fileExists(atPath: folder.path)
         else { return }
         PLLog.attempt("Erasing the songs waiting from the share panel", in: PLLog.share) { try FileManager.default.removeItem(at: folder) }
+    }
+
+    /// `Store.wipe` has just saved the emptied store over the old file, but a phone with no free space refuses that write and keeps the old
+    /// file, songs and all. A delete needs no space, and a launch that finds no file starts a new store, so the file goes either way.
+    private func forgetStoreFile() {
+        guard let storeFile, FileManager.default.fileExists(atPath: storeFile.path) else { return }
+        PLLog.attempt("Erasing the store's file", in: PLLog.store) { try FileManager.default.removeItem(at: storeFile) }
     }
 }

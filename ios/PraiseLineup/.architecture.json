@@ -30,7 +30,7 @@
     { "name": "Domain", "path": "ios/Packages/Domain", "about": "The church's songs, dates, lineups and groups as models and rules, with no store, server or screen; a local Swift package" }
   ],
   "links": [
-    { "from": "App shell", "to": "Store", "why": "shows and changes the church's rows" },
+    { "from": "App shell", "to": "Store", "why": "shows and changes the church's rows; deletes the store's file when the phone is erased" },
     { "from": "App shell", "to": "Song page", "why": "opens a song" },
     { "from": "App shell", "to": "Stage mode", "why": "opens a set" },
     { "from": "App shell", "to": "Account", "why": "knows who is signed in; forgets the app's switches and closed announcements when the phone is erased" },
