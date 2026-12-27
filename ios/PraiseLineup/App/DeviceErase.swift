@@ -22,6 +22,10 @@ struct DeviceErase {
     var defaults: UserDefaults = DataRoot.defaults
     /// The app group's settings, which the share panel writes; nil on a build without the app group.
     var groupDefaults: UserDefaults? = ShareHandOff.groupDefaults()
+    /// The app group's folder, where a song saved in the share panel waits for the app; nil on a build without the app group.
+    var groupFolder: URL? = ShareHandOff.folder()
+    /// Answers iOS kept for the app: `URLSession.keepingNoAnswers` keeps none, but earlier builds asked with the shared session.
+    var webAnswers: URLCache = .shared
     var appIcon: @MainActor (PLLightThemeToken) -> Void = { $0.useAppIcon() }
 
     /// Answers the task that tells the push registration no kind is muted any more: a signed-out device has no registration, so it
@@ -43,9 +47,19 @@ struct DeviceErase {
         appStatus.forget()
         analytics.forgetInstall()
         ShareHandOff.forgetLastPick(in: groupDefaults)
+        forgetSharedSongs()
+        webAnswers.removeAllCachedResponses()
         push.settings.forget()
         practice.forget()
         let push = push
         return Task { await push.mutesChanged() }
+    }
+
+    /// The songs still waiting go too: the app would add them to the emptied library the next time it comes to the front.
+    private func forgetSharedSongs() {
+        guard let folder = groupFolder?.appendingPathComponent(ShareHandOff.songsFolder, isDirectory: true),
+            FileManager.default.fileExists(atPath: folder.path)
+        else { return }
+        PLLog.attempt("Erasing the songs waiting from the share panel", in: PLLog.share) { try FileManager.default.removeItem(at: folder) }
     }
 }

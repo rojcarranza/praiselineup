@@ -307,6 +307,7 @@ Each rule is a sentence from the PRD (section 6.6) or `AGENTS.md`.
 R1 to R15 are about something a TLA+ spec in [state-machines](state-machines/specs.md) models.
 R24 has its own spec, `proofs/tla/ChordTimingStays.tla`.
 R21 has a Lean proof, `proofs/Rules/R21.lean`.
+R23 has a Lean proof, `proofs/Rules/R23.lean`.
 R2 and R5 are checked on the spec `proofs/tla/SongSync.tla`.
 R9 and R11 are stated in the spec `proofs/tla/SessionGroups.tla`, and wait for a fix.
 R10 is stated in the spec `proofs/tla/PushRegistration.tla`, and waits for a fix.
@@ -334,6 +335,11 @@ The proof covers what the team's chords are called as well as how they sound: a 
 A chord they want under another name, such as D/G♭ there, keeps its sound and can come back as D/F♯, since their chart shows both alike.
 The proof leaves out a leader's page turn, which sends the page of their own layout, as leading is meant to.
 It does not cover a drawing a leader shares, which carries the leader's own key, capo and lyrics view and shows to teammates only in that view: the team is meant to see it in the key it was drawn in (PRD 6.1).
+R23's proof is of a design of everything the app keeps on the device for a Just me player, and of the lookups and sign-ins whose answers are still on their way: for any order of what they did before Start over, nothing of theirs is kept after it, whichever answers, returns to the app and restarts follow.
+One thing stays, and only while the app has no Calendar access: which calendar entries it wrote, so it can remove them once access is back.
+`proofs/cases/R23.sh` ties it to the app: the program `R23Cases` in `proofs/cases/app/` plays the cases in `proofs/cases/R23.txt` on the app's own store, settings, lookups and erase code, one pretend phone a case, and lists everything left in its settings, its folders and the web answers it kept.
+The web, the calendar, the Keychain and the recording players are stand-ins there.
+The cases do not reach the lines of `AppDependencies` that hand the erase its parts, what Apple's and Spotify's own code keeps, a store file that cannot be written because the phone is full, or a song opened from another app that still waits for its review.
 R2 and R5 hold in the spec for every order of two leaders' phones, two edits, one lost answer and a deletion, but without a leader removing a song: the spec's `SongSync-planned-removal*` runs cover that, by hand with `ios/Tools/check_specs.py` and for an Edit chart that always asks, and the replay plays removals on the app on each push.
 `proofs/cases/R2.sh` and `R5.sh` tie them to the app: the program `SongSyncCases` in `proofs/cases/app/` plays the order that breaks each rule in the spec, and other orders like it, on two phones, and holds the rule after every step.
 It makes the calls the screens make, and a pretend server answers.

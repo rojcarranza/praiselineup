@@ -147,6 +147,8 @@ final class SpotifyAccount {
     private let storage: SpotifyTokenStorage
     private let transport: Transport
     private let now: () -> Date
+    /// A sign-in or a new token still on its way when the person disconnects, or this device is erased, is not kept: `send` compares this.
+    private var disconnects = 0
 
     /// The client id this build was given (Info.plist, from Infisical through the git-ignored xcconfig); empty when the build has none.
     nonisolated static var buildClientID: String {
@@ -165,7 +167,7 @@ final class SpotifyAccount {
     }
 
     nonisolated static func liveTransport(_ request: URLRequest) async throws -> (Data, Int) {
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await URLSession.keepingNoAnswers.data(for: request)
         return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
     }
 
@@ -181,6 +183,7 @@ final class SpotifyAccount {
         guard !isConnecting else { return }
         isConnecting = true
         problem = nil
+        let began = disconnects
         defer { isConnecting = false }
         do {
             let verifier = SpotifyPKCE.makeVerifier()
@@ -188,6 +191,7 @@ final class SpotifyAccount {
             let url = SpotifyRequests.authorizeURL(clientID: clientID, challenge: SpotifyPKCE.challenge(for: verifier), state: state)
             let back: URL
             do { back = try await authenticate(url) } catch { throw SpotifyFailure.cancelled }
+            guard began == disconnects else { throw SpotifyFailure.cancelled }
             let items = URLComponents(url: back, resolvingAgainstBaseURL: false)?.queryItems ?? []
             guard items.first(where: { $0.name == "state" })?.value == state, let code = items.first(where: { $0.name == "code" })?.value else {
                 throw SpotifyFailure.cancelled
@@ -211,13 +215,15 @@ final class SpotifyAccount {
             tokens = value
             storage.tokens = value
         } catch let failure as SpotifyFailure {
-            problem = failure
+            // Disconnected meanwhile: nothing is wrong, and an erased phone shows nothing of it.
+            if began == disconnects { problem = failure }
         } catch {
             problem = .network(String(localized: "Could not reach Spotify. Check your connection and try again."))
         }
     }
 
     func disconnect() {
+        disconnects += 1
         tokens = nil
         storage.tokens = nil
         problem = nil
@@ -269,9 +275,13 @@ final class SpotifyAccount {
     }
 
     private func send(_ request: URLRequest) async throws -> (Data, Int) {
-        do { return try await transport(request) } catch {
+        let began = disconnects
+        let answer: (Data, Int)
+        do { answer = try await transport(request) } catch {
             throw SpotifyFailure.network(String(localized: "Could not reach Spotify. Check your connection and try again."))
         }
+        guard began == disconnects else { throw SpotifyFailure.signedOut }
+        return answer
     }
 
     private func token(_ request: URLRequest) async throws -> Granted {

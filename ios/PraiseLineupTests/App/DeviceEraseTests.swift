@@ -1,5 +1,6 @@
 // an erase leaving none of the person's choices kept on the device or showing on screen, in the app's settings or the
-// app group's (`DeviceEraseTests`)
+// app group's, no song waiting from the share panel and no web answer (`DeviceEraseTests`); answers still on their way are
+// in the cases of R23 (`proofs/cases/R23_cases.py`)
 
 import AVFoundation
 import XCTest
@@ -16,14 +17,17 @@ final class DeviceEraseTests: XCTestCase {
     private let appSuite = "DeviceEraseTests-app-\(UUID().uuidString)"
     private let groupSuite = "DeviceEraseTests-group-\(UUID().uuidString)"
     private var timings: URL!
+    private var groupFolder: URL!
 
     override func setUp() async throws {
         timings = FileManager.default.temporaryDirectory.appendingPathComponent("DeviceEraseTests-\(UUID().uuidString).json")
+        groupFolder = FileManager.default.temporaryDirectory.appendingPathComponent("DeviceEraseTests-group-\(UUID().uuidString)", isDirectory: true)
     }
     override func tearDown() async throws {
         UserDefaults.standard.removePersistentDomain(forName: appSuite)
         UserDefaults.standard.removePersistentDomain(forName: groupSuite)
         try? FileManager.default.removeItem(at: timings)
+        try? FileManager.default.removeItem(at: groupFolder)
     }
 
     /// The calendar this device cannot reach: Calendar access was never given.
@@ -78,6 +82,15 @@ final class DeviceEraseTests: XCTestCase {
         let analytics = Analytics(appID: "APP-1", defaults: defaults, signedIn: { true }, send: { _ in })
         _ = analytics.body(for: .stageModeUsed)
         ShareHandOff.remember(.group(UUID()), in: group)
+        let waiting = Song(
+            id: "cho-amazinggrace", title: "Amazing Grace", artist: "John Newton", key: "G", time: "4/4", bpm: 80,
+            chordPro: "{title: Amazing Grace}\n[G]Amazing grace")
+        try ShareHandOff.write(SharedSongFile(song: waiting, target: .mine, savedAt: Date()), in: groupFolder)
+        // The answer an earlier build's shared session kept, with the song's title in its address.
+        let webAnswers = URLCache(memoryCapacity: 1 << 20, diskCapacity: 0)
+        let lyrics = LRCLib.request(for: .init(title: "Amazing Grace", artist: "John Newton"))
+        let response = try XCTUnwrap(HTTPURLResponse(url: XCTUnwrap(lyrics.url), statusCode: 200, httpVersion: nil, headerFields: nil))
+        webAnswers.storeCachedResponse(CachedURLResponse(response: response, data: Data("[]".utf8)), for: lyrics)
         var icons: [String] = []
 
         // Each choice took, so the erase below has something to forget.
@@ -88,17 +101,21 @@ final class DeviceEraseTests: XCTestCase {
         XCTAssertEqual(push.device.muted, ["rota"])
         XCTAssertTrue(appStatus.isEnabled("backing-band"))
         XCTAssertNotNil(ShareHandOff.lastPick(in: group))
+        XCTAssertEqual(ShareHandOff.pending(in: groupFolder).count, 1)
+        XCTAssertNotNil(webAnswers.cachedResponse(for: lyrics))
 
         let erase = DeviceErase(
             chordTimer: chordTimer, recentlyOpened: recent, settings: settings, metronome: metronome, stageFocus: focus, calendar: calendar, push: push,
             spotify: spotify, playback: playback, appStatus: appStatus, analytics: analytics, defaults: defaults, groupDefaults: group,
-            appIcon: { icons.append($0.id) })
+            groupFolder: groupFolder, webAnswers: webAnswers, appIcon: { icons.append($0.id) })
         await erase.run().value
 
         // Nothing is kept on the device, in the app's settings or the app group's, as on a new install.
         XCTAssertEqual((defaults.persistentDomain(forName: appSuite) ?? [:]).keys.sorted(), [], "kept in the app's settings")
         XCTAssertEqual((group.persistentDomain(forName: groupSuite) ?? [:]).keys.sorted(), [], "kept in the app group's settings")
         XCTAssertFalse(FileManager.default.fileExists(atPath: timings.path), "the chord timings outlived the erase")
+        XCTAssertEqual(ShareHandOff.pending(in: groupFolder).count, 0, "a song waiting from the share panel would be added to the emptied library")
+        XCTAssertNil(webAnswers.cachedResponse(for: lyrics), "iOS still keeps the lyrics answer")
         // On screen at once, each owner shows what a new install shows.
         XCTAssertEqual(recent.ids, [])
         XCTAssertEqual(settings.myPart, .chords)

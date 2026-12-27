@@ -35,7 +35,7 @@ struct RecordingFinder {
     init(
         store: Store = Store(),
         now: @escaping () -> Date = Date.init,
-        send: @escaping (URLRequest) async throws -> (Data, URLResponse) = { try await URLSession.shared.data(for: $0) },
+        send: @escaping (URLRequest) async throws -> (Data, URLResponse) = { try await URLSession.keepingNoAnswers.data(for: $0) },
         appleTracks: (([String]) async throws -> [AppleMusicTrack])?
     ) {
         self.store = store
@@ -118,9 +118,16 @@ struct RecordingFinder {
     /// Kept on this phone only, never synced.
     struct Store {
         private let defaults: UserDefaults
+        private let sinceErase: SinceErase
         static let key = "recordingFinder.v1"
 
-        init(defaults: UserDefaults = DataRoot.defaults) { self.defaults = defaults }
+        init(defaults: UserDefaults = DataRoot.defaults) {
+            self.defaults = defaults
+            sinceErase = SinceErase(defaults)
+        }
+
+        /// False once this device was erased since this store was made: nothing is kept any more.
+        var isWanted: Bool { sinceErase.holds }
 
         private func all() -> [String: Entry] {
             guard let data = defaults.data(forKey: Self.key), let entries = try? JSONDecoder().decode([String: Entry].self, from: data) else { return [:] }
@@ -132,7 +139,9 @@ struct RecordingFinder {
         func keep(_ entry: Entry, _ id: String) {
             var entries = all()
             entries[id] = entry
-            if let data = PLLog.encoded(entries, "The recording finder's answers", in: PLLog.listen) { defaults.set(data, forKey: Self.key) }
+            if let data = PLLog.encoded(entries, "The recording finder's answers", in: PLLog.listen) {
+                sinceErase.write { defaults.set(data, forKey: Self.key) }
+            }
         }
     }
 
@@ -140,6 +149,7 @@ struct RecordingFinder {
 
     /// The recording for the song, from the first of its links that names one this phone can read, else the search. nil when none is found.
     /// A way that fails (no connection, an answer that cannot be read) keeps nothing and the next way is tried.
+    /// nil too when this device was erased meanwhile, so the song is not timed on the emptied phone.
     func find(songID: String, title: String, artist: String, links: [ReferenceLink]) async -> TimingPick? {
         var ways: [(id: String, resolve: () async throws -> Found?)] = []
         for link in links {
@@ -157,12 +167,14 @@ struct RecordingFinder {
             ways.append((id, { try await self.searched(title: title, artist: artist) }))
         }
         for way in ways {
+            guard store.isWanted else { return nil }
             if let kept = store.entry(way.id), kept.found != nil || now().timeIntervalSince(kept.asked) < RecordingTempo.retryAfter {
                 if let found = kept.found { return found.pick }
                 continue
             }
             let found: Found?
             do { found = try await way.resolve() } catch { continue }
+            guard store.isWanted else { return nil }
             store.keep(Entry(found: found, asked: now()), way.id)
             if let found { return found.pick }
         }

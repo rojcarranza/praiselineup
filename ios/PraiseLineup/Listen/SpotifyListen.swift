@@ -1,6 +1,7 @@
 import Domain
 import Foundation
 import StarterSongs
+import Synchronization
 
 /// Listen (PLS-64 piece one): the song opens in the Spotify app, so a person can hear it and copy it. No Spotify account is shared with the app
 /// and nothing about Spotify reaches the server: a title search needs no sign-in, and a Spotify link a person pastes is kept on this device only.
@@ -71,8 +72,10 @@ enum DeviceKeys {
     /// a starter song has the same id on every start, so a pick kept under it would come back after Start over.
     static func forgetAll(in defaults: UserDefaults) {
         let prefixes = songPrefixes + datePrefixes
-        for key in defaults.dictionaryRepresentation().keys where prefixes.contains(where: key.hasPrefix) { defaults.removeObject(forKey: key) }
-        for key in recordingKeys { defaults.removeObject(forKey: key) }
+        SinceErase.erase(defaults) {
+            for key in defaults.dictionaryRepresentation().keys where prefixes.contains(where: key.hasPrefix) { defaults.removeObject(forKey: key) }
+            for key in recordingKeys { defaults.removeObject(forKey: key) }
+        }
     }
 
     private static func move(_ prefixes: [String], from old: String, to new: String, in defaults: UserDefaults, keepOld: Bool = false) {
@@ -82,6 +85,36 @@ enum DeviceKeys {
             if defaults.object(forKey: prefix + new) == nil { defaults.set(value, forKey: prefix + new) }
             if !keepOld { defaults.removeObject(forKey: prefix + old) }
         }
+    }
+}
+
+/// Keeps what a service answers only when this device was not erased since the value was made, so an answer still on its way at Start over
+/// does not bring a song's title back. Make one before asking.
+struct SinceErase {
+    /// How often each settings store was erased in this launch. The lock is held while keys are written or removed, so an answer is never
+    /// written between the two halves of an erase.
+    private static let erases = Mutex<[ObjectIdentifier: Int]>([:])
+
+    let defaults: UserDefaults
+    private let count: Int
+
+    init(_ defaults: UserDefaults) {
+        self.defaults = defaults
+        let id = ObjectIdentifier(defaults)
+        count = Self.erases.withLock { $0[id, default: 0] }
+    }
+
+    static func erase(_ defaults: UserDefaults, _ remove: () -> Void) {
+        erases.withLock {
+            $0[ObjectIdentifier(defaults), default: 0] += 1
+            remove()
+        }
+    }
+
+    var holds: Bool { Self.erases.withLock { $0[ObjectIdentifier(defaults), default: 0] == count } }
+
+    func write(_ change: () -> Void) {
+        Self.erases.withLock { if $0[ObjectIdentifier(defaults), default: 0] == count { change() } }
     }
 }
 

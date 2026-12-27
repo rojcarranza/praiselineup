@@ -63,9 +63,9 @@ enum LRCLib {
     }
 
     /// Looks the recording up. `send` is the network, so a test hands it an answer.
-    static func lyrics(for recording: Recording, send: (URLRequest) async throws -> (Data, URLResponse) = { try await URLSession.shared.data(for: $0) })
-        async throws -> TimedLyrics
-    {
+    static func lyrics(
+        for recording: Recording, send: (URLRequest) async throws -> (Data, URLResponse) = { try await URLSession.keepingNoAnswers.data(for: $0) }
+    ) async throws -> TimedLyrics {
         let data: Data
         do {
             let (body, response) = try await send(request(for: recording))

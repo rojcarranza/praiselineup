@@ -69,4 +69,5 @@ public final class UNUserNotificationCenter: @unchecked Sendable {
         await beforeAdding?()
         lock.withLock { requests[request.identifier] = request }
     }
+    public func setBadgeCount(_ count: Int) async throws {}
 }
