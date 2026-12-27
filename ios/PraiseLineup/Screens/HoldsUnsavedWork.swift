@@ -42,10 +42,10 @@ private struct UnsavedWork: ViewModifier {
         self.isUp = isUp
         let me = ObjectIdentifier(self)
         gate.hold(holder, holds && isUp, by: me)
-        gate.keep(me, in: holds && !isUp && holder.isSongWork ? tab : nil)
+        gate.keep(holder, in: holds && !isUp ? tab : nil, by: me)
         letGo = {
             gate.hold(holder, false, by: me)
-            gate.keep(me, in: nil)
+            gate.keep(holder, in: nil, by: me)
         }
     }
 

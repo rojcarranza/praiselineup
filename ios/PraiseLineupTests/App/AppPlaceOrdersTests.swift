@@ -115,7 +115,7 @@ final class AppPlaceOrdersTests: XCTestCase {
     private func tellGate() {
         gate = LeaveGate()
         guard world.unsaved else { return }
-        if world.firstTabIsUp { gate.hold(.chartEdit, true, by: ObjectIdentifier(page)) } else { gate.keep(ObjectIdentifier(page), in: .home) }
+        if world.firstTabIsUp { gate.hold(.chartEdit, true, by: ObjectIdentifier(page)) } else { gate.keep(.chartEdit, in: .home, by: ObjectIdentifier(page)) }
     }
 
     /// Rules 1 and 7, for what a step left open.
@@ -140,14 +140,14 @@ final class AppPlaceOrdersTests: XCTestCase {
     private func push(forBand: Bool, discards: Bool, _ place: AppPlace, _ expected: inout Expected) -> AppPlace {
         var next = place
         let (asks, bandWasOpen) = (world.unsaved, world.bandIsOpen)
-        gate.request(closing: .home) { [self] in
+        gate.request(closing: [.home]) { [self] in
             if forBand { world.bandIsOpen = true }
             next = move(.pushed(.date("sun-1"), keepsSong: false), move(.tab(.lineup), next))
         }
         if asks {
             movedUnasked = !gate.isAsking || next != place || world.bandIsOpen != bandWasOpen
             guard discards else {
-                if gate.asksAboutHiddenWork == .home { next = move(.backToSong, next) }
+                if gate.asksAboutHiddenWork == [.home] { next = move(.backToSong, next) }
                 gate.keepEditing()
                 world.firstTabIsUp = true
                 return next

@@ -136,7 +136,7 @@ final class SongEditorSessionTests: XCTestCase {
         gate.hold(.chartEdit, true, by: ObjectIdentifier(home))
         gate.hold(.chartEdit, true, by: ObjectIdentifier(library))
         gate.hold(.chartEdit, false, by: ObjectIdentifier(home))
-        gate.keep(ObjectIdentifier(home), in: .home)
+        gate.keep(.chartEdit, in: .home, by: ObjectIdentifier(home))
         XCTAssertTrue(gate.holdsWork, "the Library's Edit chart came to the front with its own changes")
         XCTAssertTrue(gate.keepsSongWork(in: .home))
         XCTAssertFalse(gate.keepsSongWork(in: .library))
@@ -144,7 +144,7 @@ final class SongEditorSessionTests: XCTestCase {
         var left = false
         gate.request { left = true }
         XCTAssertTrue(left, "the work under the other tab is not lost by leaving this one")
-        gate.keep(ObjectIdentifier(home), in: nil)
+        gate.keep(.chartEdit, in: nil, by: ObjectIdentifier(home))
         XCTAssertFalse(gate.keepsSongWork(in: .home))
     }
 
@@ -153,18 +153,18 @@ final class SongEditorSessionTests: XCTestCase {
     func testAMoveThatClosesAHiddenPageAsksAboutItsWork() {
         let gate = LeaveGate()
         let page = NSObject()
-        gate.keep(ObjectIdentifier(page), in: .home)
+        gate.keep(.chartEdit, in: .home, by: ObjectIdentifier(page))
         var left = 0
-        gate.request(closing: .library) { left += 1 }
+        gate.request(closing: [.library]) { left += 1 }
         XCTAssertEqual(left, 1, "the page that closes holds no work")
-        gate.request(closing: .home) { left += 1 }
+        gate.request(closing: [.home]) { left += 1 }
         XCTAssertEqual(left, 1)
         XCTAssertTrue(gate.isAsking)
-        XCTAssertEqual(gate.asksAboutHiddenWork, .home)
+        XCTAssertEqual(gate.asksAboutHiddenWork, [.home])
         gate.keepEditing()
         XCTAssertFalse(gate.isAsking)
         XCTAssertTrue(gate.keepsSongWork(in: .home), "Keep editing keeps the work")
-        gate.request(closing: .home) {
+        gate.request(closing: [.home]) {
             XCTAssertFalse(gate.keepsSongWork(in: .home), "or the move would find the work and keep its page")
             left += 1
         }

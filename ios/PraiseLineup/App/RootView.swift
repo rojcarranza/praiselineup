@@ -92,9 +92,30 @@ struct RootView: View {
         }
     }
 
-    /// First run takes the place of every screen, so work in Home goes with it, also when the person closes it again.
-    private func openFirstRun(_ step: FirstRunStep) { leaveGate.request(closing: .home) { send(.opened(step)) } }
-    private func openInvite(_ code: String) { leaveGate.request(closing: .home) { send(.inviteLink(code)) } }
+    /// First run takes the place of every screen, so the work of every tab goes with it, also when the person closes it again.
+    private func openFirstRun(_ step: FirstRunStep) { leaveGate.request(closing: Set(LeaveGate.Tab.allCases)) { send(.opened(step)) } }
+    private func openInvite(_ code: String) { leaveGate.request(closing: Set(LeaveGate.Tab.allCases)) { send(.inviteLink(code)) } }
+
+    /// What the question about unsaved work says would go.
+    private var unsavedWork: LocalizedStringKey {
+        let hidden = leaveGate.asksAboutHiddenWork
+        return switch (leaveGate.holdsWork, hidden.contains(.home), hidden.contains(.library)) {
+        case (_, false, false): "What you changed on this screen is not saved."
+        case (true, true, false): "What you changed on this screen and in the song open in Home is not saved."
+        case (false, true, false): "What you changed in the song open in Home is not saved."
+        case (true, false, true): "What you changed on this screen and in the Library is not saved."
+        case (false, false, true): "What you changed in the Library is not saved."
+        case (true, true, true): "What you changed on this screen, in the song open in Home and in the Library is not saved."
+        case (false, true, true): "What you changed in the song open in Home and in the Library is not saved."
+        }
+    }
+
+    /// Keep editing brings work out of sight to the front, Home's first when both tabs hold some. Work on screen is there already.
+    private func keepEditing() {
+        guard !leaveGate.holdsWork else { return }
+        let hidden = leaveGate.asksAboutHiddenWork
+        if hidden.contains(.home) { nav.send(.backToSong) } else if hidden.contains(.library) { nav.send(.tab(.library)) }
+    }
 
     private var shell: some View {
         let startStage = { self.startStage(on: nil) }
@@ -154,20 +175,14 @@ struct RootView: View {
                     arrive()
                     show(next)
                 }
-            }, askBeforeLosingGroup: { leaveGate.request(closing: nav.openGroupHoldsHiddenWork ? .home : nil, $0) })
+            }, askBeforeLosingGroup: { leaveGate.request(closing: nav.openGroupHoldsHiddenWork ? [.home] : [], $0) })
         shell
             .environment(imports).environment(\.plPresentationCarry, outerCarry.adding(carry))
             .alert("Discard your changes?", isPresented: Binding(get: { leaveGate.isAsking }, set: { if !$0 { leaveGate.keepEditing() } })) {
                 Button("Discard changes", role: .destructive) { leaveGate.discard() }
-                Button("Keep editing", role: .cancel) { if leaveGate.asksAboutHiddenWork == .home, !leaveGate.holdsWork { nav.send(.backToSong) } }
+                Button("Keep editing", role: .cancel, action: keepEditing)
             } message: {
-                if leaveGate.asksAboutHiddenWork == nil {
-                    Text("What you changed on this screen is not saved.")
-                } else if leaveGate.holdsWork {
-                    Text("What you changed on this screen and in the song open in Home is not saved.")
-                } else {
-                    Text("What you changed in the song open in Home is not saved.")
-                }
+                Text(unsavedWork)
             }
             // Never over a running set: it waits until the set ends.
             .saveQuestionAlerts(leaveGate.saveQuestion, waits: { run.isPlaying })
@@ -332,7 +347,7 @@ struct RootView: View {
             proceed()
             return
         }
-        leaveGate.request(closing: opensPage && next == .lineup ? .home : nil, proceed)
+        leaveGate.request(closing: opensPage && next == .lineup ? [.home] : [], proceed)
     }
 
     /// The songs of the next lineup, the charts they have and what names their recording (a pick, else their links), while the app is open.

@@ -1,5 +1,6 @@
 // `HoldsUnsavedWorkTests` (what the gate knows of a page's unsaved work while an iPhone tab hides the page: asked about on screen, kept out
-// of sight, let go when it is saved or its page closes; and two pages in two tabs)
+// of sight, let go when it is saved or its page closes; two pages in two tabs; and Combine and an import review, which are asked about but
+// keep no song's page)
 
 import Domain
 import SwiftUI
@@ -74,6 +75,36 @@ final class HoldsUnsavedWorkTests: XCTestCase {
         await expect(onScreen: true, home: false, library: true, "and the other way round")
     }
 
+    /// Intent (issue #1552): "unsaved work in the Library tab (... Combine) is still there, or asked about", also while another tab is in
+    /// front; and it is on no song, so it must not keep a song's page whose song is gone.
+    func testPagesOfNoSongAreAskedAboutUnderAnotherTab() async {
+        for holder in [LeaveGate.Holder.combine, .importReview] {
+            place.library.holder = holder
+            place.library.path = [0]
+            place.library.work = true
+            place.tab = .library
+            await expectQuestion(closingHome: true, closingTheLibrary: true, "\(holder) is up")
+            place.tab = .tools
+            await expectQuestion(closingHome: false, closingTheLibrary: true, "\(holder), and Tools is in front")
+            XCTAssertFalse(gate.keepsSongWork(in: .library), "\(holder)")
+            place.library.path = []
+            place.tab = .library
+            await expectQuestion(closingHome: false, closingTheLibrary: false, "\(holder)'s page is gone")
+        }
+    }
+
+    private func expectQuestion(closingHome: Bool, closingTheLibrary: Bool, _ when: String, line: UInt = #line) async {
+        func asks(closing tab: LeaveGate.Tab) -> Bool {
+            defer { gate.keepEditing() }
+            gate.request(closing: [tab]) {}
+            return gate.isAsking
+        }
+        let wanted = [closingHome, closingTheLibrary]
+        let end = Date().addingTimeInterval(3)
+        while [asks(closing: .home), asks(closing: .library)] != wanted, Date() < end { try? await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertEqual([asks(closing: .home), asks(closing: .library)], wanted, "asks to close Home, the Library: \(when)", line: line)
+    }
+
     /// Waits with `await`, as SwiftUI answers a change of tab on the main queue.
     private func expect(onScreen: Bool, home: Bool, library: Bool, _ when: String, line: UInt = #line) async {
         var now: [Bool] { [gate.holdsWork, gate.holdsChartEdit, gate.keepsSongWork(in: .home), gate.keepsSongWork(in: .library)] }
@@ -94,6 +125,7 @@ final class HoldsUnsavedWorkTests: XCTestCase {
 @MainActor @Observable private final class Page {
     var path = [0]
     var work = false
+    var holder = LeaveGate.Holder.chartEdit
     var isFound = true
 }
 
@@ -116,7 +148,7 @@ private struct Stack: View {
     var body: some View {
         NavigationStack(path: $page.path) {
             Text("List").navigationDestination(for: Int.self) { _ in
-                if page.isFound { Text("Chart").holdsUnsavedWork(.chartEdit, page.work, in: gate) } else { Text("Song not found") }
+                if page.isFound { Text("Chart").holdsUnsavedWork(page.holder, page.work, in: gate) } else { Text("Song not found") }
             }
         }
     }

@@ -270,7 +270,7 @@
     {
       "name": "song editor sitting",
       "in": "Domain",
-      "about": "Whether the song editor holds typed changes, and the questions it asks before it loses them or makes a new song. SongEditorSession.handle is the only place the phase changes; LeaveGate asks the same question for Back, an iPad Library, sidebar, Sunday song, name card or Settings avatar tap, a tapped push or Getting started step that changes the iPad section or opens a page, and an arriving import review.",
+      "about": "Whether the song editor holds typed changes, and the questions it asks before it loses them or makes a new song. SongEditorSession.handle is the only place the phase changes; LeaveGate asks the same question for Back, an iPad Library, sidebar, Sunday song, name card or Settings avatar tap, a tapped push or Getting started step that changes the iPad section or opens a page, an arriving import review, and first run opened from inside the app or by an invite link, which also asks about work under the iPhone's other tabs.",
       "states": ["pristine", "edited", "asking to restore", "asking to save as new", "saved"],
       "moves": [
         { "from": "pristine", "to": "edited", "why": "the person types or picks something that differs from the draft the editor opened with", "by": "App shell" },

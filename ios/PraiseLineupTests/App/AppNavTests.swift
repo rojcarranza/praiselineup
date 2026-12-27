@@ -108,14 +108,14 @@ final class AppNavTests: XCTestCase {
             let (page, otherPage) = (NSObject(), NSObject())
             open(way, store, nav)
             XCTAssertEqual(songPages, 1, "\(way)")
-            gate.keep(ObjectIdentifier(page), in: tab)
+            gate.keep(.chartEdit, in: tab, by: ObjectIdentifier(page))
 
             take(way, store)
 
             XCTAssertEqual(songPages, 1, "\(way): the unsaved change waits")
             XCTAssertFalse(nav.hasPagesThatLeft, "\(way)")
-            gate.keep(ObjectIdentifier(page), in: nil)
-            gate.keep(ObjectIdentifier(otherPage), in: otherTab)
+            gate.keep(.chartEdit, in: nil, by: ObjectIdentifier(page))
+            gate.keep(.chartEdit, in: otherTab, by: ObjectIdentifier(otherPage))
             XCTAssertEqual(songPages, 0, "\(way): work in another tab keeps no page here")
         }
     }
@@ -235,13 +235,13 @@ final class AppNavTests: XCTestCase {
             let page = NSObject()
             setlist([churchSong], on: "sun-1", store)
             nav.send(.opened(.song(churchSong, from: .date("sun-1"))))
-            if isHidden { gate.keep(ObjectIdentifier(page), in: .home) } else { gate.hold(.chartEdit, true, by: ObjectIdentifier(page)) }
+            if isHidden { gate.keep(.chartEdit, in: .home, by: ObjectIdentifier(page)) } else { gate.hold(.chartEdit, true, by: ObjectIdentifier(page)) }
 
             store.removeGroup(band)
 
             XCTAssertEqual(nav.lineupHome, .severalGroups, "hidden: \(isHidden)")
             XCTAssertEqual(nav.phonePath, pages(.song(churchSong, from: .date("sun-1"))), "hidden: \(isHidden)")
-            if isHidden { gate.keep(ObjectIdentifier(page), in: nil) } else { gate.hold(.chartEdit, false, by: ObjectIdentifier(page)) }
+            if isHidden { gate.keep(.chartEdit, in: nil, by: ObjectIdentifier(page)) } else { gate.hold(.chartEdit, false, by: ObjectIdentifier(page)) }
             XCTAssertEqual(nav.lineupHome, .thisSunday, "hidden: \(isHidden)")
             XCTAssertEqual(nav.phonePath, [], "hidden: \(isHidden)")
         }
@@ -253,7 +253,7 @@ final class AppNavTests: XCTestCase {
         setlist([churchSong], on: "sun-1", store)
         nav.send(.opened(.song(churchSong, from: .date("sun-1"))))
         nav.send(.tab(.team))
-        gate.keep(ObjectIdentifier(page), in: .home)
+        gate.keep(.chartEdit, in: .home, by: ObjectIdentifier(page))
         return page
     }
 

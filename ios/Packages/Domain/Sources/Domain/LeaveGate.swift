@@ -4,9 +4,9 @@ import Observation
 /// Where the app asks before a screen that holds unsaved work is left. The song editor, Edit chart, Combine and an open import review each say
 /// whether they hold work; every way of leaving them (Back, a tap on another Library song or sidebar section on iPad, a tapped push or Getting
 /// started step that changes the iPad section, a push that opens a page, an import review that arrives) goes through `request(_:)`, so each
-/// asks the same question and none drops typed work unasked. It also knows of a song's work that waits in a tab of the iPhone while something
-/// else is in front, so that page is not closed under the person: a move that would close it names the tab (`request(closing:_:)`), and any
-/// other asks only about work on screen.
+/// asks the same question and none drops typed work unasked. It also knows of work that waits in a tab of the iPhone while something else is
+/// in front, so that page is not closed under the person: a move that would close it names the tab (`request(closing:_:)`), and any other asks
+/// only about work on screen.
 @MainActor @Observable
 public final class LeaveGate {
     /// The screens that can hold work, so one screen letting go never clears another's.
@@ -17,10 +17,14 @@ public final class LeaveGate {
         public var isSongWork: Bool { self == .chartEdit || self == .songEditor }
     }
     /// The iPhone's tabs whose pages wait while another tab is in front.
-    public enum Tab: Hashable { case home, library }
+    public enum Tab: Hashable, CaseIterable { case home, library }
     private struct Hold: Hashable {
         let holder: Holder
         let screen: ObjectIdentifier?
+    }
+    private struct Kept: Equatable {
+        let holder: Holder
+        let tab: Tab
     }
 
     /// Not observed, so a hold taken on a sitting's first change does not redraw the screens that only ask (the iPad shell).
@@ -29,12 +33,11 @@ public final class LeaveGate {
     /// each observed on its own.
     public private(set) var holdsChartEdit = false
     public private(set) var holdsSongEditor = false
-    /// The song pages out of sight with unsaved work, by screen. It changes when a page goes out of sight or comes back, never as one types.
-    private var kept: [ObjectIdentifier: Tab] = [:]
-    /// A question that is up: what happens once the person agrees to lose the work, and the tab whose work is out of sight, when it is
-    /// about that too.
+    /// The screens out of sight with unsaved work. It changes when one goes out of sight or comes back, never as one types.
+    private var kept: [ObjectIdentifier: Kept] = [:]
+    /// A question that is up: what happens once the person agrees to lose the work, and the tabs whose work out of sight it is about too.
     private struct Question {
-        let hiddenTab: Tab?
+        let hiddenTabs: Set<Tab>
         let proceed: () -> Void
     }
     private var question: Question?
@@ -44,8 +47,8 @@ public final class LeaveGate {
     public init() {}
 
     public var isAsking: Bool { question != nil }
-    /// The question is about a song out of sight in this tab; nil when it is only about the screen in front.
-    public var asksAboutHiddenWork: Tab? { question?.hiddenTab }
+    /// The tabs whose work out of sight the question is about; none when it is only about the screen in front.
+    public var asksAboutHiddenWork: Set<Tab> { question?.hiddenTabs ?? [] }
     public var holdsWork: Bool { !held.isEmpty }
 
     /// A screen that is up says whether it holds unsaved work now. `screen` tells two of a kind apart: an iPhone can have Edit chart open in
@@ -60,23 +63,25 @@ public final class LeaveGate {
 
     private func isHeld(_ holder: Holder) -> Bool { held.contains { $0.holder == holder } }
 
-    /// A song page with unsaved work went out of sight in this tab; nil once it is back, saved or gone.
-    public func keep(_ screen: ObjectIdentifier, in tab: Tab?) {
-        if kept[screen] != tab { kept[screen] = tab }
+    /// A screen with unsaved work went out of sight in this tab; nil once it is back, saved or gone.
+    public func keep(_ holder: Holder, in tab: Tab?, by screen: ObjectIdentifier) {
+        let now = tab.map { Kept(holder: holder, tab: $0) }
+        if kept[screen] != now { kept[screen] = now }
     }
 
-    /// Whether a song page out of sight in this tab holds unsaved work.
-    public func keepsSongWork(in tab: Tab) -> Bool { kept.values.contains(tab) }
+    /// Whether a song page out of sight in this tab holds unsaved work, so it stays when its song goes. Combine songs and an import review
+    /// are pages of no one song: their work is asked about, and keeps no song's page.
+    public func keepsSongWork(in tab: Tab) -> Bool { kept.values.contains { $0.tab == tab && $0.holder.isSongWork } }
 
     /// Does `proceed` at once when nothing would be lost; otherwise asks first and does it only when the person discards. A move that closes
-    /// the song page of a tab, though something else is in front of it, names that tab.
-    public func request(closing tab: Tab? = nil, _ proceed: @escaping () -> Void) {
-        let hiddenTab = tab.flatMap { keepsSongWork(in: $0) ? $0 : nil }
-        guard holdsWork || hiddenTab != nil else {
+    /// the pages of a tab, though something else is in front of them, names that tab.
+    public func request(closing tabs: Set<Tab> = [], _ proceed: @escaping () -> Void) {
+        let hiddenTabs = tabs.intersection(kept.values.map(\.tab))
+        guard holdsWork || !hiddenTabs.isEmpty else {
             proceed()
             return
         }
-        question = Question(hiddenTab: hiddenTab, proceed: proceed)
+        question = Question(hiddenTabs: hiddenTabs, proceed: proceed)
     }
 
     /// The question was answered with Discard changes. Holds stay: a screen that goes away lets go of its own as it disappears, and one
@@ -85,7 +90,7 @@ public final class LeaveGate {
     public func discard() {
         let answered = question
         question = nil
-        if let tab = answered?.hiddenTab { kept = kept.filter { $0.value != tab } }
+        if let answered, !answered.hiddenTabs.isEmpty { kept = kept.filter { !answered.hiddenTabs.contains($0.value.tab) } }
         answered?.proceed()
     }
 
