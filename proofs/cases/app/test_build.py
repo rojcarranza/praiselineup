@@ -131,18 +131,22 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-# With no --product, Swift builds every program of the package: here Cases and Other.
-programs=${product:-Cases Other}
-if [ -f "$scratch/debug/Cases" ]; then how=again; else how="from nothing"; fi
+# The package makes the programs its products file names, else Cases and Other. Swift refuses a --product it does not make, builds
+# every one with no --product, and leaves the program of one the package dropped where it is.
+made=$(cat "$package/products" 2>/dev/null || echo Cases Other)
+[ -z "$product" ] || case " $made " in *" $product "*) ;; *) echo "error: no product named $product"; exit 1 ;; esac
+programs=${product:-$made}
+if [ -f "$scratch/built-before" ]; then how=again; else how="from nothing"; fi
 echo "start $how $scratch" >>"$FAKE_LOG"
 sleep "${FAKE_SECONDS:-0}"
 mkdir -p "$scratch/debug"
+touch "$scratch/built-before"
 echo "end $how $scratch" >>"$FAKE_LOG"
 # A broken build folder fails whatever the source is, a broken source fails wherever it is built, and one with "Other fails"
 # fails only the builds that include Other.
 [ ! -f "$scratch/broken" ] && ! grep -q broken "$package/main.swift" || { echo "error: broken" ; exit 1; }
 case "$programs" in *Other*) ! grep -q "Other fails" "$package/main.swift" || { echo "error: Other" ; exit 1; } ;; esac
-for program in $programs; do cp "$package/main.swift" "$scratch/debug/$program"; done
+for program in $programs; do cp "$package/main.swift" "$scratch/debug/$program" && chmod +x "$scratch/debug/$program"; done
 """
 
 
@@ -199,7 +203,16 @@ class Build(unittest.TestCase):
         self.assertIsNone(self.build(app, "Other")[0])
         # The same when the checkout itself is built.
         self.assertEqual(self.build(app, NEW_PROJECT_FRESH="1")[0], "Other fails")
-        self.assertTrue((self.kept / "build/debug/Cases").exists())
+        self.assertTrue((self.kept / "build/built-before").exists())
+
+    def test_a_program_the_package_dropped_is_refused(self):
+        self.build(self.checkout("one", "first"))
+        app = self.checkout("two", "second")
+        (app / "products").write_text("Cases")
+        self.assertIsNone(self.build(app, "Other")[0])
+        # Again, now that a build of this package is on record.
+        self.assertEqual(self.build(app)[0], "second")
+        self.assertIsNone(self.build(app, "Other")[0])
 
     def test_another_tool_version_builds_from_nothing(self):
         app = self.checkout("one", "first")
@@ -225,7 +238,7 @@ class Build(unittest.TestCase):
         self.assertIsNone(program)
         # All the programs, then the one asked for, in the kept folder; then that one in the checkout.
         self.assertEqual(asked, [f"again {self.kept}/build"] * 2 + [f"from nothing {self.folder}/two/proofs/cases/app/.build"])
-        self.assertTrue((self.kept / "build/debug/Cases").exists())
+        self.assertTrue((self.kept / "build/built-before").exists())
 
     def test_a_kept_build_that_fails_alone_is_dropped(self):
         self.build(self.checkout("one", "first"))

@@ -60,13 +60,24 @@ if [ "$1" = --kept ]; then
   # $kept/built names the folder of programs that were all built from what $kept/src holds now. mirror.py removes it before it
   # changes a file there. While it stands, a script takes its program without asking Swift, which would make it wait in turn.
   python3 "$here/mirror.py" "$here/../../.." "$kept/src" "$kept/built" || exit 1
+  app=$kept/src/proofs/cases/app
   if [ -f "$kept/built" ]; then
     bin=$(cat "$kept/built")
-  elif bin=$(compile "$kept/src/proofs/cases/app" "$kept/build"); then
-    printf '%s\n' "$bin" >"$kept/built"
   else
-    # One program that does not build refuses only the rules that use it.
-    bin=$(compile "$kept/src/proofs/cases/app" "$kept/build" --product "$product") || exit 1
+    # Swift leaves the program of a target the package dropped or renamed, and a rule would pass on that old code. So the
+    # programs and their resources go first, and the build makes again only what the package still has.
+    # shellcheck disable=SC2086
+    bin=$(swift build $nested --package-path "$app" --scratch-path "$kept/build" --show-bin-path) || exit 1
+    if [ -d "$bin" ]; then
+      find "$bin" -maxdepth 1 -type f -perm -u+x -delete
+      rm -rf "$bin"/*.bundle
+    fi
+    if bin=$(compile "$app" "$kept/build"); then
+      printf '%s\n' "$bin" >"$kept/built"
+    else
+      # One program that does not build refuses only the rules that use it.
+      bin=$(compile "$app" "$kept/build" --product "$product") || exit 1
+    fi
   fi
   take "$bin"
   exit
