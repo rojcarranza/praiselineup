@@ -1,6 +1,6 @@
 (() => {
 const { NavBar, SegmentedControl, PostCard, IconButton, ListGroup, ListRow, Avatar, Badge, Sheet, TextField, Switch, Button, LeaveSheet } = window.PraiseLineupDesignSystem_3c8864;
-function TeamScreen({ initial, schedule, setSchedule, me, leader, back, onLeft }) {
+function TeamScreen({ initial, schedule, setSchedule, me, leader, back, onLeft, startOrJoin }) {
   const [leave, setLeave] = React.useState(false);
   const [t, setT] = React.useState(initial || 'Feed');
   const [prayed, setPrayed] = React.useState(false);
@@ -8,7 +8,7 @@ function TeamScreen({ initial, schedule, setSchedule, me, leader, back, onLeft }
   const [kind, setKind] = React.useState('Prayer');
   return (
     <div style={{ position: 'relative', height: '100%', overflow: 'auto' }}>
-      <NavBar safeTop={54} eyebrow="Riverside Church" title="Sunday band" backLabel={back ? 'Groups' : undefined} onBack={back} trailing={t === 'Feed' ? <IconButton icon="square-pen" label="New post" variant="tinted" size={36} onClick={() => setCompose(true)} /> : null}>
+      <NavBar safeTop={54} eyebrow="Riverside Church" title="Sunday band" backLabel={back ? 'Groups' : undefined} onBack={back} trailing={<>{startOrJoin && <StartOrJoin go={startOrJoin} />}{t === 'Feed' && <IconButton icon="square-pen" label="New post" variant="tinted" size={36} onClick={() => setCompose(true)} />}</>}>
         <div style={{ padding: '0 16px 14px' }}><SegmentedControl options={['Feed', 'Schedule', 'Members']} value={t} onChange={setT} /></div>
       </NavBar>
       <div style={{ padding: '0 16px 120px', display: 'flex', flexDirection: 'column', gap: 12 }}>

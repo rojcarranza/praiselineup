@@ -108,8 +108,17 @@ final class FirstRunUITests: UITestCase {
 
     /// A church on the server (New Life Church unless named) with this person as its admin, its one team and a live invite code.
     func makeChurch(for leader: Session, named name: String = "New Life Church") -> (id: String, teamID: String, code: String) {
+        makeGroup(for: leader, ["name": name, "country": "Netherlands", "firstTeamName": "Sunday band"])
+    }
+
+    /// A band on the server with this person as its leader on drums, and a live invite code.
+    func makeBand(for leader: Session, named name: String) -> (id: String, teamID: String, code: String) {
+        makeGroup(for: leader, ["name": name, "kind": "band", "part": "Drums"])
+    }
+
+    private func makeGroup(for leader: Session, _ body: [String: Any]) -> (id: String, teamID: String, code: String) {
         _ = api("PATCH", "me", token: leader.token, body: ["ageConfirmed16": true])
-        let (_, church) = api("POST", "churches", token: leader.token, body: ["name": name, "country": "Netherlands", "firstTeamName": "Sunday band"])
+        let (_, church) = api("POST", "churches", token: leader.token, body: body)
         let churchID = church?["id"] as? String ?? ""
         // The invite, made by the leader through the API; the team id comes from the teams list.
         var request = URLRequest(url: URL(string: "churches/\(churchID)/teams", relativeTo: server)!)

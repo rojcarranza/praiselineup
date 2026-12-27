@@ -124,6 +124,9 @@ The delivered files sit one folder down so that this README stays the project's 
   `ui_kits/ios/data.js`, `HomeScreens.jsx`, `IPadApp.jsx` and `SundayScreen.jsx` carry it; the page of two or more groups is titled Home, and This Sunday, Next gig and Practice keep their titles.
   The Claude Design page carries the same names and icon.
   The app maps `house` to the SF Symbol `house`.
+- Start or join from the one group's page (issue #1458): `ui_kits/ios/HomeScreens.jsx` draws `StartOrJoin`, a tinted + in the title bar of `TeamScreen.jsx` and `BandScreen` (`GroupsScreen.jsx`) for a person in only that group, with a menu of Start a group and Join with a code.
+  The Claude Design page carries the same button.
+  The app builds it in `Screens/Groups/PlayWithOthersCard.swift` (`StartOrJoinMenu`).
 - Today's practice: `delivered/components/lists/todays-practice.card.html` draws the first tab's card with one or two songs to practise today before the next date (a Played mark on a song played today), this week's practice days as seven circles against the person's goal with the Goal menu (1 to 7 days a week), the card with no date (Songs you're learning for songs marked Learning, else From your setlist) and the Daily practice reminder in Settings > Notifications.
   It is on the Claude Design page as the Today's practice component (group Lists, `components/TodaysPractice`).
   The app builds it, with no feature switch since 0.6.0, in `Screens/Practice/TodaysPracticeCard.swift`, `Screens/NotificationsScreen.swift` and `Notifications/PracticeReminder.swift`.

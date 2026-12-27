@@ -1,6 +1,7 @@
 // the lineup editor's and Add from library's Last used marks on a leader's phone, a leader removing a passed date
 // from Earlier, and a coming and a passed date page with a plain setlist showing its Setlist heading once, in line
-// with Who plays what (`GroupsUITests`)
+// with Who plays what, and a person in one church or one band starting or joining another group from its page
+// (`GroupsUITests`)
 //
 // Also described together with `DeviceWordsUITests`: see the comment at the top of `DeviceWordsUITests.swift`.
 
@@ -224,6 +225,7 @@ final class GroupsUITests: UITestCase {
         app.buttons["group-A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"].tap()
         shoot("group-opened")
         XCTAssertTrue(app.buttons["Members"].appears(within: 5))
+        XCTAssertFalse(app.buttons["start-or-join-group"].exists, "with two groups the list's card offers it, not each group's page")
         app.buttons["Members"].tap()
         XCTAssertTrue(app.staticTexts["4 members"].appears(within: 3))
         let leave = app.buttons["Leave The Wanderers"]
@@ -239,6 +241,43 @@ final class GroupsUITests: UITestCase {
             app.words("Its songs, dates and feed leave this \(thisDeviceWord)").firstMatch.exists,
             "the Leave sheet says the group's songs, dates and feed leave this \(thisDeviceWord)")
         XCTAssertEqual(app.wordsNamingAnotherDevice.count, 0, "no words on the Leave sheet name another device")
+    }
+
+    /// Intent (docs/PRD.md journey 12 and issue #1458: "A person in exactly one church or band can start a group, or join one with a code,
+    /// from inside the app"): the page of their one group offers both, on Feed, Schedule and Members, and Back returns to that page.
+    func testAPersonInOneChurchCanStartOrJoinAnotherGroup() { startsOrJoins(from: "announce=1", titled: "Sunday band", as: "one-church") }
+
+    func testAPersonInOneBandCanStartOrJoinAnotherGroup() { startsOrJoins(from: "band=1,announce=0", titled: "The Wanderers", as: "one-band") }
+
+    private func startsOrJoins(from state: String, titled title: String, as shot: String) {
+        let app = launch("team", state: state)
+        let page = app.navigationBars[title]
+        XCTAssertTrue(page.appears(within: 10), "with one group, Groups opens that group's page")
+        shoot("\(shot)-feed")
+        let more = app.buttons["start-or-join-group"]
+        XCTAssertTrue(more.appears(within: 5), "the page of a person's one group offers Start or join a group")
+        XCTAssertEqual(more.label, "Start or join a group")
+        for (row, form) in [("start-group-band", "Start your band"), ("start-group-church", "Create a church")] {
+            more.tap()
+            app.buttons["Start a group"].tap()
+            XCTAssertTrue(app.buttons[row].appears(within: 5), "Start a group asks band or church team")
+            app.buttons[row].tap()
+            XCTAssertTrue(app.staticTexts[form].appears(within: 5), "\(row) opens its form")
+            app.buttons["Back"].tap()
+            XCTAssertTrue(page.appears(within: 5), "Back from \(form) returns to the group's page")
+        }
+        for segment in ["Schedule", "Members"] {
+            app.buttons[segment].firstMatch.tap()
+            XCTAssertTrue(more.appears(within: 5), "\(segment) offers it too")
+            shoot("\(shot)-\(segment.lowercased())")
+        }
+        more.tap()
+        XCTAssertTrue(app.buttons["Join with a code"].appears(within: 5))
+        shoot("\(shot)-menu")
+        app.buttons["Join with a code"].tap()
+        XCTAssertTrue(app.textFields["invite-code"].appears(within: 5), "Join with a code opens the code page")
+        app.buttons["Back"].tap()
+        XCTAssertTrue(page.appears(within: 5), "Back from the code returns to the group's page")
     }
 
     /// Intent (PRD 6.2 L, PLS-277): "iPad: the sidebar lists Home, Library, Tools and Groups, with each group by name under Groups when there
