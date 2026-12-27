@@ -39,23 +39,31 @@ extension SavedState {
 }
 
 extension Store {
-    /// What goes to the server next: each starter song the signed-in person changed here, with the settings it holds now.
-    func starterPrefsToSend() -> [(id: String, body: PrefBody)] {
-        guard let unsent = state.starterPrefsUnsent, unsent.userID == myUserID else { return [] }
-        return unsent.songs.sorted().map { ($0, state.prefBody(prefs($0))) }
+    /// The server took or refused a save of a song's settings, a group's song or a starter: what it carried is no longer unsent. A refused
+    /// change left unsent would go again with a later one, over what the person has done on another device since.
+    func prefsSettled(_ id: String, _ sent: SongPrefs) {
+        guard var p = state.prefs[id], p.unsent != nil else { return }
+        p.settled(sent)
+        mutate { $0.prefs[id] = p }
     }
 
-    /// The server took `sent`. A change made while it was on its way stays unsent, to go next.
-    func starterPrefSent(_ id: String, _ sent: PrefBody) {
-        guard state.hasUnsentStarterPrefs(id), state.prefBody(prefs(id)) == sent else { return }
+    /// What goes to the server next: each starter song the signed-in person changed here, with the settings it holds now.
+    func starterPrefsToSend() -> [(id: String, prefs: SongPrefs)] {
+        guard let unsent = state.starterPrefsUnsent, unsent.userID == myUserID else { return [] }
+        return unsent.songs.sorted().map { ($0, prefs($0)) }
+    }
+
+    /// The server took or refused `sent`. A change made while it was on its way stays unsent, to go next.
+    func starterPrefSettled(_ id: String, _ sent: SongPrefs) {
+        let now = prefs(id)
+        prefsSettled(id, sent)
+        guard state.hasUnsentStarterPrefs(id), now.unsent == sent.unsent, state.prefBody(now) == state.prefBody(sent) else { return }
         mutate { $0.dropStarterPrefsMark(id) }
     }
 
     /// The server refused the settings: the change is dropped, as a group song's refused change is, and Settings' sync line says why.
-    func starterPrefRefused(_ id: String, because message: String) {
-        mutate {
-            $0.dropStarterPrefsMark(id)
-            $0.sync?.lastRefusal = message
-        }
+    func starterPrefRefused(_ id: String, _ sent: SongPrefs, because message: String) {
+        starterPrefSettled(id, sent)
+        mutate { $0.sync?.lastRefusal = message }
     }
 }

@@ -84,13 +84,14 @@ struct PrefBody: Encodable, Equatable {
     var columns: String?
     var showNotes: Bool?
     var practiceTempo: Int?
-    /// This person's chord marks (PLS-112); the server keeps the saved ones when it is left out, so an empty list is sent to clear them.
+    /// This person's chord marks (PLS-112); the server keeps the saved ones when it is left out, so an empty list is sent to clear them and
+    /// nothing is sent when they were not changed here (`SongPrefs.unsent`).
     var chordMarks: [ChordMark]?
-    /// This person's added chords (PLS-171); a server that does not know the field ignores it.
+    /// This person's added chords (PLS-171), left out as `chordMarks` is; a server that does not know the field ignores it.
     var addedChords: [AddedChord]?
     /// The diagram strip switch; a server that does not know the field ignores it.
     var showDiagrams: Bool?
-    /// The person's progress mark (PLS-975), "" for none so a clear reaches their other devices; a server that does not know the field ignores it.
+    /// The person's progress mark (PLS-975), "" for a clear so it reaches their other devices, and left out as `chordMarks` is; a server that does not know the field ignores it.
     var progress: String?
 }
 

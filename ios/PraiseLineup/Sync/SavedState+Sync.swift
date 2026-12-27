@@ -291,6 +291,7 @@ extension SavedState {
         // other groups still show, so a change of them not yet sent still goes; any other song's settings move to its new id.
         if let p = prefs[old] {
             prefs[new] = p
+            prefs[new]?.movedToNewSong()
             if !SampleGroup.bundled.contains(where: { $0.id == old }) { prefs[old] = nil }
         }
         if let r = revisions?.removeValue(forKey: old) { revisions?[new] = r }
@@ -418,11 +419,14 @@ extension SavedState {
 
     // MARK: Prefs
 
+    /// A person's settings on a song as a save sends them. The progress mark, chord marks and added chords go only when they were changed
+    /// here and the server has not taken that change: it keeps its own when they are left out.
     func prefBody(_ p: SongPrefs) -> PrefBody {
         PrefBody(
             viewKey: p.key, capo: p.capo, lyricsOnly: p.lyricsOnly, textSize: p.size, fitOn: p.fit,
-            columns: p.columns == 0 ? "auto" : String(p.columns), showNotes: p.showNotes, practiceTempo: p.practiceBpm, chordMarks: p.marks ?? [],
-            addedChords: p.addedChords ?? [], showDiagrams: p.showDiagrams, progress: p.progress?.rawValue ?? "")
+            columns: p.columns == 0 ? "auto" : String(p.columns), showNotes: p.showNotes, practiceTempo: p.practiceBpm,
+            chordMarks: p.isUnsent(.marks) ? p.marks ?? [] : nil, addedChords: p.isUnsent(.addedChords) ? p.addedChords ?? [] : nil,
+            showDiagrams: p.showDiagrams, progress: p.isUnsent(.progress) ? p.progress?.rawValue ?? "" : nil)
     }
 
     mutating func applyPref(_ dto: PrefDTO) { applyPref(dto, to: dto.songID.uuidString) }
@@ -438,10 +442,19 @@ extension SavedState {
         p.columns = Int(dto.columns) ?? 0
         p.showNotes = dto.showNotes
         p.practiceBpm = dto.practiceTempo
-        if let marks = dto.chordMarks { p.marks = marks.isEmpty ? nil : marks }
-        if let added = dto.addedChords { p.addedChords = added.isEmpty ? nil : added }
+        if let marks = dto.chordMarks {
+            p.marks = marks.isEmpty ? nil : marks
+            p.replaced(.marks)
+        }
+        if let added = dto.addedChords {
+            p.addedChords = added.isEmpty ? nil : added
+            p.replaced(.addedChords)
+        }
         if let shown = dto.showDiagrams { p.showDiagrams = shown }
-        if let mark = dto.progress { p.progress = SongProgress(server: mark) }
+        if let mark = dto.progress {
+            p.progress = SongProgress(server: mark)
+            p.replaced(.progress)
+        }
         prefs[id] = p
     }
 

@@ -267,7 +267,11 @@ Nothing new goes to the server: the order rides in the chart's text.
 
 For everyone since 0.6.0 (the `song-progress` switch is gone), each song carries the person's own mark, `SongPrefs.progress` (Learning, Can play or By heart).
 It is a person-set value like capo, not a state machine: the person's tap sets it through `Store.setProgress`, and nothing else writes it.
-It travels with the person's other song preferences as `progress` on the prefs body ("" is no mark; a server that leaves the field out keeps the device's mark).
+It travels with the person's other song preferences as `progress` on the prefs body ("" is a cleared mark; a server that leaves the field out keeps the device's mark).
+A save carries the mark only when the person picked it on that phone and the server has not answered yet (`SongPrefs.unsent`), and the server keeps its own mark when a save leaves it out, so a phone that has not read a newer mark never lowers it.
+The person's chord marks and added chords go the same way.
+A pick made while a save is on its way stays unsent, and a pick the server refused is not sent again.
+The last pick to reach the server wins, so a pick made offline can replace a later one from another phone.
 `Store.setReady` offers Can play (`SongPrefs.canPlayOffer`, kept on the device only) while the song is unmarked or Learning, and `SongPrefs.ladderReached` does the same for the tempo ladder; `shownOffer` hides an offer below the mark.
 `SongProgressRow` draws the marks, the offer and the practice tempo against the song's at the end of the chart, above Mark ready; `SongChartPane` measures its height, with Mark ready, from a hidden copy of the footer, and the fit keeps that room free.
 `PLSongRow` shows the mark as `PLProgressBadge` from a `PLProgressLabel`, so the design system, which the share extension also builds, needs no app type.
@@ -321,6 +325,7 @@ R26 is stated in the spec `proofs/tla/StageQuiet.tla`, and waits for a fix.
 R28 and R29 are stated in the spec `proofs/tla/DatesAndFeed.tla`, and wait for a fix.
 R32 has a Lean proof, `proofs/Rules/R32.lean`, of a design the app does not follow yet, and waits for a fix.
 R18 has its Lean proof, `proofs/Rules/R18.lean`, whose opening comment names what it leaves out.
+R20 has its own spec, `proofs/tla/ProgressMark.tla`.
 The others have no spec or proof yet, and each one's piece writes it: a TLA+ spec where the rule turns on the order of events, a Lean proof where it must hold for every input.
 PRD rule 10 rests on two specs, so it is listed as two rules.
 PRD rule 23 is listed as four: songs, setlists, dates with church events, and the feed.
@@ -390,6 +395,8 @@ A command that is stopped in the line and takes its place back is not in `proofs
 `proofs/cases/R15.sh` ties it to the script: it plays the order that breaks the rule and others like it on the shipped `ios/Tools/task_simulator.sh` and an app's copy of it, and counts the running simulators after every boot.
 Stand-ins take the place of `simctl`, `ps`, `xcodebuild` and the Mac's line, so no real simulator boots.
 Neither covers a simulator booted outside the script, a copy of the script older than the shared limit, or the simulators of the full run and `gate_unit_tests.sh`, which the limit leaves out.
+R20's spec plays every order of picks, other changes, saves, lost answers, refusals and pulls of a person's two phones, up to three picks, two other changes and one lost or refused save, and `proofs/cases/R20.sh` ties it to the app: it plays the orders that broke the rule, then every order of two picks, one other change and one lost or refused save, on the app's own store, built through the same links.
+R20's replay does not reach `SyncEngine`, whose calls to the store it repeats and which `NewerSettingsStayTests` runs, or the server's own code.
 R3 does not hold today: Edit chart's Save sends the whole song, and does not ask when a teammate changed only its tempo ([#1485](https://github.com/rojcarranza/praiselineup/issues/1485)).
 R19 does not hold today on a phone that goes from one person to another: after Sign out with the songs kept, or once the server ended the sign-in, the next person sees the last person's progress marks and practice tempos ([#1496](https://github.com/rojcarranza/praiselineup/issues/1496)) and their practice days ([#1521](https://github.com/rojcarranza/praiselineup/issues/1521)), and a Save for team there can send such a tempo to the group.
 Between phones it holds in every case that was played: nothing the app sends the group carries a mark, a practice day or a practice tempo that nobody saved for the team.

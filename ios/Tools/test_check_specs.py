@@ -36,6 +36,11 @@ Error: The following behavior constitutes a counter-example:
 Finished checking temporal properties in 00s at 2026-12-25 20:39:25
 109176 states generated, 45019 distinct states found, 1226 states left on queue.
 """
+BREAKS_A_STEP_RULE = """Error: Action property R20 is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+121382 states generated, 41642 distinct states found, 20964 states left on queue.
+"""
 STOPPED_HALFWAY = """Finished computing initial states: 1 distinct state generated at 2026-12-25 20:34:48.
 Progress(9) at 2026-12-25 20:34:51: 179,890 states generated (179,890 s/min), 75,052 distinct states found (75,052 ds/min), 54,138 states left on queue.
 """
@@ -63,6 +68,7 @@ class SpecChecks(unittest.TestCase):
             (r"\* expect: holds", 0, HOLDS), (r"\* expect: violates LastWordsStay", 12, BREAKS_A_RULE),
             (r"\* expect: reaches LastWordsStay", 12, BREAKS_A_RULE), (r"\* expect: violates EditsSettle", 13, NEVER_SETTLES),
             (r"\* expect: violates KeepsOnePlace", 13, BREAKS_A_STEP_RULE),
+            (r"\* expect: violates R20", 13, BREAKS_A_STEP_RULE),
         ]:
             passed, said = self.check(line, status, output)
             self.assertTrue(passed, said)

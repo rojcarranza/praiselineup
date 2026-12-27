@@ -94,9 +94,8 @@ final class AddedChordTests: XCTestCase {
         XCTAssertEqual(AddedChords.transposed(added, from: "A", to: "B").first?.chord, "G#m")
 
         let store = Store(directory: FileManager.default.temporaryDirectory.appendingPathComponent("pl-added-\(UUID().uuidString)"))
-        var prefs = SongPrefs()
-        prefs.addedChords = added
-        XCTAssertEqual(store.state.prefBody(prefs).addedChords, added)
+        store.setAddedChords(added, for: "holy")
+        XCTAssertEqual(store.state.prefBody(store.prefs("holy")).addedChords, added)
         let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(added[0])) as? [String: Any]
         XCTAssertEqual(json?["sectionIndex"] as? Int, 0)
         XCTAssertEqual(json?["lineIndex"] as? Int, 1)

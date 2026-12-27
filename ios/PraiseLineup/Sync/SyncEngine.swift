@@ -202,9 +202,7 @@ final class SyncEngine {
             do {
                 try await send(op, in: g)
                 g.on { $0.finishSending() }
-            } catch let error as APIError
-                where !error.isOffline && !error.isUnauthorized && !error.isUpdateRequired && !error.isGroupBlocked && (400..<500).contains(error.status ?? 0)
-            {
+            } catch let error as APIError where error.refusesTheChange && !error.isGroupBlocked {
                 if countsForRound { refusedInRound = true }
                 g.on { $0.refuseSending(because: error.message) }
             } catch {
@@ -222,8 +220,14 @@ final class SyncEngine {
             guard g.on({ $0.song(id)?.own != true }) == true else { return }
             try await sendSong(id, in: g)
         case .prefs(let id):
-            guard SavedState.isServerID(id), let body = g.on({ $0.state.prefBody($0.prefs(id)) }) else { return }
-            let _: PrefDTO = try await api.value(.put, "\(path)/songs/\(id)/prefs", body: body)
+            guard SavedState.isServerID(id), let (sent, body) = g.on({ ($0.prefs(id), $0.state.prefBody($0.prefs(id))) }) else { return }
+            do {
+                let _: PrefDTO = try await api.value(.put, "\(path)/songs/\(id)/prefs", body: body)
+                g.on { $0.prefsSettled(id, sent) }
+            } catch let error as APIError where error.refusesTheChange && !error.isGroupBlocked {
+                g.on { $0.prefsSettled(id, sent) }
+                throw error
+            }
         case .sunday(let id): try await sendSunday(id, in: g)
         case .lineup(let id): _ = try await sendLineup(id, in: g)
         case .roles(let id):
@@ -415,7 +419,7 @@ final class SyncEngine {
         let saying = g.on { $0.state.cantMake(sid) } ?? false
         do {
             try await api.run(saying ? .put : .delete, path)
-        } catch let error as APIError where !error.isOffline && !error.isUnauthorized && !error.isUpdateRequired && (400..<500).contains(error.status ?? 0) {
+        } catch let error as APIError where error.refusesTheChange {
             if saying { g.on { $0.dropCantMake(sid) } }
             throw error
         }
@@ -455,7 +459,7 @@ final class SyncEngine {
             store.awaySent(ranges, kept: kept)
         } catch let error as APIError where error.status == 404 {
             awayMissing = true
-        } catch let error as APIError where !error.isOffline && !error.isUnauthorized && !error.isUpdateRequired && (400..<500).contains(error.status ?? 0) {
+        } catch let error as APIError where error.refusesTheChange {
             refusedInRound = true
             store.awayRefused(because: error.message)
             if let uid = store.myUserID, let mine: [AwayRange] = try? await api.value(.get, "me/away") { store.adoptMyAway(mine, for: uid) }
@@ -467,18 +471,17 @@ final class SyncEngine {
     /// until a full round finds them; a refusal drops that song's change, as it does a group song's.
     private func sendStarterPrefs(full: Bool) async throws {
         guard full || !starterPrefsMissing else { return }
-        for (id, body) in store.starterPrefsToSend() {
+        for (id, sent) in store.starterPrefsToSend() {
             do {
-                let _: StarterPrefDTO = try await api.value(.put, "me/starter-prefs/\(id)", body: body)
+                let _: StarterPrefDTO = try await api.value(.put, "me/starter-prefs/\(id)", body: store.state.prefBody(sent))
                 starterPrefsMissing = false
-                store.starterPrefSent(id, body)
+                store.starterPrefSettled(id, sent)
             } catch let error as APIError where error.status == 404 {
                 starterPrefsMissing = true
                 return
-            } catch let error as APIError where !error.isOffline && !error.isUnauthorized && !error.isUpdateRequired && (400..<500).contains(error.status ?? 0)
-            {
+            } catch let error as APIError where error.refusesTheChange {
                 refusedInRound = true
-                store.starterPrefRefused(id, because: error.message)
+                store.starterPrefRefused(id, sent, because: error.message)
             }
         }
     }
@@ -757,4 +760,9 @@ enum ServerVersions: Equatable {
     case list([SongRevision])
     case notOnServer
     case unreachable
+}
+
+extension APIError {
+    /// The server read the change and will not take it, as it is now or later: sending it again is no use.
+    fileprivate var refusesTheChange: Bool { !isOffline && !isUnauthorized && !isUpdateRequired && (400..<500).contains(status ?? 0) }
 }

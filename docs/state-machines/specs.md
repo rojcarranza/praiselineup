@@ -128,7 +128,8 @@ The names are the ones in the map files (`ios/PraiseLineup/.architecture.json` a
 | `ChordTimingStays`, in `proofs/tla/` | chord timing, for where a timing may go |
 
 `AwayDates` and `AwayFirstRead` cover no machine of the map files: they are the marks that say a person's away dates still wait to be sent, and that a phone has not read them yet.
-`TaskSimulators`, in `proofs/tla/`, covers no machine of the app: it is the sharing of simulators between tasks on one Mac, in `ios/Tools/task_simulator.sh`.
+`ProgressMark`, in `proofs/tla/`, covers no machine of the app: it is a person's progress mark on a song, which goes to their other phones with their song settings (rule R20).
+`TaskSimulators`, in `proofs/tla/`, covers none either: it is the sharing of simulators between tasks on one Mac, in `ios/Tools/task_simulator.sh`.
 
 The others have none, and unit tests pin their moves:
 
