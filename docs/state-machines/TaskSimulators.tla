@@ -9,6 +9,8 @@
    - KeepsItsPlace: no command boots a simulator ahead of one that joined the line before it, also when that one finds its place
      taken and waits again, unless that one gave up its turn to a run that holds the Mac's memory (Yield).
    - NoStandstill: while a place is free, the commands never all wait for each other.
+   - OneRunAtATime: a run boots, readies and uses a simulator only while no other run does, as it first removes the app the other
+     would be testing. An up does not wait for a run, nor a run for an up.
    - RunsItsProgram: a sized run ends only once its program has run, and runs it once, however often it had to wait again.
 
    A step is what the script does under its lock, or one thing it does outside it. Commands of both apps wait their turn in one
@@ -24,7 +26,9 @@
    "noYield" it never lets go of it. With "oneFile" the sized runs for one simulator share the file, as before each had its own.
    With Broken = "appCount" an app counts only its own simulators, and with "appLine" each app has a line of its own, as before
    the limit was shared: either alone lets a third simulator run.
-   Not modelled: how an app's copy knows the other app's simulators, programs run outside the script, a command killed
+   A run that finds another on its simulator waits until that one ends ("wait") and gives up its turn here meanwhile; one the Mac's
+   line let in gives the memory back first. With Broken = "together" it goes on beside the other, as before.
+   Not modelled: a run started inside a run on the same simulator, which does not wait, how an app's copy knows the other app's simulators, programs run outside the script, a command killed
    outright, deleted simulators, sweep, and how long the script waits before it yields.
    Run it with python3 ios/Tools/check_specs.py TaskSimulators. *)
 EXTENDS Naturals, Sequences, FiniteSets, TLC
@@ -65,6 +69,10 @@ InLine(c) == \E i \in 1..Len(line) : line[i] = c
 Without(q, c) == SelectSeq(q, LAMBDA d : d # c)
 Outer(c) == kind[c] = "sized" /\ inner[c] = "no"
 HoldsMemory(c) == inner[c] # "no" \/ (kind[c] = "inside" /\ pc[c] # "start")
+\* Another run uses c's simulator.
+OtherRun(c) ==
+  /\ Broken # "together" /\ kind[c] # "up"
+  /\ \E d \in Commands \ {c} : TaskOf[d] = TaskOf[c] /\ kind[d] # "up" /\ pc[d] \in {"boot", "running"}
 MemoryFree == \A c \in Commands : ~HoldsMemory(c)
 SameApp(t, u) == AppOf[t] = AppOf[u]
 \* The file of c's own that says so.
@@ -87,7 +95,23 @@ ToMacsLine(c) ==
   /\ gone' = gone \ {FileOf(c)}
   /\ UNCHANGED <<on, idle, seen, came, inner>>
 
-\* The run the Mac's line let in found no place: it gives the memory back, and a turn it took itself only a moment ago.
+\* c waits for the other run on its simulator, and gives up its turn in the line.
+WaitForRun(c) ==
+  /\ pc' = [pc EXCEPT ![c] = "wait"]
+  /\ line' = Without(line, c)
+  /\ came' = Without(came, c)
+  /\ UNCHANGED <<on, idle, seen, inner, gone>>
+
+\* A sized run's command turns to the Mac's line only while no other run uses its simulator.
+LeaveOuter(c) == IF OtherRun(c) THEN WaitForRun(c) ELSE ToMacsLine(c)
+
+RunEnded(c) ==
+  /\ pc[c] = "wait" /\ ~OtherRun(c)
+  /\ pc' = [pc EXCEPT ![c] = "place"]
+  /\ seen' = [seen EXCEPT ![c] = FALSE]
+  /\ UNCHANGED <<on, idle, old, mark, pinned, kind, line, came, inner, gone>>
+
+\* The run the Mac's line let in found no place, or another run on its simulator: it gives the memory back, and a turn it took itself only a moment ago.
 GiveBack(c) ==
   /\ pc' = [pc EXCEPT ![c] = "ended"]
   /\ gone' = gone \cup {FileOf(c)}
@@ -102,7 +126,8 @@ WaitAgain(c) ==
   /\ pc[c] = "ended"
   /\ pc' = [pc EXCEPT ![c] = IF FileOf(c) \in gone THEN "place" ELSE "never ran"]
   /\ gone' = gone \ {FileOf(c)}
-  /\ UNCHANGED <<on, idle, old, mark, pinned, kind, seen, line, came, inner>>
+  /\ seen' = [seen EXCEPT ![c] = FALSE]
+  /\ UNCHANGED <<on, idle, old, mark, pinned, kind, line, came, inner>>
 
 \* A booted simulator needs no turn in the line; any other command joins its end, but a run in the Mac's line that kept no turn
 \* waits behind nobody here, as it holds memory.
@@ -110,7 +135,7 @@ Place(c) ==
   /\ pc[c] = "place"
   /\ IF on[TaskOf[c]]
        THEN IF Outer(c)
-         THEN ToMacsLine(c)
+         THEN LeaveOuter(c)
          ELSE /\ seen' = [seen EXCEPT ![c] = TRUE]
               /\ pc' = [pc EXCEPT ![c] = "claim"]
               /\ UNCHANGED <<on, idle, line, came, inner, gone>>
@@ -130,7 +155,7 @@ Look(c) ==
          waiting == {w \in Tasks : idle[w] /\ on[w] /\ ~InUse(w)}
      IN
      IF Outer(c)
-       THEN (on[t] \/ place \/ waiting # {}) /\ ToMacsLine(c)
+       THEN (on[t] \/ place \/ waiting # {}) /\ LeaveOuter(c)
      ELSE IF on[t]
        THEN /\ seen' = [seen EXCEPT ![c] = TRUE]
             /\ pc' = [pc EXCEPT ![c] = "claim"]
@@ -167,12 +192,15 @@ Claim(c) ==
      IF seen[c] /\ ~on[t]      \* shut down since the look: it needs a place like any other
        THEN /\ pc' = [pc EXCEPT ![c] = "place"]
             /\ seen' = [seen EXCEPT ![c] = FALSE]
-            /\ UNCHANGED <<idle, mark>>
+            /\ UNCHANGED <<on, idle, mark, line, came, inner, gone>>
+     ELSE IF OtherRun(c)
+       THEN /\ IF inner[c] # "no" THEN GiveBack(c) ELSE WaitForRun(c)
+            /\ UNCHANGED mark
        ELSE /\ idle' = [idle EXCEPT ![t] = FALSE]
             /\ mark' = [mark EXCEPT ![t] = IF kind[c] = "up" THEN TRUE ELSE (mark[t] /\ on[t])]
             /\ pc' = [pc EXCEPT ![c] = "boot"]
-            /\ UNCHANGED seen
-  /\ UNCHANGED <<on, old, pinned, kind, line, came, inner, gone>>
+            /\ UNCHANGED <<on, seen, line, came, inner, gone>>
+  /\ UNCHANGED <<old, pinned, kind>>
 
 Boot(c) ==
   /\ pc[c] = "boot"
@@ -227,7 +255,7 @@ Expire(t) ==
   /\ UNCHANGED <<old, mark, pinned, pc, kind, seen, line, came, inner, gone>>
 
 \* The next step of a command that has started.
-Step(c) == Place(c) \/ Look(c) \/ Admit(c) \/ WaitAgain(c) \/ Yield(c) \/ Claim(c) \/ Boot(c) \/ Answer(c) \/ Finish(c)
+Step(c) == Place(c) \/ Look(c) \/ Admit(c) \/ WaitAgain(c) \/ RunEnded(c) \/ Yield(c) \/ Claim(c) \/ Boot(c) \/ Answer(c) \/ Finish(c)
 
 Next ==
   \/ \E c \in Commands : Start(c) \/ Step(c)
@@ -241,6 +269,10 @@ UpKeepsItsPlace == \A t \in Tasks : pinned[t] => on[t]
 KeepsItsPlace == \A c \in Commands : pc[c] = "boot" /\ ~on[TaskOf[c]] => Head(came) = c
 NoStandstill ==
   Cardinality(Running) < 2 /\ (\E c \in Commands : pc[c] # "start") => \E c \in Commands : ENABLED Step(c)
+
+OneRunAtATime ==
+  \A c, d \in Commands : c # d /\ TaskOf[c] = TaskOf[d] /\ kind[c] # "up" /\ kind[d] # "up" =>
+    ~(pc[c] \in {"boot", "running"} /\ pc[d] \in {"boot", "running"})
 
 RunsItsProgram == \A c \in Commands : pc[c] \notin {"never ran", "runs twice"}
 

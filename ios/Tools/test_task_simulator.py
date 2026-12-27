@@ -789,6 +789,22 @@ class TwoAtOnce(LineOfRuns):
         with open(self.env["PL_LINE_COMMANDS"]) as f:
             self.assertEqual(len(set(f.read().splitlines())), 1)
 
+    def test_a_run_waits_until_another_run_on_its_simulator_ends(self):
+        # Issue #1433: it removed the app the other was testing. While it waits it takes no memory in the Mac's line either.
+        for sizes in ((), self.SIZES):
+            with self.subTest(sizes=sizes):
+                self.reads(LINE_LIST)
+                first = self.start("run", TASK, *self.PROGRAM)
+                self.assertEqual(first.stdout.readline(), "started\n")
+                before = self.changes()
+                second = self.start("run", TASK, *sizes, *self.PROGRAM)
+                self.assertEqual(second.stderr.readline(), f"waiting in line: another run is using {NAME}\n")
+                self.assertEqual(self.changes(), before)
+                self.assert_ends(first)
+                self.assertEqual(second.stdout.readline(), "started\n")
+                self.assertIn(f"simctl uninstall {UDID}", self.changes()[len(before):])
+                self.assert_ends(second)
+
     def test_a_stopped_run_leaves_the_line_and_changes_nothing(self):
         self.reads(booted(OPEN_UDID, BUSY_UDID))
         front = self.start("run", TASK, *self.PROGRAM)

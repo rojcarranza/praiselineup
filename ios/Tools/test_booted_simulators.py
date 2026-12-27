@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Tests for how ios/Tools/task_simulator.sh keeps a simulator booted between runs, and waits for a place outside the Mac's
-heavy-run line.
+"""Tests for how ios/Tools/task_simulator.sh keeps a simulator booted between runs, waits for a place outside the Mac's
+heavy-run line, and lets one run at a time use a simulator.
 
 They run the script as test_task_simulator.py does, with its stand-ins. Run with: python3 ios/Tools/test_booted_simulators.py
 """
 import os
+import signal
 import subprocess
 import time
 import unittest
 
-from test_task_simulator import (BASE_UDID, BUSY_ID, BUSY_UDID, HOLD, LAST_ID, LAST_UDID, LINE_LIST, LIST_WITHOUT, OPEN_ID, OPEN_UDID, TASK, UDID, LineOfRuns, booted)
+from test_task_simulator import (BASE_UDID, BUSY_ID, BUSY_UDID, HOLD, LAST_ID, LAST_UDID, LINE_LIST, LIST_WITHOUT, NAME, OPEN_ID, OPEN_UDID, TASK, UDID, LineOfRuns, booted)
 
 # A simulator stays booted between runs (the owner's ask: PraiseLineup's runs took so much processor time and memory
 # that only a couple of its tasks could start; the approved plan's choice: stay booted 10 minutes after a run, still two
@@ -262,6 +263,70 @@ class PlaceBeforeTheMacsLine(LineOfRuns):
              f"simctl bootstatus {UDID} -b", f"simctl bootstatus {UDID} -b",
              f"simctl uninstall {UDID} com.rojcarranza.praiselineup", f"xcodebuild -destination id={UDID}"],
         )
+
+
+class OneRunOnASimulator(LineOfRuns):
+    """A run waits for another on its simulator (issue #1433, whose first test is in test_task_simulator.py), in the harder orders."""
+
+    USING = f"waiting in line: another run is using {NAME}\n"
+
+    def test_a_run_let_in_by_the_macs_line_gives_its_memory_back_while_another_uses_its_simulator(self):
+        self.reads(booted(UDID))
+        self.env["PL_LINE_UNTIL"] = os.path.join(self.tmp.name, "let-in")
+        sized = self.start("run", TASK, *self.SIZES, *self.PROGRAM)
+        while "line " not in self.changes():
+            self.assertIsNone(sized.poll())
+            time.sleep(0.05)
+        first = self.start("run", TASK, *self.PROGRAM)
+        self.assertEqual(first.stdout.readline(), "started\n")
+        open(self.env["PL_LINE_UNTIL"], "w").close()
+        self.assertEqual(sized.stderr.readline(), f"another run is using {NAME}: leaving the Mac's line to wait for it\n")
+        self.assertEqual(sized.stderr.readline(), self.USING)
+        self.assertEqual(self.changes().count("simctl uninstall"), 1)
+        self.assert_ends(first)
+        self.assertEqual(sized.stdout.readline(), "started\n")
+        self.assert_ends(sized)
+
+    def test_a_run_waits_for_a_stopped_run_until_its_program_has_ended(self):
+        # The Mac's line stops a run's whole process group, and xcodebuild takes a while to end its tests.
+        self.reads(LINE_LIST)
+        first = self.start("run", TASK, "--", "sh", "-c", "trap 'echo ending' TERM; echo started; while ! read -r line; do :; done")
+        self.assertEqual(first.stdout.readline(), "started\n")
+        os.killpg(first.pid, signal.SIGTERM)
+        self.assertEqual(first.stdout.readline(), "ending\n")
+        second = self.start("run", TASK, *self.PROGRAM)
+        self.assertEqual(second.stderr.readline(), self.USING)
+        first.communicate("end\n", timeout=60)
+        self.assertEqual(first.returncode, 143)
+        self.assertEqual(second.stdout.readline(), "started\n")
+        self.assert_ends(second)
+
+    def test_a_run_waiting_for_its_simulator_holds_up_no_other_run(self):
+        # Both wait for a place; the first boots their simulator, and the second then waits for it, not for a place.
+        self.reads(booted(OPEN_UDID, BUSY_UDID))
+        first = self.start("run", TASK, *self.PROGRAM)
+        self.assertIn("these are running", first.stderr.readline())
+        second = self.start("run", TASK, *self.PROGRAM)
+        self.assertIn("another run is ahead", second.stderr.readline())
+        self.shuts_down(OPEN_UDID)
+        self.assertEqual(first.stdout.readline(), "started\n")
+        self.assertEqual(second.stderr.readline(), self.USING)
+        self.shuts_down(BUSY_UDID)
+        other = self.start("run", LAST_ID, *self.PROGRAM)
+        self.assertEqual(other.stdout.readline(), "started\n")
+        for run in (other, first):
+            self.assert_ends(run)
+        self.assertEqual(second.stdout.readline(), "started\n")
+        self.assert_ends(second)
+
+    def test_an_up_or_a_run_inside_a_run_of_its_simulator_does_not_wait(self):
+        # A hot reload session starts with an up inside a run.
+        self.reads(LINE_LIST)
+        steps = 'sh "$1" up --task "$2" && sh "$1" run --task "$2" -- echo inside'
+        result = self.run_command("run", "--task", TASK, "--", "sh", "-c", steps, "sh", self.script, TASK)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, f"{UDID}\ninside\n")
+        self.assertNotIn("waiting", result.stderr)
 
 
 if __name__ == "__main__":

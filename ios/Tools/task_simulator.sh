@@ -35,6 +35,9 @@
 # task has to clean up its own: a task's last simulator goes when the next task starts one on this Mac.
 # run removes the app before it starts the program (remove_app.sh): what an earlier run left of it, such as a stage mode Live Activity,
 # can make iOS open the app by itself in the place of a test's launch, without its arguments (issue #1297).
+# A run waits until any other run on its simulator has ended, as removing the app would end the one that run is testing. It holds
+# no place, turn or memory of the Mac's line meanwhile, unless it was put inside that line by hand. An up, and a run started inside a
+# run on the same simulator, do not wait: that run would wait for them in turn.
 # A simulator a build or test run is using is never shut down or deleted. See AGENTS.md, "Simulators per task", and .claude/skills/ios-tests/SKILL.md.
 # A simulator a run left booted is waiting: a boot costs several cores for most of a minute, and a waiting one almost no
 # processor time. The next run or up of any task, or the full run's speed stage before it measures (expire), shuts it down once it
@@ -69,7 +72,7 @@ shared="$HOME/Library/Caches/praiselineup"
 line="$shared/task-simulators"
 # <id>.idle: a run left this simulator booted, at the file's time. <id>.up: up booted it, so it is not waiting.
 # <id>.settled: this base simulator was made to the end. <process id>.bounced: the run that the Mac's line let in for that command
-# found no simulator place.
+# found no simulator place, or its simulator in use. <id>.run: locked while a run uses this simulator.
 # Beside the line's folder, never in it: every file there that starts with a digit is a place in the line.
 state="$shared/booted-simulators"
 # The prefix of each app that ran or booted a simulator with this script on this Mac, one a line. A name alone does not say
@@ -314,7 +317,7 @@ if fits:
 free_closed() {
   shut_down "$2" 2> /dev/null || return 1
   [ "$1" != "$prefix" ] || xcrun simctl delete "$2" || return 1
-  rm -f "${state:?}/${2:?}.idle" "${state:?}/${2:?}.up"
+  rm -f "${state:?}/${2:?}.idle" "${state:?}/${2:?}.up" "${state:?}/${2:?}.run"
 }
 
 # Deletes the simulators of closed tasks: a PL-<8 hex digits> simulator whose task has no working copy in any of
@@ -520,13 +523,36 @@ EOF
   hand_ticket "$waiter" "$$"
 }
 
-# Ends a run the Mac's line let in that found no simulator place, so it gives its processors and memory back. The command
-# that joined that line reads the file and waits for a place again.
+# Ends a run the Mac's line let in that found no simulator place, or its simulator in use, so it gives its processors and memory
+# back. The command that joined that line reads the file and waits again. $1 says why.
 give_back() {
   hand_ticket "$$" "$waiter"
   : > "$placed"
-  echo "no simulator place is free any more: leaving the Mac's line to wait for one" >&2
+  echo "$1" >&2
   exit 75
+}
+
+# Succeeds when this command shares the simulator with a run on it: an up, or a run started inside that run.
+shares_simulator() {
+  [ "$cmd" = up ] || case " ${task_simulator_inside:-} " in *" $udid "*) ;; *) return 1 ;; esac
+}
+
+# Locks the simulator for this run on descriptor 7, which hold passes on to the holder. Fails when another run has it. Call it
+# under lock.
+take_simulator() {
+  ! shares_simulator || return 0
+  exec 7>> "$state/$udid.run"
+  lockf -s -t 0 7 || { exec 7>&-; return 1; }
+}
+
+# Waits while another run uses the simulator named $name, and fails when none does. It gives up its turn in the line for
+# simulators, which others would wait behind until that run ends; take_place takes a new one if the simulator no longer runs then.
+wait_for_other_run() {
+  [ -n "$udid" ] && ! shares_simulator || return 1
+  ! lockf -k -n -s -t 0 "$state/$udid.run" true && [ -e "$state/$udid.run" ] || return 1
+  leave_line
+  say_waiting "another run is using $name"
+  lockf -k -n -s "$state/$udid.run" true || true
 }
 
 # Deletes closed tasks' simulators and shuts down those that waited too long, then returns once the simulator named $name
@@ -541,10 +567,11 @@ take_place() {
     booted=1
     return 0
   fi
-  [ -n "$ticket" ] || join_line || give_back
+  no_place="no simulator place is free any more: leaving the Mac's line to wait for one"
+  [ -n "$ticket" ] || join_line || give_back "$no_place"
   while :; do
     if ! find_named 2> /dev/null; then
-      [ -z "$placed" ] || give_back
+      [ -z "$placed" ] || give_back "$no_place"
       say_waiting "could not read the simulator list, reading it again"
     else
       if [ "$(state_of "$udid")" = Booted ]; then
@@ -557,7 +584,7 @@ take_place() {
         [ -z "$processors" ] || return 0
         continue
       fi
-      [ -z "$placed" ] || give_back
+      [ -z "$placed" ] || give_back "$no_place"
       say_waiting "at most $most_running task simulators run at once on this Mac, and these are running: $(printf '%s\n' "$running" | paste -s -d , - | sed 's/,/, /g')"
       prune_closed_tasks
     fi
@@ -573,14 +600,20 @@ claim() {
     lock
     if find_named; then
       # Shut down between the look and the lock: it needs a place like any other.
-      [ -n "$booted" ] && [ "$(state_of "$udid")" != Booted ] || break
+      if [ -n "$booted" ] && [ "$(state_of "$udid")" != Booted ]; then
+        unlock
+        continue
+      fi
+      [ -n "$udid" ] || return 0
+      ! take_simulator || break
+      [ -z "$placed" ] || give_back "another run is using $name: leaving the Mac's line to wait for it"
       unlock
+      wait_for_other_run || true
     else
       unlock
       sleep "$poll"
     fi
   done
-  [ -n "$udid" ] || return 0
   rm -f "${state:?}/${udid:?}.idle"
   # An up whose simulator was since shut down some other way, such as by a restart of the Mac.
   [ "$(state_of "$udid")" = Booted ] || rm -f "${state:?}/${udid:?}.up"
@@ -603,15 +636,18 @@ boot_named() {
 
 # Marks the simulator as in use until release, or until this command ends: the holder ends by itself within a second if
 # the command is killed. It lets go of descriptors 8 and 9, or it would keep the line, and of the output, or a $( ) around
-# up would wait for it.
+# up would wait for it. It keeps descriptor 7, a run's lock on the simulator, and this command lets go of it, or what the program
+# leaves running would keep it. A signal to the run's process group does not end the holder, as the program may take a while to end.
 hold() {
-  sh -c 'while kill -0 "$1" 2> /dev/null; do sleep 1; done' "task_simulator.sh run holds $udid" "$$" > /dev/null 2>&1 8>&- 9>&- &
+  sh -c 'trap "" HUP INT TERM; while kill -0 "$1" 2> /dev/null; do sleep 1 7>&-; done' "task_simulator.sh run holds $udid" "$$" \
+    > /dev/null 2>&1 8>&- 9>&- &
   holder=$!
+  exec 7>&-
 }
 
 release() {
   [ -n "$holder" ] || return 0
-  kill "$holder" 2> /dev/null || true
+  kill -KILL "$holder" 2> /dev/null || true
   wait "$holder" 2> /dev/null || true
   holder=""
 }
@@ -622,6 +658,7 @@ boot_held() {
     # Nothing can claim a simulator that is not there, and making one takes minutes that others must not wait for.
     unlock
     create_named
+    take_simulator
   fi
   hold
   unlock
@@ -649,9 +686,10 @@ cmd_up() {
 
 # Records when run left the simulator booted, once its program has ended or a signal stopped it, unless up booted it.
 finish_run() {
+  # Under lock, or the next run could claim the simulator before this one records it as waiting.
+  lock
   release
   [ -n "$udid" ] || return 0
-  lock
   [ -e "$state/$udid.up" ] || touch "$state/$udid.idle"
   unlock
 }
@@ -666,6 +704,7 @@ run_in_line() {
   bounced="$state/$$.bounced"
   while :; do
     take_place
+    ! wait_for_other_run || continue
     keep_ticket
     hand_ticket "$$" "$$ in-macs-line"
     rm -f "${bounced:?}"
@@ -705,6 +744,8 @@ cmd_run() {
     esac
     set -- "$@" "$arg"
   done
+  # For a run the program starts on this simulator.
+  export task_simulator_inside="${task_simulator_inside:-} $udid"
   status=0
   "$@" || status=$?
   exit "$status"
@@ -738,7 +779,7 @@ cmd_delete() {
   fi
   shut_down "$udid"
   xcrun simctl delete "$udid"
-  rm -f "${state:?}/${udid:?}.idle" "${state:?}/${udid:?}.up"
+  rm -f "${state:?}/${udid:?}.idle" "${state:?}/${udid:?}.up" "${state:?}/${udid:?}.run"
   echo "deleted $name" >&2
 }
 
