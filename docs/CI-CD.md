@@ -56,6 +56,12 @@ flowchart TD
   A fix branch cut from `release/X.Y` is judged against that release branch in place of `main`.
   It judges against the `origin/main` the clone has, and a clone with the hook turned off runs nothing.
   (Fact: `.githooks/pre-push`.)
+- Git opens its connection to GitHub before the hook runs and sends nothing until the hook ends, and GitHub closes a connection that stays silent for some minutes.
+  On a busy Mac the checks can take longer than that: they pass, but the push ends with exit 141 and "Connection to github.com closed by remote host", and the branch is not sent.
+  `sh scripts/set-up-clone.sh`, run once in each clone, turns the hook on and has ssh keep the waiting connection alive, so nobody sets anything for a push.
+  A clone whose hook was turned on by hand needs the script run once too.
+  The setting is git's `core.sshCommand`, so it covers an `origin` reached over ssh, and a `GIT_SSH_COMMAND` in the shell takes its place.
+  (Fact: `scripts/set-up-clone.sh`, which holds the measured times.)
 - Nothing runs the checks below before a push or a merge: the sender runs the ones the change reaches, from the repository root, then `git push origin <branch>`.
   (Fact: `AGENTS.md`, "Pushing".)
 

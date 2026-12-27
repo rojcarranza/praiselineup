@@ -5,6 +5,7 @@ Why these tests exist: the hook stops a push to main or a release/* branch, a de
 through a merged pull request or release.py. Release tags keep their own path
 to origin (ios/Tools/release.py upload). PraiseLineup joins the new-project stages, and a private repository of a free account cannot
 require a check, so the hook runs the stage and proof checks on each pushed branch once the project has them.
+Those checks can outlast the time GitHub holds a silent connection, so a clone's set-up has ssh keep it alive.
 Run with: python3 scripts/test_pre_push_hook.py
 """
 
@@ -153,6 +154,72 @@ class CloneHooks(Clone):
         write(os.path.join(self.clone, "README.md"), "change\n")
         result = git(self.clone, "commit", "-qam", "fix: change", env=self.env, check=False)
         self.assertEqual(result.returncode, 0, result.stderr)
+
+
+# A push whose hook took 330 s reached GitHub over a silent connection and one that took 420 s did not (measured 28 December 2026).
+GITHUB_HELD_A_SILENT_PUSH = 330
+
+
+class SetUpClone(Clone):
+    """scripts/set-up-clone.sh, run once in a new clone, is all a push over ssh needs.
+
+    Intent (issue #1569, three pushes lost on 27 December 2026): a push whose hook runs its proofs for ten minutes still reaches
+    GitHub, with nothing for the pusher to set by hand. The connection is git's own: a stand-in named ssh takes the command
+    line git gives it and runs git's receiving end here, and the real ssh says what that command line means.
+    """
+
+    def setUp(self):
+        super().setUp()
+        git(self.clone, "config", "--unset", "core.hooksPath", env=self.env)
+        git(self.clone, "remote", "set-url", "origin", "git@github.com:origin.git", env=self.env)
+        for path in ("scripts/set-up-clone.sh", ".githooks/pre-push"):
+            os.makedirs(os.path.dirname(os.path.join(self.clone, path)), exist_ok=True)
+            shutil.copy(os.path.join(REPO, path), os.path.join(self.clone, path))
+        programs = os.path.join(self.scratch, "programs")
+        os.mkdir(programs)
+        self.asked = os.path.join(self.scratch, "ssh-arguments")
+        write(os.path.join(programs, "ssh"),
+              '#!/bin/sh\nprintf "%%s\\n" "$@" >"%s"\nfor command; do :; done\ncd "%s" && eval "$command"\n' % (self.asked, self.scratch))
+        os.chmod(os.path.join(programs, "ssh"), 0o755)
+        self.env["PATH"] = programs + os.pathsep + self.env["PATH"]
+
+    def set_up(self):
+        subprocess.run(["sh", os.path.join(self.clone, "scripts", "set-up-clone.sh")], cwd=self.scratch, env=self.env,
+                       capture_output=True, text=True, check=True, timeout=60)
+
+    def ssh_settings(self):
+        """What OpenSSH makes of the last push's command line, away from this person's own ssh settings."""
+        with open(self.asked) as f:
+            options = f.read().splitlines()[:-1]
+        shown = subprocess.run(["/usr/bin/ssh", "-G", "-F", os.devnull, *options], capture_output=True, text=True, check=True, timeout=60)
+        return dict(line.split(" ", 1) for line in shown.stdout.splitlines() if " " in line)
+
+    def test_a_push_keeps_its_waiting_connection_alive(self):
+        self.set_up()
+        result = self.push("origin")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.origin_head(), self.head())
+        self.assertIn(int(self.ssh_settings()["serveraliveinterval"]), range(1, GITHUB_HELD_A_SILENT_PUSH // 2))
+
+    def test_it_turns_the_push_hook_on(self):
+        self.set_up()
+        result = self.push_refs("origin", "HEAD:refs/heads/main")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("main and release branches change only through a merged pull request", result.stderr)
+
+    def test_it_keeps_the_ssh_command_a_person_already_has(self):
+        # Their key is what lets the push in; run twice, since a person may not remember the first time.
+        key = os.path.join(self.scratch, "work-key")
+        write(key, "")
+        git(self.clone, "config", "core.sshCommand", "ssh -i " + key, env=self.env)
+        self.set_up()
+        once = git(self.clone, "config", "core.sshCommand", env=self.env).stdout
+        self.set_up()
+        self.assertEqual(git(self.clone, "config", "core.sshCommand", env=self.env).stdout, once)
+        self.assertEqual(self.push("origin").returncode, 0)
+        settings = self.ssh_settings()
+        self.assertEqual(settings["identityfile"], key)
+        self.assertIn(int(settings["serveraliveinterval"]), range(1, GITHUB_HELD_A_SILENT_PUSH // 2))
 
 
 # Ref names a push can carry, the near misses of main and release/* among them.

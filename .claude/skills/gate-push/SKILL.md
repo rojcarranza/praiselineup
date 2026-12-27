@@ -17,6 +17,8 @@ AGENTS.md, "Pushing", holds the push command.
   The proof check also builds the app's store for the Mac: when it fails on a type it cannot find, a file in the app's `Store` or `Sync` folder uses a screen's type, and a stand-in in `proofs/cases/app/Sources/PraiseLineup/StandIns.swift` fixes it (`docs/ARCHITECTURE.md`, "Rules to prove").
   A fix branch cut from `release/X.Y` is judged against that release branch instead.
   Fetch first when the hook's answer looks out of date: it judges against the `origin/main` your clone has.
+- `sh scripts/set-up-clone.sh`, run once in each clone, turns the hook on and keeps the connection to GitHub alive while the hook works, so a push needs no ssh setting of its own.
+  When a push ends with exit 141 and "Connection to github.com closed by remote host" after the hook passed, its clone lacks that: run the script, then push again.
 - `origin` accepts two kinds of push (`.githooks/pre-push`): a branch other than `main` and `release/*`, and new `refs/tags/v*` tags, which `ios/Tools/release.py upload` makes after a successful upload.
   It refuses `main`, any `release/*` branch, a delete, any other ref and any other remote.
 - A fix to a released build goes to `main` first, then onto `release/X.Y` (a branch `release.py fix-branch X.Y` makes on GitHub after the captain's yes on a card, never pushed), then `git push origin <branch>`.

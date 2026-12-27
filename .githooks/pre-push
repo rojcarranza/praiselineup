@@ -4,7 +4,7 @@
 # has them. A squash merge keeps that commit's files alone.
 # Git passes the remote name as $1 and its URL as $2; both are the URL when the
 # push names no remote. Enable per clone with:
-#   git config core.hooksPath .githooks
+#   sh scripts/set-up-clone.sh
 
 if [ "$1" != origin ]; then
   echo "pre-push: refusing push to '$1'. Push to origin." >&2

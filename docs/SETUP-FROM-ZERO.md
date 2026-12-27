@@ -72,7 +72,7 @@ Payment work is on hold, see [SERVICES.md](SERVICES.md), StoreKit.
    Commands in the sandbox can then also change other programs' temporary files; without it, run the check outside the sandbox.
 2. Install the GitHub command-line tool `gh` and `gh-axi` if you use GitHub from a terminal, and sign in with `gh auth login`.
    Everything else goes through `gh-axi`, which runs `gh` underneath and reads its sign-in; `gh auth` is the one plain `gh` command.
-3. Install `shellcheck` and Node (for `npx`), which the lint commands in [CI-CD.md](CI-CD.md) use, and run `git config core.hooksPath .githooks` in each clone.
+3. Install `shellcheck` and Node (for `npx`), which the lint commands in [CI-CD.md](CI-CD.md) use.
 
 ## 6. Get access to the secrets
 
@@ -125,7 +125,8 @@ Payment work is on hold, see [SERVICES.md](SERVICES.md), StoreKit.
 
 3. If you use TelemetryDeck, write its app id from Infisical the same way with `sh ios/Tools/write_telemetrydeck_config.sh`.
    `release.py upload` runs all three before each TestFlight build.
-4. Turn on the push hook in each clone: `git config core.hooksPath .githooks`.
+4. Set up each clone to push from: `sh scripts/set-up-clone.sh`.
+   It turns on the push hook and keeps the connection to GitHub alive while the hook works ([CI-CD.md](CI-CD.md), section 1).
 
 ## 9. Open the app in Xcode and check signing
 
