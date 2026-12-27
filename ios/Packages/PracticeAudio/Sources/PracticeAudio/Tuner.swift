@@ -354,11 +354,11 @@ public final class Tuner {
         switch event {
         case .systemStopped:
             guard phase == .listening || phase == .asking else { return }
-            // A note that was playing ends with the call. Its claim stays through the call: while a note sounds the tuner is a holder and no longer
-            // a listener, and releasing it here would drop the handler, so the tuner would never hear iOS give the audio back.
-            stopNote(reopen: false, keepClaim: true)
-            if phase == .listening { closeInput() }
+            let wasListening = phase == .listening
+            // Before the note that was playing ends with the call: `noteEnded` keeps the claim of a suspended tuner.
             phase = phase.after(.systemStopped)
+            stopNote(reopen: false)
+            if wasListening { closeInput() }
         case .systemResumed(let shouldResume):
             guard phase == .suspended else { return }
             guard inFront else {
@@ -487,15 +487,15 @@ public final class Tuner {
     }
 
     /// Ends a note that is playing, and listens again.
-    func stopNote(reopen: Bool = true, keepClaim: Bool = false) {
+    func stopNote(reopen: Bool = true) {
         guard playingString != nil else { return }
         let task = noteTask
         noteTask = nil
         task?.cancel()
-        noteEnded(reopen: reopen && tapSource != nil && phase == .listening, keepClaim: keepClaim)
+        noteEnded(reopen: reopen && tapSource != nil && phase == .listening)
     }
 
-    private func noteEnded(reopen: Bool, keepClaim: Bool = false) {
+    private func noteEnded(reopen: Bool) {
         guard playingString != nil else { return }
         playingString = nil
         noteTask = nil
@@ -503,7 +503,9 @@ public final class Tuner {
             closeMicrophone()
             phase = phase.after(.failed)
         }
-        if !keepClaim { PlaybackSession.shared.release(by: self) }
+        // A call that ended a note left the tuner a holder and no longer a listener. Whichever note ends before it listens again, releasing that claim
+        // would drop the handler, and the tuner would never hear iOS give the audio back or take it again. `openMicrophone` and `close` end the claim.
+        if phase != .suspended, phase != .asking { PlaybackSession.shared.release(by: self) }
     }
 
     public func useAuto() {

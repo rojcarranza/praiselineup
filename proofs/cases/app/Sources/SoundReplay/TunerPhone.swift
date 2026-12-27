@@ -21,6 +21,8 @@ final class TunerPhone {
     private var goingOn = 0
     private let tuner = Tuner()
     private var tuning = false
+    /// A call closed this tuner's microphone, and it has not listened since, with its page showing all the while.
+    private var waitsForTheCall = false
 
     /// What rule R12 of proofs/tla/SoundSession.tla says.
     var keepsR12: Bool { !isOpen || (shows && inFront && !call) }
@@ -61,6 +63,7 @@ final class TunerPhone {
     }
 
     func make(_ step: String) {
+        defer { noteTheWait() }
         switch step {
         case "show":
             shows = true
@@ -99,6 +102,23 @@ final class TunerPhone {
         var drained = false
         DispatchQueue.main.async { drained = true }
         while !drained || goingOn > 0 { CFRunLoopRunInMode(.defaultMode, 0.01, true) }
+        noteTheWait()
+    }
+
+    private func noteTheWait() {
+        if tuner.phase == .suspended { waitsForTheCall = true }
+        if isOpen || !shows || !inFront { waitsForTheCall = false }
+    }
+
+    /// What rule TunerComesBack of proofs/tla/SoundSession.tla says, once the call has ended, no note sounds and the microphone question is answered.
+    func comesBack() -> Bool {
+        if call { make("end") }
+        rest()
+        make("note ends")
+        rest()
+        make("allow")
+        rest()
+        return !waitsForTheCall
     }
 
     var ending: String {

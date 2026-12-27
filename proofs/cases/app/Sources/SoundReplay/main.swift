@@ -1,7 +1,8 @@
 import Foundation
 
-// Replays, on the app's own tuner and audio session, orders of pages, calls and answers on one phone, and holds R12 of
-// proofs/tla/SoundSession.tla after every step. One order a line, its steps parted by ";" or ",":
+// Replays, on the app's own tuner and audio session, orders of pages, calls and answers on one phone. It holds two rules of
+// proofs/tla/SoundSession.tla: R12 after every step, and TunerComesBack after every order, once its call has ended, its notes are over and its
+// questions are answered. One order a line, its steps parted by ";" or ",":
 //
 //   show, leave                 the Tuner page shows; it is left, or stage mode covers it
 //   behind, front               the app goes behind another app or the lock screen, and comes back
@@ -10,7 +11,7 @@ import Foundation
 //   note, note ends, retune     Hear the note plays and ends; another tuning is picked
 //
 // After ";" the work the app left waiting runs before the next step; after "," the next step comes first. The line prints whether the tuner
-// listens in the end, or the step after which the rule was broken.
+// listens in the end, or the rule that was broken.
 //
 // "every <n> after <order>" plays every order of up to n more of those steps after that one, each parted both ways.
 
@@ -31,6 +32,8 @@ typealias Step = (name: String, waits: Bool)
         if broken != nil { break }
     }
     let result = (phone.ending, phone.everOpen, phone.next)
+    if broken == nil, !phone.comesBack() { broken = "TunerComesBack broken: \(phone.ending) after the call ended" }
+    if broken == nil, !phone.keepsR12 { broken = "R12 broken once the call ended" }
     // What a broken tuner keeps, the next order would start with, so none is played after it.
     if broken == nil, !phone.close() { broken = "R12 broken, or the audio session kept, after the page was left at the end" }
     return (broken ?? result.0, result.1, result.2, broken != nil)
@@ -52,7 +55,7 @@ typealias Step = (name: String, waits: Bool)
         orders = longer
     }
     fputs("\(played) orders of up to \(depth) steps, the microphone opened in \(opened)\n", stderr)
-    return opened > 0 ? "every order keeps R12" : "the microphone never opened"
+    return opened > 0 ? "every order keeps both rules" : "the microphone never opened"
 }
 
 func steps(_ line: some StringProtocol) -> [Step] {
@@ -72,7 +75,7 @@ func steps(_ line: some StringProtocol) -> [Step] {
 var isBroken = false
 while let line = readLine() {
     guard !isBroken else {
-        print("not played: an order before it broke R12")
+        print("not played: an order before it broke a rule")
         continue
     }
     let ending: String
@@ -81,6 +84,6 @@ while let line = readLine() {
     } else {
         ending = replay(steps(line)).ending
     }
-    isBroken = ending.hasPrefix("R12 broken")
+    isBroken = ending.contains(" broken")
     print(ending)
 }
