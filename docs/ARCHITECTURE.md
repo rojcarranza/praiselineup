@@ -310,6 +310,7 @@ R21 has a Lean proof, `proofs/Rules/R21.lean`.
 R2 and R5 are checked on the spec `proofs/tla/SongSync.tla`.
 R9 and R11 are stated in the spec `proofs/tla/SessionGroups.tla`, and wait for a fix.
 R10 is stated in the spec `proofs/tla/PushRegistration.tla`, and waits for a fix.
+R28 and R29 are stated in the spec `proofs/tla/DatesAndFeed.tla`, and wait for a fix.
 R32 has a Lean proof, `proofs/Rules/R32.lean`, of a design the app does not follow yet, and waits for a fix.
 The others have no spec or proof yet, and each one's piece writes it: a TLA+ spec where the rule turns on the order of events, a Lean proof where it must hold for every input.
 PRD rule 10 rests on two specs, so it is listed as two rules.
@@ -344,13 +345,21 @@ The spec keeps the rule once the phone has the server end a sign-in only after i
 The program `PushReplay` in `proofs/cases/app/` plays the orders in `proofs/cases/app/push-registration.txt` on the app's own store, sign-in and push registration, with a pretend server, and holds the rule after every step with no request on its way.
 `sh proofs/cases/app/replay.sh PushReplay < proofs/cases/app/push-registration.txt` runs it by hand, and it fails until the fix; the fix adds the rule's own script to `proofs/cases/`, which runs its lines on every push.
 It repeats the lines of `AppDependencies` and `RootView` that tell the push registration of a sign-in, a sign-out, a launch and a return to the app, and it does not reach the real server's code or Apple's.
+R28 does not hold today ([#1510](https://github.com/rojcarranza/praiselineup/issues/1510)): a new member or a new role changes what a person sees of a date, but never makes the phone read the date again; a new date the server refused stays without a Not sent mark; and a group opened with no connection shows older dates than Home just did.
+R29 does not hold today ([#1511](https://github.com/rojcarranza/praiselineup/issues/1511)): a post whose removal the server refused stays hidden on the phone that removed it.
+In both rules, a phone has read the server once it asked for that kind of row after the last change of one there, and after the server answered its own last change.
+A light sync reads the dates and church events; only a full sync reads the feed, the members and the person's role, and R28 also asks that those two were read since they last changed.
+The spec `proofs/tla/DatesAndFeed.tla` keeps both rules once the four faults are fixed, for every order of changes, lost answers and switches of the open group that `proofs/tla/R28.cfg` and `R29.cfg` allow.
+The program `DatesAndFeedReplay` in `proofs/cases/app/` plays the orders in `proofs/cases/app/dates-and-feed.txt` on the app's own store, sign-in and sync, with a pretend server of two churches, and holds both rules after every step.
+`sh proofs/cases/app/replay.sh DatesAndFeedReplay < proofs/cases/app/dates-and-feed.txt` runs it by hand, and it fails until the fix; the fix adds each rule's own script to `proofs/cases/`, which runs its lines on every push.
+It leaves out setlists, posts by blocked or reported people, and the real server's code.
 R32 does not hold today ([#1506](https://github.com/rojcarranza/praiselineup/issues/1506)): a refresh reads the catalog of the open group only, so a song whose licence was ended, or whose catalog was switched off, stays in Library through a person's other church until they open that church and it refreshes.
 The proof is of one person's phone in any number of churches and bands, whose refresh reads the catalog of every church they are in, and it measures the rule against what the owner had set at the last refresh.
 The program `R32Cases` in `proofs/cases/app/` plays the cases in `proofs/cases/R32.txt` on the app's own store, sign-in, feature switches and sync, with a pretend server, and `proofs/cases/R32.lean` answers the same cases from the proof's design.
 `sh proofs/cases/app/run.sh R32Cases < proofs/cases/R32.txt` runs it by hand, and its answers differ from the design's until the fix; the fix adds the rule's own script to `proofs/cases/`, which compares them on every push.
 The cases do not reach the real server's code, a refresh that fails for one group only, or a chart that was open when its licence ended.
 R1, R2, R3, R4, R5, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.
-R3, R4, R9, R10, R11, R16, R17, R27, R32 and R33 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 16, 22, 29 and 30 and the paragraphs on R3, R9, R10, R11 and R32 above say.
+R3, R4, R9, R10, R11, R16, R17, R27, R28, R29, R32 and R33 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 16, 22, 23, 29 and 30 and the paragraphs on R3, R9, R10, R11, R28, R29 and R32 above say.
 Listing a rule does not show that the app keeps it.
 Three rules of PRD section 6.6 are not listed, and this check does not hold them:
 
