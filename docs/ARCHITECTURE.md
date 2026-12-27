@@ -309,6 +309,7 @@ R24 has its own spec, `proofs/tla/ChordTimingStays.tla`.
 R21 has a Lean proof, `proofs/Rules/R21.lean`.
 R2 and R5 are checked on the spec `proofs/tla/SongSync.tla`.
 R9 and R11 are stated in the spec `proofs/tla/SessionGroups.tla`, and wait for a fix.
+R10 is stated in the spec `proofs/tla/PushRegistration.tla`, and waits for a fix.
 The others have no spec or proof yet, and each one's piece writes it: a TLA+ spec where the rule turns on the order of events, a Lean proof where it must hold for every input.
 PRD rule 10 rests on two specs, so it is listed as two rules.
 PRD rule 23 is listed as four: songs, setlists, dates with church events, and the feed.
@@ -337,8 +338,13 @@ The spec keeps both rules once those copies leave with the rest, for every order
 The program `SessionGroupsReplay` in `proofs/cases/app/` plays the orders in `proofs/cases/app/session-groups.txt` on the app's own store, sign-in and sync, with a pretend server: it holds back each request of a sync, a refresh, a reopening, a join, a leave and a change of the open group in turn, ends the sign-in, and lets the answer come before or after the next person signs in.
 `sh proofs/cases/app/replay.sh SessionGroupsReplay < proofs/cases/app/session-groups.txt` runs it by hand, and it fails until the fix; the fix adds each rule's own script to `proofs/cases/`, which runs its lines on every push.
 It does not read a store file the app set aside as unreadable, or the real server's code.
+R10 does not hold today ([#1498](https://github.com/rojcarranza/praiselineup/issues/1498)): the server keeps pushing to a person who signed out when their unregister is lost and the sign-in is ended all the same, and when they sign out of an app just opened again, before Apple has given it the push token.
+The spec keeps the rule once the phone has the server end a sign-in only after its unregister, and keeps its token across launches: for every order of the sign-ins, mutes, lost answers and restarts that `proofs/tla/R10.cfg` allows.
+The program `PushReplay` in `proofs/cases/app/` plays the orders in `proofs/cases/app/push-registration.txt` on the app's own store, sign-in and push registration, with a pretend server, and holds the rule after every step with no request on its way.
+`sh proofs/cases/app/replay.sh PushReplay < proofs/cases/app/push-registration.txt` runs it by hand, and it fails until the fix; the fix adds the rule's own script to `proofs/cases/`, which runs its lines on every push.
+It repeats the lines of `AppDependencies` and `RootView` that tell the push registration of a sign-in, a sign-out, a launch and a return to the app, and it does not reach the real server's code or Apple's.
 R1, R2, R3, R4, R5, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.
-R3, R4, R9, R11, R16, R17, R27 and R33 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 16, 22 and 30 and the paragraphs on R3, R9 and R11 above say.
+R3, R4, R9, R10, R11, R16, R17, R27 and R33 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 16, 22 and 30 and the paragraphs on R3, R9, R10 and R11 above say.
 Listing a rule does not show that the app keeps it.
 Three rules of PRD section 6.6 are not listed, and this check does not hold them:
 

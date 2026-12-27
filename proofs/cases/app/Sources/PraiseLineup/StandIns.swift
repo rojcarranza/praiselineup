@@ -38,6 +38,10 @@ enum SongScreen {
 struct PLProgressLabel: Hashable {}
 extension SongProgress { var label: PLProgressLabel { PLProgressLabel() } }
 
+/// The app's tabs and the practice reminder's kind, which `PushModel` names for where a tap on a push goes. No replay taps one.
+enum AppSection: Hashable { case lineup, team }
+enum PracticeReminder { static let kind = "practice" }
+
 func plLocalizedString(_ text: String) -> String { text }
 func plRoleText(_ role: String) -> String { role }
 
