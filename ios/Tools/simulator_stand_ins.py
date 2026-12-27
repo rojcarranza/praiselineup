@@ -6,7 +6,10 @@ XCRUN = """#!/bin/sh
 # $PL_LIST_STATUS is set) and $PL_RUNTIMES for `simctl list -j runtimes available`, and notes every other simctl
 # command in $PL_MARKS. create, clone, boot and shutdown change the list as simctl's would: a new simulator is listed shut down,
 # and boot and shutdown change its state, one change at a time, as runs at the same time share the list. A clone has a data
-# folder in $HOME, and $PL_MARKS.looks notes the stored look each boot found.
+# folder in $HOME. $PL_MARKS.looks notes the stored look each boot found, and $PL_MARKS.running how many task simulators ran after
+# it. While the file $PL_FAILED_BOOTS has a line, a boot takes it and fails, leaving the simulator in the state the line names. For
+# Shutdown it prints what a Mac's simulator service logged for each of 14 boots at a load of 400 to 900; for Booted, what simctl
+# says of a simulator another command has booted.
 change() {
   lockf -k "$PL_LIST.lock" sh -c 'sed "$1" "$2" > "$2.new" && mv "$2.new" "$2"' sh "$1" "$PL_LIST"
 }
@@ -38,10 +41,24 @@ case "$1 $2" in
     mkdir -p "$HOME/Library/Developer/CoreSimulator/Devices/$PL_NEW_UDID/data"
     echo "$PL_NEW_UDID" ;;
   "simctl boot")
+    fails=$(sed -n 1p "$PL_FAILED_BOOTS" 2> /dev/null)
+    if [ -n "$fails" ]; then
+      sed -i '' 1d "$PL_FAILED_BOOTS"
+      if [ "$fails" = Booted ]; then
+        change "s/($3) (Shutdown)/($3) (Booted)/"
+        echo "Unable to boot device in current state: Booted" >&2
+        exit 149
+      fi
+      echo "An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=60):" >&2
+      echo "Unable to boot the Simulator." >&2
+      echo "launchd failed to respond." >&2
+      exit 60
+    fi
     # What the simulator finds as it starts: the light look, when one is stored.
     look="$HOME/Library/Developer/CoreSimulator/Devices/$3/data/Library/Preferences/com.apple.uikitservices.userInterfaceStyleMode.plist"
     [ ! -f "$look" ] || echo "$3 $(plutil -extract UserInterfaceStyleMode raw -o - "$look")" >> "$PL_MARKS.looks"
-    change "s/($3) (Shutdown)/($3) (Booted)/" ;;
+    change "s/($3) (Shutdown)/($3) (Booted)/"
+    grep -cE '^    [A-Za-z0-9]+-[0-9a-f]{8} .*\\(Booted\\)' "$PL_LIST" >> "$PL_MARKS.running" ;;
   "simctl shutdown") change "s/($3) (Booted)/($3) (Shutdown)/" ;;
   "simctl spawn") case "$*" in *"launchctl print"*) exit 1 ;; esac ;;
 esac

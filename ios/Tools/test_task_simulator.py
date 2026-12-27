@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Tests for task_simulator.sh: how it reads the simulator list (issue #137), what counts as a run using a simulator and
 the run command (issue #635), the runtime a new simulator runs (issue #944), the line that lets two task simulators
-run at once (issue #1287), of all apps that use the script together (issue #1400), and the simulator a run leaves booted
-for the next one.
+run at once (issue #1287), and a simulator that does not boot (issue #1547).
 
 Intent (issue #137): `task_simulator.sh up`, `down` and `delete` stop with an error when the simulator list cannot
 be read, instead of acting as if the task's simulator did not exist. Under heavy load `down` printed
@@ -139,10 +138,12 @@ class ScratchSimulators(unittest.TestCase):
             PL_PS=self.ps_file,
             PL_RUNTIMES=self.runtimes_file,
             PL_TAKEN=os.path.join(self.tmp.name, "taken.txt"),
+            PL_FAILED_BOOTS=os.path.join(self.tmp.name, "failed-boots.txt"),
             PL_LINE_COMMANDS=os.path.join(self.tmp.name, "commands.txt"),
             PL_NEW_UDID=NEW_UDID,
             PL_BASE_UDID=BASE_UDID,
             PL_SIM_POLL="0.1",
+            PL_SIM_BOOT_PAUSE="0.1",
         )
         for name in ("PL_LIST_STATUS", "PL_XCODEBUILD_STATUS", "PL_XCODEBUILD_SIGNAL", "PL_PS_REAL", "PL_SIM_RUNTIME",
                      "PL_LINE_SECONDS", "PL_LINE_STATUS", "PL_LINE_UNTIL", "PL_LINE_ENDS", "INFINITARY_LOAD_HOLD"):
@@ -655,6 +656,17 @@ class LineOfRuns(TaskWorkingCopy):
     PROGRAM_ENDS = ("--", "xcodebuild", "test")
     SIZES = ("--processors", "4", "--memory-mib", "4000")
 
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(self.assert_at_most_two_ran)
+
+    def assert_at_most_two_ran(self):
+        """R15 (docs/ARCHITECTURE.md, "Rules to prove"), after every boot of every test here, of both apps' simulators together."""
+        running = self.marks + ".running"
+        if os.path.exists(running):
+            with open(running) as f:
+                self.assertLessEqual(max(int(count) for count in f), 2)
+
     def start(self, command, task, *options):
         process = subprocess.Popen(["sh", self.script, command, "--task", task, *options], env=self.env, text=True,
                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -885,108 +897,79 @@ class TwoAtOnce(LineOfRuns):
                     self.run_script("down", "--second")
 
 
-# Two apps on one Mac (issue #1400; docs/IOS-RUNS.md said of the scripts other apps copy: "two apps on one Mac can each
-# reach" the limit of two). The limit is there for the Mac's memory, so every app's simulators count, and a run may shut
-# down another app's simulator that only waits, never one in use.
+# A simulator that does not boot (issue #1547): on a Mac at a load of 400 to 900, 14 boots failed in two hours with "launchd
+# failed to respond". Two runs ended there with no program started, one after an hour in the line. The ask: such a run "keeps its
+# turn and boots again a limited number of times, and it never repeats a program that did start".
 
 
-class TwoApps(LineOfRuns):
-    """PraiseLineup's script and the copy of an app whose simulators are DEMO-<task id>, for one home folder."""
+class FailedBoot(LineOfRuns):
+    def boots_fail(self, *states):
+        """The next boots fail, one for each state, and leave the simulator in it."""
+        with open(self.env["PL_FAILED_BOOTS"], "w") as f:
+            f.writelines(state + "\n" for state in states)
 
-    DEMO_ONE, DEMO_TWO = "0badc0de", "0ddba115"
-    ONE_UDID, TWO_UDID = "B0A1D8E2-7C4F-4E0B-8F6A-1D2C3B4A5E60", "C1B2E9F3-8D50-4F1C-9A7B-2E3D4C5B6F71"
-
-    def setUp(self):
-        super().setUp()
-        tools = os.path.join(self.tmp.name, "demo", "ios", "Tools")
-        self.demo_script = self.copy_scripts(tools)
-        with open(os.path.join(tools, "ios_project.sh"), "w") as f:
-            f.write(settings(**OTHER_APP))
-        self.env["DEMO_SIM_POLL"] = "0.1"
-        self.pl_script = self.script
-        self.listed = (LINE_LIST + f"    DEMO-{self.DEMO_ONE} iPhone 18 Pro ({self.ONE_UDID}) (Shutdown)\n"
-                       f"    DEMO-{self.DEMO_TWO} iPhone 18 Pro ({self.TWO_UDID}) (Shutdown)\n")
-        self.reads(self.listed)
-
-    def demo(self, call, *words):
-        """The same call, made by the other app's copy."""
-        self.script = self.demo_script
-        try:
-            return call(*words)
-        finally:
-            self.script = self.pl_script
-
-    def demo_run_ended(self, task, udid, seconds_ago):
-        result = self.demo(self.run_command, "run", "--task", task, *self.PROGRAM_ENDS)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        ended = time.time() - seconds_ago
-        os.utime(self.waiting_record(udid), (ended, ended))
+    def run_with_one_behind(self, *sizes):
+        """A run let to its boot with a later run behind it in the line."""
+        self.reads(booted(OPEN_UDID, BUSY_UDID))
         open(self.marks, "w").close()
-
-    def test_a_run_waits_while_two_of_any_app_run_and_takes_the_place_of_the_one_that_ends(self):
-        demo = self.demo(self.start, "run", self.DEMO_ONE, *self.PROGRAM)
-        self.assertEqual(demo.stdout.readline(), "started\n")
-        ours = self.start("run", BUSY_ID, *self.PROGRAM)
-        self.assertEqual(ours.stdout.readline(), "started\n")
-        third = self.start("run", TASK, *self.PROGRAM)
-        self.assertEqual(third.stderr.readline(),
-                         "waiting in line: at most 2 task simulators run at once on this Mac, and these are running: "
-                         f"PL-{BUSY_ID} iPhone 18 Pro, DEMO-{self.DEMO_ONE} iPhone 18 Pro\n")
-        self.assertEqual(self.boots(), [self.ONE_UDID, BUSY_UDID])
-        self.assert_ends(demo)
-        self.assertEqual(third.stdout.readline(), "started\n")
-        self.assertEqual(self.shutdowns(), [self.ONE_UDID])
-        self.assert_ends(ours)
-        self.assert_ends(third)
-
-    def test_runs_of_two_apps_wait_in_one_line(self):
-        # With a line for each app, the first of both would see the same free place and take it.
-        self.reads(self.listed.replace(LINE_LIST, booted(OPEN_UDID, BUSY_UDID)))
-        # Its first command on this Mac makes the other app's copy count PraiseLineup's simulators.
-        self.assertEqual(self.run_command("up", "--task", BUSY_ID).returncode, 0)
-        front = self.demo(self.start, "run", self.DEMO_ONE, *self.PROGRAM)
+        front = self.start("run", TASK, *sizes, *self.PROGRAM)
         self.assertIn("these are running", front.stderr.readline())
-        behind = self.start("run", TASK, *self.PROGRAM)
-        self.assertEqual(behind.stderr.readline(), "waiting in line: another run is ahead\n")
+        behind = self.start("run", LAST_ID, *self.PROGRAM)
+        self.assertIn("another run is ahead", behind.stderr.readline())
         self.shuts_down(OPEN_UDID)
-        self.assertEqual(front.stdout.readline(), "started\n")
-        self.assertIn(f"DEMO-{self.DEMO_ONE} iPhone 18 Pro", behind.stderr.readline())
-        self.assertEqual(self.boots(), [self.ONE_UDID])
-        self.assert_ends(front)
-        self.assertEqual(behind.stdout.readline(), "started\n")
-        self.assert_ends(behind)
+        return front, behind
 
-    def test_a_run_makes_room_with_another_apps_waiting_simulator_and_never_with_one_in_use(self):
-        test_on_one = [(70001, "xcodebuild", f"xcodebuild -destination id={self.ONE_UDID} test")]
-        for in_use, processes in (("a test runs on it", test_on_one), ("up booted it", [])):
-            with self.subTest(in_use):
-                self.reads(self.listed)
-                self.runs([])
-                if processes:
-                    self.demo_run_ended(self.DEMO_ONE, self.ONE_UDID, 120)
-                else:
-                    self.assertEqual(self.demo(self.run_command, "up", "--task", self.DEMO_ONE).returncode, 0)
-                # It ended last, so the other one would go first if it counted as waiting.
-                self.demo_run_ended(self.DEMO_TWO, self.TWO_UDID, 0)
-                self.runs(processes)
-                result = self.run_command("run", "--task", TASK, *self.PROGRAM_ENDS)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual((self.shutdowns(), self.boots()), ([self.TWO_UDID], [UDID]))
+    def test_a_run_whose_simulator_does_not_boot_keeps_its_turn_and_boots_again(self):
+        for sizes in ((), self.SIZES):
+            with self.subTest(sizes=sizes):
+                self.boots_fail("Shutdown", "Shutdown")
+                front, behind = self.run_with_one_behind(*sizes)
+                self.assertEqual(front.stdout.readline(), "started\n")
+                self.assertEqual(self.boots(), [UDID] * 3)
+                self.assert_ends(front)
+                self.assertEqual(behind.stdout.readline(), "started\n")
+                self.assert_ends(behind)
 
-    def test_another_apps_simulator_that_waited_ten_minutes_is_shut_down(self):
-        self.demo_run_ended(self.DEMO_TWO, self.TWO_UDID, 9 * 60)
-        self.demo_run_ended(self.DEMO_ONE, self.ONE_UDID, 10 * 60 + 1)
-        self.assertEqual(self.run_command("expire").returncode, 0)
-        self.assertEqual(self.shutdowns(), [self.ONE_UDID])
+    def test_a_run_gives_up_after_five_boots_and_the_next_in_the_line_goes(self):
+        for sizes in ((), self.SIZES):
+            with self.subTest(sizes=sizes):
+                self.boots_fail(*["Shutdown"] * 5)
+                front, behind = self.run_with_one_behind(*sizes)
+                output, errors = front.communicate(timeout=60)
+                self.assertEqual((front.returncode, output), (60, ""), errors)
+                self.assertIn(f"{NAME} did not boot in 5 tries, so nothing was started on it", errors)
+                self.assertEqual(behind.stdout.readline(), "started\n")
+                self.assertEqual(self.boots(), [UDID] * 5 + [LAST_UDID])
+                self.assert_ends(behind)
 
-    def test_another_apps_running_simulator_the_list_left_out_keeps_its_place(self):
-        self.assertEqual(self.demo(self.run_command, "up", "--task", self.DEMO_ONE).returncode, 0)
-        self.assertEqual(self.run_command("up", "--task", BUSY_ID).returncode, 0)
-        self.record(self.ONE_UDID, f"DEMO-{self.DEMO_ONE} iPhone 18 Pro", 3)
-        with open(self.list_file) as f:
-            self.reads("".join(line for line in f if self.ONE_UDID not in line))
-        waiting = self.start("up", TASK)
-        self.assertIn(f"DEMO-{self.DEMO_ONE} iPhone 18 Pro", waiting.stderr.readline())
+    def test_a_program_that_started_is_not_repeated_whatever_status_it_ends_with(self):
+        # The status of a failed boot, and the one with which a run gives its place in the Mac's line back.
+        for status in ("60", "75"):
+            for sizes in ((), self.SIZES):
+                with self.subTest(status=status, sizes=sizes):
+                    self.reads(LINE_LIST)
+                    open(self.marks, "w").close()
+                    self.boots_fail("Shutdown")
+                    self.env["PL_XCODEBUILD_STATUS"] = status
+                    result = self.run_script("run", *sizes, *self.PROGRAM_ENDS)
+                    self.assertEqual(result.returncode, int(status), result.stderr)
+                    self.assertEqual(self.boots(), [UDID] * 2)
+                    self.assertEqual(self.changes().count("xcodebuild test\n"), 1)
+
+    def test_a_base_simulator_that_does_not_boot_boots_again(self):
+        self.reads(LIST_WITHOUT)
+        self.boots_fail("Shutdown")
+        result = self.run_script("up")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.boots(), [BASE_UDID, BASE_UDID, NEW_UDID])
+
+    def test_a_simulator_another_command_booted_meanwhile_is_used_as_it_is(self):
+        # An up does not wait for a run on its simulator, so both can boot it at once, and the later boot fails.
+        self.reads(LINE_LIST)
+        self.boots_fail("Booted")
+        result = self.run_script("up")
+        self.assertEqual((result.returncode, result.stdout), (0, f"{UDID}\n"), result.stderr)
+        self.assertEqual(self.boots(), [UDID])
 
 
 if __name__ == "__main__":

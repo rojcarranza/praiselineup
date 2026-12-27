@@ -312,6 +312,7 @@ R2 and R5 are checked on the spec `proofs/tla/SongSync.tla`.
 R9 and R11 are stated in the spec `proofs/tla/SessionGroups.tla`, and wait for a fix.
 R10 is stated in the spec `proofs/tla/PushRegistration.tla`, and waits for a fix.
 R12 is checked on the spec `proofs/tla/SoundSession.tla`.
+R15 is checked on the spec `proofs/tla/TaskSimulators.tla`.
 R16 is stated in the spec `proofs/tla/GroupContent.tla`, and waits for a fix.
 R28 and R29 are stated in the spec `proofs/tla/DatesAndFeed.tla`, and wait for a fix.
 R32 has a Lean proof, `proofs/Rules/R32.lean`, of a design the app does not follow yet, and waits for a fix.
@@ -350,6 +351,10 @@ A stand-in takes the place of the microphone and of the permission question, so 
 It repeats what the Tools page tells the tuner; `ToolsTunerPageTests` checks the page itself, with a stand-in for stage mode, which it covers and announces as `RootView` does.
 A sheet over the page, such as the tuner's own list of tunings, counts as the page showing, and so does an app that is inactive but still on screen.
 Neither reaches a real microphone or a real phone call.
+R15 holds in the spec for every order of three commands of two apps, one task each: runs with and without sizes, runs put inside the Mac's line by hand, `up`, `down`, simulators that wait too long, and boots that fail any number of times.
+`proofs/cases/R15.sh` ties it to the script: it plays the order that breaks the rule and others like it on the shipped `ios/Tools/task_simulator.sh` and an app's copy of it, and counts the running simulators after every boot.
+Stand-ins take the place of `simctl`, `ps`, `xcodebuild` and the Mac's line, so no real simulator boots.
+Neither covers a simulator booted outside the script, a copy of the script older than the shared limit, or the simulators of the full run and `gate_unit_tests.sh`, which the limit leaves out.
 R3 does not hold today: Edit chart's Save sends the whole song, and does not ask when a teammate changed only its tempo ([#1485](https://github.com/rojcarranza/praiselineup/issues/1485)).
 R19 does not hold today on a phone that goes from one person to another: after Sign out with the songs kept, or once the server ended the sign-in, the next person sees the last person's progress marks and practice tempos ([#1496](https://github.com/rojcarranza/praiselineup/issues/1496)) and their practice days ([#1521](https://github.com/rojcarranza/praiselineup/issues/1521)), and a Save for team there can send such a tempo to the group.
 Between phones it holds in every case that was played: nothing the app sends the group carries a mark, a practice day or a practice tempo that nobody saved for the team.
