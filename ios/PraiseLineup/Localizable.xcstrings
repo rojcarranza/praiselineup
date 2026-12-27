@@ -2941,16 +2941,6 @@
         }
       }
     },
-    "The icon and color you see for each group you are in, and the ones you pick for Mine, Catalog and Songbook. They are kept with your account, so they are the same on all your devices. Nobody else in your groups sees them. A group's icon and color are deleted when you leave that group, and all of them when you delete your account.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Het icoon en de kleur die je ziet voor elke groep waar je in zit, en die je kiest voor Van mij, Catalogus en Songbook. Ze worden bij je account bewaard, zodat ze op al je apparaten hetzelfde zijn. Niemand anders in je groepen ziet ze. Het icoon en de kleur van een groep worden verwijderd als je die groep verlaat, en allemaal als je je account verwijdert."
-          }
-        }
-      }
-    },
     "The app darkens or lightens your color so the icon stays readable.": {
       "localizations": {
         "nl": {
@@ -7483,16 +7473,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Je bent klaar voor %@"
-          }
-        }
-      }
-    },
-    "Your icons and colors": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Je iconen en kleuren"
           }
         }
       }
