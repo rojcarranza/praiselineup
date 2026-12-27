@@ -35,7 +35,9 @@ struct SongCredits: Equatable, Sendable {
     init(printed: [String], chart old: ChartCredits, replacedBy new: ChartCredits) {
         var said = Self.withPlainNumber(new)
         let old = Self.withPlainNumber(old)
-        if new.artist == nil, new.composer == nil, new.lyricist == nil { (said.artist, said.composer, said.lyricist) = (old.artist, old.composer, old.lyricist) }
+        if new.artist == nil, new.composer == nil, new.lyricist == nil {
+            (said.artist, said.composer, said.lyricist) = (old.artist, old.composer, old.lyricist)
+        }
         said.copyright = new.copyright ?? old.copyright
         said.ccli = said.ccli ?? old.ccli
         if said == old {
@@ -60,13 +62,16 @@ struct SongCredits: Equatable, Sendable {
     static let notStatedLine = "Copyright not stated"
 
     private struct Sorted {
-        var writers: [String] = [], rights: [String] = [], numbers: [String] = []
+        var writers: [String] = []
+        var rights: [String] = []
+        var numbers: [String] = []
         var notStated: [String] = []
         /// The church's own licence number, which is not the song's and is never sent with it.
         var church: [String] = []
 
         init(_ lines: [String], said: ChartCredits, songbook: Bool) {
-            let namedWriters = names(in: writerLines(of: said)), namedRights = names(in: [said.copyright].compactMap(\.self))
+            let namedWriters = names(in: writerLines(of: said))
+            let namedRights = names(in: [said.copyright].compactMap(\.self))
             for (index, raw) in lines.enumerated() {
                 let line = raw.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
                 if line.isEmpty || (line.hasPrefix(numberTag) && digits(line).isEmpty) { continue }
@@ -120,10 +125,16 @@ struct SongCredits: Equatable, Sendable {
         var words: String
 
         init(_ text: String) {
-            if let number = number(in: text) { (role, words) = (nil, numberLine(number)); return }
+            if let number = number(in: text) {
+                (role, words) = (nil, numberLine(number))
+                return
+            }
             for role in ["Music:", "Words:"] where text.hasPrefix(role) {
                 let words = text.dropFirst(role.count).trimmingCharacters(in: .whitespaces)
-                if !words.isEmpty { (self.role, self.words) = (role, words); return }
+                if !words.isEmpty {
+                    (self.role, self.words) = (role, words)
+                    return
+                }
             }
             (role, words) = (nil, text)
         }

@@ -49,8 +49,12 @@ struct SongCreditsTests {
             ],
             artist: "Combined from Amazing Grace and Holy · John Newton · Jane Writer",
             copyright: "Public domain | © 2024 Example Music | CCLI Song #1234567", ccli: "22025"),
-        Printed(name: "a number with spaces", credits: ["Jane Writer", "© 2024 Example Music", "CCLI Song #7014 123"], artist: "Jane Writer", copyright: "© 2024 Example Music", ccli: "7014123"),
-        Printed(name: "a church's own licence", credits: ["Jane Writer", "Public domain", "CCLI Licence 1234567"], artist: "Jane Writer", copyright: "Public domain"),
+        Printed(
+            name: "a number with spaces", credits: ["Jane Writer", "© 2024 Example Music", "CCLI Song #7014 123"], artist: "Jane Writer",
+            copyright: "© 2024 Example Music", ccli: "7014123"),
+        Printed(
+            name: "a church's own licence", credits: ["Jane Writer", "Public domain", "CCLI Licence 1234567"], artist: "Jane Writer",
+            copyright: "Public domain"),
         Printed(name: "no copyright line on the server", credits: ["Jane Writer", "Copyright not stated"], artist: "Jane Writer"),
     ])
     func theChartNamesEveryPrintedCredit(_ printed: Printed) {
@@ -117,8 +121,9 @@ struct SongCreditsTests {
     /// Every song is settled from its chart's credit lines alone, and saved from the chart as `parse` reads it, so the two read the same.
     @Test func theCreditLinesReadTheSameAloneAsInTheWholeChart() {
         let odd = [
-            "{Artist:Jane Writer}\r\n{COPYRIGHT : © 2024 Example Music}\r\n[D]Holy", " { artist : Jane Writer } \n[D]Holy", "{meta: ARTIST Jane Writer}\n[D]Holy",
-            "{ meta : ccli 7014 123 }\n[D]Holy", "{artist}\n{composer:}\n[D]Holy", "[D]Holy {artist: Jane Writer}", "{artist: Jane Writer", "{comment: artist}\n[D]Holy",
+            "{Artist:Jane Writer}\r\n{COPYRIGHT : © 2024 Example Music}\r\n[D]Holy", " { artist : Jane Writer } \n[D]Holy",
+            "{meta: ARTIST Jane Writer}\n[D]Holy", "{ meta : ccli 7014 123 }\n[D]Holy", "{artist}\n{composer:}\n[D]Holy",
+            "[D]Holy {artist: Jane Writer}", "{artist: Jane Writer", "{comment: artist}\n[D]Holy",
             "{start_of_tab}\n{artist: Jane Writer}\ne|--0--|\n{end_of_tab}\n[D]Holy", "# {artist: Jane Writer}\n[D]Holy", "{artist: {Jane} Writer}\n[D]Holy",
             "[D]Holy\n\n{lyricist: John Poet}", "{artist: Jane Writer}\n{artist: John Poet}\n{artist: Jane Writer}", "",
         ]
@@ -194,7 +199,8 @@ struct SongCreditsTests {
     /// A song edited after it was imported with a composer and a lyricist keeps both of its own lines.
     @Test func anUnchangedSongKeepsItsComposerAndLyricistLines() {
         let song = Self.song(
-            ["Music: Jane Writer", "Words: John Poet"], artist: "Jane Writer", chart: "{title: Holy}\n{composer: Jane Writer}\n{lyricist: John Poet}\n\n[D]Holy\n")
+            ["Music: Jane Writer", "Words: John Poet"], artist: "Jane Writer",
+            chart: "{title: Holy}\n{composer: Jane Writer}\n{lyricist: John Poet}\n\n[D]Holy\n")
         var draft = SongEditorDraft(song: song)
         draft.bpm = 90
         let saved = draft.song(existing: song, id: song.id)

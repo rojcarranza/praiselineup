@@ -36,10 +36,16 @@ extension ChordPro {
 
     /// Takes one directive's value into a chart's meta: writers and copyright lines add up, and any other directive's last line is the one read.
     static func take(_ value: String, for key: String, into meta: inout [String: String]) {
-        guard creditKeys.contains(key) else { return meta[key] = value }
+        guard creditKeys.contains(key) else {
+            meta[key] = value
+            return
+        }
         // An empty line names nobody, so it never hides the credit another line gives.
         guard !value.isEmpty else { return }
-        guard let separator = joinedCredits[key], let held = meta[key] else { return meta[key] = value }
+        guard let separator = joinedCredits[key], let held = meta[key] else {
+            meta[key] = value
+            return
+        }
         if !(separator + held + separator).contains(separator + value + separator) { meta[key] = held + separator + value }
     }
 
@@ -49,7 +55,8 @@ extension ChordPro {
         guard mayNameCredits(text) else { return ChartCredits() }
         var meta: [String: String] = [:]
         for raw in rawLines(text).lines {
-            if let found = directive(raw), let key = metaDirectives[found.name], creditKeys.contains(key), let arg = found.arg { take(arg, for: key, into: &meta) }
+            guard let found = directive(raw), let key = metaDirectives[found.name], creditKeys.contains(key), let arg = found.arg else { continue }
+            take(arg, for: key, into: &meta)
         }
         return ChartCredits(meta: meta)
     }
@@ -92,7 +99,9 @@ extension ChordPro {
         var at = first ?? raws.prefix { ["title", "subtitle"].contains(name($0)) }.count
         for line in credits.directives {
             // The text's only line went, so this one takes its place.
-            if raws.isEmpty { raws.append(line) } else {
+            if raws.isEmpty {
+                raws.append(line)
+            } else {
                 raws.insert(line, at: min(at, raws.count))
                 separators.insert(lineBreak, at: min(at, separators.count))
             }

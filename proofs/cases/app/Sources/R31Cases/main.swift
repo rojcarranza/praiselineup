@@ -55,7 +55,9 @@ func saved(_ song: Song) -> Song {
     switch words[0] {
     case "save": return saved(song)
     case "reopen":
-        guard let file = try? JSONEncoder().encode(song), let read = try? JSONDecoder().decode(Song.self, from: file) else { fatalError("the phone's file is lost") }
+        guard let file = try? JSONEncoder().encode(song), let read = try? JSONDecoder().decode(Song.self, from: file) else {
+            fatalError("the phone's file is lost")
+        }
         return read
     case "edit":
         var draft = SongEditorDraft(song: song)
@@ -82,6 +84,6 @@ while let line = readLine() {
     let parts = line.components(separatedBy: " -> ").map { $0.components(separatedBy: ";") }
     var end = made(parts[0])
     for step in parts.dropFirst() { end = after(end, step) }
-    print([end.title, end.artist, end.credits.joined(separator: ";"), ChordPro.credits(in: end.chordPro).directives.joined(separator: ";")]
-        .joined(separator: " ;; "))
+    let chart = ChordPro.credits(in: end.chordPro).directives
+    print([end.title, end.artist, end.credits.joined(separator: ";"), chart.joined(separator: ";")].joined(separator: " ;; "))
 }
