@@ -46,7 +46,8 @@ final class PrivacyPolicyTests: XCTestCase {
 
     /// Intent (#1477, the public privacy page says these and the app's policy did not): a person can ask for a copy or a correction of
     /// their data, the server runs in the Netherlands with the database in Frankfurt, and we set no cookies, while a web page the app
-    /// reads for its chords may set its own.
+    /// reads for its chords may set its own. #1519 (Spotify's Developer Terms, V.12, ask for the person's options for managing cookies):
+    /// the policy says how to remove them.
     func testThePolicySaysHowToAskForACopyAndWhereTheServerIs() throws {
         try XCTSkipUnless(Locale.preferredLanguages.first?.hasPrefix("en") ?? false, "the words below are English")
         let said = Dictionary(uniqueKeysWithValues: PrivacyPolicyScreen.sections.map { ($0.title, $0.body) })
@@ -58,6 +59,7 @@ final class PrivacyPolicyTests: XCTestCase {
         let cookies = try XCTUnwrap(said["Cookies"])
         XCTAssertTrue(cookies.contains("We set no cookies"), cookies)
         XCTAssertTrue(cookies.contains("the site may set its own cookies, which stay in the app"), cookies)
+        XCTAssertTrue(cookies.contains("Deleting the app from your device removes them."), cookies)
     }
 
     /// The policy's words for what the server keeps about a person, each with the saved server answers (`Contract/*.json`) that hold it.
