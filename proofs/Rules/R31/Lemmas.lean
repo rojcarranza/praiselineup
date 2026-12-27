@@ -247,6 +247,43 @@ theorem digit_not_space {c : Char} (h : c.isDigit = true) : isSpace c = false :=
   simp only [isSpace, Bool.or_eq_false_iff, beq_eq_false_iff_ne]
   constructor <;> (rintro rfl; exact absurd h (by decide))
 
+theorem mem_firstNumber {t : Text} {c : Char} (h : c ∈ firstNumber t) : c.isDigit = true := mem_digits h
+
+theorem firstNumber_of {t : Text} (h : ∀ c ∈ t, c.isDigit = true) : firstNumber t = t := by
+  have start : t.dropWhile (!·.isDigit) = t := by
+    cases t with
+    | nil => rfl
+    | cons c _ => simp [h c (by simp)]
+  have whole : t.takeWhile inNumber = t := by
+    simpa using List.takeWhile_append_of_pos (p := inNumber) (l₁ := t) (l₂ := []) fun c hc => by simp [inNumber, h c hc]
+  rw [firstNumber, start, whole]
+  exact digits_of h
+
+/-- The spaces around a number say nothing of it. -/
+theorem firstNumber_trim (t : Text) : firstNumber (trim t) = firstNumber t := by
+  obtain ⟨a, b, h, ha, hb⟩ := trim_ends t
+  have no {c : Char} (h : isSpace c = true) : c.isDigit = false := by
+    cases d : c.isDigit with
+    | false => rfl
+    | true => simp [digit_not_space d] at h
+  have none {u : Text} (hu : ∀ c ∈ u, isSpace c = true) : digits (u.takeWhile inNumber) = [] :=
+    List.filter_eq_nil_iff.2 fun c hc => by simp [no (hu c ((List.takeWhile_sublist _).mem hc))]
+  have before : t.dropWhile (!·.isDigit) = (trim t ++ b).dropWhile (!·.isDigit) := by
+    conv => lhs; rw [h, List.append_assoc]
+    rw [List.dropWhile_append_of_pos fun c hc => by simp [no (ha c hc)]]
+  rw [firstNumber, firstNumber, before, List.dropWhile_append]
+  split
+  · next e =>
+    have gone : b.dropWhile (!·.isDigit) = [] := by
+      simpa using List.dropWhile_append_of_pos (p := (!·.isDigit)) (l₁ := b) (l₂ := []) fun c hc => by simp [no (hb c hc)]
+    rw [List.isEmpty_iff.1 e, gone]
+  · rw [List.takeWhile_append]
+    split
+    · next e =>
+      rw [digits, digits, List.filter_append, (List.takeWhile_sublist _).eq_of_length e]
+      simp [show (b.takeWhile inNumber).filter Char.isDigit = [] from none hb]
+    · rfl
+
 theorem digit_not_break {c : Char} (h : c.isDigit = true) : isBreak c = false := by
   simp only [isBreak, Bool.or_eq_false_iff, beq_eq_false_iff_ne]
   refine ⟨⟨?_, ?_⟩, ?_⟩ <;> (rintro rfl; exact absurd h (by decide))
@@ -262,7 +299,7 @@ theorem numberIn_some {line d : Text} (h : numberIn line = some d) :
     rw [List.drop_left] at all h ne
     refine ⟨rest, rfl, fun c hc => ?_, by simpa using h.symm, by simp at h; exact h ▸ ne⟩
     have := all c hc
-    simp only [Bool.or_eq_true, beq_iff_eq] at this
+    simp only [inNumber, Bool.or_eq_true, beq_iff_eq] at this
     rcases this with (hd | rfl) | rfl
     · exact digit_not_break hd
     · decide
@@ -271,7 +308,7 @@ theorem numberIn_some {line d : Text} (h : numberIn line = some d) :
 
 theorem numberIn_line {d : Text} (h : ∀ c ∈ d, c.isDigit = true) (ne : d ≠ []) : numberIn (numberLine d) = some d := by
   have p : numberTag.isPrefixOf (numberTag ++ d) = true := List.isPrefixOf_iff_prefix.2 ⟨d, rfl⟩
-  have all : (d.all fun c => c.isDigit || c == ' ' || c == '-') = true := List.all_eq_true.2 fun c hc => by simp [h c hc]
+  have all : d.all inNumber = true := List.all_eq_true.2 fun c hc => by simp [inNumber, h c hc]
   simp [numberIn, numberLine, digits_of h, p, all, ne]
 
 theorem numberTag_ends : ∀ c ∈ numberTag, isBreak c = false := by decide
@@ -433,7 +470,7 @@ theorem settled_keeps (credit : Credit) :
     | some n => simp [covers_refl]
 
 theorem printed_eq : (Credits.settled lines chart songbook).printed =
-    (writersOf lines chart songbook).1 ++ (rightsOf lines chart songbook).1.filter (numberIn · = none)
+    linesOf .combined (sorted chart.plain songbook lines) ++ (writersOf lines chart songbook).1 ++ (rightsOf lines chart songbook).1.filter (numberIn · = none)
       ++ (if (rightsOf lines chart songbook).1 = [] then (linesOf .notStated (sorted chart.plain songbook lines)).take 1 else [])
       ++ ((numberOf lines chart songbook).map numberLine).toList
       ++ (rightsOf lines chart songbook).1.filter (numberIn · ≠ none) ++ linesOf .church (sorted chart.plain songbook lines) := rfl
@@ -507,6 +544,11 @@ theorem kind_church {said : Chart} {songbook : Bool} {l : Text} {i : Nat} (h : k
   unfold kindOf at h
   (repeat' split at h) <;> simp_all
 
+theorem kind_combined {said : Chart} {songbook : Bool} {l : Text} {i : Nat} (h : kindOf said songbook l i = .combined) :
+    combinedTag.isPrefixOf l = true := by
+  unfold kindOf at h
+  (repeat' split at h) <;> simp_all
+
 theorem kind_nothing {said : Chart} {songbook : Bool} {l : Text} {i : Nat} (h : kindOf said songbook l i = .nothing) : saysNothing l = true := by
   unfold kindOf at h
   (repeat' split at h) <;> simp_all
@@ -517,11 +559,12 @@ theorem settled_lines (lines : List Text) (chart : Chart) (songbook : Bool) {l :
   rw [← names_trim]
   obtain ⟨i, hi⟩ := mem_sorted lines songbook hl chart.plain
   simp only [isCredit, Bool.not_eq_true', Bool.or_eq_false_iff, beq_eq_false_iff_ne] at credit
-  obtain ⟨⟨c1, c2⟩, c3⟩ := credit
+  obtain ⟨⟨⟨c1, c2⟩, c4⟩, c3⟩ := credit
   cases hk : kindOf chart.plain songbook (trim l) i with
   | nothing => rw [kind_nothing hk] at c3; simp at c3
   | church => rw [kind_church hk] at c1; simp at c1
   | notStated => exact absurd (kind_notStated hk) c2
+  | combined => rw [kind_combined hk] at c4; simp at c4
   | writer =>
     rw [hk] at hi
     exact covers_trans (covers_lines.2 fun l h => covers_line (writers_printed lines chart songbook h))
@@ -546,7 +589,9 @@ theorem settled_named (lines : List Text) (chart : Chart) (songbook : Bool) {l :
   rw [printed_eq] at hl
   simp only [List.mem_append, List.mem_filter] at hl
   have rights (h : l ∈ (rightsOf lines chart songbook).1) := covers_trans (settled_copyright lines chart songbook).1 (covers_line h)
-  rcases hl with ((((h | h) | h) | h) | h) | h
+  rcases hl with (((((h | h) | h) | h) | h) | h) | h
+  · obtain ⟨t, i, k⟩ := of_mem_sorted lines songbook (mem_linesOf.1 h)
+    simp [isCredit, t, kind_combined k] at credit
   · exact ⟨.writers, covers_trans (settled_writers lines chart songbook).1 (covers_line h)⟩
   · exact ⟨.copyright, rights h.1⟩
   · split at h

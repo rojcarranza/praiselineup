@@ -28,6 +28,10 @@ def pieces : Text → List Text
       | piece :: others => (c :: piece) :: others
 
 def digits (t : Text) : Text := t.filter Char.isDigit
+/-- What may stand among the digits of one number. -/
+def inNumber (c : Char) : Bool := c.isDigit || c == ' ' || c == '-'
+/-- The number a text gives (`CCLINumber.plain`): its first run of digits, however they are parted; `[]` when it holds none. -/
+def firstNumber (t : Text) : Text := digits ((t.dropWhile (!·.isDigit)).takeWhile inNumber)
 
 def numberTag : Text := "CCLI Song #".toList
 def numberLine (number : Text) : Text := numberTag ++ number
@@ -35,7 +39,7 @@ def numberLine (number : Text) : Text := numberTag ++ number
 /-- The digits of a line that is a song number and nothing more. -/
 def numberIn (line : Text) : Option Text :=
   let rest := line.drop numberTag.length
-  if numberTag.isPrefixOf line && rest.all (fun c => c.isDigit || c == ' ' || c == '-') && digits rest != [] then some (digits rest) else none
+  if numberTag.isPrefixOf line && rest.all inNumber && digits rest != [] then some (digits rest) else none
 
 inductive Role where
   | music | words
@@ -157,7 +161,7 @@ def Chart.writersLine (c : Chart) : Option Text :=
   if c.writerLines.length > 1 then some (joined " · ".toList c.writerLines) else c.composer <|> c.lyricist <|> c.artist
 
 /-- The number as digits alone, however the file wrote it. -/
-def Chart.plain (c : Chart) : Chart := { c with number := (c.number.map digits).filter (· != []) }
+def Chart.plain (c : Chart) : Chart := { c with number := (c.number.map firstNumber).filter (· != []) }
 
 inductive Credit where
   | writers | copyright | number
@@ -174,6 +178,8 @@ def Chart.names (c : Chart) : Credit → List Name
 def notStated : Text := "Copyright not stated".toList
 /-- How the church's own licence line starts, which is not the song's. -/
 def churchTag : Text := "CCLI Lic".toList
+/-- How the line starts that says which songs a song was combined from. -/
+def combinedTag : Text := "Combined from ".toList
 
 def lower (t : Text) : Text := t.map Char.toLower
 
@@ -184,14 +190,25 @@ def after (part : Text) : Text → Option Text
 
 def holds (t part : Text) : Bool := (after part t).isSome
 
+/-- Whether the name stands in the text as whole words; `last` is what stands before the text. -/
+def holdsWords (name : Text) (last : Option Char) : Text → Bool
+  | [] => false
+  | c :: rest =>
+    (name.isPrefixOf (c :: rest) && !last.any inWord && !((c :: rest).drop name.length).head?.any inWord) || holdsWords name (some c) rest
+where
+  /-- A letter or a digit, or a hyphen or an apostrophe, which join two parts of one name. -/
+  inWord (c : Char) : Bool :=
+    c.isAlphanum || c == '-' || c == '\'' || c == '’' || (0xC0 ≤ c.toNat && c.toNat ≤ 0x24F && c != '×' && c != '÷')
+
+/-- A line that starts as a number line and says more goes with the copyright lines, so nothing in it is lost. -/
 def aboutRights (line : Text) : Bool :=
   let words := lower line
-  "copyright".toList.isPrefixOf words
+  "copyright".toList.isPrefixOf words || numberTag.isPrefixOf line
     || ["©", "(c)", "public domain", "all rights", "creativecommons.org/"].any (fun mark => holds words mark.toList)
     || "· Songbook".toList.isSuffixOf line
 
 inductive Kind where
-  | nothing | church | number (digits : Text) | notStated | writer | rights
+  | nothing | church | number (digits : Text) | notStated | combined | writer | rights
 deriving DecidableEq, Repr
 
 /-- An empty line, or a number line with no number in it. -/
@@ -205,6 +222,7 @@ def kindOf (said : Chart) (songbook : Bool) (line : Text) (index : Nat) : Kind :
     | some number => .number number
     | none =>
       if line = notStated then .notStated
+      else if combinedTag.isPrefixOf line then .combined
       else if covers (namesOf said.writerLines) (names line) then .writer
       else if covers (namesOf said.copyright.toList) (names line) || (if songbook then decide (index > 0) else aboutRights line) then .rights
       else .writer
@@ -241,7 +259,7 @@ def Credits.settled (lines : List Text) (chart : Chart) (songbook : Bool) : Cred
       copyright := if rights.2 then said.copyright else some (joined " | ".toList rights.1)
       number := number }
     printed :=
-      writers.1 ++ rights.1.filter (numberIn · = none) ++ (if rights.1 = [] then (linesOf .notStated lines).take 1 else [])
+      linesOf .combined lines ++ writers.1 ++ rights.1.filter (numberIn · = none) ++ (if rights.1 = [] then (linesOf .notStated lines).take 1 else [])
         ++ (number.map numberLine).toList
         ++ rights.1.filter (numberIn · ≠ none) ++ linesOf .church lines }
 
@@ -323,7 +341,7 @@ def Song.edited (s : Song) (change : Change) : Song :=
     else if church = [] ∧ number ≠ [] then ["CCLI Licence 1234567".toList] else church
   let artist :=
     if s.artist = [] then writers
-    else if sameWriters ∨ (s.writersField ≠ s.artist ∧ holds writers s.artist) then s.artist else writers
+    else if sameWriters ∨ (s.writersField ≠ s.artist ∧ holdsWords s.artist none writers) then s.artist else writers
   Song.made (trim (change.title.getD s.title)) artist lines chart
 
 def Chart.namesWriters (c : Chart) : Bool := c.artist.isSome || c.composer.isSome || c.lyricist.isSome
@@ -338,13 +356,13 @@ def Song.withChart (s : Song) (new : Chart) : Song :=
   if said = old then { s with chart := old }
   else
     let lines := sorted old false s.printed
-    let credits := Credits.settled ((linesOf .notStated lines).take 1 ++ linesOf .church lines) said false
+    let credits := Credits.settled (linesOf .combined lines ++ (linesOf .notStated lines).take 1 ++ linesOf .church lines) said false
     { s with printed := credits.printed, chart := credits.chart }
 
 /-- `Store.combined`. -/
 def Song.combined (name : Text) (a b : Song) : Song :=
   Song.made name (a.artist ++ " / ".toList ++ b.artist)
-    (("Combined from ".toList ++ a.title ++ " and ".toList ++ b.title) :: a.printed ++ b.printed.filter (· ∉ a.printed)) {}
+    ((combinedTag ++ a.title ++ " and ".toList ++ b.title) :: a.printed ++ b.printed.filter (· ∉ a.printed)) {}
 
 inductive Step where
   /-- Saved to the server and read back, on this phone or another. -/
@@ -371,7 +389,7 @@ def Song.field (s : Song) : Credit → Text
 
 /-- What typed words name. -/
 def saying (typed : Text) : Credit → List Name
-  | .number => if digits typed = [] then [] else names (numberLine (digits typed))
+  | .number => if firstNumber typed = [] then [] else names (numberLine (firstNumber typed))
   | _ => names typed
 
 /-- Whether a step gives the song this credit; one that does not must leave it alone. -/
@@ -416,8 +434,11 @@ theorem InLibrary.imported (title : Text) (directives : List Text) : InLibrary (
 theorem InLibrary.sheet (title : Text) (writers copyright : List Text) (number licence : Option Text) :
     InLibrary (.sheet title writers copyright number licence) := .made ..
 
-/-- A line that names a credit of the song: not the church's own licence, the words for a missing copyright line, or nothing at all. -/
-def isCredit (line : Text) : Bool := let line := trim line; !(churchTag.isPrefixOf line || line == notStated || saysNothing line)
+/-- A line that names a credit of the song: not the church's own licence, the words for a missing copyright line, what the song was combined
+from, or nothing at all. -/
+def isCredit (line : Text) : Bool :=
+  let line := trim line
+  !(churchTag.isPrefixOf line || line == notStated || combinedTag.isPrefixOf line || saysNothing line)
 
 /-- Everything `asked` is in the lines printed under the song's chart. -/
 def Song.prints (s : Song) (asked : List Name) : Prop := covers (namesOf s.printed) asked = true

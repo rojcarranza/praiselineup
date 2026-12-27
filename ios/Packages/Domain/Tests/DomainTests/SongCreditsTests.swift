@@ -1,5 +1,6 @@
 // a song's printed credits and its chart's own credit lines say the same, whichever of the two a song came with: a Songbook hymn, a
-// combined song, a file with several writer lines; an older chart put back; the editor's fields and what a changed field leaves alone
+// combined song, a file with several writer lines or more than a number in its number line; an older chart put back; the editor's fields, what
+// a changed field leaves alone and the short name lists show
 
 import Foundation
 import Testing
@@ -47,11 +48,14 @@ struct SongCreditsTests {
                 "Combined from Amazing Grace and Holy", "John Newton", "Public domain", "CCLI Song #22025", "Jane Writer", "© 2024 Example Music",
                 "CCLI Song #1234567",
             ],
-            artist: "Combined from Amazing Grace and Holy · John Newton · Jane Writer",
+            artist: "John Newton · Jane Writer",
             copyright: "Public domain | © 2024 Example Music | CCLI Song #1234567", ccli: "22025"),
         Printed(
             name: "a number with spaces", credits: ["Jane Writer", "© 2024 Example Music", "CCLI Song #7014 123"], artist: "Jane Writer",
             copyright: "© 2024 Example Music", ccli: "7014123"),
+        Printed(
+            name: "a number line that says more", credits: ["Jane Writer", "© 2024 Example Music", "CCLI Song #22025 / Licence 99"], artist: "Jane Writer",
+            copyright: "© 2024 Example Music | CCLI Song #22025 / Licence 99"),
         Printed(
             name: "a church's own licence", credits: ["Jane Writer", "Public domain", "CCLI Licence 1234567"], artist: "Jane Writer",
             copyright: "Public domain"),
@@ -62,6 +66,26 @@ struct SongCreditsTests {
         #expect(meta["artist"] == printed.artist)
         #expect(meta["copyright"] == printed.copyright)
         #expect(meta["ccli"] == printed.ccli)
+    }
+
+    /// `Store.combined` says first what the song was made from. That names no writer, so it is printed and never in the chart or the editor.
+    @Test func whatASongWasCombinedFromIsPrintedAndIsNoWriter() {
+        var song = Self.song(["Combined from One and Two", "Jane Writer", "Public domain"])
+        #expect(song.credits == ["Combined from One and Two", "Jane Writer", "Public domain"])
+        #expect(SongEditorDraft(song: song).writers == "Jane Writer")
+        song.chordPro = "{title: Holy}\n{artist: John Poet}\n\n[D]Holy older\n"
+        #expect(song.credits == ["Combined from One and Two", "John Poet", "Public domain"])
+        #expect(song.chart.meta["artist"] == "John Poet")
+    }
+
+    /// A file can say more than the number in its `{ccli}` line. The number is its first run of digits, however they are parted.
+    @Test(arguments: [
+        ("22025 / Licence 99", "22025"), ("7014 123", "7014123"), ("7014-123, CCLI 99", "7014123"), ("CCLI Song # 22025", "22025"), ("none", nil),
+    ])
+    func aChartsNumberIsItsFirstRunOfDigits(_ written: String, _ number: String?) {
+        let song = Self.song(["Jane Writer"], chart: "{title: Holy}\n{ccli: \(written)}\n\n[D]Holy\n")
+        #expect(song.chart.meta["ccli"] == number)
+        #expect(song.credits == ["Jane Writer"] + (number.map { ["CCLI Song #\($0)"] } ?? []))
     }
 
     @Test func aSongMadeAgainFromItsOwnCreditsAndChartIsTheSame() {
@@ -177,6 +201,20 @@ struct SongCreditsTests {
         #expect(saved.title == "All Hail the Power")
         #expect(saved.credits == song.credits)
         #expect(saved.artist == "Edward Perronet", "lists name the song by its first writer")
+    }
+
+    /// Lists keep a song's short name while the changed writers still hold it, as whole words.
+    @Test(arguments: [
+        ("John Newto", "Music: John Newton · Words: Jane Writer", "Music: John Newton · Words: Jane Writer"),
+        ("Ann", "Music: Ann-Marie Tune · Words: Jane Writer", "Music: Ann-Marie Tune · Words: Jane Writer"),
+        ("Edward Perronet", "Words: Edward Perronet (1779)", "Edward Perronet"),
+        ("John Newton", "Music: John Newtons · Words: John Newton", "John Newton"),
+    ])
+    func theShortNameStaysWhileTheWritersHoldItAsWholeWords(_ name: String, _ typed: String, _ artist: String) {
+        let song = Self.song(["Music: \(name)", "Words: Jane"], artist: name)
+        var draft = SongEditorDraft(song: song)
+        draft.writers = typed
+        #expect(draft.song(existing: song, id: song.id).artist == artist)
     }
 
     @Test func changedWritersLeaveTheCopyrightLineAndTheNumber() {

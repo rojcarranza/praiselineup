@@ -333,7 +333,16 @@ public struct SongEditorDraft: Equatable, Sendable {
     /// while the writers still hold it.
     private func shortName(existing: Song?, sameWriters: Bool) -> String {
         guard let name = existing?.artist, !name.isEmpty else { return writers }
-        return sameWriters || (loaded?.writers != name && writers.contains(name)) ? name : writers
+        return sameWriters || (loaded?.writers != name && Self.holds(name, in: writers)) ? name : writers
+    }
+
+    /// Whether the name stands in the text as whole words: "Edward Perronet" in "Edward Perronet (1779)", and not "John Newto" in "John Newton"
+    /// or "Ann" in "Ann-Marie".
+    private static func holds(_ name: String, in text: String) -> Bool {
+        func inWord(_ character: Character) -> Bool { character.isLetter || character.isNumber || "-'’".contains(character) }
+        return text.ranges(of: name).contains { place in
+            text[..<place.lowerBound].last.map(inWord) != true && text[place.upperBound...].first.map(inWord) != true
+        }
     }
 
     /// PRD 7.5's Amazing Grace, as `-plState editor=sample` pastes it for pictures.

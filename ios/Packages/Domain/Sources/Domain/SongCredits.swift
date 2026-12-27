@@ -27,7 +27,7 @@ struct SongCredits: Equatable, Sendable {
         self.chart = said
         // The song's own number comes first of the numbers, as `CCLINumber.find` reads the first.
         printed =
-            writers.lines + rights.lines.filter { Self.number(in: $0) == nil } + (rights.lines.isEmpty ? sorted.notStated : [])
+            sorted.combined + writers.lines + rights.lines.filter { Self.number(in: $0) == nil } + (rights.lines.isEmpty ? sorted.notStated : [])
             + [number].compactMap { $0.map(Self.numberLine) } + rights.lines.filter { Self.number(in: $0) != nil } + sorted.church
     }
 
@@ -44,7 +44,7 @@ struct SongCredits: Equatable, Sendable {
             self.init(asWritten: printed, chart: old)
         } else {
             let kept = Sorted(printed, said: old, songbook: false)
-            self.init(printed: kept.notStated + kept.church, chart: said)
+            self.init(printed: kept.combined + kept.notStated + kept.church, chart: said)
         }
     }
 
@@ -60,12 +60,16 @@ struct SongCredits: Equatable, Sendable {
 
     /// The server's own words for a song sent with no credit at all (`SavedState.songBody`). It says nothing, so it is never put in a chart.
     static let notStatedLine = "Copyright not stated"
+    private static let combinedTag = "Combined from "
+    /// The line that says which songs a song was combined from. It names nobody, so it is printed and never put in a chart.
+    static func combinedLine(_ first: String, _ second: String) -> String { "\(combinedTag)\(first) and \(second)" }
 
     private struct Sorted {
         var writers: [String] = []
         var rights: [String] = []
         var numbers: [String] = []
         var notStated: [String] = []
+        var combined: [String] = []
         /// The church's own licence number, which is not the song's and is never sent with it.
         var church: [String] = []
 
@@ -81,6 +85,8 @@ struct SongCredits: Equatable, Sendable {
                     numbers.append(number)
                 } else if line == notStatedLine {
                     notStated = [line]
+                } else if line.hasPrefix(combinedTag) {
+                    combined.append(line)
                 } else if covers(namedWriters, names(in: [line])) {
                     writers.append(line)
                 } else if covers(namedRights, names(in: [line])) || (songbook ? index > 0 : isAboutRights(line)) {
@@ -94,15 +100,16 @@ struct SongCredits: Equatable, Sendable {
 
     private static func isAboutRights(_ line: String) -> Bool {
         let words = line.lowercased()
-        return words.hasPrefix("copyright") || ["©", "(c)", "public domain", "all rights", "creativecommons.org/"].contains(where: words.contains)
-            || line.hasSuffix("· Songbook")
+        // A line that starts as a number line and says more goes with the copyright lines, so nothing in it is lost.
+        return words.hasPrefix("copyright") || line.hasPrefix(numberTag)
+            || ["©", "(c)", "public domain", "all rights", "creativecommons.org/"].contains(where: words.contains) || line.hasSuffix("· Songbook")
     }
 
     private static func digits(_ text: String) -> String { text.filter(\.isNumber) }
-    /// The chart's number as digits alone, however the file wrote it ("7014 123"); nil when it holds no digit.
+    /// The chart with its number as digits alone.
     private static func withPlainNumber(_ chart: ChartCredits) -> ChartCredits {
         var chart = chart
-        chart.ccli = chart.ccli.map(digits).flatMap { $0.isEmpty ? nil : $0 }
+        chart.ccli = chart.ccli.flatMap(CCLINumber.plain)
         return chart
     }
 
@@ -113,8 +120,7 @@ struct SongCredits: Equatable, Sendable {
     static func number(in line: String) -> String? {
         guard line.hasPrefix(numberTag) else { return nil }
         let rest = line.dropFirst(numberTag.count)
-        let number = digits(String(rest))
-        return !number.isEmpty && rest.allSatisfy { $0.isNumber || $0 == " " || $0 == "-" } ? number : nil
+        return rest.allSatisfy(CCLINumber.isInNumber) ? CCLINumber.plain(String(rest)) : nil
     }
 
     // MARK: Whether one says what the other does
@@ -175,6 +181,9 @@ struct SongCredits: Equatable, Sendable {
 }
 
 extension Song {
+    /// The first credit line of a song combined from two.
+    public static func combinedLine(_ first: Song, _ second: Song) -> String { SongCredits.combinedLine(first.title, second.title) }
+
     /// Everyone the chart names as a writer, on one line; nil when it names nobody.
     public var writersLine: String? { SongCredits.writersField(of: ChartCredits(meta: chart.meta)) }
 }

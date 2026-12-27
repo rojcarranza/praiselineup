@@ -181,7 +181,7 @@ extension SongImport {
         c.key = chart.key ?? saidKey ?? chart.chords.first.flatMap { Chord.parse($0)?.root.name(ascii: true) }
         c.tempo = chart.meta["tempo"].flatMap { Int($0.trimmingCharacters(in: .whitespaces)) }
         c.time = chart.meta["time"]
-        c.ccliNumber = chart.meta["ccli"].map { $0.filter(\.isNumber) }.flatMap { $0.isEmpty ? nil : $0 }
+        c.ccliNumber = chart.meta["ccli"].flatMap(CCLINumber.plain)
         c.sectionCount = chart.sections.count
         c.chordCount = chart.sections.reduce(0) { $0 + $1.lines.reduce(0) { $0 + $1.segments.filter { $0.chord != nil }.count } }
         if title == nil { c.problems.append(String(localized: "No {title} line")) }
@@ -203,9 +203,7 @@ extension SongImport {
 
     /// A song's CCLI number: its credits line, or the chart's {ccli} directive. A synced song has a server id, so the number is what matches it.
     static func ccliNumber(of song: Song) -> String? {
-        if let n = CCLINumber.find(in: song.credits) { return n }
-        let digits = song.chart.meta["ccli"]?.filter(\.isNumber)
-        return digits?.isEmpty == false ? digits : nil
+        CCLINumber.find(in: song.credits) ?? song.chart.meta["ccli"].flatMap(CCLINumber.plain)
     }
 
     /// Whether the library already holds this song: the same id, or the same CCLI number (a synced song has a server id, so the number matches it).

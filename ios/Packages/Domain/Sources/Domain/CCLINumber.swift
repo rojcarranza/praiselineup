@@ -11,4 +11,14 @@ public enum CCLINumber: Sendable {
             return digits.isEmpty ? nil : String(digits)
         }.first
     }
+
+    /// The number a `{ccli}` line or a typed field gives, as digits alone: its first run of digits, however they are parted. "7014 123" gives
+    /// 7014123 and "22025 / Licence 99" gives 22025; nil when it holds no digit.
+    public static func plain(_ text: String) -> String? {
+        let number = text.drop { !$0.isNumber }.prefix(while: isInNumber).filter(\.isNumber)
+        return number.isEmpty ? nil : number
+    }
+
+    /// What may stand among the digits of one number.
+    static func isInNumber(_ character: Character) -> Bool { character.isNumber || character == " " || character == "-" }
 }

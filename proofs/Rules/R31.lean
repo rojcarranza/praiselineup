@@ -24,8 +24,9 @@ The theorem at the end says six things:
 6. A song combined from two prints every credit of both.
 
 A credit is there when some printed line has its words, with the part the person had ("Music:", "Words:") when the song said one; a dot, a bar
-or a comma parts two names, and how two lines are joined into one is not held. Three kinds of line name no credit: the church's own licence line,
-"Copyright not stated", and a number line with no number in it. A chart with two `{ccli}` lines gives the last one, as a song has one number.
+or a comma parts two names, and how two lines are joined into one is not held. Four kinds of line name no credit: the church's own licence line,
+"Copyright not stated", the line that says which songs a song was combined from, and a number line with no number in it. A song has one number:
+a chart with two `{ccli}` lines gives the last one, and a line that says more than a number gives its first run of digits.
 -/
 
 /-! ## What holds of every song -/
@@ -36,7 +37,7 @@ theorem digits_tidy {d : Text} (h : ∀ c ∈ d, c.isDigit = true) : trim d = d 
 theorem plain_number {c : Chart} {n : Text} (h : c.plain.number = some n) : (∀ c ∈ n, c.isDigit = true) ∧ n ≠ [] := by
   simp only [Chart.plain, Option.filter_eq_some_iff, Option.map_eq_some_iff] at h
   obtain ⟨⟨_, _, rfl⟩, ne⟩ := h
-  exact ⟨fun _ => mem_digits, by simpa using ne⟩
+  exact ⟨fun _ => mem_firstNumber, by simpa using ne⟩
 
 theorem plain_clean {c : Chart} (h : ∀ field value, field ≠ .number → c.get field = some value → trim value = value ∧ value ≠ []) :
     c.plain.Clean := by
@@ -54,7 +55,7 @@ theorem plain_eq {c : Chart} (h : ∀ n, c.number = some n → (∀ c ∈ n, c.i
   | none => rfl
   | some n =>
     have := h n rfl
-    simp [Chart.plain, digits_of this.1, this.2]
+    simp [Chart.plain, firstNumber_of this.1, this.2]
 
 theorem plain_plain (c : Chart) : c.plain.plain = c.plain := plain_eq fun _ => plain_number
 
@@ -162,7 +163,8 @@ theorem settled_clean : (Credits.settled lines chart songbook).chart.Clean := by
 theorem settled_tidy {l : Text} (hl : l ∈ (Credits.settled lines chart songbook).printed) : trim l = l := by
   rw [printed_eq] at hl
   simp only [List.mem_append, List.mem_filter] at hl
-  rcases hl with ((((hl | hl) | hl) | hl) | hl) | hl
+  rcases hl with (((((hl | hl) | hl) | hl) | hl) | hl) | hl
+  · exact (sorted_whole (mem_linesOf.1 hl) (by simp)).1
   · exact (writers_whole h hl).1
   · exact (rights_whole h hl.1).1
   · split at hl
@@ -188,23 +190,31 @@ theorem settled_kept {lines : List Text} {chart : Chart} {songbook : Bool} (h : 
   ⟨settled_clean h, settled_plain, fun _ => settled_tidy h, settled_prints lines chart songbook, fun _ => settled_named lines chart songbook⟩
 
 theorem kind_credit {said : Chart} {songbook : Bool} {l : Text} {i : Nat} (tidy : trim l = l) (none : isCredit l = false) :
-    kindOf said songbook l i = .nothing ∨ kindOf said songbook l i = .church ∨ kindOf said songbook l i = .notStated := by
+    kindOf said songbook l i ∈ [.nothing, .church, .notStated, .combined] := by
   simp only [isCredit, tidy, Bool.not_eq_false', Bool.or_eq_true, beq_iff_eq] at none
   unfold kindOf
   by_cases a : saysNothing l = true
   · simp [a]
   · by_cases b : churchTag.isPrefixOf l = true
     · simp [a, b]
-    · have : l = notStated := by simpa [a, b] using none
-      subst this
-      exact .inr (.inr (by simp [show saysNothing notStated = false by decide, show churchTag.isPrefixOf notStated = false by decide,
-        show numberIn notStated = Option.none by decide]))
+    · by_cases s : l = notStated
+      · subst s
+        simp [show saysNothing notStated = false by decide, show churchTag.isPrefixOf notStated = false by decide,
+          show numberIn notStated = Option.none by decide]
+      · have c : combinedTag.isPrefixOf l = true := by simpa [a, b, s] using none
+        have n : numberIn l = Option.none := by
+          refine Option.eq_none_iff_forall_ne_some.2 fun d hd => ?_
+          obtain ⟨rest, e, _⟩ := numberIn_some hd
+          obtain ⟨more, e'⟩ := List.isPrefixOf_iff_prefix.1 c
+          rw [e] at e'
+          simp [combinedTag, numberTag] at e'
+        simp [a, b, c, n, s]
 
 /-- Lines that name no credit leave the chart as it says. -/
 theorem settled_exact {lines : List Text} {chart : Chart} {songbook : Bool} (none : ∀ l ∈ lines, isCredit l = false) :
     (Credits.settled lines chart songbook).chart = chart.plain := by
   have kinds {l : Text} {kind : Kind} (h : (l, kind) ∈ sorted chart.plain songbook lines) :
-      kind = .nothing ∨ kind = .church ∨ kind = .notStated := by
+      kind ∈ [Kind.nothing, .church, .notStated, .combined] := by
     obtain ⟨⟨l', i⟩, hi, e⟩ := List.mem_map.1 h
     simp only [Prod.mk.injEq] at e
     obtain ⟨rfl, rfl⟩ := e
@@ -259,16 +269,6 @@ theorem names_only_artist (artist copyright number : Option Text) :
   cases artist with
   | none => rfl
   | some a => exact (names_tidied_one a).trans (namesOf_one a).symm
-
-theorem digits_trim (t : Text) : digits (trim t) = digits t := by
-  obtain ⟨a, b, h, ha, hb⟩ := trim_ends t
-  have none : ∀ {u : Text}, (∀ c ∈ u, isSpace c = true) → digits u = [] := by
-    intro u hu
-    refine List.filter_eq_nil_iff.2 fun c hc hd => ?_
-    simpa [digit_not_space hd] using hu c hc
-  conv => rhs; rw [h]
-  simp only [digits, List.filter_append] at *
-  rw [none ha, none hb]; simp
 
 /-- What the editor's fields become, as a chart. -/
 def Song.fields (s : Song) (change : Change) : Chart :=
@@ -366,9 +366,9 @@ theorem edited_says {s : Song} (h : s.Sound) {change : Change} {credit : Credit}
     simp only [Song.fields, ht, Option.getD_some, ne, ite_false, Chart.plain, Chart.names, saying]
     unfold typed
     split
-    · next e => rw [← digits_trim, e]; rfl
-    · simp only [Option.map_some, digits_trim]
-      by_cases e : digits t = []
+    · next e => rw [← firstNumber_trim, e]; rfl
+    · simp only [Option.map_some, firstNumber_trim]
+      by_cases e : firstNumber t = []
       · simp [e, namesOf, Option.filter]
       · simp [e, namesOf, Option.filter]
 
@@ -381,10 +381,10 @@ def Chart.over (new old : Chart) : Chart :=
 theorem withChart_eq (s : Song) (new : Chart) : s.withChart new =
     if new.over s.chart.plain = s.chart.plain then { s with chart := s.chart.plain }
     else { s with
-      printed := (Credits.settled ((linesOf .notStated (sorted s.chart.plain false s.printed)).take 1
-        ++ linesOf .church (sorted s.chart.plain false s.printed)) (new.over s.chart.plain) false).printed
-      chart := (Credits.settled ((linesOf .notStated (sorted s.chart.plain false s.printed)).take 1
-        ++ linesOf .church (sorted s.chart.plain false s.printed)) (new.over s.chart.plain) false).chart } := rfl
+      printed := (Credits.settled (linesOf .combined (sorted s.chart.plain false s.printed)
+        ++ (linesOf .notStated (sorted s.chart.plain false s.printed)).take 1 ++ linesOf .church (sorted s.chart.plain false s.printed)) (new.over s.chart.plain) false).printed
+      chart := (Credits.settled (linesOf .combined (sorted s.chart.plain false s.printed)
+        ++ (linesOf .notStated (sorted s.chart.plain false s.printed)).take 1 ++ linesOf .church (sorted s.chart.plain false s.printed)) (new.over s.chart.plain) false).chart } := rfl
 
 theorem over_plain (new : Chart) {old : Chart} (h : old.plain = old) : (new.over old).plain = new.over old := by
   refine plain_eq fun n hn => ?_
@@ -420,7 +420,9 @@ theorem withChart_chart {s : Song} (h : s.Sound) (new : Chart) : (s.withChart ne
   split
   · next e => exact e.symm
   · refine (settled_exact fun l hl => ?_).trans (over_plain new h.plain)
-    rcases List.mem_append.1 hl with hl | hl
+    rcases (by simpa only [List.mem_append] using hl) with (hl | hl) | hl
+    · obtain ⟨t, i, k⟩ := of_mem_sorted _ _ (mem_linesOf.1 hl)
+      simp [isCredit, t, kind_combined k]
     · obtain ⟨_, i, k⟩ := of_mem_sorted _ _ (mem_linesOf.1 (List.mem_of_mem_take hl))
       rw [kind_notStated k]; decide
     · obtain ⟨t, i, k⟩ := of_mem_sorted _ _ (mem_linesOf.1 hl)

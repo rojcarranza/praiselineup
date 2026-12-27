@@ -7,7 +7,7 @@ A case is "<song> -> <step> -> ...", the parts of each parted by ";":
 - sheet;<title>;writer=...;copyright=...;number=...;licence=...    a SongSelect sheet taken in
 - save, reopen, edit;<field>=<typed>;..., chart;<{directive}>;..., mix;<name>;<song>
 
-Every credit loss the app once had stands first, then each kind of song through each step, then songs and steps drawn with a fixed seed.
+Every credit the app once lost or read wrongly stands first, then each kind of song through each step, then songs and steps drawn with a fixed seed.
 """
 
 import random
@@ -22,6 +22,9 @@ KNOWN = [
     "songbook;Away in a Manger;Traditional;Traditional;Public domain · Songbook;Original 1907 hymn only",
     "new;Song;Jane Writer;Jane Writer;John Poet;© 2024 One;© 2024 Two;CCLI Song #7014123;CCLI Licence 99",
     "sheet;Song;writer=Jane Writer;writer=John Poet;copyright=© 2024 One;copyright=© 2024 Two;number=7014123;licence=CCLI Licence 99",
+    "new;Song;Jane Writer;Jane Writer;© 2024 One;CCLI Song #22025 / Licence 99;{ccli: 22025 / Licence 99}",
+    "new;Song;John Newto;Music: John Newto;Words: Jane -> edit;writers=Music: John Newton · Words: Jane",
+    "new;Song;Björn;Music: Björn;Words: Jane -> edit;writers=Music: Björnsson · Words: Björn (1980)",
     "file;One;{artist: Jane};{copyright: © 1 Jane};{ccli: 11} -> mix;Both;file;Two;{artist: Bob};{copyright: © 2 Bob};{ccli: 22}",
 ]
 STEPS = [
@@ -40,7 +43,7 @@ RIGHTS = [
     "COPYRIGHT 1990", "(C) 1990 Example", "All rights reserved", "Copyright not stated", "https://creativecommons.org/licenses/by/4.0/",
     "Original 1907 hymn only", "© 1978 Example CCLI Song #77", " © 2024 One ", "No copyright known", "© 1978 One, © 1990 Two",
 ]
-NUMBERS = ["22025", "7014 123", "7014-123", "11", "none", "", "12a", " 22025 "]
+NUMBERS = ["22025", "7014 123", "7014-123", "11", "none", "", "12a", " 22025 ", "22025 / Licence 99", "CCLI 7014-123, 5"]
 CHURCH = ["CCLI Licence 1234567", "CCLI License 99"]
 
 
