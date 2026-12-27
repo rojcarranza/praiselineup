@@ -32,7 +32,6 @@ struct LineupStack: View {
     @Environment(AccountModel.self) private var account
 
     var body: some View {
-        let _ = TabSwitchTiming.drew(.lineup)
         let home = LineupHome(store)
         NavigationStack(path: Binding(get: { shell == .phone ? nav.phonePath : nav.lineupStack }, set: { nav.send(.stack($0, on: shell)) })) {
             first(home)

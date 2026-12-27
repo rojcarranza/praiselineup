@@ -56,7 +56,9 @@ Run the UI suite that covers the screen you changed, and take the pictures from 
   Add the iPad Pro 11 for the suites `ios/README.md` lists for it, and the iPhone Duo too when stage mode's layout changes;
 - changes Edit chart, its menus or a person's chord marks: run `ChartEditUITests`;
 - changes a sign-in, invite or onboarding flow: run `FirstRunUITests` or `WelcomeSignInUITests`;
-- changes the accessibility of a page: run the `AccessibilityAuditTests` tests that open that page, by name, never the whole class.
+- changes the accessibility of a page: run the `AccessibilityAuditTests` tests that open that page, by name, never the whole class;
+- changes what the tabs are handed or what draws them (`RootView`, `PhoneShell`, `PadShell`, `LineupStack`, `AppNav`): measure `testTabSwitches` and `testLibraryAt5000Songs`, with the command for speed journeys below.
+  A hidden tab that every switch draws again shows in no picture, and a unit test that counts redraws cannot catch it: the Debug build did not draw the tab again where the Speed build did (issue #1492).
 
 Run `LineupServerGroupUITests` only for a change to saving, syncing or sign-in.
 

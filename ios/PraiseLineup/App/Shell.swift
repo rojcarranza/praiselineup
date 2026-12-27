@@ -48,7 +48,6 @@ private struct LibraryStack: View {
     @Environment(LeaveGate.self) private var gate
 
     var body: some View {
-        let _ = TabSwitchTiming.drew(.library)
         NavigationStack(path: Binding(get: { nav.libraryStack }, set: { nav.send(.libraryStack($0)) })) {
             LibraryScreen { route in gate.request { nav.send(.libraryOpened(route, onTop: true)) } }.equatable()
                 .navigationDestination(for: LibraryRoute.self) { LibraryPage(route: $0) }
@@ -66,18 +65,7 @@ private struct ToolsPage: View {
     init(nav: AppNav) { _nav = State(initialValue: nav) }
 
     var body: some View {
-        CountedTools(segment: $nav.toolSegment, walk: $nav.metronomeWalk)
-    }
-}
-
-/// Between the page and its screen because `Screens/` uses nothing of `App/`: it takes what `ToolsScreen` takes, so it is drawn again when that is.
-private struct CountedTools: View {
-    @Binding var segment: ToolSegment
-    @Binding var walk: MetronomeWalk
-
-    var body: some View {
-        let _ = TabSwitchTiming.drew(.tools)
-        ToolsScreen(segment: $segment, walk: $walk)
+        ToolsScreen(segment: $nav.toolSegment, walk: $nav.metronomeWalk)
     }
 }
 
