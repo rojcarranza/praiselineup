@@ -716,13 +716,13 @@ A church admin turns on, renews or turns off a calendar link in Members; people 
 
 ### 6.6 What must always hold
 
-Each sentence holds in every case and in every order of events.
+Each sentence holds in every case and in every order of events, except where a line under it says it is not kept yet or not built yet.
 The reasons and details are in the sections above, VISION.md and the technical documents.
 
 **Groups and privacy**
 
 1. A group's songs, dates and feed are shown to nobody outside the group.
-2. A song in a group's library is never copied to another group or to the Songbook.
+2. A song in a group's library stays in that group: it is never copied to a person's own songs, another group or the Songbook.
    Not kept yet: Combine songs can still put a group's song into Mine or another group.
 3. A private note, drawing or chord mark is shown to nobody else until its author shares it with the group.
 4. A person's progress marks, practice days and practice tempos are never shown to a band, a church or its leader; a ready mark is the only practice signal a team shares.
@@ -740,7 +740,8 @@ The reasons and details are in the sections above, VISION.md and the technical d
 
 14. Stage mode works without a connection, and a missing connection never blocks it.
 15. The app never shows a notification, pop-up or sound of its own in stage mode.
-16. A reminder from the app never arrives during stage mode or in the hours before a date.
+16. A reminder from the app never arrives during stage mode or in the 3 hours before any date.
+    Not built yet: the day-before reminder does not look at the person's other dates, so it can arrive within 3 hours of one.
 17. When a leader tapped Lead the team, they keep the lead until another leader taps it later or they leave.
 18. At most one phone says it leads the team, once both phones heard from the server after the last change.
 
@@ -748,8 +749,8 @@ The reasons and details are in the sections above, VISION.md and the technical d
 
 19. A new song, date or event is made once on the server, however often the phone sends it.
 20. The last words a leader saved stay on their phone, or in the question "your version or theirs", until the server has them, the leader lets them go, or the app says the server refused them.
-21. A save never replaces a teammate's version that the person who saved was not shown.
-22. The team never reads a setlist edit before a leader publishes it, except a key or tempo change for one song on a published setlist, which reaches the team at once.
+21. A save never replaces a teammate's version of a song that the person who saved was not shown; for setlists, dates and events the last save wins.
+22. The team never reads a setlist edit before a leader publishes it, except that a key or tempo change for one song, or a change to the sets, on a published setlist reaches the team at once, and an edit made while it says Publishing goes to the team with that publish.
 23. A phone with nothing left to send that has read the server since its last change shows what the server holds.
 24. Leaving a group keeps every song of your own.
 

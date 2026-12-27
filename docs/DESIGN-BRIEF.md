@@ -50,7 +50,7 @@ A person starts in one of three ways, and can add more groups later:
 
 - **Just me:** your own songs, charts, a click, a tuner and stage mode.
   No account needed.
-- **A band:** shared songs and setlists, gigs and rehearsals with a place and one or more sets, and a feed for announcements and notes.
+- **A band:** shared songs and setlists, gigs and rehearsals with a place and one or more sets, and a feed for announcements, notes and song requests.
 - **A church team:** everything the app does for worship teams today.
 
 The tabs are **Home**, **Library**, **Tools** and **Groups** for everyone; the pages under Home and Groups follow who is using the app (PRD 7.2):
