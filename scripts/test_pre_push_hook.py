@@ -207,7 +207,7 @@ CHECKS = {"pass": (0, 0), "stage-refuses": (1, 0), "stage-cannot-judge": (2, 0),
 
 
 class CheckedPushes(Clone):
-    """Once the project has the checks, a branch reaches origin only when they pass on each commit it pushes."""
+    """Once the project has the checks, a branch reaches origin only when they pass on its newest commit."""
 
     def put_checks(self, kind):
         # Stand-ins for the two scripts of the new-project skill: the hook is what is under test, and it reads only their exits.
@@ -217,7 +217,11 @@ class CheckedPushes(Clone):
             return
         os.makedirs(folder, exist_ok=True)
         stage, proof = CHECKS[kind]
-        write(os.path.join(folder, "plan-first.sh"), '[ "$1 $2" = "guard origin/main" ] || exit 2\nexit %d\n' % stage)
+        # It refuses to judge any other commit or files than the ones the test says were pushed.
+        write(os.path.join(folder, "plan-first.sh"),
+              '[ "$1 $2" = "guard ${JUDGED_AGAINST:-origin/main}" ] || exit 2\n'
+              '[ -z "$PUSHED" ] || { [ "$(git rev-parse HEAD)" = "$PUSHED" ] && [ "$(cat content)" = pushed ]; } || exit 2\n'
+              'exit %d\n' % stage)
         write(os.path.join(folder, "proofs.sh"), "exit %d\n" % proof)
         git(self.clone, "add", "scripts", env=self.env)
 
@@ -261,6 +265,61 @@ class CheckedPushes(Clone):
         self.commit("change")
         write(os.path.join(self.clone, "scripts", "proofs.sh"), "exit 0\n")
         self.assertNotEqual(self.push("origin").returncode, 0)
+
+    def test_judges_the_pushed_commit_from_a_linked_worktree(self):
+        # A crewmate pushes from a linked worktree, where Git points GIT_DIR at it while the hook runs.
+        self.on_main("none")
+        self.put_checks("pass")
+        write(os.path.join(self.clone, "content"), "pushed\n")
+        git(self.clone, "add", "content", env=self.env)
+        pushed = self.commit("change")
+        git(self.clone, "checkout", "-q", "main", env=self.env)
+        linked = os.path.join(self.scratch, "linked")
+        git(self.clone, "worktree", "add", "-q", "-b", "inf/other", linked, env=self.env)
+        write(os.path.join(linked, "content"), "uncommitted\n")
+        result = git(linked, "push", "origin", TASK_BRANCH, env={**self.env, "PUSHED": pushed}, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.origin_head(), pushed)
+
+    def released(self, kind):
+        """A release branch cut at an older main commit, a later main with these checks, and a fix cut from the release."""
+        self.on_main("none")
+        release = self.head()
+        git(self.clone, "update-ref", "refs/remotes/origin/release/0.3", release, env=self.env)
+        self.on_main(kind)
+        git(self.clone, "checkout", "-qB", TASK_BRANCH, release, env=self.env)
+        self.commit("fix")
+
+    def test_a_release_fix_goes_while_its_release_holds_no_checks(self):
+        # docs/RELEASING.md, "A fix to a released build", step 3: a release older than the checks holds no plan to judge by.
+        self.released("stage-refuses")
+        result = self.push("origin")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.origin_head(), self.head())
+
+    def test_a_release_fix_is_judged_against_a_release_that_holds_checks(self):
+        for kind in ("pass", "stage-refuses", "proof-refuses"):
+            with self.subTest(release=kind):
+                self.setUp()
+                self.on_main(kind)
+                git(self.clone, "update-ref", "refs/remotes/origin/release/0.4", self.head(), env=self.env)
+                self.on_main("pass")
+                git(self.clone, "checkout", "-qB", TASK_BRANCH, "origin/release/0.4", env=self.env)
+                self.commit("fix")
+                self.env["JUDGED_AGAINST"] = "origin/release/0.4"
+                result = self.push("origin")
+                self.assertEqual(result.returncode == 0, kind == "pass", result.stderr)
+
+    def test_a_branch_with_newer_main_than_a_release_is_judged_against_main(self):
+        for kind in ("pass", "stage-refuses"):
+            with self.subTest(main=kind):
+                self.setUp()
+                self.on_main("none")
+                git(self.clone, "update-ref", "refs/remotes/origin/release/0.3", self.head(), env=self.env)
+                self.on_main(kind)
+                self.commit("change")
+                result = self.push("origin")
+                self.assertEqual(result.returncode == 0, kind == "pass", result.stderr)
 
     def test_a_commit_already_on_main_is_not_checked_again(self):
         self.on_main("stage-refuses")

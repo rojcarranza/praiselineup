@@ -14,7 +14,7 @@ Every statement is marked:
 
 - **No hosted checks.**
   GitHub runs no checks on pull requests here.
-  Infinitary's own review and checks come first, `.githooks/pre-push` keeps `main` and `release/*` from being pushed to, and once the project holds the stage and proof checks it runs them on each pushed branch commit.
+  Infinitary's own review and checks come first, `.githooks/pre-push` keeps `main` and `release/*` from being pushed to, and once the project holds the stage and proof checks it runs them on the newest commit of each pushed branch.
   (Fact: `.github/workflows` holds one workflow, which runs no check.)
 - **One GitHub workflow.** `.github/workflows/close-batched-issues.yml` closes the issues named by a change that merged through a batch pull request.
   It runs on comments, not on pushes.
@@ -48,7 +48,9 @@ flowchart TD
 
 - `.githooks/pre-push` refuses a push to any remote other than `origin`, and takes two kinds of push to `origin`: a branch other than `main` and `release/*`, and a new `refs/tags/v*` tag.
   (Fact: `.githooks/pre-push`.)
-- Once `main` or the pushed commit holds the stage check, scripts/plan-first.sh, the hook checks out each branch commit that is not yet on `main` and runs the stage check (guard against origin/main) and the proof check on it, with `main`'s copies of both, and refuses the whole push when either does not pass.
+- Once `main` or the pushed commit holds the stage check, scripts/plan-first.sh, the hook checks out the newest commit of each pushed branch, unless `main` already holds it, and runs the stage check (guard against origin/main) and the proof check on it, with `main`'s copies of both, and refuses the whole push when either does not pass.
+  The earlier commits of a branch are not checked: a squash merge keeps the newest one's files alone.
+  A fix branch cut from `release/X.Y` is judged against that release branch in place of `main`.
   It judges against the `origin/main` the clone has, and a clone with the hook turned off runs nothing.
   (Fact: `.githooks/pre-push`.)
 - Nothing runs the checks below before a push or a merge: the sender runs the ones the change reaches, from the repository root, then `git push origin <branch>`.

@@ -166,7 +166,7 @@ After a reload the app goes back to the launched route and closes open sheets; l
 
 Infinitary's own review and checks replace the no-mistakes gate: never run `no-mistakes` (its init, gate or daemon) and never push with `--no-verify`.
 Run the checks your change reaches by hand before a push (`docs/CI-CD.md`, "Checks run by hand"): the hook runs none of those.
-Once the project holds the stage check, scripts/plan-first.sh, the hook runs that stage check and the proof check on each branch commit you push, and refuses the push when either does not pass.
+Once the project holds the stage check, scripts/plan-first.sh, the hook runs that stage check and the proof check on the newest commit of each branch you push, and refuses the push when either does not pass.
 Then commit and `git push origin <branch>`; `.githooks/pre-push` lets `origin` take a branch other than `main` and `release/*`, and new `v*` release tags.
 Open an issue that describes the problem first; the pull request's text carries a plain `Closes #<n>`.
 No code file over 1,000 lines.
