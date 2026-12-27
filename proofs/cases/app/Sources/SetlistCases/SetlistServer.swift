@@ -36,7 +36,7 @@ final class SetlistServer {
     }
 
     /// The songs' own keys, tempos and times, which a leader's edit in the library changes. No date is touched by it.
-    private var library = SetlistServer.songs.mapValues { (id: $0, key: "G", tempo: 90, time: "4/4", version: 1, changedAt: 1) }
+    private var library = SetlistServer.songs.mapValues { (id: $0, key: "G", tempo: 90, time: "4/4", version: 1, changedAt: 1, deleted: false) }
 
     private(set) var setlist = Setlist(rows: [Row(id: UUID().uuidString, songID: songs["Holy"]!)])
     /// The setlist members read while an edit waits; nil while it is published.
@@ -48,6 +48,8 @@ final class SetlistServer {
     private var clock = 1, dateChangedAt = 1
     /// People the server refuses a leader's change of, as after they lost the role.
     var refuses: Set<String> = []
+    /// The next request whose name ends so is refused for what it says, as a note that is too long is.
+    var refusesNext: String?
 
     init(published: Bool = true) { seen = published }
 
@@ -94,11 +96,13 @@ final class SetlistServer {
 
     private func songDTO(_ title: String) -> [String: Any] {
         let song = library[title]!
-        return [
+        var dto: [String: Any] = [
             "id": song.id, "title": title, "artist": "", "writers": "", "copyright": "Public domain", "publisher": "", "source": "public_domain",
             "chordpro": "{title: \(title)}\n[\(song.key)]la", "key": song.key, "tempo": song.tempo, "timeSignature": song.time, "stageNote": "", "feel": "",
             "countIn": true, "starter": false, "archived": false, "version": song.version,
         ]
+        if song.deleted { dto["deletedAt"] = "2026-10-30T10:57:00Z" }
+        return dto
     }
 
     private func own(_ songID: String) -> (key: String, tempo: Int, time: String) {
@@ -114,6 +118,10 @@ final class SetlistServer {
         let date = "\(church)/sundays/\(Self.date)"
         let leaderOnly = !request.hasPrefix("GET ") && !request.contains("/ready") && !request.hasPrefix("POST auth") && !request.contains("/prefs")
         if refuses.contains(person), leaderOnly { return (403, ["reason": "Only leaders can do this"]) }
+        if let refused = refusesNext, request.hasSuffix(refused) {
+            refusesNext = nil
+            return (422, ["reason": "Not like this"])
+        }
         let words = request.split(separator: "/").map(String.init)
         switch request {
         case "POST auth/test": return (200, ["user": user(body["appleUserID"] as! String), "token": body["appleUserID"]!])
@@ -134,6 +142,18 @@ final class SetlistServer {
                     "prefs": [Any](), "notes": [Any](), "readyMarks": marks,
                 ] as [String: Any]
             )
+        case _ where request.hasPrefix("DELETE \(church)/songs/") && words.count == 4:
+            guard let title = library.first(where: { $0.value.id == words[3] && !$0.value.deleted })?.key else { return (404, [:]) }
+            guard !(setlist.rows + (copy?.rows ?? [])).contains(where: { $0.songID == words[3] }) else {
+                return (409, ["reason": "This song is in a lineup"])
+            }
+            clock += 1
+            library[title]!.deleted = true
+            library[title]!.changedAt = clock
+            return (204, [:])
+        case _ where request.hasPrefix("GET \(church)/songs/") && words.count == 4:
+            guard let title = library.first(where: { $0.value.id == words[3] && !$0.value.deleted })?.key else { return (404, [:]) }
+            return (200, songDTO(title))
         case _ where request.hasPrefix("PUT \(church)/songs/") && words.count == 4:
             guard let title = library.first(where: { $0.value.id == words[3] })?.key else { return (404, [:]) }
             clock += 1
@@ -158,6 +178,7 @@ final class SetlistServer {
             return (200, dateDTO(for: person)!)
         case "PUT \(date)/songs":
             let sent = body["songs"] as! [[String: Any]]
+            guard sent.allSatisfy({ row in library.values.contains { $0.id == row["songID"] as? String && !$0.deleted } }) else { return (404, [:]) }
             guard sent.allSatisfy({ row in (row["id"] as? String).map { id in setlist.rows.contains { $0.id == id } } ?? true }) else { return (404, [:]) }
             guard sent.allSatisfy({ ($0["setIndex"] as? Int ?? 0) < max(setlist.sets.count, 1) }) else {
                 return (400, ["reason": "A song's set is one of the date's sets"])
@@ -193,8 +214,10 @@ final class SetlistServer {
             touch()
             return (200, dto(setlist.rows[at], at: at))
         case _ where request.contains("/ready"):
+            let row = words.last == "ready" ? words[5] : words.last!
+            guard setlist.rows.contains(where: { $0.id == row }) else { return (404, [:]) }
             clock += 1
-            ready.append((words.last == "ready" ? words[5] : words.last!, Self.people[person]!.id, request.hasPrefix("PUT"), clock))
+            ready.append((row, Self.people[person]!.id, request.hasPrefix("PUT"), clock))
             return (204, [:])
         case "POST \(church)/invites":
             return (200, ["expiresAt": "2036-11-06T08:51:17Z", "code": "RT4MWL", "role": "member", "usedCount": 0, "teamID": Self.team] as [String: Any])

@@ -67,7 +67,7 @@ public enum SetlistPhase: String, Codable, Sendable {
         case earlierPublished
         /// The server took the publish, or this group has no server to ask.
         case serverPublished
-        /// The server refused the publish for good.
+        /// The server refused the publish for good, or an edit it was to show the team.
         case publishRefused
         /// The server's copy arrived: when it was published (nil while an edit waits or when it never was), when it was first published
         /// (nil when it never was), and how many songs it holds.

@@ -72,6 +72,9 @@ struct APIError: Error, Equatable, LocalizedError {
     var isUpdateRequired: Bool { status == Self.updateRequiredStatus }
     /// The owner blocked the group this request was about.
     var isGroupBlocked: Bool { code == Self.groupBlockedCode }
+    /// The change may name something another leader has just removed (a song in a setlist, a set, a person with a part), which the server
+    /// answers in one of these two ways for the whole change.
+    var mayNameWhatIsGone: Bool { status == 404 || status == 400 }
     /// A refusal of the change that was sent, for good. Offline, a server fault, an ended sign-in, an app too old and a blocked group are not:
     /// the change waits.
     var refusesChange: Bool { !isOffline && !isUnauthorized && !isUpdateRequired && !isGroupBlocked && (400..<500).contains(status ?? 0) }

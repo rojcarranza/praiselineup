@@ -281,6 +281,7 @@ Only the account and sync code call `APIClient`.
     The server leaves a word it is not sent as it is, so a phone that has not read another leader's note or link does not put its old one back.
     When both were edited, the words the team reads at once (kind, time, place, sets) go in a `PATCH` of their own before the script note and link: in one request the server would keep the sets from the team until the next publish.
     When the server refuses one of the two, its words are dropped, Settings says so at once, and the other still goes.
+    A publish waiting behind a refused script note or link is taken back, unless the leader wrote it again since (`Store.dateRefused`).
     A set removed and added again before the server heard of it goes as two changes, the fewer sets first (`SyncState.fewestSets`): the server moves a removed set's songs only when it is told of fewer sets.
     A setlist sent before its date's own change takes only the date's new sets along, ahead of itself, so a place or a time the server refuses never costs the setlist (`SyncEngine.sendLineup`).
     A change left waiting by a version that did not keep the words goes whole.
@@ -295,7 +296,14 @@ Only the account and sync code call `APIClient`.
     While the phone still holds the date as published, the save carries `keepPublished: true`: every edit that leaves an edit waiting or a draft has already done so on the phone (`SetlistPhase.keepsPublishedOnSend`), so such a save changes nothing the team may not read yet, and the server keeps the date published.
     It goes when a tempo, a key or a ready mark needs a song's place on the server and the phone does not have it yet.
     A change to a published setlist's sets sends no setlist: the phone and the server each move the songs of a removed set into the last one left (`Lineup.keepInSets`).
-    When the server answers 400 because a song is in a set another leader removed, the phone reads the date, takes its sets and sends the setlist once more.
+    The server refuses the whole save when it names something another leader removed: 404 for a song's place that is gone or a song deleted from the library, 400 for a set that is gone.
+    The phone then reads the date and sends the setlist once more, as the leader has it (`SyncEngine.sendLineup`): the last save wins (PRD 6.6 rule 21), so a song another leader took out goes back in, in a place of its own, and a song in a removed set moves to the last one left.
+    A song deleted from the library stays out; the server answers 404 for that song by its id.
+    When the server refuses the setlist for good, or a song the leader had just added is deleted, a publish waiting behind it is taken back and the setlist says Edited, or Draft before its first publish (`Store.lineupRefused`): the publish would show the team another leader's edit and say this one went with it.
+  - A tempo, a key or a ready mark that names a place the server no longer has goes once more to the song's new place, when another leader took the song out and put it back (`SyncEngine.sendToSong`).
+    It never puts back a song that was only taken out, since it is no edit of the setlist.
+  - A note or a drawing on such a song goes to its new place too, and without a place when the song is out: the server keeps it as a private note of the song then, and so does the phone (`SyncEngine.sendNoteCopies`).
+  - Who has a part goes as one list, and the server refuses it whole when it names a member another leader removed (404) or a person who has joined since (400): the phone reads both lists again and sends the parts as they stand now.
   - An edit saved while the setlist says Publishing asks for a publish of its own, behind the edit (`Store.enqueueLast`): the first one may have left already, or reached the server and lost its answer.
     Until the last of them is taken the badge stays Publishing (`SetlistPhase.Event.earlierPublished`).
     A publish whose answer is lost does not go back to the front of the queue while another waits (`Outbox.after`).

@@ -42,6 +42,10 @@ final class Phone {
         case "move":  // LineupEditorScreen, a song dragged to another set
             lineup.move(SetlistServer.songs[change[1]]!, toSet: Int(change[2])! - 1, of: store.service(date)!.setCount, before: nil)
             store.saveLineup(lineup, for: date)
+        case "first":  // LineupEditorScreen, a song dragged to the top
+            lineup.move(SetlistServer.songs[change[1]]!, toSet: 0, of: store.service(date)!.setCount, before: song)
+            store.saveLineup(lineup, for: date)
+        case "delete": _ = store.removeSong(SetlistServer.songs[change[1]]!)  // The library's Delete
         case "songnote":  // LineupEditorScreen, Save for this Sunday in a song's sheet
             lineup.entries[0].note = change[1]
             store.saveLineup(lineup, for: date)

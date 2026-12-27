@@ -34,9 +34,10 @@
 (* Two leaders' edits to one setlist at once: the last save wins (PRD 6.6  *)
 (* rule 21), and a publish shows the team whatever the server holds then.  *)
 (*                                                                         *)
-(* Left out: the date's own first save, which FirstSave has; a stale list  *)
-(* the server refuses; a refused publish; a setlist never published or     *)
-(* emptied; which set a song is in; the day, time, place and parts.        *)
+(* Left out: the date's own first save, which FirstSave has; a save the    *)
+(* server refuses, which SetlistRefused has; a refused publish; a setlist  *)
+(* never published or emptied; which set a song is in; the day, time,      *)
+(* place and parts.                                                        *)
 (***************************************************************************)
 EXTENDS Naturals, Sequences, FiniteSets
 

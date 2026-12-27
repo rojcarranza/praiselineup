@@ -7,8 +7,9 @@
 // when shared until unshared, and a member's report reaching the leader's review list, where Keep and Remove reach
 // the server, and two people who sign in without a name each seeing their own part, only their own post as theirs and
 // a block for the other account alone, and three leaders in stage mode on one date, where a late page turn, tap or exit neither takes over nor
-// ends the next leader's set, and a date keeping the key, tempo and time it was planned with after its songs change; skipped when no local
-// server is named or it is unreachable; it never uses the shared test server)
+// ends the next leader's set, and a date keeping the key, tempo and time it was planned with after its songs change, and a leader's setlist, tempo, note
+// and parts reaching the server after another leader removed what they name; skipped when no local server is named or it is unreachable; it never
+// uses the shared test server)
 
 import PencilKit
 import StarterSongs
@@ -279,6 +280,104 @@ final class SyncLiveTests: XCTestCase {
 
         _ = await member.account.deleteAccount()
         _ = await leader.account.deleteAccount()
+    }
+
+    /// Intent (PRD 6.6 rule 21): the last save of a setlist wins, also when it was made on a phone that had not read that another leader took a
+    /// song out. The server refuses every change that names something it no longer has, and this holds it to the answers the phone counts on.
+    /// (`RemovedMeanwhileTests` owns what the phone sends.)
+    func testALeadersChangesReachTheServerAfterAnotherLeaderRemovedWhatTheyName() async throws {
+        try await requireLocalServer()
+        let run = UUID().uuidString.prefix(8)
+        let anna = person("anna")
+        let ben = person("ben")
+        let member = person("member")
+        await anna.account.signInForTest(id: "removed-leader-\(run)", name: "Anna Leader")
+        let created = await anna.account.createGroup(name: "Removed check \(run)", country: "NL", ccli: "", team: "Band")
+        XCTAssertTrue(created, anna.account.failure ?? "")
+        await anna.engine.syncNow()
+        for name in ["Maya Keys", "Sam Drums"] {
+            let added = await anna.account.addPerson(named: name)
+            XCTAssertTrue(added, anna.account.failure ?? "")
+        }
+        let planned = anna.store.planDate(kind: .service, date: PLClock.now.addingTimeInterval(3 * 86_400), place: "", sets: [], assignments: [:]).id
+        anna.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy"), LineupEntry(songID: "grace")]), for: planned, publish: true)
+        await anna.engine.syncNow()
+        let sunday = anna.store.state.currentServiceID(planned)
+        let songs = anna.store.lineup(for: sunday).songIDs
+        XCTAssertEqual(songs.count, 2, anna.store.lastRefusal ?? "")
+        // Ben is a leader too: the same account on a phone of its own, which the server cannot tell from another leader's.
+        await ben.account.signInForTest(id: "removed-leader-\(run)", name: "Anna Leader")
+        await ben.engine.syncNow()
+        let code = try XCTUnwrap(anna.account.snapshot?.inviteCode)
+        await member.account.signInForTest(id: "removed-member-\(run)", name: "Dan Member")
+        let joined = await member.account.join(code: code)
+        XCTAssertTrue(joined, member.account.failure ?? "")
+
+        func benSaves(_ change: (inout [LineupEntry]) -> Void) async {
+            var lineup = ben.store.lineup(for: sunday)
+            change(&lineup.entries)
+            ben.store.saveLineup(lineup, for: sunday, publish: true)
+            await ben.engine.syncNow()
+            XCTAssertNil(ben.store.lastRefusal)
+        }
+        func annaSyncs() async {
+            await anna.engine.syncNow()
+            XCTAssertEqual(anna.store.outbox, [])
+            XCTAssertNil(anna.store.lastRefusal)
+        }
+
+        // Ben takes the first song out; Anna, who has not read that, adds one and publishes.
+        await benSaves { $0.removeFirst() }
+        var lineup = anna.store.lineup(for: sunday)
+        lineup.entries.append(LineupEntry(songID: "all-hail"))
+        anna.store.saveLineup(lineup, for: sunday, publish: true)
+        await annaSyncs()
+        XCTAssertEqual(anna.store.service(sunday)?.lineup, .published)
+        let all = anna.store.lineup(for: sunday).songIDs
+        XCTAssertEqual(all.count, 3)
+        XCTAssertEqual(Array(all.prefix(2)), songs)
+        await member.engine.syncNow()
+        XCTAssertEqual(member.store.lineup(for: sunday).songIDs, all, "the team has the song Anna added")
+
+        // Ben takes the first song out and puts it back, so it has a new place; Anna saves its tempo for the team.
+        await ben.engine.syncNow()
+        await benSaves { $0.removeFirst() }
+        await benSaves { $0.insert(LineupEntry(songID: songs[0]), at: 0) }
+        anna.store.saveTeamTempo(101, for: songs[0], from: .date(sunday))
+        await annaSyncs()
+        await member.engine.syncNow()
+        XCTAssertEqual(member.store.lineup(for: sunday).entries.first?.bpm, 101)
+
+        // Anna's note on that song is shared with the team; Ben takes the song out, and Anna changes the words.
+        let place = try XCTUnwrap(anna.store.lineup(for: sunday).entries.first?.lineupSongID)
+        anna.store.setLineNote("softly", for: songs[0], section: 0, line: 0)
+        anna.store.setLineNoteShared(true, for: songs[0], section: 0, line: 0, lineupSongID: place)
+        await annaSyncs()
+        await ben.engine.syncNow()
+        await benSaves { $0.removeFirst() }
+        anna.store.setLineNote("softly here", for: songs[0], section: 0, line: 0)
+        await annaSyncs()
+        XCTAssertEqual(anna.store.lineNote(songs[0], section: 0, line: 0)?.text, "softly here")
+
+        // Anna has read that Dan is a member and Maya has no app. Then Maya joins, and Ben removes Dan; Anna gives all three a part.
+        await anna.account.refreshMembers()
+        let maya = person("maya")
+        await maya.account.signInForTest(id: "removed-maya-\(run)", name: "Maya Keys")
+        let mayaJoined = await maya.account.join(code: code)
+        XCTAssertTrue(mayaJoined, maya.account.failure ?? "")
+        await ben.account.refreshMembers()
+        let dan = try XCTUnwrap(ben.store.account?.members.first { $0.displayName == "Dan Member" })
+        let removed = await ben.account.remove(dan)
+        XCTAssertTrue(removed, ben.account.failure ?? "")
+        anna.store.assign(["Keys": "Maya Keys", "Drums": "Sam Drums", "Bass": member.store.me.key], to: sunday)
+        await annaSyncs()
+        await maya.engine.syncNow()
+        let parts = maya.store.service(sunday)?.assignments.compactMapValues(maya.store.name(of:))
+        XCTAssertEqual(parts, ["Keys": "Maya Keys", "Drums": "Sam Drums"])
+
+        _ = await maya.account.deleteAccount()
+        _ = await member.account.deleteAccount()
+        _ = await anna.account.deleteAccount()
     }
 
     /// Intent (the follow-up to the server's rule that an edited published setlist returns to draft, PLSB-74): a leader's tempo and key

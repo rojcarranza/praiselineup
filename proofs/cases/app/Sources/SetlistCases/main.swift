@@ -5,10 +5,11 @@ import Foundation
 
 // Reads orders of changes to one setlist, one a line, and plays each on two leaders' phones (anna, ben) and a member's (ruth). The setlist
 // starts published, or never published when the line starts with "draft". A step is "<who> <change>", "<who> syncs", "<who> offline",
-// "<who> online", "<who> refused" (the server refuses what only leaders do), "<who> loses <request>" (the server takes it and its answer is
-// lost), "<who> during <request> <change> + <change>" (made after the server took the request and before the phone hears so) or "<who> says
-// <badge>", which the leader's phone must show at that moment. Printed: what the team reads, whether an edit waits, and each badge that was
-// another; a tab; whether each phone with nothing left to send shows what the server holds for that person.
+// "<who> online", "<who> refused" (the server refuses what only leaders do), "<who> refused <request>" (it refuses the next such request,
+// whoever sends it), "<who> loses <request>" (the server takes it and its answer is lost), "<who> during <request> <change> + <change>" (made
+// after the server took the request and before the phone hears so) or "<who> says <badge>", which the leader's phone must show at that moment.
+// Printed: what the team reads, whether an edit waits, and each badge that was another; a tab; whether each phone with nothing left to send
+// shows what the server holds for that person.
 
 setvbuf(stdout, nil, _IOLBF, 0)
 let folder = FileManager.default.temporaryDirectory.appendingPathComponent("setlist-\(UUID().uuidString)")
@@ -53,6 +54,7 @@ while let line = readLine() {
         case "syncs": await phone.engine.syncLight()
         case "online": SetlistServerLink.offline.remove(step[0])
         case "loses": SetlistServerLink.loses = step[2]
+        case "refused" where step.count == 3: SetlistServer.now.refusesNext = step[2]
         case "refused": SetlistServer.now.refuses.insert(step[0])
         case "says": if badge(phone.phase) != step[2] { wrongBadges += ", \(step[0]) read \(badge(phone.phase)), not \(step[2])" }
         case "during":
@@ -61,7 +63,9 @@ while let line = readLine() {
         }
     }
     // A step that waited for a request nobody made would leave the case checking less than it says.
-    guard SetlistServerLink.loses == nil, SetlistServerLink.during == nil else { fatalError("a request was never made: \(line)") }
+    guard SetlistServerLink.loses == nil, SetlistServerLink.during == nil, SetlistServer.now.refusesNext == nil else {
+        fatalError("a request was never made: \(line)")
+    }
     let server = SetlistServer.now
     let shown = phones.sorted { $0.key < $1.key }.map { name, phone in
         if phone.waits > 0 { return "\(name) waits" }

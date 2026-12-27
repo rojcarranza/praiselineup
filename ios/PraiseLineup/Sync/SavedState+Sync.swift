@@ -652,16 +652,6 @@ extension SavedState {
             })
     }
 
-    /// The server's lineup song ids, written onto the lineup the app has, matched by song and order.
-    mutating func adoptLineupIDs(_ d: DateDTO, for serviceID: String) {
-        guard var lineup = lineups?[serviceID] else { return }
-        let theirs = d.songs.sorted { $0.position < $1.position }
-        for (i, s) in theirs.enumerated() where lineup.entries.indices.contains(i) && lineup.entries[i].songID == s.songID.uuidString {
-            lineup.entries[i].lineupSongID = s.id.uuidString
-        }
-        lineups?[serviceID] = lineup
-    }
-
     /// Moves a date's setlist to the phase the event leads to.
     mutating func setlistEvent(_ event: SetlistPhase.Event, for serviceID: String) {
         guard let i = services?.firstIndex(where: { $0.id == serviceID }), let phase = services?[i].lineup else { return }

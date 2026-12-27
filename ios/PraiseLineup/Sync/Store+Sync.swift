@@ -99,6 +99,8 @@ extension Store {
         case .publish(let id)?:
             let current = state.currentServiceID(id)
             mutate { $0.setlistEvent(.publishRefused, for: current) }
+        case .lineup(let id)?:
+            lineupRefused(state.currentServiceID(id))
         case .post(let id)?:
             // The post stays on its author's feed, marked, with Try again and Delete.
             mutate { $0.movePost(id, .refused(message)) }
@@ -127,6 +129,26 @@ extension Store {
     /// The server refused part of the change on its way for good, and the rest still goes: it is said at once, since the next request may find
     /// no connection.
     func partRefused(because message: String) { mutate { $0.noteRefusal(message) } }
+
+    /// The server refused an edit of a date's setlist for good. A newer edit waiting to go carries the whole setlist, so its publish still goes.
+    func lineupRefused(_ id: String) {
+        if !outbox.waiting.contains(.lineup(id)) { holdPublish(of: id) }
+    }
+
+    /// The server refused these words of a date for good. The script note and the link are what a publish shows the team, so one waiting is
+    /// held, unless the refused words were edited again since: those still go, before it.
+    func dateRefused(_ change: DateChange, for id: String) {
+        dateHeard(change, for: id)
+        let lost = change.words.intersection([.scriptNote, .link]).subtracting(state.sync?.unsentDateWords[id] ?? [])
+        if !lost.isEmpty { holdPublish(of: id) }
+    }
+
+    /// Takes back a publish waiting behind an edit the server refused. It would say the team has the edit, and could show them another
+    /// leader's that nobody published.
+    private func holdPublish(of id: String) {
+        guard cancel(.publish(id)) else { return }
+        mutate { $0.setlistEvent(.publishRefused, for: id) }
+    }
 
     /// A removal the server refused: the song shows in the library again, unless a setlist plays it (then it stays archived).
     private func showAgain(_ id: String) {
@@ -398,13 +420,38 @@ extension Store {
         mutate { $0.setlistEvent(another ? .earlierPublished : .serverPublished, for: serviceID) }
     }
     func dateHeard(_ change: DateChange, for id: String) { mutate { $0.dateHeard(change, for: id) } }
-    /// Takes the server's sets for a date, unless they were changed here meanwhile. Says whether the setlist may fit them now.
-    func takeSets(from dto: DateDTO) -> Bool {
+    /// Takes the server's sets for a date, unless they were changed here meanwhile, and its songs' places. Says whether the setlist may fit
+    /// the date now.
+    func takePlaces(from dto: DateDTO) -> Bool {
         let id = dto.id.uuidString
-        if state.sync?.unsentDateWords[id]?.contains(.sets) == true { return true }
+        let setsWait = state.sync?.unsentDateWords[id]?.contains(.sets) == true
         let before = state.lineup(for: id)
-        mutate { $0.takeDateWords([.sets], from: dto) }
-        return state.lineup(for: id) != before
+        mutate {
+            if !setsWait { $0.takeDateWords([.sets], from: dto) }
+            $0.takeSongPlaces(from: dto)
+        }
+        return setsWait || state.lineup(for: id) != before
+    }
+
+    /// Who has a part on a date, as the server names them. Somebody no longer in the group is left out.
+    func partsToSend(_ serviceID: String) -> [RoleAssignmentDTO]? {
+        savedService(serviceID)?.assignments.compactMap { role, person -> RoleAssignmentDTO? in
+            switch person {
+            case .account(let user): memberName(of: user) == nil ? nil : RoleAssignmentDTO(userID: user, roleName: role)
+            case .name(let name):
+                if let person = personID(of: name) {
+                    RoleAssignmentDTO(personID: person, roleName: role)
+                } else {
+                    linkedMember(of: name).map { RoleAssignmentDTO(userID: $0, roleName: role) }
+                }
+            }
+        }
+    }
+
+    /// The group's whole lists of members and of people without the app, as the server has them now.
+    func takeWhoIsLeft(members: [MemberDTO], people: [PersonDTO], in group: UUID) {
+        applyMembers(members, to: group)
+        mutate { $0.sync?.people = people }
     }
     func adoptLineupIDs(_ d: DateDTO, for serviceID: String) { mutate { $0.adoptLineupIDs(d, for: serviceID) } }
     func refreshMyReady() { mutate { $0.refreshMyReady() } }

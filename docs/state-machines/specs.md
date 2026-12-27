@@ -17,7 +17,7 @@ python3 ios/Tools/check_specs.py SongSync   # one spec
 ```
 
 It needs Java 11 or later, and downloads the version of TLC it pins once.
-Every run together takes about 20 minutes, most of it two large runs of `AddSongIntake`; `DatesAndFeed` about five, `SetlistSync` about three, `SessionGroups` about two, `GroupContent` one to three, and any other spec under a minute.
+Every run together takes about 20 minutes, most of it two large runs of `AddSongIntake`; `DatesAndFeed` about five, `SetlistSync` and `SetlistRefused` about three each, `SessionGroups` about two, `GroupContent` one to three, and any other spec under a minute.
 `TaskSimulators` took about five before its two runs with two simulators for one task, of 0.9 and 1.5 million states, were added.
 Its two runs with stopped commands (`TaskSimulators-rules-stops*`) are the largest, of 2.2 and 2.9 million states, and take about eight minutes each.
 On a Mac full of builds its largest runs can pass the script's limit of 20 minutes for one run, which it reports as no answer: run those again once the Mac is quieter.
@@ -58,6 +58,8 @@ Each has an issue that holds the test or the order, or stands in the file of ord
 | `SetlistSync`, PublishCarriesEdits | Fixed: a leader changed the script note or the link while the setlist said Publishing, after the publish had left or its answer was lost: the team did not get it, and the badge went to Edited. | [`R4.txt`](../../proofs/cases/R4.txt) |
 | `SetlistSync`, AtOnce | Fixed: a leader changed the sets of a published setlist before their phone had read another leader's publish of a note or a link: the server took the old note back and kept the new sets from the team. | [`R4.txt`](../../proofs/cases/R4.txt) |
 | `SetlistSync`, AtOnce | Fixed: a leader changed the sets and the script note with no connection: both went in one request, and the team did not get the sets until the next publish. | [`R4.txt`](../../proofs/cases/R4.txt) |
+| `SetlistRefused`, EditReachesServer | Fixed: a leader changed a setlist before their phone had read that another leader took a song out: the server refused the save, and the change was gone from the phone at the next read. | The orders from `ben remove Holy` on in [`R4.txt`](../../proofs/cases/R4.txt) |
+| `SetlistRefused`, PublishCarriesEdits | Fixed: a publish went on after the server refused the edit before it, so the setlist said Published without the leader's change. | The same orders, and those with `refused` |
 | `PushRegistration`, R10 | A person signs out while the connection drops for a moment: the unregister is lost, the sign-in is ended all the same, and their pushes keep coming. | [#1498](https://github.com/rojcarranza/praiselineup/issues/1498) |
 | `PushRegistration`, R10 | A person opens the app again and signs out before Apple has given it the push token: no unregister is ever sent, and their pushes keep coming. | [#1498](https://github.com/rojcarranza/praiselineup/issues/1498) |
 | `GroupContent`, R16 | A new week of practice reminders is on its way to the system when the person leaves the group: the older plan overtakes the newer one, and its last reminders name the group's songs. | [#1523](https://github.com/rojcarranza/praiselineup/issues/1523) |
@@ -100,6 +102,7 @@ So does `SessionGroups` for [#1356](https://github.com/rojcarranza/praiselineup/
 `FirstSave` shows [#1359](https://github.com/rojcarranza/praiselineup/issues/1359) the same way, and a second `broken-*` run for the fix itself: an event's words go again only when they were edited on this phone after its first save left, so a phone nobody edited never takes back what another leader changed.
 A date does the same for each of its words ([#1396](https://github.com/rojcarranza/praiselineup/issues/1396)): `FirstSave-broken-answer-not-adopted` is the app before that, which also sent a date whole, so an edit to one word sent the others over another leader's.
 Now the words nobody edited become the server's, and a change to a date carries only the ones edited on the phone; either is enough for the rule.
+`SetlistRefused` shows its two the same way: `broken-no-second-try` drops a save the server refuses over a removed song, and `broken-publish-goes-on` leaves the publish behind a refused edit.
 `SetlistSync` shows its last three the same way: `broken-publish-leaves-edit` sends no publish after an edit made while Publishing, and `broken-sets-wait-with-note` and `broken-note-with-sets` send a date whole.
 A song takes the answer whole when nobody edited it on the phone ([#1399](https://github.com/rojcarranza/praiselineup/issues/1399)): `FirstSave-broken-song-asks-unedited` is the app before that, and an edit made there still goes or is asked about.
 A song removed there before the answer came goes as an edit does ([#1405](https://github.com/rojcarranza/praiselineup/issues/1405)): `FirstSave-broken-removal-not-seen` is the app that compared only the words.
@@ -109,6 +112,7 @@ These orders look like faults and are not:
 
 - An edit made while a setlist says Publishing goes to the team with that publish.
 - Two leaders who edit one setlist at the same time: the last save wins, and no document says otherwise.
+  So a song one leader took out comes back with the next save of a leader whose phone still showed it.
 - An unregister that waits for the network is lost when the app is closed, since the old sign-in is kept in memory only, on purpose.
 - An edit to a song another leader deleted is dropped, and Settings says so.
 - Two leaders who open stage mode in the same moment both hear that nobody leads, and the later one gets the lead.
@@ -125,6 +129,7 @@ The names are the ones in the map files (`ios/PraiseLineup/.architecture.json` a
 | `SetlistSync`, in `proofs/tla/` | setlist, ready marks, team tempo and key, and the outbox for one date |
 | `FirstSave` | first save |
 | `SetlistSongChange`, in `proofs/tla/` | the same with a change of the song itself, which a planned date does not follow |
+| `SetlistRefused`, in `proofs/tla/` | the same as `SetlistSync` with saves the server refuses, over a song another leader took out or for a reason of its own |
 | `SessionGroups`, in `proofs/tla/` | session, group rows, and the copies kept of a group's songs |
 | `PushRegistration`, in `proofs/tla/` | push device, and when the server ends a sign-in |
 | `GroupContent`, in `proofs/tla/` | group rows, stage run, and every place outside the app's pages that shows a group |
