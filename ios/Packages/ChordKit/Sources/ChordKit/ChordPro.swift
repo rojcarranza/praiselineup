@@ -478,9 +478,8 @@ public enum ChordPro: Sendable {
     /// The tags of a chart, read from its `{tag: ...}` lines alone: the Library reads every song's tags on every draw, and parsing whole charts
     /// for that would be slow.
     public static func tags(in text: String) -> [String] {
-        guard text.range(of: SongTags.directive, options: .caseInsensitive) != nil else { return [] }
         var tags: [String] = []
-        text.enumerateLines { raw, _ in
+        for raw in lines(naming: [Array(SongTags.directive.utf8)], in: text) {
             if let d = directive(raw), d.name == SongTags.directive, let arg = d.arg { tags = SongTags.adding(arg, to: tags) }
         }
         return tags

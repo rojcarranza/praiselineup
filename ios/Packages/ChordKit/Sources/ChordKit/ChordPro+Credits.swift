@@ -52,35 +52,55 @@ extension ChordPro {
     /// The credits of a chart, read from their own lines alone: every song asks this whenever it is made, and parsing whole charts for it
     /// would slow the launch of a large library. The same words as `parse` reads.
     public static func credits(in text: String) -> ChartCredits {
-        guard mayNameCredits(text) else { return ChartCredits() }
         var meta: [String: String] = [:]
-        for raw in rawLines(text).lines {
+        for raw in lines(naming: creditNames, in: text) {
             guard let found = directive(raw), let key = metaDirectives[found.name], creditKeys.contains(key), let arg = found.arg else { continue }
             take(arg, for: key, into: &meta)
         }
         return ChartCredits(meta: meta)
     }
 
-    /// Whether some `{` of the text could open a credit line, by its bytes. A name in anything but plain letters counts as one, since
-    /// `directive` trims and lower-cases letters of every script.
-    private static func mayNameCredits(_ text: String) -> Bool {
-        let names = [Array("artist".utf8), Array("composer".utf8), Array("lyricist".utf8), Array("copyright".utf8), Array("ccli".utf8), Array("meta".utf8)]
+    private static let creditNames = creditKeys.union(["meta"]).map { Array($0.utf8) }
+
+    /// The lines of `text`, as `rawLines` parts them, where a `{` could open a directive of one of these lower-case names. It reads bytes, since
+    /// going through a chart by its characters takes most of the time a song takes to open. A name in anything but plain letters is one that
+    /// could be, since `directive` trims and lower-cases letters of every script.
+    static func lines(naming names: [[UInt8]], in text: String) -> [String] {
         var text = text
         return text.withUTF8 { bytes in
-            var at = 0
-            while at < bytes.count {
-                guard bytes[at] == UInt8(ascii: "{") else {
-                    at += 1
-                    continue
-                }
-                at += 1
+            func opens(_ start: Int) -> Bool {
+                var at = start
                 while at < bytes.count, bytes[at] == UInt8(ascii: " ") || bytes[at] == UInt8(ascii: "\t") { at += 1 }
                 if at < bytes.count, bytes[at] >= 0x80 { return true }
-                for name in names where at + name.count <= bytes.count {
-                    if name.indices.allSatisfy({ bytes[at + $0] | 0x20 == name[$0] || bytes[at + $0] >= 0x80 }) { return true }
+                return names.contains { name in
+                    at + name.count <= bytes.count && name.indices.allSatisfy { bytes[at + $0] | 0x20 == name[$0] || bytes[at + $0] >= 0x80 }
                 }
             }
-            return false
+            /// How many bytes of a line break stand at `at`: the breaks `Character.isNewline` names.
+            func lineBreak(_ at: Int) -> Int {
+                switch bytes[at] {
+                case 0x0A...0x0D: 1
+                case 0xC2: at + 1 < bytes.count && bytes[at + 1] == 0x85 ? 2 : 0
+                case 0xE2: at + 2 < bytes.count && bytes[at + 1] == 0x80 && (bytes[at + 2] == 0xA8 || bytes[at + 2] == 0xA9) ? 3 : 0
+                default: 0
+                }
+            }
+            var found: [String] = []
+            var start = 0
+            var at = 0
+            while at < bytes.count {
+                let width = lineBreak(at)
+                if width > 0 {
+                    at += width
+                    start = at
+                } else if bytes[at] == UInt8(ascii: "{"), opens(at + 1) {
+                    while at < bytes.count, lineBreak(at) == 0 { at += 1 }
+                    found.append(String(decoding: bytes[start..<at], as: UTF8.self))
+                } else {
+                    at += 1
+                }
+            }
+            return found
         }
     }
 

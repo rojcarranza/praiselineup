@@ -145,7 +145,7 @@ struct SongCredits: Equatable, Sendable {
     /// What the lines name. A comma parts names too, since a SongSelect sheet's writers are printed "A | B" and stand in its chart as "A, B".
     private static func names(in lines: [String]) -> [Name] {
         lines.flatMap { line in
-            line.split { "·|,".contains($0) }.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.map(Name.init)
+            line.split { $0 == "·" || $0 == "|" || $0 == "," }.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.map(Name.init)
         }
     }
 

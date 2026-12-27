@@ -90,7 +90,7 @@ struct SongCreditsSyncTests {
         ) {
             let first = imported("{title: Holy}\n{artist: Jane Writer}\n{copyright: © 2024 Example Music}\n{ccli: 1234567}\n[D]Holy is the [G]Lord")
             let second = imported("{title: Grace}\n{lyricist: John Newton}\n{copyright: Public domain}\n{ccli: 22025}\n[G]Amazing [C]grace")
-            let picks = [first, second].map { CombinePick(songID: $0.id, sectionIndex: 0) }
+            let picks = [first, second].map { Store.CombinePick(songID: $0.id, sectionIndex: 0) }
             return Store.combined(name: "Holy Grace", first: first, second: second, picks: picks, key: "D")
         },
     ]
