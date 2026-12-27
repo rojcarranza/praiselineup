@@ -10,6 +10,8 @@ public enum SongScope: Hashable, Sendable {
     /// Add from library: the listed songs not named (the ones already in the setlist), and not an own song whose group's copy stands for it
     /// (PLS-517).
     case setlist(besides: Set<String>)
+    /// Combine songs: the listed songs that may go into a new song saved there (`LibrarySong.mayGo(into:)`).
+    case mix(SongHome)
     /// The songs of another scope that one library holds, by its chip: a song sheet with that source button picked (issue #1260).
     indirect case source(String, of: SongScope)
 }
@@ -357,6 +359,7 @@ public final class SongsReadModel {
         case .library: true
         case .listed(let besides): !besides.contains(all[i].song.id)
         case .setlist(let besides): !besides.contains(all[i].song.id) && !copied.contains(all[i].song.id)
+        case .mix(let home): all[i].mayGo(into: home)
         case .source(let chip, let scope): libraryOf[i] < libraries.count && libraries[libraryOf[i]] == chip && holds(i, in: scope)
         }
     }
@@ -365,7 +368,7 @@ public final class SongsReadModel {
     private func whole(of scope: SongScope) -> SongScope {
         switch scope {
         case .library: scope
-        case .listed, .setlist: .listed()
+        case .listed, .setlist, .mix: .listed()
         case .source(_, let scope): whole(of: scope)
         }
     }

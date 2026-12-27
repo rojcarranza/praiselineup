@@ -448,6 +448,9 @@ struct LaunchRoute {
         if raw.hasPrefix("lineup-song-") { return LaunchRoute(section: .lineup, sundayPath: [.song(String(raw.dropFirst(12)))]) }
         if raw.hasPrefix("song-") { return LaunchRoute(section: .library, libraryPath: [.song(String(raw.dropFirst(5)))]) }
         if raw == "combine" { return LaunchRoute(section: .library, libraryPath: [.combine(.mine)]) }
+        if raw.hasPrefix("combine-"), let group = UUID(uuidString: String(raw.dropFirst(8))) {
+            return LaunchRoute(section: .library, libraryPath: [.combine(.group(group))])
+        }
         if raw == "import", let review = importReview { return LaunchRoute(section: .library, libraryPath: [.importReview(review, .mine)]) }
         return LaunchRoute(section: AppSection(rawValue: raw) ?? .lineup)
     }()

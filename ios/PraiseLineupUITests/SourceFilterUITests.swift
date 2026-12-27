@@ -19,9 +19,9 @@ final class SourceFilterUITests: UITestCase {
         return launch(LaunchScenario(route: route, state: state, arguments: arguments, freshRoot: true))
     }
 
-    /// Opens Combine songs' First song sheet.
+    /// Opens Combine songs' First song sheet for a song added to New Life Church, whose songs the sheet then offers beside Mine and the Songbook.
     private func openFirstSong(size: String? = nil) -> XCUIApplication {
-        let app = open("combine", size: size)
+        let app = open("combine-C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A", size: size)
         let first = app.buttons["First song"].firstMatch
         XCTAssertTrue(first.appears(within: 20), "Combine songs did not open")
         first.tap()

@@ -990,6 +990,7 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
   A page that no longer shows is then let go (`pagesLeft`), so a song put back on the setlist opens no page by itself.
   The song the iPad fills its chart column with is not pushed on an iPhone, since nobody opened it.
   A page that makes songs (Combine, a new song, an import review) carries the library it adds to in its route; `store.addTarget` is only the Add song panel's pick.
+  Combine songs works out from it where Save puts the song (`Store.newSongHome`, Mine for someone who does not lead the group), opens that group so its songs can be picked, and offers and saves only songs that may go there (`LibrarySong.mayGo(into:)`, asked again by `Store.saveMix`).
   Sign-out, and a phone that no longer knows who the person is (Start over, or their last group gone), send every section back to its first page; first run opened from inside the app keeps them, so closing it returns to the page it was opened from, such as Settings.
   The Groups tab's Schedule still pushes its own date and song pages, which this place does not hold.
 - A leader's invite link is the live member invite of their team that expires last; with under a day left the app asks the server for a new one (`InvitePick`).

@@ -239,6 +239,7 @@ Bands, Just me and several groups at once come in 6.2.
   Each library and every sheet that picks a song from the library show one chip per tag; picked chips leave the songs that have every picked tag.
   Starter songs cannot be edited, so they carry no tags.
 - **Source buttons**: a sheet that picks a song from more than one library (the setlist editor's Add from library, Combine songs' two song sheets and the Setlist sheet of someone who plays alone) has a button for each library under its search: All, the date's own group, Mine, the Catalog where the church has it, and the Songbook.
+  Combine songs' sheets have only the libraries whose songs may go where the new song goes: never the Catalog, and a group only for a song added to that group.
   One is always picked, All first; under All each song ends with its library's mark, and the group's songs come first, then Mine, the Catalog and the Songbook, each A to Z.
   The search, the picked library and the tags narrow the songs together, and a search one library does not answer offers to search every one.
   Add from library keeps the pick while one setlist is planned; another date starts on All, and a group's songs are never offered for another group's date.
@@ -725,7 +726,6 @@ The reasons and details are in the sections above, VISION.md and the technical d
    Not kept yet: a person removed from a group can still get a push when a leader moves or removes a past date they had a part on.
    Also not kept yet: a practice reminder planned just before a person leaves a group can still name its songs, and the Lock Screen keeps showing a group's song when the person is removed while stage mode plays it.
 2. A song in a group's library stays in that group: it is never copied to a person's own songs, another group or the Songbook.
-   Not kept yet: Combine songs can still put a group's song into Mine or another group.
 3. A private note, drawing or chord mark is shown to nobody else until its author shares it with the group.
 4. A person's progress marks, practice days and practice tempos are never shown to a band, a church or its leader; a ready mark is the only practice signal a team shares.
    Not kept yet: on a phone that goes from one person to another, the next person can see the last person's marks, practice tempos and practice days, and save such a tempo for the team.
@@ -773,7 +773,6 @@ The reasons and details are in the sections above, VISION.md and the technical d
 29. A licensed catalog song is shown only to church groups and only while its licence runs, except on dates that already play it.
     Not kept yet: a song whose licence was ended stays in Library through a church that is not open, until that church is opened.
 30. Nobody in a group can change, delete or copy a licensed catalog song.
-    Not kept yet: Combine songs can still copy a licensed catalog song into a new song.
 
 **Money**
 
@@ -985,6 +984,9 @@ The wireframe draws the screens marked with a dagger (†).
     States: nothing pasted yet; some lines not understood; no title yet.
 31. **Combine songs** (As today; inside Add song).
     Sections from two songs, in one key, with the credits of both.
+    A song added to a group takes that group's songs, the person's own and the Songbook's.
+    A song added to Mine takes only the person's own and the Songbook's, and for someone in a group the song sheet says that a group's songs stay in that group.
+    A catalog song is never offered (section 8, rules 1 and 6).
 
 13 and 14 are removed: the Practice list and Practice song were folded into This Sunday and the song chart (PRE-9).
 Their numbers stay unused.
@@ -1182,6 +1184,7 @@ Rules the app enforces:
 
 1. A song in a group's library can never be copied to the starter library or to another group.
    The app copies only a person's own song into a group they lead, and a Songbook song into a group or a person's list (L).
+   A part of a song counts as the song: Combine songs puts a group's sections only into a song of that same group.
 2. Every song keeps its title, writers, copyright line and CCLI song number.
    US and EU law restrict knowingly removing copyright information (source 28).
 3. No bulk or automated downloading from SongSelect or PraiseCharts, and no shared logins (source 25).

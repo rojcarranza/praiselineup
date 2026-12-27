@@ -29,6 +29,25 @@ public struct LibrarySong: Identifiable, Sendable {
     }
 }
 
+/// The library a new song is saved in (`Store.newSongHome`).
+public enum SongHome: Hashable, Sendable {
+    case mine
+    /// nil is the sample church, which no account holds.
+    case group(UUID?)
+}
+
+extension LibrarySong {
+    /// Whether a new song saved in `home` may hold part of this one (docs/PRD.md section 8, rules 1 and 6): a group's song stays in that group,
+    /// nobody copies a catalog song, and the person's own and the Songbook's go anywhere.
+    public func mayGo(into home: SongHome) -> Bool {
+        switch owner {
+        case .mine, .starter: true
+        case .catalog: false
+        case .group: home == .group(groupID)
+        }
+    }
+}
+
 extension Array where Element == LibrarySong {
     /// Library's All list order: songs of the person's own and of their groups, then the licensed catalog, then the Songbook, so a
     /// group's first song is never hundreds of rows down once the Songbook grows. Stable, so each part keeps its order.

@@ -973,6 +973,16 @@
       }
     },
     "A": {},
+    "A group's songs stay in that group, so a song of your own cannot use them.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nummers van een groep blijven in die groep, dus een eigen nummer kan ze niet gebruiken."
+          }
+        }
+      }
+    },
     "A muted kind still shows in the app. Only the notification is skipped.": {
       "extractionState": "manual",
       "localizations": {
