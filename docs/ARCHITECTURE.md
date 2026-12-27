@@ -310,6 +310,7 @@ R21 has a Lean proof, `proofs/Rules/R21.lean`.
 R2 and R5 are checked on the spec `proofs/tla/SongSync.tla`.
 R9 and R11 are stated in the spec `proofs/tla/SessionGroups.tla`, and wait for a fix.
 R10 is stated in the spec `proofs/tla/PushRegistration.tla`, and waits for a fix.
+R32 has a Lean proof, `proofs/Rules/R32.lean`, of a design the app does not follow yet, and waits for a fix.
 The others have no spec or proof yet, and each one's piece writes it: a TLA+ spec where the rule turns on the order of events, a Lean proof where it must hold for every input.
 PRD rule 10 rests on two specs, so it is listed as two rules.
 PRD rule 23 is listed as four: songs, setlists, dates with church events, and the feed.
@@ -343,8 +344,13 @@ The spec keeps the rule once the phone has the server end a sign-in only after i
 The program `PushReplay` in `proofs/cases/app/` plays the orders in `proofs/cases/app/push-registration.txt` on the app's own store, sign-in and push registration, with a pretend server, and holds the rule after every step with no request on its way.
 `sh proofs/cases/app/replay.sh PushReplay < proofs/cases/app/push-registration.txt` runs it by hand, and it fails until the fix; the fix adds the rule's own script to `proofs/cases/`, which runs its lines on every push.
 It repeats the lines of `AppDependencies` and `RootView` that tell the push registration of a sign-in, a sign-out, a launch and a return to the app, and it does not reach the real server's code or Apple's.
+R32 does not hold today ([#1506](https://github.com/rojcarranza/praiselineup/issues/1506)): a refresh reads the catalog of the open group only, so a song whose licence was ended, or whose catalog was switched off, stays in Library through a person's other church until they open that church and it refreshes.
+The proof is of one person's phone in any number of churches and bands, whose refresh reads the catalog of every church they are in, and it measures the rule against what the owner had set at the last refresh.
+The program `R32Cases` in `proofs/cases/app/` plays the cases in `proofs/cases/R32.txt` on the app's own store, sign-in, feature switches and sync, with a pretend server, and `proofs/cases/R32.lean` answers the same cases from the proof's design.
+`sh proofs/cases/app/run.sh R32Cases < proofs/cases/R32.txt` runs it by hand, and its answers differ from the design's until the fix; the fix adds the rule's own script to `proofs/cases/`, which compares them on every push.
+The cases do not reach the real server's code, a refresh that fails for one group only, or a chart that was open when its licence ended.
 R1, R2, R3, R4, R5, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.
-R3, R4, R9, R10, R11, R16, R17, R27 and R33 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 16, 22 and 30 and the paragraphs on R3, R9, R10 and R11 above say.
+R3, R4, R9, R10, R11, R16, R17, R27, R32 and R33 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 16, 22, 29 and 30 and the paragraphs on R3, R9, R10, R11 and R32 above say.
 Listing a rule does not show that the app keeps it.
 Three rules of PRD section 6.6 are not listed, and this check does not hold them:
 

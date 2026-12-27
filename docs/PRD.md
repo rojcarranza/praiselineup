@@ -766,6 +766,7 @@ The reasons and details are in the sections above, VISION.md and the technical d
 27. The app ships no restrictively copyrighted song.
 28. A song keeps its title, writers, copyright line and CCLI song number.
 29. A licensed catalog song is shown only to church groups and only while its licence runs, except on dates that already play it.
+    Not kept yet: a song whose licence was ended stays in Library through a church that is not open, until that church is opened.
 30. Nobody in a group can change, delete or copy a licensed catalog song.
     Not kept yet: Combine songs can still copy a licensed catalog song into a new song.
 

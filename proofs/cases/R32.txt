@@ -1,0 +1,120 @@
+licence A - ; licence B - ; on G ; on H ; refresh ; open H ; refresh ; open G ; end A ; refresh ; add A ; open H ; add B ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; open H ; refresh ; open G ; add A ; add B ; end A ; refresh ; add A ; open H ; add B ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; open H ; refresh ; open G ; open H ; add A ; add B ; open G ; end A ; refresh ; add A ; open H ; add B ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; open H ; refresh ; open G ; open V ; end A ; refresh ; add A ; open H ; add B ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; open H ; refresh ; open G ; off G ; refresh ; add A ; open H ; add B ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; open H ; refresh ; open G ; add A ; add B ; off G ; refresh ; add A ; open H ; add B ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; open H ; refresh ; open G ; open H ; add A ; add B ; open G ; off G ; refresh ; add A ; open H ; add B ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; open H ; refresh ; open G ; open V ; off G ; refresh ; add A ; open H ; add B ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; open H ; refresh ; open G ; off H ; refresh ; add A ; open H ; add B ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; open H ; refresh ; open G ; add A ; add B ; off H ; refresh ; add A ; open H ; add B ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; open H ; refresh ; open G ; open H ; add A ; add B ; open G ; off H ; refresh ; add A ; open H ; add B ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; open H ; refresh ; open G ; open V ; off H ; refresh ; add A ; open H ; add B ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; open H ; refresh ; open G ; off G ; off H ; refresh ; add A ; open H ; add B ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; open H ; refresh ; open G ; add A ; add B ; off G ; off H ; refresh ; add A ; open H ; add B ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; open H ; refresh ; open G ; open H ; add A ; add B ; open G ; off G ; off H ; refresh ; add A ; open H ; add B ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; open H ; refresh ; open G ; open V ; off G ; off H ; refresh ; add A ; open H ; add B ; refresh
+licence A - ; licence B 1 ; on G ; on H ; refresh ; open H ; refresh ; open G ; tick ; refresh ; add A ; open H ; add B ; refresh
+licence A - ; licence B 1 ; on G ; on H ; refresh ; open H ; refresh ; open G ; add A ; add B ; tick ; refresh ; add A ; open H ; add B ; refresh
+licence A - ; licence B 1 ; on G ; on H ; refresh ; open H ; refresh ; open G ; open H ; add A ; add B ; open G ; tick ; refresh ; add A ; open H ; add B ; refresh
+licence A - ; licence B 1 ; on G ; on H ; refresh ; open H ; refresh ; open G ; open V ; tick ; refresh ; add A ; open H ; add B ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; open H ; refresh ; open G ; end A ; end B ; refresh ; add A ; open H ; add B ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; open H ; refresh ; open G ; add A ; add B ; end A ; end B ; refresh ; add A ; open H ; add B ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; open H ; refresh ; open G ; open H ; add A ; add B ; open G ; end A ; end B ; refresh ; add A ; open H ; add B ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; open H ; refresh ; open G ; open V ; end A ; end B ; refresh ; add A ; open H ; add B ; refresh
+licence A - ; on G ; team G A ; end A ; refresh ; drop A ; add A ; refresh
+licence A 1 ; on G ; team G A ; refresh ; tick ; drop A ; add A ; refresh
+licence A - ; on G ; refresh ; open H ; add A ; refresh ; open G ; add A ; leave ; refresh ; leave ; refresh
+licence A 1 ; on G ; refresh ; tick ; refresh ; licence A - ; refresh ; add A ; end A ; refresh
+licence A - ; licence B 1 ; on G ; on H ; refresh ; team G A ; team G A ; refresh ; end A ; end A ; add B ; undo H A ; open H ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; leave ; open G ; refresh ; team G B ; undo H B ; refresh ; add A ; refresh ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; open G ; add A ; leave ; licence A - ; leave ; refresh ; add B ; open H ; team H A ; off H ; open G ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; refresh ; end A ; team G A ; off G ; refresh ; refresh ; add A ; refresh ; open G ; refresh
+licence A 1 ; licence B 2 ; on G ; off H ; refresh ; end A ; open H ; open G ; refresh ; open G ; drop A ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; refresh ; off G ; refresh ; end B ; open G ; team H A ; licence A - ; refresh ; refresh ; open G ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; refresh ; end A ; team G A ; end A ; refresh ; refresh ; licence A - ; leave ; on H ; open H ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; licence A - ; undo G A ; open V ; refresh ; drop A ; drop A ; open G ; add A ; refresh
+licence A 1 ; licence B 1 ; on G ; off H ; refresh ; leave ; refresh ; open H ; team H A ; open G ; end A ; refresh ; open H ; end A ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; add A ; refresh ; end B ; refresh ; open V ; team H B ; team H A ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; refresh ; undo H A ; refresh ; add A ; open H ; off H ; team H B ; add A ; open V ; undo H A ; refresh ; refresh ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; undo H B ; team G A ; team G A ; refresh ; off H ; undo H A ; undo H B ; open V ; refresh
+licence A 1 ; licence B 2 ; on G ; on H ; refresh ; refresh ; end B ; refresh ; refresh ; drop A ; refresh ; add A ; refresh ; on G ; refresh ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; undo G A ; refresh ; open H ; refresh ; refresh ; refresh ; open H ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; on H ; end A ; on G ; undo H A ; add A ; refresh ; off G ; leave ; open H ; refresh ; off G ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; drop A ; add A ; leave ; open H ; drop A ; open V ; refresh ; on G ; off H ; drop B ; refresh
+licence A - ; licence B 1 ; on G ; off H ; refresh ; refresh ; open V ; add A ; off H ; undo H A ; refresh ; open H ; leave ; on H ; refresh ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; refresh ; refresh ; refresh ; refresh ; open G ; open V ; open H ; add A ; refresh ; refresh ; open H ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; undo H B ; undo H A ; refresh ; drop A ; add A ; on G ; undo G B ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; drop A ; end A ; licence A - ; end B ; refresh ; add A ; refresh
+licence A - ; licence B 2 ; on G ; on H ; refresh ; end B ; refresh ; open H ; add A ; team H A ; leave ; refresh ; drop A ; add A ; open G ; team G B ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; on G ; add A ; refresh ; drop A ; undo G A ; team G A ; refresh ; refresh ; undo H A ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; refresh ; drop A ; open G ; end B ; licence A - ; open H ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; refresh ; refresh ; undo H B ; add A ; end B ; off H ; on H ; drop A ; refresh
+licence A - ; licence B 2 ; on G ; on H ; refresh ; undo G A ; leave ; undo H B ; refresh ; refresh ; tick ; tick ; on H ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; team H B ; licence A - ; off H ; refresh ; refresh ; team H B ; off H ; open G ; open H ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; open H ; add A ; team H A ; open H ; off H ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; undo H B ; undo H A ; leave ; refresh ; add A ; end B ; team G A ; refresh ; refresh
+licence A 1 ; licence B 2 ; on G ; on H ; refresh ; tick ; end A ; end A ; refresh ; open V ; team H A ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; leave ; end A ; refresh ; on H ; refresh ; add A ; open V ; add A ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; refresh ; off H ; undo H B ; on G ; drop B ; licence A - ; off G ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; open H ; refresh ; refresh ; undo G A ; refresh ; undo H A ; open V ; licence A - ; add A ; refresh
+licence A - ; licence B 2 ; on G ; off H ; refresh ; undo H A ; tick ; open H ; refresh ; drop A ; team H A ; team H A ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; add B ; add A ; refresh ; refresh ; refresh ; refresh ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; team H A ; refresh ; end A ; refresh ; end A ; leave ; refresh ; refresh ; drop A ; refresh ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; end B ; undo G A ; on H ; open H ; end A ; end A ; licence A - ; off G ; end B ; on H ; team H B ; refresh
+licence A - ; licence B 2 ; on G ; on H ; refresh ; end A ; open H ; refresh ; refresh ; undo H A ; undo G B ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; licence A - ; refresh ; drop B ; end A ; refresh ; open G ; open G ; end A ; add B ; refresh ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; undo H B ; open V ; refresh ; team G A ; add A ; refresh ; add A ; leave ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; add B ; refresh ; refresh ; undo G A ; end A ; refresh ; licence A - ; off H ; add B ; open H ; refresh
+licence A - ; licence B 2 ; on G ; on H ; refresh ; refresh ; add A ; team G A ; add B ; open H ; end A ; licence A - ; team H A ; undo H A ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; end A ; drop A ; add A ; refresh ; refresh ; add A ; add B ; undo H A ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; end B ; open V ; add A ; drop A ; team H B ; refresh ; refresh ; refresh ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; refresh ; refresh ; drop B ; drop A ; licence A - ; refresh ; open H ; licence A - ; open H ; open V ; refresh
+licence A 1 ; licence B 2 ; on G ; off H ; refresh ; team G A ; add B ; open H ; open G ; undo H A ; add B ; refresh ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; refresh ; drop A ; on G ; refresh ; on G ; drop A ; team G B ; end A ; drop A ; team H B ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; end B ; end B ; team G A ; off G ; add A ; open G ; open G ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; open H ; off H ; refresh ; refresh ; refresh ; refresh ; refresh ; end A ; refresh ; refresh
+licence A 1 ; licence B 1 ; on G ; on H ; refresh ; end A ; team G A ; tick ; add B ; refresh ; refresh ; team G B ; leave ; refresh ; refresh ; tick ; add A ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; undo G A ; refresh ; team G B ; refresh ; open H ; drop A ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; licence A - ; add A ; refresh ; team G A ; team G B ; open G ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; off H ; add A ; end A ; drop A ; off G ; add A ; refresh
+licence A 1 ; licence B 1 ; on G ; on H ; refresh ; open V ; drop A ; add B ; drop A ; licence A - ; drop A ; refresh ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; refresh ; refresh ; add A ; team H A ; team H B ; add A ; drop A ; end A ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; refresh ; refresh ; refresh ; refresh ; refresh ; refresh ; end B ; open G ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; team G A ; team H A ; drop B ; on H ; on H ; drop A ; drop A ; refresh ; off G ; add A ; refresh ; refresh
+licence A - ; licence B 2 ; on G ; off H ; refresh ; end A ; add A ; refresh ; open G ; refresh ; refresh ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; add B ; add B ; open G ; add A ; drop B ; end A ; drop B ; refresh ; open V ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; undo G A ; drop B ; open H ; add A ; refresh ; open H ; open G ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; refresh ; add A ; team H B ; open G ; add B ; refresh ; add A ; undo G B ; open G ; end A ; open H ; add B ; refresh
+licence A - ; licence B 2 ; on G ; on H ; refresh ; tick ; open V ; tick ; add A ; add B ; off H ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; undo G A ; team H B ; refresh ; add B ; end A ; open H ; add B ; undo H A ; on H ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; team H B ; add A ; drop A ; refresh ; licence A - ; undo G A ; end B ; add A ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; drop A ; on G ; off G ; drop A ; off G ; refresh ; open H ; refresh
+licence A - ; licence B 2 ; on G ; off H ; refresh ; refresh ; open G ; refresh ; refresh ; open V ; refresh ; on H ; open H ; refresh ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; leave ; open H ; refresh ; open G ; drop A ; undo H A ; open V ; team G A ; refresh ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; on G ; refresh ; end A ; refresh ; undo H A ; end A ; add A ; team G A ; on H ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; open H ; end A ; open H ; refresh ; refresh ; off H ; open G ; add A ; add A ; refresh
+licence A 1 ; licence B 1 ; on G ; off H ; refresh ; refresh ; open G ; add B ; drop A ; refresh ; tick ; refresh ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; add A ; refresh ; drop B ; off G ; licence A - ; refresh ; team G B ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; off H ; undo G A ; drop A ; on G ; refresh ; refresh ; undo H B ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; licence A - ; open G ; off H ; team H A ; refresh ; drop A ; open H ; add A ; refresh
+licence A - ; licence B 1 ; on G ; off H ; refresh ; refresh ; team G A ; refresh ; on H ; add A ; on H ; open G ; tick ; refresh ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; open V ; team H A ; refresh ; licence A - ; drop B ; refresh ; open V ; leave ; add A ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; refresh ; refresh ; refresh ; undo H A ; open H ; drop A ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; undo G A ; refresh ; add B ; refresh ; on G ; refresh ; undo H A ; open H ; on H ; refresh
+licence A - ; licence B 2 ; on G ; off H ; refresh ; add A ; refresh ; add A ; refresh ; open H ; refresh ; off G ; drop B ; undo H A ; tick ; tick ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; add A ; undo H B ; team H A ; end B ; end A ; open G ; open G ; undo G A ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; add A ; open H ; add A ; off G ; end A ; end B ; open G ; drop B ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; open H ; open G ; licence A - ; add A ; refresh ; drop A ; leave ; refresh
+licence A 1 ; licence B 1 ; on G ; off H ; refresh ; add B ; refresh ; off H ; tick ; team H B ; tick ; end A ; end B ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; refresh ; open G ; open G ; refresh ; drop A ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; undo H A ; add A ; add A ; add B ; drop A ; add A ; refresh ; refresh ; add A ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; refresh ; on H ; drop A ; refresh ; drop A ; leave ; refresh ; refresh
+licence A - ; licence B 1 ; on G ; on H ; refresh ; undo H B ; add B ; licence A - ; open H ; team G B ; tick ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; team G B ; refresh ; team H B ; add A ; team H A ; end A ; open H ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; off G ; add A ; drop B ; refresh ; open G ; end A ; undo G B ; open H ; open V ; open H ; end A ; refresh
+licence A - ; licence B - ; on G ; on H ; refresh ; open H ; drop A ; open H ; open G ; end B ; open V ; add A ; undo H A ; refresh ; refresh ; refresh
+licence A 1 ; licence B 2 ; on G ; off H ; refresh ; refresh ; open V ; end A ; refresh ; team H B ; end A ; leave ; drop A ; add A ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; undo G A ; refresh ; undo H A ; licence A - ; add B ; team G A ; drop A ; end A ; open H ; add A ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; drop A ; team G A ; end A ; team H A ; off H ; refresh ; refresh ; drop A ; open V ; add A ; refresh ; undo H A ; refresh
+licence A - ; licence B - ; on G ; off H ; refresh ; refresh ; drop A ; refresh ; add A ; refresh ; refresh ; refresh
