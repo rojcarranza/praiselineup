@@ -2,7 +2,7 @@
 
 A spec here describes one part of the app as a set of moves: a tap, a request that leaves, an answer that comes, comes late or is lost, a second phone, a sign-out.
 The checker TLC then plays every order of those moves within small bounds, such as two leaders and three edits, and tries to break the rules the spec states.
-A spec moves to `proofs/tla/` with the first [build plan](../BUILD-PLAN.md) piece that proves one of its rules, as [SongSync](../../proofs/tla/SongSync.tla) and [SessionGroups](../../proofs/tla/SessionGroups.tla) did; the others are in this folder.
+A spec moves to `proofs/tla/` with the first [build plan](../BUILD-PLAN.md) piece that proves one of its rules, as [SongSync](../../proofs/tla/SongSync.tla), [SessionGroups](../../proofs/tla/SessionGroups.tla) and [PushRegistration](../../proofs/tla/PushRegistration.tla) did; the others are in this folder.
 There, `R<n>.cfg` and `R<n>.broken.cfg` belong to `scripts/proofs.sh`, and `ios/Tools/check_specs.py` leaves them to it.
 Each `.tla` file opens with its rules in plain words, where each comes from, the code it covers and what it leaves out.
 
@@ -46,8 +46,10 @@ Each has an issue that holds the test or the order.
 | `SetlistSync`, TeamSaveKeepsEdits | Fixed: a leader saved a tempo for the team before their phone had read another leader's setlist edit, and that edit was taken back. | [#1349](https://github.com/rojcarranza/praiselineup/issues/1349) |
 | `SetlistSync`, TeamSaveKeepsEdits | Fixed: the same for a key saved for the team. | [#1367](https://github.com/rojcarranza/praiselineup/issues/1367) |
 | `SetlistSync`, PhonesAgree | Fixed: a person taps Ready while a leader's change to that date is on its way, and their phone did not show that change until somebody changed the date again. | [#1350](https://github.com/rojcarranza/praiselineup/issues/1350) |
+| `PushRegistration`, R10 | A person signs out while the connection drops for a moment: the unregister is lost, the sign-in is ended all the same, and their pushes keep coming. | [#1498](https://github.com/rojcarranza/praiselineup/issues/1498) |
+| `PushRegistration`, R10 | A person opens the app again and signs out before Apple has given it the push token: no unregister is ever sent, and their pushes keep coming. | [#1498](https://github.com/rojcarranza/praiselineup/issues/1498) |
 | `PushRegistration`, PushesFollowPerson | Fixed: a second person signed in while the first one's register was on its way, and the phone went on getting the first person's pushes. | [#1351](https://github.com/rojcarranza/praiselineup/issues/1351) |
-| `PushRegistration`, SignOutStops | Fixed: two people signed in and out within one slow register, and the first person's pushes kept coming to a signed-out phone. | [#1352](https://github.com/rojcarranza/praiselineup/issues/1352) |
+| `PushRegistration`, R10 | Fixed: two people signed in and out within one slow register, and the first person's pushes kept coming to a signed-out phone. | [#1352](https://github.com/rojcarranza/praiselineup/issues/1352) |
 | `SessionGroups`, OnlyTheirOwn | Fixed: an answer the last person asked for arrived after the next person signed in, and its groups, role and song settings became theirs. | [#1356](https://github.com/rojcarranza/praiselineup/issues/1356) |
 | `SessionGroups`, SignInStays | Fixed: the server refused a late request of the last person, and the next person was signed out. | [#1357](https://github.com/rojcarranza/praiselineup/issues/1357) |
 | `SessionGroups`, JoinedStays | Fixed: a person joined a group while an older list of their groups was on its way, and the joined group left the phone until the next full sync. | [#1358](https://github.com/rojcarranza/praiselineup/issues/1358) |
@@ -86,7 +88,7 @@ The names are the ones in the map files (`ios/PraiseLineup/.architecture.json` a
 | `SetlistSync` | setlist, ready marks, team tempo and key, and the outbox for one date |
 | `FirstSave` | first save |
 | `SessionGroups`, in `proofs/tla/` | session, group rows, and the copies kept of a group's songs |
-| `PushRegistration` | push device |
+| `PushRegistration`, in `proofs/tla/` | push device, and when the server ends a sign-in |
 | `FollowTheLeader` | follow the leader |
 | `SoundSession` | audio session, audio run, tuner microphone, click owner |
 | `AddSongIntake` | import run, picture check walk |

@@ -1,7 +1,7 @@
 // swift-tools-version: 6.2
 import PackageDescription
 
-// The app's own store, sync, stage, chart and chord timing files (the links in Sources/PraiseLineup/Shipped) built for the Mac, so a rule's
+// The app's own store, sync, push, stage, chart and chord timing files (the links in Sources/PraiseLineup/Shipped) built for the Mac, so a rule's
 // cases run on the shipped code with no simulator. A rule adds a program of its own; run.sh builds and runs one that answers cases. The app's Swift
 // files stay where they are, since several rules cover the same ones and the stage check holds those until each rule's piece is done.
 let package = Package(
@@ -13,14 +13,17 @@ let package = Package(
         .package(path: "../../../ios/Packages/PracticeAudio"),
     ],
     targets: [
-        // The Mac has no UIKit; stage mode's session asks it only for the names of a pedal's keys.
+        // The Mac has no UIKit; stage mode's session asks it only for the names of a pedal's keys, and the push code for a push token.
         .target(name: "UIKit"),
+        // The Mac's own stops a program that is no app bundle, so the push code gets this one.
+        .target(name: "UserNotifications"),
         .target(
             name: "PraiseLineup",
             dependencies: [
-                "UIKit", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain"),
+                "UIKit", "UserNotifications", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain"),
                 .product(name: "StarterSongs", package: "Domain"), .product(name: "PracticeAudio", package: "PracticeAudio"),
             ]),
+        .executableTarget(name: "PushReplay", dependencies: ["PraiseLineup"]),
         .executableTarget(
             name: "R21Cases",
             dependencies: ["PraiseLineup", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain")]),

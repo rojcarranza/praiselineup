@@ -4,7 +4,7 @@ import os
 @testable import PraiseLineup
 
 /// One phone changing hands while a register is slow: its pushes follow the person signed in on it, and stop when nobody is.
-/// The rules are PushesFollowPerson (issue #1351) and SignOutStops (issue #1352) of `docs/state-machines/PushRegistration.tla`.
+/// The rules are PushesFollowPerson (issue #1351) and R10 (issue #1352) of `proofs/tla/PushRegistration.tla`.
 @MainActor
 final class PushHandOverTests: XCTestCase {
     /// The server's one row for this phone, as the backend keeps it: a register gives the row to the person who asks, and an unregister takes

@@ -82,7 +82,7 @@ final class PushDeviceTests: XCTestCase {
         XCTAssertEqual(device.removals, [])
     }
 
-    /// SignOutStops in `docs/state-machines/PushRegistration.tla` (issue #1352): a lost register takes nothing over.
+    /// R10 in `proofs/tla/PushRegistration.tla` (issue #1352): a lost register takes nothing over.
     func testAnUnregisterQueuedOfflineIsStillOwedWhenTheNextPersonsRegisterFails() {
         let queued = run([.signedOut(session: "old"), .deleteFailed(retry: true)], from: sent()).0
         let (_, calls) = run(
