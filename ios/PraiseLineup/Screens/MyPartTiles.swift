@@ -14,7 +14,7 @@ struct MyPartTiles: View {
     var body: some View {
         let current = settings.plays
         VStack(alignment: .leading, spacing: PLSpace.s5) {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: tileWidth), spacing: PLSpace.s3)], spacing: PLSpace.s3) {
+            PartTilesGrid(narrowest: tileWidth, spacing: PLSpace.s3) {
                 ForEach(PLPlays.listed(inChurch: inChurch, current: current)) { plays in tile(plays, selected: plays == current) }
             }
             if current == .songLeader {
@@ -66,5 +66,38 @@ struct MyPartTiles: View {
             }
         let name = plays == .songLeader ? "\(plLocalizedString(plays.rawValue)) (\(plLocalizedString(holds.rawValue)))" : plLocalizedString(plays.rawValue)
         return "\(name): \(screen)"
+    }
+}
+
+/// The tiles in as many equal columns as fit at `narrowest` or wider. Never a `LazyVGrid`: once Settings was scrolled far past a lazy grid
+/// here, the first switch between light and dark moved the page 86 pt (issue #1422).
+private struct PartTilesGrid: Layout {
+    var narrowest: CGFloat
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let oneRow = narrowest * CGFloat(subviews.count) + spacing * CGFloat(max(subviews.count - 1, 0))
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? oneRow
+        return CGSize(width: width, height: frames(width: width, subviews: subviews).map(\.maxY).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (tile, frame) in zip(subviews, frames(width: bounds.width, subviews: subviews)) {
+            tile.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    private func frames(width: CGFloat, subviews: Subviews) -> [CGRect] {
+        let columns = max(Int((width + spacing) / (narrowest + spacing)), 1)
+        let share = max((width - spacing * CGFloat(columns - 1)) / CGFloat(columns), 0)
+        var y: CGFloat = 0
+        return stride(from: 0, to: subviews.count, by: columns).flatMap { first in
+            let heights = subviews[first..<min(first + columns, subviews.count)].map { $0.sizeThatFits(ProposedViewSize(width: share, height: nil)).height }
+            let tallest = heights.max() ?? 0
+            defer { y += tallest + spacing }
+            return heights.enumerated().map { column, height in
+                CGRect(x: CGFloat(column) * (share + spacing), y: y + (tallest - height) / 2, width: share, height: height)
+            }
+        }
     }
 }
