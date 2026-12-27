@@ -59,6 +59,10 @@
 .tf-stage[data-short]{--tick:84px}
 .tf-stage[data-short] .tf-note{height:74px;padding-top:0}
 .tf[data-size="largest"] .tf-stage[data-short]{--tick:88px}
+.tf[data-size="largest"] .tf-note{grid-template-rows:44px 82px;height:126px;padding-top:0}
+.tf[data-size="largest"] .tf-stage[data-short] .tf-note{grid-template-rows:44px 74px;height:118px}
+.tf[data-size="largest"] .tf-letter,.tf[data-size="largest"] .tf-cents{grid-row:2}
+.tf[data-size="largest"] .tf-tag{grid-column:1/-1;justify-self:center;font-size:var(--fs-cap);line-height:var(--lh-cap);padding:2px 16px}
 .tf-ends{display:flex;justify-content:space-between;padding:0 12px;font:600 var(--fs-cap)/var(--lh-cap) var(--font-sans);color:var(--text-secondary)}
 .tf-word{min-height:var(--lh-word);margin-top:6px;text-align:center;font:700 var(--fs-word)/var(--lh-word) var(--font-sans);text-wrap:balance}
 .tf-word[data-tone="off"],.tf-cents[data-tone="off"]{color:var(--offtext)}
@@ -125,7 +129,7 @@
 <script>
 (function () {
   "use strict";
-  var HOLD = 500, FINISH = 1000, LOUDNESS = 0.7;
+  var HOLD = 500, FINISH = 1000, LOUDNESS = 0.7, A4 = 440;
   var KINDS = {
     guitar: { name: "Guitar, acoustic", tuning: "Standard", notes: [40, 45, 50, 55, 59, 64], names: ["E", "A", "D", "G", "B", "E"], says: ["low E", "A", "D", "G", "B", "high E"], off: [-28, 21, -35, 17, -24, 30], left: [2, 1, 0], right: [3, 4, 5], ys: [52, 104, 156] },
     electric: { name: "Guitar, electric", tuning: "Standard", notes: [40, 45, 50, 55, 59, 64], names: ["E", "A", "D", "G", "B", "E"], says: ["low E", "A", "D", "G", "B", "high E"], off: [-28, 21, -35, 17, -24, 30], left: [5, 4, 3, 2, 1, 0], right: [], short: true },
@@ -192,7 +196,7 @@
     el.className = "tf " + (o.device === "phone" ? "tf-phone" : wide ? "tf-pad" : "tf-crop");
     if (o.dark) el.setAttribute("data-theme", "dark"); else el.removeAttribute("data-theme");
     attr(el, "data-size", o.largest ? "largest" : "default"); attr(el, "data-still", o.still ? "yes" : "no");
-    var head = '<div class="tf-head" data-part="head"><button type="button" class="tf-kind" data-part="kind"><span>' + k.name + "<small>" + (k.chromatic ? k.tuning : k.tuning + " · A4 = 440 Hz") + "</small></span>" + icon("right") + '</button><div class="tf-modes"><button type="button" class="tf-speak" data-part="speak" data-press="sound"></button><button type="button" class="tf-pill" data-part="pill" data-press="menu"><span data-part="pilltext"></span></button></div><div class="tf-menu" data-part="menu" role="menu" hidden></div></div>';
+    var head = '<div class="tf-head" data-part="head"><button type="button" class="tf-kind" data-part="kind"><span>' + k.name + "<small>" + (k.chromatic ? k.tuning : k.tuning + " · A4 = " + A4 + " Hz") + "</small></span>" + icon("right") + '</button><div class="tf-modes"><button type="button" class="tf-speak" data-part="speak" data-press="sound"></button><button type="button" class="tf-pill" data-part="pill" data-press="menu"><span data-part="pilltext"></span></button></div><div class="tf-menu" data-part="menu" role="menu" hidden></div></div>';
     var w = wide ? 480 : 342;
     var stage = '<div class="tf-stage"' + (trail ? "" : " data-short") + '><div class="tf-pane" data-part="tune"><div class="tf-note"><span class="tf-tag" data-part="tag">Last reading</span><div class="tf-letter" data-part="letter"><span data-part="name"></span><sub data-part="oct"></sub></div><div class="tf-cents" data-part="cents"></div></div>' + meter(w) +
       '<div class="tf-ends"><span>Flat</span><span>Sharp</span></div><div class="tf-word" data-part="word"></div><div class="tf-sub" data-part="sub"></div>' +
@@ -261,10 +265,10 @@
     html(menu, '<button type="button" role="menuitem" data-press="auto">' + icon("check", s.auto ? "" : " data-off") + 'Auto</button><button type="button" role="menuitem" data-press="strum">' + icon("check", " data-off") + "Strum all strings</button>");
   }
 
-  /** The String chime: the string's note raised by octaves to 640 Hz or more, then 1.5 times it 90 ms later; the last string adds every string's note. */
-  function chime(rate, k, i, last) {
+  /** The String chime at the person's reference pitch, `a4`: the string's note raised by octaves to 640 Hz or more, then 1.5 times it 90 ms later; the last string adds every string's note. */
+  function chime(rate, k, i, last, a4) {
     var out = new Float32Array(Math.floor(rate * (last ? 1.7 : 0.55))), max = 0, j;
-    function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+    function hz(m) { return (a4 || A4) * Math.pow(2, (m - 69) / 12); }
     function bell(at, f, loud, decay) {
       var from = Math.floor(at * rate);
       for (var n = from; n < out.length; n++) { var t = (n - from) / rate, v = 0; [[1, 1, 1], [2, 0.42, 1.7], [3, 0.16, 2.6], [4, 0.2, 6]].forEach(function (p) { if (f * p[0] < rate * 0.45) v += p[1] * Math.exp(-t * decay * p[2]) * Math.sin(2 * Math.PI * f * p[0] * t); }); out[n] += loud * Math.min(1, t / 0.003) * v; }
@@ -372,7 +376,7 @@
     ["Auto, a picked string and the sound", {}, [["Auto, before the first string", "autowait"], ["Auto suggests the next string", "autonext"], ["A picked string", "wait"], ["The mode menu", "menu"], ["Sound off", "muted"]]],
     ["Dark", { dark: true }, [["Tuning", "tune"], ["Half a second", "hold"], ["Finished", "done"], ["The next string", "next"], ["Every string done", "all"]]],
     ["Every headstock above the tab bar, iPhone 18 Pro", { device: "phone" }, [["Guitar, acoustic", "next", "guitar"], ["Guitar, electric", "tune", "electric"], ["Bass, 4 strings", "next", "bass"], ["Bass, 5 strings", "next", "bass5"], ["Ukulele", "next", "ukulele"], ["Chromatic, one tick for each note", "done", "chromatic"], ["Chromatic, after the tick", "next", "chromatic"]]],
-    ["Largest text", { device: "phone", largest: true }, [["Half a second", "hold"], ["Finished", "done"], ["The next string", "next"], ["Every string done", "all"], ["Dark", "done", "bass", { dark: true }]]],
+    ["Largest text", { device: "phone", largest: true }, [["Half a second", "hold"], ["Finished", "done"], ["The next string", "next"], ["The last reading", "held"], ["Every string done", "all"], ["Dark", "done", "bass", { dark: true }]]],
     ["Reduce Motion", { still: true }, [["Half a second, no closing ring", "hold", "guitar", { still: true }], ["Finished", "done"], ["The next string, a steady ring", "next"]]],
     ["iPad", { device: "pad" }, [["Finished", "done"], ["The next string, dark", "next", "bass", { dark: true }]]]
   ];
@@ -387,7 +391,7 @@
   });
   if (calm.addEventListener) calm.addEventListener("change", draw);
   rebuild();
-  window.TunerFinishCard = { build: build, paint: paint, states: STATES, kinds: KINDS };
+  window.TunerFinishCard = { build: build, paint: paint, states: STATES, kinds: KINDS, chime: chime };
 })();
 </script>
 </body></html>
