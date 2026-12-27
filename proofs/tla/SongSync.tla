@@ -51,7 +51,9 @@ CONSTANTS
     MaxDrops,          \* how many requests lose their answer (no network, or the app is closed)
     MayDelete,         \* TRUE: a leader may delete the song
     KeepsNewerEdit,    \* TRUE: an answer never replaces words saved while the send was on its way (as built)
-    EditorAsks,        \* TRUE: the song editor's Save asks when the song changed since it opened (as built)
+    EditorAsks,        \* the answers a Save may give to "does it ask when the song changed since it was opened": {TRUE} for one that
+                       \* always asks (the song editor), {TRUE, FALSE} as built, since Edit chart's does not when a teammate changed
+                       \* only the tempo, {FALSE} for one that never asks
     KnowsOwnSave,      \* TRUE: a refusal that holds this phone's own earlier save is taken as saved (as built)
     MayRemove,         \* TRUE: a leader may remove the song on their phone, and a date none of the phones know may play it
     ArchivesOverOwn,   \* TRUE: a removal refused over this phone's own earlier save goes on, on the version that save made (as built)
@@ -125,7 +127,7 @@ OpenEditor(p) ==
 \* A text and every text it was built on.
 Behind(t) == IF t = 0 THEN {0} ELSE {t} \cup shown[t]
 
-\* Save.  A song removed meanwhile is saved as a new song (SongEditorSession), so that is no move here.
+\* Save, in the song editor or in Edit chart.  A song removed meanwhile is saved as a new song (SongEditorSession), so that is no move here.
 Save(p) ==
     LET e == edits + 1
         moved == lib[p] # editor[p].text
@@ -135,7 +137,8 @@ Save(p) ==
         /\ last' = [last EXCEPT ![p] = e]
         /\ shown' = [shown EXCEPT ![e] = Behind(editor[p].text)]
         /\ editor' = [editor EXCEPT ![p] = NoEditor]
-        /\ IF EditorAsks /\ moved
+        /\ \E asks \in EditorAsks :
+           IF asks /\ moved
            THEN \* Store.askWhoseChart: the question a 409 asks, before anything is sent.
                 /\ ask' = [ask EXCEPT ![p] = [open |-> TRUE, mine |-> e, theirs |-> lib[p],
                                               who |-> IF lib[p] = 0 THEN "nobody" ELSE by[lib[p]],
@@ -412,10 +415,13 @@ TypeOK ==
          /\ wire[p].is \in {"idle", "put", "saved", "stale", "missing", "pulled",
                             "delete", "used", "removed"}
 
-LastWordsStay ==
+\* Build plan rule R2 (docs/ARCHITECTURE.md, "Rules to prove").
+R2 ==
     \A p \in Leaders : last[p] # 0 =>
         \/ lib[p] = last[p] /\ (waiting[p] \/ wire[p].is \in {"put", "saved", "stale", "missing"})
         \/ ask[p].open /\ ask[p].mine = last[p]
+
+LastWordsStay == R2
 
 AskHoldsLastWords == \A p \in Leaders : ask[p].open => last[p] \in {0, ask[p].mine}
 
@@ -428,9 +434,12 @@ RemovedSongLeaves == ~stayed
 
 Quiet(p) == wire[p].is = "idle" /\ ~waiting[p] /\ ~removing[p] /\ ~ask[p].open
 
-PhonesAgree ==
+\* Build plan rule R5.
+R5 ==
     \A p \in Leaders : Quiet(p) /\ since[p] = server.rev =>
         IF server.gone \/ server.arch THEN ~here[p] ELSE here[p] /\ lib[p] = server.text /\ base[p] = server.ver
+
+PhonesAgree == R5
 
 EditsSettle == \A p \in Leaders : waiting[p] ~> ~waiting[p]
 
