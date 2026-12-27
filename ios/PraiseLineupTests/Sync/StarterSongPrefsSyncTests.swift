@@ -162,4 +162,57 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
         XCTAssertEqual(server()?["capo"] as? Int, 4, "the change not yet sent still went")
         XCTAssertFalse(phone.state.hasUnsentStarterPrefs(song))
     }
+
+    // MARK: Another person on the phone
+
+    /// Intent (issue #1496, and "own songs, setlist and settings stay" of docs/TECH-SPEC.md, Accounts): signing out leaves a person's settings
+    /// for the starter songs on the phone, so a change the server has not taken yet goes once the same person is back.
+    func testAnUnsentChangeWaitsThroughASignOutAndGoesOnceItsPersonIsBack() async throws {
+        let song = try savedSettings().songID
+        let (phone, account, engine) = await signedIn()
+        let server = try stubStarterPrefsServer(for: song)
+        await engine.syncNow()
+
+        SyncStub.offline = true
+        phone.update(song) { $0.capo = 4 }
+        await account.signOut(.keepSongs)
+        XCTAssertEqual(phone.prefs(song).capo, 4, "the setting stays on the phone")
+
+        SyncStub.offline = false
+        await account.signInForTest(id: "anna", name: "Anna Probe")
+        await engine.syncNow()
+        XCTAssertEqual(server()?["capo"] as? Int, 4)
+    }
+
+    /// Intent (issue #1496): the next person to sign in finds none of the last person's settings and sends none of them, and the last person's
+    /// settings on the server are not written over with the empty ones the phone holds after that.
+    func testTheNextPersonNeitherSeesNorSendsAnUnsentChangeAndTheServersCopyStays() async throws {
+        let song = try savedSettings().songID
+        let (phone, account, engine) = await signedIn()
+        let nothing = SyncStub.routes["GET churches/\(church)/changes"]
+        let server = try stubStarterPrefsServer(for: song)
+        await engine.syncNow()
+        phone.update(song) { $0.capo = 4 }
+        await engine.syncLight()
+        SyncStub.offline = true
+        phone.update(song) { $0.capo = 5 }
+        account.signOut()
+        SyncStub.offline = false
+
+        let anna = (SyncStub.routes["POST auth/test"], SyncStub.routes["GET churches/\(church)/changes"])
+        let daniel = #"{"ageConfirmed16":true,"displayName":"Daniel Bakker","id":"\#(other)"}"#
+        SyncStub.routes["POST auth/test"] = { _ in (200, #"{"user":\#(daniel),"token":"tok"}"#) }
+        SyncStub.routes["GET churches/\(church)/changes"] = nothing
+        await account.signInForTest(id: "daniel", name: "Daniel Bakker")
+        XCTAssertEqual(phone.prefs(song).capo, 0, "Daniel opens the song as he would on a new phone")
+        let calls = await requests { await engine.syncNow() }
+        XCTAssertFalse(calls.contains("PUT me/starter-prefs/\(song)"), "and sends nothing of Anna's as his own")
+        account.signOut()
+
+        (SyncStub.routes["POST auth/test"], SyncStub.routes["GET churches/\(church)/changes"]) = anna
+        await account.signInForTest(id: "anna", name: "Anna Probe")
+        await engine.syncNow()
+        XCTAssertEqual(server()?["capo"] as? Int, 4, "Anna's settings are as the server last took them")
+        XCTAssertEqual(phone.prefs(song).capo, 4)
+    }
 }

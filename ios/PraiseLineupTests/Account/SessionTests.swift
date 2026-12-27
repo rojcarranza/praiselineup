@@ -321,6 +321,26 @@ final class SessionTests: XCTestCase {
         XCTAssertEqual(Set(store.state.lineNotes.keys), ["mine"])
     }
 
+    /// Intent (issue #1496): a phone where somebody signed out with 0.7 or earlier still holds their settings and saved versions of the group's
+    /// songs, and nobody who signs in there after the update sees them. What a Just me player made of their own and the starter songs stays.
+    func testTheFirstSignInAfterASignOutByAnOlderVersionClearsWhatThatLeft() async throws {
+        stubServer()
+        let (account, store, _) = model()
+        let groupSong = "4A0DB1BB-1B66-40CF-BFFC-602ED1A59F03"
+        let starter = try XCTUnwrap(SampleGroup.bundled.first).id
+        store.startJustMe()
+        store.mutate {
+            $0.customSongs.append(self.song("mine", own: true))
+            for (id, capo) in ["mine": 1, starter: 2, groupSong: 3] { $0.prefs[id, default: SongPrefs()].capo = capo }
+            $0.revisions = ["mine": [SongRevision(song: self.song("mine", own: true))], groupSong: [SongRevision(song: self.song(groupSong, own: false))]]
+            $0.ink = [starter: [InkLayer(key: "D", capo: 2, lyricsOnly: false)]]
+        }
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        XCTAssertEqual(store.state.prefs.mapValues(\.capo), ["mine": 1, starter: 2])
+        XCTAssertEqual(store.state.revisions?.keys.sorted(), ["mine"])
+        XCTAssertNotNil(store.state.ink[starter])
+    }
+
     // MARK: Groups
 
     /// Fault 3 of PLS-399: a person removed from their open group but still in another was thrown out to first run.

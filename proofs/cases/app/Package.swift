@@ -64,7 +64,7 @@ let package = Package(
             dependencies: ["PraiseLineup", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain")]),
         .executableTarget(
             name: "SessionGroupsReplay",
-            dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
+            dependencies: ["PraiseLineup", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain")]),
         .executableTarget(name: "StageReplay", dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
         .executableTarget(name: "SoundReplay", dependencies: [.product(name: "PracticeAudio", package: "PracticeAudio")]),
         .executableTarget(

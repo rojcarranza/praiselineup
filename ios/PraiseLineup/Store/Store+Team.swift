@@ -48,16 +48,25 @@ extension Store {
 
     /// A sign-in was answered: this phone holds the person, and their groups are still to be read. Groups parked for another person (a
     /// session the server ended, then someone else signing in) leave now with their guide, so their unsent songs never go to this person's
-    /// group, and the ended person's private ink and line notes on songs that are not their own leave too; groups parked for this same
-    /// person stay, with their marks, and come back as they open.
+    /// group, and what the ended person made of songs that are not their own leaves too (`forgetMarks`), as do the starter songs' settings
+    /// of a different person who signed out here; groups parked for this same person stay, with their marks, and come back as they open.
     func startSession(_ account: AccountSnapshot) {
         var account = account
         if account.signedInWith == nil, state.account?.user.id == account.user.id { account.signedInWith = state.account?.signedInWith }
         mutate { state in
-            if case .ended(let before) = state.session, before != account.user.id {
-                let ownIDs = Set(state.customSongs.filter { $0.own == true }.map(\.id))
-                state.ink = state.ink.filter { ownIDs.contains($0.key) }
-                state.lineNotes = state.lineNotes.filter { ownIDs.contains($0.key) }
+            let ownIDs = state.ownSongIDs
+            switch state.session {
+            case .ended(let before) where before != account.user.id:
+                state.forgetMarks(exceptOn: ownIDs.contains)
+                state.starterPrefsUnsent = nil
+            case .signedOut:
+                // Signing out in 0.7 and earlier left the settings and saved versions of a group's songs on the phone.
+                state.forgetMarks { !SavedState.isServerID($0) || ownIDs.contains($0) }
+                if let before = state.starterPrefsUnsent?.userID, before != account.user.id {
+                    state.prefs = state.prefs.filter { !state.isBundledStarter($0.key) }
+                    state.starterPrefsUnsent = nil
+                }
+            default: break
             }
             let leaving = state.parked.filter { $0.value.owner != nil && $0.value.owner != account.user.id }.keys.map { $0 }
             for id in leaving {
@@ -84,14 +93,17 @@ extension Store {
     }
 
     /// Signing out for good, or deleting an account but keeping the songs: every group's rows, dates, feed and unsent changes leave this
-    /// device; this person's own songs, setlist and settings stay. A person who began as Just me lands on Just me, with their songs in view
-    /// (as leaving their last group does); one who began with a group sees Welcome next.
+    /// device, with what the person made of those songs; this person's own songs, setlist and settings stay, their settings for the starter
+    /// songs among them, until somebody else signs in. A person who began as Just me lands on Just me, with their songs in view (as leaving
+    /// their last group does); one who began with a group sees Welcome next.
     func dropGroups() {
         mutate { state in
+            // Names whose starter settings stay, for `startSession`; a value that already names them holds what the server has not taken.
+            if let me = state.account?.user.id, state.starterPrefsUnsent?.userID != me { state.starterPrefsUnsent = .init(userID: me) }
             state.forgetOpenGroup()
-            let ownIDs = Set(state.customSongs.filter { $0.own == true }.map(\.id))
-            state.ink = state.ink.filter { ownIDs.contains($0.key) }
-            state.lineNotes = state.lineNotes.filter { ownIDs.contains($0.key) }
+            let starterSettings = state.prefs.filter { state.isBundledStarter($0.key) }
+            state.forgetMarks(exceptOn: state.ownSongIDs.contains)
+            state.prefs.merge(starterSettings) { own, _ in own }
             state.parked = [:]
             state.groupGuide = [:]
             state.myAway = MyAway()
@@ -232,5 +244,18 @@ extension Store {
     func setBlocked(_ blocked: Bool, _ person: PersonKey) {
         updateTeam { if blocked { $0.blocked.insert(person) } else { $0.blocked.remove(person) } }
         enqueue(.block(person))
+    }
+}
+
+extension SavedState {
+    fileprivate var ownSongIDs: Set<String> { Set(customSongs.filter { $0.own == true }.map(\.id)) }
+
+    /// What people made of songs beside the songs themselves leaves the phone: drawings, line notes, saved versions and settings, but for the
+    /// songs `stays` names.
+    fileprivate mutating func forgetMarks(exceptOn stays: (String) -> Bool) {
+        ink = ink.filter { stays($0.key) }
+        lineNotes = lineNotes.filter { stays($0.key) }
+        revisions = revisions?.filter { stays($0.key) }
+        prefs = prefs.filter { stays($0.key) }
     }
 }

@@ -16,6 +16,10 @@
 (*   R11             A phone shows a person only the groups and data read  *)
 (*                   with their own sign-in (docs/PRD.md, 6.6, rule 11):   *)
 (*                   OnlyTheirOwn, and the same for the copies.            *)
+(*   OwnStays        A person's settings for the starter songs stay when   *)
+(*                   they sign out, and their copies of a group's songs    *)
+(*                   stay when the server ends the sign-in: until somebody *)
+(*                   else signs in, or for the copies until they sign out. *)
 (*   SignInStays     A sign-in ends only when that person signs out or the *)
 (*                   server refuses a sign-in of theirs, never because of  *)
 (*                   somebody else's.                                      *)
@@ -31,9 +35,12 @@
 (* and the sign-in check in APIClient.                                     *)
 (*                                                                         *)
 (* A copy is what the phone keeps of a group's songs beside the rows: the  *)
-(* saved versions of a song and the person's own settings for it. When the *)
-(* server ends a sign-in the phone hides that person's data for their      *)
-(* return, so R9 speaks only of a person who signed out.                   *)
+(* saved versions of a song and the person's own settings, drawings and    *)
+(* notes for it. When the server ends a sign-in the phone hides that       *)
+(* person's data for their return, so R9 speaks only of a person who       *)
+(* signed out. The settings for the starter songs, which the app carries   *)
+(* itself, are the person's own and no group's, so they are a copy of      *)
+(* Starters: R9 says nothing of them, and R11 does.                        *)
 (*                                                                         *)
 (* A join is one step here, and so is a leave. On the phone each counts as *)
 (* the server's answer comes, never as the request leaves: a list asked    *)
@@ -57,6 +64,7 @@ CONSTANTS
     DropsCopies       \* TRUE: the copies leave as their person signs out, or as somebody else signs in
 
 Nobody == "nobody"
+Starters == "starter songs"
 
 \* Two people of one church; Ben is in a second group too.
 FirstGroups == [p \in People |-> IF p = "anna" THEN {"grace"} ELSE {"grace", "hope"}]
@@ -73,7 +81,7 @@ VARIABLES
     list,      \* the ask for the list of groups: [is, by, groups, joins, leaves]
     pull,      \* the ask for one group's changes: [is, by, group]
     joins, leaves, removals, signIns,
-    copies,    \* the copies the phone made of a group's songs: [group, by], by the sign-in they were read with
+    copies,    \* what the phone keeps of songs beside the rows: [group, by], by the sign-in it was read with; Starters is no group
     \* What only the rules read:
     left,      \* the groups each person left on the phone and has not joined again
     endedOther, lostJoined, leftCameBack,
@@ -116,7 +124,7 @@ Gone ==
 \* The phone forgets the sign-in at once and tells the server after that.
 SignOut ==
     /\ who # Nobody /\ Gone /\ ending' = ending \cup {token}
-    /\ copies' = (IF DropsCopies THEN {} ELSE copies) /\ signedOut' = TRUE
+    /\ copies' = (IF DropsCopies THEN {c \in copies : c.group = Starters} ELSE copies) /\ signedOut' = TRUE
     /\ UNCHANGED <<members, alive, owner, list, pull, joins, leaves, removals, signIns,
                    endedOther, left, lostJoined, leftCameBack>>
 
@@ -228,11 +236,18 @@ Copy(g) ==
     /\ UNCHANGED <<members, alive, owner, who, token, ending, held, rows, list, pull, joins, leaves, removals, signIns,
                    endedOther, left, lostJoined, leftCameBack, signedOut>>
 
+\* The person sets a key or a capo on a starter song, or a read brings what they set on another device.
+SetStarter ==
+    /\ who # Nobody /\ [group |-> Starters, by |-> token] \notin copies
+    /\ copies' = copies \cup {[group |-> Starters, by |-> token]}
+    /\ UNCHANGED <<members, alive, owner, who, token, ending, held, rows, list, pull, joins, leaves, removals, signIns,
+                   endedOther, left, lostJoined, leftCameBack, signedOut>>
+
 Next ==
     \/ \E p \in People : SignIn(p) \/ \E g \in Groups : TakeOut(p, g)
     \/ SignOut \/ \E t \in SignIns : ServerEndsSignIn(t)
     \/ \E g \in Groups : Join(g) \/ Leave(g) \/ AskPull(g) \/ Copy(g)
-    \/ AskList \/ ServerList \/ HearList \/ ServerPull \/ HearPull
+    \/ AskList \/ ServerList \/ HearList \/ ServerPull \/ HearPull \/ SetStarter
 
 Fair == WF_vars(AskList) /\ WF_vars(ServerList) /\ WF_vars(HearList)
 
@@ -251,9 +266,12 @@ By(t) == t # 0 /\ owner[t] = who
 
 OnlyTheirOwn == (\A h \in held : By(h.by)) /\ (\A g \in Groups : rows[g] = 0 \/ By(rows[g]))
 
-R9 == signedOut => held = {} /\ (\A g \in Groups : rows[g] = 0) /\ copies = {}
+R9 == signedOut => held = {} /\ (\A g \in Groups : rows[g] = 0) /\ (\A c \in copies : c.group = Starters)
 
 R11 == OnlyTheirOwn /\ (who # Nobody => \A c \in copies : By(c.by))
+
+OwnStays ==
+    [][\A c \in copies \ copies' : who' \notin {Nobody, owner[c.by]} \/ (signedOut' /\ c.group # Starters)]_vars
 
 SignInStays == ~endedOther
 
