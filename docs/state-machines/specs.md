@@ -93,6 +93,8 @@ Each has an issue that holds the test or the order, or stands in the file of ord
 | `AddSongIntake`, R14 | Fixed: a PDF with one page of text and one page that is a picture of the sheet was read as a whole song, and saved without the picture page's chords. So was a page the reader could make nothing of, and a document's picture. | [#1476](https://github.com/rojcarranza/praiselineup/issues/1476) |
 | `FirstSaves`, R1 | Fixed: a new song or date reached the server and its answer was lost, the server refused it when it was sent again, and the next edit made it there a second time. | [#1484](https://github.com/rojcarranza/praiselineup/issues/1484) |
 | `SetlistSongChange`, R6 | Fixed: a leader changed a song's own key, tempo or time signature after a date was planned with it, and phones that had read the date played the new one while the server, and every phone that read the date later, kept the planned one. | The orders with `songtempo`, `songkey` and `songtime` in [R6.txt](../../proofs/cases/R6.txt) |
+| `NewInAClosedGroup`, StandsOnce | Fixed: a new song or church event lost the answer to its first save and its leader opened another group; the read of the first group put the server's copy beside it. A song kept both rows after the answer. | [#1538](https://github.com/rojcarranza/praiselineup/issues/1538) |
+| `NewInAClosedGroup`, RemovedStaysAway | Fixed: a new song or church event removed on the phone after that lost answer came back with the same read, until the removal was sent. | [#1538](https://github.com/rojcarranza/praiselineup/issues/1538) |
 
 `AddSongIntake` came with the change that built what it plans, so its `today` runs show Add song as it was before.
 `SoundSession` broke none of its rules until it held the app going behind another one and the wait before a listen starts; the faults it then showed ([#1504](https://github.com/rojcarranza/praiselineup/issues/1504)) are fixed, and its runs `broken-start-waits` and `broken-open-behind` are the app before that.
@@ -107,6 +109,7 @@ Now the words nobody edited become the server's, and a change to a date carries 
 A song takes the answer whole when nobody edited it on the phone ([#1399](https://github.com/rojcarranza/praiselineup/issues/1399)): `FirstSave-broken-song-asks-unedited` is the app before that, and an edit made there still goes or is asked about.
 A song removed there before the answer came goes as an edit does ([#1405](https://github.com/rojcarranza/praiselineup/issues/1405)): `FirstSave-broken-removal-not-seen` is the app that compared only the words.
 A save refused after an earlier send lost its answer, by the server or by the phone itself, keeps its key: `FirstSaves-broken-refusal-forgets-key` is the app that forgot it. `FirstSaves` runs `FirstSave` as a song, a date and an event, each as it is built.
+A replay on the app's own code found the first of the two faults of `NewInAClosedGroup` ([#1538](https://github.com/rojcarranza/praiselineup/issues/1538)), and the spec was written with the fix: its runs `broken-takes-all` and `broken-takes-all-removed` are the app before it.
 
 These orders look like faults and are not:
 
@@ -130,6 +133,7 @@ The names are the ones in the map files (`ios/PraiseLineup/.architecture.json` a
 | `FirstSave` | first save |
 | `SetlistSongChange`, in `proofs/tla/` | the same with a change of the song itself, which a planned date does not follow |
 | `SetlistRefused`, in `proofs/tla/` | the same as `SetlistSync` with saves the server refuses, over a song another leader took out or for a reason of its own |
+| `NewInAClosedGroup` | first save, for what the phone lists while its group is read and not open |
 | `SessionGroups`, in `proofs/tla/` | session, group rows, and the copies kept of a group's songs |
 | `PushRegistration`, in `proofs/tla/` | push device, and when the server ends a sign-in |
 | `GroupContent`, in `proofs/tla/` | group rows, stage run, and every place outside the app's pages that shows a group |

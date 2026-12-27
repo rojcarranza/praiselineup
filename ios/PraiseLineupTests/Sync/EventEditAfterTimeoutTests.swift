@@ -112,8 +112,8 @@ final class EventEditAfterTimeoutTests: SyncTestCase {
         XCTAssertEqual(SyncStub.log.filter { $0.key.hasPrefix("P") && $0.key.contains("/events") }.map(\.key), [post])
     }
 
-    /// The same rule when the leader opens another church before the next round. That round reads this church's event list before it sends
-    /// this church's changes, so the server's copy of the event stands beside the edited one when the answer comes.
+    /// The same rule when the leader opens another church before the next round. That round reads this church's event list, the server's copy
+    /// of the event in it, before it sends this church's changes.
     func testAnEventEditedBeforeAnotherChurchIsOpenedReachesTheServer() async throws {
         let (store, engine, server) = await leader()
         SyncStub.lostAnswers = [post]

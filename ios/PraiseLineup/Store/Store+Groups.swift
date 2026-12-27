@@ -574,21 +574,22 @@ extension Store {
     /// its own rows (sync owns them); a group that has left the list is ignored.
     func applyParkedSongs(_ dtos: [SongDTO], to id: UUID) {
         mutate { state in
-            guard state.parked[id.uuidString] != nil else { return }
-            // An archived song stays, as applyChanges keeps it for the open group: once this group opens, a date that plays it may come without it.
-            let live = dtos.filter { !$0.starter && $0.deletedAt == nil }
+            guard let parked = state.parked[id.uuidString] else { return }
+            var sync = parked.sync ?? SyncState(churchID: id)
             // A song this person changed or removed in the parked group and has not sent yet stays as they left it (and keeps its version).
             let unsent = Set(
-                (state.parked[id.uuidString]?.sync?.outbox ?? []).compactMap { op -> String? in
+                sync.outbox.compactMap { op -> String? in
                     switch op {
                     case .song(let song), .removeSong(let song): song
                     default: nil
                     }
                 })
-            let held = (state.parked[id.uuidString]?.songs ?? []).filter { unsent.contains($0.id) }
+            // An archived song stays, as applyChanges keeps it for the open group: once this group opens, a date that plays it may come without it.
+            let live = sync.takeable(
+                dtos.filter { !$0.starter && $0.deletedAt == nil }, id: \.id, known: Set(parked.songs.map(\.id)), unsent: unsent)
+            let held = parked.songs.filter { unsent.contains($0.id) }
             var songs = live.filter { !unsent.contains($0.id.uuidString) }.map { state.song(from: $0) }
             songs += held
-            var sync = state.parked[id.uuidString]?.sync ?? SyncState(churchID: id)
             let kept = sync.songVersions.filter { unsent.contains($0.key) }
             sync.songVersions = Dictionary(live.map { ($0.id.uuidString, $0.version) }, uniquingKeysWith: { $1 }).merging(kept) { _, mine in mine }
             state.parked[id.uuidString]?.songs = songs

@@ -107,6 +107,15 @@ extension SyncState {
     /// next pull lists what the server holds as a thing of its own, so a delete here is of this phone's copy alone.
     func firstSaveStarted(_ id: String) -> Bool { firstSaves[id].map { $0.phase != .refused } ?? false }
 
+    /// The rows of the server's list this phone takes for a group that is not open. While the first save of one of `unsent` is not answered,
+    /// the server may already list that thing, under an id only the answer tells: taken now, it would stand beside the one made here. Nothing
+    /// in the list says which row it is, so every row whose id is not `known` here waits for the read after the answer, as in the open group,
+    /// which reads nothing until its own changes are sent.
+    func takeable<Row>(_ rows: [Row], id: (Row) -> UUID, known: Set<String>, unsent: Set<String>) -> [Row] {
+        guard unsent.contains(where: firstSaveStarted) else { return rows }
+        return rows.filter { known.contains(id($0).uuidString) }
+    }
+
     /// An event or a date deleted here after its first save started.
     func leavingEvent(_ id: String) -> GroupEvent? {
         if case .event(let event)? = firstSaves[id]?.leaving { event } else { nil }

@@ -130,8 +130,9 @@ extension Store {
                     default: nil
                     }
                 })
+            let live = sync.takeable(dtos.filter { $0.deletedAt == nil }, id: \.id, known: Set(sync.events.map(\.id)), unsent: unsent)
             let held = (sync.events).filter { unsent.contains($0.id) || !$0.isOnServer }
-            sync.events = dtos.filter { $0.deletedAt == nil && !unsent.contains($0.id.uuidString) }.map(GroupEvent.init) + held
+            sync.events = live.filter { !unsent.contains($0.id.uuidString) }.map(GroupEvent.init) + held
             state.parked[group.uuidString]?.sync = sync
         }
     }

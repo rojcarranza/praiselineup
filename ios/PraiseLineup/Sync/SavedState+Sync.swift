@@ -107,8 +107,8 @@ extension SavedState {
         sync?.events[i].move(event)
     }
 
-    /// The server took a new event: its local id becomes the server's, in the list and in the queue. While the answer was lost, the church's
-    /// event list can have brought the server's copy of it (`applyParkedEvents`): the one made here takes its place, or the delete made here.
+    /// The server took a new event: its local id becomes the server's, in the list and in the queue. An app before `SyncState.takeable` can have
+    /// saved the server's copy of it beside the one made here, which takes its place, or the delete made here.
     mutating func renameEvent(_ old: String, to new: String) {
         moveEvent(old, .accepted)
         guard old != new else { return }
@@ -280,7 +280,8 @@ extension SavedState {
         renamed[old] = new
         sync?.renamedSongs = renamed
         let changedAt = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down))
-        // The whole read after a refusal can have brought the server's copy while the first save's answer was lost: this one takes its place.
+        // The whole read after a refusal can have brought the server's copy while the first save's answer was lost, and an app before
+        // `SyncState.takeable` can have saved it: this one takes its place.
         if old != new, customSongs.contains(where: { $0.id == old }) { customSongs.removeAll { $0.id == new } }
         updateCustomSongs { song in
             if song.id == old { song.id = new }

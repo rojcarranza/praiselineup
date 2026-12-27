@@ -288,6 +288,8 @@ Only the account and sync code call `APIClient`.
   - A new church event's first save carries its local id as the `clientID`.
     The server answers a repeated key with the event it holds, which another leader may have changed since.
     An event edited on the phone after that save first left (`FirstSave` phase `editedHere`) goes as an ordinary `PATCH` when the answer differs from it; one nobody edited there takes the server's words with the pull.
+  - A group that is not open is read before its waiting changes are sent, and the server's lists do not say which key made a row, so its copy of a new song or event cannot be told from another leader's.
+    While such a first save is not answered, that read takes only the rows the phone knows by id (`SyncState.takeable`), so the new song or event stands once; the others come with the next read after the answer.
   - A new group's `POST churches` carries a `clientID` the same way, kept while the same kind and name are asked for, until the group loads, so a server that knows the key can answer a repeat with the group it made; an older server ignores the field (the server side is unverified here).
     When the group was made and only its load failed, Try again loads it without a second request.
   - A date's setlist goes as `PUT sundays/{id}/songs`, each song with the key, tempo and time signature it is planned with, also where they are the song's own at that moment (`LineupEntry.planned`).
@@ -1344,7 +1346,7 @@ The backend repository's own `docs/TECH-SPEC.md` still describes one church per 
 - **Several groups (piece 4).**
   Today the app opens only the first church the server lists (`Account/AccountModel.swift:63` and `:73`) and keeps everything in one `church.json` (`Store/Store.swift:65`).
   The app (built in task PLS-12) keeps one store: every group's rows held the same way (`SavedState.groups` of `ParkedGroup`, `Store/Store+Groups.swift`), with the open group named by an id, so opening one moves the id and no row.
-  Home and Library read all of them; sync works on the open group and refreshes only each parked group's dates and songs, keeping a parked song whose change or removal is still waiting in that group's outbox (`applyParkedSongs`); Settings and the sign-out warning count every group's waiting changes, this person's unsent away dates, the away days that wait for the first read, and each open song question (`changesToSend`: `waitingChangeCount`, and the away days that wait for the first read); a parked group keeps its archived songs, out of Library's lists.
+  Home and Library read all of them; sync works on the open group and refreshes only each parked group's dates and songs, keeping a parked song whose change or removal is still waiting in that group's outbox (`applyParkedSongs`) and leaving out rows it does not know while a new song's first save there is not answered; Settings and the sign-out warning count every group's waiting changes, this person's unsent away dates, the away days that wait for the first read, and each open song question (`changesToSend`: `waitingChangeCount`, and the away days that wait for the first read); a parked group keeps its archived songs, out of Library's lists.
   Adding your song to a group posts a copy to that group; the copy and the original never sync to each other.
 - **Joining and leaving (piece 4).**
   Joining another group uses today's invite endpoints.
