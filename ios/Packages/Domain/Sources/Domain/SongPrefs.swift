@@ -147,6 +147,11 @@ extension SongPrefs {
     /// The song has a new id, under which the server may hold none of these settings yet: every one goes with the next save.
     public mutating func movedToNewSong() {
         if progress != nil, !isUnsent(.progress) { changed(.progress) }
+        countHeldChords()
+    }
+
+    /// The chord marks and added chords held here go with the next save, whether or not the server has them.
+    public mutating func countHeldChords() {
         if marks?.isEmpty == false, !isUnsent(.marks) { changed(.marks) }
         if addedChords?.isEmpty == false, !isUnsent(.addedChords) { changed(.addedChords) }
     }

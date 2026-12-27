@@ -25,8 +25,11 @@
 (*                                                                         *)
 (* Left out: another person signing in on the phone; a song that gets its  *)
 (* server id at its first save; a request that reaches the server after    *)
-(* its phone already sent the next one; changes left waiting by a version  *)
-(* of the app from before this rule.                                       *)
+(* its phone already sent the next one; progress marks left waiting by a   *)
+(* version of the app from before this rule; and a mark picked on a        *)
+(* starter song while signed out or as Just me.  That last one breaks the  *)
+(* rule today: the phone does not mark it as waiting to go, so the first   *)
+(* pull after sign-in replaces it with the server's, also a lower one.     *)
 (***************************************************************************)
 EXTENDS Integers, FiniteSets
 

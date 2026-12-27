@@ -36,6 +36,19 @@ extension SavedState {
         guard starterPrefsUnsent?.songs.remove(id) != nil else { return }
         if starterPrefsUnsent?.songs.isEmpty == true { starterPrefsUnsent = nil }
     }
+
+    /// A store saved before `SongPrefs.unsent` does not say which chord marks and added chords the server lacks, so those that could still have
+    /// to go count as unsent: on a song whose settings wait in any group's queue, and on every starter song, which a Just me player's
+    /// never left. The next save would leave them out otherwise, and the pull after it would remove them. A progress mark does not
+    /// count, since it could be lower than the server's.
+    mutating func countHeldChords() {
+        guard !heldChordsCounted else { return }
+        heldChordsCounted = true
+        let queues = groups.values.compactMap(\.rows.sync?.outbox) + [looseRows.sync?.outbox].compactMap { $0 }
+        for id in prefs.keys where isBundledStarter(id) || queues.contains(where: { $0.contains(.prefs(id)) }) {
+            prefs[id]?.countHeldChords()
+        }
+    }
 }
 
 extension Store {

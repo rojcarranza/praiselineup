@@ -83,6 +83,7 @@ final class StoreAreaFieldsTests: XCTestCase {
             "SavedState.ink": { $0.ink["f"] = [layer] },
             "SavedState.lineNotes": { $0.lineNotes["f"] = [note] },
             "SavedState.membersByAccount": { $0.membersByAccount = !($0.membersByAccount ?? false) },
+            "SavedState.heldChordsCounted": { $0.heldChordsCounted.toggle() },
 
             "GroupRows.songs": { $0.currentRows.songs.append(song) },
             "GroupRows.services": { s in

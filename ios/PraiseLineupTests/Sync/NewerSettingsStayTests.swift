@@ -159,6 +159,82 @@ final class NewerSettingsStayTests: SyncTestCase {
         }
     }
 
+    /// The store file as the version before `SongPrefs.unsent` left it.
+    private func saveAsTheEarlierVersion(_ folder: URL) throws {
+        let file = folder.appendingPathComponent("church.json")
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        json["heldChordsCounted"] = nil
+        json["prefs"] = try XCTUnwrap(json["prefs"] as? [String: [String: Any]]).mapValues { $0.filter { $0.key != "unsent" } }
+        try JSONSerialization.data(withJSONObject: json).write(to: file)
+    }
+
+    private func assertChords(_ server: Case, _ phone: Store, line: UInt = #line) {
+        XCTAssertEqual((server.row()?["chordMarks"] as? [Any])?.count, 1, "\(server.song): the server has the chord mark", line: line)
+        XCTAssertEqual((server.row()?["addedChords"] as? [Any])?.count, 1, "\(server.song): the server has the added chord", line: line)
+        XCTAssertEqual(phone.marks(server.song), [mark], "\(server.song): the phone keeps the chord mark", line: line)
+        XCTAssertEqual(phone.addedChords(server.song), [added], "\(server.song): the phone keeps the added chord", line: line)
+    }
+
+    /// Found in review: the first version of this fix left out, and the next pull then removed, chords an earlier version had still to send.
+    func testChordsStillWaitingWhenTheAppIsUpdatedGoAndStay() async throws {
+        for id in [song, "holy"] {
+            stubChurch()
+            let server = serve(id)
+            let folder = dir.appendingPathComponent("\(id)-update", isDirectory: true)
+            let (old, _, engine) = await device(at: folder)
+            old.update(id) { $0.capo = 1 }
+            await engine.syncNow()
+            SyncStub.offline = true
+            old.setMarks([mark], for: id)
+            old.setAddedChords([added], for: id)
+            await engine.syncNow()
+            SyncStub.offline = false
+            try saveAsTheEarlierVersion(folder)
+
+            let (updated, _, later) = await device(at: folder)
+            await later.syncNow()
+            await later.syncNow()
+            assertChords(server, updated)
+        }
+    }
+
+    /// Found in review, as above: a Just me player's chords on a Songbook song were never sent, and go with the first change made in a group.
+    func testAJustMePlayersChordsGoWithTheirFirstChangeInAGroupAfterTheUpdate() async throws {
+        stubChurch()
+        let server = serve("holy")
+        let alone = Store(directory: dir)
+        alone.startJustMe()
+        alone.setMarks([mark], for: "holy")
+        alone.setAddedChords([added], for: "holy")
+        try saveAsTheEarlierVersion(dir)
+
+        let (phone, _, engine) = await device(at: dir)
+        await engine.syncNow()
+        phone.update("holy") { $0.capo = 2 }
+        await engine.syncNow()
+        await engine.syncNow()
+        assertChords(server, phone)
+    }
+
+    /// What an earlier version held is counted once: counted at every launch, a phone's old chords would go over newer ones again.
+    func testChordsTheServerHasAreNotSentAgainAfterARelaunch() async throws {
+        try await onBothKinds { server, phone, ipad in
+            phone.0.setMarks([mark], for: server.song)
+            await phone.1.syncNow()
+            await ipad.1.syncNow()
+            ipad.0.setMarks([], for: server.song)
+            await ipad.1.syncNow()
+
+            let (again, account, later) = await device(at: dir.appendingPathComponent("\(server.song)-phone", isDirectory: true))
+            again.update(server.song) { $0.capo = 2 }
+            await later.syncNow()
+            XCTAssertEqual(server.row()?["capo"] as? Int, 2, server.song)
+            XCTAssertEqual((server.row()?["chordMarks"] as? [Any])?.count, 0, "\(server.song): the clear made on the iPad stays")
+            XCTAssertEqual(again.marks(server.song), [], server.song)
+            withExtendedLifetime(account) {}
+        }
+    }
+
     /// The group's copy of a starter song is a new song to the server, so the mark the server already has for the starter goes with it.
     func testAStarterSongAGroupTakesAsItsOwnTakesTheMarkAlong() async throws {
         let (phone, _, engine) = await signedIn(
