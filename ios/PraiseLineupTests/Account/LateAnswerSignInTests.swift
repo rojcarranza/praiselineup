@@ -4,7 +4,7 @@ import XCTest
 @testable import PraiseLineup
 
 /// A shared phone: an answer to a request one person's sign-in asked arrives after that sign-in left it (#1356, #1357, and the rules
-/// OnlyTheirOwn and SignInStays of `docs/state-machines/SessionGroups.tla`). It is not written under the next person and signs nobody out.
+/// OnlyTheirOwn and SignInStays of `proofs/tla/SessionGroups.tla`). It is not written under the next person and signs nobody out.
 @MainActor
 final class LateAnswerSignInTests: XCTestCase {
     private var dir: URL!
