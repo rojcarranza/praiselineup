@@ -96,8 +96,8 @@ public struct InTuneHold: Equatable, Sendable {
 }
 
 /// The tuner (PRD 7.3 screen 16, tech spec 8): a microphone tap on an audio engine, YIN on a window every 512 samples (2,048 samples long, 4,096 for bass),
-/// the string followed through its ring by a `NoteFollower` and measured against the chosen tuning's string. It asks for the microphone only when `start()` runs,
-/// which the Tuner page calls when it opens, never at launch.
+/// the string followed through its ring by a `NoteFollower` and measured against the chosen tuning's string. It asks for the microphone only when its
+/// page shows (`page(shows:)`), never at launch.
 @Observable @MainActor
 public final class Tuner {
     public enum Status: Equatable, Sendable {
@@ -184,11 +184,13 @@ public final class Tuner {
         return Demo(target: target, isHeld: state == "demo-held", isInTune: state == "demo-intune", display: display)
     }
 
+    /// The microphone every tuner opens.
+    static var microphone = TunerMicrophone.device
     @ObservationIgnored private let engine = AVAudioEngine()
     @ObservationIgnored private var follower: NoteFollower
     @ObservationIgnored private var noteTask: Task<Void, Never>?
     /// Plays a note's frequency and returns when it ends; a unit test puts one that does not make sound in its place.
-    @ObservationIgnored var tonePlayer: (Double) async -> Void = { await ReferenceTone.play(frequency: $0) }
+    @ObservationIgnored var tonePlayer: @MainActor (Double) async -> Void = { await ReferenceTone.play(frequency: $0) }
     /// Which tap's windows count: one still queued from a tap that was replaced or closed carries the old listener's clock and is dropped.
     @ObservationIgnored private(set) var tapGeneration = 0
     @ObservationIgnored private var tapSource: (node: AVAudioNode, format: AVAudioFormat)?
@@ -197,6 +199,8 @@ public final class Tuner {
     @ObservationIgnored private var holdString: Int?
     /// Counts each permission ask, so only the latest one goes on to open the microphone once the answer comes.
     @ObservationIgnored private var askCount = 0
+    @ObservationIgnored private var pageShows = false
+    @ObservationIgnored private var inFront = true
 
     /// `kind` is the instrument; left out it follows the tuning's instrument (a guitar is the acoustic one).
     public init(kind: TunerKind? = nil, tuning: Tuning = .guitarStandard, referenceA: Double = TunerReference.standard) {
@@ -273,12 +277,30 @@ public final class Tuner {
         }
     }
 
-    /// Asks for the microphone now, then listens. Safe to call again; a second call while listening or asking does nothing. A `stop()`
-    /// during the permission question ends the listen before it starts.
-    public func start() async {
-        guard phase != .listening, phase != .asking else { return }
+    /// The Tuner page shows, or is left. Shown, it asks for the microphone, then listens; left, it closes the microphone, also when the
+    /// permission question or the start is still waiting.
+    public func page(shows: Bool) {
+        pageShows = shows
+        if shows { listenIfWanted() } else { stop() }
+    }
+
+    /// The app is in front, or behind another app or the lock screen, where the page does not show and the microphone would stay open, since
+    /// the app may play sound there. The locked string and the check marks stay for the return.
+    public func app(inFront: Bool) {
+        self.inFront = inFront
+        if inFront {
+            // A tuner a call stopped waits for iOS, and one that was refused for the person.
+            if phase == .off { listenIfWanted() }
+        } else if phase != .suspended {
+            close()
+        }
+    }
+
+    /// The phase moves here and not in the task: a page left before the task runs then finds something to end.
+    private func listenIfWanted() {
+        guard pageShows, inFront, phase != .listening, phase != .asking else { return }
         phase = phase.after(.want)
-        await askAndListen()
+        Task { await askAndListen() }
     }
 
     /// The permission answer and the engine, for `phase == .asking`: after `want`, and after iOS gave the audio back.
@@ -289,7 +311,7 @@ public final class Tuner {
         let ask = askCount
         // A page that was left meanwhile must not raise the microphone question.
         guard phase == .asking else { return }
-        let granted = await AVAudioApplication.requestRecordPermission()
+        let granted = await Self.microphone.ask()
         guard ask == askCount, phase == .asking else { return }
         guard granted else {
             phase = phase.after(.refused)
@@ -304,7 +326,7 @@ public final class Tuner {
         PlaybackSession.shared.startListening(by: self, onSystemEvent: { [weak self] in self?.systemEvent($0) })
         // The claim a call kept through a note ends here: the tuner is a listener again, and its handler stays with that.
         PlaybackSession.shared.release(by: self)
-        let input = engine.inputNode
+        let input = Self.microphone.input(engine)
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else {
             PlaybackSession.shared.stopListening(by: self)
@@ -316,9 +338,8 @@ public final class Tuner {
             PlaybackSession.shared.stopListening(by: self)
             return false
         }
-        engine.prepare()
         do {
-            try engine.start()
+            try Self.microphone.start(engine)
         } catch {
             input.removeTap(onBus: 0)
             PlaybackSession.shared.stopListening(by: self)
@@ -340,6 +361,10 @@ public final class Tuner {
             phase = phase.after(.systemStopped)
         case .systemResumed(let shouldResume):
             guard phase == .suspended else { return }
+            guard inFront else {
+                close()
+                return
+            }
             phase = phase.after(.systemResumed(shouldResume: shouldResume))
             if phase == .asking { Task { await askAndListen() } }
         default: break
@@ -352,15 +377,15 @@ public final class Tuner {
         PlaybackSession.shared.stopListening(by: self)
     }
 
-    /// Takes the tap off the node it was put on and stops the engine. Only `openMicrophone` reads `engine.inputNode`, because reading it makes the
+    /// Takes the tap off the node it was put on and stops the engine. Only `openMicrophone` reads the engine's input node, because reading it makes the
     /// audio unit: a tuner that never opened the microphone, as in the unit tests, must make none, since in a dark wake a made one aborts the app
     /// 9 seconds later (ios/README.md).
     private func closeInput() {
         tapSource?.node.removeTap(onBus: 0)
-        engine.stop()
+        Self.microphone.stop(engine)
     }
 
-    /// Puts the tap on `node`: the microphone's input in `start()`, and an engine that plays a recording in the unit tests.
+    /// Puts the tap on `node`: the microphone's input in `openMicrophone()`, and an engine that plays a recording in the unit tests.
     public func listen(to node: AVAudioNode, format: AVAudioFormat) throws {
         tapSource = (node, format)
         restart()
@@ -385,9 +410,13 @@ public final class Tuner {
         }
     }
 
-    public func stop() {
+    func stop() {
+        close()
+        clearSession()
+    }
+
+    private func close() {
         stopNote(reopen: false)
-        defer { clearSession() }
         // A claim kept through a call that ended a note.
         PlaybackSession.shared.release(by: self)
         if phase == .listening || phase == .suspended {

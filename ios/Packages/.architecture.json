@@ -98,23 +98,23 @@
     {
       "name": "tuner microphone",
       "in": "Practice audio",
-      "about": "When the tuner's microphone is open. ListenPhase.after is the one function; Tools sends want and unwant from its page and its segment, so a stop during the permission question is not lost, and a call closes the microphone and opens it again when iOS says it may. Hear the note closes the microphone and keeps the phase at listening, the tuner holding the session for the note so a call still reaches it: the call ends the note and moves to suspended, the tuner keeps its claim through the call so it still hears iOS give the audio back, and the end of a note or the audio coming back opens the microphone again.",
+      "about": "When the tuner's microphone is open. ListenPhase.after is the one function; Tools tells the tuner whether its page shows and whether the app is in front; it wants the microphone only while both hold, and the phase moves to asking at once, so a page left before the listen starts or during the permission question is not lost. A call closes the microphone, and the tuner opens it again when iOS says it may. Hear the note closes the microphone and keeps the phase at listening, the tuner holding the session for the note so a call still reaches it: the call ends the note and moves to suspended, the tuner keeps its claim through the call so it still hears iOS give the audio back, and the end of a note or the audio coming back opens the microphone again.",
       "states": ["off", "asking", "listening", "suspended", "denied", "unavailable"],
       "moves": [
-        { "from": "off", "to": "asking", "why": "the Tuner page is shown", "by": "Practice audio" },
+        { "from": "off", "to": "asking", "why": "the Tuner page is shown, or the app is back in front of it", "by": "Practice audio" },
         { "from": "asking", "to": "listening", "why": "the person allowed the microphone", "by": "Practice audio" },
         { "from": "asking", "to": "denied", "why": "the person refused the microphone", "by": "Practice audio" },
-        { "from": "asking", "to": "off", "why": "the page was left during the question", "by": "Practice audio" },
+        { "from": "asking", "to": "off", "why": "the page was left, or the app went behind another one, before the listen began", "by": "Practice audio" },
         { "from": "asking", "to": "unavailable", "why": "the device has no input or the engine failed", "by": "Practice audio" },
-        { "from": "listening", "to": "off", "why": "the page is left", "by": "Practice audio" },
+        { "from": "listening", "to": "off", "why": "the page is left, or the app goes behind another one", "by": "Practice audio" },
         { "from": "listening", "to": "suspended", "why": "iOS took the audio for a call", "by": "Practice audio" },
         { "from": "suspended", "to": "asking", "why": "iOS gave the audio back, or the person returns to the page", "by": "Practice audio" },
-        { "from": "suspended", "to": "off", "why": "the page is left", "by": "Practice audio" },
+        { "from": "suspended", "to": "off", "why": "the page is left, or iOS gave the audio back while the app was behind another one", "by": "Practice audio" },
         { "from": "unavailable", "to": "asking", "why": "the Tuner page is shown again", "by": "Practice audio" },
         { "from": "asking", "to": "suspended", "why": "iOS took the audio during the question", "by": "Practice audio" },
         { "from": "listening", "to": "unavailable", "why": "the engine failed", "by": "Practice audio" },
         { "from": "denied", "to": "asking", "why": "the Tuner page is shown again", "by": "Practice audio" },
-        { "from": "unavailable", "to": "off", "why": "the page is left", "by": "Practice audio" }
+        { "from": "unavailable", "to": "off", "why": "the page is left, or the app goes behind another one", "by": "Practice audio" }
       ]
     },
     {

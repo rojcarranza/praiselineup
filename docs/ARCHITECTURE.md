@@ -310,6 +310,7 @@ R21 has a Lean proof, `proofs/Rules/R21.lean`.
 R2 and R5 are checked on the spec `proofs/tla/SongSync.tla`.
 R9 and R11 are stated in the spec `proofs/tla/SessionGroups.tla`, and wait for a fix.
 R10 is stated in the spec `proofs/tla/PushRegistration.tla`, and waits for a fix.
+R12 is checked on the spec `proofs/tla/SoundSession.tla`.
 R28 and R29 are stated in the spec `proofs/tla/DatesAndFeed.tla`, and wait for a fix.
 R32 has a Lean proof, `proofs/Rules/R32.lean`, of a design the app does not follow yet, and waits for a fix.
 The others have no spec or proof yet, and each one's piece writes it: a TLA+ spec where the rule turns on the order of events, a Lean proof where it must hold for every input.
@@ -334,6 +335,12 @@ R2 and R5 hold in the spec for every order of two leaders' phones, two edits, on
 `proofs/cases/R2.sh` and `R5.sh` tie them to the app: the program `SongSyncCases` in `proofs/cases/app/` plays the order that breaks each rule in the spec, and other orders like it, on two phones, and holds the rule after every step.
 It makes the calls the screens make, and a pretend server answers.
 That server lists a deleted song, marked as deleted, also when a phone reads the whole group again, as the real one does; R5 rests on it.
+R12 holds in the spec for every order of a page shown or left, the app behind another one or back, the answer to the microphone question, calls, Hear the note and the click, within the bounds in `proofs/tla/R12.cfg`.
+`proofs/cases/R12.sh` ties it to the app: the program `SoundReplay` in `proofs/cases/app/` plays the orders that broke the rule, others like them and every short order after a few of them on the app's own tuner and sound session, and holds the rule after every step.
+A stand-in takes the place of the microphone and of the permission question, so nothing is recorded, and the program sends the notices iOS sends for a call.
+It repeats what the Tools page tells the tuner; `ToolsTunerPageTests` checks the page itself, with a stand-in for stage mode, which it covers and announces as `RootView` does.
+A sheet over the page, such as the tuner's own list of tunings, counts as the page showing, and so does an app that is inactive but still on screen.
+Neither reaches a real microphone or a real phone call.
 R3 does not hold today: Edit chart's Save sends the whole song, and does not ask when a teammate changed only its tempo ([#1485](https://github.com/rojcarranza/praiselineup/issues/1485)).
 R9 and R11 do not hold today: a group song's saved versions and a person's song settings stay on the phone after Sign out, and the next person of that group who signs in there sees them ([#1496](https://github.com/rojcarranza/praiselineup/issues/1496)).
 The spec keeps both rules once those copies leave with the rest, for every order of two sign-ins, one join, one leave and one removal by a leader.
