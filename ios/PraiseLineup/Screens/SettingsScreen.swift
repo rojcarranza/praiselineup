@@ -64,7 +64,7 @@ struct SettingsScreen: View {
     }
 
     private var syncGroup: some View {
-        let waiting = store.waitingChangeCount
+        let waiting = store.changesToSend
         let title: String =
             switch sync.status.outcome {
             case .idle where sync.status.isRunning: "Syncing"

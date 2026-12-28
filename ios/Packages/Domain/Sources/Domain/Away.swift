@@ -80,10 +80,14 @@ public struct MyAway: Codable, Equatable, Sendable {
     public var ranges: [AwayRange] = []
     /// Changed here and not yet taken by the server, so the server's copy must not overwrite it.
     public var unsent: Bool?
+    /// Holds only days added here before the server's list was ever read. The server takes a list whole, so these are never sent alone:
+    /// they join its days at the first read. Never set together with `unsent`.
+    public var unread: Bool?
 
-    public init(userID: UUID? = nil, ranges: [AwayRange] = [], unsent: Bool? = nil) {
+    public init(userID: UUID? = nil, ranges: [AwayRange] = [], unsent: Bool? = nil, unread: Bool? = nil) {
         self.userID = userID
         self.ranges = ranges
         self.unsent = unsent
+        self.unread = unread
     }
 }

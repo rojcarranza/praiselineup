@@ -9,9 +9,11 @@ extension Store {
 
     /// Replaces this person's away ranges, leaving out those that have ended. For a signed-in person the list stays marked unsent until the
     /// server has it. That holds with no group open too, or the first full round once one opens would bring the server's older list back.
+    /// Before the server's list was ever read here, the ranges are only what was added on this phone, and wait for that read instead.
     func setMyAway(_ ranges: [AwayRange]) {
         let kept = Array(Set(ranges.filter { !$0.hasEnded() })).sorted()
-        mutate { $0.myAway = MyAway(userID: $0.account?.user.id, ranges: kept, unsent: $0.account != nil ? true : nil) }
+        let unread = awayNeverRead
+        mutate { $0.myAway = MyAway(userID: $0.account?.user.id, ranges: kept, unsent: $0.account != nil && !unread ? true : nil, unread: unread ? true : nil) }
         if isSynced { onOutboxChange?() }
     }
 
@@ -20,6 +22,15 @@ extension Store {
 
     /// Whether this person changed their list here and the server has not taken it yet.
     var awayUnsent: Bool { contentState.myAway.unsent == true && contentState.myAway.userID != nil && contentState.myAway.userID == myUserID }
+
+    /// Whether a person is signed in whose list this phone has not read from the server.
+    private var awayNeverRead: Bool {
+        guard let me = state.account?.user.id else { return false }
+        return state.myAway.userID != me || state.myAway.unread == true
+    }
+
+    /// What Settings and the sign-out question count as not sent: `waitingChangeCount`, and the away days that wait for the list to be read.
+    var changesToSend: Int { waitingChangeCount + (contentState.myAway.unread == true && !myAway.isEmpty ? 1 : 0) }
 
     /// The server took `sent` and keeps `kept`. A change made while it was on its way stays unsent, to go next.
     func awaySent(_ sent: [AwayRange], kept: [AwayRange]) {
@@ -38,9 +49,18 @@ extension Store {
         }
     }
 
-    /// The server's copy of this person's list wins, unless a change made here is still waiting to be sent.
+    /// The server's copy of this person's list wins, unless a change made here is still waiting to be sent. Days added here before the
+    /// list was ever read join it, and the joined list goes to the server next.
     func adoptMyAway(_ ranges: [AwayRange], for userID: UUID) {
-        guard myUserID == userID, !awayUnsent, ranges.sorted() != myAway || state.myAway.userID != userID else { return }
+        guard myUserID == userID, !awayUnsent else { return }
+        let added = awayNeverRead ? myAway.filter { !$0.hasEnded() && !ranges.contains($0) } : []
+        guard added.isEmpty else {
+            // In one step, so a phone that stops here has either the days that wait or the joined list to send.
+            mutate { $0.myAway = MyAway(userID: userID, ranges: (ranges.filter { !$0.hasEnded() } + added).sorted(), unsent: true) }
+            onOutboxChange?()
+            return
+        }
+        guard awayNeverRead || ranges.sorted() != myAway else { return }
         mutate { $0.myAway = MyAway(userID: userID, ranges: ranges.sorted()) }
     }
 

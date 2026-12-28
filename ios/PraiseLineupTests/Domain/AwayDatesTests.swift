@@ -28,8 +28,8 @@ final class AwayDatesTests: SyncTestCase {
 
     func testAMembersAwayDatesReachTheServerWholeAndOfflineTheyWait() async {
         let (store, _, engine) = await signedIn(role: "member")
-        await engine.syncNow()
         let kept = stubAwayServer()
+        await engine.syncNow()
 
         SyncStub.offline = true
         store.addAway(christmas)
@@ -68,10 +68,85 @@ final class AwayDatesTests: SyncTestCase {
         XCTAssertEqual(store.myAway, [weekend, christmas], "an answer read before the edit does not undo it")
     }
 
-    /// A test server from before away dates answers 404: the list stays on the phone and goes once a full round finds the route.
+    /// Intent (issue #1592): away days added on a phone that has not read the person's list yet join the days the server holds, and never
+    /// replace them. Each move is made on a new phone after sign-in, in one of the states its first full round can be in, with a group open and
+    /// with none; the server holds the Christmas week, marked on another phone.
+    func testAwayDaysAddedBeforeTheListIsReadJoinTheServersOnes() async {
+        let newYear = AwayRange(startsOn: "2036-12-31", endsOn: "2037-01-01")
+        let moves: [(name: String, make: (Store) -> Void, left: [AwayRange])] = [
+            ("add", { $0.addAway(self.weekend) }, [weekend]),
+            (
+                "add two and take one off",
+                {
+                    $0.addAway(newYear)
+                    $0.addAway(self.weekend)
+                    $0.removeAway(newYear)
+                }, [weekend]
+            ),
+            (
+                "add and take it off",
+                {
+                    $0.addAway(self.weekend)
+                    $0.removeAway(self.weekend)
+                }, []
+            ),
+            ("add the days the server has", { $0.addAway(self.christmas) }, []),
+        ]
+        for read in FirstRead.allCases {
+            for move in moves {
+                let order = "\(read.rawValue), \(move.name)"
+                stubChurch(role: "member")
+                let listed = SyncStub.routes["GET churches"]
+                let kept = stubAwayServer(keeping: [christmas])
+                if read == .noGroup { SyncStub.routes["GET churches"] = { _ in (200, "[]") } }
+                let (store, account, engine) = await device(at: dir.appendingPathComponent(order, isDirectory: true))
+                let answered = SyncStub.routes["GET me/away"]
+                switch read {
+                case .notStarted, .noGroup: move.make(store)
+                case .failed, .missing:
+                    SyncStub.routes["GET me/away"] = { _ in (read == .missing ? 404 : 503, #"{"error":true,"reason":"No answer"}"#) }
+                    await engine.syncNow()
+                    move.make(store)
+                    await engine.syncLight()
+                    SyncStub.routes["GET me/away"] = answered
+                case .onItsWay:
+                    SyncStub.routes["GET me/away"] = { body in
+                        SyncStub.routes["GET me/away"] = answered
+                        move.make(store)
+                        return answered!(body)
+                    }
+                }
+                XCTAssertEqual(kept(), [christmas], "\(order): nothing replaces the list before it is read")
+                if read != .onItsWay { XCTAssertEqual(store.changesToSend, move.name == "add and take it off" ? 0 : 1, "\(order): counted as not sent") }
+
+                SyncStub.routes["GET churches"] = listed
+                if read == .noGroup { await account.restore() }
+                await engine.syncNow()
+                let wanted = (move.left + [christmas]).sorted()
+                XCTAssertEqual(store.myAway, wanted, "\(order): shown once the list is read")
+                await engine.syncLight()
+                XCTAssertEqual(kept(), wanted, "\(order): on the server, for the leaders and their other phones")
+                XCTAssertEqual(store.changesToSend, 0, "\(order): waits no longer")
+            }
+        }
+    }
+
+    /// Where a new phone's first read of the list stands when the person changes it.
+    private enum FirstRead: String, CaseIterable {
+        case notStarted = "before the first round"
+        case failed = "after a round that could not read it"
+        case missing = "after a round on a server from before away dates"
+        case onItsWay = "while the answer is on its way"
+        case noGroup = "with no group open"
+    }
+
+    /// A server put back to a version from before away dates answers 404: the list stays on the phone and goes once a full round finds the route.
     func testAServerWithoutAwayDatesKeepsTheListUntilItHasThem() async {
         let (store, _, engine) = await signedIn(role: "member")
+        _ = stubAwayServer()
         await engine.syncNow()
+        SyncStub.routes["GET me/away"] = nil
+        SyncStub.routes["PUT me/away"] = nil
         store.addAway(christmas)
         await engine.syncNow()
         XCTAssertTrue(store.awayUnsent)
