@@ -10,7 +10,7 @@ The rule the bounded check holds the real tally to: a run is let in exactly when
 planned ones come to at most 150, in whatever order runs start, end and are killed.
 
 The rule a second bounded check holds a run to: a stop sent to it at any moment, also right as its tests start, ends the tests and
-counts the minutes they took (issue #ISSUE). Before, one that came between xcodebuild's start and the line that took over the signals
+counts the minutes they took (issue #1597). Before, one that came between xcodebuild's start and the line that took over the signals
 ended only the program that counts, on a busy Mac now and then: xcodebuild went on, and the run was counted with its plan.
 
 Log lines are copied from the full run of 26 December 2026. Run with: python3 ios/Tools/test_ui_minutes.py
@@ -473,10 +473,11 @@ class RunsThroughTheSimulatorScript(simulators.TaskWorkingCopy):
         return run
 
     def goes_on_until_stopped(self):
-        """Makes the stand-in for xcodebuild one that notes the stop that ends it."""
+        """Makes the stand-in for xcodebuild one that notes the stop that ends it, and ends by itself when this file was killed."""
         traps = "".join(f"trap 'echo \"stopped\" >> \"$PL_MARKS\"; exit {128 + number}' {number:d}\n" for number in ui_minutes.STOPS)
         with open(os.path.join(self.tmp.name, "bin", "xcodebuild"), "w") as f:
-            f.write(f'#!/bin/sh\n{traps}echo "xcodebuild going" >> "$PL_MARKS"\nwhile :; do sleep 0.1; done\n')
+            f.write(f'#!/bin/sh\n{traps}echo "xcodebuild going" >> "$PL_MARKS"\n'
+                    "i=0; while [ $i -lt 1200 ]; do sleep 0.1; i=$((i + 1)); done\n")
 
     def test_a_stopped_run_passes_the_stop_on_and_counts_what_it_took(self):
         run = self.going(xcodebuild([EDITED]))
@@ -491,18 +492,27 @@ class RunsThroughTheSimulatorScript(simulators.TaskWorkingCopy):
         self.assertEqual(run.wait(timeout=20), 143)
         self.assertIn("stopped", self.changes())
 
-    def test_a_stop_at_any_step_of_a_run_ends_its_tests_and_counts_what_they_took(self):
+    # kill reaches the one program it names; a closed terminal and Control-C reach every program of the run.
+
+    def test_a_kill_at_any_step_of_a_run_ends_its_tests_and_counts_what_they_took(self):
+        self.holds_at_every_step(signal.SIGTERM, group=False)
+
+    def test_a_closed_terminal_at_any_step_of_a_run_ends_its_tests_and_counts_what_they_took(self):
+        self.holds_at_every_step(signal.SIGHUP, group=True)
+
+    def test_control_c_at_any_step_of_a_run_ends_its_tests_and_counts_what_they_took(self):
+        self.holds_at_every_step(signal.SIGINT, group=True)
+
+    def holds_at_every_step(self, number, group):
         self.goes_on_until_stopped()
         self.env["PL_STEP"] = os.path.join(self.tmp.name, "step.txt")
-        # kill reaches the one program it names; Control-C and a closed terminal reach every program of the run.
-        for number, group in ((signal.SIGTERM, 0), (signal.SIGHUP, 1), (signal.SIGINT, 1)):
-            step = ""
-            for steps in itertools.takewhile(lambda _: step != "waits for its tests", itertools.count()):
-                step, wrong = self.stopped_at(steps, number, group)
-                with self.subTest(stop=number.name, group=bool(group), step=step):
-                    self.assertEqual(wrong, [])
-            # The steps that start xcodebuild were among them, not only those before it.
-            self.assertGreater(steps, 50)
+        step = ""
+        for steps in itertools.takewhile(lambda _: step != "waits for its tests", itertools.count()):
+            step, wrong = self.stopped_at(steps, number, group)
+            with self.subTest(step=step):
+                self.assertEqual(wrong, [])
+        # The steps that start xcodebuild were among them, not only those before it.
+        self.assertGreater(steps, 50)
 
     def test_a_stop_while_git_looks_up_the_tally_does_not_lose_the_count(self):
         """A second Control-C reaches the git that ui_minutes.py runs once the tests have ended, as the first does the one before them."""
@@ -514,17 +524,22 @@ class RunsThroughTheSimulatorScript(simulators.TaskWorkingCopy):
         for count, number in enumerate(ui_minutes.STOPS, 1):
             with self.subTest(stop=number.name):
                 self.env["PL_GIT_STOP"] = number.name.removeprefix("SIG")
-                run = self.starts([os.path.join(self.root, "ios/Tools/ui_minutes.py")], xcodebuild([EDITED]))
-                self.assertEqual(run.wait(timeout=60), 128 + number)
+                run = self.ended([os.path.join(self.root, "ios/Tools/ui_minutes.py")], xcodebuild([EDITED]))
+                self.assertEqual(run.returncode, 128 + number)
                 self.assertEqual(self.changes().count("git stopped"), 2 * count, "no stop came while git ran before and after the tests")
                 self.assertIsNotNone(self.tallied()[-1]["spent"])
 
-    def starts(self, python, program):
-        """ui_minutes.py run in a process group of its own, whose Control-C counts also when this file runs in the background."""
+    def ended(self, python, program):
+        """A ui_minutes.py run that ended, in a process group of its own, whose Control-C counts also when this file runs in the
+        background. One that goes on is ended here: by the time of a cleanup, its id could be another program's."""
         run = subprocess.Popen([sys.executable, "-I", *python, "run", "--device", "iPhone 18 Pro", "--", *program], env=self.env,
                                stderr=subprocess.DEVNULL, start_new_session=True,
                                preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
-        self.addCleanup(end_group, run.pid)
+        try:
+            run.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            end_group(run.pid)
+            raise
         return run
 
     def stopped_at(self, steps, number, group):
@@ -532,8 +547,8 @@ class RunsThroughTheSimulatorScript(simulators.TaskWorkingCopy):
         with contextlib.suppress(FileNotFoundError):
             os.remove(ui_minutes.tally(self.root).path)
         began, wrong = time.time(), []
-        run = self.starts(["-c", STOPPED_AT, os.path.dirname(self.script), str(steps), str(int(number)), str(group)], xcodebuild([EDITED]))
-        if run.wait(timeout=60) not in (-number, 128 + number):
+        run = self.ended(["-c", STOPPED_AT, os.path.dirname(self.script), str(steps), str(int(number)), str(int(group))], xcodebuild([EDITED]))
+        if run.returncode not in (-number, 128 + number):
             wrong.append(f"it ended with {run.returncode}")
         took = time.time() - began
         if not self.ends(run.pid):
