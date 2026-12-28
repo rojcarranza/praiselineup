@@ -311,9 +311,12 @@ NotSentUITests/testARefusedDateOnTheScheduleOpensWithItsReason	18	26
 NotSentUITests/testARefusedSongIsMarkedInTheLibrary	13	15
 NotSentUITests/testPhotographTheRefusedDatesAndSong	-	-	runs only with PL_SHOTS_DIR
 NotificationSettingsUITests/testAKindIsMutedOnItsOwnAndStaysMutedAfterARelaunch	12	16
+OpenSongUITests/testAPushAsksAboutAnUnsavedChordUnderAnotherTab	24	-
 OpenSongUITests/testASongTakenOutOfADatesSetlistClosesOnTheIPhoneAndItsDateStaysOpen	22	-
 OpenSongUITests/testASongTakenOutOfThisSundaysSetlistClosesOnTheIPhone	20	-
 OpenSongUITests/testAnUnsavedChordOutlivesItsSongLeavingTheSetlistOnAnotherTab	37	-
+OpenSongUITests/testAnUnsavedChordWaitsWhileAnotherGroupIsOpen	21	-
+OpenSongUITests/testStartingAGroupAndLeavingOneAskAboutAnUnsavedChord	24	-
 OpenSongUITests/testTurningALargeIPhoneKeepsTheOpenSong	-	-	runs only on an iPhone as wide as a Pro Max
 OpenSongUITests/testTurningALargeIPhoneKeepsTheToolsPick	-	-	runs only on an iPhone as wide as a Pro Max
 OwnerAdminUITests/testAMemberSeesTheAnnouncementBannerAndNoAdminRow	21	20
