@@ -8,7 +8,8 @@
    - UpKeepsItsPlace: a simulator up booted stays booted until down.
    - KeepsItsPlace: no command boots a simulator ahead of one that joined the line before it, also when that one finds its place
      taken and waits again or its simulator does not boot, unless that one gave up its turn to a run that holds the Mac's memory
-     (Yield) or to another task as its own has a simulator (GoBack), or gave up its boot (GiveUp).
+     (Yield) or to another task as its own has a simulator (GoBack), or gave up its boot (GiveUp). One that was stopped while it waited
+     (Stop) has its place again once it runs again, but nobody waits for it meanwhile, nor for its return once a place was in sight.
    - KeepsOnePlace: a command never takes a place while its task has another simulator that is used or that up booted, and a command of
      another task waits in the line.
    - JoinsTheLine: a command whose simulator a run left booted joins the line, like any other, while a command of another task waits there.
@@ -41,14 +42,22 @@
    While another task waits a task keeps one place (OneIsEnough): its command goes back to the end of the line (GoBack), and one whose
    simulator only waits joins the line too. OwnerOf says whose a simulator is; a settings file gives one task two with TwoDevices. With
    Broken = "keepsTwo" a command takes the place all the same, and with "skipsLine" one whose simulator is booted never joins, as before.
-   Not modelled: a run started inside a run on the same simulator, which does not wait, how an app's copy knows the other app's simulators, programs run outside the script, a command killed
-   outright, deleted simulators, sweep, and how long the script waits before it yields.
+   A command stopped while it waits leaves its ticket, which nobody waits for, and its next run takes that ticket back (Place) unless the hour
+   for it is over (Forget). So one can come back ahead of the command at the front of the line, which alone counts the free places and holds the
+   turn for that: it gives the turn up only when it looks again (GiveTurn). MayStop says which commands are ever stopped, none unless a settings
+   file names some; only then does the turn have steps of its own, as without a stop the front of the line is the first ticket.
+   With Broken = "stopLoses" a stopped command's next run joins the end of the line, as before; with "noTurn" one that comes back does not wait
+   for the turn, and with "keepsTurn" the command at the front never steps back for it.
+   Not modelled: a command stopped while its simulator boots, how long a ticket is kept, and that one whose simulator was booted meanwhile
+   leaves its ticket for its task's next wait (here it is gone). Nor a run started inside a run on the same simulator, which does not wait,
+   how an app's copy knows the other app's simulators, programs run outside the script, deleted simulators, sweep, and how long the script
+   waits before it yields.
    Run it with python3 ios/Tools/check_specs.py TaskSimulators. *)
 EXTENDS Naturals, Sequences, FiniteSets, TLC
 
 CONSTANTS Tasks, Commands, TaskOf, Kinds, Broken
 
-VARIABLES on, idle, old, mark, pinned, pc, kind, seen, line, came, inner, gone
+VARIABLES on, idle, old, mark, pinned, pc, kind, seen, line, came, inner, gone, turn, away, late
 
 \* Two commands of one task, and one each of two others.
 CONSTANTS ta, tb, tc, a1, a2, b1, z1
@@ -60,7 +69,12 @@ AppOf == ta :> "one" @@ tb :> "two" @@ tc :> "two"
 OwnerOf == [t \in Tasks |-> t]
 TwoDevices == ta :> ta @@ tb :> ta @@ tc :> tc
 
-vars == <<on, idle, old, mark, pinned, pc, kind, seen, line, came, inner, gone>>
+MayStop == {}
+OneCommand == {a1}
+AnyCommand == Commands
+
+stops == <<turn, away, late>>
+vars == <<on, idle, old, mark, pinned, pc, kind, seen, line, came, inner, gone, turn, away, late>>
 
 Init ==
   /\ on = [t \in Tasks |-> FALSE]      \* the simulator is booted
@@ -77,12 +91,16 @@ Init ==
   \* without one, or "own" with one it took itself.
   /\ inner = [c \in Commands |-> "no"]
   /\ gone = {}                         \* the files that say a run the Mac's line let in found no place
+  /\ turn = "none"                     \* the command at the front of the line, or that was when it left
+  /\ away = {}                         \* the stopped commands whose ticket is kept
+  /\ late = {}                         \* those that came back once the command with the turn had a place in sight
 
 \* A run holds its simulator from its claim to its end, and up from its claim until it answers.
 Held(t) == \E c \in Commands : TaskOf[c] = t /\ pc[c] \in {"boot", "answer", "running"}
 InUse(t) == Broken # "inUse" /\ Held(t)
 Running == {t \in Tasks : on[t]}
 InLine(c) == \E i \in 1..Len(line) : line[i] = c
+Live(c) == InLine(c) /\ c \notin away
 Without(q, c) == SelectSeq(q, LAMBDA d : d # c)
 Outer(c) == kind[c] = "sized" /\ inner[c] = "no"
 HoldsMemory(c) == inner[c] # "no" \/ (kind[c] = "inside" /\ pc[c] # "start")
@@ -94,7 +112,7 @@ OtherRun(c) ==
 OnlyWaits(t) == idle[t] /\ on[t] /\ ~InUse(t)
 SameTask(t, u) == OwnerOf[t] = OwnerOf[u]
 HasAnother(c) == \E t \in Tasks \ {TaskOf[c]} : SameTask(t, TaskOf[c]) /\ on[t] /\ ~OnlyWaits(t)
-AnotherWaits(c) == \E i \in 1..Len(line) : ~SameTask(TaskOf[line[i]], TaskOf[c])
+AnotherWaits(c) == \E i \in 1..Len(line) : Live(line[i]) /\ ~SameTask(TaskOf[line[i]], TaskOf[c])
 OneIsEnough(c) == HasAnother(c) /\ AnotherWaits(c)
 MemoryFree == \A c \in Commands : ~HoldsMemory(c)
 SameApp(t, u) == AppOf[t] = AppOf[u]
@@ -102,6 +120,13 @@ SameApp(t, u) == AppOf[t] = AppOf[u]
 FileOf(c) == IF Broken = "oneFile" THEN TaskOf[c] ELSE c
 \* c is at the front of the line; the others that run and take a place, as c's copy of the script counts them.
 AtFront(c) == Head(SelectSeq(line, LAMBDA d : Broken # "appLine" \/ SameApp(TaskOf[d], TaskOf[c]))) = c
+Stopping == MayStop # {}
+LiveAhead(c) == \E i, j \in 1..Len(line) : i < j /\ line[j] = c /\ Live(line[i])
+TurnFree(c) == turn \in {"none", c} \/ ~Live(turn) \/ Broken = "noTurn"
+\* c looks for a place now.
+Looks(c) == IF Stopping THEN pc[c] = "turn" ELSE pc[c] = "look" /\ AtFront(c)
+\* c goes on to its boot without asking again who is ahead, unless it finds no place.
+PlaceInSight(c) == pc[c] \in {"turn", "heavy", "claim", "boot"} \/ (pc[c] = "place" /\ inner[c] # "no")
 OthersCounted(t) == {u \in Running \ {t} : Broken # "appCount" \/ SameApp(u, t)}
 
 Start(c) ==
@@ -152,63 +177,109 @@ WaitAgain(c) ==
   /\ seen' = [seen EXCEPT ![c] = FALSE]
   /\ UNCHANGED <<on, idle, old, mark, pinned, kind, line, came, inner>>
 
-\* A booted simulator needs no turn in the line, unless it only waits and another task does too; any other command joins its end, but a run in the Mac's line that kept no turn
-\* waits behind nobody here, as it holds memory.
+\* A booted simulator needs no turn in the line, unless it only waits and another task does too. Any other command joins its end, or takes back
+\* the ticket it kept when it was stopped. A run in the Mac's line that kept no turn waits behind nobody here, as it holds memory.
 Place(c) ==
   /\ pc[c] = "place"
-  /\ IF on[TaskOf[c]] /\ (Broken = "skipsLine" \/ (~InLine(c) /\ (~OnlyWaits(TaskOf[c]) \/ ~AnotherWaits(c))))
-       THEN IF Outer(c)
-         THEN LeaveOuter(c)
-         ELSE /\ seen' = [seen EXCEPT ![c] = TRUE]
-              /\ pc' = [pc EXCEPT ![c] = "claim"]
-              /\ UNCHANGED <<on, idle, line, came, inner, gone>>
-       ELSE IF inner[c] = "none" /\ line # <<>>
-         THEN GiveBack(c)
+  /\ IF on[TaskOf[c]] /\ (Broken = "skipsLine" \/ (~Live(c) /\ (~OnlyWaits(TaskOf[c]) \/ ~AnotherWaits(c))))
+       THEN /\ IF c \in away
+                 THEN line' = Without(line, c) /\ came' = Without(came, c) /\ away' = away \ {c}
+                 ELSE UNCHANGED <<line, came, away>>
+            /\ IF Outer(c)
+                 THEN IF OtherRun(c)
+                   THEN pc' = [pc EXCEPT ![c] = "wait"] /\ UNCHANGED gone
+                   ELSE pc' = [pc EXCEPT ![c] = "heavy"] /\ gone' = gone \ {FileOf(c)}
+                 ELSE pc' = [pc EXCEPT ![c] = "claim"] /\ UNCHANGED gone
+            /\ seen' = [seen EXCEPT ![c] = IF Outer(c) THEN @ ELSE TRUE]
+            /\ UNCHANGED <<on, idle, inner, turn, late>>
+       ELSE IF inner[c] = "none" /\ \E d \in Commands : Live(d)
+         THEN GiveBack(c) /\ UNCHANGED stops
          ELSE /\ line' = IF InLine(c) THEN line ELSE Append(line, c)
               /\ came' = IF \E i \in 1..Len(came) : came[i] = c THEN came ELSE Append(came, c)
               /\ inner' = [inner EXCEPT ![c] = IF @ = "none" THEN "own" ELSE @]
-              /\ pc' = [pc EXCEPT ![c] = "look"]
+              /\ away' = away \ {c}
+              /\ late' = IF c \in away /\ turn \in Commands \ {c} /\ Live(turn) /\ PlaceInSight(turn) THEN late \cup {c} ELSE late
+              \* A run the Mac's line let in has the turn already, or is alone in the line.
+              /\ turn' = IF Stopping /\ inner[c] # "no" THEN c ELSE IF turn = c /\ ~Live(c) THEN "none" ELSE turn
+              /\ pc' = [pc EXCEPT ![c] = IF Stopping /\ inner[c] # "no" THEN "turn" ELSE "look"]
               /\ UNCHANGED <<on, idle, seen, gone>>
   /\ UNCHANGED <<old, mark, pinned, kind>>
+
+TakeTurn(c) ==
+  /\ Stopping /\ pc[c] = "look" /\ TurnFree(c)
+  /\ ~LiveAhead(c) \/ (Broken = "keepsTurn" /\ turn = c)
+  /\ pc' = [pc EXCEPT ![c] = "turn"]
+  /\ turn' = c
+  /\ late' = {}
+  /\ UNCHANGED <<on, idle, old, mark, pinned, kind, seen, line, came, inner, gone, away>>
+
+GiveTurn(c) ==
+  /\ Broken # "keepsTurn"
+  /\ pc[c] = "look" /\ turn = c /\ LiveAhead(c)
+  /\ turn' = "none"
+  /\ UNCHANGED <<on, idle, old, mark, pinned, pc, kind, seen, line, came, inner, gone, away, late>>
+
+\* A time limit or a kill ends the command while it waits, here or in the Mac's line.
+Stop(c) ==
+  /\ c \in MayStop /\ Live(c) /\ pc[c] \in {"look", "turn", "heavy", "claim"}
+  /\ pc' = [pc EXCEPT ![c] = "start"]
+  /\ inner' = [inner EXCEPT ![c] = "no"]
+  /\ away' = away \cup {c}
+  /\ line' = IF Broken = "stopLoses" THEN Without(line, c) ELSE line
+  /\ UNCHANGED <<on, idle, old, mark, pinned, kind, seen, came, gone, turn, late>>
+
+Forget(c) ==
+  /\ c \in away /\ pc[c] = "start"
+  /\ away' = away \ {c}
+  /\ line' = Without(line, c)
+  /\ came' = Without(came, c)
+  /\ UNCHANGED <<on, idle, old, mark, pinned, pc, kind, seen, inner, gone, turn, late>>
 
 \* A place is there, but this task has one and another task waits. A run the Mac's line let in gives the memory back first.
 GoBack(c) ==
   IF inner[c] # "no"
-    THEN GiveBack(c)
+    THEN GiveBack(c) /\ UNCHANGED turn
     ELSE /\ line' = Append(Without(line, c), c)
          /\ came' = Append(Without(came, c), c)
-         /\ UNCHANGED <<on, idle, pc, seen, inner, gone>>
+         /\ turn' = "none"
+         /\ pc' = [pc EXCEPT ![c] = "look"]
+         /\ UNCHANGED <<on, idle, seen, inner, gone>>
 
 \* c could take a place now. Its own simulator in use, or booted by up, has its place already.
 PlaceThere(c) ==
   LET t == TaskOf[c] IN
   IF on[t] THEN OnlyWaits(t) ELSE Cardinality(OthersCounted(t)) < 2 \/ \E w \in Tasks : OnlyWaits(w)
-GoesBack(c) == pc[c] = "look" /\ AtFront(c) /\ PlaceThere(c) /\ OneIsEnough(c)
+GoesBack(c) == Looks(c) /\ PlaceThere(c) /\ OneIsEnough(c)
+
+\* No place is there: c looks again later, and asks first who is ahead.
+LookAgain(c) == Stopping /\ pc' = [pc EXCEPT ![c] = "look"] /\ UNCHANGED <<on, idle, seen, line, came, inner, gone>>
 
 Look(c) ==
-  /\ pc[c] = "look" /\ AtFront(c)
+  /\ Looks(c)
   /\ LET t == TaskOf[c]
          place == Broken = "cap" \/ Cardinality(OthersCounted(t)) < 2
          waiting == {w \in Tasks : OnlyWaits(w)}
      IN
      IF GoesBack(c) /\ Broken # "keepsTwo"
        THEN GoBack(c)
-     ELSE IF Outer(c)
-       THEN (on[t] \/ place \/ waiting # {}) /\ LeaveOuter(c)
-     ELSE IF on[t]
-       THEN /\ seen' = [seen EXCEPT ![c] = TRUE]
-            /\ pc' = [pc EXCEPT ![c] = "claim"]
-            /\ UNCHANGED <<on, idle, line, came, inner, gone>>
-     ELSE IF place
-       THEN /\ pc' = [pc EXCEPT ![c] = "claim"]
-            /\ UNCHANGED <<on, idle, seen, line, came, inner, gone>>
-     ELSE IF waiting = {} /\ inner[c] # "no"
-       THEN GiveBack(c)
-     ELSE \E w \in waiting :   \* make room; the script takes the longest waiting, any waiting one here
-            /\ on' = [on EXCEPT ![w] = FALSE]
-            /\ idle' = [idle EXCEPT ![w] = FALSE]
-            /\ UNCHANGED <<pc, seen, line, came, inner, gone>>
-  /\ UNCHANGED <<old, mark, pinned, kind>>
+     ELSE /\ UNCHANGED turn
+          /\ IF Outer(c)
+               THEN IF on[t] \/ place \/ waiting # {} THEN LeaveOuter(c) ELSE LookAgain(c)
+             ELSE IF on[t]
+               THEN /\ seen' = [seen EXCEPT ![c] = TRUE]
+                    /\ pc' = [pc EXCEPT ![c] = "claim"]
+                    /\ UNCHANGED <<on, idle, line, came, inner, gone>>
+             ELSE IF place
+               THEN /\ pc' = [pc EXCEPT ![c] = "claim"]
+                    /\ UNCHANGED <<on, idle, seen, line, came, inner, gone>>
+             ELSE IF waiting = {}
+               THEN IF inner[c] # "no" THEN GiveBack(c) ELSE LookAgain(c)
+             ELSE \E w \in waiting :   \* make room; the script takes the longest waiting, any waiting one here
+                    /\ on' = [on EXCEPT ![w] = FALSE]
+                    /\ idle' = [idle EXCEPT ![w] = FALSE]
+                    /\ pc' = [pc EXCEPT ![c] = IF inner[c] = "no" THEN "look" ELSE @]
+                    /\ UNCHANGED <<seen, line, came, inner, gone>>
+  /\ UNCHANGED <<old, mark, pinned, kind, away, late>>
 
 \* The Mac's line lets the run in, which then looks for its place itself.
 Admit(c) ==
@@ -220,7 +291,7 @@ Admit(c) ==
 Yield(c) ==
   /\ Broken # "noYield"
   /\ pc[c] = "heavy" /\ InLine(c)
-  /\ \E d \in Commands : InLine(d) /\ kind[d] = "inside"
+  /\ \E d \in Commands : Live(d) /\ kind[d] = "inside"
   /\ line' = Without(line, c)
   /\ came' = Without(came, c)
   /\ UNCHANGED <<on, idle, old, mark, pinned, pc, kind, seen, inner, gone>>
@@ -312,34 +383,39 @@ Expire(t) ==
   /\ UNCHANGED <<old, mark, pinned, pc, kind, seen, line, came, inner, gone>>
 
 \* The next step of a command that has started.
-Step(c) == Place(c) \/ Look(c) \/ Admit(c) \/ WaitAgain(c) \/ RunEnded(c) \/ Yield(c) \/ Claim(c) \/ Boot(c) \/ GiveUp(c) \/ BootLeaves(c)
-  \/ Answer(c) \/ Finish(c)
+Step(c) ==
+  \/ Place(c) \/ TakeTurn(c) \/ GiveTurn(c) \/ Look(c)
+  \/ /\ UNCHANGED stops
+     /\ \/ Admit(c) \/ WaitAgain(c) \/ RunEnded(c) \/ Yield(c) \/ Claim(c) \/ Boot(c) \/ GiveUp(c) \/ BootLeaves(c) \/ Answer(c) \/ Finish(c)
 
 Next ==
-  \/ \E c \in Commands : Start(c) \/ Step(c)
-  \/ \E t \in Tasks : Down(t) \/ TenMinutesPass(t) \/ Expire(t)
+  \/ \E c \in Commands : (Start(c) /\ UNCHANGED stops) \/ Step(c) \/ Stop(c) \/ Forget(c)
+  \/ \E t \in Tasks : (Down(t) \/ TenMinutesPass(t) \/ Expire(t)) /\ UNCHANGED stops
 
 Spec == Init /\ [][Next]_vars
 
 \* For VIEW, so that TLC takes two states that differ only in what no later step reads as one: Start sets kind again, a new idle
-\* record sets old, and only Claim reads seen. came and pinned are read by rules alone, so a setup that checks one of those
-\* takes WithHistory.
+\* record sets old, only Claim reads seen, and a turn counts while its command is in the line. came, pinned and late are read by rules
+\* alone, so a setup that checks one of those takes WithHistory.
 ReadLater == <<on, idle, [t \in Tasks |-> idle[t] /\ old[t]], mark, pc, [c \in Commands |-> IF pc[c] = "start" THEN "none" ELSE kind[c]],
-               [c \in Commands |-> pc[c] = "claim" /\ seen[c]], line, inner, gone>>
-WithHistory == <<ReadLater, came, pinned>>
+               [c \in Commands |-> pc[c] = "claim" /\ seen[c]], line, inner, gone,
+               IF turn \in Commands /\ Live(turn) THEN turn ELSE "none", away>>
+WithHistory == <<ReadLater, came, pinned, late>>
 
 R15 == Cardinality(Running) <= 2
 
 RunHasItsSimulator == \A c \in Commands : pc[c] = "running" => on[TaskOf[c]]
 UpKeepsItsPlace == \A t \in Tasks : pinned[t] => on[t]
-KeepsItsPlace == \A c \in Commands : pc[c] = "boot" /\ ~on[TaskOf[c]] => Head(came) = c
+KeepsItsPlace ==
+  \A c \in Commands : pc[c] = "boot" /\ ~on[TaskOf[c]] =>
+    \E i \in 1..Len(came) : came[i] = c /\ \A j \in 1..(i - 1) : came[j] \in away \cup late
 \* A step in which c takes a place, or keeps the one a run left it: a sized run's command only turns to the Mac's line here.
-Takes(c) == pc[c] \in {"place", "look"} /\ pc'[c] \in {"claim", "heavy"}
+Takes(c) == pc[c] \in {"place", "look", "turn"} /\ pc'[c] \in {"claim", "heavy"}
 KeepsOnePlace ==
   [][\A c \in Commands : Takes(c) /\ OneIsEnough(c) => on[TaskOf[c]] /\ ~OnlyWaits(TaskOf[c])]_vars
 JoinsTheLine == [][\A c \in Commands : Takes(c) /\ OnlyWaits(TaskOf[c]) /\ AnotherWaits(c) => InLine(c)]_vars
 SomeoneElseCan ==
-  \A c \in Commands : GoesBack(c) => \E d \in Commands : InLine(d) /\ ~SameTask(TaskOf[d], TaskOf[c]) /\ ~HasAnother(d)
+  \A c \in Commands : GoesBack(c) => \E d \in Commands : Live(d) /\ ~SameTask(TaskOf[d], TaskOf[c]) /\ ~HasAnother(d)
 NoStandstill ==
   Cardinality(Running) < 2 /\ (\E c \in Commands : pc[c] # "start") => \E c \in Commands : ENABLED Step(c)
 
@@ -356,6 +432,9 @@ NothingHappens ==
 \* Expected to fail: shows that a task still gets to use two simulators at once.
 OneTaskNeverUsesTwo ==
   ~ \E c, d \in Commands : TaskOf[c] # TaskOf[d] /\ SameTask(TaskOf[c], TaskOf[d]) /\ pc[c] = "running" /\ pc[d] = "running"
+\* Expected to fail: shows that a stopped command comes back to the line ahead of one that waited on.
+StoppedNeverFirst ==
+  [][\A c \in away : ~(Live(c)' /\ \E i, j \in 1..Len(line) : i < j /\ line'[i] = c /\ Live(line[j]))]_vars
 \* Expected to fail: shows that a sized run gets to run in the place whose turn it kept.
 SizedNeverRuns == ~ \E c \in Commands : inner[c] = "kept" /\ pc[c] = "running"
 =============================================================================

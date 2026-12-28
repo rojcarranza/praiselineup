@@ -60,7 +60,7 @@ Size a line request from it, not from the line's peak-memory reading, which miss
 
 The scripts need Xcode, `python3` and macOS's `lockf`, and find the checkout two folders above themselves.
 
-1. Copy these files from `ios/Tools/` into the new project's `ios/Tools/`, unchanged: `task_simulator.sh`, `one_place_per_task.sh`, `build_in_checkout.sh`, `remove_app.sh`, `store_look.sh`, `close_pasteboard_link.sh`, `keep_keys_on_screen.sh`, `settle_simulator.py`, `run_cost.py`, `test_run_cost.py` and `ios_project.sh`.
+1. Copy these files from `ios/Tools/` into the new project's `ios/Tools/`, unchanged: `task_simulator.sh`, `one_place_per_task.sh`, `simulator_line.sh`, `build_in_checkout.sh`, `remove_app.sh`, `store_look.sh`, `close_pasteboard_link.sh`, `keep_keys_on_screen.sh`, `settle_simulator.py`, `run_cost.py`, `test_run_cost.py` and `ios_project.sh`.
    Leave `ui_minutes.py` and `limited/` out: they hold a change of this app to its limit of UI test minutes, and without them `run` counts none.
 2. Edit `ios_project.sh`, the one file that names the app: each setting says what it is in the comment above it.
    Give every app its own `prefix`.
@@ -90,6 +90,9 @@ The scripts need Xcode, `python3` and macOS's `lockf`, and find the checkout two
 - While a run of another task waits in the line, a task keeps one place: its next run joins the end of the line, though the last one left its simulator booted, and its run on a second simulator lets the others go first.
   With no other task waiting, a task may use both places.
   A copy older than this rule still skips the line and keeps both.
+- A command stopped while it waits in the line, as by its own time limit, keeps its place: the next run or `up` for the same simulator takes it back if it comes within `kept_limit` seconds (`ios/Tools/simulator_line.sh`).
+  Nobody waits for the stopped one meanwhile.
+  A copy older than this deletes the kept place of a stopped command that it stood behind.
 - A simulator that does not boot, as when the Mac is so loaded that launchd does not answer in time, is booted again while the run keeps its turn, `boot_tries` times in all with `<prefix>_SIM_BOOT_PAUSE` seconds between (both in `task_simulator.sh`).
   Then the run ends with simctl's status and has started nothing; a program that did start is never repeated.
 - One run at a time uses a simulator: a second run of the same task and device waits until the first ends.

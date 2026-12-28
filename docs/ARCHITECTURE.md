@@ -367,6 +367,7 @@ A sheet over the page, such as the tuner's own list of tunings, counts as the pa
 Neither reaches a real microphone or a real phone call.
 R15 holds in the spec for every order of three commands of two apps, one task each: runs with and without sizes, runs put inside the Mac's line by hand, `up`, `down`, simulators that wait too long, and boots that fail any number of times.
 That a task takes no second place while another task waits is not part of R15: the spec's `TaskSimulators-rules-two-devices*` runs check it, by hand with `ios/Tools/check_specs.py`, and `ios/Tools/test_one_place_per_task.py` plays it on the script.
+A command that is stopped in the line and takes its place back is not in `proofs/tla/R15.cfg`: the spec's `TaskSimulators-rules-stops*` runs check R15 with it, by hand, and one of the orders played on the script has it.
 `proofs/cases/R15.sh` ties it to the script: it plays the order that breaks the rule and others like it on the shipped `ios/Tools/task_simulator.sh` and an app's copy of it, and counts the running simulators after every boot.
 Stand-ins take the place of `simctl`, `ps`, `xcodebuild` and the Mac's line, so no real simulator boots.
 Neither covers a simulator booted outside the script, a copy of the script older than the shared limit, or the simulators of the full run and `gate_unit_tests.sh`, which the limit leaves out.

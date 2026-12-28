@@ -201,7 +201,7 @@ class ScratchSimulators(unittest.TestCase):
         """Copies the script and the ones it runs to tools; returns the script's path there."""
         os.makedirs(tools)
         for script in ("task_simulator.sh", "build_in_checkout.sh", "close_pasteboard_link.sh", "keep_keys_on_screen.sh", "remove_app.sh",
-                       "settle_simulator.py", "store_look.sh", "ios_project.sh", "one_place_per_task.sh"):
+                       "settle_simulator.py", "store_look.sh", "ios_project.sh", "one_place_per_task.sh", "simulator_line.sh"):
             shutil.copy(os.path.join(TOOLS, script), tools)
         return os.path.join(tools, "task_simulator.sh")
 
@@ -893,7 +893,7 @@ class TwoAtOnce(LineOfRuns):
                         self.assertEqual(second.stdout.readline(), f"{NEW_UDID}\n")
                         self.assertEqual(self.boots(), [NEW_UDID])
                     else:
-                        self.assertIn("at most 2 task simulators run at once", second.stderr.readline())
+                        self.assertIn("at most 2 task simulators run at once", next(said for said in second.stderr if "taking back" not in said))
                         self.assertEqual(self.boots(), [])
                     self.stop(second)
                     second.communicate()
