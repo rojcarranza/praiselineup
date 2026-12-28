@@ -5,7 +5,8 @@ import StarterSongs
 /// A person's settings on the starter songs the app carries itself: key, capo, chord marks, added chords and the rest of `PrefBody`.
 /// The server holds no row for those songs, so their settings do not go through a group's queue: the server keeps one row per person
 /// and song for all their groups (`PUT me/starter-prefs/{id}`), and each group's `/changes` brings it to the person's other devices.
-/// A change made here stays marked unsent, with the person who made it, until the server has taken it.
+/// A change made here stays marked unsent, with the person who made it, until the server has taken it. It may have been made with none of
+/// their groups open, and then goes once one is.
 struct UnsentStarterPrefs: Codable, Equatable {
     /// Who changed them: a phone another person signs in on never sends or keeps them.
     var userID: UUID
@@ -24,9 +25,16 @@ extension SavedState {
         return unsent.songs.contains(id)
     }
 
-    /// Marks the song's settings unsent for the signed-in person; marks left by someone else on this phone go.
+    /// Whose settings a change here is: the signed-in person's, or those of the person whose sign-in the server ended, who keeps the Library
+    /// when they began as Just me. Nil when nobody was signed in or they signed out by choice: the phone cannot say who comes next.
+    private var settingsOwner: UUID? {
+        if case .ended(let user) = session { return user }
+        return account?.user.id
+    }
+
+    /// Marks the song's settings unsent for the person they belong to; marks left by someone else on this phone go.
     mutating func markStarterPrefsUnsent(_ id: String) {
-        guard let user = account?.user.id else { return }
+        guard let user = settingsOwner else { return }
         var unsent = starterPrefsUnsent.flatMap { $0.userID == user ? $0 : nil } ?? UnsentStarterPrefs(userID: user)
         unsent.songs.insert(id)
         starterPrefsUnsent = unsent

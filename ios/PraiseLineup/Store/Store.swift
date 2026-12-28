@@ -582,18 +582,18 @@ final class Store {
     func prefs(_ id: String) -> SongPrefs { reading(.prefs) { $0.prefs[id] ?? SongPrefs() } }
 
     /// Changes this person's settings on a song. On a group's song they wait in the group's queue; on a starter song the app carries they
-    /// are marked unsent for the person, in every group, when a value the server keeps changed.
+    /// are marked unsent for the person, in every group and with none open, when a value the server keeps changed.
     func update(_ id: String, _ change: (inout SongPrefs) -> Void) {
         var p = prefs(id)
         let before = p
         change(&p)
         p.noteChanges(since: before)
         state.prefs[id] = p
-        let starter = state.isSynced && state.isBundledStarter(id) && state.prefBody(p) != state.prefBody(before)
+        let starter = state.isBundledStarter(id) && state.prefBody(p) != state.prefBody(before)
         if starter { state.markStarterPrefsUnsent(id) }
         save()
         if SavedState.isServerID(id) { enqueue(.prefs(id), forSong: id) }
-        if starter { onOutboxChange?() }
+        if starter, state.isSynced { onOutboxChange?() }
     }
 
     /// Whether the song is marked ready for This Sunday, the one date a person marks from.
