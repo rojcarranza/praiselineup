@@ -301,25 +301,31 @@ final class AwayDatesTests: SyncTestCase {
         XCTAssertEqual(store.state.myAway, MyAway())
     }
 
+    /// Where the kept list stands as the server ends the sign-in.
+    private enum Kept: String, CaseIterable {
+        case sent
+        case unsent
+        case unread = "waiting for the first read"
+    }
+
     /// Intent: "Away dates added or edited while the server has ended the sign-in are still there after signing in again, or no screen
     /// can change them then." The list is hidden then, so a change would start from an empty one and take the kept one's place: nothing
-    /// changes it, and the same person signing in again finds it as it was, sent or still waiting to be sent, with
-    /// and without a relaunch before the sign-in.
+    /// changes it, and the same person signing in again finds it as it was, with and without a relaunch before the sign-in.
     func testNothingChangesAwayDatesOnceTheServerEndedTheSignIn() async {
         let changes: [(name: String, make: @MainActor (Store) -> Void)] = [
             ("add", { $0.addAway(self.weekend) }), ("edit", { $0.setMyAway([self.weekend]) }), ("remove", { $0.removeAway(self.christmas) }),
         ]
         for change in changes {
-            for sent in [true, false] {
+            for before in Kept.allCases {
                 for relaunched in [true, false] {
-                    let order = "\(change.name), \(sent ? "sent" : "unsent") before, \(relaunched ? "relaunched" : "left open")"
+                    let order = "\(change.name), \(before.rawValue), \(relaunched ? "relaunched" : "left open")"
                     stubChurch(role: "member")
                     let kept = stubAwayServer()
                     let phone = dir.appendingPathComponent(order, isDirectory: true)
                     var (store, account, engine) = await device(at: phone)
-                    await engine.syncNow()
+                    if before != .unread { await engine.syncNow() }
                     store.addAway(christmas)
-                    if sent { await engine.syncLight() }
+                    if before == .sent { await engine.syncLight() }
 
                     account.signOut()
                     change.make(store)
@@ -331,6 +337,7 @@ final class AwayDatesTests: SyncTestCase {
                     }
                     XCTAssertEqual(store.myAway, [christmas], "\(order): the list is back as it was")
                     await engine.syncNow()
+                    await engine.syncLight()
                     XCTAssertEqual(store.myAway, [christmas], "\(order): and stays after a round")
                     XCTAssertEqual(kept(), [christmas], "\(order): and is what the leaders see")
                 }
