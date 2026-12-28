@@ -1,11 +1,13 @@
 import SwiftUI
 
 extension View {
-    /// Asks "your version or theirs" when a song was changed on the server while this device edited it (tech spec 6).
-    func songConflictAlert() -> some View { modifier(SongConflictAlert()) }
+    /// Asks "your version or theirs" when a song was changed on the server while this device edited it (tech spec 6). `answer` carries out the
+    /// pick: the app's navigation does, which this folder may not use, since the open page can have to turn to another song.
+    func songConflictAlert(answer: @escaping (SongConflict, SongConflict.Choice) -> Void) -> some View { modifier(SongConflictAlert(answer: answer)) }
 }
 
 private struct SongConflictAlert: ViewModifier {
+    let answer: (SongConflict, SongConflict.Choice) -> Void
     @Environment(Store.self) private var store
     @Environment(SyncEngine.self) private var sync
 
@@ -15,9 +17,9 @@ private struct SongConflictAlert: ViewModifier {
         let title = conflict?.mine.title ?? String(localized: "This song")
         content.alert(gone ? "\(title) was removed" : "\(title) changed on the server", isPresented: Binding(get: { conflict != nil }, set: { _ in })) {
             if let conflict {
-                Button(gone ? "Let it go" : "Keep theirs") { store.resolve(conflict, choosing: .theirs) }
+                Button(gone ? "Let it go" : "Keep theirs") { answer(conflict, .theirs) }
                 Button(gone ? "Bring mine back" : "Use mine") {
-                    store.resolve(conflict, choosing: .mine)
+                    answer(conflict, .mine)
                     Task { await sync.syncNow() }
                 }
             }

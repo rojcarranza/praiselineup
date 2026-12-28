@@ -218,7 +218,8 @@
         { "from": "clean", "to": "behind", "why": "a pull brings a teammate's change to the song, such as its chart or its tempo, while the editor is open", "by": "Sync" },
         { "from": "changed", "to": "behind", "why": "a pull brings a teammate's change to the song, such as its chart or its tempo, or their removal of it, while the editor is open", "by": "Sync" },
         { "from": "changed", "to": "clean", "why": "Save for everyone on the version the editor opened on, or Revert", "by": "Song page" },
-        { "from": "behind", "to": "asked", "why": "Save for everyone hands both versions of the song to the question of whose to keep, and nothing is sent", "by": "Song page" }
+        { "from": "behind", "to": "asked", "why": "Save for everyone hands both versions of the song to the question of whose to keep, and nothing is sent", "by": "Song page" },
+        { "from": "behind", "to": "clean", "why": "the person brings back the song a teammate removed while the editor stays open, which goes on as an edit of the new song", "by": "Song page" }
       ]
     },
     {
@@ -682,6 +683,7 @@
         { "from": "first tab", "to": "song open", "why": "the person taps a song of a setlist or of Practice", "by": "App shell" },
         { "from": "song the iPad picked", "to": "song open", "why": "the person taps its row, or Next or Previous", "by": "App shell" },
         { "from": "song open", "to": "song open", "why": "Next or Previous moves the page to another song, or the person taps another row", "by": "Song page" },
+        { "from": "song open", "to": "song open", "why": "the person brings back their version of the removed song the page shows, and the page turns to the new song it was saved as", "by": "App shell" },
         { "from": "song open", "to": "first tab", "why": "the person goes back, or taps a push for a date", "by": "App shell" },
         { "from": "song open", "to": "first tab", "why": "the song leaves the setlist it was opened from with no unsaved edits on it, on screen or under another tab, or another group opens with none on screen", "by": "Store" },
         { "from": "song the iPad picked", "to": "first tab", "why": "the song leaves the setlist, or another group opens", "by": "Store" },

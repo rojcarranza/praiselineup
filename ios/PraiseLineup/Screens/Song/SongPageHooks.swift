@@ -41,6 +41,8 @@ struct SongPageHooks: ViewModifier {
                 // Another song ends a practice loop (PLS-751).
                 click.endPracticeLoop(song)
             }
+            // Next and Previous are off the page while Edit chart is open, so a draft never goes on as one of the next song.
+            .onChange(of: song.id) { _, id in model.pageTurned(to: id) }
             // The team changed the chart: each mark finds its chord again, or goes with one line of notice.
             .onChange(of: master.chordPro, initial: true) { _, _ in store.reconcileMarks(song.id, name: context.display(song, prefs).name(for:)) }
             .onAppear {

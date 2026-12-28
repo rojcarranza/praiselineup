@@ -85,6 +85,10 @@ final class SongPageModel {
         edit = e
     }
 
+    /// The page shows its song by another id: its first save was answered, or a removed song came back as a new one. Edit chart left open goes
+    /// on as a draft of that song.
+    func pageTurned(to id: String) { withEdit { $0.follow(id: id) } }
+
     /// Done, or Edit as text: with unsaved changes the page asks; without, the editor closes at once (`SongEditHost`).
     func leave(_ how: SongScreen.EditLeave) {
         guard edit != nil else { return }

@@ -14,9 +14,10 @@ struct SongEditorOpening {
     /// A save sends the song whole, so a teammate's new title or tempo counts as much as their chart (SongSync.tla, NoUnseenOverwrite).
     /// The version also moves when this person's own save is answered, and the server's copy of that save can be spelled another way, with
     /// the writers as its artist for one. So only words that are neither what was sent nor what comes back of it are a teammate's.
+    /// A removed song brought back under the open editor is a new one, whose versions count from 1: its number says nothing beside `version`.
     func isBehind(stored: Song?, version now: Int?) -> Bool {
         guard let stored else { return SavedState.isServerID(song.id) && song.own != true }
-        guard let now, now != version else { return false }
+        guard let now, now != version || stored.id != song.id else { return false }
         let held = SavedState.songBody(stored, baseVersion: nil)
         let opened = SavedState.songBody(song, baseVersion: nil)
         return held != opened && held != SavedState.songBody(SavedState.song(from: opened.kept), baseVersion: nil)

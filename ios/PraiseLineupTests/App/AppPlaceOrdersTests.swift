@@ -1,5 +1,6 @@
 // `AppPlaceOrdersTests` (every order of up to four things a person, the server or the system does, from launch and from an unsaved change in
-// an open song, against the rules of one place for both layouts)
+// an open song, against the rules of one place for both layouts; every order of up to four around a removed song brought back, against where
+// the pages open on it go)
 
 import XCTest
 
@@ -168,6 +169,140 @@ final class AppPlaceOrdersTests: XCTestCase {
             """
             \(order.map(\.rawValue).joined(separator: ", ")): expected \(expected.song?.shown ?? "no song") over \(expected.pages) pages and \(expected.tool); \
             the iPhone has \(phone), the iPad \(pad.pages.count) pages and \(pad.song?.shown ?? "no song"), Tools \(place.tools.segment)
+            """, line: line)
+    }
+}
+
+/// Intent: "After Bring mine back on a song a teammate archived, the open song page shows the person's version that came back, not the removed
+/// song." The rule, held for Home's song page and the Library's after every step of every order: from the moment the song comes back, a page that
+/// showed the removed song shows the new one, by whatever id the server gives it, until the person moves the page or leaves it; a page on another
+/// song stays; and a page opened on the removed song afterwards, as from a past date, shows that song.
+@MainActor
+final class BroughtBackOrdersTests: XCTestCase {
+    private enum Step: String, CaseIterable {
+        case openRemoved, openOther, nextIsOther, previousIsRemoved, back
+        case libraryRemoved, libraryOther, libraryNextIsOther, libraryPreviousIsRemoved, libraryBack
+        case broughtBack, serverAnswers, deletedForGood, editStarts, editEnds, signOut
+    }
+
+    /// The songs by what they are, never by the ids a place holds.
+    private enum Shows { case removed, other, cameBack }
+
+    private struct World {
+        var cameBack = false
+        var answered = false
+        var deleted = false
+        var unsaved = false
+    }
+
+    private var world = World()
+    private var orders = 0
+
+    private lazy var facts = NavFacts(
+        home: { .practice }, group: { nil }, nextDate: { "sun-1" },
+        currentSongID: { [unowned self] in $0 == "new" && world.answered ? "new-on-server" : $0 },
+        songExists: { [unowned self] in $0 == "removed" ? !world.deleted : true }, setlistHolds: { _, _ in false },
+        holdsSongWork: { [unowned self] in world.unsaved })
+
+    override func setUp() async throws { continueAfterFailure = false }
+
+    func testEveryOrderOfFourStepsAroundASongBroughtBack() {
+        walk(AppPlace(), World(), (nil, nil), [])
+        // Again with both pages on the removed song, so four steps reach what would take six.
+        world = World()
+        let open = [AppPlace.Event.opened(.song("removed", from: nil)), .libraryOpened(.song("removed"), onTop: false)]
+        walk(open.reduce(AppPlace()) { $0.after($1, facts) }, World(), (.removed, .removed), [])
+        XCTAssertGreaterThan(orders, 2 * 14 * 14 * 14 * 14, "14 of the 16 steps can be taken at any time")
+    }
+
+    private func walk(_ place: AppPlace, _ start: World, _ expected: (home: Shows?, library: Shows?), _ done: [Step]) {
+        guard done.count < 4 else { return }
+        for step in Step.allCases {
+            // A song comes back once, and only then can the server answer its first save.
+            if step == .broughtBack, start.cameBack { continue }
+            if step == .serverAnswers, !start.cameBack || start.answered { continue }
+            var expected = expected
+            world = start
+            var next = take(step, place, &expected)
+            if world.deleted, !world.unsaved {
+                if expected.home == .removed { expected.home = nil }
+                if expected.library == .removed { expected.library = nil }
+            }
+            let order = done + [step]
+            check(next, expected, order)
+            next = next.after(.pagesLeft, facts)
+            check(next, expected, order)
+            orders += 1
+            walk(next, world, expected, order)
+        }
+    }
+
+    private func take(_ step: Step, _ place: AppPlace, _ expected: inout (home: Shows?, library: Shows?)) -> AppPlace {
+        func move(_ event: AppPlace.Event) -> AppPlace { place.after(event, facts) }
+        switch step {
+        case .openRemoved:
+            expected.home = .removed
+            return move(.opened(.song("removed", from: nil)))
+        case .openOther:
+            expected.home = .other
+            return move(.opened(.song("other", from: nil)))
+        case .nextIsOther, .previousIsRemoved:
+            let to = step == .nextIsOther ? Shows.other : .removed
+            if expected.home != nil { expected.home = to }
+            return move(.moved(to == .other ? "other" : "removed"))
+        case .back:
+            expected.home = nil
+            return move(.stack([], on: .phone))
+        case .libraryRemoved:
+            expected.library = .removed
+            return move(.libraryOpened(.song("removed"), onTop: false))
+        case .libraryOther:
+            expected.library = .other
+            return move(.libraryOpened(.song("other"), onTop: false))
+        case .libraryNextIsOther, .libraryPreviousIsRemoved:
+            // Only a page that is open has a Next.
+            guard expected.library != nil else { return place }
+            expected.library = step == .libraryNextIsOther ? .other : .removed
+            return move(.libraryMoved(step == .libraryNextIsOther ? "other" : "removed"))
+        case .libraryBack:
+            expected.library = nil
+            return move(.libraryStack([]))
+        case .broughtBack:
+            world.cameBack = true
+            if expected.home == .removed { expected.home = .cameBack }
+            if expected.library == .removed { expected.library = .cameBack }
+            return move(.songBroughtBack(removed: "removed", as: "new"))
+        case .signOut:
+            expected = (nil, nil)
+            return move(.signedOut)
+        case .serverAnswers: world.answered = true
+        case .deletedForGood: world.deleted = true
+        case .editStarts: world.unsaved = true
+        case .editEnds: world.unsaved = false
+        }
+        return place
+    }
+
+    private func check(_ place: AppPlace, _ expected: (home: Shows?, library: Shows?), _ order: [Step], line: UInt = #line) {
+        func id(_ shows: Shows?) -> String? {
+            switch shows {
+            case .removed: "removed"
+            case .other: "other"
+            case .cameBack: world.answered ? "new-on-server" : "new"
+            case nil: nil
+            }
+        }
+        let column = place.lineup.padColumns(facts).song
+        let home = column.map { facts.currentSongID($0.shown) }
+        let stack = place.phonePath(facts).compactMap(\.lineup)
+        var library: String?
+        if case .song(let opened)? = place.library.stack(facts).last { library = facts.currentSongID(place.library.moved ?? opened) }
+        let stackHolds = stack == (column.map { [.song($0.opened, from: nil)] } ?? [])
+        guard home != id(expected.home) || !stackHolds || library != id(expected.library) else { return }
+        XCTFail(
+            """
+            \(order.map(\.rawValue).joined(separator: ", ")): expected \(id(expected.home) ?? "no page") on Home and \(id(expected.library) ?? "no page") in the \
+            Library; Home has \(home ?? "no page"), its stack \(stack), the Library \(library ?? "no page")
             """, line: line)
     }
 }

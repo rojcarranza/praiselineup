@@ -344,18 +344,21 @@ extension Store {
     func recordConflict(mine: Song, theirs: SongDTO) { mutate { $0.recordConflict(mine: mine, theirs: theirs) } }
 
     /// The person picked: Theirs drops my edit; Mine is sent as a change on the version they were shown, and when a leader deleted the song
-    /// meanwhile it comes back as a new song, with what this person put on the old one.
-    func resolve(_ conflict: SongConflict, choosing choice: SongConflict.Choice) {
+    /// meanwhile it comes back as a new song, with what this person put on the old one. Answers the new song's id then, for the page that is
+    /// open on the old one (`AppNav.answer`), and nil for any other answer.
+    @discardableResult
+    func resolve(_ conflict: SongConflict, choosing choice: SongConflict.Choice) -> String? {
         let newID = newSongID(ccli: nil, title: conflict.mine.title)
         var queued: String?
         mutate { queued = $0.resolve(songID: conflict.id, choosing: choice, newID: newID) }
         reconcileMarks(queued ?? conflict.id)
-        guard let queued else { return }
+        guard let queued else { return nil }
         enqueue(.song(queued))
         // The chords go after the song: this person's other device, still on the teammate's chart, would match them to it and send back what
         // is left. A new song's go once its first save is answered (`renameSong`).
         let mine = prefs(queued)
         if SavedState.isServerID(queued), mine.isUnsent(.marks) || mine.isUnsent(.addedChords) { enqueueLast(.prefs(queued)) }
+        return queued == conflict.id ? nil : queued
     }
 
     @discardableResult

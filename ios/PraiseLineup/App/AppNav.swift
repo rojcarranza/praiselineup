@@ -70,6 +70,15 @@ final class AppNav {
     @ObservationIgnored private(set) lazy var openPage: @MainActor @Sendable (DateRoute) -> Void = { [unowned self] in send(.opened($0)) }
 }
 
+extension AppNav {
+    /// The person's pick on "your version or theirs". A song they bring back is a new one, and the page they were editing on goes to it: an
+    /// archived song stays on the phone for the dates that played it, so the page would go on showing it without their change.
+    func answer(_ conflict: SongConflict, with choice: SongConflict.Choice, in store: Store) {
+        guard let new = store.resolve(conflict, choosing: choice) else { return }
+        send(.songBroughtBack(removed: conflict.id, as: new))
+    }
+}
+
 extension NavFacts {
     init(store: Store, gate: LeaveGate) {
         self.init(

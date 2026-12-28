@@ -64,7 +64,7 @@ struct ChartEditSession: Equatable {
     private(set) var focus: Focus = .none
     /// The place a sheet is on its way to, for the moment between one sheet closing and the next opening. Anything else the person does ends it.
     private(set) var arriving: Focus?
-    /// The server's version of the song when the session opened (PLS-492, Newer chart); nil for a song the server does not hold yet.
+    /// The server's version of the song when the session opened (PLS-492, Newer chart); nil for a song the server did not hold then.
     private(set) var base: Int?
 
     init(song: Song, marks: [ChordMark], added: [AddedChord] = [], scope: Scope, mayChangeTeam: Bool = true, base: Int? = nil) {
@@ -231,10 +231,12 @@ struct ChartEditSession: Equatable {
         return marksChanged ? .saveMarks : .nothing
     }
 
-    /// The song's first save was answered while the session was open, and the server's id replaced the local one: every copy the session
-    /// holds follows it, so Save never adds the song a second time.
+    /// The song goes by another id: its first save was answered while the session was open, and the server's id replaced the local one, or a
+    /// removed song was brought back as a new one. Every copy the session holds follows it, so Save never adds the song a second time. The
+    /// version it opened on goes, since the new id counts its own from 1.
     mutating func follow(id: String) {
         guard song.id != id else { return }
+        base = nil
         saved.song.id = id
         draft.song.id = id
         for i in past.indices { past[i].song.id = id }

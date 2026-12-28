@@ -211,6 +211,7 @@ Only the account and sync code call `APIClient`.
     The song editor's Save as a new song, for a song removed while it was open, does the same (`Store.saveAgain`).
     A person's own song has no copy left to read from, since its delete wipes what was on it at once, so `Store.deletedMarkup` holds that in memory, until the app closes or Start over, and the new song gets it from there.
     What a teammate shared stays on the old song, and nothing is sent for it.
+    A song page that shows the removed song, in the Library or opened from no date, turns to the new song (`AppPlace.after`), and Edit chart left open on it goes on as an edit of the new one.
     Edit chart keeps the song and the server version it opened on: Save for everyone on a song a teammate changed meanwhile, its tempo as much as its chart, asks the same question before anything is sent (`ChartEditSession.save`, `Store.saveChart`).
     A song a teammate removed meanwhile is asked about as removed, and its page stays open while Edit chart holds a change for everyone that is not saved (`SongPageModel.song`).
     The song editor does the same: it keeps the song and the server version it opened on, and Save on a song a teammate changed since asks that question; with nothing typed it leaves theirs and sends nothing (`Store.saveFromEditor`).
