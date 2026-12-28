@@ -29,11 +29,11 @@ extension Store {
         let stored = song(id)
         let effect = session.save(stored: stored, version: state.sync?.songVersions[id])
         guard effect != .nothing else { return .nothing }
-        // A song whose group has left the phone has no question to wait in: another group's people would be asked about it, and a phone with no
-        // group keeps none.
+        guard effect != .askAsNew else { return .removed }
+        // A group's words are saved nowhere but in their group: once it has left the phone, as after Sign out, the open group's people would be
+        // asked about a song that is not theirs, and a phone with no group keeps no question.
         let open = state.account?.church?.id
-        let left = stored == nil && effect == .conflict && (state.sync == nil || (group ?? open) != open)
-        guard effect != .askAsNew, !left else { return .removed }
+        if stored == nil, effect == .conflict, state.sync == nil || (group ?? open) != open { return .nothing }
         // What was marked on a song the group no longer has is held here for Bring mine back, and never sent for the removed song.
         let removed = stored == nil && effect == .conflict
         if session.marksChanged {
@@ -65,27 +65,22 @@ extension Store {
     }
 
     /// Save as a new song, once Save answered `removed`. The song goes to the library it was in, with what the person had on it at its delete
-    /// and what this session changed since. It takes its old id, which the delete left free: a setlist still finds it by that one. An id the
-    /// server gave is a group's song to the server for good, so a song of one gets a new id.
+    /// and what this session changed since. It takes its old id, which the delete left free: a setlist still finds it by that one.
     /// False when nothing was saved: the library takes no more songs, or Start over erased the song.
     func saveAsNew(_ session: inout ChartEditSession) -> Bool {
         let id = state.currentSongID(session.song.id)
         session.follow(id: id)
         let own = session.saved.song.own == true
-        // Nor does it go to the group open now, which never held it: a song that group's server deleted goes to the question instead.
-        let elsewhere = session.isBehind(stored: nil, version: nil)
-        guard song(id) == nil, elsewhere || session.isGone(stored: nil) else { return false }
-        guard var mine = own ? deletedMarkup[id] : state.markup(on: id) else { return false }
-        addTarget = elsewhere ? .mine : editorTarget(editing: session.saved.song, picked: nil)
+        guard session.isGone(stored: song(id)), var mine = own ? deletedMarkup[id] : state.markup(on: id) else { return false }
+        addTarget = editorTarget(editing: session.saved.song, picked: nil)
         guard canAddNewSong else { return false }
         var settings = mine.prefs ?? SongPrefs()
         settings.marks = session.marks.isEmpty ? nil : session.marks
         settings.addedChords = session.added.isEmpty ? nil : session.added
         mine.prefs = settings
         for m in session.segmentMaps { mine.ink = mine.ink.following(m.map, section: m.section, line: m.line) }
-        if elsewhere { session.follow(id: newSongID(ccli: nil, title: session.song.title)) }
         saveEdited(session.song)
-        mutate { $0.takeMyPart(mine, to: session.song.id) }
+        mutate { $0.takeMyPart(mine, to: id) }
         session.markSaved()
         return true
     }

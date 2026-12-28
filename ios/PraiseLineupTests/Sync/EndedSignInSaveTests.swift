@@ -185,28 +185,32 @@ final class EndedSignInSaveTests: SyncTestCase {
             XCTAssertEqual(store.account?.church?.id, grouped ? UUID(uuidString: hope) : nil, way)
             XCTAssertNil(store.song(song), way)
             XCTAssertEqual(store.revisions(of: song), [], way)
-            XCTAssertEqual(store.saveChart(&late, openedIn: UUID(uuidString: church)), .removed, "the page asks whether to keep it as a new song, \(way)")
+            XCTAssertEqual(store.saveChart(&late, openedIn: UUID(uuidString: church)), .nothing, way)
+            XCTAssertFalse(store.saveAsNew(&late), way)
             XCTAssertEqual(store.conflicts.count, 0, way)
             XCTAssertEqual(store.state.ownSongs + store.state.looseRows.songs, [], way)
             try? FileManager.default.removeItem(at: dir)
         }
     }
 
-    /// The person signs out by choice under the page: no group of theirs is on the phone to ask in, so Save asks about a new song.
-    func testAChartWhoseGroupLeftThePhoneIsAskedAboutAsANewSong() async throws {
-        let (store, account, _) = await leader()
-        store.update(song) { $0.capo = 2 }
+    /// The person signs out by choice under the page, so none of their groups is on the phone. A song in a group's library stays in that group
+    /// (docs/PRD.md, section 6.6, rule 2): its words are saved nowhere else, and the same change can be saved once the group is back.
+    func testAChartWhoseGroupLeftThePhoneIsSavedNowhereElse() async throws {
+        let (store, account, engine) = await leader()
         var session = edited(store)
         await account.signOut(.keepSongs)
-        XCTAssertEqual(store.saveChart(&session), .removed)
-        XCTAssertTrue(session.hasChanges, "the change is still in the editor")
+        XCTAssertEqual(store.saveChart(&session, openedIn: UUID(uuidString: church)), .nothing)
+        XCTAssertFalse(store.saveAsNew(&session))
         assertHidden(store, "after signing out")
+        XCTAssertTrue(session.hasChanges, "the change does not read as saved")
 
-        XCTAssertTrue(store.saveAsNew(&session))
-        let mine = try XCTUnwrap(store.state.ownSongs.first)
-        XCTAssertEqual(mine.chordPro, "{title: Holy}\n[Bm]Holy")
-        XCTAssertFalse(SavedState.isServerID(mine.id), "it is no longer the group's song")
-        XCTAssertEqual(store.state.looseRows.songs, [])
+        let puts = serverTakesTheSong()
+        await signInAgain(account)
+        await engine.syncNow()
+        XCTAssertEqual(store.saveChart(&session, openedIn: UUID(uuidString: church)), .saved(version: 1))
+        await engine.syncNow()
+        XCTAssertEqual(puts().map { ($0["chordpro"] as? String)?.contains("[Bm]Holy") }, [true])
+        XCTAssertEqual(store.state.ownSongs, [])
     }
 
     // MARK: Edit as text
