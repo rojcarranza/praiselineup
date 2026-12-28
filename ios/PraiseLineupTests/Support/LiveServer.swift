@@ -91,7 +91,7 @@ final class LiveServer: @unchecked Sendable {
         var leads: [LiveLead] { lock.withLock { accepted } }
         var sends: Int { leads.count }
 
-        func send(_ position: LivePosition, lead: LiveLead) async throws {
+        func send(_ position: LivePosition, lead: LiveLead, run: LiveRun) async throws {
             let delay = sendTime
             if delay > 0 { await withCheckedContinuation { done in DispatchQueue.global().asyncAfter(deadline: .now() + delay) { done.resume() } } }
             if offline { throw APIError(status: nil, message: "offline") }

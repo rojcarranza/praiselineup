@@ -68,6 +68,16 @@ extension Store {
         return true
     }
 
+    /// Takes back the end of a leader's set still waiting on this date, and says which run it ended. The one on its way is never taken back.
+    /// Two wait only when the older one's send stopped while the next run played; the older one stays, since the server may still hold that run.
+    func takeBackLiveEnd(on date: String) -> LiveRun? {
+        for case .liveEnd(date, let run) in outbox.waiting.reversed() {
+            cancel(.liveEnd(date, run: run))
+            return LiveRun(name: run)
+        }
+        return nil
+    }
+
     /// Starts the next waiting change and answers it, or nil when none waits (or this device has no church).
     func beginSending() -> OutboxOp? {
         guard isSynced else { return nil }

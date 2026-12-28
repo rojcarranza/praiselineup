@@ -608,7 +608,7 @@ extension SavedState {
                 case .key(old, let s): .key(new, s)
                 case .ready(old, let s): .ready(new, s)
                 case .removeService(old): .removeService(new)
-                case .liveEnd(old): .liveEnd(new)
+                case .liveEnd(old, let run): .liveEnd(new, run: run)
                 case .cantMake(old): .cantMake(new)
                 default: op
                 }

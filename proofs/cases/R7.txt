@@ -6,6 +6,10 @@ Open anna, Ask anna, HearAsk anna, Put anna, ServerPut anna, LosePut anna, Put a
 Open anna, Ask anna, HearAsk anna, Put anna, ServerPut anna, HearPut anna, Open ben, Ask ben, HearAsk ben, Leave anna, SendEnd anna, TakeLead ben, Put ben, ServerPut ben, HearPut ben, ServerEnds anna, Ask ben, HearAsk ben
 # An answer older than the tap reaches the leader who tapped.
 Open anna, Ask anna, HearAsk anna, Put anna, ServerPut anna, HearPut anna, Open ben, Ask ben, HearAsk ben, Ask ben, TakeLead ben, Put ben, ServerPut ben, HearPut ben, HearAsk ben
+# A leader's own exit reaches the server after they opened stage mode again and tapped (FollowTheLeader-broken-own-late-exit.cfg, issue #1505).
+Open ben, Ask ben, HearAsk ben, Put ben, ServerPut ben, HearPut ben, Leave ben, SendEnd ben, Open ben, Ask ben, HearAsk ben, TakeLead ben, Put ben, ServerPut ben, HearPut ben, ServerEnds ben, Ask ben, HearAsk ben
+# A leader who opens again before their exit was sent goes on as the same run, so their next exit ends the set they left on the server.
+Open ben, Ask ben, HearAsk ben, Put ben, ServerPut ben, HearPut ben, Leave ben, Open ben, Leave ben, SendEnd ben, ServerEnds ben
 # TLC picked these at random from the spec (replay.py --random 40 --seed 7).
 Open ben, Ask ben, HearAsk ben, Put ben, ServerPut ben, Turn ben, Ask ben, HearAsk ben, Leave ben, HearPut ben, Open anna, Ask anna, Turn anna, LoseAsk anna, Open ben, Ask anna, Ask ben, HearAsk ben, HearAsk anna, TakeLead anna, Put anna, Leave ben, Leave anna, SendEnd anna, SendEnd ben, ServerPut anna, HearPut anna, ServerEnds ben, ServerEnds anna
 Open anna, Turn anna, Leave anna, Open anna, Ask anna, HearAsk anna, Put anna, Turn anna, Open ben, ServerPut anna, LosePut anna, Put anna, Ask ben, HearAsk ben, LosePut anna, Put anna, Ask ben, Ask anna, LoseAsk anna, Turn anna, Leave anna, TakeLead ben, Put ben, SendEnd anna, ServerEnds anna, ServerPut ben, HearAsk ben, ServerPut anna, Leave ben, HearRefused anna, SendEnd ben, HearPut ben, ServerEnds ben

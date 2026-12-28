@@ -39,10 +39,10 @@
 (* (FollowTheLeader-today-tap-on-its-way.cfg).  R7 orders them as the      *)
 (* server counts them.                                                     *)
 (*                                                                         *)
-(* LeadIsKept does not hold today: a leader's own late exit ends the set   *)
-(* of their next run too (FollowTheLeader-today-own-late-exit.cfg). R7.cfg *)
-(* checks the app and the server once each position and exit names its     *)
-(* run.                                                                    *)
+(* LeadIsKept needs the app and the server both: each position and exit    *)
+(* names its run, and a server that does not read the name ends the set of *)
+(* the next run too (FollowTheLeader-broken-own-late-exit.cfg, issue       *)
+(* #1505).                                                                 *)
 (*                                                                         *)
 (* Left out: a teammate who only follows; stepping out to another song; a  *)
 (* position over four hours old, which the server reads as nobody leading, *)
@@ -65,7 +65,7 @@ CONSTANTS
     ServerOrdersTaps,  \* TRUE (as built): it also refuses a tap on Lead the team made before the
                        \* holder took the lead
     AsksFirst,         \* TRUE: a leader who opens asks who leads before sending anything (as built)
-    ExitNamesRun       \* TRUE (planned, issue #1505): a position and an exit name their run of stage mode, and the server
+    ExitNamesRun       \* TRUE: a position and an exit name their run of stage mode (as built), and the server (issue #1505)
                        \* ends a set only for an exit of the same run
 
 \* Swapping the two leaders changes no rule, so a settings file may check one of each such pair of states.

@@ -66,9 +66,9 @@ final class SyncLiveTests: XCTestCase {
         var offline = false
         private let server: ServerLiveLink
         init(_ server: ServerLiveLink) { self.server = server }
-        func send(_ position: LivePosition, lead: LiveLead) async throws {
+        func send(_ position: LivePosition, lead: LiveLead, run: LiveRun) async throws {
             if offline { throw APIError(status: nil, message: "offline") }
-            try await server.send(position, lead: lead)
+            try await server.send(position, lead: lead, run: run)
         }
         func read() async throws -> LivePosition? { try await server.read() }
     }
@@ -101,7 +101,7 @@ final class SyncLiveTests: XCTestCase {
         func stage(_ phone: Person) -> (follow: LeaderFollow, network: Network, session: StageSession) {
             let network = Network(ServerLiveLink(api: phone.account.api, path: "churches/\(church)/sundays/\(date)/live"))
             let follow = LeaderFollow(
-                role: .leader, link: network, interval: .milliseconds(50), queueEnd: { phone.store.enqueue(.liveEnd(date)) })
+                role: .leader, link: network, interval: .milliseconds(50), queueEnd: { phone.store.enqueue(.liveEnd(date, run: $0.name)) })
             return (follow, network, StageSession(count: songs.count))
         }
         func place(_ index: Int) -> LivePosition { LivePosition(songID: songs[index], index: index, page: 0) }
@@ -147,7 +147,7 @@ final class SyncLiveTests: XCTestCase {
 
         // An end that is sent after the next leader took the lead.
         c.follow.stop()
-        while !cara.store.outbox.contains(.liveEnd(date)) { await Task.yield() }
+        while !cara.store.outbox.contains(where: { if case .liveEnd(date, _) = $0 { true } else { false } }) { await Task.yield() }
         await b.follow.pollOnce(b.session, songIDs: songs)
         b.follow.takeLead(session: b.session, songIDs: songs)
         await b.follow.settled()

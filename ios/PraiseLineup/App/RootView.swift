@@ -278,8 +278,8 @@ struct RootView: View {
         let link = ServerLiveLink(api: account.api, path: "churches/\(church.id.uuidString)/sundays/\(id)/live")
         return LeaderFollow(
             role: church.role.isLeader ? .leader : .follower, link: link,
-            queueEnd: { [store] in store.enqueue(.liveEnd(id)) },
-            cancelEnd: { [store] in store.cancel(.liveEnd(id)) }
+            queueEnd: { [store] in store.enqueue(.liveEnd(id, run: $0.name)) },
+            cancelEnd: { [store] in store.takeBackLiveEnd(on: id) }
         )
     }
 

@@ -16,7 +16,7 @@ struct Stuck: Error { var why: String }
 @MainActor
 final class Road: LiveLink {
     private let server: ServerLiveLink
-    private(set) var put: (position: LivePosition, lead: LiveLead)?
+    private(set) var put: (position: LivePosition, lead: LiveLead, run: LiveRun)?
     private var putAnswer: Result<Void, any Error>?
     private var putWaits: CheckedContinuation<Void, any Error>?
     private var askAnswer: Result<LivePosition?, any Error>?
@@ -26,8 +26,8 @@ final class Road: LiveLink {
 
     static let offline = APIError(status: nil, message: "offline")
 
-    func send(_ position: LivePosition, lead: LiveLead) async throws {
-        put = (position, lead)
+    func send(_ position: LivePosition, lead: LiveLead, run: LiveRun) async throws {
+        put = (position, lead, run)
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { putWaits = $0 }
         } onCancel: {
@@ -44,7 +44,7 @@ final class Road: LiveLink {
     func reachServer() async throws {
         guard let put, putAnswer == nil else { throw Stuck(why: "no send is on its way") }
         do {
-            try await server.send(put.position, lead: put.lead)
+            try await server.send(put.position, lead: put.lead, run: put.run)
             putAnswer = .success(())
         } catch { putAnswer = .failure(error) }
     }
@@ -99,7 +99,9 @@ final class LeaderPhone {
         await engine.syncNow()
     }
 
-    private var endWaits: Bool { store.outbox.waiting.contains(.liveEnd(LiveChurch.date)) }
+    private var endWaits: Bool {
+        store.outbox.waiting.contains { if case .liveEnd(LiveChurch.date, _) = $0 { true } else { false } }
+    }
 
     /// What the person sees: the follow phase and the page.
     var shows: String { run.isPlaying ? "\(follow!.state.phase) \(run.session.page + 1)" : "closed" }
@@ -113,8 +115,8 @@ final class LeaderPhone {
             else { throw Stuck(why: "stage mode did not open for a leader") }
             road = Road(ServerLiveLink(api: account.api, path: LiveChurch.live))
             follow = LeaderFollow(
-                role: .leader, link: road, interval: .milliseconds(1), queueEnd: { [store] in store.enqueue(.liveEnd(LiveChurch.date)) },
-                cancelEnd: { [store] in store.cancel(.liveEnd(LiveChurch.date)) },
+                role: .leader, link: road, interval: .milliseconds(1), queueEnd: { [store] in store.enqueue(.liveEnd(LiveChurch.date, run: $0.name)) },
+                cancelEnd: { [store] in store.takeBackLiveEnd(on: LiveChurch.date) },
                 now: { [start = ContinuousClock.now] in start + .seconds(LiveChurch.now.clock) })
             run.joinLeader(follow)
             run.session.pageCount = 2

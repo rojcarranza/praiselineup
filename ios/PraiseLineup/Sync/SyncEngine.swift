@@ -321,13 +321,12 @@ final class SyncEngine {
         case .removeEvent(let id):
             guard GroupEvent.isServerID(id) else { return }
             do { try await api.run(.delete, "\(path)/events/\(id)") } catch let error as APIError where error.status == 404 { return }
-        case .liveEnd(let id):
+        case .liveEnd(let id, let run):
             guard let sid = g.on({ $0.state.currentServiceID(id) }), SavedState.isServerID(sid) else { return }
             // No position, a route this server does not have, or a leader no longer allowed to end it (403, 404, 409) is the end already,
             // and not a refusal worth a line in Settings.
-            do { try await api.run(.delete, "\(path)/sundays/\(sid)/live") } catch let error as APIError where [403, 404, 409].contains(error.status ?? 0) {
-                return
-            }
+            let end = "\(path)/sundays/\(sid)/live" + (run.map { "?run=\($0)" } ?? "")
+            do { try await api.run(.delete, end) } catch let error as APIError where [403, 404, 409].contains(error.status ?? 0) { return }
         }
     }
 

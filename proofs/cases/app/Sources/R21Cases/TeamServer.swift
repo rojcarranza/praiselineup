@@ -122,7 +122,7 @@ final class TeamServerLink: URLProtocol {
 
 /// The server's one live position, as stage mode's link reads and writes it.
 struct TeamLiveLink: LiveLink {
-    func send(_ position: LivePosition, lead: LiveLead) async throws {
+    func send(_ position: LivePosition, lead: LiveLead, run: LiveRun) async throws {
         await MainActor.run {
             TeamServer.now.sent.append("live")
             TeamServer.now.live = position

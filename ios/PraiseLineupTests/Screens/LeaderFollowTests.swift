@@ -126,7 +126,7 @@ final class LeaderFollowTests: SyncTestCase {
     func testALeaderWithNobodyLeadingLeadsAndSendsTheNewestTurnAndQueuesTheEndWhenTheSetEnds() async {
         let slot = LiveServer().phone()
         nonisolated(unsafe) var ends = 0
-        let leader = LeaderFollow(role: .leader, link: slot, queueEnd: { ends += 1 })
+        let leader = LeaderFollow(role: .leader, link: slot, queueEnd: { _ in ends += 1 })
         let session = StageSession(count: 4)
         await leader.pollOnce(session, songIDs: songs)
         await leader.settled()
@@ -165,7 +165,7 @@ final class LeaderFollowTests: SyncTestCase {
     func testALeaderWhoLeadsFollowsALaterLeaderWhoTookTheLead() async {
         let slot = LiveServer().phone()
         nonisolated(unsafe) var ends = 0
-        let first = LeaderFollow(role: .leader, link: slot, queueEnd: { ends += 1 })
+        let first = LeaderFollow(role: .leader, link: slot, queueEnd: { _ in ends += 1 })
         let session = StageSession(count: 4)
         await first.pollOnce(session, songIDs: songs)
         await first.settled()
@@ -183,7 +183,7 @@ final class LeaderFollowTests: SyncTestCase {
     func testALeaderWhoReopensBeforeTheEndWasSentTakesTheEndBackAndSendsNothing() async {
         let slot = LiveServer().phone()
         slot.holdsOwn(LivePosition(songID: "oceans", index: 2, page: 0))
-        let again = LeaderFollow(role: .leader, link: slot, cancelEnd: { true })
+        let again = LeaderFollow(role: .leader, link: slot, cancelEnd: { LiveRun(name: "first") })
         let session = StageSession(count: 4)
         await again.pollOnce(session, songIDs: songs)
         await again.settled()
@@ -202,7 +202,7 @@ final class LeaderFollowTests: SyncTestCase {
         nonisolated(unsafe) var queued = false
         let leader = LeaderFollow(
             role: .leader, link: slot,
-            queueEnd: {
+            queueEnd: { _ in
                 heldWhenQueued = slot.position
                 queued = true
             })
@@ -262,15 +262,16 @@ final class LeaderFollowTests: SyncTestCase {
             return (204, "")
         }
         SyncStub.routes["GET \(path)"] = { _ in (200, #"{"songID":"holy","index":0,"page":2,"updatedAt":"2026-11-17T10:00:00Z","mine":false}"#) }
-        try await link.send(LivePosition(songID: "holy", index: 0, page: 2), lead: .tap(age: 90))
+        try await link.send(LivePosition(songID: "holy", index: 0, page: 2), lead: .tap(age: 90), run: LiveRun(name: "evening"))
         let tapped = try JSONSerialization.jsonObject(with: XCTUnwrap(body)) as? [String: Any]
         XCTAssertEqual(tapped?["lead"] as? String, "tap")
         XCTAssertEqual(tapped?["tapAge"] as? Double, 90)
-        try await link.send(LivePosition(songID: "holy", index: 0, page: 2), lead: .turn)
+        try await link.send(LivePosition(songID: "holy", index: 0, page: 2), lead: .turn, run: LiveRun(name: "evening"))
         let sent = try JSONSerialization.jsonObject(with: XCTUnwrap(body)) as? [String: Any]
         XCTAssertEqual(sent?["songID"] as? String, "holy")
         XCTAssertEqual(sent?["page"] as? Int, 2)
         XCTAssertEqual(sent?["lead"] as? String, "turn")
+        XCTAssertEqual(sent?["run"] as? String, "evening")
         XCTAssertNil(sent?["tapAge"], "only a tap carries its age")
         XCTAssertNil(sent?["updatedAt"], "the server stamps the time, not the phone")
         let read = try await link.read()
@@ -283,23 +284,23 @@ final class LeaderFollowTests: SyncTestCase {
     func testTheSetsEndIsSentFromTheOutboxAndKeptWhileOffline() async {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
-        store.enqueue(.liveEnd(sunday))
+        store.enqueue(.liveEnd(sunday, run: "evening"))
         SyncStub.offline = true
         await engine.syncNow()
-        XCTAssertEqual(store.outbox, [.liveEnd(sunday)], "no network keeps the end")
-        XCTAssertEqual(Store(directory: dir).outbox, [.liveEnd(sunday)], "a relaunch still holds it")
+        XCTAssertEqual(store.outbox, [.liveEnd(sunday, run: "evening")], "no network keeps the end")
+        XCTAssertEqual(Store(directory: dir).outbox, [.liveEnd(sunday, run: "evening")], "a relaunch still holds it")
         SyncStub.offline = false
         SyncStub.routes["DELETE churches/\(church)/sundays/\(sunday)/live"] = { _ in (204, "") }
         SyncStub.log.removeAll()
         await engine.syncNow()
         XCTAssertEqual(store.outbox, [])
-        XCTAssertEqual(SyncStub.log.filter { $0.key == "DELETE churches/\(church)/sundays/\(sunday)/live" }.count, 1)
+        XCTAssertEqual(SyncStub.log.filter { $0.key == "DELETE churches/\(church)/sundays/\(sunday)/live" }.map(\.query), ["run=evening"])
     }
 
     func testAnEndTheServerNoLongerNeedsIsDoneWithoutARefusalLine() async {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
-        store.enqueue(.liveEnd(sunday))
+        store.enqueue(.liveEnd(sunday, run: "evening"))
         SyncStub.routes["DELETE churches/\(church)/sundays/\(sunday)/live"] = { _ in (404, #"{"error":true,"reason":"Not found"}"#) }
         await engine.syncNow()
         XCTAssertEqual(store.outbox, [])
@@ -309,13 +310,24 @@ final class LeaderFollowTests: SyncTestCase {
     func testANewRunTakesBackTheWaitingEndButNotOneAlreadyOnItsWay() async {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
-        store.enqueue(.liveEnd(sunday))
-        XCTAssertTrue(store.cancel(.liveEnd(sunday)))
+        store.enqueue(.liveEnd(sunday, run: "evening"))
+        XCTAssertEqual(store.takeBackLiveEnd(on: sunday), LiveRun(name: "evening"))
         XCTAssertEqual(store.outbox, [])
-        XCTAssertFalse(store.cancel(.liveEnd(sunday)), "nothing waits")
-        store.enqueue(.liveEnd(sunday))
+        XCTAssertNil(store.takeBackLiveEnd(on: sunday), "nothing waits")
+        store.enqueue(.liveEnd(sunday, run: "evening"))
         _ = store.beginSending()
-        XCTAssertFalse(store.cancel(.liveEnd(sunday)), "the end on its way stays")
-        XCTAssertEqual(store.outbox.sending, .liveEnd(sunday))
+        XCTAssertNil(store.takeBackLiveEnd(on: sunday), "the end on its way stays")
+        XCTAssertEqual(store.outbox.sending, .liveEnd(sunday, run: "evening"))
+    }
+
+    /// Intent (issue #1505): an end that an earlier app queued is still sent after the update, in the shape that app saved it in.
+    func testAnEndSavedBeforeRunsHadNamesIsSentWithoutOne() async throws {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        store.enqueue(try JSONDecoder().decode(OutboxOp.self, from: Data(#"{"liveEnd":{"_0":"\#(sunday)"}}"#.utf8)))
+        SyncStub.routes["DELETE churches/\(church)/sundays/\(sunday)/live"] = { _ in (204, "") }
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertEqual(SyncStub.log.filter { $0.key == "DELETE churches/\(church)/sundays/\(sunday)/live" }.map(\.query), [nil])
     }
 }

@@ -4,7 +4,8 @@ import Foundation
 
 /// The pretend server of one church with two leaders and one published date. Its live route follows the backend's `putLive`, `getLive` and
 /// `deleteLive` as its tech spec describes them: a turn is refused while another sign-in leads, and so is a tap that counts as made before
-/// that one took the lead; an exit clears only its own position. The real server is in its own repository and is not checked here.
+/// that one took the lead; an exit clears only its own position. It also does what issue #1505 plans for that route: a position keeps the
+/// run that sent it, and an exit that names another run clears nothing. The real server is in its own repository and is not checked here.
 @MainActor
 final class LiveChurch {
     static let church = "E880D9ED-9385-4F35-9923-A58B20F4C554", team = "43E725AC-5216-4FA2-8EBD-2C5382BEFE75"
@@ -16,7 +17,7 @@ final class LiveChurch {
 
     struct Position {
         var by: String, songID: String, index: Int, page: Int
-        var stamp: Double, taken: Double
+        var stamp: Double, taken: Double, run: String?
     }
 
     /// The seconds since the order began. A step that the spec orders moves it, so a tap's age and the time the server counts agree with the spec's.
@@ -28,7 +29,7 @@ final class LiveChurch {
 
     typealias Answer = (status: Int, json: Any?)
 
-    func answer(_ request: String, from person: String, _ body: [String: Any]) -> Answer {
+    func answer(_ request: String, query: String?, from person: String, _ body: [String: Any]) -> Answer {
         let church = "churches/\(Self.church)"
         func user(_ name: String) -> [String: Any] { ["id": Self.people[name]!, "displayName": name, "ageConfirmed16": true] }
         switch request {
@@ -38,7 +39,8 @@ final class LiveChurch {
             let stamp = APIClient.iso(began.addingTimeInterval(held.stamp))
             return (200, ["songID": held.songID, "index": held.index, "page": held.page, "updatedAt": stamp, "mine": held.by == person] as [String: Any])
         case "DELETE \(Self.live)":
-            if position?.by == person { position = nil }
+            let run = query.map { String($0.dropFirst("run=".count)) }
+            if let held = position, held.by == person, run == nil || held.run == nil || held.run == run { position = nil }
             return (204, nil)
         case "POST auth/test": return (200, ["user": user(body["appleUserID"] as! String), "token": body["appleUserID"]!])
         case "GET me": return (200, user(person))
@@ -62,7 +64,8 @@ final class LiveChurch {
         let taken = tapped ?? (position?.by == person ? position!.taken : now)
         clock = now
         position = Position(
-            by: person, songID: body["songID"] as! String, index: body["index"] as! Int, page: body["page"] as! Int, stamp: now, taken: taken)
+            by: person, songID: body["songID"] as! String, index: body["index"] as! Int, page: body["page"] as! Int, stamp: now, taken: taken,
+            run: body["run"] as? String)
         return (204, nil)
     }
 
@@ -105,7 +108,7 @@ final class LiveChurchLink: URLProtocol, @unchecked Sendable {
             MainActor.assumeIsolated {
                 let reply = {
                     let json = (try? JSONSerialization.jsonObject(with: sent)) as? [String: Any] ?? [:]
-                    link.reply(LiveChurch.now.answer(name, from: person, json))
+                    link.reply(LiveChurch.now.answer(name, query: link.request.url!.query, from: person, json))
                 }
                 if name == "DELETE \(LiveChurch.live)" { LiveChurch.now.heldEnds[person] = reply } else { reply() }
             }
