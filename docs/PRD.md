@@ -1003,7 +1003,7 @@ Their numbers stay unused.
     VoiceOver says "Low E in tune, next, the A string", and with Reduce Motion each step is a still page.
     The row at the top of the card names what is tuned (an instrument and its tuning, with A4) and opens a sheet: a headstock choice for a guitar (acoustic 3+3, electric 6-in-line), one row per instrument with its strings as chips (acoustic and electric guitar, bass with 4 or 5 strings, ukulele, Chromatic, which names any note and has no headstock), then that instrument's fixed tunings (guitar: Standard, Drop D, Half step down, Whole step down, DADGAD, Open D, Open G; bass 4: Standard, Drop D, Half step down; bass 5: Standard; ukulele: Standard with the high G, Low G).
     The sheet also holds the reference pitch (A4 from 430 to 450 Hz, tap the value to reset to 440) and Hear the note (a speaker on each string; listening pauses while it plays).
-    The pill at the top right reads Auto, or the picked string's name; its menu goes back to Auto and offers Strum all strings: strum every string once and each row shows how far that string is, in whole cents, or Not heard; tapping a string tunes it on its own.
+    The pill at the top right reads Auto, or the picked string's name; its menu goes back to Auto and offers Strum all strings: strum every string once and each row shows how far that string is, in whole cents, or Not heard; tapping a string starts tuning from it.
     The tuner starts on what My part plays (Guitar, Bass or Ukulele) and keeps the person's own choice on the device.
     When a string goes quiet the last reading stays, dimmed and labelled "Last reading", until the next pluck, a tapped string, leaving the page, or ten seconds with no new reading.
     All of it is free.
