@@ -730,6 +730,17 @@ extension Store {
         song.id = state.freeSongID(song.id)
         return add(song)
     }
+
+    /// The songs of the library a new song for `target` lands in: that group's while this person leads it, whichever group is open, else
+    /// their own. The import review and the share panel mark a sheet by these alone (PRD 6.1), so a song another library holds, or one in the
+    /// Songbook or the Catalog, keeps nobody from adding the sheet here. An archived song is in no library's list and does not count.
+    func songs(in target: AddTarget) -> [Song] {
+        reading(.songs, .groups) { state in
+            var held = state.ownSongs
+            if case .group(let id) = target, groupsToAddTo.contains(where: { $0.id == id }) { held = state.groups[id.uuidString]?.rows.songs ?? [] }
+            return held.filter { $0.archived != true }
+        }
+    }
 }
 
 extension Store {

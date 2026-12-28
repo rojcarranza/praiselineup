@@ -4,7 +4,7 @@ import Foundation
 extension ImportRunHost {
     /// Starts the import of a pasted picture or PDF into `target`; false for pasted text, which opens the editor instead, or while a run is going.
     @discardableResult
-    func start(pasted: PastedClipboard, target: AddTarget, existing: @escaping @MainActor () -> [Song]) -> Bool {
+    func start(pasted: PastedClipboard, target: AddTarget, existing: @escaping @MainActor (AddTarget) -> [Song]) -> Bool {
         switch pasted {
         case .text:
             return false

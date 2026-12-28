@@ -22,16 +22,16 @@ final class PastedPDFCleanupTests: XCTestCase {
         let copy = try pastedCopy()
         let folder = copy.deletingLastPathComponent()
         let host = ImportRunHost()
-        XCTAssertTrue(host.start(pasted: .pdf(copy), target: .mine, existing: { [] }), "a run started")
+        XCTAssertTrue(host.start(pasted: .pdf(copy), target: .mine, existing: { _ in [] }), "a run started")
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !FileManager.default.fileExists(atPath: folder.path) }, object: nil)
         wait(for: [gone], timeout: 20)
     }
 
     func testTheCopyIsGoneAtOnceWhenARunIsAlreadyGoing() throws {
         let host = ImportRunHost()
-        XCTAssertTrue(host.start(pasted: .pdf(try pastedCopy()), target: .mine, existing: { [] }))
+        XCTAssertTrue(host.start(pasted: .pdf(try pastedCopy()), target: .mine, existing: { _ in [] }))
         let second = try pastedCopy()
-        XCTAssertFalse(host.start(pasted: .pdf(second), target: .mine, existing: { [] }), "no second run starts")
+        XCTAssertFalse(host.start(pasted: .pdf(second), target: .mine, existing: { _ in [] }), "no second run starts")
         XCTAssertFalse(FileManager.default.fileExists(atPath: second.deletingLastPathComponent().path), "the copy of the refused paste is removed")
     }
 }

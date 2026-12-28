@@ -199,7 +199,7 @@ struct LibraryScreen: View {
     private func importFiles(_ urls: [URL]) {
         let pictures = SongImport.mayHoldPictures(urls)
         imports.start(
-            ImportProgress(pictures: pictures), target: store.addTarget, existing: { store.songs },
+            ImportProgress(pictures: pictures), target: store.addTarget, existing: store.songs(in:),
             work: { stop, progress in
                 SongImport.read(urls, progress: progress, isStopped: { stop.isStopped })
             })
@@ -207,13 +207,13 @@ struct LibraryScreen: View {
 
     /// A picture or a PDF from the clipboard, read as an import of one.
     private func importPasted(_ pasted: PastedClipboard) {
-        imports.start(pasted: pasted, target: store.addTarget, existing: { store.songs })
+        imports.start(pasted: pasted, target: store.addTarget, existing: store.songs(in:))
     }
 
     /// Photos from Photos, each read as its own song. They are read where the picker holds them, in memory, and never saved.
     private func importPhotos(_ items: [PhotosPickerItem]) {
         imports.start(
-            ImportProgress(total: items.count, pictures: true), target: store.addTarget, existing: { store.songs },
+            ImportProgress(total: items.count, pictures: true), target: store.addTarget, existing: store.songs(in:),
             work: { stop, progress in
                 var candidates: [ImportCandidate] = []
                 for (number, item) in items.enumerated() {
@@ -236,7 +236,7 @@ struct LibraryScreen: View {
     /// Pages scanned together with the camera, read as one song. They are held in memory only and never saved.
     private func importScan(_ pages: [CGImage]) {
         imports.start(
-            ImportProgress(total: pages.count, pictures: true, scan: true), target: store.addTarget, existing: { store.songs },
+            ImportProgress(total: pages.count, pictures: true, scan: true), target: store.addTarget, existing: store.songs(in:),
             work: { stop, progress in
                 [
                     SongImport.candidate(

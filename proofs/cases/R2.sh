@@ -2,8 +2,9 @@
 # Replays R2's broken order on the app's own store and sync, on two phones and a pretend server (app/Sources/SongSyncCases): a leader saves
 # again while their last save is on its way, by each way there is to save a song. The orders after it are the other ways the spec has for
 # words to be lost: a teammate's newer version, a lost answer, no network, the app closed, and a song another leader deleted. The orders with
-# hope save two songs of one sheet, which has one id, for two libraries: neither may replace the other or keep it from being sent. In the last
-# orders the server ends the sign-in while a page of the song is open, and the page saves before the same person signs in again.
+# hope save two songs of one sheet, which has one id, for two libraries, or for one library when a page of it is shared there while the import
+# review is open: neither may replace the other or keep it from being sent. In the last orders the server ends the sign-in while a page of the
+# song is open, and the page saves before the same person signs in again.
 # The program holds the rule after every step.
 exec sh "$(dirname "$0")/app/replay.sh" SongSyncCases <<'ORDERS'
 A open ; A title Anna ; A save ; A open ; A title Annika ; A while saving save ; A sync ; B sync => server Annika 80 D,G,A | A Annika 80 D,G,A | B Annika 80 D,G,A
@@ -19,7 +20,7 @@ A offline ; A teamtempo 90 ; A sync ; A restart ; A sync ; A online ; A sync ; B
 A chart ; A chord Em ; A savechart ; server delete ; A sync => server no song | A no song | B Holy 80 D,G,A
 server hope ; A joins ; A import D>church ; A saveimport ; A opens hope ; A import E>hope ; A opens church ; A saveimport ; A sync ; A opens hope ; A sync => server Holy 80 D,G,A, new Evening 80 D,G, hope Evening 80 E,G | A church Evening 80 D,G, hope Evening 80 E,G, mine nothing new | B Holy 80 D,G,A
 server hope ; A joins ; A import D>church ; A saveimport ; A opens hope ; A import E>mine ; A opens church ; A saveimport ; A sync => server Holy 80 D,G,A, new Evening 80 D,G, hope nothing new | A church Evening 80 D,G, hope nothing new, mine Evening 80 E,G | B Holy 80 D,G,A
-server hope ; A joins ; A import D>church ; A saveimport ; A opens hope ; A import E>church ; A saveimport ; A sync ; A restart ; A sync => server Holy 80 D,G,A, new Evening 80 D,G, new Evening 80 E,G, hope nothing new | A church Evening 80 D,G + Evening 80 E,G, hope nothing new, mine nothing new | B Holy 80 D,G,A
+server hope ; A joins ; A opens hope ; A import E>church ; A share D>church ; A saveimport ; A sync ; A restart ; A sync => server Holy 80 D,G,A, new Evening 80 D,G, new Evening 80 E,G, hope nothing new | A church Evening 80 D,G + Evening 80 E,G, hope nothing new, mine nothing new | B Holy 80 D,G,A
 server hope ; A joins ; A type D>church ; A opens hope ; A type E>hope ; A signedout ; A type C>mine ; A signsin ; A opens church ; A sync ; A opens hope ; A sync => server Holy 80 D,G,A, new Evening 80 D,G, hope Evening 80 E,G | A church Evening 80 D,G, hope Evening 80 E,G, mine Evening 80 C,G | B Holy 80 D,G,A
 A chart ; A chord Em ; A signedout ; A savechart ; A signsin ; A sync ; B sync => server Holy 80 Em,G,A | A Holy 80 Em,G,A | B Holy 80 Em,G,A
 A chart ; A chord Em ; A signedout ; A savechart ; A restart ; A signsin ; A sync ; B sync => server Holy 80 Em,G,A | A Holy 80 Em,G,A | B Holy 80 Em,G,A

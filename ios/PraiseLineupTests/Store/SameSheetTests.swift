@@ -1,6 +1,6 @@
 // two songs of one sheet on one phone, which would share an id until the server gives each its own: imported, shared or typed for two
 // libraries, with either group open or the sign-in ended, and one brought by the person's other device; an edit saved after another group
-// opened (`SameSheetTests`)
+// opened; and which library's songs make a sheet read In library, in the import review and the share panel (`SameSheetTests`)
 
 import XCTest
 
@@ -89,7 +89,7 @@ final class SameSheetTests: SyncTestCase {
         }
     }
 
-    /// The review reads what the open library holds, so it can offer a sheet its own library already has: both songs stay.
+    /// The review's marks stand from when the read ended, so its Save can bring a sheet whose song reached the library since: both songs stay.
     func testASheetImportedAgainForAClosedGroupKeepsBothSongs() async throws {
         let (store, _, engine) = await leader(at: "again")
         XCTAssertTrue(store.add(sheet("cho-eveningsong", first), to: .group(probe)))
@@ -179,5 +179,141 @@ final class SameSheetTests: SyncTestCase {
         XCTAssertEqual(sent, [probe: [first]])
         store.mergeOwnSongs(remote)
         XCTAssertEqual(charts(store, in: nil), [second], "the next round brings it")
+    }
+
+    // MARK: Which library holds a sheet
+
+    /// Where one song sits on Anna's phone: a library she can pick under Add to, or one nobody adds to.
+    private enum Holder: CaseIterable { case mine, probe, hope, songbook, catalog }
+
+    private struct Pick {
+        let holder: Holder
+        let group: UUID?
+        var add: AddTarget { group.map { .group($0) } ?? .mine }
+        var share: ShareTarget { group.map { .group($0) } ?? .mine }
+    }
+    private var picks: [Pick] { [Pick(holder: .mine, group: nil), Pick(holder: .probe, group: probe), Pick(holder: .hope, group: hope.id)] }
+
+    /// The song as the server keeps it, with its CCLI number, or as a sheet left it that the server has not taken yet.
+    private func heldSong(numbered: Bool, archived: Bool = false) -> Song {
+        var song = sheet(numbered ? "4A0DB1BB-1B66-40CF-BFFC-636ED1A59F03" : "cho-eveningsong", first)
+        if numbered { song.credits = ["CCLI Song #22025"] }
+        if archived { song.archived = true }
+        return song
+    }
+
+    private func incoming(numbered: Bool) -> Song {
+        var song = sheet(numbered ? "ccli-22025" : "cho-eveningsong", second)
+        if numbered { song.credits = ["CCLI Song #22025"] }
+        return song
+    }
+
+    private func put(_ held: Song, in holder: Holder, of store: Store) {
+        store.mutate { state in
+            var song = held
+            switch holder {
+            case .mine:
+                song.own = true
+                state.ownSongs.append(song)
+            case .probe: state.groups[church]?.rows.songs.append(song)
+            case .hope: state.groups[hope.id.uuidString]?.rows.songs.append(song)
+            case .songbook:
+                song.starter = true
+                state.showStarterSongs = true
+                for id in [probe, hope.id] {
+                    var sync = state.groups[id.uuidString]?.rows.sync ?? SyncState(churchID: id)
+                    sync.starters.append(song)
+                    state.groups[id.uuidString]?.rows.sync = sync
+                }
+            case .catalog:
+                song.licence = SongLicence(licensor: "PraiseCharts")
+                for id in [probe, hope.id] {
+                    var sync = state.groups[id.uuidString]?.rows.sync ?? SyncState(churchID: id)
+                    sync.catalog.append(song)
+                    state.groups[id.uuidString]?.rows.sync = sync
+                }
+            }
+        }
+    }
+
+    /// Whether the import review marks the sheet In library, the run started as Library starts it, with the library picked under Add to.
+    private func reviewMarks(_ sheet: Song, for target: AddTarget, in store: Store, during read: @escaping @MainActor () -> Void = {}) async -> Bool {
+        let host = ImportRunHost()
+        let review = await withCheckedContinuation { shown in
+            host.show = { review, _ in shown.resume(returning: review) }
+            host.start(ImportProgress(total: 1), target: target, existing: store.songs(in:)) { _, _ in
+                await read()
+                return [ImportCandidate(url: URL(fileURLWithPath: "/evening.cho"), kind: .chordPro, song: sheet)]
+            }
+        }
+        return review.songs[0].alreadyInLibrary
+    }
+
+    /// What the import review, the share panel and the app's pickup of a page saved there each say of a sheet, for one library picked.
+    private struct Answers: Equatable {
+        var reviewMarks: Bool, panelMarks: Bool, pickupAdds: Bool
+        static let held = Answers(reviewMarks: true, panelMarks: true, pickupAdds: false)
+        static let new = Answers(reviewMarks: false, panelMarks: false, pickupAdds: true)
+    }
+
+    private func answers(_ sheet: Song, for pick: Pick, in store: Store) async throws -> Answers {
+        let marked = await reviewMarks(sheet, for: pick.add, in: store)
+        let panel = SharedSongsSnapshot.make(from: store).libraries(holding: sheet).contains(pick.share)
+        let folder = dir.appendingPathComponent("shared", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try ShareHandOff.write(SharedSongFile(song: sheet, target: pick.share, savedAt: Date(timeIntervalSince1970: 1)), in: folder)
+        return Answers(reviewMarks: marked, panelMarks: panel, pickupAdds: store.pickUpSharedSongs(in: folder) == 1)
+    }
+
+    /// Intent (issue #1580; docs/PRD.md 6.1, "marks songs already in the library they are saved to"): only the library picked under Add to decides
+    /// whether a sheet is In library. The faults: with Probe Church open, a sheet only it held could not be saved for Hope Church or Mine, one
+    /// Hope Church held read as new for Hope Church, so Save added it twice, and a page from the share panel was dropped with no word.
+    /// Every library that can hold the song, by every library that can be picked, with either group open, matched by id and by CCLI number.
+    func testASheetIsHeldOnlyByTheLibraryPicked() async throws {
+        let (store, _, _) = await leader(at: "held")
+        let empty = store.state
+        for holder in Holder.allCases {
+            for numbered in [false, true] {
+                for open in [probe, hope.id] {
+                    for pick in picks {
+                        store.mutate { $0 = empty }
+                        put(heldSong(numbered: numbered), in: holder, of: store)
+                        store.open(group: open)
+                        let order =
+                            "held by \(holder), found by \(numbered ? "number" : "id"), \(open == probe ? "Probe" : "Hope") Church open, for \(pick.holder)"
+                        let isHeld = holder == pick.holder
+                        let got = try await answers(incoming(numbered: numbered), for: pick, in: store)
+                        XCTAssertEqual(got, isHeld ? .held : .new, order)
+                        XCTAssertEqual(charts(store, in: pick.group), [isHeld ? first : second], order)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Intent (docs/TECH-SPEC.md, "Delete or archive a song": an archived song leaves the library): the sheet of a song a library archived is new
+    /// there, and the archived song keeps its chart for the dates and setlists that play it.
+    func testAnArchivedSongLeavesItsSheetNew() async throws {
+        let (store, _, _) = await leader(at: "archived")
+        let empty = store.state
+        for pick in picks {
+            for numbered in [false, true] {
+                store.mutate { $0 = empty }
+                put(heldSong(numbered: numbered, archived: true), in: pick.holder, of: store)
+                let got = try await answers(incoming(numbered: numbered), for: pick, in: store)
+                XCTAssertEqual(got, .new, "\(pick.holder)")
+                XCTAssertEqual(charts(store, in: pick.group), [first, second], "\(pick.holder)")
+            }
+        }
+    }
+
+    /// Intent (docs/ARCHITECTURE.md rule R30): a song picked for a group the person has left is saved as their own, so their own songs decide.
+    func testASheetForAGroupLeftDuringTheReadIsCheckedAgainstTheirOwnSongs() async throws {
+        for holder in [Holder.mine, .hope] {
+            let (store, _, _) = await leader(at: "left \(holder)")
+            put(heldSong(numbered: false), in: holder, of: store)
+            let marked = await reviewMarks(incoming(numbered: false), for: .group(hope.id), in: store) { store.removeGroup(self.hope.id) }
+            XCTAssertEqual(marked, holder == .mine, "held by \(holder)")
+        }
     }
 }

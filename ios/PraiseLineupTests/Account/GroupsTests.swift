@@ -716,7 +716,7 @@ final class GroupsTests: XCTestCase {
             $0.customSongs.append(
                 Song(id: "cho-new", title: "Be Thou My Vision", artist: "Trad", key: "A", time: "4/4", bpm: 70, chordPro: "[A]The band's chart"))
         }
-        // An archived song of their own is not listed, but a setlist of theirs still plays it: it counts as held too.
+        // An archived song of their own, which a setlist of theirs still plays: it is not New Life's either, and it stays as it is.
         store.mutate {
             $0.customSongs.append(
                 {
@@ -728,8 +728,9 @@ final class GroupsTests: XCTestCase {
         }
         let archived = Song(id: "cho-archived", title: "Archived", artist: "", key: "C", time: "4/4", bpm: 80, chordPro: "[C]A page")
         try ShareHandOff.write(SharedSongFile(song: archived, target: .group(newLife), savedAt: Date(timeIntervalSince1970: 1.5)), in: folder)
-        XCTAssertEqual(store.pickUpSharedSongs(in: folder), 0, "their archived song is held, not written over")
-        XCTAssertEqual(store.state.customSongs.first { $0.id == "cho-archived" }?.chordPro, "[C]Mine")
+        XCTAssertEqual(store.pickUpSharedSongs(in: folder), 1, "New Life has no such song")
+        XCTAssertEqual(store.state.customSongs.first { $0.id == "cho-archived" }?.chordPro, "[C]Mine", "their archived song is not written over")
+        XCTAssertEqual(store.state.parked[churchID]?.songs.first { $0.title == "Archived" }?.chordPro, "[C]A page", "the page is New Life's")
         let fresh = Song(id: "cho-new", title: "Be Thou My Vision", artist: "Trad", key: "D", time: "4/4", bpm: 70, chordPro: "[D]Be Thou")
         try ShareHandOff.write(SharedSongFile(song: fresh, target: .group(newLife), savedAt: Date(timeIntervalSince1970: 2)), in: folder)
         XCTAssertEqual(store.pickUpSharedSongs(in: folder), 1)

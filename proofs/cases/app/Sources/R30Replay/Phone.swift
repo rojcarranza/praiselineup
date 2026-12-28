@@ -91,7 +91,7 @@ final class Phone {
                 shown.resume(returning: review)
             }
             let started = imports.start(
-                ImportProgress(), target: target, existing: { store.songs },
+                ImportProgress(), target: target, existing: store.songs(in:),
                 work: { stop, progress in SongImport.read([file], progress: progress, isStopped: { stop.isStopped }) })
             precondition(started, "the import did not start")
         }

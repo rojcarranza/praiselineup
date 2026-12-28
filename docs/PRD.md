@@ -216,7 +216,7 @@ Bands, Just me and several groups at once come in 6.2.
 - **Add song**, one button in the Library tab, offers:
   1. Pick from the Songbook.
   2. Import a chord sheet from Files (PDF, Word, text, ChordPro or OnSong; one file, several or a whole folder), from Photos, by scanning paper with the camera, or by pasting.
-     A review lists the songs before anything is saved, one song per CCLI number (several keys of one song become one song), marks songs already in the library, and names any file the app could not read fully, which is never saved with chords missing.
+     A review lists the songs before anything is saved, one song per CCLI number (several keys of one song become one song), marks songs already in the library they are saved to (the group picked under Add to, or your own songs; a song in another library, the Catalog or the Songbook is not one of them), and names any file the app could not read fully, which is never saved with chords missing.
   3. Create a song: write it in the chord editor, with a live preview of the chart, or combine songs.
 - A new person starts with no songs and the **Songbook** switch off (PLS-923).
   They pick the Songbook songs they want (kept in the order picked; Start over erases them) or add their own, and a band or church leader picks Songbook songs into the group's library as the group's own songs.
@@ -558,7 +558,7 @@ Screen numbers point to 7.3.
   The person stays on the chord page.
   Save hands the song to the app, which adds it on its next launch or return to the front with nothing shown; a group's song goes up at the next sync.
   Text the person selected on the page is read instead of the page, and the block with the most chord lines is the song, so menus, related songs and a lyrics-only copy stay out.
-  A song the library already holds (same id or CCLI number) is marked and not saved again; a page with no chords says so and saves nothing.
+  A song the library picked under Add to already holds (same id or CCLI number) is marked and not saved again, and one that only another library holds is saved; a page with no chords says so and saves nothing.
   Chrome shares only the link, so the page is loaded once in a hidden web view, which needs a connection.
   It reads one page the person has open, one song at a time.
 - Out of scope: a reader for one particular site; pages whose chords are pictures, PDFs or sit behind a sign-in; PDF, photo or file shares from other apps; many pages or links at once; keeping the page's address on the song.

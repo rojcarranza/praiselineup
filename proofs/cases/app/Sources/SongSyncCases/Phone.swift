@@ -132,18 +132,25 @@ final class Phone {
             let asked = question!
             if last == Words(asked.mine) { last = nil }
             store.resolve(asked, choosing: .theirs)
-        // A church opens (Store.open), and a sheet named Evening is imported for a library or typed into it, as "D>hope": the import's review
+        // A church opens (Store.open), and a sheet named Evening is imported for a library, shared or typed into it, as "D>hope": the import's review
         // is a page, so its Save is a step of its own (LibraryScreen.importFiles, ImportReviewScreen, SongEditorScreen.write).
         case "opens": store.open(group: Library(rawValue: value)!.group!)
         case "import":
             let (song, library) = evening(value)
-            precondition(SongImport.review([song], existing: store.songs).alreadyCount == 0, "the library already holds the sheet")
+            precondition(SongImport.review([song], existing: store.songs(in: library.target)).alreadyCount == 0, "the library already holds the sheet")
             review = (song.song!, library)
         case "saveimport":
             let (song, library) = review!
             review = nil
             made.append((library, Words(song)))
             precondition(store.add(song, to: library.target))
+        // A page saved in the share panel for a library, added when the app is in front again (RootView), over a review that is open.
+        case "share":
+            let (page, library) = evening(value)
+            made.append((library, Words(page.song!)))
+            let shared = SharedSongFile(song: page.song!, target: library.group.map { .group($0) } ?? .mine, savedAt: Date(timeIntervalSince1970: 0))
+            do { try ShareHandOff.write(shared, in: folder) } catch { fatalError("the shared page was not written: \(error)") }
+            precondition(store.pickUpSharedSongs(in: folder) == 1, "the shared page was not added")
         case "type":
             let (typed, library) = evening(value)
             var song = typed.song!

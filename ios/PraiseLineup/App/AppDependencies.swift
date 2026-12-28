@@ -138,7 +138,9 @@ struct AppDependencies {
     @MainActor private static func importFiles(into store: Store) {
         let imports = LaunchState.importURLs
         guard !imports.isEmpty else { return }
-        let review = SongImport.review(SongImport.read(imports), existing: store.songs)
+        // The review's route opens it for the person's own songs.
+        let target = LaunchState.importSaves ? store.addTarget : .mine
+        let review = SongImport.review(SongImport.read(imports), existing: store.songs(in: target))
         guard LaunchState.importSaves else {
             LaunchRoute.importReview = review
             return
