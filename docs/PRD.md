@@ -744,7 +744,7 @@ The reasons and details are in the sections above, VISION.md and the technical d
 14. Stage mode works without a connection, and a missing connection never blocks it.
 15. The app never shows a notification, pop-up or sound of its own in stage mode.
 16. A reminder from the app never arrives during stage mode or in the 3 hours before any date.
-    Not built yet: the day-before reminder does not look at the person's other dates, so it can arrive within 3 hours of one.
+    Not kept yet: a practice reminder can still arrive within 3 hours of a date right after that date changed, or after a trip to another time zone, and during a set that runs past midnight while another app is in front.
 17. When a leader tapped Lead the team, they keep the lead until another leader taps it later, they leave, or their phone sends nothing for four hours. A tap slowed on its way to the server counts as later by the time it was on its way.
 18. At most one phone says it leads the team, once both phones heard from the server after the last change.
 

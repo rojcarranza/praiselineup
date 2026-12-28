@@ -380,6 +380,15 @@ The program `OutsideGroupReplay` in `proofs/cases/app/` plays the orders in `pro
 `sh proofs/cases/app/replay.sh OutsideGroupReplay < proofs/cases/app/outside-group.txt` runs it by hand, and it fails until the fix; the fix adds the rule's own script to `proofs/cases/`, which runs its lines on every push.
 It repeats the lines of `RootView`, `StageView` and the reminder's view that say when each place is drawn again, and stands in for the calendar, the Lock Screen and the system's list of reminders.
 It leaves out what the server answers or pushes to a person outside a group, a notification already shown, a calendar date that has passed, which stays as the person's own record, and a calendar the app may no longer write to.
+R27 does not hold today, in three cases that all lie in how the practice reminder is handed to the system.
+Two plans made close together can both be handed over, so a reminder the newer one left out still comes ([#1523](https://github.com/rojcarranza/praiselineup/issues/1523)); a planned reminder moves with the phone's time zone, so after a trip it can come within 3 hours of a date ([#1557](https://github.com/rojcarranza/praiselineup/issues/1557)); and stage mode holds back only the reminder of the day it runs on, so one after midnight comes while the app runs behind another ([#1558](https://github.com/rojcarranza/praiselineup/issues/1558)).
+The proof is of a design of one phone, its dates, its clock and time zone, stage mode, the plans on their way to the system and the server's day-before reminder.
+It keeps the rule for every order of these once a plan waits for the one before it, a reminder comes at the moment it was planned for, and nothing is planned while stage mode runs.
+"Any date" in this rule is any date the phone has heard of.
+The program `R27Cases` in `proofs/cases/app/` plays the cases in `proofs/cases/R27.txt` on the app's own store, reminder and push code, with a stand-in for the system's notification center, and `proofs/cases/R27.lean` answers the same cases from the proof's design.
+`sh proofs/cases/app/run.sh R27Cases < proofs/cases/R27.txt` runs it by hand, and its answers differ from the design's until the fix; the fix adds the rule's own script to `proofs/cases/`, which compares them on every push.
+It repeats the lines of the views that ask for a new plan and tell the app that stage mode runs.
+The cases do not reach the server's code, which decides when the day-before reminder leaves; a push that arrives while stage mode runs behind another app, which the system shows without asking the app; an app stopped halfway through handing over a plan; or a clock that changes for summer time or is set by hand.
 R28 does not hold today ([#1510](https://github.com/rojcarranza/praiselineup/issues/1510)): a new member or a new role changes what a person sees of a date, but never makes the phone read the date again; a new date the server refused stays without a Not sent mark; and a group opened with no connection shows older dates than Home just did.
 R29 does not hold today ([#1511](https://github.com/rojcarranza/praiselineup/issues/1511)): a post whose removal the server refused stays hidden on the phone that removed it.
 In both rules, a phone has read the server once it asked for that kind of row after the last change of one there, and after the server answered its own last change.
@@ -394,7 +403,7 @@ The program `R32Cases` in `proofs/cases/app/` plays the cases in `proofs/cases/R
 `sh proofs/cases/app/run.sh R32Cases < proofs/cases/R32.txt` runs it by hand, and its answers differ from the design's until the fix; the fix adds the rule's own script to `proofs/cases/`, which compares them on every push.
 The cases do not reach the real server's code, a refresh that fails for one group only, or a chart that was open when its licence ended.
 R1, R2, R3, R4, R5, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.
-R3, R4, R9, R10, R11, R16, R17, R19, R27, R28, R29, R32 and R33 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 4, 16, 22, 23, 29 and 30 and the paragraphs on R3, R9, R10, R11, R16, R19, R28, R29 and R32 above say.
+R3, R4, R9, R10, R11, R16, R17, R19, R27, R28, R29, R32 and R33 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 4, 16, 22, 23, 29 and 30 and the paragraphs on R3, R9, R10, R11, R16, R19, R27, R28, R29 and R32 above say.
 Listing a rule does not show that the app keeps it.
 Three rules of PRD section 6.6 are not listed, and this check does not hold them:
 
