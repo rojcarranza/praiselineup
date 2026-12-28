@@ -752,6 +752,7 @@ The reasons and details are in the sections above, VISION.md and the technical d
     Not kept yet: when a teammate changed a song the person also edited, the question about the two versions can close stage mode during a set.
 16. A reminder from the app never arrives during stage mode or in the 3 hours before any date.
 17. When a leader tapped Lead the team, they keep the lead until another leader taps it later, they leave, or their phone sends nothing for four hours. A tap slowed on its way to the server counts as later by the time it was on its way.
+    Not kept yet: until the server reads which run of stage mode an exit belongs to ([#1505](https://github.com/rojcarranza/praiselineup/issues/1505)), a leader's own late exit still ends the lead they tapped for since.
 18. At most one phone says it leads the team, once both phones heard from the server after the last change.
 
 **Nothing lost**
