@@ -104,6 +104,7 @@ struct AppDependencies {
         store.onWiped = { erase.run() }
         AppGroupLists().follow(store)
         let leaveGate = LeaveGate()
+        account.onSignInEnds = { leaveGate.signInEnds() }
         let facts = NavFacts(store: store, gate: leaveGate)
         var place = AppPlace(route, facts: facts)
         if route.opensLineupEditor { place = place.after(.opened(.lineupEditor(FormGroup(store))), facts) }

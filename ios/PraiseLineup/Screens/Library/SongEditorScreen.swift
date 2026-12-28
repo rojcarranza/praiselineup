@@ -50,6 +50,8 @@ struct SongEditorScreen: View {
     /// A field took the keyboard: the bar's Back that asks is put up then, while the keyboard comes up, so the first key does not pay for it.
     @State private var tookKeys = false
     @State private var reveal = SongEditorChartReveal()
+    /// What this sitting holds unsaved, for the question asked once the server ended the sign-in and this page is gone.
+    @State private var held = HeldDraft()
     /// The chart text the last key already read (`chartText`), so the change it makes is not read a second time.
     @State private var typedText: String?
 
@@ -120,6 +122,8 @@ struct SongEditorScreen: View {
             .sharedBackgroundVisibility(.hidden)
         }
         .onAppear(perform: seed)
+        .onAppear { [store] in gate.saveQuestion.follow(held) { $0.left(in: store) } }
+        .onChange(of: typedTag) { held.tag = typedTag }
         // A key has told the sitting already, in the same write as the draft (`chartText`, `field`).
         .onChange(of: draft) { _, now in if now != session.draft { send(.changed(now)) } }
         .holdsUnsavedWork(.songEditor, session.hasUnsavedWork && cancelsWith == nil, in: gate)
@@ -155,6 +159,7 @@ struct SongEditorScreen: View {
         otherTags = store.library.tags(in: .listed(besides: existing.map { [$0.id] } ?? []))
         if let existing {
             opened = store.editorOpening(existing)
+            held.opened = opened
             draft = SongEditorDraft(song: existing)
         } else if let starting {
             draft = SongEditorDraft(song: starting)
@@ -185,6 +190,7 @@ struct SongEditorScreen: View {
             case .write(let asNew): write(asNew: asNew)
             }
         }
+        held.draft = session.hasUnsavedWork ? session.draft : nil
     }
 
     /// Only the person's tap reads the page, and the song replaces the address only while the box still holds it (`SongEditorDraft.fill`).

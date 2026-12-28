@@ -63,6 +63,13 @@ extension Store {
         return saved ?? false
     }
 
+    /// Saves what the song editor held when the server ended the sign-in, once the editor is gone: in the song's hidden group, or on the
+    /// person's own song, which stayed.
+    func saveHeld(_ draft: SongEditorDraft, openedOn opening: SongEditorOpening) {
+        guard !saveHidden(draft, openedOn: opening), let stored = song(currentSongID(opening.song.id)) else { return }
+        saveFromEditor(draft.song(existing: stored, id: stored.id), openedOn: opening)
+    }
+
     /// Saves the person's version with nobody to ask about it. Another chart can still have come into the library since they opened the song:
     /// their other device's, when the song is their own. Matched to that one, the song's chords may have lost some of theirs.
     @discardableResult func saveUnasked(_ song: Song, openedOn opening: SongEditorOpening) -> Int {

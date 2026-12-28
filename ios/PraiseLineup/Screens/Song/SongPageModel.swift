@@ -83,6 +83,15 @@ final class SongPageModel {
 
     func endEdit() { edit = nil }
 
+    /// What Edit chart holds unsaved, as Save your changes asks about it on the way out and once the sign-in ended; nil when nothing is.
+    func unsaved(in store: Store) -> SaveQuestion.Work? {
+        guard let edit, edit.hasChanges else { return nil }
+        return SaveQuestion.Work(
+            message: edit.songChanged
+                ? String(localized: "You changed everyone's chart and have not saved.") : String(localized: "You changed the chart and have not saved."),
+            save: { self.save(in: store) })
+    }
+
     /// Changes the draft; a change after a save takes the save's note off the bar.
     func withEdit(_ body: (inout ChartEditSession) -> Void) {
         guard var e = edit else { return }

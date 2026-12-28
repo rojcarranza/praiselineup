@@ -310,6 +310,11 @@ Only the account and sync code call `APIClient`.
     A song change queued by someone who is no longer a leader is refused the same way; a refused song removal shows the song again in Library.
     A save a song's page makes after the sign-in ended (Edit chart, Edit as text, Song order, removing the song, the person's marks, notes, drawings and settings, the tempo for the team, a date's key, Mark ready) goes to the song's hidden group, as the person it is hidden for, and the question of whose to keep waits there too (`Store.inEndedGroup`).
     Nothing of it shows, or is sent, before the same person signs in again.
+    Edit chart and the song editor close with their group when the server ends the sign-in, so the app's root asks "Save your changes?" about what they held unsaved (`AccountModel.onSignInEnds`, `SaveQuestion`), over Welcome too and once for all of it, with Save and Discard changes; while a set plays the question waits.
+    The question names no song and no group, and Save keeps the change in the song's hidden group as above.
+    Someone who began as Just me sees no Welcome, but their pages close too, so the question comes over Practice and takes in the work on their own songs.
+    The shells are drawn anew on a sign-out (`AppNav.signOuts`): iOS empties no stack while the question comes up over it.
+    A new song, a song with no title or no chart, and the forms of dates, events and posts are not asked about: what was typed in them goes with the page.
   - A new song's first save carries `clientID`, a key of its own kept until the server answers, because the request can reach the server after the app's 20-second timeout.
     The server answers a repeated key with the song it stored, which another leader may have changed since.
     The phone keeps the words of each send (`FirstSave.sentSongs`), so it knows whether the song was edited on it after that save first left.

@@ -279,7 +279,7 @@ The last pick to reach the server wins, so a pick made offline can replace a lat
 ## The song page's views
 
 `SongScreen` keeps only what its children share (the page's `SongPageModel`, the song it shows and the sheet that is up) and builds them in `content`.
-`SongChartPane` draws the chart and header and owns how the chart is laid out and scrolled; `SongControlsLayer` owns the heights of the Listen strip, dock and click's bar around it; `SongToolbar` owns the delete and clear-drawing questions; `SongEditHost` owns Edit chart's way out and the text editor; `SongPageSheets` shows the sheets; `SongPageHooks` times the song, lights the chord the click is on, reads the recording's parts and keeps the follow, band and loop in step.
+`SongChartPane` draws the chart and header and owns how the chart is laid out and scrolled; `SongControlsLayer` owns the heights of the Listen strip, dock and click's bar around it; `SongToolbar` owns the delete and clear-drawing questions; `SongEditHost` owns Edit chart's way out and the text editor, and `RootView` shows the question whether to save (`SaveQuestion`), which outlives the page; `SongPageSheets` shows the sheets; `SongPageHooks` times the song, lights the chord the click is on, reads the recording's parts and keeps the follow, band and loop in step.
 Each of them holds the rest of its own state as `private @State`.
 `SongPageModel` keeps the page's machines, each one value written only from the model: `ChartFollow` through `send(_:)` and `PracticeLoop` through `handle(_:)`.
 The Edit chart draft is written by `beginEdit`, `endEdit`, `save(in:)` and `withEdit(_:)`, and what each move does is decided inside `ChartEditSession` (`send`, `setSide` and its save rule).

@@ -292,11 +292,16 @@ final class AccountModel {
     /// that did not get through needs it alive to go again.
     var onSessionEnd: ((SessionEnd) -> Task<Void, Never>)?
 
+    /// Runs once the server's end of a sign-in hid the groups, in the same step: the screen has not changed yet, so a page that is about to go
+    /// can still say what it holds unsaved.
+    var onSignInEnds: (() -> Void)?
+
     /// The server ended the session (a 401): there is no live session to tell anything with.
     func signOut() {
         forgetToken(live: false)
         photos.eraseAll()
         store.endSession()
+        onSignInEnds?()
     }
 
     /// Tells push and drops the saved sign-in; returns the old session so the server can be told, and the push unregister to wait for.

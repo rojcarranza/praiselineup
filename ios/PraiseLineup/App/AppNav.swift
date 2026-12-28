@@ -12,6 +12,10 @@ final class AppNav {
     private(set) var library: LibraryPages
     private(set) var tools: ToolsPlace
     private(set) var groupPage: Bool
+    /// Counts the times all of them were sent back, by a sign-out or Start over. The shells take it as their id, so their stacks are made
+    /// anew rather than emptied: iOS refuses to take pages off a stack while the question about unsaved work comes up over it, and never
+    /// tries again, which leaves a blank page.
+    private(set) var signOuts = 0
     @ObservationIgnored private let facts: NavFacts
 
     init(_ place: AppPlace = AppPlace(), facts: NavFacts) {
@@ -35,6 +39,7 @@ final class AppNav {
         if library != next.library { library = next.library }
         if tools != next.tools { tools = next.tools }
         if groupPage != next.groupPage { groupPage = next.groupPage }
+        if event == .signedOut { signOuts += 1 }
     }
 
     // MARK: What Tools binds to

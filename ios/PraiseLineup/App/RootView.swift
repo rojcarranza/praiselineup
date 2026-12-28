@@ -99,12 +99,12 @@ struct RootView: View {
                 // First run: Welcome, then Just me, or sign in to join or create a church.
                 WelcomeScreen(page: firstRun.page, send: send)
             } else if layout == .phone {
-                PhoneShell(onStage: startStage, onGroups: { send(.opened($0)) })
+                PhoneShell(onStage: startStage, onGroups: { send(.opened($0)) }).id(nav.signOuts)
             } else {
                 // An iPad has no tab bar, so a held import review waits under the whole shell, which stops above it: a safe area inset would not
                 // reach the split view's columns, and Edit chart's bar would sit under it (`PhoneShell` uses the tab bar's accessory).
                 VStack(spacing: 0) {
-                    PadShell(onStage: startStage, onGroups: { send(.opened($0)) })
+                    PadShell(onStage: startStage, onGroups: { send(.opened($0)) }).id(nav.signOuts)
                     ImportReviewBar()
                 }
             }
@@ -159,6 +159,8 @@ struct RootView: View {
             } message: {
                 Text("What you changed on this screen is not saved.")
             }
+            // Never over a running set: it waits until the set ends.
+            .saveQuestionAlerts(leaveGate.saveQuestion, waits: { run.isPlaying })
             .environment(\.startStage, actions.startStage)
             .environment(\.openFirstRun, actions.openFirstRun)
             .environment(\.openSection, actions.openSection)

@@ -286,6 +286,19 @@
       ]
     },
     {
+      "name": "save question",
+      "in": "Domain",
+      "about": "Save your changes, about unsaved work on a song, which the app's root asks so that the question outlives the page. SaveQuestion.handle is the only place the state changes.",
+      "states": ["quiet", "asked by a page", "asked after the pages went"],
+      "moves": [
+        { "from": "quiet", "to": "asked by a page", "why": "the person leaves Edit chart with unsaved changes", "by": "Song page" },
+        { "from": "asked by a page", "to": "quiet", "why": "the person saves, discards or keeps editing, or the page closes", "by": "Song page" },
+        { "from": "quiet", "to": "asked after the pages went", "why": "the server ends the sign-in while a page holds unsaved work", "by": "Account" },
+        { "from": "asked by a page", "to": "asked after the pages went", "why": "the server ends the sign-in while the question is up, and Keep editing goes with the page", "by": "Account" },
+        { "from": "asked after the pages went", "to": "quiet", "why": "the person saves or discards the work", "by": "App shell" }
+      ]
+    },
+    {
       "name": "ready marks",
       "in": "Domain",
       "about": "Whether a song is marked ready for one date, kept for each date and song. ReadyMarks.after is the only place a mark moves, and ReadyMarks.byDate is private(set). Whether a mark has reached the server is the outbox's to say.",
