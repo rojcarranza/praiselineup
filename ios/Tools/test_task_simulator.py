@@ -31,7 +31,7 @@ import unittest
 import uuid
 from datetime import datetime, timezone
 
-from simulator_stand_ins import LOAD_AXI, PS, XCODEBUILD, XCRUN
+from simulator_stand_ins import LOAD_AXI, PS, XCODEBUILD, XCRUN, end_with_test
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 
@@ -114,6 +114,7 @@ class ScratchSimulators(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
+        end_with_test(self, self.tmp.name)
         bins = os.path.join(self.tmp.name, "bin")
         os.mkdir(bins)
         for name, text in (("xcrun", XCRUN), ("ps", PS), ("xcodebuild", XCODEBUILD), ("infinitary-load-axi", LOAD_AXI)):
@@ -215,7 +216,7 @@ class TaskWorkingCopy(ScratchSimulators):
 
     def run_command(self, *words, **options):
         return subprocess.run(["sh", self.script, *words], env=self.env, capture_output=True, text=True, timeout=60,
-                              **options)
+                              start_new_session=True, **options)
 
     def run_script(self, command, *options):
         return self.run_command(command, "--task", TASK, *options)
@@ -411,8 +412,7 @@ class RunsOnTheSimulator(TaskWorkingCopy):
         # A task stopped mid-run: the load line passes the stop to the run's whole process group.
         self.env["PL_XCODEBUILD_SIGNAL"] = "TERM"
         self.reads(LIST_SHUT_DOWN)
-        result = self.run_program("xcodebuild", "-destination", "platform=iOS Simulator,id={udid}", "test",
-                                  start_new_session=True)
+        result = self.run_program("xcodebuild", "-destination", "platform=iOS Simulator,id={udid}", "test")
         self.assertEqual(result.returncode, 143, result.stderr)
         self.assertNotIn("simctl shutdown", self.changes())
         self.assertTrue(os.path.exists(self.waiting_record(UDID)))

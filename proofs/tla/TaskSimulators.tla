@@ -181,8 +181,9 @@ WaitAgain(c) ==
   /\ seen' = [seen EXCEPT ![c] = FALSE]
   /\ UNCHANGED <<on, idle, old, mark, pinned, kind, line, came, inner>>
 
-\* A booted simulator needs no turn in the line, unless it only waits and another task does too, or its run is to wait in the Mac's line. Any other command joins its end, or takes back
-\* the ticket it kept when it was stopped. A run in the Mac's line that kept no turn waits behind nobody here, as it holds memory.
+\* A booted simulator needs no turn in the line, unless it only waits and another task does too, or its run is to wait in the Mac's line.
+\* Any other command joins its end, or takes back the ticket it kept when it was stopped. A run in the Mac's line that kept no turn waits
+\* behind nobody here, as it holds memory.
 Place(c) ==
   /\ pc[c] = "place"
   /\ IF on[TaskOf[c]] /\ (Broken = "skipsLine" \/ (~Live(c) /\ (~OnlyWaits(TaskOf[c]) \/ ~(AnotherWaits(c) \/ (Outer(c) /\ Broken # "noTicket")))))

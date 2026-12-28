@@ -1,9 +1,8 @@
 #!/bin/sh
 # Replays R15's broken order and its neighbours on the shipped ios/Tools/task_simulator.sh. In the TwoApps tests a simulator of each
 # app runs and a third run comes, with one that waits or one the list leaves out; in the others the runs are of one app, with sizes or
-# without, boots fail, a stopped run
-# comes back to its place, and a simulator is shut down while its next run waits in the Mac's line. Only simctl, ps, xcodebuild and the Mac's line are stand-ins. The
-# tests count the running simulators after every boot.
+# without, boots fail, a stopped run comes back to its place, and a simulator is shut down while its next run waits in the Mac's line.
+# Only simctl, ps, xcodebuild and the Mac's line are stand-ins. The tests count the running simulators after every boot.
 set -eu
 cd "$(dirname "$0")/../../ios/Tools"
 work=$(mktemp -d "${TMPDIR:-/tmp}/r15.XXXXXX")

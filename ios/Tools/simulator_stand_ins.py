@@ -1,5 +1,31 @@
 """The programs ScratchSimulators (test_task_simulator.py) puts on PATH in place of the Mac's own, so no test of task_simulator.sh
-changes a real simulator or takes the Mac's line for heavy runs."""
+changes a real simulator or takes the Mac's line for heavy runs, and what ends the commands such a test started."""
+import os
+import subprocess
+
+# Reads until the test ends, then kills what still runs with the test's folder on its command line: a command's whole group, or the
+# process alone when it is in the test's own group. The folder comes in the environment, or this would find itself.
+ENDER = """
+read -r _
+tries=0
+while [ "$tries" -lt 50 ]; do
+  left=$(/bin/ps -axww -o pid=,pgid=,args= | /usr/bin/awk 'index($0, ENVIRON["PL_FOLDER"] "/") { print ($2 == ENVIRON["PL_GROUP"]) ? $1 : "-" $2 }')
+  [ -n "$left" ] || exit 0
+  kill -KILL $left 2> /dev/null
+  tries=$((tries + 1))
+  sleep 0.1
+done
+exit 1
+"""
+
+
+def end_with_test(test, folder):
+    """Ends every command started from the folder once the test ends. A killed test runs no cleanup, and its commands went on for good:
+    36 runs that 18 stopped tests left waiting started 3,600 processes a second. So a process of its own holds one end of a pipe, which
+    closes however the test ends; it is in a session of its own, as a time limit stops the test's whole group."""
+    ender = subprocess.Popen(["/bin/sh", "-c", ENDER], env=dict(os.environ, PL_FOLDER=folder, PL_GROUP=str(os.getpgrp())),
+                             stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    test.addCleanup(ender.communicate)
 
 XCRUN = """#!/bin/sh
 # Stands in for xcrun simctl: prints $PL_LIST for `simctl list devices` (or fails as simctl does when
