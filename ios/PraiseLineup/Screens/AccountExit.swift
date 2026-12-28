@@ -22,7 +22,7 @@ struct AccountExitQuestion: ViewModifier {
     let exit: AccountExit
     @Binding var isPresented: Bool
 
-    private var waiting: Int { store.waitingChangeCount }
+    private var waiting: Int { store.changesToSend }
     private var songs: String { String(localized: "\(store.ownSongCount) songs of your own") }
     private var signOutMessage: String {
         var parts: [String] = []

@@ -65,6 +65,7 @@ Each has an issue that holds the test or the order.
 | `SessionGroups`, JoinedStays | Fixed: a person joined a group while an older list of their groups was on its way, and the joined group left the phone until the next full sync. | [#1358](https://github.com/rojcarranza/praiselineup/issues/1358) |
 | `SessionGroups`, LeftStaysAway | Fixed: a person left a group while an older list of their groups was on its way, and the group came back to the phone until the next full sync. | [#1391](https://github.com/rojcarranza/praiselineup/issues/1391) |
 | `AwayDates`, Kept and Reaches | Fixed: a person signed in with no group open, or before the list of their groups was read, changed their away dates; the first sync once a group opened put the older list back, and the change never reached the server. | [#1588](https://github.com/rojcarranza/praiselineup/issues/1588) |
+| `AwayFirstRead`, NeverReplaces | Fixed: a person signed in on a new phone and added an away day before that phone had read their list; the phone sent its own list whole, and the days marked on another phone left the server. | [#1592](https://github.com/rojcarranza/praiselineup/issues/1592) |
 | `SoundSession`, R12 | Fixed: a person left the Tuner page in the moment before its listen began, and the microphone opened with the page gone. | [#1504](https://github.com/rojcarranza/praiselineup/issues/1504) |
 | `SoundSession`, R12 | Fixed: a person put the app behind another one or locked the phone on the Tuner page, and the microphone stayed open, or opened when a call ended there. | [#1504](https://github.com/rojcarranza/praiselineup/issues/1504) |
 | `SoundSession`, R12 | Fixed: a widget or Siri started stage mode over the Tuner page, and the microphone stayed open under it. The spec closed it there and the app did not; a test of the page showed it. | [#1504](https://github.com/rojcarranza/praiselineup/issues/1504) |
@@ -114,7 +115,7 @@ The names are the ones in the map files (`ios/PraiseLineup/.architecture.json` a
 | `AddSongIntake` | import run, picture check walk |
 | `ChordTimingStays`, in `proofs/tla/` | chord timing, for where a timing may go |
 
-`AwayDates` covers no machine of the map files: it is the mark that says a person's away dates still wait to be sent.
+`AwayDates` and `AwayFirstRead` cover no machine of the map files: they are the marks that say a person's away dates still wait to be sent, and that a phone has not read them yet.
 `TaskSimulators`, in `proofs/tla/`, covers no machine of the app: it is the sharing of simulators between tasks on one Mac, in `ios/Tools/task_simulator.sh`.
 
 The others have none, and unit tests pin their moves:

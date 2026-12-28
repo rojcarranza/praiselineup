@@ -187,6 +187,7 @@ Only the account and sync code call `APIClient`.
     The list is the person's, not a group's, so it lives outside the outbox in `SavedState.myAway`, tagged with the signed-in person's id; a change marks it unsent and the next round, light or full, sends the whole list with `PUT me/away`, which the server keeps as sent.
     A change made while signed in with no group open (they are in none, or the list of their groups is not read yet) waits the same way and goes in the first round once a group is open (issue #1588, `docs/state-machines/AwayDates.tla`).
     A full refresh reads `GET me/away` unless a change is still unsent, so a change made on another phone shows here.
+    Days added on a phone that has never read the person's list, such as a new phone whose first full refresh is slow or fails, are not sent as the list (issue #1592, `docs/state-machines/AwayFirstRead.tla`): they wait marked `MyAway.unread`, join the server's days at the first read, and the joined list goes in the next round.
     A server without the route (404) keeps the list unsent until a full round finds it; any other refusal (such as more than 100 ranges) brings the server's copy back and Settings' sync line says why.
     Signing out clears the list.
     A range is two Gregorian day names (YYYY-MM-DD) read in the phone's time zone, so a time zone never moves one.
@@ -1267,7 +1268,7 @@ The backend repository's own `docs/TECH-SPEC.md` still describes one church per 
 - **Several groups (piece 4).**
   Today the app opens only the first church the server lists (`Account/AccountModel.swift:63` and `:73`) and keeps everything in one `church.json` (`Store/Store.swift:65`).
   The app (built in task PLS-12) keeps one store: every group's rows held the same way (`SavedState.groups` of `ParkedGroup`, `Store/Store+Groups.swift`), with the open group named by an id, so opening one moves the id and no row.
-  Home and Library read all of them; sync works on the open group and refreshes only each parked group's dates and songs, keeping a parked song whose change or removal is still waiting in that group's outbox (`applyParkedSongs`); Settings and the sign-out warning count every group's waiting changes, this person's unsent away dates and each open song question (`waitingChangeCount`); a parked group keeps its archived songs, out of Library's lists.
+  Home and Library read all of them; sync works on the open group and refreshes only each parked group's dates and songs, keeping a parked song whose change or removal is still waiting in that group's outbox (`applyParkedSongs`); Settings and the sign-out warning count every group's waiting changes, this person's unsent away dates, the away days that wait for the first read, and each open song question (`changesToSend`, which adds the middle one to `waitingChangeCount`); a parked group keeps its archived songs, out of Library's lists.
   Adding your song to a group posts a copy to that group; the copy and the original never sync to each other.
 - **Joining and leaving (piece 4).**
   Joining another group uses today's invite endpoints.
