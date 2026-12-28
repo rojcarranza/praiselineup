@@ -104,7 +104,7 @@ class BuildsStayInTheCheckout(unittest.TestCase):
     def test_removing_the_checkout_of_a_build_leaves_no_build_folder(self):
         commands = {
             "the gate": ["sh", "ios/Tools/gate_unit_tests.sh", "-only-testing:PraiseLineupTests"],
-            "a task's run": ["sh", "ios/Tools/task_simulator.sh", "run", "--task", "5ca1ab1e", "--", *BUILD, "test"],
+            "a task's run": ["sh", "ios/Tools/task_simulator.sh", "run", "--task", "5ca1ab1e", "--no-udid", "--", *BUILD, "test"],
             "the picture comparison": ["sh", "ios/Tools/compare_screenshots.sh", "check", UDID],
             "the share page's run": ["sh", "ios/Tools/with_share_page.sh", *BUILD, "test"],
         }

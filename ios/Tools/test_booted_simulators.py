@@ -252,8 +252,7 @@ class PlaceBeforeTheMacsLine(LineOfRuns):
 
     def test_it_makes_room_only_once_the_macs_line_let_it_start(self):
         self.reads(booted(BUSY_UDID))
-        self.assertEqual(self.run_command("run", "--task", OPEN_ID, "--device", "iPad Pro 11-inch (M5)", "--", "xcodebuild",
-                                          "test").returncode, 0)
+        self.assertEqual(self.run_command("run", "--task", OPEN_ID, *self.IPAD, *self.PROGRAM_ENDS).returncode, 0)
         open(self.marks, "w").close()
         self.env["PL_XCODEBUILD_STATUS"] = "65"
         result = self.run_command("run", "--task", TASK, *self.SIZES, "--", "xcodebuild", "-destination", "id={udid}")
@@ -291,7 +290,8 @@ class OneRunOnASimulator(LineOfRuns):
     def test_a_run_waits_for_a_stopped_run_until_its_program_has_ended(self):
         # The Mac's line stops a run's whole process group, and xcodebuild takes a while to end its tests.
         self.reads(LINE_LIST)
-        first = self.start("run", TASK, "--", "sh", "-c", "trap 'echo ending' TERM; echo started; while ! read -r line; do :; done")
+        first = self.start("run", TASK, "--no-udid", "--", "sh", "-c",
+                           "trap 'echo ending' TERM; echo started; while ! read -r line; do :; done")
         self.assertEqual(first.stdout.readline(), "started\n")
         os.killpg(first.pid, signal.SIGTERM)
         self.assertEqual(first.stdout.readline(), "ending\n")
@@ -323,8 +323,8 @@ class OneRunOnASimulator(LineOfRuns):
     def test_an_up_or_a_run_inside_a_run_of_its_simulator_does_not_wait(self):
         # A hot reload session starts with an up inside a run.
         self.reads(LINE_LIST)
-        steps = 'sh "$1" up --task "$2" && sh "$1" run --task "$2" -- echo inside'
-        result = self.run_command("run", "--task", TASK, "--", "sh", "-c", steps, "sh", self.script, TASK)
+        steps = 'sh "$1" up --task "$2" && sh "$1" run --task "$2" --no-udid -- echo inside'
+        result = self.run_command("run", "--task", TASK, "--no-udid", "--", "sh", "-c", steps, "sh", self.script, TASK)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, f"{UDID}\ninside\n")
         self.assertNotIn("waiting", result.stderr)

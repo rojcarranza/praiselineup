@@ -401,7 +401,7 @@ class RunsThroughTheSimulatorScript(simulators.TaskWorkingCopy):
         self.assertEqual([(r["planned"], r["spent"] is not None) for r in runs], [(39 + 120, True)] * 3)
 
     def test_unit_tests_run_as_before_and_count_nothing(self):
-        result = self.run_script("run", "--", "xcodebuild", "-scheme", "PraiseLineup", "-only-testing:PraiseLineupTests", "test")
+        result = self.run_script("run", "--no-udid", "--", "xcodebuild", "-scheme", "PraiseLineup", "-only-testing:PraiseLineupTests", "test")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.started_tests(), ["xcodebuild -scheme PraiseLineup -only-testing:PraiseLineupTests test"])
         self.assertFalse(os.path.exists(ui_minutes.tally(self.root).path))

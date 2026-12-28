@@ -2,12 +2,14 @@
 # Boots, shuts down and deletes the simulator a crewmate's task uses, and keeps it booted between runs while no one else
 # needs its place.
 #
-#   task_simulator.sh run    [--task <id>] [--device <type>] [--second] [--processors <n> --memory-mib <n>] -- <program> [arguments]
+#   task_simulator.sh run    [--task <id>] [--device <type>] [--second] [--no-udid] [--processors <n> --memory-mib <n>] -- <program> [arguments]
 #                                                              create PL-<id> <type> if missing, boot it, run the program with
 #                                                              every {udid} in its arguments replaced by the simulator's id, leave
 #                                                              the simulator booted when the program ends, and exit with its
 #                                                              status; with --processors and --memory-mib, wait for a simulator
-#                                                              place first and only then in the Mac's line (infinitary-load-axi)
+#                                                              place first and only then in the Mac's line (infinitary-load-axi);
+#                                                              refused with exit 2 when no argument holds {udid}, unless --no-udid
+#                                                              says that the program needs no id
 #   task_simulator.sh up     [--task <id>] [--device <type>]   create PL-<id> <type> if missing, boot it, print its id
 #   task_simulator.sh down   [--task <id>] [--device <type>]   shut it down; the next up or run boots it again
 #   task_simulator.sh delete [--task <id>] [--device <type>]   shut it down and delete it, once the task is finished
@@ -99,7 +101,7 @@ keeper=""
 
 usage() {
   cat >&2 <<'EOF'
-usage: task_simulator.sh run [--task <id>] [--device <type>] [--second] [--processors <n> --memory-mib <n>] -- <program> [arguments]
+usage: task_simulator.sh run [--task <id>] [--device <type>] [--second] [--no-udid] [--processors <n> --memory-mib <n>] -- <program> [arguments]
        task_simulator.sh up|down|delete [--task <id>] [--device <type>] [--second]
        task_simulator.sh sweep | expire | list
        task_simulator.sh runtime [--device <type>] [--ios <version>]
@@ -870,6 +872,7 @@ esac
 task=""
 device=iphone
 second=""
+no_udid=""
 program=""
 ios=""
 while [ $# -gt 0 ]; do
@@ -877,6 +880,7 @@ while [ $# -gt 0 ]; do
     --task) task=$2; shift 2 ;;
     --device) device=$2; shift 2 ;;
     --second) second=--second; shift ;;
+    --no-udid) [ "$cmd" = run ] || usage; no_udid=1; shift ;;
     --ios) [ "$cmd" = runtime ] && [ -n "${2:-}" ] || usage; ios=$2; shift 2 ;;
     --processors) [ "$cmd" = run ] || usage; processors=$2; shift 2 ;;
     --memory-mib) [ "$cmd" = run ] || usage; memory=$2; shift 2 ;;
@@ -892,6 +896,21 @@ case $device in
 esac
 if [ "$cmd" = run ] && { [ -z "$program" ] || [ $# -eq 0 ]; }; then
   usage
+fi
+# A run can wait for hours, and its program would only then find that the shell dropped the id (issue #1587). With $placed set, the
+# command that joined the Mac's line was asked this.
+if [ "$cmd" = run ] && [ -z "$no_udid" ] && [ -z "$placed" ]; then
+  case $* in
+    *'{udid}'*) ;;
+    *)
+      cat >&2 <<'EOF'
+refused: no argument of the program holds {udid}, so it would not get the simulator's id. Nothing was started.
+Write it in quotes where the program takes the id, as '{udid}': zsh drops an unquoted {udid} before a redirect such as > log.
+For a program that needs no id, put --no-udid before the --.
+EOF
+      exit 2
+      ;;
+  esac
 fi
 if { [ -n "$processors" ] && [ -z "$memory" ]; } || { [ -z "$processors" ] && [ -n "$memory" ]; }; then
   usage

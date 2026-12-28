@@ -98,6 +98,7 @@ Tests of the scripts:
 - `python3 ios/Tools/test_store_look.py`
 - `python3 ios/Tools/test_compare_screenshots.py`
 - `python3 ios/Tools/test_booted_simulators.py`
+- `python3 ios/Tools/test_run_without_udid.py`
 - `python3 ios/Tools/test_project_settings.py`
 - `python3 ios/Tools/test_run_cost.py`
 - `python3 ios/Tools/test_old_names.py`
