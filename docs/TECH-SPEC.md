@@ -1198,6 +1198,8 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
   A read that ends while an editor holds typed work, or while the person is in another section, does not open on top: a **Your import is ready to review.** bar (the tab bar's bottom accessory on iPhone, a card on iPad) offers **Discard** and **Review**, and Review asks the leaving question first when typed work is held (`ImportRunTests`).
 - The review (`ImportReviewScreen`) lists one song per CCLI number: several keys of one song become one song in the first file's key, with the other keys named.
   Songs already in the library are marked and not saved again, so importing the same files twice adds nothing.
+  An unsent song's id comes from its CCLI number or its title, so one sheet gives two libraries the same id: a new song takes the first free number after an id any library on the phone holds, a group hidden while the sign-in is ended included (`SavedState.freeSongID`), and the review compares ids without that number (`SongImport.sheetID`).
+  A save of a song the open library does not hold goes to the group that holds it (`Store.add(_:)`, `SameSheetTests`).
   Save adds the new songs to `Store` with the writers, copyright, CCLI song number and licence as credits.
   On an iPhone the review opens over the page the Library holds, and Save closes the review alone (`AppPlace.Event.reviewClosed`): a song page under it shows again, on the song it showed, with what is unsaved in Edit chart or in Edit as text (`LibraryPagesOrdersTests`, `ImportReviewUITests`).
   Opened from another tab whose own unsaved work the person discards, it still opens over a Library song with unsaved work, since the question was not about that one.

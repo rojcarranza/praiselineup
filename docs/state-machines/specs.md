@@ -124,6 +124,7 @@ A song removed there before the answer came goes as an edit does ([#1405](https:
 A refused save, by the server or by the phone itself, keeps its key, since the server may hold the thing from an earlier send: `FirstSaves-broken-refusal-forgets-key` is the app that forgot it. `FirstSaves` runs `FirstSave` as a song, a date and an event, each as it is built.
 A replay on the app's own code found the first of the two faults of `NewInAClosedGroup` ([#1538](https://github.com/rojcarranza/praiselineup/issues/1538)), and the spec was written with the fix: its runs `broken-takes-all` and `broken-takes-all-removed` are the app before it.
 Its run `broken-drops-refused` is the app before [#1550](https://github.com/rojcarranza/praiselineup/issues/1550).
+R2's replay holds one fault its spec, which has one group, cannot show ([#1573](https://github.com/rojcarranza/praiselineup/issues/1573)): a leader made a song from one sheet for each of two libraries before anything was sent, and the second replaced the first or kept it from being sent.
 
 These orders look like faults and are not:
 

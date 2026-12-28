@@ -294,6 +294,23 @@ extension SavedState {
     /// A song of this person's own or of the current group's, found without building the list.
     func customSong(_ id: String) -> Song? { ownSongs.first { $0.id == id } ?? currentRows.songs.first { $0.id == id } }
 
+    /// Whether any library on this phone holds a song under this id: the person's own, every group's, one hidden while the sign-in is ended
+    /// too, and the songs kept while there is no group.
+    func holdsSong(_ id: String) -> Bool {
+        ownSongs.contains { $0.id == id } || looseRows.songs.contains { $0.id == id } || groups.values.contains { $0.rows.songs.contains { $0.id == id } }
+    }
+
+    /// `id` for a new song, with the first free number after it when a library on this phone has a song under it. An unsent song's id comes from
+    /// its title or its CCLI number, so one sheet gives two libraries the same one, while a save finds its song by id, and settings, drawings,
+    /// notes and versions are kept by it for every library at once.
+    func freeSongID(_ id: String) -> String {
+        func isTaken(_ id: String) -> Bool { song(id) != nil || holdsSong(id) }
+        guard isTaken(id) else { return id }
+        var n = 2
+        while isTaken("\(id)-\(n)") { n += 1 }
+        return "\(id)-\(n)"
+    }
+
     /// The person and the current group's own fields, as `AccountSnapshot` has always held them together.
     var account: AccountSnapshot? {
         get { snapshot(of: currentKey) }
@@ -704,10 +721,13 @@ extension Store {
         set { addPick = newValue }
     }
 
-    /// Adds a song to the target a run or editor took when it started. `add(_:)` reads the store's own target, so it is set just before the save.
+    /// Adds a new song to the target a run or editor took when it started. `add(_:)` reads the store's own target, so it is set just before the
+    /// save, and it takes a song whose id the library holds for an edit of that one, so the new song gets an id of its own first.
     @discardableResult
     func add(_ song: Song, to target: AddTarget) -> Bool {
         addTarget = target
+        var song = song
+        song.id = state.freeSongID(song.id)
         return add(song)
     }
 }

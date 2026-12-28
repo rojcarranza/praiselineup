@@ -154,7 +154,8 @@ extension Store {
                 song.changedAt = item.updatedAt
                 if let local {
                     state.customSongs[local] = song
-                } else if !state.customSongs.contains(where: { $0.id == song.id }) {
+                } else if !state.holdsSong(song.id) {
+                    // While a group's unsent song has this id the own song waits for a later round: beside it, that song would not be sent.
                     state.customSongs.append(song)
                 }
             }

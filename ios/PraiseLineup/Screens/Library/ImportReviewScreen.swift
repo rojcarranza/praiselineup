@@ -39,7 +39,7 @@ struct ImportReviewScreen: View {
                         PLListRow(title: item.song.title, subtitle: subtitle(item)) {
                             if item.alreadyInLibrary {
                                 PLBadge(text: "In library", tone: .neutral, compact: true)
-                            } else if item.savedByEditor {
+                            } else if !item.isNew {
                                 PLBadge(text: "Saved", tone: .neutral, compact: true)
                             }
                         }
@@ -73,8 +73,8 @@ struct ImportReviewScreen: View {
             if !newSongs.isEmpty {
                 PLButton(title: String(localized: "Save \(newSongs.count) songs"), size: .lg, icon: "check", full: true) {
                     // A Just me player saves up to their 30 free songs; the rest wait behind the Plus offer.
-                    let saved = imports.send(.save(newSongs))
-                    if saved.count < newSongs.count { showPlus = true } else { onSaved(saved) }
+                    let saved = review.save { !imports.send(.save([$0])).isEmpty }
+                    if newSongs.isEmpty { onSaved(saved) } else { showPlus = true }
                 }
                 .padding(.horizontal, PLLayout.screenMargin).padding(.vertical, PLSpace.s4)
                 .background(PLColor.bgApp.opacity(0.94))

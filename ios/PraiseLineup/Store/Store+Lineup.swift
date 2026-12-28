@@ -113,12 +113,8 @@ extension Store {
         return number
     }
 
-    /// An id for a new typed song: the CCLI number when there is one, else the title, made unique against the library.
+    /// An id for a new typed song: the CCLI number when there is one, else the title, made unique against every library on this phone.
     func newSongID(ccli: String?, title: String) -> String {
-        let base = SongImport.songID(ccli: ccli?.isEmpty == false ? ccli : nil, title: title, prefix: "typed")
-        guard song(base) != nil else { return base }
-        var n = 2
-        while song("\(base)-\(n)") != nil { n += 1 }
-        return "\(base)-\(n)"
+        state.freeSongID(SongImport.songID(ccli: ccli?.isEmpty == false ? ccli : nil, title: title, prefix: "typed"))
     }
 }

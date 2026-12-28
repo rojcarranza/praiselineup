@@ -25,6 +25,10 @@ final class Phone {
     private var sheet: Song?
     /// The last words this leader saved that are not settled yet: not on the server, not let go and not refused.
     private(set) var last: Words?
+    /// The library each new song was saved for, and its words.
+    private var made: [(library: Library, words: Words)] = []
+    /// The import review that is open: the song it read and the library it was opened for.
+    private var review: (song: Song, library: Library)?
 
     init(_ name: String, in folder: URL) async {
         self.name = name
@@ -58,9 +62,19 @@ final class Phone {
     func make(_ change: String, _ value: String) async {
         switch change {
         case "sync": await engine.syncNow()
+        // A finds out that they lead Hope too; Church stays open.
+        case "joins":
+            await account.refreshGroups()
+            await engine.syncNow()
+            precondition(store.groups.count == 2 && store.churchName == "Church", "\(name)'s phone does not hold both churches")
+        // The server ends the sign-in, which hides the churches until the same person signs in again.
+        case "signedout": account.signOut()
+        case "signsin":
+            await account.signInForTest(id: name, name: name)
+            await account.refreshGroups()
         case "restart":
             (store, account, engine) = Self.app(at: folder, signIn)
-            (editor, chart, sheet) = (nil, nil, nil)
+            (editor, chart, sheet, review) = (nil, nil, nil, nil)
             await account.restore()
         default: edit(change, value)
         }
@@ -113,6 +127,25 @@ final class Phone {
             let asked = question!
             if last == Words(asked.mine) { last = nil }
             store.resolve(asked, choosing: .theirs)
+        // A church opens (Store.open), and a sheet named Evening is imported for a library or typed into it, as "D>hope": the import's review
+        // is a page, so its Save is a step of its own (LibraryScreen.importFiles, ImportReviewScreen, SongEditorScreen.write).
+        case "opens": store.open(group: Library(rawValue: value)!.group!)
+        case "import":
+            let (song, library) = evening(value)
+            precondition(SongImport.review([song], existing: store.songs).alreadyCount == 0, "the library already holds the sheet")
+            review = (song.song!, library)
+        case "saveimport":
+            let (song, library) = review!
+            review = nil
+            made.append((library, Words(song)))
+            precondition(store.add(song, to: library.target))
+        case "type":
+            let (typed, library) = evening(value)
+            var song = typed.song!
+            song.id = store.newSongID(ccli: nil, title: song.title)
+            made.append((library, Words(song)))
+            store.addTarget = library.target
+            store.saveEdited(song)
         // Dates, setlists and events.
         case "place":
             let date = store.service(ChurchServer.date)!
@@ -126,6 +159,12 @@ final class Phone {
             precondition(store.updateGroupEvent(event.id, title: value, startsAt: event.startsAt, endsAt: event.endsAt, place: event.place, note: event.note))
         default: fatalError("no change is named \(change)")
         }
+    }
+
+    private func evening(_ value: String) -> (ImportCandidate, Library) {
+        let part = value.split(separator: ">").map(String.init)
+        let text = "{title: Evening}\n{key: D}\n{tempo: 80}\n\n[\(part[0])]Evening [G]comes"
+        return (SongImport.textCandidate(url: URL(fileURLWithPath: "/evening.cho"), kind: .chordPro, text: text, emptyProblem: ""), Library(rawValue: part[1])!)
     }
 
     private func order(_ value: String) -> [String] { value.replacingOccurrences(of: "_", with: " ").split(separator: "+").map(String.init) }
@@ -148,7 +187,16 @@ final class Phone {
             if !stays { return "R2: \(name)'s last words (\(last)) are neither on their phone waiting to go nor in the question" }
         }
         let server = ChurchServer.now
-        if !waits, question == nil, server.readUpTo[name] == server.changes, song.map(Words.init) != server.held {
+        for (library, words) in made {
+            let rows = library.group.map { store.state.groups[$0.uuidString]?.rows.songs ?? [] } ?? store.state.ownSongs
+            let waiting = library.group.flatMap { store.state.groups[$0.uuidString]?.rows.sync?.outbox }
+            let here = rows.contains { Words($0) == words && (library == .mine || waiting?.contains(.song($0.id)) == true) }
+            if !here, library.group.map({ server.added(to: $0.uuidString).contains(words) }) != true {
+                return "R2: \(name)'s new song (\(words)) for \(library) is neither on their phone waiting to go nor on the server"
+            }
+        }
+        // The song is Church's, so what the phone shows of it is read while Church is open.
+        if store.churchName == "Church", !waits, question == nil, server.readUpTo[name] == server.changes, song.map(Words.init) != server.held {
             let shown = song.map { "\(Words($0))" } ?? "no song"
             return "R5: \(name) has nothing to send and shows \(shown), the server holds \(server.held.map { "\($0)" } ?? "none")"
         }
@@ -156,6 +204,14 @@ final class Phone {
     }
 
     var shows: String {
+        // With two churches the phone's songs are named by library, since only the open one's are listed.
+        if store.groups.count == 2 {
+            return Library.allCases.map { library in
+                let rows = library.group.map { store.state.groups[$0.uuidString]!.rows.songs } ?? store.state.ownSongs
+                let new = rows.filter { $0.id != id && $0.id != ChurchServer.other }.map { "\(Words($0))" }.sorted()
+                return "\(library) \(new.isEmpty ? "nothing new" : new.joined(separator: " + "))"
+            }.joined(separator: ", ")
+        }
         let page = store.service(ChurchServer.date)!
         let setlist = store.lineup(for: ChurchServer.date).entries.compactMap { store.song($0.songID)?.title }.joined(separator: "+")
         let added = store.songs.filter { $0.id != id && $0.id != ChurchServer.other && !$0.starter }.map { "new \(Words($0))" }
@@ -164,6 +220,14 @@ final class Phone {
             ([song.map { "\(Words($0))" } ?? "no song"] + added + pages + (waits ? ["waits"] : [])
             + (question.map { ["asks \(Words($0.mine)) or \($0.state == .songGone ? "gone" : "\(Words($0.theirs))")"] } ?? [])).joined(separator: ", ")
     }
+}
+
+/// Where A can put a new song.
+@MainActor
+enum Library: String, CaseIterable {
+    case church, hope, mine
+    var group: UUID? { self == .mine ? nil : UUID(uuidString: self == .church ? ChurchServer.church : ChurchServer.hope) }
+    var target: AddTarget { group.map { .group($0) } ?? .mine }
 }
 
 /// Which words each saved version was made with in view, and who saved it: kept by the replay, never read from the app.

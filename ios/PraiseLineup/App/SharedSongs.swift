@@ -11,7 +11,8 @@ enum SharedSongsSnapshot {
         let led = groups(of: store)
         let held = ([ShareTarget.mine] + led.map { ShareTarget.group($0.id) }).map { target -> AddToSnapshot.Held in
             let songs = store.heldSongs(for: target)
-            return AddToSnapshot.Held(target: target, ids: songs.map(\.id).sorted(), ccli: Set(songs.compactMap(SongImport.ccliNumber(of:))).sorted())
+            return AddToSnapshot.Held(
+                target: target, ids: songs.map { SongImport.sheetID($0.id) }.sorted(), ccli: Set(songs.compactMap(SongImport.ccliNumber(of:))).sorted())
         }
         return AddToSnapshot(libraryName: store.libraryName, groups: led, asksWhere: store.hasSeveralGroups, held: held)
     }
@@ -34,7 +35,7 @@ enum SharedSongsSnapshot {
 extension Store {
     /// The songs a library holds, for the "already held" check: the open group's, this person's own and the starter songs, and for a group that
     /// is not open its own songs on top of their own and the starter songs. It never opens a group.
-    /// An archived song of their own counts, since a new song can take its id and land on it; a group's archived song does not: the group removed it.
+    /// An archived song of their own counts, since a setlist of theirs still plays it; a group's archived song does not: the group removed it.
     func heldSongs(for target: ShareTarget) -> [Song] {
         guard case .group(let id) = target, state.account?.church?.id != id, let parked = state.parked[id.uuidString] else {
             return songs + state.customSongs.filter { $0.own == true || $0.archived != true }
@@ -44,7 +45,7 @@ extension Store {
 
     /// Adds the songs saved in the share panel, each to the library it picked, and deletes their files. It shows nothing: the song is in the Library.
     /// A group the person no longer leads takes the song into their own songs, as Add song does for a member. A song the library already holds
-    /// is not added again, by the import review's rule, because saving it would write over its chart and its edits. A song that could not be
+    /// is not added again, by the import review's rule, because the library would list it twice. A song that could not be
     /// added now (the free limit) stays for the next time. Returns how many songs were added.
     @discardableResult
     func pickUpSharedSongs(in folder: URL? = ShareHandOff.folder()) -> Int {

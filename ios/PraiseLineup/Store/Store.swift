@@ -554,6 +554,15 @@ final class Store {
     func add(_ song: Song) -> Bool {
         var song = song
         let isNew = state.customSong(song.id) == nil
+        if isNew {
+            // An edit from a page that stayed open while another group opened: it goes to the group that holds the song.
+            if song.own != true, let group = state.visibleParked.values.first(where: { $0.songs.contains { $0.id == song.id } })?.church.id {
+                return inGroup(group) { $0.add(song) } ?? false
+            }
+            // Another song has this id, in a group hidden while the sign-in is ended, or of a group while this one is the person's own: under the
+            // same id this one would keep that song from being sent.
+            if state.holdsSong(song.id) { song.id = state.freeSongID(song.id) }
+        }
         // The chosen group opens first, so the limit check reads the group the song goes to.
         if isNew, hasSeveralGroups, case .group(let id) = addTarget { open(group: id) }
         let mine = newSongIsMine

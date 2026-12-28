@@ -716,7 +716,7 @@ final class GroupsTests: XCTestCase {
             $0.customSongs.append(
                 Song(id: "cho-new", title: "Be Thou My Vision", artist: "Trad", key: "A", time: "4/4", bpm: 70, chordPro: "[A]The band's chart"))
         }
-        // An archived song of their own is not listed, but a song saved to the group would still land on it: it counts as held too.
+        // An archived song of their own is not listed, but a setlist of theirs still plays it: it counts as held too.
         store.mutate {
             $0.customSongs.append(
                 {
@@ -735,7 +735,7 @@ final class GroupsTests: XCTestCase {
         XCTAssertEqual(store.pickUpSharedSongs(in: folder), 1)
         XCTAssertEqual(store.state.account?.church?.id, wanderers, "the group the person had open stays open")
         XCTAssertEqual(store.state.customSongs.first { $0.id == "cho-new" }?.chordPro, "[A]The band's chart", "the open group's own song is not written over")
-        XCTAssertEqual(store.state.parked[churchID]?.songs.first { $0.id == "cho-new" }?.chordPro, "[D]Be Thou", "the song is New Life's")
+        XCTAssertEqual(store.state.parked[churchID]?.songs.first { $0.title == "Be Thou My Vision" }?.chordPro, "[D]Be Thou", "the song is New Life's")
     }
 
     /// Intent (PLS-649, "a song the picked group already holds is never saved over"; docs/TECH-SPEC.md, "Delete or archive a song": a removed song
