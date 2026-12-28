@@ -363,12 +363,6 @@ extension Store {
         mutate { $0.sync?.keysSentUnread.insert(date) }
     }
 
-    /// The same for this person's own key on a song of the catalog.
-    func ownKeySent(for id: String) {
-        guard state.catalogKeyNames[id] != nil else { return }
-        mutate { $0.sync?.keysSentUnread.insert(id) }
-    }
-
     func songSent(_ body: SongBody, for id: String) { mutate { $0.sync?.songSent(body, for: id) } }
 
     func takeOwnSave(_ dto: SongDTO) -> Bool {
@@ -442,7 +436,7 @@ extension Store {
     /// from them, so opening the group offline shows what Home showed (issue #1510).
     /// A list with a catalog song's key that may count from another name than the one held here waits: the round reads the name with it.
     func applyParkedDates(_ dtos: [DateDTO], to id: UUID) {
-        guard inGroup(id, { $0.state.bringsCatalogKeys(in: dtos) }) != true else { return }
+        guard inGroup(id, { $0.state.bringsOtherCatalogKeys(in: dtos) }) != true else { return }
         inGroup(id) { $0.applyDateList(dtos) }
         mutate { state in
             let me = state.person?.user.id

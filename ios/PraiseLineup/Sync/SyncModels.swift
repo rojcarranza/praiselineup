@@ -87,6 +87,8 @@ struct SongConflictDTO: Decodable { var server: SongDTO }
 /// Equatable so a starter song's settings leave their unsent mark only when the server took what the phone holds now (`starterPrefSent`).
 struct PrefBody: Encodable, Equatable {
     var viewKey: String?
+    /// On a song of the licensed catalog: the version of it whose key name `viewKey` counts from (`SavedState+CatalogKeys`).
+    var songVersion: Int?
     var capo: Int?
     var lyricsOnly: Bool?
     var textSize: Int?
@@ -227,6 +229,8 @@ struct LineupSongBody: Encodable {
     var songID: UUID
     var setIndex: Int?
     var key: String?
+    /// On a song of the licensed catalog: the version of it whose key name `key` counts from (`SavedState+CatalogKeys`).
+    var songVersion: Int?
     var tempo: Int?
     var timeSignature: String?
     var notes: String?
@@ -331,7 +335,11 @@ struct DateDTO: Codable, Hashable {
 
 struct TempoBody: Encodable { var tempo: Int }
 
-struct KeyBody: Encodable { var key: String }
+struct KeyBody: Encodable {
+    var key: String
+    /// On a song of the licensed catalog: the version of it whose key name `key` counts from (`SavedState+CatalogKeys`).
+    var songVersion: Int?
+}
 
 /// A song note (`POST churches/{id}/songs/{songID}/notes`, `PATCH churches/{id}/notes/{noteID}`): a drawing's body is an
 /// `InkLayer` as JSON (`InkLayer.noteBody`), a typed note's body is its text, with its section and line. The server keeps a note private to its author; a leader may share one that names a lineup song.
@@ -655,7 +663,7 @@ struct SyncState: Codable, Equatable {
     /// waits to be sent. Every key held here that counts from it is the server's moved by as much (`SavedState+KeyNames`). Only for songs the
     /// server knows, whose ids never change.
     var keyNameShifts: [String: Int] = [:]
-    /// The dates whose keys this phone sent and has not read since, and the catalog songs whose own key it sent (`SavedState+CatalogKeys`).
+    /// The dates whose keys this phone sent and has not read since.
     var keysSentUnread: Set<String> = []
     /// Each new song's, date's or event's first save that started and is not answered, or was refused, by local id: the
     /// key it goes with (a song's local id comes from its title and a date's from its day, so neither can be the key itself) and, after a
