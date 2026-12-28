@@ -68,6 +68,7 @@ Commands run from the repository root; the working copy may be on any branch and
    `upload` reads them from the newest `origin/main` (or `origin/release/X.Y`), not from the commit it builds, so notes merged after the last passing run need no new run.
    `upload` refuses when they are missing.
 3. **Upload.**
+   First run the whole proof check from nothing on the commit to release ([RELEASE.md](RELEASE.md), "Before any build goes out").
    Check `latest/summary.md` in the nightly folder (see below) says `Nightly passed`, or, after a passing rerun, that the rerun's own `summary.md` in `runs/` does (`latest` stays on the failed full run); the full run is started by hand before the upload.
    `python3 ios/Tools/release.py upload` (add `--release` when this build goes to the App Store; `--commit <sha>` for a passed commit other than the default, the newest passed commit on `origin/main`) is the one upload step.
    It refuses a commit that is not passed, not on `origin/main` (or the matching `origin/release/X.Y`), without notes, or with a version at or below a tag or below the proposal, and a tag that already holds the build number.

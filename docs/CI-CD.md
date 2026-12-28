@@ -51,6 +51,7 @@ flowchart TD
 - Once `main` or the pushed commit holds the stage check, scripts/plan-first.sh, the hook checks out the newest commit of each pushed branch, unless `main` already holds it, and runs the stage check (guard against origin/main) and the proof check on it, with `main`'s copies of both, and refuses the whole push when either does not pass.
   The proof check reads the rules and pieces from the pushed commit (`NEW_PROJECT_PLAN`), so a committed `.gitattributes` cannot have the checkout hide a finished piece.
   The proof check builds the Lean proofs, runs the TLA+ specs of the finished rules and builds, for their cases, the app's store for the Mac (`proofs/cases/app/`), so a push takes a minute or more, and the first one on a computer also downloads Lean and the TLA+ tools.
+  The app's Mac build is kept between pushes ([ARCHITECTURE.md](ARCHITECTURE.md#rules-to-prove)); the first push on a computer, or after a tool update, builds it from nothing.
   It refuses a push when a file that build links, such as a new one in the app's `Store` or `Sync` folder, uses a type from a screen: add a stand-in for the type to `proofs/cases/app/Sources/PraiseLineup/StandIns.swift` ([ARCHITECTURE.md](ARCHITECTURE.md#rules-to-prove)).
   The earlier commits of a branch are not checked: a squash merge keeps the newest one's files alone.
   A fix branch cut from `release/X.Y` is judged against that release branch in place of `main`.
@@ -117,6 +118,7 @@ Tests of the scripts:
 - `python3 ios/Tools/test_check_lazy_lists.py`
 - `python3 ios/Tools/test_check_settings_reads.py`
 - `python3 ios/Tools/test_check_specs.py`
+- `python3 proofs/cases/app/test_build.py`, the kept proof build
 - `python3 ios/Tools/test_release.py`
 - `python3 ios/Tools/test_release_changelog.py`
 - `python3 ios/Tools/test_release_login.py`
@@ -276,7 +278,7 @@ flowchart TD
   (Fact: `docs/RELEASING.md`, "Each release".)
 - `upload` refuses unless the newest `origin/main` (or release branch) holds the notes, the version is above the newest version a tag the commit holds names and above every tag of its `X.Y` line that the commit does not hold, such as an older commit or a fix on `release/X.Y` beside a TestFlight upload of `main` (a build testers have received closes its version) and is not below the version `status` proposes, and no tag holds the build number, and takes the version from the commit's project file.
   It makes a clean clone of the commit, stamps the version and the next build number into it, writes the Google and Spotify client ids and the TelemetryDeck app id from Infisical into the clone and stops if it cannot, asks `Type yes`, archives the clone, refuses an archive whose app has an empty `PLGoogleClientID`, `PLSpotifyClientID` or `PLTelemetryDeckAppID`, uploads, and only after `Upload succeeded` tags the passed commit and pushes just those tags.
-  (Fact: `docs/RELEASE.md` step 5, `docs/RELEASING.md`.)
+  (Fact: `docs/RELEASE.md`, "Before any build goes out", `docs/RELEASING.md`.)
 - `upload` builds only a commit that a passed full run tested itself, or a failed one whose rerun passed.
   A commit on top of a passed one is not covered, release files only or not; a failed run with no passing rerun and a missing run refuse.
   (Fact: `docs/RELEASING.md`.)

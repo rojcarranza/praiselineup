@@ -7,7 +7,8 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/cases.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 cat >"$work/cases"
 
-program=$(sh "$here/build.sh" "$1")
+mkdir "$work/bin"
+program=$(sh "$here/build.sh" "$1" "$work/bin")
 
 # The app's code reads its settings and folders from the home folder, so each part gets an empty one.
 part() {

@@ -329,6 +329,13 @@ So a change to a file under `Covers` waits for the piece of each rule that cover
 A file the linked folders gain is built with them, so a new type it takes from a screen needs a stand-in in `proofs/cases/app/Sources/PraiseLineup/StandIns.swift`.
 `proofs/cases/app/build.sh` builds it, and in Claude Code's sandbox on a Mac it builds without Swift's own sandbox, since macOS starts none inside another.
 That sandbox also has to let commands write to the temporary folder macOS gives each person, which Swift's build and the app's saves use there; until it does, the check says so and names the folder ([SETUP-FROM-ZERO.md](SETUP-FROM-ZERO.md), section 5).
+The push check judges each commit in a new checkout, so `proofs/cases/app/build.sh` copies the sources by content into one folder kept on the computer and builds there, and Swift rebuilds only what changed.
+One build makes every program, and while the copy holds what was built, a later script takes its program without asking Swift, which would make it wait its turn.
+A rule's script builds through `run.sh` or `build.sh`, never with `swift build` itself.
+The folder is `PL_PROOF_BUILD`, else `~/.cache/praiselineup/proof-build`, and checks take turns at it.
+A new folder, another toolchain or SDK, a folder it may not write or a set `NEW_PROJECT_FRESH` builds from nothing, and so does a kept build that fails: the build of the checkout then judges the code.
+The whole proof check runs from nothing before every release ([RELEASE.md](RELEASE.md)).
+`python3 proofs/cases/app/test_build.py` checks the copy and the turns; run it after a change to either script.
 R24's spec plays every order of timings, edits, saves and syncs of two phones, up to two timings on each phone and two edits in all, and `proofs/cases/R24.sh` ties it to the app: it builds the app's own timer, song page reading, store and sync for the Mac through the links in `proofs/cases/app/`, and plays the order that breaks the rule and its neighbours on two phones with a pretend server.
 The replay does not reach the lines of `SongPageHooks`, `SongPageSheets` and `SongChartPane` that call the timer and the store, which it repeats, or the server's own code.
 R21's proof is of a design of one song on one date, where a change to the date's key or tempo, or to the song's tempo or chart, reaches every phone before the next one is made, and `proofs/cases/R21.sh` ties it to the app: it builds the app's own store, sync, stage and chart files through the same links, plays the cases in `proofs/cases/R21.txt` on a leader's and a member's phone, and compares what both show and send.
