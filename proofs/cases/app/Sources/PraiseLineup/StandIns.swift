@@ -114,4 +114,17 @@ extension FileManager {
     /// folder, so a replay names one.
     @MainActor static var sharedWithExtensions: URL?
     func containerURL(forSecurityApplicationGroupIdentifier group: String) -> URL? { MainActor.assumeIsolated { Self.sharedWithExtensions } }
+
+    /// Has a folder answer as on a phone with no room: a new file is refused, so an atomic save is too, and a delete works. A folder nobody may
+    /// write to refuses deletes as well, so it takes an access control list.
+    static func refuseNewFiles(_ refused: Bool, in folder: URL) {
+        // To a folder, this list's word for a new file is write.
+        let rule = refused ? "group:ABCDEFAB-CDEF-ABCD-EFAB-CDEF0000000C:everyone:12:deny:write\n" : ""
+        guard let list = acl_from_text("!#acl 1\n\(rule)") else { fatalError("no access control list: errno \(errno)") }
+        defer { acl_free(UnsafeMutableRawPointer(list)) }
+        guard acl_set_file(folder.path, ACL_TYPE_EXTENDED, list) == 0 else { fatalError("the folder took no list: errno \(errno)") }
+        let written = (try? Data().write(to: folder.appendingPathComponent("probe"), options: .atomic)) != nil
+        guard written != refused else { fatalError("the folder \(refused ? "still takes" : "takes no") new files") }
+        if written { try? FileManager.default.removeItem(at: folder.appendingPathComponent("probe")) }
+    }
 }

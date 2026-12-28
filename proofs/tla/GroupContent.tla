@@ -19,18 +19,22 @@
 (*                                                                         *)
 (* It covers Store.reconcileGroups, removeGroup, dropGroups and endSession, *)
 (* GroupScope, WidgetSnapshot, SharedSongsSnapshot, ReminderSongsFile,     *)
-(* CalendarSync.refresh, PracticeReminder.replace, StageRun and            *)
-(* StageActivity.                                                          *)
+(* AppGroupLists, CalendarSync.refresh, PracticeReminder.replace, StageRun *)
+(* and StageActivity.                                                      *)
 (*                                                                         *)
 (* The app draws a place again when what it shows changes, in one step for *)
-(* all of them (RootView's views). The four that are written at once are   *)
-(* one value here, `files`. A plan of reminders is handed to the system    *)
-(* one day at a time: the app asks what is planned, removes it, and adds   *)
-(* each day, and each of the three waits for the system.                   *)
+(* all of them (RootView's views). The three lists in the folder the app   *)
+(* shares with its widget and extensions are one value here, `lists`. A    *)
+(* phone with no room refuses to write them, but not to delete them, which *)
+(* AppGroupLists does in a step of its own each time a group left the      *)
+(* phone. A plan of reminders is handed to the system one day at a time:   *)
+(* the app asks what is planned, removes it, and adds each day, and each   *)
+(* of the three waits for the system.                                      *)
 (*                                                                         *)
 (* Left out: a calendar date that has passed, which stays as the person's  *)
-(* own record; a notification already shown; a calendar or a shared folder *)
-(* the app cannot write to; a blocked group; a second person on the phone  *)
+(* own record; a notification already shown; a calendar the app cannot     *)
+(* write to; a restart of a phone with no room, whose store file may still *)
+(* hold a group that left; a blocked group; a second person on the phone   *)
 (* (SessionGroups, R11); a song's saved versions after a sign-out          *)
 (* (SessionGroups, R9); and what the server answers or pushes to a person  *)
 (* outside a group, which is in its own repository.                        *)
@@ -40,10 +44,11 @@ EXTENDS Naturals, FiniteSets, Sequences
 CONSTANTS
     Groups,
     Days,             \* how many days of reminders one plan holds
-    MaxLeaves, MaxRemovals, MaxJoins, MaxSignOuts, MaxStages, MaxRestarts, MaxSwitches,
+    MaxLeaves, MaxRemovals, MaxJoins, MaxSignOuts, MaxStages, MaxRestarts, MaxSwitches, MaxFills,
     ChecksHeld,       \* TRUE: a read of a group is written only while the phone holds that group
     PlansInTurn,      \* TRUE: a plan of reminders starts once the one before it has ended
-    LockFollowsSet    \* TRUE: the Lock Screen activity ends when the running set has no song left
+    LockFollowsSet,   \* TRUE: the Lock Screen activity ends when the running set has no song left
+    DeletesLists      \* TRUE: the lists are deleted, then written again, once a group left the phone
 
 None == "none"
 
@@ -56,7 +61,10 @@ VARIABLES
     pull,      \* the group whose changes are on their way, or None
     changes,   \* the joins and leaves on this phone, which make an older list worthless
     due,       \* something changed that the app has not drawn again
-    files,     \* the groups the widget, share panel, reminder names and calendar show
+    calendar,  \* the groups the calendar shows
+    lists,     \* the groups the widget, share panel and reminder names show
+    known,     \* the groups the phone held when AppGroupLists last looked
+    full,      \* the phone has no room, so a list cannot be written
     planned,   \* the reminders the system holds: day -> the group whose songs it names, or None
     plans,     \* the plans on their way, oldest first: [group, step, old, day]
     playing,   \* the group whose set stage mode plays, or None
@@ -64,11 +72,12 @@ VARIABLES
     remind,    \* the daily practice reminder is on
     left       \* what may still happen: each kind of event, counted down
 
-vars == <<members, signedIn, held, outside, list, pull, changes, due, files, planned, plans, playing, lock, remind, left>>
+vars == <<members, signedIn, held, outside, list, pull, changes, due, calendar, lists, known, full, planned, plans, playing, lock, remind, left>>
 
 Server == <<members>>
 Asked == <<list, pull>>
-Shown == <<files, planned, plans, lock>>
+Lists == <<lists, known, full>>
+Shown == <<calendar, Lists, planned, plans, lock>>
 
 NoList == [is |-> "none", groups |-> {}, changes |-> 0]
 DayOf == 1..Days
@@ -76,10 +85,10 @@ DayOf == 1..Days
 Init ==
     /\ members = Groups /\ signedIn = TRUE /\ held = Groups /\ outside = {}
     /\ list = NoList /\ pull = None /\ changes = 0
-    /\ due = FALSE /\ files = Groups /\ planned = [d \in DayOf |-> None] /\ plans = <<>>
+    /\ due = FALSE /\ calendar = Groups /\ lists = Groups /\ known = Groups /\ full = FALSE /\ planned = [d \in DayOf |-> None] /\ plans = <<>>
     /\ playing = None /\ lock = None /\ remind = FALSE
     /\ left = [leaves |-> MaxLeaves, removals |-> MaxRemovals, joins |-> MaxJoins, signOuts |-> MaxSignOuts, stages |-> MaxStages,
-               restarts |-> MaxRestarts, switches |-> MaxSwitches]
+               restarts |-> MaxRestarts, switches |-> MaxSwitches, fills |-> MaxFills]
 
 Uses(event) == left[event] > 0 /\ left' = [left EXCEPT ![event] = @ - 1]
 
@@ -149,19 +158,33 @@ Switch ==
 StartStage(g) ==
     /\ playing = None /\ g \in held /\ Uses("stages")
     /\ playing' = g /\ lock' = g /\ due' = TRUE
-    /\ UNCHANGED <<signedIn, held, outside, changes, remind, files, planned, plans>> /\ UNCHANGED Server /\ UNCHANGED Asked
+    /\ UNCHANGED <<signedIn, held, outside, changes, remind, calendar, planned, plans>> /\ UNCHANGED Lists /\ UNCHANGED Server /\ UNCHANGED Asked
 
 ExitStage ==
     /\ playing # None /\ playing' = None /\ lock' = None /\ due' = TRUE
-    /\ UNCHANGED <<signedIn, held, outside, changes, remind, files, planned, plans, left>> /\ UNCHANGED Server /\ UNCHANGED Asked
+    /\ UNCHANGED <<signedIn, held, outside, changes, remind, calendar, planned, plans, left>> /\ UNCHANGED Lists /\ UNCHANGED Server /\ UNCHANGED Asked
 
 \* The songs come from one group the phone holds: the one with the next date. With none left, the plan is empty.
 Plan(g) == [group |-> g, step |-> "asks", old |-> {}, day |-> 1]
+\* It waits for ListsCatchUp: the change itself queues that step on the main queue, and a list is written by a task that the drawing after the
+\* change queues there.
 Draw ==
-    /\ due /\ due' = FALSE /\ files' = held
+    /\ due /\ known = held /\ due' = FALSE /\ calendar' = held /\ lists' = IF full THEN lists ELSE held
     /\ \E g \in (IF remind /\ held # {} THEN held ELSE {None}) : plans' = Append(plans, Plan(g))
     /\ lock' = IF playing \in held \/ (playing # None /\ ~LockFollowsSet) THEN lock ELSE None
-    /\ UNCHANGED <<signedIn, held, outside, changes, playing, remind, planned, left>> /\ UNCHANGED Server /\ UNCHANGED Asked
+    /\ UNCHANGED <<signedIn, held, outside, changes, playing, remind, planned, known, full, left>> /\ UNCHANGED Server /\ UNCHANGED Asked
+
+\* The phone's room runs out, or comes back.
+Fill ==
+    /\ Uses("fills") /\ full' = ~full
+    /\ UNCHANGED <<signedIn, held, outside, changes, due, playing, remind, calendar, lists, known, planned, plans, lock>>
+    /\ UNCHANGED Server /\ UNCHANGED Asked
+
+ListsCatchUp ==
+    /\ known # held /\ known' = held
+    /\ lists' = IF DeletesLists /\ ~(known \subseteq held) THEN (IF full THEN {} ELSE held) ELSE lists
+    /\ UNCHANGED <<signedIn, held, outside, changes, due, playing, remind, calendar, full, planned, plans, lock, left>>
+    /\ UNCHANGED Server /\ UNCHANGED Asked
 
 Drop(i) == [k \in 1..(Len(plans) - 1) |-> IF k < i THEN plans[k] ELSE plans[k + 1]]
 
@@ -178,37 +201,38 @@ PlanStep(i) ==
          [] p.step = "adds" ->
               /\ planned' = [planned EXCEPT ![p.day] = p.group]
               /\ plans' = IF p.day = Days THEN Drop(i) ELSE [plans EXCEPT ![i].day = @ + 1]
-    /\ UNCHANGED <<signedIn, held, outside, changes, due, playing, remind, files, lock, left>> /\ UNCHANGED Server /\ UNCHANGED Asked
+    /\ UNCHANGED <<signedIn, held, outside, changes, due, playing, remind, calendar, lock, left>> /\ UNCHANGED Lists /\ UNCHANGED Server /\ UNCHANGED Asked
 
 \* The app is closed at any moment and opened again. The system keeps the reminders it has; a launch ends a Lock Screen activity left behind.
 Restart ==
     /\ Uses("restarts")
-    /\ plans' = <<>> /\ playing' = None /\ lock' = None /\ due' = TRUE /\ list' = NoList /\ pull' = None
-    /\ UNCHANGED <<signedIn, held, outside, changes, remind, files, planned>> /\ UNCHANGED Server
+    /\ plans' = <<>> /\ playing' = None /\ lock' = None /\ due' = TRUE /\ list' = NoList /\ pull' = None /\ known' = held
+    /\ UNCHANGED <<signedIn, held, outside, changes, remind, calendar, lists, full, planned>> /\ UNCHANGED Server
 
 Next ==
     \/ \E g \in Groups : TakeOut(g) \/ Leave(g) \/ Join(g) \/ AskPull(g) \/ StartStage(g)
     \/ SignOut \/ AskList \/ ServerList \/ HearList \/ HearPull
-    \/ Switch \/ ExitStage \/ Draw \/ Restart
+    \/ Switch \/ ExitStage \/ Draw \/ Fill \/ ListsCatchUp \/ Restart
     \/ \E i \in 1..Len(plans) : PlanStep(i)
 
-Spec == Init /\ [][Next]_vars /\ WF_vars(Draw) /\ WF_vars(PlanStep(1))
+Spec == Init /\ [][Next]_vars /\ WF_vars(Draw) /\ WF_vars(ListsCatchUp) /\ WF_vars(PlanStep(1))
 
 (***************************************************************************)
 (* The rules.                                                              *)
 (***************************************************************************)
 TypeOK ==
-    /\ members \subseteq Groups /\ held \subseteq Groups /\ outside \subseteq Groups /\ files \subseteq Groups
+    /\ members \subseteq Groups /\ held \subseteq Groups /\ outside \subseteq Groups
+    /\ calendar \subseteq Groups /\ lists \subseteq Groups /\ known \subseteq Groups /\ full \in BOOLEAN
     /\ playing \in Groups \cup {None} /\ lock \in Groups \cup {None} /\ \A d \in DayOf : planned[d] \in Groups \cup {None}
     /\ (~signedIn => outside = Groups)
 
-CaughtUp == ~due /\ plans = <<>>
+CaughtUp == ~due /\ known = held /\ plans = <<>>
 
 \* Stage mode draws a song only while the phone holds its group (StageRun.songs).
 OnStage == {playing} \cap held
 
 R16 == CaughtUp =>
-    outside \cap (held \cup files \cup {planned[d] : d \in DayOf} \cup OnStage \cup {lock}) = {}
+    outside \cap (held \cup calendar \cup lists \cup {planned[d] : d \in DayOf} \cup OnStage \cup {lock}) = {}
 
 CatchesUp == []<>CaughtUp
 

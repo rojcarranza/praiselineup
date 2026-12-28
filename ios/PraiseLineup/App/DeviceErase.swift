@@ -1,5 +1,6 @@
 import Domain
 import Foundation
+import Observation
 import PracticeAudio
 import WidgetKit
 
@@ -54,7 +55,7 @@ struct DeviceErase {
         analytics.forgetInstall()
         ShareHandOff.forgetLastPick(in: groupDefaults)
         forgetSharedSongs()
-        forgetPublishedLists()
+        AppGroupLists(folder: groupFolder, reloadWidgets: reloadWidgets).forget()
         webAnswers.removeAllCachedResponses()
         push.settings.forget()
         practice.forget()
@@ -70,23 +71,66 @@ struct DeviceErase {
         PLLog.attempt("Erasing the songs waiting from the share panel", in: PLLog.share) { try FileManager.default.removeItem(at: folder) }
     }
 
-    /// The app writes each list again from the emptied store, but a phone with no free space refuses that write and would keep the old list,
-    /// titles and all. A delete needs no space, and each reader takes a missing list as a new install's. The widgets are asked here, since
-    /// `WidgetSnapshot` asks only when the list it would write has changed.
-    private func forgetPublishedLists() {
-        guard let groupFolder else { return }
-        for name in [NextDateSnapshot.fileName, AddToSnapshot.fileName, ReminderSongs.fileName] {
-            let list = groupFolder.appendingPathComponent(name)
-            guard FileManager.default.fileExists(atPath: list.path) else { continue }
-            PLLog.attempt("Erasing a list the app group shares", in: PLLog.share) { try FileManager.default.removeItem(at: list) }
-        }
-        reloadWidgets()
-    }
-
     /// `Store.wipe` has just saved the emptied store over the old file, but a phone with no free space refuses that write and keeps the old
     /// file, songs and all. A delete needs no space, and a launch that finds no file starts a new store, so the file goes either way.
     private func forgetStoreFile() {
         guard let storeFile, FileManager.default.fileExists(atPath: storeFile.path) else { return }
         PLLog.attempt("Erasing the store's file", in: PLLog.store) { try FileManager.default.removeItem(at: storeFile) }
+    }
+}
+
+/// The three lists the app keeps in the app group's folder: for its widget, its share panel and its notification extension. The app's views write
+/// each one again when what it shows changes (`keepsWidgetCurrent` and its two neighbours), but a phone with no free space refuses that write and
+/// would keep the old list, titles and all. A delete needs no space, and each reader takes a missing list as a new install's.
+@MainActor
+final class AppGroupLists {
+    /// nil on a build without the app group.
+    private let folder: URL?
+    private let reloadWidgets: @MainActor () -> Void
+    /// The groups the phone held when the lists last caught up with them.
+    private(set) var groups: Set<UUID> = []
+
+    init(folder: URL? = ShareHandOff.folder(), reloadWidgets: @escaping @MainActor () -> Void = { WidgetCenter.shared.reloadAllTimelines() }) {
+        self.folder = folder
+        self.reloadWidgets = reloadWidgets
+    }
+
+    /// Takes every list away and writes it again without the group, each time a group leaves the phone: a sign-out, a sign-in the server ended, a
+    /// leave or a removal. The store tells of a change just before it, so the lists catch up in a task of their own, right after.
+    /// The watch on the store holds this object, so no caller has to keep it.
+    func follow(_ store: Store) {
+        let held = withObservationTracking {
+            Set(store.groups.map(\.id))
+        } onChange: { [weak store] in
+            Task { @MainActor in if let store { self.follow(store) } }
+        }
+        let aGroupLeft = !groups.isSubset(of: held)
+        groups = held
+        if aGroupLeft { replace(from: store) }
+    }
+
+    /// The widgets are asked here, since `WidgetSnapshot` asks only when the list it would write has changed.
+    func forget() {
+        guard let folder else { return }
+        delete(in: folder)
+        reloadWidgets()
+    }
+
+    /// Writes every list again, also one that names no group, such as a Just me player's setlist: the views write only when a list's content changes.
+    private func replace(from store: Store) {
+        guard let folder else { return }
+        delete(in: folder)
+        PLLog.attempt("Writing the widget's lineup", in: PLLog.share) { try WidgetSnapshot.make(from: store).write(in: folder) }
+        PLLog.attempt("Writing the share panel's list", in: PLLog.share) { try SharedSongsSnapshot.make(from: store).write(in: folder) }
+        PLLog.attempt("Writing the reminder's song names", in: PLLog.notifications) { try ReminderSongsFile.make(from: store).write(in: folder) }
+        reloadWidgets()
+    }
+
+    private func delete(in folder: URL) {
+        for name in [NextDateSnapshot.fileName, AddToSnapshot.fileName, ReminderSongs.fileName] {
+            let list = folder.appendingPathComponent(name)
+            guard FileManager.default.fileExists(atPath: list.path) else { continue }
+            PLLog.attempt("Deleting a list the app group shares", in: PLLog.share) { try FileManager.default.removeItem(at: list) }
+        }
     }
 }

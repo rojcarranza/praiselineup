@@ -14,6 +14,7 @@ struct StoppedClock: AppClock {
 @MainActor
 final class GroupsPhone {
     let store: Store, account: AccountModel, engine: SyncEngine, surfaces: Surfaces
+    private let lists: AppGroupLists
     /// What the app has started and not finished.
     private var running = 0
     private var addsToHold = 0
@@ -25,6 +26,9 @@ final class GroupsPhone {
         try! FileManager.default.createDirectory(at: shared, withIntermediateDirectories: true)
         FileManager.sharedWithExtensions = shared
         store = Store(directory: folder)
+        // As `AppDependencies` joins them.
+        lists = AppGroupLists(reloadWidgets: {})
+        lists.follow(store)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [GroupsServerLink.self]
         account = AccountModel(
@@ -60,7 +64,7 @@ final class GroupsPhone {
     func rest() async {
         surfaces.redraw()
         let start = ContinuousClock.now
-        while running > (GroupsServer.now.isHolding ? 1 : 0)
+        while running > (GroupsServer.now.isHolding ? 1 : 0) || lists.groups != Set(store.groups.map(\.id))
             || surfaces.planning > (isHoldingAdd ? 1 : 0) && !(isHoldingAdd && ContinuousClock.now - start > .seconds(1))
         {
             try? await Task.sleep(for: .microseconds(200))
@@ -79,6 +83,7 @@ final class GroupsPhone {
             heldAdd = nil
         case "stage": surfaces.startStage()
         case "exit": surfaces.run.exit()
+        case "full": FileManager.refuseNewFiles(true, in: FileManager.sharedWithExtensions!)
         case "sync": start { await self.engine.syncNow() }
         case "reopen": start { await self.account.restore() }
         case "refresh": start { await self.account.refresh() }
