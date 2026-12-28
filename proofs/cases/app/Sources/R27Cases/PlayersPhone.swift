@@ -38,7 +38,10 @@ final class PlayersPhone {
         push = PushModel(settings: NotificationSettings(defaults: settings))
         store.mutate {
             $0.services = []
-            for id in $0.parked.keys { $0.parked[id]?.dates = [] }
+            for id in $0.parked.keys {
+                $0.parked[id]?.dates = []
+                $0.parked[id]?.rows.services = []
+            }
         }
         store.setProgress(.learning, for: own)
         center.removePendingNotificationRequests(withIdentifiers: await center.pendingNotificationRequests().map(\.identifier))
