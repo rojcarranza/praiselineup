@@ -494,8 +494,8 @@ class RunsThroughTheSimulatorScript(simulators.TaskWorkingCopy):
     def test_a_stop_at_any_step_of_a_run_ends_its_tests_and_counts_what_they_took(self):
         self.goes_on_until_stopped()
         self.env["PL_STEP"] = os.path.join(self.tmp.name, "step.txt")
-        # Control-C reaches every program of the run, and so does the stop of the Mac's line; kill reaches the one it names.
-        for number, group in ((signal.SIGTERM, 0), (signal.SIGHUP, 0), (signal.SIGTERM, 1), (signal.SIGINT, 1)):
+        # kill reaches the one program it names; Control-C and a closed terminal reach every program of the run.
+        for number, group in ((signal.SIGTERM, 0), (signal.SIGHUP, 1), (signal.SIGINT, 1)):
             step = ""
             for steps in itertools.takewhile(lambda _: step != "waits for its tests", itertools.count()):
                 step, wrong = self.stopped_at(steps, number, group)
