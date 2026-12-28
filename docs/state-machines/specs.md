@@ -22,7 +22,7 @@ Those two, `planned-with-member-two-edits` and `planned-two-leaders-two-edits`, 
 `TaskSimulators` took about five minutes before its runs with two simulators for one task, of 0.9 and 1.5 million states, and with stopped commands (`TaskSimulators-rules-stops*`), of 2.2 and 2.9 million states, were added.
 The two with stopped commands take about eight minutes each.
 The script stops a run after 20 minutes and fails it.
-On a busy Mac that can happen to the largest ones, `AddSongIntake-planned-two-things` and `AddSongIntake-planned-two-things-links`, which take about 12 minutes on a quiet one: run a stopped run again by name, alone.
+On a busy Mac that can happen to the largest ones, `AddSongIntake-planned-two-things` and `AddSongIntake-planned-two-things-links`, which take about 12 minutes on a quiet one and took 23 on a busy one: run a stopped run again by name once the Mac is quiet.
 Each `<Spec>-<run>.cfg` is one run, and its first line says what the run must answer; the script fails on any other answer and on no answer.
 
 | The run's name starts with | What it shows |

@@ -39,7 +39,7 @@ URL = f"https://github.com/tlaplus/tlaplus/releases/download/v{VERSION}/tla2tool
 SHA256 = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
 CACHE = os.path.expanduser("~/Library/Caches/praiselineup/tla")
 # The two largest runs, both of AddSongIntake, take about 12 minutes each on a quiet 12-core Mac, and SetlistSync's largest 12 to 17 on a busy one.
-# A busy Mac can push one past this limit, so run a stopped run again alone; one that passes it alone has grown past a check by hand.
+# A busy Mac can push one past this limit, so run a stopped run again on a quiet one; one that passes it there has grown past a check by hand.
 LIMIT_SECONDS = 1200
 
 RULE = re.compile(r"R\d+(\.broken)?")
