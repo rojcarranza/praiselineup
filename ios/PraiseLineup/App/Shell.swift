@@ -32,7 +32,6 @@ struct PhoneShell: View {
                             NavigationStack { PlaceholderScreen(section: s) }
                         }
                     }
-                    .environment(\.keptTab, s == .lineup ? .home : s == .library ? .library : nil)
                     // The tab's content is built and on its way to the screen: this is where the switch the speed test times ends.
                     .onAppear { TabSwitchTiming.arrived(at: s) }
                 }
@@ -53,6 +52,7 @@ private struct LibraryStack: View {
             LibraryScreen { route in gate.request { nav.send(.libraryOpened(route, onTop: true)) } }.equatable()
                 .navigationDestination(for: LibraryRoute.self) { LibraryPage(route: $0) }
         }
+        .environment(\.keptTab, .library)
     }
 }
 
