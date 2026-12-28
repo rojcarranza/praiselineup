@@ -60,6 +60,8 @@ final class SetlistServer {
 
     /// Whether Holy is a song of the licensed catalog, which no answer about the group carries and only the owner changes.
     private let catalog: Bool
+    /// How far each correction moved the name of the catalog song's key, by the version of the song it made.
+    private var corrections: [(version: Int, steps: Int)] = []
     /// Each person's own settings on a song, as their phones sent them.
     private var prefs: [String: (songID: String, body: [String: Any], at: Int)] = [:]
 
@@ -82,6 +84,7 @@ final class SetlistServer {
             library["Holy"]!.chart = ChordPro.write(ChordPro.transposed(ChordPro.parse(old.chart), by: moved))
             return
         }
+        corrections.append((library["Holy"]!.version, steps))
         func corrected(_ key: String) -> String { KeyNames.chordPro(KeyNames.corrected(key, by: steps, in: change[1])) }
         for i in setlist.rows.indices where setlist.rows[i].songID == old.id { setlist.rows[i].key = corrected(setlist.rows[i].key) }
         for i in (copy?.rows ?? []).indices where copy!.rows[i].songID == old.id { copy!.rows[i].key = corrected(copy!.rows[i].key) }
@@ -91,6 +94,13 @@ final class SetlistServer {
             prefs[person]!.at = clock
         }
         if (setlist.rows + (copy?.rows ?? [])).contains(where: { $0.songID == old.id }) { dateChangedAt = clock }
+    }
+
+    /// A sent key as the server keeps it: one that says which version of the catalog song it counts from is moved by every correction since.
+    private func taken(_ key: String, on songID: String, from version: Int?) -> String {
+        guard catalog, let version, songID == library["Holy"]!.id else { return key }
+        let since = corrections.filter { $0.version > version }
+        return since.isEmpty ? key : KeyNames.chordPro(KeyNames.corrected(key, by: since.map(\.steps).reduce(0, +), in: library["Holy"]!.key))
     }
 
     /// The key a person chose for themselves on Holy and the chords it makes of the chart; nil when they chose none.
@@ -247,6 +257,8 @@ final class SetlistServer {
             return (200, songDTO(title))
         case _ where request.hasSuffix("/prefs"):
             clock += 1
+            var body = body
+            body["viewKey"] = (body["viewKey"] as? String).map { taken($0, on: words[3], from: body["songVersion"] as? Int) }
             let settings = ["capo": 0, "lyricsOnly": false, "fitOn": true, "columns": "auto", "showNotes": true, "songID": words[3]].merging(body) { $1 }
             prefs[person] = (words[3], settings, clock)
             return (200, settings)
@@ -273,7 +285,8 @@ final class SetlistServer {
             let rows = sent.map { row in
                 Row(
                     id: row["id"] as? String ?? UUID().uuidString, songID: row["songID"] as! String, set: row["setIndex"] as? Int ?? 0,
-                    key: row["key"] as? String ?? own(row["songID"] as! String).key,
+                    key: (row["key"] as? String).map { taken($0, on: row["songID"] as! String, from: row["songVersion"] as? Int) }
+                        ?? own(row["songID"] as! String).key,
                     tempo: row["tempo"] as? Int ?? own(row["songID"] as! String).tempo,
                     time: row["timeSignature"] as? String ?? own(row["songID"] as! String).time, notes: row["notes"] as? String ?? "")
             }
@@ -292,7 +305,12 @@ final class SetlistServer {
             }
             func save(_ rows: inout [Row]) {
                 for i in rows.indices where rows[i].id == words[5] {
-                    if words.last == "tempo" { rows[i].tempo = body["tempo"] as! Int } else { rows[i].key = body["key"] as? String ?? own(rows[i].songID).key }
+                    if words.last == "tempo" {
+                        rows[i].tempo = body["tempo"] as! Int
+                    } else {
+                        let key = (body["key"] as? String).map { taken($0, on: rows[i].songID, from: body["songVersion"] as? Int) }
+                        rows[i].key = key ?? own(rows[i].songID).key
+                    }
                 }
             }
             save(&setlist.rows)
@@ -322,9 +340,9 @@ final class SetlistServer {
 /// something on a phone after the server took a request and before the phone hears so.
 final class SetlistServerLink: URLProtocol {
     @MainActor static var offline: Set<String> = []
-    /// The next request whose name ends so gets no answer, though the server took it, or runs the step before its answer.
+    /// The next request whose name ends so gets no answer, though the server took it, or runs its step before its answer.
     @MainActor static var loses: String?
-    @MainActor static var during: (request: String, step: @MainActor () -> Void)?
+    @MainActor static var during: [(request: String, step: @MainActor () -> Void)] = []
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -346,10 +364,7 @@ final class SetlistServerLink: URLProtocol {
                 guard !Self.offline.contains(person) else { return nil }
                 let sent = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] ?? [:]
                 let (status, value) = SetlistServer.now.answer(name, since: since, from: person, sent)
-                if let (request, step) = Self.during, name.hasSuffix(request) {
-                    Self.during = nil
-                    step()
-                }
+                if let i = Self.during.firstIndex(where: { name.hasSuffix($0.request) }) { Self.during.remove(at: i).step() }
                 if let request = Self.loses, name.hasSuffix(request) {
                     Self.loses = nil
                     return nil

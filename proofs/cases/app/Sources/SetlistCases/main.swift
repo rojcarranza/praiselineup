@@ -71,12 +71,12 @@ while let line = readLine() {
         case "refused": SetlistServer.now.refuses.insert(step[0])
         case "says": if badge(phone.phase) != step[2] { wrongBadges += ", \(step[0]) read \(badge(phone.phase)), not \(step[2])" }
         case "during":
-            SetlistServerLink.during = (step[2], { for change in step.dropFirst(3).split(separator: "+") { phone.make(Array(change)) } })
+            SetlistServerLink.during.append((step[2], { for change in step.dropFirst(3).split(separator: "+") { phone.make(Array(change)) } }))
         default: phone.make(Array(step.dropFirst()))
         }
     }
     // A step that waited for a request nobody made would leave the case checking less than it says.
-    guard SetlistServerLink.loses == nil, SetlistServerLink.during == nil, SetlistServer.now.refusesNext == nil else {
+    guard SetlistServerLink.loses == nil, SetlistServerLink.during.isEmpty, SetlistServer.now.refusesNext == nil else {
         fatalError("a request was never made: \(line)")
     }
     let server = SetlistServer.now
