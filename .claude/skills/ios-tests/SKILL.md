@@ -107,6 +107,16 @@ A suite that `ios/README.md` or its own file's top comment says runs only on an 
 Before each TestFlight build, run the stage mode test with networking off and the onboarding test with an invite code (`docs/TECH-SPEC.md` section 16).
 A change that only touches the domain or import logic needs unit tests alone.
 
+## Unit tests with no simulator
+
+While building, run the unit tests with `ios/Tools/no_simulator_tests.sh` (AGENTS.md, "Build and test"): it waits for no simulator place.
+The full unit command on a simulator still runs once before the merge.
+
+- Read a failure first as your change's own.
+  Only when the same test passes on a simulator is it the Mac's: add it to `tests.simulatorOnly` in `.simless.json` with the reason, and run `python3 ios/Tools/check_no_simulator.py`.
+- A test on that list, a slow test and every UI test need the simulator, so a change to their code runs them there before you rely on it.
+- `no_simulator_tests.sh results` prints the path of the last run's results, one status a test; `clean` stops the hidden apps and deletes this working copy's builds.
+
 ## The approved pictures
 
 `ios/ShotBaselines` holds pictures of the app's screens, among them the chart, the stage view and the editors, and the full run compares the app with them.

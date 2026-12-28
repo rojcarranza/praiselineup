@@ -84,6 +84,7 @@ Lint:
 - `python3 ios/Tools/check_ui_times.py`
 - `python3 ios/Tools/check_lazy_lists.py`
 - `python3 ios/Tools/check_settings_reads.py`
+- `python3 ios/Tools/check_no_simulator.py`
 - `python3 ios/Tools/check_specs.py`, when the change touches code a TLA+ spec covers ([state-machines/specs.md](state-machines/specs.md))
 
 The `shellcheck` command also reports findings that were in the tree before this list; compare with `main`.
@@ -125,6 +126,7 @@ Tests of the scripts:
 - `python3 ios/Tools/test_release_changelog.py`
 - `python3 ios/Tools/test_release_login.py`
 - `python3 ios/Tools/test_hot_reload.py`
+- `python3 ios/Tools/test_no_simulator_tests.py`, on a Mac
 - `python3 ios/Tools/test_gate_unit_tests.py`
 - `python3 ios/Tools/test_sanitizer_crash.py`
 - `python3 ios/Tools/test_nightly_uncounted_crash.py`

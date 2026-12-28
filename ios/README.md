@@ -56,6 +56,26 @@ To run one by name, set `TEST_RUNNER_PL_SLOW_TESTS=all`.
 `ios/Tools/gate_unit_tests.sh` picks the same way, and `tsan_unit_tests.sh` asks for `all`.
 `python3 ios/Tools/test_slow_tests.py` tests the selection.
 
+### Unit tests with no simulator
+
+`sh ios/Tools/no_simulator_tests.sh test` runs the app's unit tests on the Mac with no simulator, for use while building (`AGENTS.md`, "Build and test"); the simulator run still comes before a merge and in the full run.
+It uses [simless](https://github.com/abacusai/simless), which marks the app's iOS build as a Mac program, starts it hidden and runs the test bundle inside it.
+The first run on a Mac fetches the one commit the script pins and builds it into `~/Library/Caches/praiselineup/simless`.
+
+- It signs ad hoc, so it uses no signing identity and no keychain; the script fixes that mode, and refuses the app's permission questions so none shows on the Mac's screen.
+- `.simless.json` holds the settings, and under `tests.simulatorOnly` each test that needs a simulator, with its reason: chart text widths, picture reading, purchases, the tuner's audio session, settings kept under a fixed name, code compiled for a simulator only, and songs read from iCloud Drive.
+  `ios/Tools/check_no_simulator.py` fails a row that names no test or gives no reason.
+- The slow unit tests always skip, since the settings that ask for them do not reach a unit test there; the script says so when the branch touches their code.
+- A test that fails among the others and passes when run alone is reported as `flaky` and does not fail the run.
+- On a busy Mac, macOS can hold a hidden app in the background band until the run ends with "timed out waiting for response".
+  `ios/Tools/wake_test_apps.py` runs beside the tests and lifts this working copy's apps out of it.
+- simless keeps its builds in `~/Library/Caches/simless`, at most 12 GB for all working copies together (`PL_SIMLESS_DISK_GB` sets another limit), where the least recently used go first.
+  `no_simulator_tests.sh clean` stops this working copy's apps and deletes its builds, and a task's first run registers that to happen when the task closes.
+- UI tests stay on a simulator: simless compiles a UI test target whole, and 46 of the 106 files of this one did not compile there in December 2026.
+
+`python3 ios/Tools/test_no_simulator_tests.py` tests the script, the lifting and the list's check.
+What a run costs beside a simulator's is in `docs/IOS-RUNS.md`.
+
 Push a branch (AGENTS.md, "Pushing"): run the checks your change reaches (`docs/CI-CD.md`, "Checks run by hand"), commit, then `git push origin <branch>`.
 The Swift code is formatted with swift-format and the rules in `.swift-format` (`xcrun swift-format format --in-place --parallel --recursive ios`), and `xcrun swift-format lint --strict --parallel --recursive ios` allows no finding.
 `.git-blame-ignore-revs` lists the commits that reformatted code and fixed what the formatter flagged: run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once in each clone so `git blame` skips them (GitHub reads the file by itself).

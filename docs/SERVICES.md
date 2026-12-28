@@ -277,6 +277,7 @@ Its services (Google Cloud Run, Neon Postgres, the push key, the backend's own s
   The job installs `gh-axi` from npm, at the version the workflow file pins, and calls it, never plain `gh`.
   It runs no check on pull requests, and each run that closes something takes about one minute of the account's included Actions minutes, since the repository is private.
   Hot reload also comes from GitHub: `ios/Tools/hot_reload.sh` downloads the release of [rojcarranza/stoke](https://github.com/rojcarranza/stoke) that `.stoke.json` pins by version and SHA-256, a public download with no sign-in, once per Mac and release.
+  The unit tests with no simulator come from GitHub too: `ios/Tools/no_simulator_tests.sh` fetches the commit of [abacusai/simless](https://github.com/abacusai/simless) it pins, with no sign-in, and builds it once per Mac and commit.
 - **Set up from scratch:** create the repositories, add your SSH key, and make sure the `gh` command-line tool is signed in and `gh-axi` is installed if you use GitHub from a terminal (`gh-axi` runs `gh` underneath and reads its sign-in).
   Leave GitHub Actions allowed in the repository's settings (the default) so the workflow runs; it asks for its own permission to close issues, so the default read-only workflow permission can stay.
 
