@@ -987,15 +987,3 @@ extension Store {
         }
     #endif
 }
-
-extension Store {
-    /// The groups, the open one and each parked one of this person, that hold changes waiting to be sent.
-    var groupsWithWaitingChanges: [UUID] {
-        var ids: [UUID] = []
-        if let open = state.account?.church?.id, state.sync?.outbox.isEmpty == false, !openGroupBlocked { ids.append(open) }
-        for (key, group) in state.visibleParked where group.sync?.outbox.isEmpty == false && !group.church.blocked {
-            if let id = UUID(uuidString: key) { ids.append(id) }
-        }
-        return ids
-    }
-}
