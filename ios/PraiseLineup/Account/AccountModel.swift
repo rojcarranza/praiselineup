@@ -34,9 +34,9 @@ final class AccountModel {
     /// Names the create request for the server, so it can tell a repeat from a second group (an older server ignores it). It lives as long as the
     /// request does: the same kind and name again sends the same one, a different request gets its own.
     private var madeClientID = UUID()
-    /// How many times this person joined, made or left a group here, or changed one's name, look or admin. It counts as the server's answer
-    /// comes, not as the request leaves: a list of groups asked for in between can still be from before the change.
-    private var groupChanges = 0
+    /// Which read each thing on this phone came from, so an older answer that comes late never replaces a newer one. Sync tells it what a round
+    /// read of a group.
+    @ObservationIgnored var reads = ReadOrder()
 
     /// The made group is loaded, or the person it was made for is gone: the next create is a new request.
     private func forgetMade() {
@@ -200,7 +200,8 @@ final class AccountModel {
 
     /// Reads the server's list of this person's groups and opens the first. A failed read leaves the session at `loadingGroups`, which first run retries.
     private func readGroups() async throws {
-        let churches: [GroupDTO] = try await client.value(.get, "churches")
+        // A sign-in cannot go on without the list, so one that was overtaken is asked for again.
+        guard let churches = try await listGroups() else { return try await readGroups() }
         store.reconcileGroups(churches)
         if let church = churches.first { try await load(church, opens: .overNone) }
         if store.holdsParkedGroups { await refreshGroups() }
@@ -217,14 +218,12 @@ final class AccountModel {
     func restore() async {
         // A token the Keychain kept across a reinstall, with no person on this phone to belong to: it opens nothing and sends nothing.
         if storage.token != nil, case .signedOut = session { storage.token = nil }
-        guard let token = storage.token, let saved = snapshot else { return }
+        guard let token = storage.token, snapshot != nil else { return }
         // The person may sign out or open another group while a request waits; an answer then belongs to nobody and is dropped.
         func current() -> Bool { storage.token == token }
         do {
-            let fetched: UserDTO = try await client.value(.get, "me")
+            let user: UserDTO = try await newest(.me, "me")
             guard current(), var now = snapshot else { return }
-            // A rename that finished while this was waiting is newer than the answer: keep the user the phone holds now.
-            let user = now.user.displayName != saved.user.displayName ? now.user : fetched
             now.user = user
             store.setAccount(now)
             await followStarterSongs(user)
@@ -260,6 +259,7 @@ final class AccountModel {
         while store.starterSongsUnsent {
             let on = store.showStarterSongs
             guard let _: UserDTO = try? await client.value(.patch, "me", body: UpdateMeBody(showStarterSongs: on)) else { return }
+            reads.changed(.me)
             store.starterSongsSent(on)
         }
     }
@@ -369,10 +369,15 @@ final class AccountModel {
     private func read(_ church: GroupDTO, opens: Opening) async throws {
         guard let me = snapshot?.user.id, let token = storage.token else { return }
         let id = church.id.uuidString
+        let listSource = reads.source(of: .groups)
+        let recordSource = reads.source(of: .record(church.id))
+        let askedMembers = reads.ask()
         let members: [MemberDTO] = try await client.value(.get, "churches/\(id)/members")
+        let askedTeams = reads.ask()
         let teams: [TeamDTO] = try await client.value(.get, "churches/\(id)/teams")
         let team = teams.first { !$0.archived && $0.memberIDs.contains(me) } ?? teams.first { !$0.archived }
         var code: String?
+        let askedInvite = reads.ask()
         if church.role.isLeader, let team {
             let invites: [InviteDTO] = try await client.value(.get, "churches/\(id)/invites")
             switch InvitePick.of(invites, team: team.id, now: Date()) {
@@ -391,28 +396,55 @@ final class AccountModel {
         // A sign-out while the requests waited: the answer is not written back over a signed-out phone.
         guard storage.token == token, wants(church, opens) else { return }
         guard let user = snapshot?.user else { return }
+        let held = held(church.id)
         if madeGroup?.id == church.id { forgetMade() }
-        store.setAccount(AccountSnapshot(user: user, church: church, teamID: team?.id, teamName: team?.name, members: members, inviteCode: code))
+        // A newer list came without this group, or the person left it: it stays off the phone.
+        if held == nil, reads.source(of: .groups) != listSource { return }
+        var read = AccountSnapshot(user: user, church: church, teamID: team?.id, teamName: team?.name, members: members, inviteCode: code)
+        // Another read can have brought any part of this meanwhile, and that part is the newer one.
+        if !reads.keep(.members(church.id), asked: askedMembers), let held { read.members = held.members }
+        if !reads.keep(.team(church.id), asked: askedTeams), let held { (read.teamID, read.teamName) = (held.teamID, held.teamName) }
+        if !reads.keep(.invite(church.id), asked: askedInvite), let held { read.inviteCode = held.inviteCode }
+        store.setAccount(read)
+        if reads.source(of: .record(church.id)) != recordSource, let newer = held?.church { store.take(newer) }
         photos.refresh()
+    }
+
+    /// What this phone holds of a group, open or not; nil when the group is not on it.
+    private func held(_ id: UUID) -> AccountSnapshot? { store.inGroup(id) { $0.account } ?? nil }
+
+    /// Reads one thing, and reads it again when something newer reached the phone while the answer was on its way.
+    private func newest<T: Decodable>(_ topic: ReadOrder.Topic, _ path: String) async throws -> T {
+        let asked = reads.ask()
+        let answer: T = try await client.value(.get, path)
+        return reads.keep(topic, asked: asked) ? answer : try await newest(topic, path)
+    }
+
+    private func readRecord(_ id: UUID) async throws -> GroupDTO {
+        let record: GroupDTO = try await newest(.record(id), "churches/\(id.uuidString)")
+        store.take(record)
+        return record
     }
 
     /// Just the member list, the cheap part of a refresh that sync does every time.
     func refreshMembers() async {
         guard let church = snapshot?.church else { return }
         // The answer goes to the group it was asked for, never to whichever group is open when it lands.
-        if let members: [MemberDTO] = try? await client.value(.get, "churches/\(church.id.uuidString)/members") {
+        if let members: [MemberDTO] = try? await newest(.members(church.id), "churches/\(church.id.uuidString)/members") {
             store.applyMembers(members, to: church.id)
             photos.refresh()
         }
     }
 
-    /// The server's list of this person's groups; nil when they joined, made, left or changed a group while it was on its way. A joined group may
-    /// not be in it and would leave the phone, one they left may still be in it and would come back, and one they renamed may have its old name in
-    /// it, so the list is dropped and the next round asks again (#1358, #1391).
+    /// The server's list of this person's groups; nil when they joined, made or left a group while it was on its way, or a later list came first.
+    /// A joined group may not be in it and would leave the phone, and one they left or were taken out of may still be in it and would come back,
+    /// so the list is dropped and the next round asks again (#1358, #1391, #1575).
     private func listGroups() async throws -> [GroupDTO]? {
-        let asked = groupChanges
+        let asked = reads.ask()
         let churches: [GroupDTO] = try await client.value(.get, "churches")
-        return groupChanges == asked ? churches : nil
+        guard reads.keep(.groups, asked: asked) else { return nil }
+        // A group they changed, or that was read by itself, since this list left has the newer record on the phone (#1536).
+        return churches.map { reads.keep(.record($0.id), asked: asked) ? $0 : held($0.id)?.church ?? $0 }
     }
 
     /// Just the server's list of groups, read again: a blocked group is listed as blocked, and one the owner unblocked as open.
@@ -433,14 +465,15 @@ final class AccountModel {
         }
         for group in store.groups where !group.isOpen && !group.church.blocked {
             // A group this phone has not opened yet has no members or songs here: read them so Groups and Library are right before it is opened.
-            if let members: [MemberDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/members") { store.applyMembers(members, to: group.id) }
-            if let changes: ChangesDTO = try? await client.value(.get, "churches/\(group.id.uuidString)/changes") {
+            let path = "churches/\(group.id.uuidString)"
+            if let members: [MemberDTO] = try? await newest(.members(group.id), "\(path)/members") { store.applyMembers(members, to: group.id) }
+            if let changes: ChangesDTO = try? await newest(.songs(group.id), "\(path)/changes") {
                 store.applyParkedSongs(changes.songs, to: group.id)
             }
-            if group.church.kind == .church, let events: [GroupEventDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/events") {
+            if group.church.kind == .church, let events: [GroupEventDTO] = try? await newest(.events(group.id), "\(path)/events") {
                 store.applyParkedEvents(events, to: group.id)
             }
-            guard let sundays: [DateDTO] = try? await client.value(.get, "churches/\(group.id.uuidString)/sundays") else { continue }
+            guard let sundays: [DateDTO] = try? await newest(.dates(group.id), "\(path)/sundays") else { continue }
             // `me` is who asked for the list of groups: once that sign-in has left, the dates are not theirs to mark.
             guard storage.token == signIn else { return }
             let marks = store.parkedReadyMarks(group.id)
@@ -464,8 +497,7 @@ final class AccountModel {
     func refresh() async {
         guard let token = storage.token, let church = snapshot?.church else { return }
         do {
-            let fresh: GroupDTO = try await client.value(.get, "churches/\(church.id.uuidString)")
-            try await load(fresh, opens: .never)
+            try await load(try await readRecord(church.id), opens: .never)
         } catch let error as APIError where error.isUnauthorized { if storage.token == token { signOut() } } catch let error as APIError where error.isNotFound
         { await restore() } catch {}
     }
@@ -473,6 +505,7 @@ final class AccountModel {
     private func confirmAge() async throws {
         guard let user = snapshot?.user, !user.ageConfirmed16 else { return }
         let updated: UserDTO = try await client.value(.patch, "me", body: UpdateMeBody(ageConfirmed16: true))
+        reads.changed(.me)
         if var s = snapshot {
             s.user = updated
             store.setAccount(s)
@@ -525,8 +558,9 @@ final class AccountModel {
         }
         madeRequest = asked
         if madeGroup == nil {
-            madeGroup = try await request(madeClientID)
-            groupChanges += 1
+            let made = try await request(madeClientID)
+            madeGroup = made
+            reads.changed(.groups)
         }
         if let made = madeGroup {
             store.enrollGuide(group: made.id)
@@ -576,7 +610,7 @@ final class AccountModel {
         await perform {
             try await self.confirmAge()
             let church: GroupDTO = try await self.client.value(.post, "invites/\(Self.plain(code))/accept")
-            self.groupChanges += 1
+            self.reads.changed(.groups, .record(church.id))
             // A group this person is already in keeps its card as it was; one they join now gets the Getting started card.
             if !self.store.groups.contains(where: { $0.id == church.id }) { self.store.enrollGuide(group: church.id) }
             try await self.load(church)
@@ -590,6 +624,7 @@ final class AccountModel {
         guard snapshot != nil else { return false }
         return await perform {
             let updated: UserDTO = try await self.client.value(.patch, "me", body: UpdateMeBody(displayName: name))
+            self.reads.changed(.me)
             self.store.renameMe(updated)
         }
     }
@@ -601,6 +636,7 @@ final class AccountModel {
         guard snapshot != nil else { return false }
         return await perform {
             let updated: UserDTO = try await self.client.value(.put, "me/photo", sending: jpeg, as: "image/jpeg")
+            self.reads.changed(.me)
             self.store.renameMe(updated)
             if let version = updated.photoVersion { self.photos.keep(own: jpeg, version: version, of: updated.id) }
         }
@@ -612,6 +648,7 @@ final class AccountModel {
         guard let me = snapshot?.user.id else { return false }
         return await perform {
             try await self.client.run(.delete, "me/photo")
+            self.reads.changed(.me)
             if var user = self.snapshot?.user {
                 user.photoVersion = nil
                 self.store.renameMe(user)
@@ -653,14 +690,8 @@ final class AccountModel {
         guard let church = snapshot?.church else { return false }
         return await perform {
             try await self.client.run(.post, "churches/\(church.id.uuidString)/transfer", body: TransferBody(toUserID: member.userID))
-            self.groupChanges += 1
-            let fresh: GroupDTO = try await self.client.value(.get, "churches/\(church.id.uuidString)")
             // Their new role goes to this church's own rows: by now another group may be open, or this one gone.
-            self.store.inGroup(church.id) { store in
-                let church = store.state.keepingOwn(fresh)
-                store.mutate { $0.account?.church = church }
-            }
-            try await self.load(fresh, opens: .never)
+            try await self.load(try await self.readRecord(church.id), opens: .never)
         }
     }
 
@@ -671,7 +702,7 @@ final class AccountModel {
         guard let church = snapshot?.church else { return false }
         return await perform {
             let renamed: GroupDTO = try await self.client.value(.patch, "churches/\(church.id.uuidString)", body: GroupNameBody(name: name))
-            self.groupChanges += 1
+            self.reads.changed(.record(church.id))
             self.store.renameGroup(church.id, to: renamed.name)
         }
     }
@@ -698,7 +729,7 @@ final class AccountModel {
             failure = error.localizedDescription
             return false
         }
-        groupChanges += 1
+        reads.changed(.record(id))
         store.applyLook(look, to: id)
         return true
     }
@@ -710,6 +741,7 @@ final class AccountModel {
         guard let church = snapshot?.church else { return false }
         return await perform {
             try await self.client.run(.delete, "churches/\(church.id.uuidString)/members/\(member.userID.uuidString)")
+            self.reads.changed(.members(church.id))
             self.store.removeMember(member.userID, from: church.id)
         }
     }
@@ -723,6 +755,7 @@ final class AccountModel {
         guard let church = snapshot?.church else { return false }
         return await perform {
             let dto: PersonDTO = try await self.client.value(.post, "churches/\(church.id.uuidString)/people", body: PersonBody(displayName: name))
+            self.reads.changed(.people(church.id))
             self.store.inGroup(church.id) { $0.applyPerson(dto) }
         }
     }
@@ -733,6 +766,7 @@ final class AccountModel {
         return await perform {
             let dto: PersonDTO = try await self.client.value(
                 .patch, "churches/\(church.id.uuidString)/people/\(person.id.uuidString)", body: PersonBody(displayName: name))
+            self.reads.changed(.people(church.id))
             self.store.inGroup(church.id) { $0.applyPerson(dto, renamedFrom: person.displayName) }
         }
     }
@@ -743,6 +777,7 @@ final class AccountModel {
         guard let church = snapshot?.church else { return false }
         return await perform {
             try await self.client.run(.delete, "churches/\(church.id.uuidString)/people/\(person.id.uuidString)")
+            self.reads.changed(.people(church.id))
             self.store.inGroup(church.id) { $0.removePerson(person) }
         }
     }
@@ -754,6 +789,7 @@ final class AccountModel {
         return await perform {
             let dto: PersonDTO = try await self.client.value(
                 .put, "churches/\(church.id.uuidString)/people/\(person.id.uuidString)/link", body: LinkPersonBody(userID: member.userID))
+            self.reads.changed(.people(church.id))
             self.store.inGroup(church.id) { $0.linked(dto, toMember: member.userID, was: person.displayName) }
         }
     }
@@ -765,7 +801,7 @@ final class AccountModel {
         guard let id = id ?? snapshot?.church?.id else { return false }
         return await perform {
             try await self.client.run(.post, "churches/\(id.uuidString)/leave")
-            self.groupChanges += 1
+            self.reads.changed(.groups)
             self.store.removeGroup(id)
         }
     }

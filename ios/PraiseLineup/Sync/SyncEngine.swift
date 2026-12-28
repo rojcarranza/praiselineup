@@ -208,6 +208,9 @@ final class SyncEngine {
             attempts += 1
             do {
                 try await send(op, in: g)
+                account.reads.changed(.songs(g.id), .events(g.id), .dates(g.id))
+                // The group's parts are in its record.
+                if op == .parts { account.reads.changed(.record(g.id)) }
                 g.on { $0.finishSending() }
             } catch let error as APIError where error.refusesChange {
                 if countsForRound { refusedInRound = true }
@@ -254,8 +257,7 @@ final class SyncEngine {
                 where error.mayNameWhatIsGone
             {
                 // Another leader removed a member who has a part, or somebody without the app has joined: this phone reads who is there now.
-                let members: [MemberDTO] = try await api.value(.get, "\(path)/members")
-                let people: [PersonDTO] = try await api.value(.get, "\(path)/people")
+                let (members, people) = try await whoIsLeft(in: g)
                 let left = g.on { s -> [RoleAssignmentDTO]? in
                     s.takeWhoIsLeft(members: members, people: people, in: g.id)
                     return s.partsToSend(sid)
@@ -332,6 +334,14 @@ final class SyncEngine {
                 return
             }
         }
+    }
+
+    /// Who is in the group now; read again when the person changed that on this phone meanwhile.
+    private func whoIsLeft(in g: GroupScope) async throws -> (members: [MemberDTO], people: [PersonDTO]) {
+        let asked = account.reads.ask()
+        let members: [MemberDTO] = try await api.value(.get, "\(g.path)/members")
+        let people: [PersonDTO] = try await api.value(.get, "\(g.path)/people")
+        return account.reads.keep([.members(g.id), .people(g.id)], asked: asked) ? (members, people) : try await whoIsLeft(in: g)
     }
 
     /// Creates a church event or saves a change to it, from the store as it stands now. A new one goes with its local id as the key, so a first
@@ -810,7 +820,12 @@ final class SyncEngine {
         var path = "\(g.path)/changes"
         // Once per group the whole group is read again, for what an older app dropped (`SyncState.readsOnlyChanges`).
         if let since = g.on({ $0.state.sync?.readsOnlyChanges == true ? $0.since : nil }) ?? nil { path += "?since=\(APIClient.iso(since))" }
+        let asked = account.reads.ask()
         let changes: ChangesDTO = try await api.value(.get, path)
+        // An answer from before a change the person made meanwhile, such as a new name for someone, would undo it: `since` stays, so asked again
+        // it brings the change and all the rest.
+        let topics: [ReadOrder.Topic] = [.songs(g.id), .events(g.id), .dates(g.id), .people(g.id)]
+        guard account.reads.keep(topics, asked: asked) else { return try await pull(g, full: full) }
         guard let leftOutDate = g.on({ $0.applyChanges(changes) }) else { return }
         // Once per group: a phone that dropped its past dates before they were kept reads them back, so Home can show them.
         if full, g.on({ $0.state.sync?.pastDatesRead == false }) == true, let sundays: [DateDTO] = try? await api.value(.get, "\(g.path)/sundays") {

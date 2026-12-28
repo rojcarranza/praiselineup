@@ -260,7 +260,14 @@ Only the account and sync code call `APIClient`.
     A person made a leader of the open group since then also gets its invite link, by one read of the group, and a person taken out of it loses it.
     It runs on launch, on returning, on pull-to-refresh, Sync now, a push (while the app is open or when tapped, piece 7), a group switch, and as the loop's round once 5 minutes have passed since the last one.
     A muted kind sends no push, so its feed waits up to 5 minutes.
-    A list of groups asked for before the person joined, made or left a group, or changed its name, look or admin, may be from before that, so it is dropped and the next full refresh asks again (`AccountModel.listGroups`; the launch refresh reads its list the same way).
+    A list of groups asked for before the person joined, made or left a group may be from before that, so it is dropped and the next full refresh asks again (`AccountModel.listGroups`; the launch refresh reads its list the same way, and a sign-in, which needs the list, asks again at once).
+    A list asked for before they changed a group's name, look or admin is used, with the phone's newer record of that group in place of the list's.
+    A launch or a return to the app, a sign-in and a full refresh can read the same thing at once, and the answers can come in any order.
+    Each read takes a number as it leaves (`Account/ReadOrder.swift`), and its answer is kept only when no read of the same thing that left later was kept before it.
+    That holds for the list, a group's record, its members, team and invite link, its people without the app, a closed group's songs, events and dates, `/changes`, this person's own account, and the app's status.
+    A change the person makes here to one of these, and a waiting change sync sends, counts as a later read once the server has answered it.
+    An answer that was overtaken, other than the list, is asked for again at once.
+    Only the read that opens or refreshes a group, which takes the parts nobody read later, and the app's status, where a later answer holds everything, ask no second time.
   - `/changes` lags 2 seconds, so rows can arrive twice and merging is idempotent.
     A date with a change still waiting on the phone is left out of the answer, and `since` then stays where it was, so the next pull brings that date again.
     The app reads `/starter-songs`, the team feed and `/blocks` on each full refresh.

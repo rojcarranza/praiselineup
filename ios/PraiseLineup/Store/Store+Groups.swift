@@ -550,6 +550,14 @@ extension Store {
         }
     }
 
+    /// The server's record of one group on this phone, open or parked. A group that has left the phone stays away.
+    func take(_ record: GroupDTO) {
+        mutate { state in
+            let record = state.keepingOwn(record)
+            state.groups[record.id.uuidString]?.take(record)
+        }
+    }
+
     /// A group's new name from the server, for the open group or a parked one.
     func renameGroup(_ id: UUID, to name: String) {
         mutate { state in
