@@ -133,9 +133,9 @@ Moving the pictures to another iOS version changes that file and records all of 
 
 ## A hot reload session
 
-A change to how a screen looks starts its session as its first build and checks every look in it before the final UI suite (AGENTS.md, "Hot reload"); the session is never evidence.
+A task may start a session when it expects five or more looks at one screen, and then checks every look in it before the final UI suite (AGENTS.md, "Hot reload"); the session is never evidence.
 
-1. Start it in the background before reading the code, so the line wait and the build overlap the reading: run this as a background command of your shell, and in the same command register its stop: `infinitary-stops-axi add --label "hot reload session" 'sh <working copy>/ios/Tools/hot_reload.sh stop' && sh ios/Tools/task_simulator.sh run --processors 8 --memory-mib 12000 --no-udid -- sh ios/Tools/hot_reload.sh start -- -plRoute <route>`.
+1. Start it in the background, as early as you know you want it, so the line wait and the build overlap other work: run this as a background command of your shell, and in the same command register its stop: `infinitary-stops-axi add --label "hot reload session" 'sh <working copy>/ios/Tools/hot_reload.sh stop' && sh ios/Tools/task_simulator.sh run --processors 8 --memory-mib 12000 --no-udid -- sh ios/Tools/hot_reload.sh start -- -plRoute <route>`.
    `run` waits for a simulator place before it takes the Mac's line, and the `up` inside `start` then keeps that simulator for the session.
    Its `ready:` line says the app is up; read the code meanwhile and make the first edit once it is.
    8 processors and 12,000 MiB is a cold start, the first of a working copy: a process sampler saw at most 7.5 cores and 7.3 GB of build processes, not counting the simulator, which `start` boots before stoke builds.
@@ -148,8 +148,6 @@ A change to how a screen looks starts its session as its first build and checks 
    `--check` adds one JSON line per layout fault after an exit 0, and `hot_reload.sh tree` prints the screen's elements with their labels, identifiers and frames (AGENTS.md, "Hot reload").
 3. `hot_reload.sh stop` and drop the stop as soon as the looks are done, then `hot_reload.sh totals` for the report's Hot session line (AGENTS.md, "Hot reload").
    The final pictures and UI suites come from a normal build: the hot build has `PL_HOT_RELOAD` on, and a reloaded app is not the app a person installs.
-
-A task skips the session only for a reason AGENTS.md lists, named in its report; its Hot session line then reads `skipped (<reason>)`.
 
 The first `start` of a release downloads it into `~/Library/Caches/praiselineup/stoke`; the session's build and files are in `.stoke/` in the working copy, which git ignores.
 `python3 ios/Tools/test_hot_reload.py` tests the launcher: the pinned release, the checksum refusal, the simulator it runs on and `totals` leaving the simulator alone.
