@@ -37,8 +37,8 @@ CONSTANTS
     MaxDates,         \* how many dates a group plans
     MaxDrops,         \* how many times the connection goes
     MaxReopens,       \* how many times the app is closed and opened again
-    KeepsSetlists,    \* TRUE: a round keeps the setlist of every date it lists; FALSE: of the open group's dates only (as built, #1542)
-    ListsWhatItHolds, \* TRUE: a date is listed once its setlist is on the phone; FALSE: as soon as it is read (as built)
+    KeepsSetlists,    \* TRUE: a round keeps the setlist of every date it lists (as built); FALSE: of the open group's dates only (#1542)
+    ListsWhatItHolds, \* TRUE: a date is listed once its setlist is on the phone (as built); FALSE: as soon as it is read
     AsksFirst,        \* TRUE: stage mode asks the server before it opens; FALSE: as built
     KeepsOffline,     \* TRUE: a launch the server does not answer keeps the groups (as built)
     StopsOffline      \* TRUE: a set ends when the connection goes; FALSE: as built

@@ -62,7 +62,7 @@ class InASandbox(unittest.TestCase):
         return package
 
     def test_every_rules_cases_name_the_folder_the_sandbox_refuses(self):
-        for script in ["R2.sh", "R5.sh", "R18.sh", "R20.sh", "R21.sh", "R24.sh", "R28.sh", "R29.sh"]:
+        for script in ["R2.sh", "R5.sh", "R18.sh", "R20.sh", "R21.sh", "R24.sh", "R25.sh", "R28.sh", "R29.sh"]:
             with self.subTest(script):
                 ran = self.sandboxed("sh", os.path.join(CASES, script), writable=[self.scratch, REPO])
                 self.assertNotEqual(ran.returncode, 0)

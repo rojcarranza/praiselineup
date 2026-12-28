@@ -321,7 +321,7 @@ R7 and R8 are checked on the spec `proofs/tla/FollowTheLeader.tla`.
 R12 is checked on the spec `proofs/tla/SoundSession.tla`.
 R15 is checked on the spec `proofs/tla/TaskSimulators.tla`.
 R16 is checked on the spec `proofs/tla/GroupContent.tla`.
-R25 is stated in the spec `proofs/tla/StageOffline.tla`, and waits for a fix.
+R25 is checked on the spec `proofs/tla/StageOffline.tla`.
 R26 is checked on the spec `proofs/tla/StageQuiet.tla`.
 R32 has a Lean proof, `proofs/Rules/R32.lean`.
 R18 has its Lean proof, `proofs/Rules/R18.lean`, whose opening comment names what it leaves out.
@@ -455,11 +455,9 @@ In this rule, a person is outside a group for their phone once the phone heard s
 Some of the orders play on a phone with no free space: the folder the app shares with its widget and extensions refuses every new file.
 It repeats the lines of `AppDependencies` that join `AppGroupLists` to the store and those of `RootView`, `StageView` and the reminder's view that say when each place is drawn again, and stands in for the calendar, the Lock Screen and the system's list of reminders.
 It leaves out what the server answers or pushes to a person outside a group, a notification already shown, a calendar date that has passed, which stays as the person's own record, a calendar the app may no longer write to, and a phone with no free space that starts the app again, whose store file may still hold a group that left.
-R25 does not hold today ([#1542](https://github.com/rojcarranza/praiselineup/issues/1542)): Home offers stage mode for a date of a group that is not open, but the phone keeps no setlist for a date published since that group was last opened, so with no connection there is nothing to play.
-The rule is held for every date with songs that Home lists: stage mode opens for it with no connection, with the setlist and songs the phone last read, and a set that plays goes on when the connection goes.
-The spec keeps it once a sync round keeps the setlist of every date it lists, and lists a date only with its setlist, for every order of new dates, lost connections and restarts that `proofs/tla/R25.cfg` allows; it also holds that a new date is listed in the end, so the rule is not kept by offering less.
-The program `StageReplay` in `proofs/cases/app/` plays the orders in `proofs/cases/app/stage-offline.txt` on the app's own store, sign-in, sync and stage run, with a pretend server of two groups, and holds the rule after every step.
-`sh proofs/cases/app/replay.sh StageReplay < proofs/cases/app/stage-offline.txt` runs it by hand, and it fails until the fix; the fix adds the rule's own script to `proofs/cases/`, which runs its lines on every push.
+R25 holds for every date with songs that Home lists: stage mode opens for it with no connection, with the setlist and songs the phone last read, and a set that plays goes on when the connection goes.
+The spec `proofs/tla/StageOffline.tla` keeps it for every order of new dates, lost connections and restarts that `proofs/tla/R25.cfg` allows, because a sync round keeps the setlist of every date it lists, and lists a date only with its setlist; it also holds that a new date is listed in the end, so the rule is not kept by offering less.
+`proofs/cases/R25.sh` ties it to the app: the program `StageReplay` in `proofs/cases/app/` plays the orders in `proofs/cases/app/stage-offline.txt` on the app's own store, sign-in, sync and stage run, with a pretend server of two groups, and holds the rule after every step.
 It repeats the lines of `RootView` and `LineupScreen` that start a set, and does not reach what the screen draws, the leader's place, which is R7's and R8's, or the real server's code.
 The question about a song a teammate changed, "your version or theirs", waits while a set plays and is asked once the set ends (`Store.conflictToAsk`): iOS shows an alert or the stage mode cover and never both, so an alert would close the set.
 In R26, a set plays from the moment the person starts it until they end it, with the app in front, and a sound the person starts there is not the app's own.
@@ -493,7 +491,7 @@ The cases also leave out one song in both slots of Combine songs.
 R1's spec, `proofs/tla/FirstSaves.tla`, is checked for up to two edits, one lost answer, one app close and two refusals, by the server or by the phone itself, and `proofs/cases/R1.sh` plays each order of up to three such moves on the app's own store and sync in that same build, and counts what a pretend server made.
 Another leader deleting the new thing before its first save is answered is in neither.
 R1, R2, R3, R4, R5, R6, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.
-R4, R7, R16, R17, R25 and R32 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 14, 17, 22 and 29, and the paragraph on R25 above says.
+R4, R7, R16 and R17 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 17 and 22.
 Listing a rule does not show that the app keeps it.
 Three rules of PRD section 6.6 are not listed, and this check does not hold them:
 
