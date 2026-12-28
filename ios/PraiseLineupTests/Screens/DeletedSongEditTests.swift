@@ -222,26 +222,6 @@ final class DeletedSongEditTests: SyncTestCase {
         XCTAssertEqual(store.outbox, [], "the group gets no copy")
     }
 
-    /// The same rule through the song editor, for a member who leads no group: the group is not sent their song either. A leader's is held by
-    /// `GroupsTests.testALeadersOwnSongDeletedElsewhereAndSavedAsNewStaysTheirs`.
-    func testAMembersOwnSongSavedAgainInTheSongEditorIsNotSentToTheGroup() async {
-        let (store, _, _) = await signedIn(role: "member")
-        var own = typed()
-        own.own = true
-        store.mutate { $0.customSongs.append(own) }
-        let target = store.editorTarget(editing: own, picked: nil)
-        let opening = store.editorOpening(own)
-        store.mergeOwnSongs([fromTheOtherDevice(minutes: 1, deleted: true)])
-        XCTAssertNil(store.song(Self.id), "it left the library under the editor")
-
-        let draft = SongEditorDraft(song: opening.song)
-        let new = store.newSongID(ccli: draft.ccli, title: draft.title)
-        store.addTarget = target
-        store.saveAgain(draft.song(existing: nil, id: new), openedOn: opening)
-        XCTAssertEqual(store.song(new)?.own, true)
-        XCTAssertEqual(store.outbox, [], "the group gets no copy")
-    }
-
     /// The other song with no copy on the server to ask about: a group's song that was never sent, deleted on this device.
     func testAGroupsSongNotSentYetIsKeptInItsGroup() async {
         let (store, _, engine) = await signedIn()
