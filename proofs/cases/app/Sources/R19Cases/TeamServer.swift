@@ -88,10 +88,10 @@ final class TeamServer {
             "GET \(church)/catalog-songs", "GET \(church)/away", "GET me/away":
             return [Any]()
         case "PUT \(church)/songs/\(Self.song)/prefs":
-            prefs[person] = settings(body, of: Self.song)
+            prefs[person] = settings(body, of: Self.song, over: prefs[person])
             return prefs[person]
         case "PUT me/starter-prefs/\(TeamPhone.songs["H"]!)":
-            starterPrefs[person] = settings(body, of: TeamPhone.songs["H"]!)
+            starterPrefs[person] = settings(body, of: TeamPhone.songs["H"]!, over: starterPrefs[person])
             return starterPrefs[person]
         case "PUT \(date)/songs/\(Self.place)/ready", "DELETE \(date)/ready/\(Self.place)":
             ready[person] = request.hasPrefix("PUT")
@@ -121,8 +121,11 @@ final class TeamServer {
         }
     }
 
-    private func settings(_ body: [String: Any], of song: String) -> [String: Any] {
-        ["capo": 0, "lyricsOnly": false, "fitOn": true, "columns": "auto", "showNotes": true, "songID": song].merging(body) { $1 }
+    /// A mark or a list of chords that a save leaves out stays as it was saved; any other setting left out takes its default.
+    private func settings(_ body: [String: Any], of song: String, over saved: [String: Any]?) -> [String: Any] {
+        let kept = (saved ?? [:]).filter { ["progress", "chordMarks", "addedChords"].contains($0.key) }
+        return ["capo": 0, "lyricsOnly": false, "fitOn": true, "columns": "auto", "showNotes": true, "songID": song]
+            .merging(kept) { $1 }.merging(body) { $1 }
     }
 }
 
