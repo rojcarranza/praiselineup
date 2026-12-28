@@ -41,7 +41,7 @@ struct TunerTool: View {
                             strum: openStrum)
                         if typeSize.isAccessibilitySize { header.padding(.top, 14) }
                         if let layout = tuner.kind.headstock {
-                            TunerHeadstock(tuning: tuner.tuning, layout: layout, round: round, reduceMotion: reduceMotion || demo?.isStill == true) { send(.pick($0)) }
+                            TunerHeadstock(tuning: tuner.tuning, layout: layout, round: round, reduceMotion: reduceMotion || demo?.isStill == true) { pick($0) }
                         }
                     }
                 }
@@ -114,6 +114,11 @@ struct TunerTool: View {
         ear = TunerEar()
         send(.start(notes: tuner.tuning.notes))
         demo = TunerDemo(state: Tuner.demoState, tuning: tuner.tuning)
+    }
+
+    private func pick(_ string: Int) {
+        send(.pick(string))
+        demo?.pick()
     }
 
     private func send(_ event: TuningRound.Event) {
@@ -585,13 +590,15 @@ struct TunerDemo {
     private(set) var opening: [TuningRound.Event] = []
     private(set) var shown = TunerShown()
     private var plays: [Play] = []
+    /// What plays once a string is tapped, so a UI test decides when it starts.
+    private var playsOnPick: [Play] = []
     private var time = 0.0
     private var playedAt = 0.0
     private var restsAt: Double?
     private var hold = InTuneHold()
     private var isFirstStep = true
     private let tuning: Tuning
-    var isStill: Bool { plays.isEmpty }
+    var isStill: Bool { plays.isEmpty && playsOnPick.isEmpty }
 
     @MainActor init?(state: String?, tuning: Tuning) {
         guard let state, let still = Tuner.demo(state: state, tuning: tuning) else { return nil }
@@ -616,8 +623,8 @@ struct TunerDemo {
         case "demo-all": opening = finish(tuning.isChromatic ? [first] : Array(0...last))
         case "demo-run": (opening, plays) = (pick, tuning.isChromatic ? [Play(string: first, cents: -28)] : (0...last).map { Play(string: $0, cents: $0 % 2 == 0 ? -28 : 21) })
         case "demo-last": (opening, plays) = (finish(0..<last), [Play(string: last, cents: 30)])
-        case "demo-slip":
-            (opening, plays) = (pick, [Play(string: first, cents: -28), Play(string: first, cents: 9, wait: 0.1), Play(string: first, cents: 9, wait: 4)])
+        case "demo-one": (opening, plays) = (pick, [Play(string: first, cents: -28)])
+        case "demo-slip": (opening, plays, playsOnPick) = (pick, [Play(string: first, cents: -28)], [Play(string: first, cents: 9, wait: .infinity)])
         default:
             let target = still.target
             let reading = TuningRound.Reading(string: tuning.isChromatic ? first : target.string, cents: target.cents, isInTune: still.isInTune)
@@ -631,6 +638,17 @@ struct TunerDemo {
             tuning.isChromatic
             ? StringReading(string: 0, cents: cents, tuning: tuning, midi: string) : StringReading(string: string, cents: cents, tuning: tuning)
         return TunerShown(target: target, cents: Int(cents.rounded()))
+    }
+
+    mutating func pick() {
+        guard !playsOnPick.isEmpty else { return }
+        plays = playsOnPick
+        playsOnPick = []
+        restsAt = nil
+        playedAt = time
+        hold.reset()
+        isFirstStep = true
+        shown.trail = []
     }
 
     /// Plays the script on for one step.

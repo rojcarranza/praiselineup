@@ -82,16 +82,25 @@ final class TunerUITests: UITestCase {
     }
 
     /// Intent (the owner's ask: see that a string is done, "so i know when to move to other string to tune"; design `TunerFinish`): after a
-    /// picked string has held in tune, the page calls the next string without a tick, says what VoiceOver says, and goes on to it by itself.
+    /// picked string has held in tune, the page keeps its tick, calls the next string without one, says what VoiceOver says, and picks it by itself.
+    /// `demo-one` plays the low E and stays on the call.
     func testAFinishedStringKeepsItsTickAndThePageCallsTheNextOne() {
-        let app = launchTuner("demo-run")
+        let app = launchTuner("demo-one")
         let status = app.descendants(matching: .any)["tuner-status"]
         XCTAssertTrue(reads(status, "Now play the A string, 1 of 6 strings done"), "the page calls the A: \(status.label)")
         XCTAssertEqual(app.buttons["tuner-string-0"].label, "low E string, in tune", "the low E keeps a tick")
         XCTAssertEqual(app.buttons["tuner-string-1"].label, "A string, next")
         XCTAssertEqual(app.buttons["tuner-auto"].value as? String, "A", "the mode button goes on to the A by itself")
-        XCTAssertTrue(reads(status, "Now play the D string, 2 of 6 strings done"), "the A finishes too, and the D is called: \(status.label)")
-        XCTAssertEqual(app.buttons["tuner-string-2"].label, "D string, next")
+    }
+
+    /// Intent (the goal's "until all strings are done"): from the low E, picked once, every string follows without another tap.
+    func testEveryStringFollowsTheOneBeforeUntilAllAreDone() {
+        let app = launchTuner("demo-run")
+        let status = app.descendants(matching: .any)["tuner-status"]
+        XCTAssertTrue(reads(status, "All 6 strings in tune, Strum them once to check them together", within: 60), "all six get done: \(status.label)")
+        for (string, name) in ["low E", "A", "D", "G", "B", "high E"].enumerated() {
+            XCTAssertEqual(app.buttons["tuner-string-\(string)"].label, "\(name) string, in tune")
+        }
     }
 
     /// Intent (the goal's "VoiceOver says Low E in tune, next, the A string"): the large tick's words, read as one element.
@@ -119,8 +128,10 @@ final class TunerUITests: UITestCase {
     func testATickGoesWhenItsStringSlipsOutOfTune() {
         let app = launchTuner("demo-slip")
         let low = app.buttons["tuner-string-0"]
-        XCTAssertTrue(reads(low, "low E string, in tune"), "the low E gets its tick: \(low.label)")
-        XCTAssertTrue(reads(low, "low E string"), "it reads 9 cents sharp for longer, and the tick goes: \(low.label)")
+        XCTAssertTrue(reads(app.descendants(matching: .any)["tuner-status"], "Now play the A string, 1 of 6 strings done"))
+        XCTAssertEqual(low.label, "low E string, in tune", "the low E has its tick")
+        low.tap()
+        XCTAssertTrue(reads(low, "low E string"), "played again it reads 9 cents sharp for longer than half a second, and the tick goes: \(low.label)")
     }
 
     /// Intent (issue #998): Tools opens again on the Tuner a person picked after they leave for another section and come back, through an
