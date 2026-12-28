@@ -374,7 +374,7 @@ class RunsOnTheSimulator(TaskWorkingCopy):
         steps = ('sh "$1" down --task "$3" > "$2/down.txt" 2>&1; echo "exit $?" >> "$2/down.txt"; '
                  'sh "$1" sweep > "$2/sweep.txt" 2>&1; echo "exit $?" >> "$2/sweep.txt"; '
                  'sh "$1" delete --task "$3" > "$2/delete.txt" 2>&1; echo "exit $?" >> "$2/delete.txt"')
-        result = self.run_program("sh", "-c", steps, "sh", self.script, out, TASK)
+        result = self.run_command("run", "--task", TASK, "--no-udid", "--", "sh", "-c", steps, "sh", self.script, out, TASK)
         self.assertEqual(result.returncode, 0, result.stderr)
         for command, code in (("down", 1), ("sweep", 0), ("delete", 1)):
             with self.subTest(command=command):
@@ -487,7 +487,7 @@ class ClosedTaskSimulators(TaskWorkingCopy):
 
     def test_run_deletes_the_simulator_of_a_closed_task_before_the_program_starts(self):
         self.open_task(OPEN_ID)
-        result = self.run_script("run", "--", "xcodebuild", "x")
+        result = self.run_script("run", "--no-udid", "--", "xcodebuild", "x")
         self.assertEqual(result.returncode, 0, result.stderr)
         marks = self.changes().splitlines()
         self.assertLess(marks.index(f"simctl delete {CLOSED_UDID}"), marks.index("xcodebuild x"))
@@ -559,7 +559,7 @@ class NewSimulatorRuntime(TaskWorkingCopy):
         self.has_runtimes([])
         for command in ("up", "run"):
             with self.subTest(command=command):
-                program = ("--", "xcodebuild", "test") if command == "run" else ()
+                program = ("--no-udid", "--", "xcodebuild", "test") if command == "run" else ()
                 result = self.run_script(command, *program)
                 self.assertEqual(result.returncode, 1, result.stderr)
                 self.assertIn("no runtime on this Mac of iOS 27.0 or later can make the device type 'iPhone 18 Pro'",
@@ -651,9 +651,9 @@ class LineOfRuns(TaskWorkingCopy):
     """Commands started to run beside each other; it has no test of its own, so a subclass runs none twice."""
 
     # A run's program here says it started, then runs until the test closes its input.
-    PROGRAM = ("--", "sh", "-c", "echo started; cat")
+    PROGRAM = ("--no-udid", "--", "sh", "-c", "echo started; cat")
     # One that ends at once.
-    PROGRAM_ENDS = ("--", "xcodebuild", "test")
+    PROGRAM_ENDS = ("--no-udid", "--", "xcodebuild", "test")
     SIZES = ("--processors", "4", "--memory-mib", "4000")
 
     def setUp(self):

@@ -57,7 +57,7 @@ class AnotherApp(ScratchOtherApp):
     def test_a_run_uses_the_apps_prefix_device_and_bundle(self):
         self.reads("== Devices ==\n-- iOS 27.0 --\n")
         self.has_runtimes(RUNTIMES_ALL)
-        self.run_script("run", "--task", TASK, "--device", "ipad", "--", "true")
+        self.run_script("run", "--task", TASK, "--device", "ipad", "--no-udid", "--", "true")
         made = self.changes()
         self.assertIn("simctl create DEMO-base iOS-27-1 iPhone Duo ", made)
         self.assertIn(f"simctl clone {BASE_UDID} DEMO-{TASK} iPhone Duo\n", made)
@@ -66,7 +66,7 @@ class AnotherApp(ScratchOtherApp):
     def test_the_apps_own_runtime_setting_is_read(self):
         self.reads("== Devices ==\n-- iOS 27.0 --\n")
         self.env["DEMO_SIM_RUNTIME"] = "com.apple.CoreSimulator.SimRuntime.iOS-27-2"
-        self.run_script("run", "--task", TASK, "--", "true")
+        self.run_script("run", "--task", TASK, "--no-udid", "--", "true")
         self.assertIn("simctl create DEMO-base iOS-27-2 iPhone 18 Pro ", self.changes())
 
     def test_another_apps_simulators_are_neither_listed_swept_nor_deleted(self):

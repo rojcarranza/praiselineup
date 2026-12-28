@@ -110,10 +110,11 @@ The next `run` or `up` of any task, or the full run's speed stage before it meas
 At most two task simulators run at once on a Mac, those of other apps that use these scripts included: a third `run` or `up` shuts down the one that has waited longest, or, when none waits, waits in line.
 `ios/Tools/task_simulator.sh` does the work:
 
-1. Run each build or test through `sh ios/Tools/task_simulator.sh run -- <command>`, writing `{udid}` where the command takes the simulator's id, as in `-destination 'platform=iOS Simulator,id={udid}'`.
+1. Run each build or test through `sh ios/Tools/task_simulator.sh run -- <command>`, writing `{udid}`, always in quotes, where the command takes the simulator's id, as in `-destination 'platform=iOS Simulator,id={udid}'`.
+   zsh drops an unquoted `{udid}` before a redirect such as `> log`, so `run` refuses a command that holds none before it waits for anything (exit 2); for a command that needs no id, add `--no-udid` before the `--`.
    It creates the simulator the first time, as a copy of this Mac's settled `PL-base <runtime> <device>` simulator (made once, never used for tests), boots it unless it is still booted, removes the app an earlier run left, runs the command, leaves the simulator booted when the command ends or is stopped, and exits with the command's status.
    For an iPad run, add `--device "iPad Pro 11-inch (M5)"` before the `--`.
-   Steps that need the simulator together, such as a build and then its tests, go in one `run`: `run -- sh -c '<steps using "$1">' sh {udid}`.
+   Steps that need the simulator together, such as a build and then its tests, go in one `run`: `run -- sh -c '<steps using "$1">' sh '{udid}'`.
 2. A run that needs the Mac's processors and memory line gives `run` its sizes, and is never put inside `infinitary-load-axi run` itself: `sh ios/Tools/task_simulator.sh run --processors <n> --memory-mib <n> -- xcodebuild ...`.
    The script waits for a simulator place first and only then in the line, so it holds no memory there while another task has the place.
    The sizes are those of the table in "Build and test", which count the simulator.

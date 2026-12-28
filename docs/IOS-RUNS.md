@@ -66,7 +66,7 @@ The scripts need Xcode, `python3` and macOS's `lockf`, and find the checkout two
    Give every app its own `prefix`.
    The Xcode project can sit anywhere in the checkout; `project` is its path from the root.
 3. Add `DerivedData/` to `.gitignore`, so the checkout's own builds stay out of commits.
-4. Set `DEVELOPER_DIR` to the Xcode to use, then run a build or test through the script, writing `{udid}` where the command takes the simulator's id:
+4. Set `DEVELOPER_DIR` to the Xcode to use, then run a build or test through the script, writing `{udid}`, always in quotes, where the command takes the simulator's id (a command that holds none is refused, unless `--no-udid` stands before the `--`):
 
    ```sh
    sh ios/Tools/task_simulator.sh run -- xcodebuild -project <project> -scheme <scheme> -jobs 4 \

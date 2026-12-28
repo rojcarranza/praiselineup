@@ -135,7 +135,7 @@ Moving the pictures to another iOS version changes that file and records all of 
 
 A change to how a screen looks starts its session as its first build and checks every look in it before the final UI suite (AGENTS.md, "Hot reload"); the session is never evidence.
 
-1. Start it in the background before reading the code, so the line wait and the build overlap the reading: run this as a background command of your shell, and in the same command register its stop: `infinitary-stops-axi add --label "hot reload session" 'sh <working copy>/ios/Tools/hot_reload.sh stop' && sh ios/Tools/task_simulator.sh run --processors 8 --memory-mib 12000 -- sh ios/Tools/hot_reload.sh start -- -plRoute <route>`.
+1. Start it in the background before reading the code, so the line wait and the build overlap the reading: run this as a background command of your shell, and in the same command register its stop: `infinitary-stops-axi add --label "hot reload session" 'sh <working copy>/ios/Tools/hot_reload.sh stop' && sh ios/Tools/task_simulator.sh run --processors 8 --memory-mib 12000 --no-udid -- sh ios/Tools/hot_reload.sh start -- -plRoute <route>`.
    `run` waits for a simulator place before it takes the Mac's line, and the `up` inside `start` then keeps that simulator for the session.
    Its `ready:` line says the app is up; read the code meanwhile and make the first edit once it is.
    8 processors and 12,000 MiB is a cold start, the first of a working copy: a process sampler saw at most 7.5 cores and 7.3 GB of build processes, not counting the simulator, which `start` boots before stoke builds.
