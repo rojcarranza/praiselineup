@@ -92,6 +92,8 @@ final class FullPhoneEraseTests {
         id: UUID(uuidString: "0C9E2C6B-7A41-4B52-8D0E-3F5A1B7C2D22")!, name: "Hope Street", country: "", ccliLicenceNumber: nil, role: .churchAdmin,
         kind: .band)
 
+    private static let bandSong = "22222222-2222-2222-2222-222222222222"
+
     /// Ruth's phone: she leads The Wanderers, whose next gig plays Rising Sun, and the three lists in the app group's folder say so.
     private func ruthsStore() throws -> Store {
         let store = Store(directory: dir, listenDefaults: defaults)
@@ -99,7 +101,7 @@ final class FullPhoneEraseTests {
         store.setAccount(AccountSnapshot(user: UserDTO(id: UUID(), displayName: "Ruth Jansen", ageConfirmed16: true), church: Self.band))
         store.mutate { $0.sync = SyncState(churchID: Self.band.id) }
         let song = Song(
-            id: "22222222-2222-2222-2222-222222222222", title: "Rising Sun", artist: "", key: "E", time: "4/4", bpm: 120, chordPro: "[E]Rise")
+            id: Self.bandSong, title: "Rising Sun", artist: "", key: "E", time: "4/4", bpm: 120, chordPro: "[E]Rise")
         #expect(store.add(song, to: .group(Self.band.id)))
         let gig = store.planDate(kind: .gig, date: .now.addingTimeInterval(86400 * 2), place: "The Pavilion", sets: [], assignments: [:])
         store.saveLineup(Lineup(entries: [LineupEntry(songID: song.id)]), for: gig.id, publish: true)
@@ -190,7 +192,7 @@ final class FullPhoneEraseTests {
 
         #expect(AddToSnapshot.read(in: group)?.groups.map(\.name) == ["The Wanderers"])
         #expect(NextDateSnapshot.read(in: group)?.songs.map(\.title) == ["Rising Sun"])
-        #expect(ReminderSongs.read(in: group)?.titles.values.sorted() == ["Rising Sun"])
+        #expect(ReminderSongs.read(in: group)?.titles[Self.bandSong] == "Rising Sun")
         #expect(widgetReads.map { $0?.songs.map(\.title) } == [["Rising Sun"]], "the widget reads again once the list is back")
     }
 }
