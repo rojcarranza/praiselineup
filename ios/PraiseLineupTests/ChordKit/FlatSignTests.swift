@@ -52,18 +52,23 @@ final class FlatSignTests: XCTestCase {
     }
 
     /// The fit plans a line where its chords and words are as wide as it measures them, so it has to measure a flat chord as wide as the chart
-    /// draws it, within a pixel; measured with iOS's fallback face, the flat alone was over half the text size wider than the chart draws it.
+    /// draws it; measured with iOS's fallback face, the flat alone was over half the text size wider than the chart draws it. The fit and the
+    /// chart are given the same scale, an iPad's 2x and an iPhone's 3x in turn on either simulator: both stand a text on that scale's pixels,
+    /// so a width measured for one scale is up to a pixel off the width drawn at the other.
     @MainActor func testTheFitMeasuresAFlatChordAsWideAsTheChartDrawsIt() {
-        for (uiKit, swiftUI) in Self.typeSizes {
-            for size in [14, 30] as [CGFloat] {
-                for chord in ["Eb", "Bb7", "Bbm"] {
-                    let line = ChartLineModel("[\(chord)]")
-                    let section = ChartSectionModel(lines: [line])
-                    let fitter = ChartFitter(sections: [section], display: .identity, traits: UITraitCollection(preferredContentSizeCategory: uiKit))
-                    let fitted = fitter.wrapItems(line.pieces(showingChords: true), size: size, hasChords: true)[0].chordWidth
-                    let chart = PLChordChart(sections: [section], size: size).fixedSize().environment(\.dynamicTypeSize, swiftUI)
-                    let drawn = UIHostingController(rootView: chart).sizeThatFits(in: CGSize(width: 10_000, height: 10_000)).width
-                    XCTAssertEqual(fitted, drawn, accuracy: 1.0 / 3 + 0.001, "\(chord) at \(size) pt, \(uiKit.rawValue)")
+        for scale in [2, 3] as [CGFloat] {
+            for (uiKit, swiftUI) in Self.typeSizes {
+                for size in [14, 30] as [CGFloat] {
+                    for chord in ["Eb", "Bb7", "Bbm"] {
+                        let line = ChartLineModel("[\(chord)]")
+                        let section = ChartSectionModel(lines: [line])
+                        let fitter = ChartFitter(
+                            sections: [section], display: .identity, traits: UITraitCollection(preferredContentSizeCategory: uiKit), displayScale: scale)
+                        let fitted = fitter.wrapItems(line.pieces(showingChords: true), size: size, hasChords: true)[0].chordWidth
+                        let chart = PLChordChart(sections: [section], size: size).fixedSize().environment(\.dynamicTypeSize, swiftUI)
+                        let drawn = drawnSize(chart, scale: scale, in: CGSize(width: 10_000, height: 10_000)).width
+                        XCTAssertEqual(fitted, drawn, accuracy: 0.001, "\(chord) at \(size) pt, \(uiKit.rawValue), \(scale)x")
+                    }
                 }
             }
         }
