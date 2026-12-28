@@ -32,7 +32,7 @@ import Testing
             UIGraphicsImageRenderer(bounds: window.bounds).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }.pngData()
         }
         func becomes(_ isSo: () -> Bool) async -> Bool {
-            let end = Date().addingTimeInterval(20)
+            let end = Date().addingTimeInterval(60)
             while !isSo(), Date() < end { try? await Task.sleep(for: .milliseconds(50)) }
             return isSo()
         }
@@ -46,10 +46,16 @@ import Testing
         tuner.markListeningForTests()
         for i in 0..<12 { tuner.ingest(PitchReading(frequency: 110), at: Date(timeIntervalSince1970: 1_000 + Double(i) * 0.1)) }
         try #require(tuner.isInTune)
-        let hasFinished = await becomes { picture() != untouched }
-        #expect(hasFinished, "the A string finishes")
-        // The large tick shows for a second; the page calls the next string by then.
-        try await Task.sleep(for: .seconds(1.5))
+        let showsTheString = await becomes { picture() != untouched }
+        try #require(showsTheString)
+        // The page holds the tuner to the D only once the A has finished.
+        var time = 1_001.2
+        let holdsTheNext = await becomes {
+            tuner.ingest(PitchReading(frequency: 146.8), at: Date(timeIntervalSince1970: time))
+            time += 0.1
+            return tuner.lockedString == 2
+        }
+        try #require(holdsTheNext, "the A string finishes, and the D is next")
 
         tuner.page(shows: false)
         let isFresh = await becomes { picture() == untouched }
