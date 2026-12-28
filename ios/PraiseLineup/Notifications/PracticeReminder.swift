@@ -16,28 +16,29 @@ enum PracticeReminder {
 
     struct Planned: Equatable {
         var id: String
-        /// When it comes, as this device's clock reads it.
+        /// When it comes, with the time zone it was planned in: without one the system reads the hour off the phone's clock, so after a trip it
+        /// comes at another moment than the one checked against the dates (issue #1557).
         var fire: DateComponents
         var body: String
     }
 
-    /// The reminders for the next `daysAhead` days from `now`. A day is left out when its time has passed, when stage mode runs now (today's,
-    /// planned again when stage mode ends), when its time is in the 3 hours before one of `dates`, when the date the songs come from has
-    /// begun by then, or when there is no song to name.
+    /// The reminders for the next `daysAhead` days from `now`. There are none while stage mode runs, since nobody knows when a set ends and it
+    /// can run past midnight (issue #1558); they are planned again when it ends. A day is left out when its time has passed, when its time is
+    /// in the 3 hours before one of `dates`, when the date the songs come from has begun by then, or when there is no song to name.
     static func plan(
         now: Date, minutes: Int, target: PracticeTarget?, dates: [Date], log: PracticeLog, stageRunning: Bool,
         timeZone: TimeZone = .current
     ) -> [Planned] {
-        guard let target else { return [] }
+        guard let target, !stageRunning else { return [] }
         let calendar = PracticeDay.gregorian(timeZone)
         let today = PracticeDay(now, timeZone: timeZone)
         let ids = target.songs.map(\.id)
         return (0..<daysAhead).compactMap { offset -> Planned? in
             let day = today.adding(days: offset, timeZone: timeZone)
-            guard !(offset == 0 && stageRunning) else { return nil }
             var parts = calendar.dateComponents([.year, .month, .day], from: day.noon(timeZone: timeZone))
             parts.hour = minutes / 60
             parts.minute = minutes % 60
+            parts.timeZone = timeZone
             guard let fire = calendar.date(from: parts), fire > now else { return nil }
             guard !dates.contains(where: { fire >= $0.addingTimeInterval(-quietBeforeDate) && fire < $0 }) else { return nil }
             let daysLeft: Int
@@ -54,8 +55,22 @@ enum PracticeReminder {
         }
     }
 
+    /// The plan handed to the system last. Each next one waits for it, or an older plan could go on adding reminders after a newer one took
+    /// them away, such as those naming the songs of a group the person has just left (issue #1523).
+    @MainActor private static var last: Task<Void, Never>?
+
     /// Puts `planned` in the system's place of this app's practice reminders, removing any planned before.
-    static func replace(with planned: [Planned], center: UNUserNotificationCenter = .current()) async {
+    @MainActor static func replace(with planned: [Planned]) async {
+        let handing = Task { [last] in
+            await last?.value
+            await handOver(planned)
+        }
+        last = handing
+        await handing.value
+    }
+
+    private static func handOver(_ planned: [Planned]) async {
+        let center = UNUserNotificationCenter.current()
         let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(idPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: old)
         for reminder in planned {
