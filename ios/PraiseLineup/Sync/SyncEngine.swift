@@ -83,12 +83,12 @@ final class SyncEngine {
     private func flushSoon() {
         scheduled?.cancel()
         isFlushPending = true
-        scheduled = Task {
+        // Weak through the pause: a strong hold kept a finished test's engine alive, and its round then ran in the test after it.
+        scheduled = Task { [weak self, clock] in
             try? await clock.sleep(for: Self.editPause)
-            if !Task.isCancelled {
-                isFlushPending = false
-                await sync(full: isFullDue)
-            }
+            guard !Task.isCancelled, let self else { return }
+            isFlushPending = false
+            await sync(full: isFullDue)
         }
     }
 

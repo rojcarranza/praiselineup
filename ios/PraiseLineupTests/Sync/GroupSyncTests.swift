@@ -293,6 +293,19 @@ final class GroupSyncTests: XCTestCase {
         XCTAssertEqual(store.state.account?.church?.name, "Praise Church")
     }
 
+    // MARK: The pause before a change is sent
+
+    /// A finished test's engine was kept alive through its pause, and its round then ran in the test after it: `testVersionsAreAskedOfTheSongsOwnGroup`
+    /// failed now and then on another engine's requests.
+    func testAnEngineLetGoDuringThePauseAfterAChangeIsGone() async {
+        var phone: (account: AccountModel, store: Store, engine: SyncEngine)? = await praiseOpen()
+        weak var engine = phone?.engine
+        phone?.store.update(newLifeSong) { $0.capo = 3 }
+        XCTAssertEqual(engine?.isFlushPending, true, "the change waits out its pause")
+        phone = nil
+        XCTAssertNil(engine)
+    }
+
     // MARK: The first save is one value
 
     func testAFirstSaveKeepsItsKeyThroughARepeatAndEndsWithTheAnswer() {
