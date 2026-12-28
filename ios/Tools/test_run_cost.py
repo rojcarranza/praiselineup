@@ -71,6 +71,17 @@ class RunCostTests(unittest.TestCase):
                                                         f"{RUNTIME}/usr/bin/xctest"))
         self.assertEqual(run_cost.classify(processes)[76181], "sim:" + SIMULATOR)
 
+    def test_the_hosts_of_a_run_with_no_simulator_are_one_group(self):
+        slots = "/Users/dev/Library/Caches/simless/slots/com.rojcarranza.praiselineup"
+        app = "Native/PraiseLineup.app/PraiseLineup"
+        table = f"""
+82267 1 0:03.10 {slots}.simless1/{app} --simless-port 58551 --simless-idle 1800
+82301 1 1:12.40 {slots}.simless1-test/{app}
+82302 1 0:58.02 {slots}.simless1-test2/{app}
+"""
+        names = "\n".join(f"{pid} {slots}.{slot}/{app}" for pid, slot in ((82267, "simless1"), (82301, "simless1-test"), (82302, "simless1-test2")))
+        self.assertEqual(set(run_cost.classify(run_cost.parse(table, names)).values()), {"simless:simless1"})
+
     def test_match_sets_apart_builds_that_do_not_name_the_path(self):
         groups = run_cost.classify(run_cost.parse(FIRST, NAMES), "ios/Packages/Domain")
         self.assertEqual((groups[3335], groups[93396], groups[93607]), ("build", "otherbuild", "otherbuild"))
