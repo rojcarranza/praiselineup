@@ -50,11 +50,13 @@ Each has an issue that holds the test or the order.
 | `PushRegistration`, R10 | A person opens the app again and signs out before Apple has given it the push token: no unregister is ever sent, and their pushes keep coming. | [#1498](https://github.com/rojcarranza/praiselineup/issues/1498) |
 | `GroupContent`, R16 | A new week of practice reminders is on its way to the system when the person leaves the group: the older plan overtakes the newer one, and its last reminders name the group's songs. | [#1523](https://github.com/rojcarranza/praiselineup/issues/1523) |
 | `GroupContent`, R16 | A leader removes a person while they play the group's set: stage mode empties, and the Lock Screen goes on showing the group's song. | [#1524](https://github.com/rojcarranza/praiselineup/issues/1524) |
+| `StageOffline`, R25 | Home lists a new date of a group that is not open; stage mode has no songs to play for it, also with no connection. | [#1542](https://github.com/rojcarranza/praiselineup/issues/1542) |
+| `StageQuiet`, R26 | A sync during a set finds a teammate's newer version of a song the person edited: the question about it closes stage mode and shows in its place. | [#1591](https://github.com/rojcarranza/praiselineup/issues/1591) |
+| `StageQuiet`, AskedAfterwards | Siri starts a set over that question: the set puts it away, and the app does not ask it again after the set. | [#1591](https://github.com/rojcarranza/praiselineup/issues/1591) |
 | `DatesAndFeed`, R28 | A person joins the group and gets a part; the phone reads the date before the members, and the part goes on showing nobody. | [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) |
 | `DatesAndFeed`, R28 | A person is made a leader: a date another leader has not published yet never shows on their phone. Made a member again, they go on seeing it. | [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) |
 | `DatesAndFeed`, R28 | A leader plans a date with no connection and loses the role first: the server refuses the date, and it stays with no Not sent mark. | [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) |
 | `DatesAndFeed`, R28 | Home reads a new time for a date of a group that is not open; opened with no connection, the group shows the old time. | [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) |
-| `StageOffline`, R25 | Home lists a new date of a group that is not open; stage mode has no songs to play for it, also with no connection. | [#1542](https://github.com/rojcarranza/praiselineup/issues/1542) |
 | `DatesAndFeed`, R29 | A leader removes a post with no connection and loses the role first: the server refuses, and the post stays hidden on that phone. | [#1511](https://github.com/rojcarranza/praiselineup/issues/1511) |
 | `PushRegistration`, PushesFollowPerson | Fixed: a second person signed in while the first one's register was on its way, and the phone went on getting the first person's pushes. | [#1351](https://github.com/rojcarranza/praiselineup/issues/1351) |
 | `PushRegistration`, R10 | Fixed: two people signed in and out within one slow register, and the first person's pushes kept coming to a signed-out phone. | [#1352](https://github.com/rojcarranza/praiselineup/issues/1352) |
@@ -103,6 +105,8 @@ The names are the ones in the map files (`ios/PraiseLineup/.architecture.json` a
 | `SessionGroups`, in `proofs/tla/` | session, group rows, and the copies kept of a group's songs |
 | `PushRegistration`, in `proofs/tla/` | push device, and when the server ends a sign-in |
 | `GroupContent`, in `proofs/tla/` | group rows, stage run, and every place outside the app's pages that shows a group |
+| `StageOffline`, in `proofs/tla/` | stage run, for a set with no connection, and the songs and setlists a phone keeps of each group |
+| `StageQuiet`, in `proofs/tla/` | stage run, for what the app holds back during a set, and song conflict, for when it asks |
 | `DatesAndFeed`, in `proofs/tla/` | outbox, for dates, church events and posts, and what a read brings |
 | `FollowTheLeader` | follow the leader |
 | `SoundSession`, in `proofs/tla/` | audio session, audio run, tuner microphone, click owner |
@@ -113,7 +117,7 @@ The names are the ones in the map files (`ios/PraiseLineup/.architecture.json` a
 
 The others have none, and unit tests pin their moves:
 
-- One phone, with nobody and nothing between two moves: edit chart side, edit chart focus, chart follow, stage run, practice loop, tools metronome, note follower, strum check, first run, drawing undo, song editor sitting, review list request, calendar link, share panel, who can make it.
+- One phone, with nobody and nothing between two moves: edit chart side, edit chart focus, chart follow, stage run (its pages; the specs above cover the rest of it), practice loop, tools metronome, note follower, strum check, first run, drawing undo, song editor sitting, review list request, calendar link, share panel, who can make it.
 - Waits for an answer and drops a late one itself, by a number, a key or an address: recording, recording picker, congregation link, chord timing (which song is timed when), read this page, versions load.
 - Holds only what the last answer said, one request at a time: sync status, group block, apple music access, owner admin read.
 - Follows a first save, which `FirstSave` covers, and adds a new id or a sent mark to it: date identity, event identity, post delivery, event delivery.

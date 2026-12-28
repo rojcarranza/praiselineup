@@ -55,13 +55,17 @@ var number = 0
         case "comes": if phone.arrives(step[1]), phone.isPlaying { return broken("R26", "a \(step[1]) notification shows and sounds") }
         default: fatalError("no step is named \(step[0])")
         }
+        if wasPlaying, !phone.isPlaying, step[0] != "exit", phone.asks, let question = phone.question {
+            return broken("R26", "\(question) closes the set and takes its place")
+        }
+        if !phone.isPlaying, !phone.asks, let question = phone.question { return broken("AskedAfterwards", "\(question) is not on the screen") }
         if wasPlaying, !phone.isPlaying, !["exit", "reopen"].contains(step[0]) { return broken("R25", "the set ended by itself") }
         guard phone.isPlaying else { continue }
         if phone.charts.isEmpty { return broken("R25", "the set plays with no chart to show") }
-        if let question = phone.asks { return broken("R26", "\(question) shows over the chart") }
+        if phone.asks, let question = phone.question { return broken("R26", "\(question) shows over the chart") }
     }
     if server.goesAfter != nil { return "a step waits for a request that never came" }
-    return phone.isPlaying ? "plays \(phone.charts.joined(separator: ", "))" : phone.asks.map { "closed, and shows \($0)" } ?? "closed"
+    return phone.isPlaying ? "plays \(phone.charts.joined(separator: ", "))" : phone.question.map { "closed, and shows \($0)" } ?? "closed"
 }
 
 while let line = readLine() {

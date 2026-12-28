@@ -11,6 +11,8 @@
 (*                        sound of its own in stage mode: while a set      *)
 (*                        plays with the app in front, no banner, no alert *)
 (*                        and no sound the person did not ask for there.   *)
+(*                        A set plays until the person ends it, so an      *)
+(*                        alert that closes it breaks the rule too.        *)
 (*   AskedAfterwards      The question a set held back is asked once the   *)
 (*                        set is over: R26 is not kept by dropping it.     *)
 (*                                                                         *)
@@ -34,15 +36,16 @@ CONSTANTS
     MaxConflicts,   \* how many times a save meets a teammate's newer version
     MaxSets,        \* how many sets are played
     HoldsPushes,    \* TRUE: a push shows nothing while a set plays (as built)
-    HoldsQuestion,  \* TRUE: the question waits until the set is over; FALSE: it shows whenever there is one (as built)
-    ClosesQuestion, \* TRUE: a set that starts takes the question that shows off the screen; FALSE: it stays over the chart (as built)
+    HoldsQuestion,  \* TRUE: the question waits until the set is over; FALSE: it closes the set and shows in its place (as built)
+    AsksAgain,      \* TRUE: a question that a starting set put away is asked again after it; FALSE: it is not (as built)
     PlansAround,    \* TRUE: today's reminder is not planned while a set plays (as built)
     QuietsPage      \* TRUE: a set that starts stops the click and the recording a page left on (as built)
 
 VARIABLES
-    stage,      \* "closed" or "playing"
+    stage,      \* "closed", "playing", or "taken": the app closed a set the person had not ended
     question,   \* a save waits for "your version or theirs"
     asks,       \* the alert with the question is on the screen
+    putAway,    \* a set that started took the question off the screen
     unsent,     \* a save of a song a teammate changed waits to be sent
     banner,     \* "none", "push" or "reminder": what the app let show last, until it goes
     planned,    \* the reminders the system holds: "today" and "tomorrow"
@@ -50,20 +53,20 @@ VARIABLES
     sound,      \* "none", "page" (a page left it on) or "asked" (tapped in stage mode)
     pushes, conflicts, sets
 
-vars == <<stage, question, asks, unsent, banner, planned, midnight, sound, pushes, conflicts, sets>>
+vars == <<stage, question, asks, putAway, unsent, banner, planned, midnight, sound, pushes, conflicts, sets>>
 
 Init ==
-    /\ stage = "closed" /\ question = FALSE /\ asks = FALSE /\ unsent = FALSE
+    /\ stage = "closed" /\ question = FALSE /\ asks = FALSE /\ putAway = FALSE /\ unsent = FALSE
     /\ banner = "none" /\ planned = {"today", "tomorrow"} /\ midnight = FALSE /\ sound = "none"
     /\ pushes = 0 /\ conflicts = 0 /\ sets = 0
 
 Playing == stage = "playing"
 
-\* A tap, Siri or a widget starts a set, so it can start over a question that shows.
+\* A tap, Siri or a widget starts a set, so it can start over a question that shows, which iOS then takes off the screen.
 StartSet ==
     /\ ~Playing /\ sets < MaxSets
     /\ stage' = "playing" /\ sets' = sets + 1
-    /\ asks' = (asks /\ ~ClosesQuestion)
+    /\ asks' = FALSE /\ putAway' = (putAway \/ asks)
     /\ planned' = IF PlansAround THEN planned \ {"today"} ELSE planned
     /\ sound' = IF QuietsPage THEN "none" ELSE sound
     \* A banner that shows as the set starts was not shown in stage mode, and goes by itself.
@@ -75,57 +78,62 @@ EndSet ==
     \* The day's reminder is planned again when its time has not passed.
     /\ planned' = IF midnight THEN planned ELSE planned \cup {"today"}
     /\ sound' = "none"
-    /\ UNCHANGED <<question, asks, unsent, banner, midnight, pushes, conflicts, sets>>
+    /\ UNCHANGED <<question, asks, putAway, unsent, banner, midnight, pushes, conflicts, sets>>
 
 Show(what) == banner' = IF Playing /\ HoldsPushes THEN "none" ELSE what
 
 PushArrives ==
     /\ pushes < MaxPushes /\ pushes' = pushes + 1
     /\ Show("push")
-    /\ UNCHANGED <<stage, question, asks, unsent, planned, midnight, sound, conflicts, sets>>
+    /\ UNCHANGED <<stage, question, asks, putAway, unsent, planned, midnight, sound, conflicts, sets>>
 
 ReminderComes(day) ==
     /\ day \in planned /\ (day = "tomorrow") = midnight
     /\ planned' = planned \ {day}
     /\ Show("reminder")
-    /\ UNCHANGED <<stage, question, asks, unsent, midnight, sound, pushes, conflicts, sets>>
+    /\ UNCHANGED <<stage, question, asks, putAway, unsent, midnight, sound, pushes, conflicts, sets>>
 
 BannerGoes ==
     /\ banner # "none" /\ banner' = "none"
-    /\ UNCHANGED <<stage, question, asks, unsent, planned, midnight, sound, pushes, conflicts, sets>>
+    /\ UNCHANGED <<stage, question, asks, putAway, unsent, planned, midnight, sound, pushes, conflicts, sets>>
 
 DayTurns ==
     /\ ~midnight /\ midnight' = TRUE /\ planned' = planned \ {"today"}
-    /\ UNCHANGED <<stage, question, asks, unsent, banner, sound, pushes, conflicts, sets>>
+    /\ UNCHANGED <<stage, question, asks, putAway, unsent, banner, sound, pushes, conflicts, sets>>
 
 \* The person saves a song with no connection; a teammate saves the same song.
 SavesSong ==
     /\ ~Playing /\ ~asks /\ ~unsent /\ ~question /\ conflicts < MaxConflicts
     /\ unsent' = TRUE /\ conflicts' = conflicts + 1
-    /\ UNCHANGED <<stage, question, asks, banner, planned, midnight, sound, pushes, sets>>
+    /\ UNCHANGED <<stage, question, asks, putAway, banner, planned, midnight, sound, pushes, sets>>
 
 \* A round sends the save, also during a set, and the server answers with the teammate's version.
 RoundSends ==
     /\ unsent /\ unsent' = FALSE /\ question' = TRUE
-    /\ UNCHANGED <<stage, asks, banner, planned, midnight, sound, pushes, conflicts, sets>>
+    /\ UNCHANGED <<stage, asks, putAway, banner, planned, midnight, sound, pushes, conflicts, sets>>
 
 QuestionShows ==
-    /\ question /\ ~asks /\ ~(Playing /\ HoldsQuestion)
-    /\ asks' = TRUE
-    /\ UNCHANGED <<stage, question, unsent, banner, planned, midnight, sound, pushes, conflicts, sets>>
+    /\ question /\ ~asks /\ ~(Playing /\ HoldsQuestion) /\ (putAway => AsksAgain)
+    /\ asks' = TRUE /\ putAway' = FALSE
+    \* The screen has room for the set or the alert, never both, and iOS lets the alert win.
+    /\ stage' = IF Playing THEN "taken" ELSE stage
+    /\ sound' = IF Playing THEN "none" ELSE sound
+    /\ planned' = IF Playing /\ ~midnight THEN planned \cup {"today"} ELSE planned
+    /\ UNCHANGED <<question, unsent, banner, midnight, pushes, conflicts, sets>>
 
 PersonAnswers ==
     /\ asks /\ asks' = FALSE /\ question' = FALSE
-    /\ UNCHANGED <<stage, unsent, banner, planned, midnight, sound, pushes, conflicts, sets>>
+    /\ stage' = "closed"
+    /\ UNCHANGED <<putAway, unsent, banner, planned, midnight, sound, pushes, conflicts, sets>>
 
 \* The click of Tools or a song page, or a recording there.
 PageSounds ==
     /\ ~Playing /\ sound = "none" /\ sound' = "page"
-    /\ UNCHANGED <<stage, question, asks, unsent, banner, planned, midnight, pushes, conflicts, sets>>
+    /\ UNCHANGED <<stage, question, asks, putAway, unsent, banner, planned, midnight, pushes, conflicts, sets>>
 
 TapsSound ==
     /\ Playing /\ sound' = IF sound = "asked" THEN "none" ELSE "asked"
-    /\ UNCHANGED <<stage, question, asks, unsent, banner, planned, midnight, pushes, conflicts, sets>>
+    /\ UNCHANGED <<stage, question, asks, putAway, unsent, banner, planned, midnight, pushes, conflicts, sets>>
 
 Next ==
     \/ StartSet \/ EndSet \/ PushArrives \/ BannerGoes \/ DayTurns \/ SavesSong \/ RoundSends
@@ -137,7 +145,7 @@ Spec == Init /\ [][Next]_vars /\ WF_vars(EndSet) /\ WF_vars(QuestionShows)
 (***************************************************************************)
 (* The rules.                                                              *)
 (***************************************************************************)
-R26 == Playing => banner = "none" /\ ~asks /\ sound # "page"
+R26 == stage # "taken" /\ (Playing => banner = "none" /\ ~asks /\ sound # "page")
 
 AskedAfterwards == question ~> (asks \/ ~question)
 

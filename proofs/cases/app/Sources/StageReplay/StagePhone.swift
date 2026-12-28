@@ -19,6 +19,7 @@ final class StagePhone {
     private var store: Store, account: AccountModel, engine: SyncEngine
     private var run = StageRun()
     private var push = PushModel()
+    private var alert = QuestionAlert()
     /// Before the dates here, so Home lists them all.
     private static let today = Date(timeIntervalSince1970: 1_793_000_000)
 
@@ -52,8 +53,9 @@ final class StagePhone {
     func open(_ group: String) { store.open(group: id(of: group)) }
     func reopen() async {
         (store, account, engine) = Self.app(at: folder, signIn)
-        (run, push) = (StageRun(), PushModel())
+        (run, push, alert) = (StageRun(), PushModel(), QuestionAlert())
         await account.restore()
+        drawQuestion()
     }
 
     /// Start stage mode on Home's card, or on the date's page (`LineupScreen.nextCard`, `RootView.startStage`).
@@ -63,14 +65,26 @@ final class StagePhone {
         let songs = store.identity == nil ? [] : store.stageSongs(on: id).map(\.id)
         let answer = run.start(dateID: id, songIDs: songs, firstRun: store.identity == nil, practice: store.isPassedDate(id))
         push.holdsStage = run.isPlaying
+        if run.isPlaying { alert.setOpens() }
+        drawQuestion()
         return answer
     }
     func exit() {
         run.exit()
         push.holdsStage = run.isPlaying
+        drawQuestion()
     }
     /// The run follows its date's songs (`StageRunHost`).
-    private func lineupMayHaveChanged() { if let play = run.play { run.lineupChanged(store.stageSongs(on: play.dateID).map(\.id)) } }
+    private func lineupMayHaveChanged() {
+        if let play = run.play { run.lineupChanged(store.stageSongs(on: play.dateID).map(\.id)) }
+        drawQuestion()
+    }
+    /// What `SongConflictAlert` asks iOS for, and what iOS then does to a set. A fix that holds the question back is read here.
+    private func drawQuestion() {
+        guard alert.isWanted(store.conflicts.first != nil), run.isPlaying else { return }
+        run.exit()
+        push.holdsStage = run.isPlaying
+    }
 
     var isPlaying: Bool { run.isPlaying }
     /// The titles stage mode draws, as `StageRunHost` hands them to `StageView`.
@@ -86,10 +100,31 @@ final class StagePhone {
         draft.title = "Holy, Anna's words"
         store.saveFromEditor(draft.song(existing: song, id: song.id), openedOn: store.editorOpening(song))
     }
-    /// The question `SongConflictAlert` shows. It reads this alone, so it shows whether or not a set plays; a fix that holds it back is read here.
-    var asks: String? { store.conflicts.first.map { "the question about \($0.mine.title)" } }
-    func answer() { store.resolve(store.conflicts.first!, choosing: .theirs) }
+    /// The question the store holds, on the screen or not.
+    var question: String? { store.conflicts.first.map { "the question about \($0.mine.title)" } }
+    var asks: Bool { alert.isShown }
+    func answer() {
+        precondition(alert.isShown, "no question is on the screen")
+        store.resolve(store.conflicts.first!, choosing: .theirs)
+        drawQuestion()
+    }
 
     /// What the app lets a notification of this kind show or sound while it is in front.
     func arrives(_ kind: String) -> Bool { !push.present(userInfo: ["kind": kind]).isEmpty }
+}
+
+/// Stands in for iOS, which shows the alert or the stage mode cover and never both, as an iPhone simulator with iOS 27.3 did (#1591): an alert
+/// appears when it becomes wanted, a set that opens puts it away, and it stays away while it is wanted without a break.
+struct QuestionAlert {
+    private var wanted = false
+    private(set) var isShown = false
+
+    /// True when the alert appears now.
+    mutating func isWanted(_ now: Bool) -> Bool {
+        let appears = now && !wanted
+        if appears { isShown = true } else if !now { isShown = false }
+        wanted = now
+        return appears
+    }
+    mutating func setOpens() { isShown = false }
 }

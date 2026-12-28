@@ -10,3 +10,4 @@ full ; offline ; save ; online ; start choir ; light => plays Holy, Anna's words
 full ; offline ; save ; edit choir ; start choir ; online ; light ; exit => closed, and shows the question about Holy, Anna's words
 full ; offline ; save ; edit choir ; start choir ; online ; full => plays Holy+
 full ; offline ; save ; edit choir ; online ; light ; start choir => plays Holy+
+full ; offline ; save ; edit choir ; online ; light ; start choir ; exit => closed, and shows the question about Holy, Anna's words
