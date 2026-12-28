@@ -81,3 +81,14 @@ extension XCUIApplication {
     }
     return false
 }
+
+extension XCUIScreen {
+    /// The screen once it stands still, as a PNG: an alert and a sheet exist before they have come up, so this is the first picture that is
+    /// the same as the one before it, or the last one taken in five seconds.
+    func stillPicture() -> Data {
+        let deadline = Date().addingTimeInterval(5)
+        var (last, picture) = (Data(), screenshot().pngRepresentation)
+        while picture != last, Date() < deadline { (last, picture) = (picture, screenshot().pngRepresentation) }
+        return picture
+    }
+}

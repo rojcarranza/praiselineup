@@ -36,7 +36,9 @@ final class UnsavedLibraryUITests: UITestCase {
         editor.tap()
         XCTAssertTrue(app.givesKeys(to: editor, within: 10), "the chart box did not take the keyboard")
         editor.typeText("[G]Morning has [C]broken")
-        app.swipeDown()
+        // From the heading above the box, whose own scrolling leaves the keyboard up, down through the keyboard.
+        app.staticTexts["Chart"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard stayed over the tabs")
 
         joinWithACode(in: app)
@@ -154,6 +156,6 @@ final class UnsavedLibraryUITests: UITestCase {
 
     private func shoot(_ name: String) {
         guard let dir = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"], !dir.isEmpty else { return }
-        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+        try? XCUIScreen.main.stillPicture().write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
     }
 }
