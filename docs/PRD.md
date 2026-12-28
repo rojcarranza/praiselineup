@@ -733,6 +733,7 @@ The reasons and details are in the sections above, VISION.md and the technical d
 3. A private note, drawing or chord mark is shown to nobody else until its author shares it with the group.
 4. A person's progress marks, practice days and practice tempos are never shown to a band, a church or its leader; a ready mark is the only practice signal a team shares.
 5. The app never lowers a person's progress mark.
+   Not kept yet: a mark picked on a starter song as Just me, or after the person chose to sign out, can be lowered by the first sync after they sign in.
 6. A person's own key, capo, lyrics view or practice tempo never changes what the rest of the team sees or hears.
 7. Only a group's leaders and church admins plan its dates, publish its setlists and change its events.
 8. Analytics are anonymous counts, sent only while signed in, and never carry a name, a group's song, post text or a note.
