@@ -1069,7 +1069,8 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
   A page that no longer shows is then let go (`pagesLeft`), so a song put back on the setlist opens no page by itself.
   The song the iPad fills its chart column with is not pushed on an iPhone, since nobody opened it.
   A page that makes songs (Combine, a new song, an import review) carries the library it adds to in its route.
-  `store.addPick` is what the person picked, in the Add song panel or by the plus inside a library, and nil when nobody asked; `store.addTarget` reads as that pick, else as the one group a person leads when they are in no other, else as Mine.
+  `store.addPick` is the library a new song goes to: the last one picked in the Add song panel or by the plus inside a library, or the one a page that makes songs was opened for, which its save sets again.
+  It stays set after a save, and is nil until the first pick and again when Add song opens with no library named, as from the plus on the Library's first page; `store.addTarget` reads as that pick, else as the one group a person leads when they are in no other, else as Mine.
   Combine songs works out from it where Save puts the song (`Store.newSongHome`, Mine for someone who does not lead the group), opens that group so its songs can be picked, and offers and saves only songs that may go there (`LibrarySong.mayGo(into:)`, asked again by `Store.saveMix`).
   Sign-out, and a phone that no longer knows who the person is (Start over, or their last group gone), send every section back to its first page; first run opened from inside the app keeps them, so closing it returns to the page it was opened from, such as Settings.
   The Groups tab's Schedule still pushes its own date and song pages, which this place does not hold.

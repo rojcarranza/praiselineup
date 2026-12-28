@@ -360,7 +360,8 @@ final class Store {
     let syncStamp = SyncStamp()
     /// Called after a change is queued for the server, so sync can send it soon.
     @ObservationIgnored var onOutboxChange: (() -> Void)?
-    /// What the person picked in Add to, or by the plus inside a library; nil when they were not asked. Not saved.
+    /// The library a new song goes to: the last one picked in Add to, or by the plus inside a library, or that a page making a song was opened
+    /// for, which its save sets again. nil until then, and once more when Add song opens with no library named. Not saved.
     var addPick: AddTarget?
     /// Set by a Getting started step: the Library opens Add song when it next shows. Not saved.
     var pendingAddSong = false

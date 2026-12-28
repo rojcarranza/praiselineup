@@ -462,6 +462,16 @@ final class GroupsTests: XCTestCase {
         XCTAssertEqual(store.song("shenandoah")?.own, true)
     }
 
+    /// Intent (the review of the change for R30; `SongTagsUITests.testATagAddedInTheEditorFiltersAddFromLibrary`): the sample church, which no
+    /// account holds, keeps a song written there, so its setlist takes the song.
+    func testASongWrittenInTheSampleChurchCanJoinItsSetlist() {
+        let (_, store) = model()
+        store.setIdentity(.leader)
+        XCTAssertTrue(store.add(shenandoah, to: .mine))
+        XCTAssertNil(store.song("shenandoah")?.own)
+        XCTAssertEqual(store.setlistSongID(for: "shenandoah"), "shenandoah")
+    }
+
     /// The share panel hands the app a song saved to Mine, and the app picks it up.
     private func shareToMine(_ song: Song, _ store: Store) throws {
         let folder = dir.appendingPathComponent("shared", isDirectory: true)
