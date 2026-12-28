@@ -25,6 +25,11 @@ Error: The behavior up to this point is:
 State 1: <Initial predicate>
 870 states generated, 410 distinct states found, 203 states left on queue.
 """
+BREAKS_A_STEP_RULE = """Error: Action property KeepsOnePlace is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+8103 states generated, 1979 distinct states found, 756 states left on queue.
+"""
 NEVER_SETTLES = """Error: Temporal properties were violated.
 
 Error: The following behavior constitutes a counter-example:
@@ -57,6 +62,7 @@ class SpecChecks(unittest.TestCase):
         for line, status, output in [
             (r"\* expect: holds", 0, HOLDS), (r"\* expect: violates LastWordsStay", 12, BREAKS_A_RULE),
             (r"\* expect: reaches LastWordsStay", 12, BREAKS_A_RULE), (r"\* expect: violates EditsSettle", 13, NEVER_SETTLES),
+            (r"\* expect: violates KeepsOnePlace", 13, BREAKS_A_STEP_RULE),
         ]:
             passed, said = self.check(line, status, output)
             self.assertTrue(passed, said)

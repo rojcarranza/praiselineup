@@ -43,7 +43,7 @@ LIMIT_SECONDS = 1200
 
 RULE = re.compile(r"R\d+(\.broken)?")
 EXPECT = re.compile(r"\\\* expect: (holds|(?:violates|reaches) \w+)\s*$")
-BROKEN = re.compile(r"^Error: Invariant (\w+) is violated\.", re.M)
+BROKEN = re.compile(r"^Error: (?:Invariant|Action property) (\w+) is violated\.", re.M)
 NEVER = re.compile(r"^Error: Temporal properties were violated\.", re.M)
 SECTIONS = {"SPECIFICATION", "INIT", "NEXT", "CONSTANT", "CONSTANTS", "INVARIANT", "INVARIANTS", "PROPERTY", "PROPERTIES", "CONSTRAINT",
             "CONSTRAINTS", "ACTION_CONSTRAINT", "ACTION_CONSTRAINTS", "SYMMETRY", "VIEW", "ALIAS", "POSTCONDITION", "CHECK_DEADLOCK"}

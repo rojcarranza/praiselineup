@@ -108,6 +108,7 @@ The approved-picture check's `compare_screenshots.sh --two` also uses a second o
 It stays booted after a run, since a boot costs several cores for most of a minute and a booted simulator that waits costs almost no processor time, though it holds its memory.
 The next `run` or `up` of any task, or the full run's speed stage before it measures, shuts down a simulator that has waited 10 minutes.
 At most two task simulators run at once on a Mac, those of other apps that use these scripts included: a third `run` or `up` shuts down the one that has waited longest, or, when none waits, waits in line.
+While another task waits in that line, a task keeps one simulator, and its next run joins the end of the line even when its simulator is still booted.
 `ios/Tools/task_simulator.sh` does the work:
 
 1. Run each build or test through `sh ios/Tools/task_simulator.sh run -- <command>`, writing `{udid}`, always in quotes, where the command takes the simulator's id, as in `-destination 'platform=iOS Simulator,id={udid}'`.

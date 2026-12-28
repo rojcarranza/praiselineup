@@ -134,7 +134,8 @@ sys.exit(ui_minutes.main(sys.argv[5:]))
 
 def end_group(pgid):
     """Ends what a failing test left running, the stand-in for xcodebuild included."""
-    with contextlib.suppress(ProcessLookupError):
+    # macOS refuses with PermissionError when all of the group ended and none was waited for.
+    with contextlib.suppress(ProcessLookupError, PermissionError):
         os.killpg(pgid, signal.SIGKILL)
 
 

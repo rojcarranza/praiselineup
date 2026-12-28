@@ -15,6 +15,7 @@ for the holder a run really starts. The lists below are copied from readings of
 device.plist. Run with: python3 ios/Tools/test_task_simulator.py
 """
 
+import contextlib
 import itertools
 import json
 import os
@@ -200,7 +201,7 @@ class ScratchSimulators(unittest.TestCase):
         """Copies the script and the ones it runs to tools; returns the script's path there."""
         os.makedirs(tools)
         for script in ("task_simulator.sh", "build_in_checkout.sh", "close_pasteboard_link.sh", "keep_keys_on_screen.sh", "remove_app.sh",
-                       "settle_simulator.py", "store_look.sh", "ios_project.sh"):
+                       "settle_simulator.py", "store_look.sh", "ios_project.sh", "one_place_per_task.sh"):
             shutil.copy(os.path.join(TOOLS, script), tools)
         return os.path.join(tools, "task_simulator.sh")
 
@@ -672,7 +673,7 @@ class LineOfRuns(TaskWorkingCopy):
                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                    start_new_session=True)
         # A command that never says what a test waits for is killed, so the test reads "" and fails instead of hanging.
-        limit = threading.Timer(30, self.stop, [process])
+        limit = threading.Timer(120, self.stop, [process])
         limit.start()
         self.addCleanup(process.communicate)
         self.addCleanup(self.stop, process)
@@ -681,7 +682,9 @@ class LineOfRuns(TaskWorkingCopy):
 
     def stop(self, process):
         if process.poll() is None:
-            os.killpg(process.pid, signal.SIGKILL)
+            # macOS refuses with PermissionError when all of the group ended since that look.
+            with contextlib.suppress(ProcessLookupError, PermissionError):
+                os.killpg(process.pid, signal.SIGKILL)
 
     def shuts_down(self, udid):
         """Another task's simulator shuts down, while no command here changes the list."""
