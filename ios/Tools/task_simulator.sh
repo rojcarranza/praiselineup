@@ -634,18 +634,22 @@ take_place() {
       say_waiting "could not read the simulator list, reading it again"
     else
       running=$(others_running)
-      if place_there && one_is_enough; then
-        let_others_go
-        continue
+      free=""
+      if place_there; then
+        if one_is_enough; then
+          let_others_go
+          continue
+        fi
+        free=1
       fi
       if [ "$(state_of "$udid")" = Booted ]; then
         booted=1
         return 0
       fi
       [ "$(printf '%s\n' "$running" | grep -c .)" -ge "$most_running" ] || return 0
-      if make_room; then
-        # A simulator can have begun to wait since the look above, so its place may be another task's too.
-        [ -z "$processors" ] || one_is_enough || return 0
+      # Not for a simulator that began to wait only since that look: its place may be another task's.
+      if [ -n "$free" ] && make_room; then
+        [ -z "$processors" ] || return 0
         continue
       fi
       [ -z "$placed" ] || give_back "$no_place"
