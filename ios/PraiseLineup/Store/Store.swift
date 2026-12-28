@@ -51,7 +51,8 @@ struct SavedState: Codable {
     var groups: [String: ParkedGroup] = [:]
     /// Which group is open: a key of `groups`, nil while there is none. Moved only by `openGroup(_:)`, beside the decoder in this file.
     fileprivate(set) var openGroupID: UUID?
-    /// The rows while there is no group: the sample church, Just me, and songs typed before a sign-in found a group. The first group to open takes them.
+    /// The rows while there is no group: the sample church, Just me, and songs typed before a sign-in found a group. The first group to open takes them,
+    /// but only until the file is read again: a song still here then becomes the person's own (`claimLooseSongs`).
     var looseRows = GroupRows()
     /// While `Store.inGroup` runs on a group that is not open, the id of that group: the one place the store's reads and writes
     /// go to instead of the open group. Never saved. Moved only by `focus(on:)`.

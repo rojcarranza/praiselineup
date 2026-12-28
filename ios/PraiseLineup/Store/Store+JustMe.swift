@@ -28,7 +28,8 @@ extension Store {
     /// in another group it would leave the phone with that group (rule R30). With nobody signed in, or the sign-in ended by the server, no group
     /// can take a picked song, so it is theirs too.
     var newSongIsMine: Bool {
-        // A song nobody was asked about, typed before a sign-in, waits for the group it finds (`syncChurch`).
+        // A song nobody was asked about, typed before a sign-in, waits for the group it finds (`syncChurch`), at most until the file is read
+        // again (`claimLooseSongs`).
         guard let account = contentState.account else { return isJustMe || addPick != nil }
         guard account.church != nil, case .group(let id) = addTarget else { return true }
         return !groupsToAddTo.contains { $0.church.id == id }
