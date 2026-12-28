@@ -1,6 +1,6 @@
 // `DateListTests` (when the phone reads the group's whole date list again: a part given to a member who joined, a draft after a new role, a read
-// that lost its answer or that the members overtook, a group opened offline that shows the dates Home showed, and a ready mark sent while its
-// group is closed)
+// that lost its answer or that the members overtook, a group opened offline that shows the dates Home showed, stage mode started offline on a
+// date published since its group was last opened, and a ready mark sent while its group is closed)
 
 import XCTest
 
@@ -101,6 +101,31 @@ final class DateListTests: SyncTestCase {
         XCTAssertEqual(store.service(sunday)?.place, "Chapel")
         XCTAssertEqual(store.lineup(for: sunday).entries.map(\.songID), [song])
         XCTAssertEqual(store.service(gospel)?.assignments["Keys"], key(me))
+    }
+
+    /// Intent (R25, docs/PRD.md 6.6 rule 14, issue #1542): "Stage mode works without a connection, and a missing connection never blocks it."
+    /// Home listed a date of a group that was not open, and Start stage mode on it had no songs once the connection was gone.
+    func testStageModeStartsOfflineOnADatePublishedSinceItsGroupWasLastOpened() async throws {
+        let (store, account, engine) = await signedIn(changes: nothingNew)
+        await engine.syncNow()
+        try await openABand(store, account)
+        // Published by another leader after this phone left the church, with a song the phone has never read.
+        let date = serverDate(sunday, team: team, at: noon, songs: [song])
+        SyncStub.routes[dateList] = { _ in (200, "[\(date)]") }
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
+            (200, self.changes([date]).replacingOccurrences(of: #""songs":[]}"#, with: #""songs":[\#(self.songJSON)]}"#))
+        }
+        await engine.syncNow()
+        SyncStub.offline = true
+
+        let listed = try XCTUnwrap(store.builtLineupDates(now: noon).first { $0.group.church.id.uuidString == church })
+        store.open(group: listed.group.id)
+        let run = StageRun()
+        XCTAssertEqual(run.start(dateID: listed.date.id, songIDs: store.stageSongs(on: listed.date.id).map(\.id)), .none)
+        let play = try XCTUnwrap(run.play)
+        let shown = StageRun.songs(for: play.songIDs, lineup: store.stageSongs(on: play.dateID), library: store.song)
+        XCTAssertEqual(shown.map(\.title), ["Holy"])
+        XCTAssertEqual(shown.map(\.chordPro), ["{title: Holy}\n[D]Holy"])
     }
 
     /// `/changes` repeats a ready mark to the phone that made it, but nobody asks it for a group that is not open, and the date list the group
