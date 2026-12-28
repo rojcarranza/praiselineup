@@ -453,7 +453,7 @@ extension Store {
         if let group = parkedGroup(holdingSong: id) {
             inGroup(group) { $0.enqueue(op) }
             onOutboxChange?()
-        } else {
+        } else if inEndedGroup(ofSong: id, { $0.enqueue(op) }) == nil {
             enqueue(op)
         }
     }

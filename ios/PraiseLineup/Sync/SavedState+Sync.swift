@@ -380,12 +380,12 @@ extension SavedState {
 
     /// An edit made on a song a teammate has since changed (Edit chart's and the song editor's Save): the same question as a save the server
     /// answered 409, asked before anything is sent. The team's song is the library's now, as that question leaves it; a song a teammate removed
-    /// for good is asked about on the copy the edit opened on, the last one the phone held. False when the phone holds no server copy of the
-    /// song to ask against.
+    /// for good is asked about on the copy the edit opened on, the last one the phone held. False, with nothing asked, when the phone holds no
+    /// server copy of the song to ask against, or no group is open: there is no list the question could wait in.
     mutating func askWhoseChart(mine: Song, openedOn opening: SongEditorOpening) -> Bool {
         let theirs = customSongs.first { $0.id == mine.id }
         let version = sync?.songVersions[mine.id]
-        guard theirs == nil || version != nil else { return false }
+        guard sync != nil, theirs == nil || version != nil else { return false }
         // A removed song's version is never sent: Bring mine back makes a new song.
         let conflict = SongConflict(
             mine: mine, theirs: theirs ?? opening.song, theirsVersion: version ?? opening.version ?? 0, myChords: opening.chords)

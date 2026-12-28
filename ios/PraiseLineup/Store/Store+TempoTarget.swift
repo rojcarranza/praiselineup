@@ -31,6 +31,7 @@ extension Store {
 
     /// Save for team, from a chart, the drummer's panel or Tools: writes where `tempoTarget` says, and does nothing when it offers nothing.
     func saveTeamTempo(_ bpm: Int, for songID: String, from place: TempoPlace) {
+        if inEndedGroup(ofSong: songID, { $0.saveTeamTempo(bpm, for: songID, from: place) }) != nil { return }
         switch tempoTarget(for: songID, from: place) {
         case .date: writeDateTempo(bpm, for: songID, on: place.dateID ?? nextDate.id)
         case .groupSong, .ownSong, .thisPhone: writeSongTempo(bpm, for: songID)

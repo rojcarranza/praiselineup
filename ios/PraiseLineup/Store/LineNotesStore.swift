@@ -35,6 +35,7 @@ extension Store {
 
     /// Saves what was typed at a place (`LineNotes.saved`).
     func setLineNote(_ text: String, for songID: String, section: Int, line: Int) {
+        if inEndedGroup(ofSong: songID, { $0.setLineNote(text, for: songID, section: section, line: line) }) != nil { return }
         let counts = lineCounts(songID)
         let sent = sendsLineNotes(songID)
         updateLineNotes(songID) { $0 = LineNotes.saved(text, in: $0, section: section, line: line, lineCounts: counts, sent: sent) }
@@ -43,6 +44,7 @@ extension Store {
 
     /// Deletes this person's notes at a place (`LineNotes.removed`).
     func removeLineNote(for songID: String, section: Int, line: Int) {
+        if inEndedGroup(ofSong: songID, { $0.removeLineNote(for: songID, section: section, line: line) }) != nil { return }
         let counts = lineCounts(songID)
         let sent = sendsLineNotes(songID)
         updateLineNotes(songID) { $0 = LineNotes.removed(from: $0, section: section, line: line, lineCounts: counts, sent: sent) }
@@ -51,6 +53,10 @@ extension Store {
 
     /// The leader's Share with the team switch for the note at a place, on the lineup song the song is on this Sunday (`LineNotes.sharing`).
     func setLineNoteShared(_ shared: Bool, for songID: String, section: Int, line: Int, lineupSongID: String) {
+        let saved = inEndedGroup(ofSong: songID) {
+            $0.setLineNoteShared(shared, for: songID, section: section, line: line, lineupSongID: lineupSongID)
+        }
+        if saved != nil { return }
         let counts = lineCounts(songID)
         updateLineNotes(songID) {
             $0 = LineNotes.sharing(shared, in: $0, section: section, line: line, lineCounts: counts, lineupSongID: lineupSongID)

@@ -217,6 +217,7 @@ Only the account and sync code call `APIClient`.
     A song a teammate removed meanwhile is asked about as removed, and its page stays open while Edit chart holds a change for everyone that is not saved (`SongPageModel.song`).
     A deleted song the server never held, a person's own or a group's not sent yet, has no version to ask about: its page stays while Edit chart holds any unsaved change, and Save, Done and Edit as text ask whether to save it as a new song, as the song editor does.
     Nothing is written before that answer; the new song goes to the library the old one was in, under the same id, with what the person had on it and what the edit changed (`Store.saveAsNew`).
+    Save on a group's song whose group has left the phone, as after Sign out, asks the same, and the new song is the person's own, under a new id.
     The song editor does the same: it keeps the song and the server version it opened on, and Save on a song a teammate changed since asks that question; with nothing typed it leaves theirs and sends nothing (`Store.saveFromEditor`).
     A pull, a text edit or Use mine that changes a chart matches the person's marks and added chords to it at once, not when the song page opens.
   - Versions (song page, Edit chart): a group song's Versions sheet reads `GET churches/{id}/songs/{songID}/revisions` (`SyncEngine.serverRevisions`) when it opens, so every save for everyone is listed on every device, numbered as the server numbers it, with the versions this device kept for a sync conflict that the server does not hold ("Kept from a sync conflict", `SongRevision.merged`), so an edit that lost a conflict stays restorable.
@@ -296,6 +297,8 @@ Only the account and sync code call `APIClient`.
     An app from before refusals were kept forgot them, so each launch marks a new date with no first save and nothing waiting (`SyncState.markDatesRefusedEarlier`); a song in that state may also be one typed before its person joined the group, so it is not marked.
     A post whose removal was refused shows in the feed again.
     A song change queued by someone who is no longer a leader is refused the same way; a refused song removal shows the song again in Library.
+    A save a song's page makes after the sign-in ended (Edit chart, Edit as text, Song order, removing the song, the person's marks, notes, drawings and settings, the tempo for the team, a date's key, Mark ready) goes to the song's hidden group, as the person it is hidden for, and the question of whose to keep waits there too (`Store.inEndedGroup`).
+    Nothing of it shows, or is sent, before the same person signs in again.
   - A new song's first save carries `clientID`, a key of its own kept until the server answers, because the request can reach the server after the app's 20-second timeout.
     The server answers a repeated key with the song it stored, which another leader may have changed since.
     The phone keeps the words of each send (`FirstSave.sentSongs`), so it knows whether the song was edited on it after that save first left.

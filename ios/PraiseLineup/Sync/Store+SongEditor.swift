@@ -52,6 +52,17 @@ extension Store {
         if !asked { saveUnasked(song, openedOn: opening) }
     }
 
+    /// The song editor's Save of a song that the server hid with its group, by ending the sign-in while the editor was open.
+    /// False, with nothing saved, for any other song, one whose group has left the phone among them.
+    func saveHidden(_ draft: SongEditorDraft, openedOn opening: SongEditorOpening) -> Bool {
+        let saved = inEndedGroup(ofSong: opening.song.id) { store in
+            guard let stored = store.song(store.currentSongID(opening.song.id)) else { return false }
+            store.saveFromEditor(draft.song(existing: stored, id: stored.id), openedOn: opening)
+            return true
+        }
+        return saved ?? false
+    }
+
     /// Saves the person's version with nobody to ask about it. Another chart can still have come into the library since they opened the song:
     /// their other device's, when the song is their own. Matched to that one, the song's chords may have lost some of theirs.
     @discardableResult func saveUnasked(_ song: Song, openedOn opening: SongEditorOpening) -> Int {

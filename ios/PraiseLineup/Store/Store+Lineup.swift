@@ -76,6 +76,7 @@ extension Store {
     /// The song in the library keeps its own key, and the leader's own key for the song is cleared so the chart shows the team's.
     /// Only the key goes to the server, as a saved tempo does (`writeDateTempo`), and the setlist's phase stays as it is.
     func setLineupKey(_ key: String, for songID: String, on dateID: String) {
+        if inEndedGroup(ofSong: songID, { $0.setLineupKey(key, for: songID, on: dateID) }) != nil { return }
         let serviceID = state.currentServiceID(dateID)
         var current = lineup(for: serviceID)
         guard let i = current.entries.firstIndex(where: { $0.songID == songID }), let library = song(songID) else { return }

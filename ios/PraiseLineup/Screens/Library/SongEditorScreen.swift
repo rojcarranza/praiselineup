@@ -225,6 +225,14 @@ struct SongEditorScreen: View {
 
     private func save() {
         typing = false
+        if let opened {
+            var whole = draft
+            whole.addTag(typedTag)
+            if store.saveHidden(whole, openedOn: opened) {
+                send(.written)
+                return dismiss()
+            }
+        }
         send(.save(songThere: existing != nil))
     }
 

@@ -125,6 +125,7 @@ A refused save, by the server or by the phone itself, keeps its key, since the s
 A replay on the app's own code found the first of the two faults of `NewInAClosedGroup` ([#1538](https://github.com/rojcarranza/praiselineup/issues/1538)), and the spec was written with the fix: its runs `broken-takes-all` and `broken-takes-all-removed` are the app before it.
 Its run `broken-drops-refused` is the app before [#1550](https://github.com/rojcarranza/praiselineup/issues/1550).
 R2's replay holds one fault its spec, which has one group, cannot show ([#1573](https://github.com/rojcarranza/praiselineup/issues/1573)): a leader made a song from one sheet for each of two libraries before anything was sent, and the second replaced the first or kept it from being sent.
+It holds another, which the spec takes for a phone with no network ([#1583](https://github.com/rojcarranza/praiselineup/issues/1583)): a leader saved from a song's page after the server ended their sign-in, and the change went to no group.
 
 These orders look like faults and are not:
 

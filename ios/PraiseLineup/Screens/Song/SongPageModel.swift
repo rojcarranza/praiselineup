@@ -105,7 +105,7 @@ final class SongPageModel {
     /// version, and the drawings on an edited line follow their words.
     func save(in store: Store) {
         guard var e = edit else { return }
-        switch store.saveChart(&e) {
+        switch store.saveChart(&e, openedIn: editGroup) {
         case .saved(let number):  // A song on the server gets its version number there, which this device's count does not match.
             savedNote = SavedState.isServerID(e.song.id) ? String(localized: "Saved") : String(localized: "Saved as version \(number)")
         case .savedMarks: savedNote = String(localized: "Saved your marks")

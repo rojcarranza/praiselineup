@@ -87,6 +87,7 @@ extension Store {
     /// A group song goes to the server through the outbox. Answers whether the song was archived rather than deleted.
     @discardableResult
     func removeSong(_ id: String) -> Bool? {
+        if let used = inEndedGroup(ofSong: id, { $0.removeSong(id) }) { return used }
         guard canRemove(id), let i = state.customSongs.firstIndex(where: { $0.id == id }) else { return nil }
         let own = state.customSongs[i].own == true
         let used = isUsed(id)

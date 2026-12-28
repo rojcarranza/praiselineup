@@ -49,10 +49,15 @@ final class Phone {
     }
 
     private let id = ChurchServer.song
+    /// Church's rows while an ended sign-in hides them from every screen: the rules hold for what they keep, too.
+    private var hidden: GroupRows? { store.account == nil ? store.state.groups[ChurchServer.church]?.rows : nil }
     /// The song as the library lists it; nil once it is gone or out of the library.
-    var song: Song? { store.songs.first { $0.id == id } }
-    var question: SongConflict? { store.state.sync?.conflicts.first { $0.id == id } }
-    var waits: Bool { store.outbox.contains(.song(id)) || store.outbox.contains(.removeSong(id)) }
+    var song: Song? { (hidden?.songs ?? store.songs).first { $0.id == id } }
+    var question: SongConflict? { (hidden?.sync ?? store.state.sync)?.conflicts.first { $0.id == id } }
+    var waits: Bool {
+        let outbox = hidden?.sync?.outbox ?? store.outbox
+        return outbox.contains(.song(id)) || outbox.contains(.removeSong(id))
+    }
 
     private func saved(_ words: Words, builtOn base: Words) {
         last = words
@@ -83,7 +88,7 @@ final class Phone {
     /// What a person does on their screen, with no wait: it can also happen while a request is on its way.
     func edit(_ change: String, _ value: String) {
         switch change {
-        // The song editor (SongEditorScreen.seed and write).
+        // The song editor (SongEditorScreen.seed, save and write).
         case "open": editor = song.map { (store.editorOpening($0), SongEditorDraft(song: $0), $0) }
         case "title": editor!.draft.title = value
         case "tempo": editor!.draft.bpm = Int(value)!
@@ -93,14 +98,14 @@ final class Phone {
             editor = nil
             let mine = draft.song(existing: song ?? existing, id: id)
             saved(Words(mine), builtOn: Words(opening.song))
-            store.saveFromEditor(mine, openedOn: opening)
+            if !store.saveHidden(draft, openedOn: opening) { store.saveFromEditor(mine, openedOn: opening) }
         // Edit chart, for everyone (SongClick.startEditing, SongPageSheets and SongPageModel.save).
         case "chart": chart = ChartEditSession(song: store.song(id)!, marks: [], scope: .all, base: store.songVersion(id))
         case "chord":
             precondition(chart!.changeChord(ChartChordTarget(anchor: InkAnchor(section: 0, line: 0, segment: 0), chord: "D", offset: 0), to: value))
         case "savechart":
             saved(Words(chart!.song), builtOn: Words(chart!.saved.song))
-            _ = store.saveChart(&chart!)
+            _ = store.saveChart(&chart!, openedIn: Library.church.group)
         // The song page's own saves, each made on the song as it shows.
         case "teamtempo": direct { store.saveTeamTempo(Int(value)!, for: id, from: .library) }
         case "order":
@@ -173,7 +178,7 @@ final class Phone {
     private func direct(_ save: () -> Void) {
         let base = Words(song!)
         save()
-        saved(Words(store.song(id)!), builtOn: base)
+        saved(Words(song!), builtOn: base)
     }
 
     /// The server took these words.

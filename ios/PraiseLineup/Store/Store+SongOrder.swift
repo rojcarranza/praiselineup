@@ -8,6 +8,8 @@ extension Store {
     /// longer fits, and when a teammate changed the order meanwhile, which this one would replace unseen.
     /// `overRecording` is set when the sheet opened on the order a recording sings, which the person may leave for the written one.
     @discardableResult func saveSongOrder(_ order: [String], for id: String, openedOn opened: ChordProSong, overRecording: Bool = false) -> Bool {
+        let saved = inEndedGroup(ofSong: id) { $0.saveSongOrder(order, for: id, openedOn: opened, overRecording: overRecording) }
+        if let saved { return saved }
         guard var song = song(id) else { return false }
         let sections = song.chart.sections
         guard song.chart.order == opened.order, SongOrder.written(sections) == SongOrder.written(opened.sections) else { return false }

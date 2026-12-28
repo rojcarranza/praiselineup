@@ -438,9 +438,25 @@ final class Store {
     func inGroup<T>(_ id: UUID, _ body: (Store) -> T) -> T? {
         if state.account?.church?.id == id { return body(self) }
         guard held.visibleParked[id.uuidString] != nil, held.focus == nil else { return nil }
+        return focused(on: id, body)
+    }
+
+    /// Runs a save on a song in the group it belongs to while that group is hidden, since the server ended the sign-in under a page of the song.
+    /// The save is made as the person the group is hidden for, so it waits in that group's queue for their next sign-in, and leaves the phone
+    /// with the group when somebody else signs in. Answers nil, with nothing run, for any other song. Its answer never shows the group's words.
+    @discardableResult
+    func inEndedGroup<T>(ofSong id: String, openedIn opened: UUID? = nil, _ save: (Store) -> T) -> T? {
+        guard held.focus == nil, let (group, person) = held.endedGroup(ofSong: id, openedIn: opened) else { return nil }
+        return focused(on: group, as: person, save)
+    }
+
+    private func focused<T>(on id: UUID, as person: AccountSnapshot? = nil, _ body: (Store) -> T) -> T {
         held.focus(on: id)
+        if let person { held.person = person }
         wrote = false
         let answer = body(self)
+        // Before the save below: neither the file nor a screen may read somebody as signed in.
+        if person != nil { held.person = nil }
         held.focus(on: nil)
         // A read leaves the rows and the file as they were; a write is saved once and announced once.
         if wrote {
@@ -612,6 +628,7 @@ final class Store {
 
     /// Marks a song ready, or not, for This Sunday.
     func setReady(_ ready: Bool, for id: String) {
+        if inEndedGroup(ofSong: id, { $0.setReady(ready, for: id) }) != nil { return }
         let date = nextDate.id
         state.readyEvent(ready ? .marked(date: date, song: id) : .unmarked(date: date, song: id))
         if ready { offerCanPlay(.ready, for: id) }

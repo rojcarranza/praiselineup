@@ -386,6 +386,7 @@ R2 and R5 hold in the spec for every order of two leaders' phones, two edits, on
 `proofs/cases/R2.sh` and `R5.sh` tie them to the app: the program `SongSyncCases` in `proofs/cases/app/` plays the order that breaks each rule in the spec, and other orders like it, on two phones, and holds the rule after every step.
 It makes the calls the screens make, and a pretend server answers.
 Four of R2's orders give the leader a second group and make two songs of one sheet on one phone, imported or typed, for the two groups or for a group and Mine; the spec has one group, so only the replay holds the rule there.
+Seven more end the leader's sign-in while a page of the song or its editor is open and save from it before the same person signs in again; to the spec that phone is one with no network, so only the replay holds that the save goes to the hidden group.
 That server lists a deleted song, marked as deleted, also when a phone reads the whole group again, as the real one does; R5 rests on it.
 The song it holds names its credits in its chart, as the app saves it; a song saved before the app did so gets those lines on the phone at once, and on the server with its next save.
 R3 holds in the same spec within the same limits: `SongSync-planned-removal` covers its half about songs when a leader removes one.
