@@ -112,7 +112,8 @@ final class Phone {
     private func hour(_ date: Date) -> Int { Int(APIClient.iso(date).dropFirst(11).prefix(2))! }
 
     /// The rows of a kind the phone shows for a group, as "words hour part"; Home shows a date of the group that is not open with its time only.
-    /// A row its screen marks Not sent is left out: the server refused it and holds nothing for it.
+    /// A row its screen marks Not sent is left out: the screen says the team has not seen it, so it does not claim to show what the server holds.
+    /// The server may hold it all the same, when the answer to its first save was lost.
     private func shown(_ kind: GroupServer.Kind, in g: Int) -> [String] {
         let id = GroupServer.now.groups[g].id
         switch kind {
