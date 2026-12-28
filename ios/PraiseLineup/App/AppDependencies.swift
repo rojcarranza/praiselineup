@@ -98,7 +98,8 @@ struct AppDependencies {
         if let payload = LaunchState.openPush { push.open(userInfo: payload) }
         let calendar = CalendarSync()
         let erase = DeviceErase(
-            chordTimer: chordTimer, recentlyOpened: recentlyOpened, settings: settings, metronome: .shared, stageFocus: .shared, calendar: calendar,
+            storeFile: StoreFile.url(in: Store.defaultDirectory), chordTimer: chordTimer, recentlyOpened: recentlyOpened, settings: settings,
+            metronome: .shared, stageFocus: .shared, calendar: calendar,
             push: push, spotify: spotify, playback: playback, appStatus: appStatus, analytics: .shared)
         store.onWiped = { erase.run() }
         let leaveGate = LeaveGate()
