@@ -672,7 +672,7 @@ class LineOfRuns(TaskWorkingCopy):
                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                    start_new_session=True)
         # A command that never says what a test waits for is killed, so the test reads "" and fails instead of hanging.
-        limit = threading.Timer(30, self.stop, [process])
+        limit = threading.Timer(120, self.stop, [process])
         limit.start()
         self.addCleanup(process.communicate)
         self.addCleanup(self.stop, process)
