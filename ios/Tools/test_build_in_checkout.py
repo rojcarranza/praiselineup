@@ -95,7 +95,8 @@ class BuildsStayInTheCheckout(unittest.TestCase):
         return path
 
     def run_in(self, checkout, *command):
-        return subprocess.run(command, cwd=checkout, env=self.env, capture_output=True, text=True, timeout=120)
+        # Only for a command that hangs: a real Xcode build takes minutes while other builds fill the Mac.
+        return subprocess.run(command, cwd=checkout, env=self.env, capture_output=True, text=True, timeout=900)
 
     def left_on_the_mac(self):
         """The PraiseLineup build folders in the home folder's DerivedData."""
