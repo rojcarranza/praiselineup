@@ -6,7 +6,6 @@ struct PhoneShell: View {
     @Environment(AppNav.self) private var nav
     @Environment(Store.self) private var store
     @Environment(ImportRunHost.self) private var imports
-    @Environment(PushModel.self) private var push
     var onStage: () -> Void
     var onGroups: (FirstRunStep) -> Void
     @State private var home = HomeActions()
@@ -34,10 +33,7 @@ struct PhoneShell: View {
                         }
                     }
                     // The tab's content is built and on its way to the screen: this is where the switch the speed test times ends.
-                    .onAppear {
-                        TabSwitchTiming.arrived(at: s)
-                        if let payload = LaunchState.openPush(on: s) { push.open(userInfo: payload) }
-                    }
+                    .onAppear { TabSwitchTiming.arrived(at: s) }
                 }
             }
         }

@@ -219,7 +219,11 @@ struct RootView: View {
             .keepsReminderSongsCurrent()
             .keepsShareTargetsCurrent()
             // Songs saved in the share panel are added on launch and each time the app comes back, with nothing shown.
-            .onChange(of: scenePhase, initial: true) { _, phase in if phase == .active { store.pickUpSharedSongs() } }
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                guard phase == .active else { return }
+                store.pickUpSharedSongs()
+                if let payload = LaunchState.openPush(on: nav.tab) { push.open(userInfo: payload) }
+            }
             .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) {
                 if let code = $0.webpageURL.flatMap(ServerConfig.inviteCode(in:)) { openInvite(code) }
             }

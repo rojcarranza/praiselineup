@@ -146,6 +146,14 @@ final class OpenSongUITests: UITestCase {
         XCTAssertEqual(status.label, "1 change", line: line)
     }
 
+    /// Leaves the app with Tools in front and comes back; `pushOn=tools` then taps the push.
+    private func comeBackByThePush(to app: XCUIApplication) {
+        XCTAssertTrue(app.staticTexts["Tools"].firstMatch.appears(within: 5) && app.buttons["Tuner"].appears(within: 5), "Tools did not open")
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10))
+        app.activate()
+    }
+
     /// The question about the chord in Home, asked over another tab.
     private func answer(_ button: String, in app: XCUIApplication, _ otherwise: String, line: UInt = #line) {
         let alert = app.alerts["Discard your changes?"]
@@ -159,6 +167,7 @@ final class OpenSongUITests: UITestCase {
         let push = #"{"kind":"moved","teamID":"7E0481C8-C4FA-45E4-A5F3-32083E14130E","sundayID":"gig-1"}"#
         let app = launchWithAnUnsavedChord(state: ",pushOn=tools", push: push)
         app.tabBars.buttons["Tools"].tap()
+        comeBackByThePush(to: app)
         let asks = app.alerts["Discard your changes?"].appears(within: 10)
         shoot("push-under-tools")
         XCTAssertTrue(asks, "the push closed the unsaved chord without a word")
@@ -167,6 +176,7 @@ final class OpenSongUITests: UITestCase {
         shoot("push-keep-editing")
 
         app.tabBars.buttons["Tools"].tap()
+        comeBackByThePush(to: app)
         answer("Discard changes", in: app, "the push did not ask again")
         XCTAssertTrue(app.staticTexts["The Rusty Anchor"].firstMatch.appears(within: 10), "the band's gig did not open")
         XCTAssertFalse(app.staticTexts["edit-status"].exists)
@@ -185,7 +195,7 @@ final class OpenSongUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["4 members"].appears(within: 5), "the band's page did not open")
 
         app.tabBars.buttons["Home"].tap()
-        XCTAssertTrue(app.buttons["lineup-stage"].appears(within: 3) || app.staticTexts["edit-status"].exists, "Home did not come back")
+        _ = app.staticTexts["edit-status"].appears(within: 5)
         shoot("group-switch-back-in-home")
         expectTheUnsavedChord(in: app, "opening another group closed the unsaved chord without a word")
         app.buttons["edit-done"].tap()
