@@ -42,11 +42,16 @@ final class ImportReviewUITests: UITestCase {
         app.openTextEditor()
         let editor = app.textViews["chart-editor"]
         XCTAssertTrue(editor.appears(within: 10), "Edit as text did not open")
-        editor.tap()
+        // At the end of the chart, so the words are a line of their own.
+        editor.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.98)).tap()
         XCTAssertTrue(app.givesKeys(to: editor, within: 10), "the chart box did not take the keyboard")
-        editor.typeText("Ebbs out its little day ")
+        editor.typeText("\nEbbs out its little day")
         XCTAssertTrue(typed(in: editor), "the chart box did not take the words")
-        app.swipeDown()
+        // The keys go down only with a finger that is dragged onto them, and they cover the tabs. Dragged in the page's margin, beside the box.
+        let margin = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: editor.frame.minX - 8, dy: editor.frame.minY + 40))
+        margin.press(
+            forDuration: 0.05, thenDragTo: margin.withOffset(CGVector(dx: 0, dy: app.frame.maxY - editor.frame.minY - 60)), withVelocity: .slow,
+            thenHoldForDuration: 0.2)
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard stayed over the tabs")
         shoot("text-1-unsaved")
 
