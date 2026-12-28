@@ -621,7 +621,9 @@ struct TunerDemo {
         case "demo-call": opening = pick + finish([first])
         case "demo-call-auto": opening = finish([first])
         case "demo-all": opening = finish(tuning.isChromatic ? [first] : Array(0...last))
-        case "demo-run": (opening, plays) = (pick, tuning.isChromatic ? [Play(string: first, cents: -28)] : (0...last).map { Play(string: $0, cents: $0 % 2 == 0 ? -28 : 21) })
+        case "demo-run":
+            opening = pick
+            plays = tuning.isChromatic ? [Play(string: first, cents: -28)] : (0...last).map { Play(string: $0, cents: $0 % 2 == 0 ? -28 : 21) }
         case "demo-last": (opening, plays) = (finish(0..<last), [Play(string: last, cents: 30)])
         case "demo-one": (opening, plays) = (pick, [Play(string: first, cents: -28)])
         case "demo-slip": (opening, plays, playsOnPick) = (pick, [Play(string: first, cents: -28)], [Play(string: first, cents: 9, wait: .infinity)])

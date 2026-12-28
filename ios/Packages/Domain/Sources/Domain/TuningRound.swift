@@ -283,7 +283,8 @@ public struct TunerEar: Equatable, Sendable {
             isNewPluck: takePluck(trail), trail: trail)
     }
 
-    public static func reading(string: Int, cents: Double, isInTune: Bool, isHeld: Bool, isNewPluck: Bool, trail: [TunerDisplay.Sample]) -> TuningRound.Reading {
+    public static func reading(string: Int, cents: Double, isInTune: Bool, isHeld: Bool, isNewPluck: Bool, trail: [TunerDisplay.Sample]) -> TuningRound.Reading
+    {
         let secondsOff = seconds(trail) { abs($0) > rule.window + rule.margin } ?? 0
         return TuningRound.Reading(
             string: string, cents: cents, isInTune: isInTune, isHolding: !isInTune && !isHeld && holdShare(trail) != nil,
