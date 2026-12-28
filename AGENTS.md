@@ -124,15 +124,10 @@ At most two task simulators run at once on a Mac, those of other apps that use t
 
 ## Hot reload
 
-A task that changes how a screen looks starts a hot reload session as its first build, in the background before it reads the code, so the line wait and the build overlap the reading.
-Every look before the final UI suite happens in the session: save, `wait`, then `shot` or `tree`, never a rebuild and relaunch.
+A task may start a hot reload session when it expects five or more looks at one screen.
+It starts the session in the background, as early as it knows it wants one, so the line wait and the build overlap other work.
+In a session, every look before the final UI suite happens in it: save, `wait`, then `shot` or `tree`, never a rebuild and relaunch.
 The session is for iterating only: the final pictures and UI suites come from a normal build, never from the hot build.
-
-A task skips the session only for one of these reasons, named in its report:
-
-- the change adds a type, stored property, enum case, member or file before any look can be seen;
-- it changes only assets, string catalogs or project settings;
-- the session failed to start (quote the error).
 
 Hot reload is [stoke](https://github.com/rojcarranza/stoke): a saved Swift edit is swapped into the app running on the task's simulator, with no rebuild (simulator only; nothing is linked into the app).
 `.stoke.json` pins the release and names the app's facts; `ios/Tools/hot_reload.sh` downloads that release, refuses one whose checksum differs, picks the task's simulator and runs it.
@@ -147,10 +142,10 @@ Hot reload is [stoke](https://github.com/rojcarranza/stoke): a saved Swift edit 
    After exit 2 or 3, run `start` again.
 3. `sh ios/Tools/hot_reload.sh stop` when done, then `sh ios/Tools/hot_reload.sh totals`, which adds up this working copy's starts, reloads and failed waits for the report line below.
 
-Every screen task's report ends with one line, so whether stoke saves time can be counted:
+The report of a task that ran a session ends with one line, so whether stoke saves time can be counted:
 
 ```
-Hot session: ran[, in the background] | skipped (<reason>). Start <s> s, waited <s> s; <n> looks, median <s> s; <k> restarts, <s> s; rebuild loop <b> s per look; saved about <x> min.
+Hot session: ran[, in the background]. Start <s> s, waited <s> s; <n> looks, median <s> s; <k> restarts, <s> s; rebuild loop <b> s per look; saved about <x> min.
 ```
 
 `totals` gives the rest: start is the first start's seconds (the cold one), looks are the reloads with their median, and restarts are the other starts with their seconds.
