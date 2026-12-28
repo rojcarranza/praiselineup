@@ -2,7 +2,7 @@ import XCTest
 
 /// Intent (task PREB-27's goal): "After a leader in a church on the server adds a starter hymn in the lineup editor, its row stays
 /// visible and editable once the sync has run." A real leader against a real server, named by PL_LINEUP_SERVER
-/// (TEST_RUNNER_PL_LINEUP_SERVER to xcodebuild); skipped without it, so it runs on request. The nine slow-connection tests also need
+/// (TEST_RUNNER_PL_LINEUP_SERVER to xcodebuild); skipped without it, so it runs on request. The slow-connection tests also need
 /// ios/Tools/slow_proxy.py in front of that server and its rules file named by PL_SLOW_RULES, as with_local_server.sh sets up; with a
 /// server named and no rules file they fail. Each test makes one test account and
 /// deletes it again. The two under "A save the phone gave up on" own task PREB-32's goal: "A song save the phone repeats after its
@@ -10,7 +10,8 @@ import XCTest
 /// PREB-36's goal: "A new Sunday's save that the phone repeats after its 20-second timeout leaves one Sunday on the server, not several."
 /// The three under "An open screen when the first save's answer renames the song" own task PREB-35's goal: "A song a leader has just
 /// typed in a church on the server keeps showing its chart after the server answers its first save, instead of Song not found." The one
-/// under "A refresh slower than the pull" owns task PLS-862's goal, quoted on it, and the two under "Publish changes" issue #1195's.
+/// under "A refresh slower than the pull" owns task PLS-862's goal, quoted on it, the two under "Publish changes" issue #1195's, and the
+/// two under "A question during a set" issue #1591's.
 final class LineupServerGroupUITests: UITestCase {
     private var server: URL!
     private let env = ProcessInfo.processInfo.environment
@@ -795,5 +796,125 @@ final class LineupServerGroupUITests: UITestCase {
         let settled = XCTWaiter().wait(for: [back], timeout: 5)
         shoot("library-pull-2-after-the-refresh")
         XCTAssertTrue(settled == .completed, "the Library stayed \(chips.frame.minY - rest) points below its top after the refresh ended")
+    }
+
+    // MARK: A question during a set
+
+    private static let songSave = "PUT /churches/[^/]+/songs/[^/]+$"
+    private static let hymn: [String: Any] = [
+        "title": "Evening Hymn", "writers": "John Newton", "copyright": "Public domain", "key": "G", "tempo": 72, "timeSignature": "3/4",
+        "chordpro": "{title: Evening Hymn}\n{key: G}\n\n{start_of_verse: Verse 1}\nA[G]bide with [G7]me\n{end_of_verse}",
+    ]
+
+    /// A leader on This Sunday, whose one song they have just edited: the proxy holds that save, and a teammate's newer version of the song,
+    /// with another title, is on the server already. Released, the save brings the question about the two versions.
+    private func leaderWhoseSaveMeetsATeammates(_ id: String) throws -> XCUIApplication {
+        deleteAccount(id)
+        let session = try token(id, name: "Anna Visser")
+        func made(_ path: String, _ body: [String: Any]) throws -> [String: Any] {
+            try XCTUnwrap(try requests.change("POST", path, token: session, body: body) as? [String: Any], "the server's answer to \(path) is no object")
+        }
+        try requests.change("PATCH", "me", token: session, body: ["ageConfirmed16": true])
+        let church =
+            "churches/"
+            + (try XCTUnwrap(
+                try made("churches", ["name": "New Life Church", "country": "Netherlands", "firstTeamName": "Sunday band"])["id"] as? String))
+        let song = try made("\(church)/songs", Self.hymn)
+        let songID = try XCTUnwrap(song["id"] as? String)
+        let teams = try XCTUnwrap(try requests.change("GET", "\(church)/teams", token: session) as? [[String: Any]])
+        let sunday = try made(
+            "\(church)/sundays",
+            ["teamID": try XCTUnwrap(teams.first?["id"] as? String), "serviceAt": ISO8601DateFormatter().string(from: .now.addingTimeInterval(3 * 86_400))])
+        let date = "\(church)/sundays/" + (try XCTUnwrap(sunday["id"] as? String))
+        try requests.change("PUT", "\(date)/songs", token: session, body: ["songs": [["songID": songID, "key": "G"]]])
+        try requests.change("POST", "\(date)/publish", token: session)
+
+        let app = launch(id, reset: true)
+        wait(app.buttons["welcome-sign-in"], 30, "a fresh app opens on Welcome")
+        app.buttons["welcome-sign-in"].tap()
+        app.chooseSignIn()
+        let row = element(app, "song-\(songID.uppercased())")
+        wait(row, 30, "signing in opens This Sunday with the hymn")
+        // The first sync goes on after the row shows, and an answer that redraws the page during a tap takes the tap away.
+        app.waitUntilIdle()
+
+        try hold("\(Self.songSave) until-released")
+        row.tap()
+        wait(app.buttons["Edit chart"], 15, "the hymn's chart opens")
+        app.openTextEditor()
+        raiseTheTempoAndSave(app)
+        try waitUntilHeld(Self.songSave, "the edited song's save")
+        // Past the proxy, which would hold it too.
+        let direct = LineupServer(address: try XCTUnwrap(env["PL_SYNC_SERVER"].flatMap(URL.init), "PL_SYNC_SERVER is not set; with_local_server.sh sets it"))
+        let theirs = Self.hymn.merging(["title": Self.theirTitle, "baseVersion": try XCTUnwrap(song["version"] as? Int)]) { $1 }
+        try direct.change("PUT", "\(church)/songs/\(songID)", token: session, body: theirs)
+        if !isPad { app.navigationBars.buttons.firstMatch.tap() }
+        wait(app.buttons["Start stage mode"], 15, "This Sunday offers stage mode")
+        return app
+    }
+    private static let theirTitle = "Evening Hymn for choir"
+
+    private func question(_ app: XCUIApplication) -> XCUIElement { app.alerts["Evening Hymn changed on the server"] }
+
+    /// A question and stage mode's cover exist before they have come up whole, so the picture kept is the first that the next one matches.
+    private func shootAtRest(_ name: String) {
+        var last = Data()
+        for _ in 0..<20 {
+            let now = XCUIScreen.main.screenshot().pngRepresentation
+            if now == last { break }
+            last = now
+        }
+        shoot(name)
+    }
+
+    /// Ends the set the way a person does, then answers the question, which has to come up by itself.
+    private func endTheSetAndAnswer(_ app: XCUIApplication, _ picture: String) {
+        app.buttons["Hold to exit"].press(forDuration: 1.3)
+        let asked = question(app).appears(within: 10)
+        shootAtRest("\(picture)-asked-after-the-set")
+        XCTAssertTrue(asked, "the set ended, and the question it held back was not asked")
+        app.buttons["Keep theirs"].tap()
+        XCTAssertTrue(question(app).waitForNonExistence(timeout: 10), "an answered question stayed on the screen")
+        XCTAssertFalse(question(app).appears(within: 2), "an answered question was asked again")
+        shootAtRest("\(picture)-answered")
+    }
+
+    /// Intent (issue #1591): the question about a song a teammate changed waits while a set plays, and is asked once the set ends.
+    func testAQuestionThatComesDuringASetIsAskedAfterIt() throws {
+        let app = try leaderWhoseSaveMeetsATeammates("lineup-question-\(UUID().uuidString.prefix(8))")
+        app.buttons["Start stage mode"].tap()
+        let stage = app.otherElements["stage-mode"]
+        wait(stage.buttons["Hold to exit"], 10, "stage mode opens")
+        shootAtRest("question-during-1-set-plays")
+
+        try hold("")
+        // The answer to the save puts the teammate's song on the stage, so the question has come up by the time its title shows.
+        let closed = question(app).appears(within: 5)
+        shootAtRest("question-during-2-question-came")
+        XCTAssertFalse(closed, "the question closed stage mode during the set")
+        wait(stage.staticTexts[Self.theirTitle], 15, "the teammate's version did not reach the set")
+        XCTAssertFalse(question(app).appears(within: 3), "the question came up over the set")
+        XCTAssertTrue(stage.buttons["Hold to exit"].isHittable, "the set does not play on")
+        endTheSetAndAnswer(app, "question-during-3")
+    }
+
+    /// The same intent, for a set a widget starts while the question is on the screen: it opens, and the question comes back after it.
+    func testAQuestionASetIsStartedOverIsAskedAgainAfterIt() throws {
+        let app = try leaderWhoseSaveMeetsATeammates("lineup-question-over-\(UUID().uuidString.prefix(8))")
+        try hold("")
+        wait(question(app), 30, "the save's refusal asks whose version to keep")
+        shootAtRest("question-over-1-asked")
+
+        // The widget is on the Home Screen, so the person leaves the app first.
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended, "the app is still in front")
+        XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: "praiselineup://stage")))
+        let leave = app.otherElements["stage-mode"].buttons["Hold to exit"]
+        let opened = leave.appears(within: 15)
+        shootAtRest("question-over-2-set-plays")
+        XCTAssertTrue(opened, "the widget's link did not open stage mode over the question")
+        XCTAssertFalse(question(app).appears(within: 3), "the question shows over the set")
+        XCTAssertTrue(leave.isHittable, "the set does not play on")
+        endTheSetAndAnswer(app, "question-over-3")
     }
 }
