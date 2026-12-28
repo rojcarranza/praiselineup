@@ -22,7 +22,7 @@ public enum StrumState: Equatable, Sendable {
     public enum Move: Equatable, Sendable {
         /// The person chose Strum all strings.
         case open
-        /// Back to Auto, or a string was tapped to tune on its own, or the page was left.
+        /// Back to Auto, or a string was tapped to tune, or the page was left.
         case close
         /// The microphone heard a strum.
         case strummed([StringStrum])

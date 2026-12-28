@@ -3,7 +3,8 @@
 //
 // Intent (the owner: "when my string match in the tuner i want to see that's okay so i know when to move to other string"; the approved design
 // `design-system/delivered/components/music/TunerFinish.prompt.md`): a string that held in tune finishes once, the next string without a tick is
-// called, and the tuner holds to it only once it is heard, never on the finished string's own ring.
+// called, and the tuner holds to it only once it is heard. A pitch at 1.5, 2, 3 or 4 times the finished string counts as its ring, "except that a new
+// pluck at the next strings own pitch counts as the next string even at one of those multiples".
 
 import Testing
 
@@ -81,7 +82,9 @@ struct TuningRoundTests {
                     plucked.handle(.heard(Reading(string: string + 1, cents: cents, isNewPluck: true))) == [.hold(string + 1)], "\(id) \(string) \(cents)")
                 var climbed = afterFinish(of: string, notes: notes)
                 #expect(climbed.handle(.heard(Reading(string: string, cents: 2, isInTune: true))) == [])
-                #expect(climbed.handle(.heard(Reading(string: string + 1, cents: cents))) == [.hold(string + 1)], "\(id) \(string): after its own pitch")
+                #expect(
+                    climbed.handle(.heard(Reading(string: string + 1, cents: cents))) == (isMultiple ? [] : [.hold(string + 1)]),
+                    "\(id) \(string): after its own pitch, with no pluck")
             }
             #expect(isMultiple == (abs(100 * (notes[string + 1] - notes[string]) - 702) <= 80), "\(id) \(string)")
         }
@@ -93,6 +96,16 @@ struct TuningRoundTests {
         #expect(round.handle(.heard(Reading(string: 2, cents: 0, isNewPluck: true))) == [])
         #expect(round.phase == .calling(1))
         #expect(round.handle(.heard(Reading(string: 1, cents: 0))) == [.hold(1)])
+    }
+
+    /// The approved design: "A finished string played again keeps its tick and shows a check on the meter with In tune", also while it rings.
+    @Test func theFinishedStringPluckedAgainShowsItIsInTuneAndItsRingAloneDoesNot() {
+        var round = afterFinish(of: 0, notes: Self.standard)
+        _ = round.handle(.heard(Reading(string: 0, cents: 1, isInTune: true)))
+        #expect(round.phase == .calling(1))
+        #expect(round.handle(.heard(Reading(string: 0, cents: 1, isInTune: true, isNewPluck: true))) == [])
+        #expect(round.phase == .again(0))
+        #expect(round.done == [0])
     }
 
     @Test(arguments: [(80.0, false), (81, true), (-80, false), (-81, true)])
@@ -201,12 +214,11 @@ struct TuningRoundTests {
             }
         }
         let pitch = { (string: Int) in Double(100 * (notes.isEmpty ? string : notes[string])) }
-        /// What a listener knows apart from the round, from what it has heard since a string finished.
+        /// What a listener knows apart from the round, from what it has heard since a string finished: only a pluck, or a pitch that the finished
+        /// string does not ring at, says that another string sounds.
         struct State: Hashable {
             var round: TuningRound
             var finished: Int?
-            /// The last pitch heard since the tuner began to listen was the finished string's own.
-            var heardOwn = false
             /// A string was played, and it has not turned out to be the finished one.
             var pluck = false
             /// Another string was heard or picked.
@@ -245,8 +257,7 @@ struct TuningRoundTests {
                     let distance = pitch(reading.string) + reading.cents - pitch(finished)
                     let isOwn = abs(distance) <= 80
                     let isRing = [702.0, 1_200, 1_902, 2_400].contains { abs(distance - $0) <= 80 }
-                    next.pluck = !isOwn && (state.pluck || reading.isNewPluck || (state.heardOwn && isRing))
-                    next.heardOwn = isOwn
+                    next.pluck = !isOwn && (state.pluck || reading.isNewPluck)
                     next.other = state.other || (!isOwn && (!isRing || next.pluck))
                     for case .hold(let string) in effects {
                         holds += 1
@@ -258,15 +269,14 @@ struct TuningRoundTests {
                     #expect(finishes.allSatisfy { $0 == finished } || next.other, "the ring ticked another string: \(context)")
                 }
                 if case .pick = event, !effects.isEmpty { next.other = true }
-                if effects.contains(.listenToAll) { next.heardOwn = false }
                 if let string = finishes.first {
-                    next = State(round: round, finished: string, heardOwn: !effects.contains(.listenToAll))
+                    next = State(round: round, finished: string)
                 }
                 if seen.insert(next).inserted { queue.append(next) }
             }
         }
         #expect(notes.isEmpty || (holds > 0 && allDone > 0), "the good outcomes happen at all")
-        #expect(seen.count > 100, "the search went through the round: \(seen.count) states")
+        #expect(seen.count > (notes.isEmpty ? 50 : 500), "the search went through the round: \(seen.count) states")
     }
 }
 

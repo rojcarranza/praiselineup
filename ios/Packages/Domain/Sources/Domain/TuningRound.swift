@@ -57,7 +57,7 @@ public struct TuningRound: Hashable, Sendable {
         public var isHolding: Bool
         /// More than 6 cents off for half a second.
         public var isOff: Bool
-        /// The first reading after a silence, so a string was played.
+        /// The first reading of a note a pluck began (`Tuner.plucks`).
         public var isNewPluck: Bool
 
         public init(string: Int, cents: Double, isInTune: Bool = false, isHolding: Bool = false, isOff: Bool = false, isNewPluck: Bool = false) {
@@ -83,9 +83,6 @@ public struct TuningRound: Hashable, Sendable {
     public private(set) var notes: [Int]
     /// The finished string that may still ring, until another one is heard.
     private var ringingOn: Int?
-    /// The finished string's own pitch was the last one heard since the tuner began to listen, so a multiple of it after that is another string: one
-    /// string's ring does not climb to its overtones in the tuner's reading unless something louder comes in (`NoteFollower`).
-    private var heardOwnPitch = false
     /// A string was played since the finish and has not turned out to be the finished one.
     private var newPluck = false
 
@@ -141,12 +138,10 @@ public struct TuningRound: Hashable, Sendable {
         case .auto:
             guard picked != nil else { return [] }
             picked = nil
-            heardOwnPitch = false
             rest()
             return [.listenToAll]
         case .strum:
             picked = nil
-            heardOwnPitch = false
             rest()
             if case .allDone = phase { phase = .waiting }
             return [.listenToAll]
@@ -190,10 +185,9 @@ public struct TuningRound: Hashable, Sendable {
         let distance = pitch(reading) - pitch(of: finished)
         let isOwnPitch = abs(distance) <= Self.sameStringCents
         let isMultiple = Self.ringing.contains { abs(distance - $0) <= Self.sameStringCents }
-        if reading.isNewPluck || (heardOwnPitch && isMultiple) { newPluck = true }
-        if isOwnPitch { newPluck = false }
-        heardOwnPitch = isOwnPitch
+        if reading.isNewPluck { newPluck = true }
         if isOwnPitch {
+            newPluck = false
             // Its own ring says nothing new until it is played again, or the peg has turned it away.
             return reading.isNewPluck || (reading.isOff && done.contains(finished)) || isShowing(finished) ? [] : nil
         }
@@ -215,8 +209,6 @@ public struct TuningRound: Hashable, Sendable {
         done.insert(string)
         forgetRinging()
         ringingOn = string
-        // A tuner that starts to listen for all strings may read the ring at an overtone before it reads its own pitch.
-        heardOwnPitch = picked == nil
         let next = next(after: string)
         phase = next == nil && !isChromatic ? .allDone(last: string) : .finished(string)
         let finished = Effect.finished(string, next: next)
@@ -243,7 +235,6 @@ public struct TuningRound: Hashable, Sendable {
 
     private mutating func forgetRinging() {
         ringingOn = nil
-        heardOwnPitch = false
         newPluck = false
     }
 
@@ -262,14 +253,13 @@ public struct TuningRound: Hashable, Sendable {
 /// Turns what the tuner shows into the round's readings. The tuner takes about nine windows at a time, so a page that looks after each batch misses
 /// the moments between; the trail keeps every measured window with its time, and all timing here comes from it.
 public struct TunerEar: Equatable, Sendable {
-    /// Seconds without a measured window after which the next one is a string played again. A ringing string leaves shorter gaps.
-    static let silence: TimeInterval = 0.3
     /// A gap this long ends a stretch of readings.
     static let gap: TimeInterval = 0.2
     /// The tick's own margin: the green zone and the 2 cents over it that `InTuneHold` allows.
     static let rule = InTuneHold()
 
-    private var lastAt: TimeInterval?
+    /// The plucks up to the last reading; nil before the first one.
+    private var plucks: Int?
 
     public init() {}
 
@@ -277,10 +267,11 @@ public struct TunerEar: Equatable, Sendable {
     @MainActor
     public mutating func reading(of tuner: Tuner) -> TuningRound.Reading? {
         guard let target = tuner.target else { return nil }
+        defer { plucks = tuner.plucks }
         let trail = tuner.display.trail
         return Self.reading(
             string: tuner.tuning.isChromatic ? target.midiNote : target.string, cents: target.cents, isInTune: tuner.isInTune, isHeld: tuner.isHeld,
-            isNewPluck: takePluck(trail), trail: trail)
+            isNewPluck: plucks.map { $0 != tuner.plucks } ?? false, trail: trail)
     }
 
     public static func reading(string: Int, cents: Double, isInTune: Bool, isHeld: Bool, isNewPluck: Bool, trail: [TunerDisplay.Sample]) -> TuningRound.Reading
@@ -305,22 +296,6 @@ public struct TunerEar: Equatable, Sendable {
             start = sample.at
         }
         return last.at - start
-    }
-
-    private mutating func takePluck(_ trail: [TunerDisplay.Sample]) -> Bool {
-        guard let newest = trail.last?.at else { return false }
-        // The windows' clock starts again when the microphone opens again.
-        guard var last = lastAt, newest >= last else {
-            lastAt = newest
-            return false
-        }
-        var plucked = false
-        for sample in trail where sample.at > last {
-            if sample.at - last >= Self.silence { plucked = true }
-            last = sample.at
-        }
-        lastAt = last
-        return plucked
     }
 }
 

@@ -141,19 +141,21 @@ public final class Tuner {
     public private(set) var display = TunerDisplay()
     /// Held inside the window for half a second (see `InTuneHold`).
     public private(set) var isInTune = false
-    /// Strings that reached in tune since the Tuner opened.
-    public private(set) var tuned: Set<Int> = []
+    /// Notes a pluck began, counted once their string is known (`NoteFollower.plucks`, over every follower the tuner has had).
+    public private(set) var plucks = 0
+    /// Counts the times the page was left or covered, which forgets the lock: what goes with the lock starts again then too.
+    public private(set) var sessionsEnded = 0
     /// Counts each arrival in tune, for the haptic tap.
     public private(set) var inTuneCount = 0
-    /// The line VoiceOver reads, refreshed at most once a second.
-    public private(set) var spoken = ""
+    /// The reading VoiceOver's line is made from, refreshed at most once a second so that a line is not cut off by the next one.
+    public private(set) var spoken: StringReading?
     /// The strum check, moved only by `after(_:)` through `openStrum`, `closeStrum` and a strum the microphone hears.
     public private(set) var strum = StrumState.off
     /// The string whose note "Hear the note" is playing; listening is paused while it is.
     public private(set) var playingString: Int?
 
     /// `-plState tuner=demo` (live), `demo-held` (the string went quiet) or `demo-intune` show the design's readings (the A string) without asking for
-    /// the microphone: pictures and the audit.
+    /// the microphone: pictures and the audit. The page's other demos are `TunerDemo`'s.
     public struct Demo: Sendable {
         public var target: StringReading
         public var isHeld: Bool
@@ -161,7 +163,7 @@ public final class Tuner {
         public var display: TunerDisplay
     }
 
-    /// The demo a test launch asks for, if any: `demo`, `demo-held`, `demo-intune` or `demo-strum`. Set once at start-up (`AppDependencies`).
+    /// The demo a test launch asks for, if any: `demo-strum` (`showDemoState`), or one `TunerDemo` reads. Set once at start-up (`AppDependencies`).
     public nonisolated(unsafe) static var demoState: String?
 
     /// The demo reading is on the tuning's second string (the A of a guitar or bass, the C of a ukulele), so its name matches the string that lights;
@@ -251,7 +253,6 @@ public final class Tuner {
     private func changed() {
         stopNote()
         lockedString = nil
-        tuned = []
         strum = strum.after(.close)
         retune()
     }
@@ -285,7 +286,7 @@ public final class Tuner {
     }
 
     /// The app is in front, or behind another app or the lock screen, where the page does not show and the microphone would stay open, since
-    /// the app may play sound there. The locked string and the check marks stay for the return.
+    /// the app may play sound there. The locked string stays for the return.
     public func app(inFront: Bool) {
         self.inFront = inFront
         if inFront {
@@ -437,7 +438,7 @@ public final class Tuner {
     /// Tapping a string locks the tuner to it until `useAuto()`.
     public func lock(to string: Int) {
         guard !tuning.isChromatic, tuning.notes.indices.contains(string) else { return }
-        // A string tapped in the strum check is tuned on its own: the check closes.
+        // A string tapped in the strum check is to be tuned: the check closes.
         if strum.isOpen { closeStrum() }
         guard lockedString != string else { return }
         lockedString = string
@@ -539,7 +540,10 @@ public final class Tuner {
             restart()
             return
         }
-        guard let note = follower.handle(heard) else { return }
+        let settled = follower.plucks
+        let followed = follower.handle(heard)
+        if follower.plucks != settled { plucks += 1 }
+        guard let note = followed else { return }
         // Held stays until a pluck starts a new note or the string's own pitch is measured again; a window that is only above the room floor
         // (a fading string's swell, a voice) does not end it, or the tag and the dimming would blink at the end of a note.
         if note.evidence == .measured || lastMeasured == nil { lastMeasured = heard.at }
@@ -571,23 +575,12 @@ public final class Tuner {
         isInTune = hold.isInTune
         self.target = target
         if isInTune && !wasInTune {
-            tuned.insert(target.string)
             inTuneCount += 1
         }
         if now.timeIntervalSince(lastSpoken) >= 1 {
             lastSpoken = now
-            spoken = Self.spokenLine(target, tuning: tuning, inTune: isInTune)
+            spoken = target
         }
-    }
-
-    /// What VoiceOver says of a reading: the string and how it is, or for Chromatic, which has no strings, the note.
-    static func spokenLine(_ target: StringReading, tuning: Tuning, inTune: Bool) -> String {
-        let peg = target.pegName
-        if tuning.isChromatic {
-            return inTune ? String(localized: "\(peg), in tune") : String(localized: "\(peg), \(target.instruction.lowercased()), \(target.centsText)")
-        }
-        return inTune
-            ? String(localized: "\(peg) string, in tune") : String(localized: "\(peg) string, \(target.instruction.lowercased()), \(target.centsText)")
     }
 
     /// Back to listening for a string: no reading, no hold.
@@ -604,13 +597,12 @@ public final class Tuner {
         holdString = nil
         isInTune = false
         lastSpoken = .distantPast
-        spoken = ""
+        spoken = nil
     }
 
-    /// Leaving the Tuner forgets the check marks and the lock.
     private func clearSession() {
+        sessionsEnded += 1
         lockedString = nil
-        tuned = []
         strum = strum.after(.close)
         restart()
     }

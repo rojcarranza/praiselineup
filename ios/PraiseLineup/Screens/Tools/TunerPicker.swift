@@ -187,7 +187,7 @@ struct StrumResultsView: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
-        .accessibilityHint("Tunes this string only")
+        .accessibilityHint("Tunes this string, then goes on to the next")
         .accessibilityIdentifier("tuner-strum-\(index)")
     }
 }

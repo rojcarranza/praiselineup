@@ -63,15 +63,13 @@ struct TunerTool: View {
             }
         }
         .onChange(of: shown) { listen() }
-        .onChange(of: instrument) { startAgain() }
+        .onChange(of: start) { startAgain() }
         .task(id: round.phase) {
             guard case .finished = round.phase, demo?.isStill != true else { return }
             try? await Task.sleep(for: .seconds(Self.finishSeconds))
             if !Task.isCancelled { send(.finishShown) }
         }
-        .task(id: instrument) { await playDemo() }
-        // Leaving the page forgets the ticks, as `Tuner.stop()` does.
-        .onDisappear { startAgain() }
+        .task(id: start) { await playDemo() }
     }
 
     @ViewBuilder private var header: some View {
@@ -91,10 +89,12 @@ struct TunerTool: View {
         }
     }
 
-    private var instrument: String { "\(tuner.kind.rawValue) \(tuner.tuning.id)" }
+    /// What the round starts again with: an instrument or tuning, and the end of the tuner's session, which forgets the picked string. Stage mode over
+    /// the page ends it too, and SwiftUI calls no `onDisappear` under its cover.
+    private var start: String { "\(tuner.kind.rawValue) \(tuner.tuning.id) \(tuner.sessionsEnded)" }
 
     private var hint: LocalizedStringKey {
-        if tuner.strum.isOpen { return "Strum all strings, then tap a string to tune it on its own." }
+        if tuner.strum.isOpen { return "Strum all strings, then tap a string to start tuning from it." }
         if tuner.tuning.isChromatic { return "Play any note. The marker rests in the green when it is in tune." }
         return "Play one string at a time. Turn its peg until the marker rests in the green."
     }
@@ -149,12 +149,14 @@ struct TunerShown: Equatable {
     var isHeld = false
     var cents: Int?
     var trail: [TunerDisplay.Sample] = []
+    /// The reading VoiceOver's line is made from: the tuner's, once a second; nil takes the one shown.
+    var spoken: StringReading?
 }
 
 extension TunerShown {
     @MainActor init(_ tuner: Tuner) {
         let cents = tuner.display.cents ?? tuner.target.map { Int($0.cents.rounded()) }
-        self.init(target: tuner.target, isInTune: tuner.isInTune, isHeld: tuner.isHeld, cents: cents, trail: tuner.display.trail)
+        self.init(target: tuner.target, isInTune: tuner.isInTune, isHeld: tuner.isHeld, cents: cents, trail: tuner.display.trail, spoken: tuner.spoken)
     }
 }
 
@@ -191,10 +193,7 @@ struct TunerWords: Equatable {
         case .tuning, .holding:
             let isHolding = if case .holding = round.phase { true } else { false }
             let word = isHolding ? String(localized: "Let it ring") : StringReading.instruction(flat: flat)
-            let name = shown.target?.pegName ?? ""
-            let line =
-                tuning.isChromatic
-                ? String(localized: "\(name), \(word.lowercased()), \(centsWords)") : String(localized: "\(name) string, \(word.lowercased()), \(centsWords)")
+            let line = (shown.spoken ?? shown.target).map { Self.spokenLine($0, isHeld: shown.isHeld, tuning: tuning) } ?? ""
             set(word, centsWords, isHolding ? .good : .off, spoken: shown.isHeld ? String(localized: "Last reading: \(line)") : line)
         case .again(let string):
             let sub =
@@ -218,6 +217,14 @@ struct TunerWords: Equatable {
         case .allDone:
             set(String(localized: "All \(count) strings in tune"), String(localized: "Strum them once to check them together"), .good)
         }
+    }
+
+    /// What VoiceOver reads of a string being tuned. All of it comes from one reading, so the line changes no more often than the tuner's `spoken` does.
+    private static func spokenLine(_ reading: StringReading, isHeld: Bool, tuning: Tuning) -> String {
+        let word = !isHeld && abs(reading.cents) < InTuneHold().window ? String(localized: "Let it ring") : reading.instruction
+        return tuning.isChromatic
+            ? String(localized: "\(reading.pegName), \(word.lowercased()), \(reading.centsText)")
+            : String(localized: "\(reading.pegName) string, \(word.lowercased()), \(reading.centsText)")
     }
 
     /// What VoiceOver says as a string finishes.
@@ -629,8 +636,10 @@ struct TunerDemo {
         case "demo-slip": (opening, plays, playsOnPick) = (pick, [Play(string: first, cents: -28)], [Play(string: first, cents: 9, wait: .infinity)])
         default:
             let target = still.target
-            let reading = TuningRound.Reading(string: tuning.isChromatic ? first : target.string, cents: target.cents, isInTune: still.isInTune)
-            opening = (still.isInTune ? [.heard(reading), .finishShown] : []) + [.heard(reading), .heard(with(reading) { $0.isNewPluck = true })]
+            let string = tuning.isChromatic ? first : target.string
+            let reading = TuningRound.Reading(string: string, cents: target.cents, isInTune: still.isInTune)
+            let plucked = TuningRound.Reading(string: string, cents: target.cents, isInTune: still.isInTune, isNewPluck: true)
+            opening = (still.isInTune ? [.heard(reading), .finishShown] : []) + [.heard(reading), .heard(plucked)]
             shown = TunerShown(target: target, isInTune: still.isInTune, isHeld: still.isHeld, cents: still.display.cents, trail: still.display.trail)
         }
     }
@@ -678,10 +687,4 @@ struct TunerDemo {
         isFirstStep = false
         return .heard(TunerEar.reading(string: play.string, cents: cents, isInTune: next.isInTune, isHeld: false, isNewPluck: isPluck, trail: next.trail))
     }
-}
-
-private func with<T>(_ value: T, _ change: (inout T) -> Void) -> T {
-    var copy = value
-    change(&copy)
-    return copy
 }

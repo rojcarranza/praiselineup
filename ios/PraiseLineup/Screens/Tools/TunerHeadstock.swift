@@ -141,7 +141,7 @@ struct TunerStringButton: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: spoken))
         .accessibilityValue(picked ? "Locked" : "")
-        .accessibilityHint("Tunes this string only")
+        .accessibilityHint("Tunes this string, then goes on to the next")
         .accessibilityIdentifier("tuner-string-\(index)")
     }
 

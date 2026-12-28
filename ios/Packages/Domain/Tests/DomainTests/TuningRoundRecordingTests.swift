@@ -1,5 +1,5 @@
 // Recorded notes (NSynth, CC BY 4.0, `PraiseLineupTests/Fixtures/Tuner`) played through the real tuner into the tuner's round (`TuningRound`), as
-// the Tools page joins them: a picked string finishes and rings on, then the next one is plucked over it.
+// the Tools page joins them: a picked string finishes and rings on, then the next one, the same one or a loud room sounds over it.
 //
 // Intent (the goal of the owner's ask "i know when to move to other string to tune"): after a finish the tuner goes to the next string only when
 // that is heard, "except that a new pluck at the next string's own pitch counts as the next string even at one of those multiples; tests cover
@@ -49,56 +49,90 @@ import Testing
     ]
 
     @Test(arguments: steps) func theTunerGoesToTheNextStringWhenItIsPluckedAndNotForTheFinishedOnesRing(step: Step) throws {
-        let tuning = try #require(Tuning.catalog.first { $0.id == step.tuning })
-        let finished = try Self.samples(step.finished, at: Double(100 * tuning.notes[step.string]))
-        // The next string starts 30 cents flat: it is not tuned yet.
-        let next = try Self.samples(step.next, at: Double(100 * tuning.notes[step.string + 1]) - 30)
+        let notes = try Self.tuning(step.tuning).notes
+        // The next string starts 30 cents flat: it is not tuned yet. It is plucked 1.5 seconds after the finish, and again 1.5 seconds later when the
+        // first was not taken.
+        let next = try Self.samples(step.next, at: Double(100 * notes[step.string + 1]) - 30)
+        let heard = try Self.play(step, over: [(1.5, next), (3, next)], for: 5)
+        let held = try #require(heard.holds.first, "the next string is held")
+        #expect(held.string == step.string + 1)
+        #expect(held.after > 1.5, "not on the finished string's ring")
+        #expect(heard.round.done == [step.string])
+    }
+
+    /// The approved design: "a finished string played again" shows it is in tune, and a string that only rings on never does.
+    @Test(arguments: steps) func theFinishedStringRingingOnStaysOnTheCallUntilItIsPluckedAgain(step: Step) throws {
+        let notes = try Self.tuning(step.tuning).notes
+        let again = try Self.samples(step.finished, at: Double(100 * notes[step.string]))
+        let heard = try Self.play(step, over: [(2, again)], stopsTheRing: true, for: 3)
+        #expect(heard.holds.isEmpty)
+        let phases = heard.phases.filter { $0.after > 1.05 }
+        #expect(phases.filter { $0.after <= 2 }.allSatisfy { $0.phase == .calling(step.string + 1) }, "\(phases)")
+        #expect(phases.contains { $0.after > 2 && $0.phase == .again(step.string) }, "\(phases)")
+    }
+
+    /// A room over the low D makes the tuner read it at 1.5 times its pitch, the A's own: no new pluck, so no A. These are the parts of the recording
+    /// that do so.
+    @Test(arguments: [10.0, 44, 48]) func aRoomThatMakesTheLowDReadAsTheADoesNotHoldTheA(second: Double) throws {
+        let room = try Self.samples(Note(file: "Rooms/demand-ohallway-first60s", cents: 0), at: 0, loudness: 0.03)
+        let step = Step(tuning: "guitar.dropD", string: 0, finished: Note(file: "guitar_acoustic_015-040-075", cents: 4_000), next: Self.a)
+        #expect(try Self.play(step, over: [(0.4, Array(room[Int(second * Self.rate)...]))], for: 4).holds.isEmpty)
+    }
+
+    private struct Played {
+        var round: TuningRound
+        /// Seconds after the finish.
+        var holds: [(after: Double, string: Int)] = []
+        var phases: [(after: Double, phase: TuningRound.Phase)] = []
+    }
+
+    private static func tuning(_ id: String) throws -> Tuning { try #require(Tuning.catalog.first { $0.id == id }) }
+
+    /// Picks the step's string and plays its recording; from each time after the finish on, the sound beside it over that, one at a time;
+    /// `stopsTheRing` when it is the same string, which its new pluck stops. It ends at the first hold after the finish, or `seconds` after the finish.
+    private static func play(_ step: Step, over sounds: [(after: Double, samples: [Float])], stopsTheRing: Bool = false, for seconds: Double) throws -> Played {
+        let tuning = try tuning(step.tuning)
+        let finished = try samples(step.finished, at: Double(100 * tuning.notes[step.string]))
         let tuner = Tuner(tuning: tuning)
         tuner.markListeningForTests()
-        let listener = WindowListener(sampleRate: Self.rate, tuning: tuning, a4: TunerReference.standard)
-        var round = TuningRound(notes: tuning.notes)
+        let listener = WindowListener(sampleRate: rate, tuning: tuning, a4: TunerReference.standard)
+        var played = Played(round: TuningRound(notes: tuning.notes))
         var ear = TunerEar()
         var time = 0.0
         var finishedAt: Double?
-        var heldAt: Double?
         var shown = false
         func send(_ event: TuningRound.Event) {
-            for effect in round.handle(event) {
+            for effect in played.round.handle(event) {
                 switch effect {
                 case .listenToAll: tuner.useAuto()
                 case .hold(let string):
                     tuner.lock(to: string)
-                    if finishedAt != nil, heldAt == nil {
-                        heldAt = time
-                        #expect(string == step.string + 1)
-                    }
-                case .finished(let string, let called):
-                    if finishedAt == nil { finishedAt = time }
-                    #expect(string == step.string && called == step.string + 1)
+                    if let finishedAt { played.holds.append((time - finishedAt, string)) }
+                case .finished: finishedAt = finishedAt ?? time
                 }
             }
         }
         send(.pick(step.string))
-        var plucks: [Double] = []
-        while time < 9, heldAt == nil {
-            // The next string is plucked 1.5 seconds after the finish, and again 1.5 seconds later when the first was not taken.
-            if let finishedAt, time >= finishedAt + 1.5 * Double(plucks.count + 1), plucks.count < 2 { plucks.append(time) }
-            if let finishedAt, !shown, time >= finishedAt + 1 {
-                shown = true
-                send(.finishShown)
+        while time < (finishedAt.map { $0 + seconds } ?? 4), played.holds.isEmpty {
+            var chunk = slice(finished, from: time - 0.5)
+            if let finishedAt {
+                if !shown, time >= finishedAt + 1 {
+                    shown = true
+                    send(.finishShown)
+                }
+                if let sound = sounds.last(where: { time >= finishedAt + $0.after }) {
+                    if stopsTheRing { chunk = Array(repeating: 0, count: burst) }
+                    for (i, sample) in slice(sound.samples, from: time - finishedAt - sound.after).enumerated() { chunk[i] += sample }
+                }
             }
-            var chunk = Self.slice(finished, from: time - 0.5)
-            if let pluck = plucks.last { for (i, sample) in Self.slice(next, from: time - pluck).enumerated() { chunk[i] += sample } }
             chunk.withUnsafeBufferPointer { listener.append($0.baseAddress!, count: chunk.count) }
             while let heard = listener.next() { tuner.ingest(heard) }
-            time += Double(Self.burst) / Self.rate
+            time += Double(burst) / rate
             if let reading = ear.reading(of: tuner) { send(.heard(reading)) }
+            if let finishedAt { played.phases.append((time - finishedAt, played.round.phase)) }
         }
-        let done = try #require(finishedAt, "the string finishes")
-        #expect(round.done == [step.string])
-        let pluck = try #require(plucks.first, "held at \(heldAt ?? -1), \((heldAt ?? 0) - done) s after the finish, on the finished string's ring")
-        let held = try #require(heldAt, "the next string was plucked at \(plucks) and never held")
-        #expect(held > pluck)
+        _ = try #require(finishedAt, "the string finishes")
+        return played
     }
 
     /// One burst of `samples` from `seconds` on, silent outside them.
@@ -107,8 +141,8 @@ import Testing
         return (start..<(start + burst)).map { samples.indices.contains($0) ? samples[$0] : 0 }
     }
 
-    /// The recording at the app's rate, moved to `cents` and to the level the tuner's own fixture tests call quiet (-30 dBFS).
-    private static func samples(_ note: Note, at cents: Double) throws -> [Float] {
+    /// The recording at the app's rate, moved to `cents` and to `loudness`: by default the level the tuner's own fixture tests call quiet (-30 dBFS).
+    private static func samples(_ note: Note, at cents: Double, loudness: Float = 0.0316) throws -> [Float] {
         let folder = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../../PraiseLineupTests/Fixtures/Tuner").standardizedFileURL
         let file = try AVAudioFile(forReading: folder.appending(path: note.file + ".wav"))
         let buffer = try #require(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)))
@@ -121,6 +155,6 @@ import Testing
             return read[Int(at)] * (1 - share) + read[Int(at) + 1] * share
         }
         let loudest = stride(from: 0, to: moved.count - 2_048, by: 512).map { WindowAccumulator.rms(moved[$0..<($0 + 2_048)]) }.max() ?? 1
-        return moved.map { $0 * 0.0316 / loudest }
+        return moved.map { $0 * loudness / loudest }
     }
 }

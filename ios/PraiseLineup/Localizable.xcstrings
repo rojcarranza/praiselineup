@@ -6927,12 +6927,12 @@
         }
       }
     },
-    "Tunes this string only": {
+    "Tunes this string, then goes on to the next": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stemt alleen deze snaar"
+            "value": "Stemt deze snaar en gaat daarna door naar de volgende"
           }
         }
       }
@@ -17138,12 +17138,12 @@
         }
       }
     },
-    "Strum all strings, then tap a string to tune it on its own.": {
+    "Strum all strings, then tap a string to start tuning from it.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sla alle snaren aan en tik daarna op een snaar om die apart te stemmen."
+            "value": "Sla alle snaren aan en tik daarna op een snaar om vanaf die snaar te stemmen."
           }
         }
       }
