@@ -22,8 +22,10 @@
 (*                                                                         *)
 (* Left out: a day put on another phone between this phone's read and its  *)
 (* send, which the list sent last still takes off (the design of           *)
-(* TECH-SPEC.md); a list the server refuses; days that have ended.  A late *)
-(* answer to the person who signed out is dropped (SessionGroups).         *)
+(* TECH-SPEC.md); a list the server refuses; days that have ended; a       *)
+(* sign-in the server ended, which keeps the days as they are until the    *)
+(* same person signs in again (AwayDates).  A late answer to the person    *)
+(* who signed out is dropped (SessionGroups).                              *)
 (***************************************************************************)
 EXTENDS Naturals
 
