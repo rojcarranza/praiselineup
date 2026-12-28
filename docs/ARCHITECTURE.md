@@ -338,6 +338,15 @@ The proof covers what the team's chords are called as well as how they sound: a 
 A chord they want under another name, such as D/G♭ there, keeps its sound and can come back as D/F♯, since their chart shows both alike.
 The proof leaves out a leader's page turn, which sends the page of their own layout, as leading is meant to.
 It does not cover a drawing a leader shares, which carries the leader's own key, capo and lyrics view and shows to teammates only in that view: the team is meant to see it in the key it was drawn in (PRD 6.1).
+R22's proof is of a design of one phone that people take turns on, and of the signals it sends to the counting service.
+For every order of sign-ins, sign-outs, erases and counts, a signal is sent only while a person is signed in, holds only words from a fixed list and counts under a number the phone drew at random; and the same history with other names, songs, posts and notes, or other people of the same groups, sends the very same signals.
+The next person who signs in on that phone counts under the same number, until the phone is erased.
+`proofs/cases/R22.sh` ties it to the app: the program `R22Cases` in `proofs/cases/app/` plays the cases in `proofs/cases/R22.txt` on the app's own sign-in, store, sync and analytics code, with a pretend server that fills the phone with names, songs and posts.
+A stand-in for the counting service reads each request the app sends it, address and headers included, and anything in one that the design does not name makes the answers differ.
+The program repeats the lines of `RootView` that tell the analytics code of a sign-in or sign-out and of an open tab, the line of `DeviceErase` that forgets the number, and the lines of screens that count.
+So a change to `RootView` that stopped telling it of a sign-out would pass this check.
+The cases also do not reach the moment between the end of a sign-in and the screen's next update, when the analytics code still takes the person as signed in, or a signal already on its way then.
+Nor do they reach deleting an account, the app closed and opened again, the release build's service address and app id, a sender with a connection of its own, what the service can tell from the connection or a cookie it sets, crash reports, or what the server counts.
 R23's proof is of a design of everything the app keeps on the device for a Just me player, and of the lookups and sign-ins whose answers are still on their way: for any order of what they did before Start over, nothing of theirs is kept after it, whichever answers, returns to the app and restarts follow.
 One thing stays, and only while the app has no Calendar access: which calendar entries it wrote, so it can remove them once access is back.
 `proofs/cases/R23.sh` ties it to the app: the program `R23Cases` in `proofs/cases/app/` plays the cases in `proofs/cases/R23.txt` on the app's own store, settings, lookups and erase code, one pretend phone a case, and lists everything left in its settings, its folders, the lists it writes for the widget and the share panel, and the web answers it kept.

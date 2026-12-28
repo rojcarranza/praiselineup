@@ -37,6 +37,7 @@ let package = Package(
         .executableTarget(
             name: "R21Cases",
             dependencies: ["PraiseLineup", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain")]),
+        .executableTarget(name: "R22Cases", dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
         .executableTarget(
             name: "R23Cases",
             dependencies: [

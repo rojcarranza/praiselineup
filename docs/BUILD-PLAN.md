@@ -34,7 +34,7 @@ How to move a spec and write its proof is in the new-project skill's page on a p
 | [ ] | 20 | Prove R19: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R19 | `sh scripts/proofs.sh R19` | independent | the check passes |
 | [ ] | 21 | Prove R20: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R20 | `sh scripts/proofs.sh R20` | independent | the check passes |
 | [x] | 22 | Prove R21: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R21 | `sh scripts/proofs.sh R21` | independent | the check passes |
-| [ ] | 23 | Prove R22: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R22 | `sh scripts/proofs.sh R22` | independent | the check passes |
+| [x] | 23 | Prove R22: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R22 | `sh scripts/proofs.sh R22` | independent | the check passes |
 | [x] | 24 | Prove R23: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R23 | `sh scripts/proofs.sh R23` | independent | the check passes |
 | [x] | 25 | Prove R24: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R24 | `sh scripts/proofs.sh R24` | independent | the check passes |
 | [ ] | 26 | Prove R25: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R25 | `sh scripts/proofs.sh R25` | independent | the check passes |

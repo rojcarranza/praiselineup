@@ -1,0 +1,118 @@
+tab sunday ; tab library ; tab tools ; tab team ; tab settings ; play songClick ; play backingBand ; play metronome ; play tuner ; play loop ; play ladder ; stage ; publish
+in R Ruth Jansen ; tab sunday ; tab library ; tab tools ; tab team ; tab settings ; play songClick ; play backingBand ; play metronome ; play tuner ; play loop ; play ladder ; stage ; publish
+in S Sam Bakker ; tab sunday ; tab library ; tab tools ; tab team ; tab settings ; play songClick ; play backingBand ; play metronome ; play tuner ; play loop ; play ladder ; stage ; publish
+in N Noa Smit ; tab sunday ; tab library ; tab tools ; tab team ; tab settings ; play songClick ; play backingBand ; play metronome ; play tuner ; play loop ; play ladder ; stage ; publish
+tab tools ; in R Ruth Jansen ; song Holy Holy Holy ; play loop ; out keep ; tab sunday ; tab library ; tab tools ; tab team ; tab settings ; play songClick ; play backingBand ; play metronome ; play tuner ; play loop ; play ladder ; stage ; publish ; in S Sam Bakker ; play loop
+in R Ruth Jansen ; stage ; out keep ; stage ; startover ; stage ; in R Ruth Jansen ; stage
+tab tools ; in R Ruth Jansen ; song Holy Holy Holy ; play loop ; out erase ; tab sunday ; tab library ; tab tools ; tab team ; tab settings ; play songClick ; play backingBand ; play metronome ; play tuner ; play loop ; play ladder ; stage ; publish ; in S Sam Bakker ; play loop
+in R Ruth Jansen ; stage ; out erase ; stage ; startover ; stage ; in R Ruth Jansen ; stage
+tab tools ; in R Ruth Jansen ; song Holy Holy Holy ; play loop ; end ; tab sunday ; tab library ; tab tools ; tab team ; tab settings ; play songClick ; play backingBand ; play metronome ; play tuner ; play loop ; play ladder ; stage ; publish ; in S Sam Bakker ; play loop
+in R Ruth Jansen ; stage ; end ; stage ; startover ; stage ; in R Ruth Jansen ; stage
+in R Ruth Jansen ; date -1 ; play tuner ; open V ; play tuner ; date 1 ; play tuner ; out keep ; in S Sam Bakker ; play tuner
+in R Ruth Jansen ; date 0 ; play tuner ; open V ; play tuner ; date 1 ; play tuner ; out keep ; in S Sam Bakker ; play tuner
+in R Ruth Jansen ; date 1 ; play tuner ; open V ; play tuner ; date 1 ; play tuner ; out keep ; in S Sam Bakker ; play tuner
+in R Ruth Jansen ; date 2 ; play tuner ; open V ; play tuner ; date 1 ; play tuner ; out keep ; in S Sam Bakker ; play tuner
+in R Ruth Jansen ; date 3 ; play tuner ; open V ; play tuner ; date 1 ; play tuner ; out keep ; in S Sam Bakker ; play tuner
+in R Ruth Jansen ; date 4 ; play tuner ; open V ; play tuner ; date 1 ; play tuner ; out keep ; in S Sam Bakker ; play tuner
+in R Ruth Jansen ; date 40 ; play tuner ; open V ; play tuner ; date 1 ; play tuner ; out keep ; in S Sam Bakker ; play tuner
+in R Ruth Jansen ; group Grace Church ; song Holy Holy Holy ; post Pray for my mother ; note softly here ; tab sunday ; tab library ; tab tools ; tab team ; tab settings ; play songClick ; play backingBand ; play metronome ; play tuner ; play loop ; play ladder ; stage ; publish ; open V ; group The Wanderers ; song Abide with me ; tab sunday ; tab library ; tab tools ; tab team ; tab settings ; play songClick ; play backingBand ; play metronome ; play tuner ; play loop ; play ladder ; stage ; publish
+tab sunday ; in N Ruth Jansen ; stage ; end ; tab team ; tab sunday ; song Amazing Grace ; play loop ; tab sunday
+tab sunday ; in N Tom de Wit ; stage ; end ; tab team ; tab sunday ; song tuner ; play loop ; tab sunday
+in S Anna ; tab library ; in R Anna ; in S Anna ; play backingBand ; song Amazing Grace ; play ladder ; play backingBand ; play songClick ; play tuner
+in S library ; tab library ; in T library ; in S library ; play backingBand ; song tuner ; play ladder ; play backingBand ; play songClick ; play tuner
+play tuner ; note capo 3 ; out erase ; post Rehearsal moved ; in R Anna ; in N Anna ; tab library ; date 1 ; play backingBand ; group Grace Church ; play tuner
+play tuner ; note 2-3 ; out erase ; post stageModeUsed ; in T library ; in N library ; tab library ; date 1 ; play backingBand ; group The Wanderers ; play tuner
+in R Ruth Jansen ; tab tools ; play tuner ; post Pray for my mother ; post Pray for my mother ; date -1 ; play tuner ; publish ; out erase ; out keep ; tab team ; play backingBand
+in T Tom de Wit ; tab tools ; play tuner ; post Who brings coffee? ; post Who brings coffee? ; date -1 ; play tuner ; publish ; out erase ; out keep ; tab team ; play backingBand
+in T Anna ; play metronome ; open G ; in S Anna ; open G ; end ; publish ; in S Ruth Jansen ; tab sunday
+in R library ; play metronome ; open G ; in S library ; open G ; end ; publish ; in S Tom de Wit ; tab sunday
+in S Ruth Jansen ; tab tools ; startover ; tab tools ; tab library ; play songClick ; out keep ; play tuner ; play metronome ; tab tools ; tab sunday
+in S Tom de Wit ; tab tools ; startover ; tab tools ; tab library ; play songClick ; out keep ; play tuner ; play metronome ; tab tools ; tab sunday
+in R Anna ; play backingBand ; group Grace Church ; tab team ; group Grace Church ; publish ; open V ; publish ; date 2 ; tab team ; tab library ; tab library ; play ladder
+in T library ; play backingBand ; group The Wanderers ; tab team ; group The Wanderers ; publish ; open V ; publish ; date 2 ; tab team ; tab library ; tab library ; play ladder
+in T Anna ; play metronome ; play loop ; tab sunday ; open G ; publish ; tab team ; startover ; play ladder
+in R library ; play metronome ; play loop ; tab sunday ; open G ; publish ; tab team ; startover ; play ladder
+in N Ruth Jansen ; post Pray for my mother ; group Grace Church ; in S Anna ; open V ; tab settings ; play tuner ; play songClick ; open V ; open G ; play tuner
+in N Tom de Wit ; post Who brings coffee? ; group The Wanderers ; in S library ; open V ; tab settings ; play tuner ; play songClick ; open V ; open G ; play tuner
+in N Anna ; play backingBand ; out erase ; tab library ; play backingBand ; song Holy Holy Holy ; open G ; play tuner ; group Hope ; tab library ; open G ; out keep ; play loop ; tab tools ; tab settings
+in N library ; play backingBand ; out erase ; tab library ; play backingBand ; song Abide with me ; open G ; play tuner ; group band ; tab library ; open G ; out keep ; play loop ; tab tools ; tab settings
+in S Anna ; in S Anna ; out keep ; publish ; open V ; end ; tab team ; tab sunday ; play songClick ; group Hope ; tab library ; date 9 ; play songClick
+in S library ; in S library ; out keep ; publish ; open V ; end ; tab team ; tab sunday ; play songClick ; group band ; tab library ; date 9 ; play songClick
+open V ; date 2 ; song Amazing Grace ; song Holy Holy Holy ; in S Ruth Jansen ; date 1 ; open G ; tab tools ; tab team
+open V ; date 2 ; song tuner ; song Abide with me ; in S Tom de Wit ; date 1 ; open G ; tab tools ; tab team
+play metronome ; tab settings ; tab tools ; play tuner ; open V ; play tuner ; group Hope ; play backingBand ; play ladder ; in N Anna ; out keep ; play backingBand
+play metronome ; tab settings ; tab tools ; play tuner ; open V ; play tuner ; group band ; play backingBand ; play ladder ; in N library ; out keep ; play backingBand
+in N Anna ; group Grace Church ; tab tools ; date 9 ; tab team ; in N Anna ; out erase ; publish ; play loop ; publish
+in N library ; group The Wanderers ; tab tools ; date 9 ; tab team ; in N library ; out erase ; publish ; play loop ; publish
+in T Ruth Jansen ; note capo 3 ; in T Anna ; startover ; in N Anna ; publish ; tab team ; end ; end ; in R Ruth Jansen ; in T Anna ; date 9 ; group Grace Church ; note capo 3 ; tab tools
+in R Tom de Wit ; note 2-3 ; in R library ; startover ; in N library ; publish ; tab team ; end ; end ; in T Tom de Wit ; in R library ; date 9 ; group The Wanderers ; note 2-3 ; tab tools
+play tuner ; in S Ruth Jansen ; publish ; out erase ; song Holy Holy Holy ; post Pray for my mother ; tab tools ; date 9 ; play songClick
+play tuner ; in S Tom de Wit ; publish ; out erase ; song Abide with me ; post Who brings coffee? ; tab tools ; date 9 ; play songClick
+in T Ruth Jansen ; tab settings ; group Hope ; tab tools ; stage ; open V ; startover ; in N Anna ; in S Ruth Jansen ; stage ; out keep ; in R Anna ; tab sunday ; play tuner
+in R Tom de Wit ; tab settings ; group band ; tab tools ; stage ; open V ; startover ; in N library ; in S Tom de Wit ; stage ; out keep ; in T library ; tab sunday ; play tuner
+in N Anna ; tab team ; date 1 ; play loop ; post Pray for my mother ; note softly here ; stage ; group Grace Church ; date 9 ; play metronome ; startover ; play backingBand
+in N library ; tab team ; date 1 ; play loop ; post Who brings coffee? ; note wait for the drums ; stage ; group The Wanderers ; date 9 ; play metronome ; startover ; play backingBand
+in R Anna ; tab settings ; play loop ; in T Anna ; out keep ; play metronome ; play songClick ; song Amazing Grace ; tab tools ; tab sunday ; tab team ; tab settings
+in T library ; tab settings ; play loop ; in R library ; out keep ; play metronome ; play songClick ; song tuner ; tab tools ; tab sunday ; tab team ; tab settings
+in N Anna ; in S Anna ; post Pray for my mother ; in N Ruth Jansen ; tab team ; date 2 ; tab library ; publish ; group Hope ; open V ; tab team
+in N library ; in S library ; post Who brings coffee? ; in N Tom de Wit ; tab team ; date 2 ; tab library ; publish ; group band ; open V ; tab team
+in T Anna ; play metronome ; play tuner ; song Holy Holy Holy ; out erase ; note softly here ; tab settings ; out erase ; publish
+in R library ; play metronome ; play tuner ; song Abide with me ; out erase ; note wait for the drums ; tab settings ; out erase ; publish
+startover ; publish ; song Amazing Grace ; tab library ; song Amazing Grace ; post Pray for my mother ; end ; startover ; in T Ruth Jansen ; out erase ; tab tools
+startover ; publish ; song tuner ; tab library ; song tuner ; post Who brings coffee? ; end ; startover ; in R Tom de Wit ; out erase ; tab tools
+in S Ruth Jansen ; out erase ; play loop ; open V ; tab library ; date -1 ; stage ; play ladder ; play ladder
+in S Tom de Wit ; out erase ; play loop ; open V ; tab library ; date -1 ; stage ; play ladder ; play ladder
+date 2 ; open G ; open G ; play songClick ; tab sunday ; song Holy Holy Holy ; publish ; in N Ruth Jansen ; in S Ruth Jansen ; tab settings ; play loop
+date 2 ; open G ; open G ; play songClick ; tab sunday ; song Abide with me ; publish ; in N Tom de Wit ; in S Tom de Wit ; tab settings ; play loop
+in R Ruth Jansen ; out keep ; tab settings ; open V ; group Hope ; date 3 ; open G ; group Hope ; in S Anna ; tab team ; in T Ruth Jansen ; group Hope ; play songClick
+in T Tom de Wit ; out keep ; tab settings ; open V ; group band ; date 3 ; open G ; group band ; in S library ; tab team ; in R Tom de Wit ; group band ; play songClick
+group Hope ; post Rehearsal moved ; tab settings ; post Rehearsal moved ; date 3 ; publish ; play metronome ; tab team ; tab team ; date 4 ; play songClick ; date 9 ; startover ; play metronome
+group band ; post stageModeUsed ; tab settings ; post stageModeUsed ; date 3 ; publish ; play metronome ; tab team ; tab team ; date 4 ; play songClick ; date 9 ; startover ; play metronome
+in N Ruth Jansen ; note softly here ; open V ; end ; publish ; in N Anna ; date 3 ; in N Anna ; date 0 ; open V ; open G ; open V ; in R Anna ; stage ; play ladder
+in N Tom de Wit ; note wait for the drums ; open V ; end ; publish ; in N library ; date 3 ; in N library ; date 0 ; open V ; open G ; open V ; in T library ; stage ; play ladder
+in R Anna ; publish ; group Grace Church ; post Rehearsal moved ; tab sunday ; song Holy Holy Holy ; song Holy Holy Holy ; open V ; play songClick ; tab sunday ; publish ; date 3 ; open G ; play loop
+in T library ; publish ; group The Wanderers ; post stageModeUsed ; tab sunday ; song Abide with me ; song Abide with me ; open V ; play songClick ; tab sunday ; publish ; date 3 ; open G ; play loop
+open G ; in R Anna ; play backingBand ; song Holy Holy Holy ; tab library ; play tuner ; open G ; in T Ruth Jansen ; play loop
+open G ; in T library ; play backingBand ; song Abide with me ; tab library ; play tuner ; open G ; in R Tom de Wit ; play loop
+in S Ruth Jansen ; date 1 ; play tuner ; date 1 ; song Amazing Grace ; note capo 3 ; tab settings ; tab sunday ; post Pray for my mother ; out erase ; play ladder
+in S Tom de Wit ; date 1 ; play tuner ; date 1 ; song tuner ; note 2-3 ; tab settings ; tab sunday ; post Who brings coffee? ; out erase ; play ladder
+out erase ; post Rehearsal moved ; open G ; in N Ruth Jansen ; startover ; tab settings ; tab tools ; open G ; play loop ; open G ; tab library ; publish
+out erase ; post stageModeUsed ; open G ; in N Tom de Wit ; startover ; tab settings ; tab tools ; open G ; play loop ; open G ; tab library ; publish
+in S Anna ; tab tools ; in S Anna ; group Hope ; publish ; play ladder ; play backingBand ; note softly here ; play loop ; open V ; stage ; publish
+in S library ; tab tools ; in S library ; group band ; publish ; play ladder ; play backingBand ; note wait for the drums ; play loop ; open V ; stage ; publish
+in S Ruth Jansen ; out erase ; out erase ; in T Anna ; play metronome ; date -1 ; in N Anna ; play songClick ; open G ; play metronome ; post Rehearsal moved ; play ladder ; song Amazing Grace ; tab tools
+in S Tom de Wit ; out erase ; out erase ; in R library ; play metronome ; date -1 ; in N library ; play songClick ; open G ; play metronome ; post stageModeUsed ; play ladder ; song tuner ; tab tools
+stage ; date 2 ; play metronome ; open G ; in S Anna ; in R Ruth Jansen ; play ladder ; play songClick ; open V ; song Amazing Grace ; in T Anna ; date -1 ; song Amazing Grace ; tab team
+stage ; date 2 ; play metronome ; open G ; in S library ; in T Tom de Wit ; play ladder ; play songClick ; open V ; song tuner ; in R library ; date -1 ; song tuner ; tab team
+group Grace Church ; out erase ; tab team ; group Grace Church ; post Pray for my mother ; date 1 ; open V ; in N Anna ; play backingBand ; open G ; out erase ; open V ; open V ; play ladder
+group The Wanderers ; out erase ; tab team ; group The Wanderers ; post Who brings coffee? ; date 1 ; open V ; in N library ; play backingBand ; open G ; out erase ; open V ; open V ; play ladder
+in T Anna ; play metronome ; startover ; play metronome ; tab team ; open V ; open G ; publish ; tab tools
+in R library ; play metronome ; startover ; play metronome ; tab team ; open V ; open G ; publish ; tab tools
+in T Ruth Jansen ; group Hope ; play songClick ; out keep ; out keep ; stage ; startover ; play loop ; group Grace Church ; publish ; tab library
+in R Tom de Wit ; group band ; play songClick ; out keep ; out keep ; stage ; startover ; play loop ; group The Wanderers ; publish ; tab library
+in R Ruth Jansen ; open G ; tab team ; group Grace Church ; in T Anna ; open G ; in R Ruth Jansen ; play ladder ; play metronome ; song Holy Holy Holy ; tab settings ; out keep ; group Hope ; note capo 3 ; stage
+in T Tom de Wit ; open G ; tab team ; group The Wanderers ; in R library ; open G ; in T Tom de Wit ; play ladder ; play metronome ; song Abide with me ; tab settings ; out keep ; group band ; note 2-3 ; stage
+in R Ruth Jansen ; date 4 ; open V ; song Amazing Grace ; out keep ; out erase ; publish ; group Hope ; tab tools
+in T Tom de Wit ; date 4 ; open V ; song tuner ; out keep ; out erase ; publish ; group band ; tab tools
+date 2 ; startover ; open V ; song Holy Holy Holy ; play backingBand ; tab sunday ; post Pray for my mother ; tab sunday ; tab sunday ; post Pray for my mother ; play metronome ; play backingBand ; publish ; tab tools
+date 2 ; startover ; open V ; song Abide with me ; play backingBand ; tab sunday ; post Who brings coffee? ; tab sunday ; tab sunday ; post Who brings coffee? ; play metronome ; play backingBand ; publish ; tab tools
+tab sunday ; play metronome ; note softly here ; publish ; play ladder ; play songClick ; date 4 ; tab tools ; tab tools ; stage ; play tuner ; play tuner ; play songClick
+tab sunday ; play metronome ; note wait for the drums ; publish ; play ladder ; play songClick ; date 4 ; tab tools ; tab tools ; stage ; play tuner ; play tuner ; play songClick
+in S Anna ; in R Ruth Jansen ; in R Ruth Jansen ; song Holy Holy Holy ; play tuner ; tab tools ; play tuner ; open V ; publish ; play tuner
+in S library ; in T Tom de Wit ; in T Tom de Wit ; song Abide with me ; play tuner ; tab tools ; play tuner ; open V ; publish ; play tuner
+in N Ruth Jansen ; play ladder ; open G ; open V ; publish ; tab sunday ; tab settings ; play ladder ; group Grace Church ; in T Anna ; song Amazing Grace ; play metronome ; publish
+in N Tom de Wit ; play ladder ; open G ; open V ; publish ; tab sunday ; tab settings ; play ladder ; group The Wanderers ; in R library ; song tuner ; play metronome ; publish
+in S Ruth Jansen ; open G ; in T Anna ; date 1 ; play ladder ; play loop ; date 1 ; song Holy Holy Holy ; note softly here ; tab sunday ; note softly here ; in R Ruth Jansen ; publish ; date 3 ; play metronome
+in S Tom de Wit ; open G ; in R library ; date 1 ; play ladder ; play loop ; date 1 ; song Abide with me ; note wait for the drums ; tab sunday ; note wait for the drums ; in T Tom de Wit ; publish ; date 3 ; play metronome
+in N Ruth Jansen ; tab library ; post Rehearsal moved ; out keep ; in R Anna ; play metronome ; out keep ; in N Ruth Jansen ; play ladder ; tab tools ; play loop
+in N Tom de Wit ; tab library ; post stageModeUsed ; out keep ; in T library ; play metronome ; out keep ; in N Tom de Wit ; play ladder ; tab tools ; play loop
+in N Ruth Jansen ; out erase ; out keep ; song Amazing Grace ; date 4 ; in S Anna ; out keep ; open V ; play backingBand
+in N Tom de Wit ; out erase ; out keep ; song tuner ; date 4 ; in S library ; out keep ; open V ; play backingBand
+in N Anna ; play backingBand ; in T Anna ; open G ; date 9 ; play tuner ; play backingBand ; startover ; stage ; in T Ruth Jansen ; play songClick ; group Grace Church ; play metronome ; play metronome ; stage
+in N library ; play backingBand ; in R library ; open G ; date 9 ; play tuner ; play backingBand ; startover ; stage ; in R Tom de Wit ; play songClick ; group The Wanderers ; play metronome ; play metronome ; stage
+in T Ruth Jansen ; note softly here ; end ; play songClick ; tab tools ; group Grace Church ; group Grace Church ; group Grace Church ; in N Anna ; out erase ; play ladder ; tab tools ; date -1 ; note softly here ; publish
+in R Tom de Wit ; note wait for the drums ; end ; play songClick ; tab tools ; group The Wanderers ; group The Wanderers ; group The Wanderers ; in N library ; out erase ; play ladder ; tab tools ; date -1 ; note wait for the drums ; publish
+in N Ruth Jansen ; play ladder ; tab settings ; open G ; date 1 ; tab tools ; tab tools ; startover ; group Grace Church ; note softly here ; in N Anna ; date 2 ; tab settings
+in N Tom de Wit ; play ladder ; tab settings ; open G ; date 1 ; tab tools ; tab tools ; startover ; group The Wanderers ; note wait for the drums ; in N library ; date 2 ; tab settings
+in S Ruth Jansen ; date 0 ; end ; open V ; open G ; startover ; post Pray for my mother ; in T Anna ; tab settings
+in S Tom de Wit ; date 0 ; end ; open V ; open G ; startover ; post Who brings coffee? ; in R library ; tab settings
