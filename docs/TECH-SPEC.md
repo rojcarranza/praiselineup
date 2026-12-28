@@ -965,7 +965,10 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
   The iPhone's stack (`phonePath`) and the iPad's columns (`padColumns`) are read out of it and hold nothing themselves, so turning a large iPhone or resizing an iPad window moves nothing.
   What each section keeps when it is left, and what sends it back to its first page, is in the comment on `AppPlace`.
   Every read checks the open song (`LineupPages.resolve`): it shows only while the setlist of the date it was opened from holds it, in the group it was opened in, by the id it goes by now, or while Edit chart or the text editor holds unsaved changes.
-  A song opened from no date, as Practice's are, and a Library song page show while a group on this phone holds the song.
+  A song opened from no date, as Practice's are, and a Library song page show while a group on this phone holds the song, or while they hold unsaved changes in the same way.
+  On an iPhone those changes also count while another tab or a page is in front of them: `holdsUnsavedWork` (`Screens/HoldsUnsavedWork.swift`) tells `LeaveGate` of them, by tab (`keptTab`), until they are saved or their page is gone, so a teammate's change to a setlist closes no page with unsaved work under another tab.
+  Home's page still goes with them when another group opens, since a save there would add the song to that group.
+  `LeaveGate` asks only about work on screen.
   A page that no longer shows is then let go (`pagesLeft`), so a song put back on the setlist opens no page by itself.
   The song the iPad fills its chart column with is not pushed on an iPhone, since nobody opened it.
   A page that makes songs (Combine, a new song, an import review) carries the library it adds to in its route; `store.addTarget` is only the Add song panel's pick.

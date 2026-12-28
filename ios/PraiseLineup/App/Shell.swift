@@ -52,6 +52,7 @@ private struct LibraryStack: View {
             LibraryScreen { route in gate.request { nav.send(.libraryOpened(route, onTop: true)) } }.equatable()
                 .navigationDestination(for: LibraryRoute.self) { LibraryPage(route: $0) }
         }
+        .environment(\.keptTab, .library)
     }
 }
 

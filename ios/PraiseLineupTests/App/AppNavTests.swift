@@ -1,7 +1,7 @@
 // `AppNavTests` (a song taken out of its setlist leaves the iPhone's stack and the iPad's column, on this Sunday and on a date's page, and
-// does not come back by itself; unsaved edits keep it; Next and Previous, a renamed song and another group; a trip through the sidebar keeps
-// Tools' pick and the pages; Combine keeps where it opened to add to; Settings and the pages read the same on both layouts; a launch route;
-// sign-out)
+// does not come back by itself; unsaved edits keep it, also under another tab of the iPhone, and a song that is deleted; Next and Previous,
+// a renamed song and another group; a trip through the sidebar keeps Tools' pick and the pages; Combine keeps where it opened to add to;
+// Settings and the pages read the same on both layouts; a launch route; sign-out)
 
 import XCTest
 
@@ -93,6 +93,58 @@ final class AppNavTests: XCTestCase {
             gate.hold(holder, false)
             XCTAssertEqual(nav.phonePath, [], "\(holder)")
             XCTAssertNil(nav.padColumns.song, "\(holder)")
+        }
+    }
+
+    /// Issue #1534: "An unsaved change in Edit chart is still there ... when a teammate removed the song while the person was on another tab
+    /// of the iPhone app", for each way a song goes and each tab that keeps its pages.
+    func testUnsavedEditsUnderAnotherTabKeepTheirPageHoweverItsSongGoes() {
+        for way in WayOut.allCases {
+            let gate = LeaveGate()
+            let store = Store(directory: dir.appendingPathComponent("\(way)", isDirectory: true))
+            let nav = AppNav(facts: NavFacts(store: store, gate: gate))
+            var songPages: Int { way == .deletedInTheLibrary ? nav.libraryStack.count : nav.phonePath.count }
+            let (tab, otherTab): (LeaveGate.Tab, LeaveGate.Tab) = way == .deletedInTheLibrary ? (.library, .home) : (.home, .library)
+            let (page, otherPage) = (NSObject(), NSObject())
+            open(way, store, nav)
+            XCTAssertEqual(songPages, 1, "\(way)")
+            gate.keep(ObjectIdentifier(page), in: tab)
+
+            take(way, store)
+
+            XCTAssertEqual(songPages, 1, "\(way): the unsaved change waits")
+            XCTAssertFalse(nav.hasPagesThatLeft, "\(way)")
+            gate.keep(ObjectIdentifier(page), in: nil)
+            gate.keep(ObjectIdentifier(otherPage), in: otherTab)
+            XCTAssertEqual(songPages, 0, "\(way): work in another tab keeps no page here")
+        }
+    }
+
+    private enum WayOut: CaseIterable { case offThisSunday, offADate, deletedInPractice, deletedInTheLibrary }
+
+    private func open(_ way: WayOut, _ store: Store, _ nav: AppNav) {
+        let own = Song(id: "mine", title: "Mine", artist: "Ruth", key: "G", time: "4/4", bpm: 80, chordPro: "[G]Hello")
+        switch way {
+        case .offThisSunday: nav.send(.opened(.song("grace")))
+        case .offADate:
+            setlist(["grace"], on: store.services[2].id, store)
+            nav.send(.opened(.song("grace", from: .date(store.services[2].id))))
+        case .deletedInPractice:
+            store.startJustMe()
+            store.add(own)
+            nav.send(.opened(.song("mine", from: nil)))
+        case .deletedInTheLibrary:
+            store.startJustMe()
+            store.add(own)
+            nav.send(.libraryOpened(.song("mine"), onTop: true))
+        }
+    }
+
+    private func take(_ way: WayOut, _ store: Store) {
+        switch way {
+        case .offThisSunday: setlist(["holy"], on: store.nextDate.id, store)
+        case .offADate: setlist(["holy"], on: store.services[2].id, store)
+        case .deletedInPractice, .deletedInTheLibrary: store.removeSong("mine")
         }
     }
 

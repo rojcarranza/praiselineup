@@ -86,7 +86,7 @@ extension NavFacts {
                 case .here, .ended: store.lineup(for: dateID).entries.contains { store.currentSongID($0.songID) == songID }
                 }
             },
-            holdsSongWork: { gate.holdsChartEdit || gate.holdsSongEditor })
+            holdsSongWork: { gate.holdsChartEdit || gate.holdsSongEditor }, keepsSongWork: { gate.keepsSongWork(in: $0) })
     }
 }
 

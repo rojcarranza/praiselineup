@@ -285,6 +285,7 @@ NewReleasesUITests/testTheSheetListsOnlyRecentReleases	14	13
 NotificationSettingsUITests/testAKindIsMutedOnItsOwnAndStaysMutedAfterARelaunch	12	16
 OpenSongUITests/testASongTakenOutOfADatesSetlistClosesOnTheIPhoneAndItsDateStaysOpen	22	-
 OpenSongUITests/testASongTakenOutOfThisSundaysSetlistClosesOnTheIPhone	20	-
+OpenSongUITests/testAnUnsavedChordOutlivesItsSongLeavingTheSetlistOnAnotherTab	37	-
 OpenSongUITests/testTurningALargeIPhoneKeepsTheOpenSong	-	-	runs only on an iPhone as wide as a Pro Max
 OpenSongUITests/testTurningALargeIPhoneKeepsTheToolsPick	-	-	runs only on an iPhone as wide as a Pro Max
 OwnerAdminUITests/testAMemberSeesTheAnnouncementBannerAndNoAdminRow	21	20

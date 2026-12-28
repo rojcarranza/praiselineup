@@ -38,16 +38,22 @@ struct NavFacts {
     var songExists: (String) -> Bool
     /// Whether the date's setlist holds the song.
     var setlistHolds: (_ songID: String, _ dateID: String) -> Bool
-    /// Edit chart or the song's text editor holds changes that are not saved.
+    /// Edit chart or the song's text editor, on screen, holds changes that are not saved.
     var holdsSongWork: () -> Bool
+    /// The same, on a song page of this iPhone tab that is out of sight.
+    var keepsSongWork: (LeaveGate.Tab) -> Bool
 
     /// Whether a song page may stay: its song is on the setlist it was opened from, or work on a song would be lost with it. The work is
     /// asked last: a view that reads this then follows the editor's holds only once a song has left, so typing redraws no shell (PLS-1183).
     fileprivate func keeps(_ song: OpenSong) -> Bool {
         let id = currentSongID(song.shown)
-        guard let origin = song.origin else { return songExists(id) || holdsSongWork() }
-        return (origin.group == group() && setlistHolds(id, origin.date)) || holdsSongWork()
+        guard let origin = song.origin else { return songExists(id) || holdsWork(in: .home) }
+        // Work out of sight goes with its group: a save in another group would add the song to that one.
+        guard origin.group == group() else { return holdsSongWork() }
+        return setlistHolds(id, origin.date) || holdsWork(in: .home)
     }
+
+    fileprivate func holdsWork(in tab: LeaveGate.Tab) -> Bool { holdsSongWork() || keepsSongWork(tab) }
 }
 
 /// Home, the first tab: This Sunday or Next gig, every group's dates with several groups, or Practice for Just me.
@@ -129,7 +135,7 @@ struct LibraryPages: Equatable {
     @MainActor func stack(_ facts: NavFacts) -> [LibraryRoute] {
         routes.filter {
             guard case .song(let id) = $0 else { return true }
-            return facts.songExists(facts.currentSongID(moved ?? id)) || facts.holdsSongWork()
+            return facts.songExists(facts.currentSongID(moved ?? id)) || facts.holdsWork(in: .library)
         }
     }
 
@@ -152,8 +158,9 @@ struct ToolsPlace: Equatable {
 ///
 /// `after(_:_:)` makes every move. What each section keeps when it is left, and what sends it back to its first page:
 /// - The first tab keeps its pages and its song. A song goes when it leaves the setlist it was opened from, unless Edit chart or the text
-///   editor holds unsaved changes on it. Another first page (a second group joined, the last group left) starts with no page open.
-/// - Library keeps its pages. A song page goes when no group on this phone holds the song.
+///   editor holds unsaved changes on it, also on an iPhone while another tab or Settings is in front. Another first page (a second group
+///   joined, the last group left) starts with no page open.
+/// - Library keeps its pages. A song page goes when no group on this phone holds the song, unless it holds unsaved changes in the same way.
 /// - Tools keeps Metronome or Tuner and the metronome's song.
 /// - A group's page stays open and shows whichever group is open. The iPad goes back to the list when another section is chosen.
 /// - Settings opens over the first tab. The iPhone keeps it there under another tab; the iPad closes it when another section is chosen.

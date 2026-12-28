@@ -128,6 +128,26 @@ final class SongEditorSessionTests: XCTestCase {
         XCTAssertTrue(gate.holdsWork, "Edit chart still holds its changes")
     }
 
+    /// Intent (issue #1534): an iPhone can have Edit chart open in each of two tabs, and work that waits under another tab is not on screen, so
+    /// nothing asks about it.
+    func testWorkUnderAnotherTabIsKnownByItsTabAndNotAskedAbout() {
+        let gate = LeaveGate()
+        let (home, library) = (NSObject(), NSObject())
+        gate.hold(.chartEdit, true, by: ObjectIdentifier(home))
+        gate.hold(.chartEdit, true, by: ObjectIdentifier(library))
+        gate.hold(.chartEdit, false, by: ObjectIdentifier(home))
+        gate.keep(ObjectIdentifier(home), in: .home)
+        XCTAssertTrue(gate.holdsWork, "the Library's Edit chart came to the front with its own changes")
+        XCTAssertTrue(gate.keepsSongWork(in: .home))
+        XCTAssertFalse(gate.keepsSongWork(in: .library))
+        gate.hold(.chartEdit, false, by: ObjectIdentifier(library))
+        var left = false
+        gate.request { left = true }
+        XCTAssertTrue(left, "the work under the other tab is not lost by leaving this one")
+        gate.keep(ObjectIdentifier(home), in: nil)
+        XCTAssertFalse(gate.keepsSongWork(in: .home))
+    }
+
     /// Intent (PLS-1183's approved plan): the editor's first change no longer redraws the iPad shell. The shell redraws from what it reads of
     /// the gate, so a hold of the editor's must leave that unchanged, and Edit chart's, which keeps an open chart, must change it.
     func testOnlyEditChartsHoldChangesWhatTheShellDrawsFrom() {

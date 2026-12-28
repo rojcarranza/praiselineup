@@ -83,6 +83,40 @@ final class OpenSongUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["No setlist yet."].exists, "the rehearsal's page closed with its song")
     }
 
+    /// Intent (issue #1534): an unsaved change in Edit chart is still there when the song leaves the setlist while the person is on another
+    /// tab, and the page closes once they answer about it.
+    func testAnUnsavedChordOutlivesItsSongLeavingTheSetlistOnAnotherTab() {
+        let app = launch(route: "sunday", state: "band=1,announce=0")
+        let row = element(app, "song-holy")
+        XCTAssertTrue(row.appears(within: 15), "the gig's setlist did not open")
+        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+        row.tap()
+        XCTAssertTrue(app.buttons["song-edit"].appears(within: 10), "the chart did not open")
+        app.buttons["song-edit"].tap()
+        let chord = app.staticTexts["chord D"].firstMatch
+        XCTAssertTrue(chord.appears(within: 5), "Edit chart did not open")
+        chord.tap()
+        XCTAssertTrue(app.buttons["Hide for me"].appears(within: 5), "the chord's menu did not open")
+        app.buttons["Hide for me"].tap()
+        let status = app.staticTexts["edit-status"]
+        XCTAssertTrue(status.appears(within: 5))
+        XCTAssertEqual(status.label, "1 change")
+        shoot("phone-edit-before-another-tab")
+
+        remove("Holy, Holy, Holy", from: "Open gig", in: app)
+        app.tabBars.buttons.firstMatch.tap()
+
+        XCTAssertTrue(app.buttons["Start stage mode"].appears(within: 10) || status.exists, "the first tab did not come back")
+        shoot("phone-edit-after-another-tab")
+        XCTAssertTrue(status.appears(within: 3), "the unsaved change went with the song, without a word")
+        XCTAssertEqual(status.label, "1 change")
+        app.buttons["edit-done"].tap()
+        XCTAssertTrue(app.alerts["Save your changes?"].appears(within: 5), "Done did not ask about the unsaved change")
+        app.alerts.buttons["Discard changes"].tap()
+        XCTAssertTrue(app.buttons["Start stage mode"].appears(within: 10), "the page stayed after its last change was answered")
+        shoot("phone-edit-answered")
+    }
+
     /// Only an iPhone as wide as a Pro Max or a Plus shows the iPad's columns when it is turned.
     private func skipUnlessTurningShowsColumns() throws {
         let size = UIScreen.main.bounds.size
