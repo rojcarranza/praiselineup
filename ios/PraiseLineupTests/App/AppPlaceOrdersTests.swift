@@ -202,7 +202,7 @@ final class BroughtBackOrdersTests: XCTestCase {
         home: { .practice }, group: { nil }, nextDate: { "sun-1" },
         currentSongID: { [unowned self] in $0 == "new" && world.answered ? "new-on-server" : $0 },
         songExists: { [unowned self] in $0 == "removed" ? !world.deleted : true }, setlistHolds: { _, _ in false },
-        holdsSongWork: { [unowned self] in world.unsaved })
+        holdsSongWork: { [unowned self] in world.unsaved }, keepsSongWork: { _ in false })
 
     override func setUp() async throws { continueAfterFailure = false }
 
