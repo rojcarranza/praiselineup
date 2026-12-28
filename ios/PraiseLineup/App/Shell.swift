@@ -48,6 +48,7 @@ private struct LibraryStack: View {
     @Environment(LeaveGate.self) private var gate
     /// The song page whose text editor is up. Edit as text pushes the editor itself, so the Library's pages do not hold it.
     @State private var editorOver: LibraryRoute?
+    @State private var over = PLPageOver()
 
     /// The import review opened over a song's text editor: that editor shows it (`PLPageOver`), as in the path it would close the editor.
     private var reviewOverEditor: LibraryRoute? {
@@ -65,12 +66,14 @@ private struct LibraryStack: View {
                 .navigationDestination(for: LibraryRoute.self) { LibraryPage(route: $0) }
         }
         .environment(\.keptTab, .library)
-        .environment(
-            \.plPageOver,
-            PLPageOver(
-                page: reviewOverEditor.map { review in PLPageOver.Page(id: review) { AnyView(LibraryPage(route: review)) } },
-                pushed: { up in editorOver = up ? nav.libraryStack.last { !$0.isImportReview } : nil },
-                close: { nav.send(.reviewClosed) }))
+        .environment(\.plPageOver, over)
+        .onChange(of: reviewOverEditor, initial: true) { _, review in
+            over.page = review.map { review in PLPageOver.Page(id: review) { AnyView(LibraryPage(route: review)) } }
+        }
+        .onAppear {
+            over.pushed = { up in editorOver = up ? nav.libraryStack.last { !$0.isImportReview } : nil }
+            over.closed = { nav.send(.reviewClosed) }
+        }
     }
 }
 

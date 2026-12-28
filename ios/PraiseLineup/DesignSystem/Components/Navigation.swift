@@ -193,23 +193,27 @@ extension View {
 
 /// The page a stack opens by itself over the page `plPush` pushed. SwiftUI closes a pushed page, with what was typed on it, as soon as the
 /// stack's path grows. So while one is up, a stack that opens pages by itself keeps the new page out of its path and hands it over here, and
-/// the pushed page pushes it. Two are the same while they hold the same page, as a new value redraws every page that reads it.
-struct PLPageOver: Equatable {
+/// the pushed page pushes it. It is one object for as long as the stack lives: an iPhone hands no new environment value to a page that
+/// another covers, so a page handed over as a value opened and then never closed, while a change in an object the covered page reads reaches it.
+@MainActor @Observable final class PLPageOver {
     struct Page: Hashable {
         let id: AnyHashable
         let view: () -> AnyView
 
-        static func == (a: Self, b: Self) -> Bool { a.id == b.id }
-        func hash(into hasher: inout Hasher) { hasher.combine(id) }
+        nonisolated static func == (a: Self, b: Self) -> Bool { a.id == b.id }
+        nonisolated func hash(into hasher: inout Hasher) { hasher.combine(id) }
     }
 
     var page: Page?
     /// Told whether a page `plPush` pushed is up in the stack.
-    var pushed: (Bool) -> Void
+    @ObservationIgnored var pushed: (Bool) -> Void = { _ in }
     /// The person went back from the page.
-    var close: () -> Void
+    @ObservationIgnored var closed: () -> Void = {}
 
-    static func == (a: Self, b: Self) -> Bool { a.page == b.page }
+    fileprivate func wentBack() {
+        page = nil
+        closed()
+    }
 }
 
 extension EnvironmentValues {
@@ -226,7 +230,7 @@ private struct PushedPage<Page: View>: View {
 
     var body: some View {
         if let over {
-            maker.make().navigationDestination(item: Binding(get: { over.page }, set: { if $0 == nil { over.close() } })) { $0.view() }
+            maker.make().navigationDestination(item: Binding(get: { over.page }, set: { if $0 == nil { over.wentBack() } })) { $0.view() }
         } else {
             maker.make()
         }
