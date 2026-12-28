@@ -84,7 +84,10 @@ final class LostGroupFormUITests: UITestCase {
                 ]))
         waited(app.buttons["welcome-sign-in"], "Welcome offers Sign in", within: 20).tap()
         app.chooseSignIn()
-        waited(app.section("Groups"), "signing in opens the app", within: 30).tap()
+        let groups = waited(app.section("Groups"), "signing in opens the app", within: 30)
+        // The tabs are there while Welcome is still closing over them, and iOS drops a tap made before it has closed.
+        app.waitUntilIdle()
+        groups.tap()
         waited(app.buttons["group-\(group.id.uppercased())"], "Groups lists \(group.page)", within: 20).tap()
         _ = waited(app.navigationBars[group.page], "the page of \(group.page) opens", within: 20)
         app.waitUntilIdle()
