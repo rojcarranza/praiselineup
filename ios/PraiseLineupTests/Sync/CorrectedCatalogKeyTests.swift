@@ -92,7 +92,7 @@ final class CorrectedCatalogKeyTests: SyncTestCase {
         catalogStatus = 500
         SyncStub.log.removeAll()
         await engine.syncNow()
-        XCTAssertEqual(keysSent, [])
+        XCTAssertEqual(keysSent, ["own none"], "a key set for the date clears the leader's own, which counts from no name; the date's key stays")
         XCTAssertTrue(store.outbox.contains(.key(sunday, song)))
         catalogStatus = 200
         await engine.syncNow()
