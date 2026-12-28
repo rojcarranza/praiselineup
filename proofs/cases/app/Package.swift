@@ -76,6 +76,7 @@ let package = Package(
             name: "SetlistCases",
             dependencies: ["PraiseLineup", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain")]),
         .executableTarget(name: "R30Replay", dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
+        .executableTarget(name: "FollowReplay", dependencies: ["PraiseLineup"]),
     ],
     swiftLanguageModes: [.v6]
 )

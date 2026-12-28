@@ -2,9 +2,10 @@ import XCTest
 
 @testable import PraiseLineup
 
-/// Intent (docs/state-machines/FollowTheLeader.tla, issues #1353 and #1355): the leader who tapped Lead the team last keeps the lead,
-/// whatever arrives late, and two phones never both say they lead. The other rule two leaders share, that an exit ends only its own set
-/// (#1354), is the server's to hold: the app sends the same end it did before.
+/// Intent (proofs/tla/FollowTheLeader.tla, issues #1353 and #1355): the leader who tapped Lead the team last keeps the lead
+/// when a turn or a tap that waited on the other phone arrives late, and two phones do not both say they lead once both heard from the
+/// server. A tap that is slow on its way counts as made later, so it can take the lead. The other rule two leaders share, that an exit ends
+/// only its own set (#1354), is the server's to hold: the app sends the same end it did before.
 @MainActor
 final class TwoLeadersTests: SyncTestCase {
     private let songs = ["holy", "amazing", "oceans", "grace"]

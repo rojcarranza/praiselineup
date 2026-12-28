@@ -317,6 +317,7 @@ R31 has a Lean proof, `proofs/Rules/R31.lean`.
 R2, R3 and R5 are checked on the spec `proofs/tla/SongSync.tla`, R4 on `proofs/tla/SetlistSync.tla`, R10 on `proofs/tla/PushRegistration.tla`, and R28 and R29 on `proofs/tla/DatesAndFeed.tla`.
 R9 and R11 are checked on the spec `proofs/tla/SessionGroups.tla`.
 R30 has its own spec, `proofs/tla/OwnSongsStay.tla`.
+R7 and R8 are checked on the spec `proofs/tla/FollowTheLeader.tla`.
 R12 is checked on the spec `proofs/tla/SoundSession.tla`.
 R15 is checked on the spec `proofs/tla/TaskSimulators.tla`.
 R16 is stated in the spec `proofs/tla/GroupContent.tla`, and waits for a fix.
@@ -441,6 +442,13 @@ R10 holds in the spec for every order of the sign-ins, mutes, lost answers and r
 The rule lets go of an unregister the phone still owed when the app was closed: the old sign-in is kept in memory only, on purpose.
 `proofs/cases/R10.sh` ties it to the app: the program `PushReplay` in `proofs/cases/app/` plays the orders that break the rule in the spec, and other orders like them, on the app's own store, sign-in and push registration, with a pretend server, and holds the rule after every step with no request on its way.
 It repeats the lines of `AppDependencies` and `RootView` that tell the push registration of a sign-in, a sign-out, a launch and a return to the app, and it does not reach the real server's code or Apple's.
+R7 does not hold today ([#1505](https://github.com/rojcarranza/praiselineup/issues/1505)): a leader who leaves, opens stage mode again and taps Lead the team while their exit is still on its way loses the lead when that exit arrives, though their phone goes on saying they lead.
+The spec keeps R7 once a position and an exit name the run of stage mode they belong to and the server ends a set only for an exit of the same run: for two leaders, in every order of two taps on Lead the team, one page turn, two openings of stage mode and one lost answer.
+R8 holds with and without that fix, and its piece waits for R7's.
+The program `FollowReplay` in `proofs/cases/app/` plays the orders in `proofs/cases/R7.txt` and `R8.txt` on two phones made of the app's own stage mode, store and sync files, and `proofs/cases/follow/replay.py` compares what each phone shows and who leads with the spec after every step.
+`sh proofs/cases/R7.sh` and `sh proofs/cases/R8.sh` run them by hand; R7's fails until the fix.
+Those orders do not reach the server's own code, which a pretend server stands in for, or the lines of `RootView` and the stage view that start and end a run, which they repeat.
+The spec of R7 and R8 leaves out stepping out to another song, a position over four hours old, an older app that does not say how it leads, and stage mode opened again while a send of the last run is still on its way.
 R16 does not hold today: a practice reminder can name a group's songs after the person left the group ([#1523](https://github.com/rojcarranza/praiselineup/issues/1523)), and the Lock Screen goes on showing a group's song when the person is removed during stage mode ([#1524](https://github.com/rojcarranza/praiselineup/issues/1524)).
 In this rule, a person is outside a group for their phone once the phone heard so: its list of groups came without the group, they left the group on it, or their sign-in ended.
 The spec keeps the rule once both faults are fixed, for every order of a removal, a leave, a sign-out, a set and a late answer that `proofs/tla/R16.cfg` allows.

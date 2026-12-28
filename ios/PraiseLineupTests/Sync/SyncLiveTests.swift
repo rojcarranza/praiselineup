@@ -6,7 +6,8 @@
 // server and on a member's phone, a drawing over 16 KB following the leader to another device and reaching a member
 // when shared until unshared, and a member's report reaching the leader's review list, where Keep and Remove reach
 // the server, and two people who sign in without a name each seeing their own part, only their own post as theirs and
-// a block for the other account alone, and three leaders in stage mode on one date, where a late page turn, tap or exit neither takes over nor
+// a block for the other account alone, and three leaders in stage mode on one date, where a page turn or tap that waited on the phone,
+// or another leader's late exit, neither takes over nor
 // ends the next leader's set, and a date keeping the key, tempo and time it was planned with after its songs change, and a leader's setlist, tempo, note
 // and parts reaching the server after another leader removed what they name; skipped when no local server is named or it is unreachable; it never
 // uses the shared test server)
@@ -72,8 +73,9 @@ final class SyncLiveTests: XCTestCase {
         func read() async throws -> LivePosition? { try await server.read() }
     }
 
-    /// Intent (docs/state-machines/FollowTheLeader.tla, issues #1353, #1354 and #1355): a late page turn, tap or exit never takes over or
-    /// ends the next leader's set, and two phones never both say they lead. Three phones signed in as one leader are three leaders to the
+    /// Intent (proofs/tla/FollowTheLeader.tla, issues #1353, #1354 and #1355): a page turn or tap that waited on the phone never takes
+    /// over from the next leader, another leader's late exit never ends their set, and two phones do not both say they lead once both
+    /// heard from the server. A tap that is slow on its way counts as made later, so it can take the lead. Three phones signed in as one leader are three leaders to the
     /// server, which tells them apart by sign-in.
     func testALateTurnTapOrExitLeavesTheNextLeaderLeading() async throws {
         try await requireLocalServer()

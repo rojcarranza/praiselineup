@@ -847,7 +847,7 @@ Only the account and sync code call `APIClient`.
   **Who leads:** the first leader in leads.
   A leader whose group role is leader asks once when stage mode opens: with no fresh position they lead and send the place they opened on; with one, they follow it and see **Lead the team** beside the pill, which sends their place and takes the lead.
   The server keeps who leads, by sign-in: `GET` answers `mine`, and `PUT` takes `lead` (`turn`, or `tap` with `tapAge`, the seconds since the tap) and answers 412 to a turn while another leader holds the lead, and to a tap made before that leader took it.
-  A leader who leads keeps asking, and on a 412 or an answer with `mine` false they step back to following, so the last tap on Lead the team keeps the lead when a turn, an exit or a tap that waited on a phone arrives late.
+  A leader who leads keeps asking, and on a 412 or an answer with `mine` false they step back to following, so the last tap on Lead the team keeps the lead when another leader's exit, or a turn or a tap that waited on their phone, arrives late.
   `tapAge` is measured when the phone sends, so a tap that is slow on its way counts as made later by that time, and can take the lead from a tap made after it.
   A server that answers no `mine` (one without this) is read the old way: a position they did not send means a later leader took the lead.
   A leader whose first ask failed sends nothing on opening: only their next real turn.
@@ -855,6 +855,7 @@ Only the account and sync code call `APIClient`.
   A leader who leads sends each song and page they turn to (`PUT churches/{id}/sundays/{id}/live`, body `{songID, index, page, lead, tapAge}`; one position kept), one send at a time, retrying while offline; only the person's own turns (`StageSession.moves`) are sent, never a move the leader made for them.
   **The end:** when a run that led ends, `OutboxOp.liveEnd(sundayID)` is queued, after any send already on its way, and sent as `DELETE` on the same route when the network allows, so it survives no network and a relaunch (a 403, 404 or 409 counts as done).
   The server removes only the caller's own set, so an end that arrives late leaves the next leader's.
+  It does not tell the caller's runs apart: their own late end also ends the lead they tapped for since, which is not fixed yet ([#1505](https://github.com/rojcarranza/praiselineup/issues/1505)).
   A new run on the date takes a waiting end back.
   A leader who only followed leaves nothing to end.
   Every other phone, and a later leader, asks `GET` on the route every 2 seconds and moves its `StageSession` (`jump`) to the same song (the copy nearest `index` when the lineup differs) and page (trimmed to this phone's last page: another phone fits its pages by its own text size and part).
