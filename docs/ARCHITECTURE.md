@@ -312,7 +312,7 @@ R1 to R15 are about something a TLA+ spec in [state-machines](state-machines/spe
 R24 has its own spec, `proofs/tla/ChordTimingStays.tla`.
 R17 and R33 have Lean proofs, `proofs/Rules/R17.lean` and `R33.lean`.
 R6 is checked on the spec `proofs/tla/SetlistSongChange.tla`, which adds a change of the song itself to `proofs/tla/SetlistSync.tla`.
-R19, R21 and R23 have Lean proofs, `proofs/Rules/R19.lean`, `proofs/Rules/R21.lean` and `proofs/Rules/R23.lean`.
+R19, R21, R23 and R27 have Lean proofs, `proofs/Rules/R19.lean`, `proofs/Rules/R21.lean`, `proofs/Rules/R23.lean` and `proofs/Rules/R27.lean`.
 R31 has a Lean proof, `proofs/Rules/R31.lean`.
 R2, R3 and R5 are checked on the spec `proofs/tla/SongSync.tla`, R4 on `proofs/tla/SetlistSync.tla`, R10 on `proofs/tla/PushRegistration.tla`, and R28 and R29 on `proofs/tla/DatesAndFeed.tla`.
 R9 and R11 are checked on the spec `proofs/tla/SessionGroups.tla`.
@@ -320,7 +320,7 @@ R30 has its own spec, `proofs/tla/OwnSongsStay.tla`.
 R7 and R8 are checked on the spec `proofs/tla/FollowTheLeader.tla`.
 R12 is checked on the spec `proofs/tla/SoundSession.tla`.
 R15 is checked on the spec `proofs/tla/TaskSimulators.tla`.
-R16 is stated in the spec `proofs/tla/GroupContent.tla`, and waits for a fix.
+R16 is checked on the spec `proofs/tla/GroupContent.tla`.
 R25 is stated in the spec `proofs/tla/StageOffline.tla`, and waits for a fix.
 R26 is stated in the spec `proofs/tla/StageQuiet.tla`, and waits for a fix.
 R32 has a Lean proof, `proofs/Rules/R32.lean`.
@@ -449,12 +449,10 @@ The program `FollowReplay` in `proofs/cases/app/` plays the orders in `proofs/ca
 `proofs/cases/R7.sh` and `proofs/cases/R8.sh` run them on every push.
 Those orders do not reach the server's own code, which a pretend server that already reads the run stands in for, or the lines of `RootView` and the stage view that start and end a run, which they repeat.
 The spec of R7 and R8 leaves out stepping out to another song, a position over four hours old, an older app that does not say how it leads, and stage mode opened again while a send of the last run is still on its way.
-R16 does not hold today: a practice reminder can name a group's songs after the person left the group ([#1523](https://github.com/rojcarranza/praiselineup/issues/1523)), and the Lock Screen goes on showing a group's song when the person is removed during stage mode ([#1524](https://github.com/rojcarranza/praiselineup/issues/1524)).
+R16 holds in the spec for every order of a removal, a leave, a sign-out, a set and a late answer that `proofs/tla/R16.cfg` allows.
 In this rule, a person is outside a group for their phone once the phone heard so: its list of groups came without the group, they left the group on it, or their sign-in ended.
-The spec keeps the rule once both faults are fixed, for every order of a removal, a leave, a sign-out, a set and a late answer that `proofs/tla/R16.cfg` allows.
-The program `OutsideGroupReplay` in `proofs/cases/app/` plays the orders in `proofs/cases/app/outside-group.txt` on the app's own store, sign-in, sync, stage run, widget and share panel files, calendar, reminders and Live Activity, with a pretend server of two churches, and holds the rule after every step with nothing on its way.
+`proofs/cases/R16.sh` ties it to the app: the program `OutsideGroupReplay` in `proofs/cases/app/` plays the orders in `proofs/cases/app/outside-group.txt` on the app's own store, sign-in, sync, stage run, widget and share panel files, calendar, reminders and Live Activity, with a pretend server of two churches, and holds the rule after every step with nothing on its way.
 Some of the orders play on a phone with no free space: the folder the app shares with its widget and extensions refuses every new file.
-`sh proofs/cases/app/replay.sh OutsideGroupReplay < proofs/cases/app/outside-group.txt` runs it by hand, and it fails until the fix; the fix adds the rule's own script to `proofs/cases/`, which runs its lines on every push.
 It repeats the lines of `AppDependencies` that join `AppGroupLists` to the store and those of `RootView`, `StageView` and the reminder's view that say when each place is drawn again, and stands in for the calendar, the Lock Screen and the system's list of reminders.
 It leaves out what the server answers or pushes to a person outside a group, a notification already shown, a calendar date that has passed, which stays as the person's own record, a calendar the app may no longer write to, and a phone with no free space that starts the app again, whose store file may still hold a group that left.
 R25 does not hold today ([#1542](https://github.com/rojcarranza/praiselineup/issues/1542)): Home offers stage mode for a date of a group that is not open, but the phone keeps no setlist for a date published since that group was last opened, so with no connection there is nothing to play.
@@ -470,13 +468,10 @@ The spec keeps the rule once the question waits for the end of the set, for ever
 `StageReplay` plays the orders in `proofs/cases/app/stage-quiet.txt` too, on the app's own push code, and `sh proofs/cases/app/replay.sh StageReplay < proofs/cases/app/stage-quiet.txt` fails until the fix.
 The alert and the stage mode cover are drawn by iOS, so the replay repeats what an iPhone simulator showed: the alert closes the cover when a question comes up, and the cover puts the alert away when a set starts.
 It does not reach the sounds that `StageView` stops as it opens, a push that comes while the app is behind another one, which the system shows without asking the app, or an iPad.
-R27 does not hold today, in three cases that all lie in how the practice reminder is handed to the system.
-Two plans made close together can both be handed over, so a reminder the newer one left out still comes ([#1523](https://github.com/rojcarranza/praiselineup/issues/1523)); a planned reminder moves with the phone's time zone, so after a trip it can come within 3 hours of a date ([#1557](https://github.com/rojcarranza/praiselineup/issues/1557)); and stage mode holds back only the reminder of the day it runs on, so one after midnight comes while the app runs behind another ([#1558](https://github.com/rojcarranza/praiselineup/issues/1558)).
-The proof is of a design of one phone, its dates, its clock and time zone, stage mode, the plans on their way to the system and the server's day-before reminder.
-It keeps the rule for every order of these once a plan waits for the one before it, a reminder comes at the moment it was planned for, and nothing is planned while stage mode runs.
+R27's proof is of a design of one phone, its dates, its clock and time zone, stage mode, the plans on their way to the system and the server's day-before reminder.
+R27 holds in it for every order of these, because a plan waits for the one before it, a reminder comes at the moment it was planned for, and nothing is planned while stage mode runs.
 "Any date" in this rule is any date the phone has heard of.
-The program `R27Cases` in `proofs/cases/app/` plays the cases in `proofs/cases/R27.txt` on the app's own store, reminder and push code, with a stand-in for the system's notification center, and `proofs/cases/R27.lean` answers the same cases from the proof's design.
-`sh proofs/cases/app/run.sh R27Cases < proofs/cases/R27.txt` runs it by hand, and its answers differ from the design's until the fix; the fix adds the rule's own script to `proofs/cases/`, which compares them on every push.
+`proofs/cases/R27.sh` ties it to the app: the program `R27Cases` in `proofs/cases/app/` plays the cases in `proofs/cases/R27.txt` on the app's own store, reminder and push code, with a stand-in for the system's notification center, and `proofs/cases/R27.lean` answers the same cases from the proof's design.
 It repeats the lines of the views that ask for a new plan and tell the app that stage mode runs.
 The cases do not reach the server's code, which decides when the day-before reminder leaves; a push that arrives while stage mode runs behind another app, which the system shows without asking the app; an app stopped halfway through handing over a plan; or a clock that changes for summer time or is set by hand.
 R28 and R29 hold in the spec `proofs/tla/DatesAndFeed.tla` for every order of changes, lost answers and switches of the open group that `proofs/tla/R28.cfg` and `R29.cfg` allow.
@@ -498,7 +493,7 @@ The cases also leave out one song in both slots of Combine songs.
 R1's spec, `proofs/tla/FirstSaves.tla`, is checked for up to two edits, one lost answer, one app close and two refusals, by the server or by the phone itself, and `proofs/cases/R1.sh` plays each order of up to three such moves on the app's own store and sync in that same build, and counts what a pretend server made.
 Another leader deleting the new thing before its first save is answered is in neither.
 R1, R2, R3, R4, R5, R6, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.
-R4, R16, R17, R25, R26, R27 and R32 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 14, 15, 16, 22 and 29, and the paragraphs on R16, R25, R26 and R27 above say.
+R4, R16, R17, R25, R26 and R32 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 14, 15, 22 and 29, and the paragraphs on R25 and R26 above say.
 Listing a rule does not show that the app keeps it.
 Three rules of PRD section 6.6 are not listed, and this check does not hold them:
 

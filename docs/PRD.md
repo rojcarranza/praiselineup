@@ -463,6 +463,7 @@ Stage mode keeps only what is needed while playing.
   The log stays on the device, is never sent to the group or the server, and goes with Start over, or when somebody else signs in on the device; the same person signing in again finds it.
   An optional daily reminder at a time the person picks names today's songs.
   It has its own switch in Settings > Notifications, under Practice, off until the person turns it on; it never comes while stage mode runs or in the 3 hours before a date.
+  After a trip to another time zone it keeps the hour of the place left until the app is opened again, and a person who leaves the app with stage mode still open gets none until they come back to the app.
 - Acceptance:
   - [ ] A ready mark reaches the leader's app within a minute when both are online, and syncs later when offline.
   - [ ] The evening before a date, a member with a part gets one push naming the songs they have not marked Ready; a member ready for every song gets none.
@@ -728,7 +729,6 @@ The reasons and details are in the sections above, VISION.md and the technical d
 
 1. A group's songs, dates and feed are shown to nobody outside the group.
    Not kept yet: a person removed from a group can still get a push when a leader moves or removes a past date they had a part on.
-   Also not kept yet: a practice reminder planned just before a person leaves a group can still name its songs, and the Lock Screen keeps showing a group's song when the person is removed while stage mode plays it.
 2. A song in a group's library stays in that group: it is never copied to a person's own songs, another group or the Songbook.
    Not kept yet: when a group's song is removed while its leader has it open in the song editor, saving it as a new song can put its words in their own songs or in another group they lead.
 3. A private note, drawing or chord mark is shown to nobody else until its author shares it with the group.
@@ -751,7 +751,6 @@ The reasons and details are in the sections above, VISION.md and the technical d
 15. The app never shows a notification, pop-up or sound of its own in stage mode.
     Not kept yet: when a teammate changed a song the person also edited, the question about the two versions can close stage mode during a set.
 16. A reminder from the app never arrives during stage mode or in the 3 hours before any date.
-    Not kept yet: a practice reminder can still arrive within 3 hours of a date right after that date changed, or after a trip to another time zone, and during a set that runs past midnight while another app is in front.
 17. When a leader tapped Lead the team, they keep the lead until another leader taps it later, they leave, or their phone sends nothing for four hours. A tap slowed on its way to the server counts as later by the time it was on its way.
 18. At most one phone says it leads the team, once both phones heard from the server after the last change.
 

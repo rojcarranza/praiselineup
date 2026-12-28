@@ -28,7 +28,7 @@ How to move a spec and write its proof is in the new-project skill's page on a p
 | [x] | 14 | Prove R13: move `AddSongIntake` into `proofs/tla/`, write the rule into the spec, add the step that saves before Save for the broken config to turn on, add the rule's two configs and replay it on the shipped code | 1 | R13 | `sh scripts/proofs.sh R13` | independent | the check passes |
 | [x] | 15 | Prove R14: add the rule's two configs and replay it on the shipped code | 14 | R14 | `sh scripts/proofs.sh R14` | independent | the check passes |
 | [x] | 16 | Prove R15: move `TaskSimulators` into `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R15 | `sh scripts/proofs.sh R15` | independent | the check passes |
-| [ ] | 17 | Prove R16: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R16 | `sh scripts/proofs.sh R16` | independent | the check passes |
+| [x] | 17 | Prove R16: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R16 | `sh scripts/proofs.sh R16` | independent | the check passes |
 | [x] | 18 | Prove R17: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R17 | `sh scripts/proofs.sh R17` | independent | the check passes |
 | [x] | 19 | Prove R18: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R18 | `sh scripts/proofs.sh R18` | independent | the check passes |
 | [x] | 20 | Prove R19: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R19 | `sh scripts/proofs.sh R19` | independent | the check passes |
@@ -39,7 +39,7 @@ How to move a spec and write its proof is in the new-project skill's page on a p
 | [x] | 25 | Prove R24: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R24 | `sh scripts/proofs.sh R24` | independent | the check passes |
 | [ ] | 26 | Prove R25: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R25 | `sh scripts/proofs.sh R25` | independent | the check passes |
 | [ ] | 27 | Prove R26: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R26 | `sh scripts/proofs.sh R26` | independent | the check passes |
-| [ ] | 28 | Prove R27: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R27 | `sh scripts/proofs.sh R27` | independent | the check passes |
+| [x] | 28 | Prove R27: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R27 | `sh scripts/proofs.sh R27` | independent | the check passes |
 | [x] | 29 | Prove R28: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R28 | `sh scripts/proofs.sh R28` | independent | the check passes |
 | [x] | 30 | Prove R29: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R29 | `sh scripts/proofs.sh R29` | independent | the check passes |
 | [x] | 31 | Prove R30: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R30 | `sh scripts/proofs.sh R30` | independent | the check passes |
@@ -50,11 +50,9 @@ How to move a spec and write its proof is in the new-project skill's page on a p
 A piece that moves a spec also points `ios/Tools/check_specs.py` and the links to the spec at its new place, in the same change.
 A piece is done only if the check on each push, timed with its proof in, still takes under six minutes.
 The first Lean piece adds the Lean project under `proofs/`.
-Piece 17 waits for a fix: a practice reminder can name a group's songs after the person left the group ([#1523](https://github.com/rojcarranza/praiselineup/issues/1523)), and the Lock Screen goes on showing a group's song when the person is removed during stage mode ([#1524](https://github.com/rojcarranza/praiselineup/issues/1524)), which break R16; the first one's file is also covered by R26 and R27.
 Piece 26 waits for a fix: stage mode has no songs for a date published since its group was last opened on the phone ([#1542](https://github.com/rojcarranza/praiselineup/issues/1542)), which breaks R25, and the files to fix are also covered by R9 to R11 and R27 to R30.
 Piece 27 waits for a fix: a question about a song a teammate changed closes stage mode during a set ([#1591](https://github.com/rojcarranza/praiselineup/issues/1591)), which breaks R26, and the files to fix are also covered by R1, R3, R4, R6 to R8, R25, R28 and R29.
-Piece 28 waits for three fixes: a practice reminder can come from an older plan ([#1523](https://github.com/rojcarranza/praiselineup/issues/1523)), within 3 hours of a date after a trip to another time zone ([#1557](https://github.com/rojcarranza/praiselineup/issues/1557)), and during a set that runs past midnight ([#1558](https://github.com/rojcarranza/praiselineup/issues/1558)), which breaks R27, and the file to fix is also covered by R16 and R26; its proof, cases and program are in place.
-The specs, configs and replay programs of pieces 17, 26 and 27 are in place.
+The specs, configs and replay programs of pieces 26 and 27 are in place.
 A Lean rule's cases run on the Mac, so where the app target makes the decision, the piece first moves it into a package in `ios/Packages/`.
 Where the stage check refuses that move, because another rule with no finished piece covers the same file, the piece builds the app's files as they stand for the Mac, as `proofs/cases/app/` does.
 
