@@ -175,7 +175,7 @@ final class NewerSettingsStayTests: SyncTestCase {
         XCTAssertEqual(phone.addedChords(server.song), [added], "\(server.song): the phone keeps the added chord", line: line)
     }
 
-    /// Found in review: the first version of this fix left out, and the next pull then removed, chords an earlier version had still to send.
+    /// Chords an earlier version of the app had still to send go with the first round after the update, and the next pull does not remove them.
     func testChordsStillWaitingWhenTheAppIsUpdatedGoAndStay() async throws {
         for id in [song, "holy"] {
             stubChurch()
@@ -198,7 +198,7 @@ final class NewerSettingsStayTests: SyncTestCase {
         }
     }
 
-    /// Found in review, as above: a Just me player's chords on a Songbook song were never sent, and go with the first change made in a group.
+    /// A Just me player's chords on a Songbook song were never sent; they go with the first change made in a group.
     func testAJustMePlayersChordsGoWithTheirFirstChangeInAGroupAfterTheUpdate() async throws {
         stubChurch()
         let server = serve("holy")

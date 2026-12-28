@@ -9,7 +9,7 @@ func serverDate(
 ) -> String {
     let stamp = { (at: Date) in ISO8601DateFormatter().string(from: at) }
     let roles = parts.map { #"{"userID":"\#($0.user)","roleName":"\#($0.part)"}"# }.joined(separator: ",")
-    // A setlist row's own id ends in its place on the list and the date's last digits, so no two dates share one.
+    // A setlist row's own id is made of its place on the list and the date's last 12 digits, so dates in one test need different last digits.
     let rows = songs.enumerated().map { place, song in
         #"{"notes":"","tempo":80,"songID":"\#(song)","id":"9\#(place)3C3D93-A2A2-43B3-A868-\#(id.suffix(12))","links":[],"key":"D","arrangement":[],"position":\#(place),"timeSignature":"4\/4"}"#
     }.joined(separator: ",")

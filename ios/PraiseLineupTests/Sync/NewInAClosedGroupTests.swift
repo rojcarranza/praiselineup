@@ -295,7 +295,7 @@ final class NewInAClosedGroupTests: SyncTestCase {
         }
     }
 
-    /// A refused event stayed before this rule was written down; the same orders hold it there.
+    /// The same for an event: one the server refused stays in its group when another group opens and when the group is read again.
     func testARefusedNewEventStaysWhenAnotherGroupOpens() async {
         let (store, engine, server) = await leader()
         server.refuses = true

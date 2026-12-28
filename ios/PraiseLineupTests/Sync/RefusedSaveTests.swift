@@ -83,6 +83,7 @@ final class RefusedSaveTests: SyncTestCase {
         let (store, _, engine) = await signedIn(role: "leader")
         await engine.syncNow()
         let date = await planned(store, engine)
+        store.mutate { $0.account?.church?.role = .member }
         store.removeService(date)
         let sent = await requests { await engine.syncNow() }
         XCTAssertNil(store.service(date))
