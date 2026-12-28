@@ -146,6 +146,7 @@ extension SavedState {
             person = account
         }
         looseRows = rows
+        claimLooseSongs()
     }
 
     func encode(to encoder: Encoder) throws {

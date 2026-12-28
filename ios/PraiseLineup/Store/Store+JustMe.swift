@@ -186,3 +186,18 @@ extension Store {
         String(localized: "\(count) songs · about \(count * 4) minutes")
     }
 }
+
+extension SavedState {
+    /// Version 0.7.0 and earlier saved a song shared to Mine while the Welcome pages showed (nobody signed in, or no group open) as nobody's:
+    /// the next group to open took it, or lost it at the relaunch. No Welcome page adds a song, so one held in that state is the person's own.
+    /// It keeps the time of its save, or the server's older delete of the same song would win.
+    mutating func claimLooseSongs() {
+        guard openGroupID == nil, person != nil || memberName == nil, looseRows.sync == nil else { return }
+        for var song in looseRows.songs {
+            song.own = true
+            song.changedAt = song.addedAt.map { Date(timeIntervalSince1970: $0.timeIntervalSince1970.rounded(.down)) }
+            ownSongs.append(song)
+        }
+        looseRows.songs = []
+    }
+}
