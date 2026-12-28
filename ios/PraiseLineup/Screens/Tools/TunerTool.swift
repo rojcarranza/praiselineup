@@ -264,13 +264,14 @@ private struct TunerStage: View {
 
     var body: some View {
         ZStack {
-            reading.opacity(isFinish ? 0 : 1).accessibilityHidden(isFinish)
+            reading.opacity(isFinish ? 0 : 1)
             if isFinish { finish }
         }
         .frame(maxWidth: 480)
         .frame(maxWidth: .infinity)
     }
 
+    /// Its spoken parts are each hidden during the finish: `accessibilityHidden(false)` round the whole shows VoiceOver the parts hidden inside it.
     private var reading: some View {
         VStack(spacing: 0) {
             if typeSize.isAccessibilitySize { lastReadingTag.frame(minHeight: 44) }
@@ -289,6 +290,7 @@ private struct TunerStage: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Flat to sharp meter")
             .accessibilityValue(meterValue)
+            .accessibilityHidden(isFinish)
             status.padding(.top, 6)
             if !isShort {
                 PitchTrail(samples: isReading ? shown.trail : [], isGood: isGood)
@@ -344,6 +346,7 @@ private struct TunerStage: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(letter.map { "\($0.name)\($0.octave)" } ?? String(localized: "No note"))
         .accessibilityIdentifier("tuner-note")
+        .accessibilityHidden(isFinish)
     }
 
     /// The cents in whole numbers, in one fixed place right of the note. `TunerDisplay` changes the number at most six times a second; it never
@@ -369,6 +372,7 @@ private struct TunerStage: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(words.spoken)
         .accessibilityIdentifier(isFinish ? "" : "tuner-status")
+        .accessibilityHidden(isFinish)
     }
 
     private var finish: some View {

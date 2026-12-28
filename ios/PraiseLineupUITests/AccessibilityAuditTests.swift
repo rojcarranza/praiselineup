@@ -173,6 +173,9 @@ final class AccessibilityAuditTests: UITestCase {
         // a contrast reading with no element or one below the screen is taken as one under the bar (captain, PRE-27).
         let unplacedUnderBar = UIDevice.current.userInterfaceIdiom == .phone && !barBand.isNull
         let screenBottom = app.frame.maxY
+        // The tuner's note letter is 70 points at every text size, by design, so its row never moves (`TunerFinish`, "Accessibility text sizes").
+        let note = route.contains("tuner") ? app.descendants(matching: .any)["tuner-note"] : nil
+        let noteLetter = note.map { $0.exists ? $0.frame.insetBy(dx: -4, dy: -4) : .null } ?? .null
         var findings: [String] = []
         let judge: (XCUIAccessibilityAuditIssue) -> Bool = { issue in
             // On a song's chart a section's name and a note chip take the tap that adds a typed note (PLS-293), and the hit-area check
@@ -198,6 +201,7 @@ final class AccessibilityAuditTests: UITestCase {
             if issue.auditType == .contrast, issue.element?.label == "Start stage mode" { return true }
             if issue.auditType == .contrast, let frame = issue.element?.frame, frame.intersects(barBand) { return true }
             if issue.auditType == .contrast, unplacedUnderBar, issue.element.map({ $0.frame.minY >= screenBottom }) ?? true { return true }
+            if issue.auditType == .dynamicType, let frame = issue.element?.frame, noteLetter.contains(frame) { return true }
             if let frame = issue.element?.frame, besidePage.contains(frame) { return true }
             let element = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "nil"
             findings.append("\(issue.auditType) \(issue.detailedDescription) element=\(element)")
