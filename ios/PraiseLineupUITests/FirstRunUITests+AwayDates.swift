@@ -12,6 +12,8 @@ extension FirstRunUITests {
         let app = endTheSignInOverAwayDates(on: .group, as: "welcome") { app in
             app.buttons["welcome-sign-in"].tap()
             app.chooseSignIn()
+            // An iPad's `section` looks once for the button that brings the sidebar out, and Welcome has none.
+            XCTAssertTrue(app.navigationBars["This Sunday"].appears(within: 20), "signing in lands on This Sunday")
         }
         XCTAssertTrue(app.staticTexts["Your songs, in your key, ready to play."].appears(within: 20), "the app goes back to Welcome")
         shoot(app, "away-ended-welcome")
