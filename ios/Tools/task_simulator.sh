@@ -48,6 +48,9 @@
 # At most two task simulators run at once on this Mac, for all tasks of all the apps that use this script together. run and up
 # boot theirs only once fewer than two others run; until then they wait in one line, first come, first served, and name the
 # simulators they wait for.
+# While a command of another task waits in that line, a task keeps one place: its next run joins the end of the line though the last one
+# left its simulator booted, and a command for a second simulator lets the others go first (one_place_per_task.sh). Else a task whose runs
+# follow each other, or that uses two simulators, holds both places for hours. With no other task waiting a task may use both.
 # A simulator up booted is never taken as waiting: it keeps its place until down, or until a run finds its task closed.
 # A simulator that does not boot, as on a Mac so loaded that launchd does not answer in time, is booted again up to $boot_tries
 # times in all, and the command keeps its turn meanwhile (boot). Only the boot is repeated, never the program: it starts after the boot.
@@ -66,6 +69,8 @@ set -e
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
 . "$here/ios_project.sh"
+# shellcheck source=ios/Tools/one_place_per_task.sh disable=SC1091
+. "$here/one_place_per_task.sh"
 # Each booted simulator holds gigabytes of the Mac's memory.
 most_running=2
 # Seconds a simulator a run left booted waits before the next run or up of any task shuts it down.
@@ -83,7 +88,8 @@ line="$shared/task-simulators"
 # <id>.idle: a run left this simulator booted, at the file's time. <id>.up: up booted it, so it is not waiting.
 # <id>.settled: this base simulator was made to the end. <process id>.bounced: the run that the Mac's line let in for that command
 # found no simulator place, or its simulator in use. <id>.run: locked while a run uses this simulator.
-# Beside the line's folder, never in it: every file there that starts with a digit is a place in the line.
+# Beside the line's folder, never in it: every file there that starts with a digit is a place in the line. Its second line names the
+# task (note_ticket).
 state="$shared/booted-simulators"
 # The prefix of each app that ran or booted a simulator with this script on this Mac, one a line. A name alone does not say
 # that a simulator is one of these: another tool's <word>-<8 hex digits> would take a place it never gives back.
@@ -452,6 +458,12 @@ say_waiting() {
   said=$1
 }
 
+# Writes $1 as the first line of this command's ticket, whose second names the task. The copies of this script in older checkouts
+# share the line and read the first line alone. Call it under lock, as another_task_waits reads it under lock.
+note_ticket() {
+  printf '%s\n%s\n' "$1" "$task" > "$line/$ticket"
+}
+
 # Joins the end of the line and returns at its front. Each command in the line has a numbered ticket file, locked on
 # descriptor 8 until leave_line, and waits for every ticket ahead of its own to be let go. The Mac lets a lock go when its
 # holder ends, however it ends, so a stopped command never blocks the line. One lock that all wait for would not do:
@@ -463,6 +475,7 @@ join_line() {
   ticket=$(($(printf '%s\n' "$ahead" | tail -n 1) + 1))
   exec 8>> "$line/$ticket"
   lockf -s 8
+  note_ticket ""
   unlock
   for number in $ahead; do
     if ! lockf -k -n -s -t 0 "$line/$number" true && [ -e "$line/$number" ]; then
@@ -470,7 +483,11 @@ join_line() {
         leave_line
         return 1
       fi
-      [ -z "${INFINITARY_LOAD_HOLD:-}" ] || echo "$$ holds-memory" > "$line/$ticket"
+      if [ -n "${INFINITARY_LOAD_HOLD:-}" ]; then
+        lock
+        note_ticket "$$ holds-memory"
+        unlock
+      fi
       say_waiting "another run is ahead"
       lockf -k -n -s "$line/$number" true || true
     fi
@@ -505,7 +522,9 @@ keep_ticket() {
   if [ -z "$ticket" ] || [ -n "$keeper" ]; then
     return 0
   fi
-  echo "$$" > "$line/$ticket"
+  lock
+  note_ticket "$$"
+  unlock
   (
     looks=0
     while :; do
@@ -545,7 +564,7 @@ hand_ticket() {
     read -r id where < "$line/$ticket" || true
   fi
   if [ "$id" = "$1" ]; then
-    echo "$2" > "$line/$ticket"
+    note_ticket "$2"
   else
     ticket=""
     keeper=""
@@ -595,14 +614,15 @@ wait_for_other_run() {
 }
 
 # Deletes closed tasks' simulators and shuts down those that waited too long, then returns once the simulator named $name
-# may boot: it runs already ($booted is set then), or fewer than $most_running others do, or one of them is waiting. The
+# may boot: it runs already ($booted is set then), or fewer than $most_running others do, or one of them is waiting. A simulator that
+# runs already needs no turn in the line, unless it only waits and another task does too. The
 # command stays at the front of the line until leave_line, after its boot, so no two commands count the same free place.
 take_place() {
   booted=""
   join_apps
   prune_closed_tasks
   expire_waiting
-  if [ "$(state_of "$udid")" = Booted ]; then
+  if [ -z "$ticket" ] && [ "$(state_of "$udid")" = Booted ] && { ! only_waits "$udid" || ! another_task_waits; }; then
     booted=1
     return 0
   fi
@@ -613,11 +633,15 @@ take_place() {
       [ -z "$placed" ] || give_back "$no_place"
       say_waiting "could not read the simulator list, reading it again"
     else
+      running=$(others_running)
+      if place_there && one_is_enough; then
+        let_others_go
+        continue
+      fi
       if [ "$(state_of "$udid")" = Booted ]; then
         booted=1
         return 0
       fi
-      running=$(others_running)
       [ "$(printf '%s\n' "$running" | grep -c .)" -ge "$most_running" ] || return 0
       if make_room; then
         [ -z "$processors" ] || return 0

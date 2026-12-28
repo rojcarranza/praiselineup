@@ -8,7 +8,12 @@
    - UpKeepsItsPlace: a simulator up booted stays booted until down.
    - KeepsItsPlace: no command boots a simulator ahead of one that joined the line before it, also when that one finds its place
      taken and waits again or its simulator does not boot, unless that one gave up its turn to a run that holds the Mac's memory
-     (Yield) or gave up its boot (GiveUp).
+     (Yield) or to another task as its own has a simulator (GoBack), or gave up its boot (GiveUp).
+   - KeepsOnePlace: a command never takes a place while its task has another simulator that is used or that up booted, and a command of
+     another task waits in the line.
+   - JoinsTheLine: a command whose simulator a run left booted joins the line, like any other, while a command of another task waits there.
+   - SomeoneElseCan: when a command goes back in the line for that, a command of another task is in it that has no simulator and so takes
+     the place: tasks never go on letting each other pass.
    - NoStandstill: while a place is free, the commands never all wait for each other.
    - OneRunAtATime: a run boots, readies and uses a simulator only while no other run does, as it first removes the app the other
      would be testing. An up does not wait for a run, nor a run for an up.
@@ -33,6 +38,9 @@
    A simulator that does not boot is booted again while its command keeps its turn, which moves nothing here, so a boot may fail any
    number of times before it works or is given up (GiveUp). The script gives up after boot_tries. With Broken = "bootLeaves" a command whose
    boot failed leaves the line and joins its end again.
+   While another task waits a task keeps one place (OneIsEnough): its command goes back to the end of the line (GoBack), and one whose
+   simulator only waits joins the line too. OwnerOf says whose a simulator is; a settings file gives one task two with TwoDevices. With
+   Broken = "keepsTwo" a command takes the place all the same, and with "skipsLine" one whose simulator is booted never joins, as before.
    Not modelled: a run started inside a run on the same simulator, which does not wait, how an app's copy knows the other app's simulators, programs run outside the script, a command killed
    outright, deleted simulators, sweep, and how long the script waits before it yields.
    Run it with python3 ios/Tools/check_specs.py TaskSimulators. *)
@@ -47,6 +55,10 @@ CONSTANTS ta, tb, tc, a1, a2, b1, z1
 Assigned == a1 :> ta @@ a2 :> ta @@ b1 :> tb @@ z1 :> tc
 \* One app's task, and two of the other's.
 AppOf == ta :> "one" @@ tb :> "two" @@ tc :> "two"
+
+\* Each of Tasks is one simulator, of a task of its own; or ta and tb are two simulators of one task.
+OwnerOf == [t \in Tasks |-> t]
+TwoDevices == ta :> ta @@ tb :> ta @@ tc :> tc
 
 vars == <<on, idle, old, mark, pinned, pc, kind, seen, line, came, inner, gone>>
 
@@ -78,6 +90,12 @@ HoldsMemory(c) == inner[c] # "no" \/ (kind[c] = "inside" /\ pc[c] # "start")
 OtherRun(c) ==
   /\ Broken # "together" /\ kind[c] # "up"
   /\ \E d \in Commands \ {c} : TaskOf[d] = TaskOf[c] /\ kind[d] # "up" /\ pc[d] \in {"boot", "running"}
+\* The simulator runs only because a run left it booted, so it gives its place to whoever needs one.
+OnlyWaits(t) == idle[t] /\ on[t] /\ ~InUse(t)
+SameTask(t, u) == OwnerOf[t] = OwnerOf[u]
+HasAnother(c) == \E t \in Tasks \ {TaskOf[c]} : SameTask(t, TaskOf[c]) /\ on[t] /\ ~OnlyWaits(t)
+AnotherWaits(c) == \E i \in 1..Len(line) : ~SameTask(TaskOf[line[i]], TaskOf[c])
+OneIsEnough(c) == HasAnother(c) /\ AnotherWaits(c)
 MemoryFree == \A c \in Commands : ~HoldsMemory(c)
 SameApp(t, u) == AppOf[t] = AppOf[u]
 \* The file of c's own that says so.
@@ -134,11 +152,11 @@ WaitAgain(c) ==
   /\ seen' = [seen EXCEPT ![c] = FALSE]
   /\ UNCHANGED <<on, idle, old, mark, pinned, kind, line, came, inner>>
 
-\* A booted simulator needs no turn in the line; any other command joins its end, but a run in the Mac's line that kept no turn
+\* A booted simulator needs no turn in the line, unless it only waits and another task does too; any other command joins its end, but a run in the Mac's line that kept no turn
 \* waits behind nobody here, as it holds memory.
 Place(c) ==
   /\ pc[c] = "place"
-  /\ IF on[TaskOf[c]]
+  /\ IF on[TaskOf[c]] /\ (Broken = "skipsLine" \/ (~InLine(c) /\ (~OnlyWaits(TaskOf[c]) \/ ~AnotherWaits(c))))
        THEN IF Outer(c)
          THEN LeaveOuter(c)
          ELSE /\ seen' = [seen EXCEPT ![c] = TRUE]
@@ -153,13 +171,29 @@ Place(c) ==
               /\ UNCHANGED <<on, idle, seen, gone>>
   /\ UNCHANGED <<old, mark, pinned, kind>>
 
+\* A place is there, but this task has one and another task waits. A run the Mac's line let in gives the memory back first.
+GoBack(c) ==
+  IF inner[c] # "no"
+    THEN GiveBack(c)
+    ELSE /\ line' = Append(Without(line, c), c)
+         /\ came' = Append(Without(came, c), c)
+         /\ UNCHANGED <<on, idle, pc, seen, inner, gone>>
+
+\* c could take a place now. Its own simulator in use, or booted by up, has its place already.
+PlaceThere(c) ==
+  LET t == TaskOf[c] IN
+  IF on[t] THEN OnlyWaits(t) ELSE Cardinality(OthersCounted(t)) < 2 \/ \E w \in Tasks : OnlyWaits(w)
+GoesBack(c) == pc[c] = "look" /\ AtFront(c) /\ PlaceThere(c) /\ OneIsEnough(c)
+
 Look(c) ==
   /\ pc[c] = "look" /\ AtFront(c)
   /\ LET t == TaskOf[c]
          place == Broken = "cap" \/ Cardinality(OthersCounted(t)) < 2
-         waiting == {w \in Tasks : idle[w] /\ on[w] /\ ~InUse(w)}
+         waiting == {w \in Tasks : OnlyWaits(w)}
      IN
-     IF Outer(c)
+     IF GoesBack(c) /\ Broken # "keepsTwo"
+       THEN GoBack(c)
+     ELSE IF Outer(c)
        THEN (on[t] \/ place \/ waiting # {}) /\ LeaveOuter(c)
      ELSE IF on[t]
        THEN /\ seen' = [seen EXCEPT ![c] = TRUE]
@@ -299,6 +333,13 @@ R15 == Cardinality(Running) <= 2
 RunHasItsSimulator == \A c \in Commands : pc[c] = "running" => on[TaskOf[c]]
 UpKeepsItsPlace == \A t \in Tasks : pinned[t] => on[t]
 KeepsItsPlace == \A c \in Commands : pc[c] = "boot" /\ ~on[TaskOf[c]] => Head(came) = c
+\* A step in which c takes a place, or keeps the one a run left it: a sized run's command only turns to the Mac's line here.
+Takes(c) == pc[c] \in {"place", "look"} /\ pc'[c] \in {"claim", "heavy"}
+KeepsOnePlace ==
+  [][\A c \in Commands : Takes(c) /\ OneIsEnough(c) => on[TaskOf[c]] /\ ~OnlyWaits(TaskOf[c])]_vars
+JoinsTheLine == [][\A c \in Commands : Takes(c) /\ OnlyWaits(TaskOf[c]) /\ AnotherWaits(c) => InLine(c)]_vars
+SomeoneElseCan ==
+  \A c \in Commands : GoesBack(c) => \E d \in Commands : InLine(d) /\ ~SameTask(TaskOf[d], TaskOf[c]) /\ ~HasAnother(d)
 NoStandstill ==
   Cardinality(Running) < 2 /\ (\E c \in Commands : pc[c] # "start") => \E c \in Commands : ENABLED Step(c)
 
@@ -312,6 +353,9 @@ RunsItsProgram == \A c \in Commands : pc[c] \notin {"never ran", "runs twice"}
 NothingHappens ==
   ~ \E c, d \in Commands : /\ TaskOf[c] # TaskOf[d] /\ pc[c] = "running" /\ pc[d] = "running"
                            /\ \E t \in Tasks : ~on[t] /\ old[t]
+\* Expected to fail: shows that a task still gets to use two simulators at once.
+OneTaskNeverUsesTwo ==
+  ~ \E c, d \in Commands : TaskOf[c] # TaskOf[d] /\ SameTask(TaskOf[c], TaskOf[d]) /\ pc[c] = "running" /\ pc[d] = "running"
 \* Expected to fail: shows that a sized run gets to run in the place whose turn it kept.
 SizedNeverRuns == ~ \E c \in Commands : inner[c] = "kept" /\ pc[c] = "running"
 =============================================================================

@@ -8,7 +8,8 @@
 # Every steady state is taken at the default and the largest text size, in light and dark, one test for each of these four looks.
 # <udid> takes all four looks one after the other on that simulator. --two builds once and takes the light looks and the dark looks
 # at the same time, on the task's two simulators through task_simulator.sh, so it is not run inside task_simulator.sh or
-# infinitary-load-axi: it waits in both lines itself. With one simulator place free the two halves run one after the other.
+# infinitary-load-axi: it waits in both lines itself. The two halves run one after the other
+# when one simulator place is free or another task waits for one.
 # PL_SHOTS_ONLY=<name>,<name> narrows it to those states. PL_SHOTS_DIR=<folder> keeps the pictures that failed.
 # Approved pictures are per device (iPhone 18 Pro, iPad Pro 11-inch); a device with none fails with "no approved picture".
 set -u

@@ -121,7 +121,7 @@ env PL_SHOTS_DIR=<evidence folder> sh ios/Tools/compare_screenshots.sh check --t
 ```
 
 It builds once, then takes the light looks on the task's simulator and the dark looks on its second one, at the same time.
-It takes both task simulator places and waits in the Mac's line itself, so never put it inside `task_simulator.sh run` or `infinitary-load-axi run`; with one place free the two halves run one after the other.
+It takes both task simulator places and waits in the Mac's line itself, so never put it inside `task_simulator.sh run` or `infinitary-load-axi run`; with one place free, or while another task waits, the two halves run one after the other.
 Shut down a simulator of your own that `up` holds first, such as a hot reload session's.
 With both places free it took 27 minutes on a 12-core Mac, a build from nothing included; the same tests took 42 minutes one after the other on one simulator, without the build.
 Its booted simulators keep the full run's speed stage waiting for a quiet Mac, so start it before or after that stage, and run `task_simulator.sh down` and `task_simulator.sh down --second` when it ends while a full run is going.
@@ -176,12 +176,15 @@ The first `start` of a release downloads it into `~/Library/Caches/praiselineup/
 - `sweep` shuts down every booted `PL-<task id>` simulator that no run is using, and `list` shows them.
 - `--second` names the task's second simulator of a device, `PL-<task id> <device> 2`, which `compare_screenshots.sh --two` uses; it takes a place like any other.
 - At most two task simulators run at once on a Mac, all tasks of all apps that use the script together (`docs/IOS-RUNS.md`); the simulators of `gate_unit_tests.sh` and the full run do not count.
-  A third `run` or `up` that finds none waiting prints `waiting in line:` with the names of the running ones, waits first come, first served, and boots once one is free; one whose own simulator is already booted does not wait.
+  A third `run` or `up` that finds none waiting prints `waiting in line:` with the names of the running ones, waits first come, first served, and boots once one is free; one whose own simulator is already booted does not wait, unless another task does.
+  While a command of another task waits in that line, a task keeps one place: its next `run` joins the end of the line though the last one left its simulator booted, and a command for its second simulator prints `another task waits for a simulator, and this task has one` and goes back to the end each time a place comes free.
+  A `run` on a simulator `up` booted, such as a hot reload session's, still starts at once, as the task has that place anyway.
+  So a task that tests on two devices while others wait gets them one after the other: give a run that waits in line a time limit of hours, not 30 minutes, and never start a run on a second simulator inside a run on the first.
   `run --processors <n> --memory-mib <n>` waits there before it takes the Mac's line, and keeps its turn there until its simulator has booted, so the runs behind it wait for the Mac's line too.
   When its place was taken meanwhile, or another run uses its simulator, it leaves the Mac's line and waits again, for a place where it stood: the inner run exits with 75 and leaves a file in `booted-simulators` that only its own outer run reads, and 75 without that file is the program's own status.
   A simulator that does not boot, as on an overloaded Mac, is booted again while the command keeps its turn, `boot_tries` times in all; each time prints `did not boot (try`.
   After the last try it prints `did not boot in`, with how many tries, and ends with simctl's status: no program was started, and a simulator it had just made is deleted again, so run the command again once the Mac is quieter.
   An `up`, and a `run` put inside `infinitary-load-axi run` by hand, keep the Mac's line's memory while they wait.
   A run with sizes that is ahead of one and still waits for the Mac's line gives up its turn after about 30 seconds, since each could wait for the other for good.
-  A simulator booted with `up`, a hot reload session's included, keeps its place until `down`, so shut it down as soon as its work is done; a task that keeps one up while it starts another device can wait for itself.
+  A simulator booted with `up`, a hot reload session's included, keeps its place until `down`, so shut it down as soon as its work is done; a task that keeps one up while it starts another device can wait for itself, and waits behind every other task.
   A list that cannot be read does not end a wait: the command reads it again.
