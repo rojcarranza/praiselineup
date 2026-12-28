@@ -893,8 +893,7 @@ class TwoAtOnce(LineOfRuns):
                         self.assertEqual(second.stdout.readline(), f"{NEW_UDID}\n")
                         self.assertEqual(self.boots(), [NEW_UDID])
                     else:
-                        said = next(line for line in second.stderr if "taking back" not in line)  # the place of the up stopped before it
-                        self.assertIn("at most 2 task simulators run at once", said)
+                        self.assertIn("at most 2 task simulators run at once", next(said for said in second.stderr if "taking back" not in said))
                         self.assertEqual(self.boots(), [])
                     self.stop(second)
                     second.communicate()

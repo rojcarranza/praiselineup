@@ -177,6 +177,8 @@ The first `start` of a release downloads it into `~/Library/Caches/praiselineup/
 - `--second` names the task's second simulator of a device, `PL-<task id> <device> 2`, which `compare_screenshots.sh --two` uses; it takes a place like any other.
 - At most two task simulators run at once on a Mac, all tasks of all apps that use the script together (`docs/IOS-RUNS.md`); the simulators of `gate_unit_tests.sh` and the full run do not count.
   A third `run` or `up` that finds none waiting prints `waiting in line:` with the names of the running ones, waits first come, first served, and boots once one is free; one whose own simulator is already booted does not wait, unless another task does.
+  A command stopped while it waits, as by its own time limit, keeps its place for an hour: run it again for the same simulator, and it prints `taking back the place in the line` and stands ahead of everything that joined after it.
+  Nobody waits for a stopped command meanwhile, so the ones behind may start before it is back.
   While a command of another task waits in that line, a task keeps one place: its next `run` joins the end of the line though the last one left its simulator booted, and a command for its second simulator prints `another task waits for a simulator, and this task has one` and goes back to the end each time a place comes free.
   A `run` on a simulator `up` booted, such as a hot reload session's, still starts at once, as the task has that place anyway.
   So a task that tests on two devices while others wait gets them one after the other: give a run that waits in line a time limit of hours, not 30 minutes, and never start a run on a second simulator inside a run on the first.

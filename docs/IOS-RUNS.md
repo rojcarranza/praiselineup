@@ -90,6 +90,9 @@ The scripts need Xcode, `python3` and macOS's `lockf`, and find the checkout two
 - While a run of another task waits in the line, a task keeps one place: its next run joins the end of the line, though the last one left its simulator booted, and its run on a second simulator lets the others go first.
   With no other task waiting, a task may use both places.
   A copy older than this rule still skips the line and keeps both.
+- A command stopped while it waits in the line, as by its own time limit, keeps its place: the next run or `up` for the same simulator takes it back if it comes within `kept_limit` seconds (`ios/Tools/simulator_line.sh`).
+  Nobody waits for the stopped one meanwhile.
+  A copy older than this deletes the kept place of a stopped command that it stood behind.
 - A simulator that does not boot, as when the Mac is so loaded that launchd does not answer in time, is booted again while the run keeps its turn, `boot_tries` times in all with `<prefix>_SIM_BOOT_PAUSE` seconds between (both in `task_simulator.sh`).
   Then the run ends with simctl's status and has started nothing; a program that did start is never repeated.
 - One run at a time uses a simulator: a second run of the same task and device waits until the first ends.

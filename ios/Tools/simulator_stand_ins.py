@@ -9,7 +9,7 @@ XCRUN = """#!/bin/sh
 # folder in $HOME. $PL_MARKS.looks notes the stored look each boot found, and $PL_MARKS.booted how many task simulators ran after
 # it. While the file $PL_FAILED_BOOTS has a line, a boot takes it and fails, leaving the simulator in the state the line names. For
 # Shutdown it prints what a Mac's simulator service logged for each of 14 boots at a load of 400 to 900; for Booted, what simctl
-# says of a simulator booted meanwhile outside the script.
+# says of a simulator booted meanwhile outside the script. With $PL_BOOT_UNTIL set a boot goes on only once that file is there.
 change() {
   lockf -k "$PL_LIST.lock" sh -c 'sed "$1" "$2" > "$2.new" && mv "$2.new" "$2"' sh "$1" "$PL_LIST"
 }
@@ -41,6 +41,7 @@ case "$1 $2" in
     mkdir -p "$HOME/Library/Developer/CoreSimulator/Devices/$PL_NEW_UDID/data"
     echo "$PL_NEW_UDID" ;;
   "simctl boot")
+    while [ -n "$PL_BOOT_UNTIL" ] && [ ! -e "$PL_BOOT_UNTIL" ]; do sleep 0.1; done
     fails=$(sed -n 1p "$PL_FAILED_BOOTS" 2> /dev/null)
     if [ -n "$fails" ]; then
       sed -i '' 1d "$PL_FAILED_BOOTS"

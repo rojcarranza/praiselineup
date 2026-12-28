@@ -413,21 +413,23 @@ class StoppedWaits(LineOfRuns):
 
     def test_a_run_that_comes_back_waits_for_the_boot_of_one_that_got_its_place_meanwhile(self):
         # Two that counted the same free place would run a third simulator (R15), which every test here counts.
-        self.env["PL_SIM_BOOT_PAUSE"] = "3"
         self.reads(booted(OPEN_UDID, BUSY_UDID))
         first_try = self.waits("run", TASK, *self.PROGRAM, says="these are running")
+        boots = self.env["PL_BOOT_UNTIL"] = os.path.join(self.tmp.name, "boots")
         behind = self.waits("run", LAST_ID, *self.PROGRAM)
+        del self.env["PL_BOOT_UNTIL"]
         self.stopped(first_try)
         self.assertIn("these are running", behind.stderr.readline())
-        with open(self.env["PL_FAILED_BOOTS"], "w") as f:
-            f.write("Shutdown\n")
         self.shuts_down(OPEN_UDID)
-        while "did not boot (try 1" not in behind.stderr.readline():
+        while not self.boots():
             self.assertIsNone(behind.poll())
+            time.sleep(0.05)
         again = self.start("run", TASK, *self.PROGRAM)
         self.assertEqual(again.stderr.readline(), self.PLACE_BACK)
+        self.assertIn("another run is ahead", again.stderr.readline())
+        open(boots, "w").close()
         self.assertEqual(behind.stdout.readline(), "started\n")
-        self.assertEqual(self.boots(), [LAST_UDID, LAST_UDID])
+        self.assertEqual(self.boots(), [LAST_UDID])
         self.shuts_down(BUSY_UDID)
         self.assertEqual(again.stdout.readline(), "started\n")
         self.assert_ends(again)
