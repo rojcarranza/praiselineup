@@ -18,6 +18,7 @@ python3 ios/Tools/check_specs.py SongSync   # one spec
 
 It needs Java 11 or later, and downloads the version of TLC it pins once.
 Every run together takes about 20 minutes, most of it two large runs of `AddSongIntake`; `DatesAndFeed` about five, `SetlistSync` and `SetlistRefused` about three each, `SessionGroups` about four, `GroupContent` one to three, and any other spec under a minute.
+`SetlistSync` also has two larger runs, `planned-with-member-two-edits` and `planned-two-leaders-two-edits`: two changes to the songs beside a tempo, a key and a Ready, which the other runs try with one; they took 11 and 17 minutes on a busy Mac.
 `TaskSimulators` took about five before its two runs with two simulators for one task, of 0.9 and 1.5 million states, were added.
 Its two runs with stopped commands (`TaskSimulators-rules-stops*`) are the largest, of 2.2 and 2.9 million states, and take about eight minutes each.
 On a Mac full of builds its largest runs can pass the script's limit of 20 minutes for one run, which it reports as no answer: run those again once the Mac is quieter.
