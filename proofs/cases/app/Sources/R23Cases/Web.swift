@@ -2,23 +2,53 @@ import Foundation
 
 @testable import PraiseLineup
 
-/// The services a phone asks: every request waits here until a case answers the oldest one, in the shape its service answers.
+/// The services a phone asks, and the lookups that ask them: every request waits here until a case answers the oldest one, in the shape its
+/// service answers.
 @MainActor
 final class Web {
     private var waiting: [(URLRequest, CheckedContinuation<Data, Never>)] = []
-    /// Every request so far, so a phone that is still working on an answer can be told from one that is done.
-    private(set) var asked = 0
-
-    func data(for request: URLRequest) async -> Data {
-        await withCheckedContinuation {
-            asked += 1
-            waiting.append((request, $0))
+    /// Lookups with something left to do before the next answer. A lookup asks for one thing at a time, so each is at work, waits here or is over.
+    private var atWork = 0 {
+        didSet {
+            precondition(atWork >= 0, "a lookup asked for two things at once, which this count cannot follow")
+            guard atWork == 0 else { return }
+            resting?.resume()
+            resting = nil
         }
     }
+    private var resting: CheckedContinuation<Void, Never>?
+
+    func start(_ lookup: @escaping @MainActor () async -> Void) {
+        atWork += 1
+        Task {
+            await lookup()
+            atWork -= 1
+        }
+    }
+
+    /// Returns once every lookup waits here or is over, however long that takes.
+    func rest() async {
+        if atWork > 0 { await withCheckedContinuation { resting = $0 } }
+    }
+
+    func data(for request: URLRequest) async -> Data {
+        await dawdle()
+        let data = await withCheckedContinuation {
+            waiting.append((request, $0))
+            atWork -= 1
+        }
+        await dawdle()
+        return data
+    }
+
+    /// A lookup is slow here on purpose, as it can be on a busy computer: a phone that waits for a while, and not for its lookups, then
+    /// answers wrong on every computer, and not only now and then on a busy one.
+    private func dawdle() async { try? await Task.sleep(for: .milliseconds(20)) }
 
     func answerOldest() {
         guard !waiting.isEmpty else { return }
         let (request, answer) = waiting.removeFirst()
+        atWork += 1
         answer.resume(returning: Data(Self.answer(to: request).utf8))
     }
 

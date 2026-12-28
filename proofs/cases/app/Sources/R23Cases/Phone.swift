@@ -43,8 +43,6 @@ final class Phone {
         let calendar: CalendarSync, push: PushModel, spotify: SpotifyAccount, status: AppStatusModel, analytics: Analytics, practice: PracticeModel
         let timer: ChordTimer
         private let settings: UserDefaults
-        /// Lookups the app started and that have not ended.
-        private(set) var running = 0
         private var timing = false, connecting = false
 
         init(
@@ -87,19 +85,11 @@ final class Phone {
             }
         }
 
-        private func start(_ lookup: @escaping @MainActor () async -> Void) {
-            running += 1
-            Task {
-                await lookup()
-                running -= 1
-            }
-        }
-
         /// As the song page times a song with no pick in Listen (`SongPageHooks.wantTiming`): find its recording, then time it.
         func time(_ song: String) {
             guard !timing, settings.object(forKey: RecordingFinder.Store.key) == nil else { return }
             timing = true
-            start { [self] in
+            web.start { [self] in
                 let finder = RecordingFinder(store: .init(defaults: settings), send: Self.send(web), appleTracks: nil)
                 let pick = await finder.find(songID: song, title: song, artist: Web.Song.artist, links: [])
                 timer.want(Phone.song(song), pick: pick, priority: .shown)
@@ -109,7 +99,7 @@ final class Phone {
         }
 
         func playlist(_ date: String) {
-            start { [self] in
+            web.start { [self] in
                 let maker = SetlistPlaylistMaker(
                     library: MusicLibrary(web: web), recordings: RememberedRecordings(defaults: settings), playlists: RememberedPlaylists(defaults: settings))
                 _ = try? await maker.make(
@@ -120,7 +110,7 @@ final class Phone {
         func connect() {
             guard !connecting else { return }
             connecting = true
-            start { [self] in
+            web.start { [self] in
                 await spotify.connect { address in
                     let state = URLComponents(url: address, resolvingAgainstBaseURL: false)!.queryItems!.first { $0.name == "state" }!.value!
                     return URL(string: "\(SpotifyRequests.redirectURI)?code=c&state=\(state)")!
@@ -129,7 +119,7 @@ final class Phone {
             }
         }
 
-        func useSpotify() { start { [self] in _ = try? await spotify.validAccessToken() } }
+        func useSpotify() { web.start { [self] in _ = try? await spotify.validAccessToken() } }
     }
 
     static func song(_ id: String) -> Song {
@@ -168,24 +158,12 @@ final class Phone {
         case "erase": app.store.wipe()
         default: fatalError("no step reads \(step)")
         }
-        await rest()
+        await app.web.rest()
     }
 
     private func relaunch() {
         Self.closed.append(app.web)
         app = App(home, settings, groupSettings, group, timings, signIn, webAnswers, calendarAccess)
-    }
-
-    /// Waits until the app has done all it can before the next answer: each lookup it runs waits on the web, or has ended.
-    private func rest() async {
-        var quiet = 0
-        var last = (-1, -1)
-        while quiet < 4 {
-            try? await Task.sleep(for: .milliseconds(2))
-            let now = (app.web.asked, app.running)
-            quiet = now == last ? quiet + 1 : 0
-            last = now
-        }
     }
 
     private func choose(_ choice: String) async {
