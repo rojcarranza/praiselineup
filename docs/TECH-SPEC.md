@@ -490,7 +490,8 @@ Only the account and sync code call `APIClient`.
   `TunerEar` turns what the tuner shows into the round's readings; every time in it is read from the trail, because a page sees only the last of the windows a batch brings.
   In tune stays `InTuneHold`'s rule; a tick goes after half a second of readings past its window and margin.
   After a finish the round has the tuner listen for all strings, and holds it to the next string only once a pitch more than `sameStringCents` from the finished string is heard, counting its 1.5, 2, 3 and 4 times as that string.
-  The next string of Drop D, DADGAD, Open D, Open G and a bass in Drop D can lie at such a multiple, so one there counts as the next string after a new pluck, which the note follower finds by its jump in loudness (`Tuner.plucks`); so does a finished string played again while it still rings.
+  The next string of Drop D, DADGAD, Open D, Open G and a bass in Drop D can lie at such a multiple, so one there counts as the next string after a new pluck, which the note follower finds by its jump in loudness (`Tuner.plucks`).
+  The same jump finds a finished string played again over its own ring, which keeps its tick and shows In tune.
   The round starts again with another instrument or tuning and with the end of the tuner's session (`Tuner.sessionsEnded`), stage mode over the page included.
   The next string is the first without a tick after the finished one, round again from the first string.
   `TuningRoundTests` tries every move in every state three strings can reach, and `TuningRoundRecordingTests` plays recorded notes through the real tuner into it.
