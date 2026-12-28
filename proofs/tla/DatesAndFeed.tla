@@ -11,6 +11,12 @@
 (*   R29  A phone with nothing left to send that has read the server since *)
 (*        its last change shows the feed the server holds.                 *)
 (*                                                                         *)
+(* And one the change that waits needs (docs/TECH-SPEC.md, Sync):          *)
+(*                                                                         *)
+(*   MineStays  A date this person changed, whose change waits or is on    *)
+(*              its way, is shown as they left it, also while another      *)
+(*              group is open.                                             *)
+(*                                                                         *)
 (* What the words mean here:                                               *)
 (*                                                                         *)
 (*   Left to send  A change waits or is on its way, or was refused and     *)
@@ -162,6 +168,8 @@ R28 ==
     (~LeftToSend /\ (\A d \in Dates : rows[d].is /= "marked") /\ read.dates >= LastDate /\ read.dates >= group.at /\ read.group >= group.at)
         => \A d \in Dates : Shown(d) = Held(d)
 
+MineStays == \A d \in Dates : Ops(d) /= {} => Shown(d) = Seen(rows[d])
+
 R29 ==
     (~LeftToSend /\ open /\ read.feed >= postsAt) => ShownPosts = HeldPosts
 
@@ -296,6 +304,7 @@ Send ==
 
 \* The answer to a save sent again can be a date somebody edited since: words edited here since the first save go again, others are taken.
 \* Where a read brought the server's copy of it, that copy goes, and everything is read again: it can hold a newer part than the answer gave.
+\* While another group is open, Home's list is made again from the rows, so it holds the date under the server's id too.
 HearTaken ==
     /\ sending.heard = "taken"
     /\ LET d == sending.row
@@ -305,6 +314,7 @@ HearTaken ==
        IN /\ rows' = IF first THEN [rows EXCEPT ![d] = [is |-> "held", words |-> IF differs /\ ~editedHere THEN dates[d].words ELSE @.words, part |-> @.part]]
                      ELSE rows
           /\ queue' = IF editedHere THEN queue \cup {[is |-> "save", row |-> d, heard |-> "none"]} ELSE queue
+          /\ home' = IF ~open /\ sending.is = "save" /\ Own(d) THEN rows' ELSE home
           /\ feed' = IF sending.is = "post" /\ feed[d] = "local" THEN [feed EXCEPT ![d] = "held"] ELSE feed
           /\ IF sending.is = "save" /\ Own(d)
                THEN /\ tried' = [tried EXCEPT ![d] = 0]
@@ -313,7 +323,8 @@ HearTaken ==
                ELSE UNCHANGED <<tried, beside, since>>
     /\ UNCHANGED removed
 
-\* A refused new date is marked, unless an edit made meanwhile sends it again. One deleted here meanwhile is gone, and the server's copy stays.
+\* A refused new date is marked, unless an edit made meanwhile sends it again. One deleted here meanwhile is gone, and the server's copy stays:
+\* its removal has no server id to name, so nothing is sent for it.
 HearRefused ==
     /\ sending.heard = "refused"
     /\ since' = IF RereadsRefused THEN 0 ELSE since
@@ -324,15 +335,16 @@ HearRefused ==
                      ELSE IF over /\ MarksRefused THEN [rows EXCEPT ![d].is = "marked"] ELSE rows
           /\ beside' = IF gone THEN [beside EXCEPT ![d] = NoRow] ELSE beside
           /\ tried' = IF gone THEN [tried EXCEPT ![d] = 0] ELSE tried
+          /\ queue' = IF gone THEN {op \in queue : op.row /= d} ELSE queue
           /\ removed' = IF sending.is = "removePost" /\ ShowsPostAgain THEN removed \ {d} ELSE removed
-    /\ UNCHANGED <<queue, feed>>
+    /\ UNCHANGED <<feed, home>>
 
 Hear ==
     /\ sending /= NoSend
     /\ HearTaken \/ HearRefused
     /\ sending' = NoSend
     /\ read' = IF sending.is \in {"save", "remove", "mark"} THEN [read EXCEPT !.dates = 0] ELSE [read EXCEPT !.feed = 0]
-    /\ UNCHANGED <<server, home, knows, open, round, full, answer, leftOut, words, spent>>
+    /\ UNCHANGED <<server, knows, open, round, full, answer, leftOut, words, spent>>
 
 \* A request or its answer is lost, which ends the round: the change on its way waits again.
 Lose ==
@@ -403,11 +415,13 @@ EndRound ==
     /\ answer' = NoAnswer
     /\ UNCHANGED <<server, rows, tried, beside, home, feed, removed, queue, sending, knows, open, full, leftOut, read, words, spent>>
 
+HomeTakes(d) == IF Ops(d) /= {} \/ Own(d) THEN home[d] ELSE Held(d)
+
 \* A full round while another group is open reads this one's members and whole date list for Home.
 ReadHome ==
     /\ round = "home"
     /\ LET stays(d) == Ops(d) /= {} \/ Own(d) IN
-          /\ home' = [d \in Dates |-> IF stays(d) THEN home[d] ELSE Held(d)]
+          /\ home' = [d \in Dates |-> HomeTakes(d)]
           /\ rows' = IF KeepsHomesRead THEN [d \in Dates |-> IF stays(d) THEN rows[d] ELSE Held(d)] ELSE rows
           /\ beside' = IF KeepsHomesRead THEN [d \in Dates |-> IF Own(d) THEN Held(d) ELSE NoRow] ELSE beside
     /\ knows' = [joined |-> group.joined, leads |-> group.leads]

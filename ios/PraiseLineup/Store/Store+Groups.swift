@@ -378,6 +378,12 @@ extension SavedState {
         groups[id.uuidString] = group
     }
 
+    /// Lists the current group's dates for Home and Calendar from its rows, when `inGroup` runs on a group that is not open.
+    mutating func listParkedDates() {
+        guard let focus, focus != openGroupID else { return }
+        groups[focus.uuidString]?.listDates(for: person?.user.id)
+    }
+
     /// The groups that are not the current one, by church id: what a person sees listed beside the open group, kept with their rows.
     var parked: [String: ParkedGroup] {
         get { groups.filter { $0.key != currentKey } }

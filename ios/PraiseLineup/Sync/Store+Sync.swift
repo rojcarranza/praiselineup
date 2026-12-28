@@ -433,6 +433,9 @@ extension Store {
     func applyDateSaved(_ dto: DateDTO, replacing localID: String) {
         let id = dto.id.uuidString
         let editedHere = state.sync?.firstSaves[localID]?.dateWords ?? []
+        // Still listed under the local id, the date's calendar event would be taken away and written again, without the alerts and notes the
+        // person gave it.
+        defer { mutate { $0.listParkedDates() } }
         renameService(localID, to: id)
         guard let date = state.services?.first(where: { $0.id == id }) else { return }
         let differing = state.sundayBody(date).words(otherThan: DateBody(dto))
