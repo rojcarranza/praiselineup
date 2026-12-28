@@ -134,7 +134,7 @@ The parts where people, phones, late answers or a restart can come between two m
 | Changes waiting to be sent | The outbox, inside the same store | Sent in order when online. |
 | Session token | Keychain (`KeychainSessionStorage`) | Never in defaults or files. |
 | Spotify tokens | Keychain, marked "this device only" | Nothing reaches the server. Erasing the phone removes them. |
-| This Sunday and reminder songs | App Group `group.com.rojcarranza.praiselineup`: `this-sunday.json`, `reminder-songs.json` | Written by the app, read by the widget and the extension. |
+| This Sunday, the share panel's list and reminder songs | App Group `group.com.rojcarranza.praiselineup`: `this-sunday.json`, `add-to.json`, `reminder-songs.json` | Written by the app, read by the widget, the share extension and the notification extension. Erasing the phone deletes them, and the app writes them again from the erased store. |
 | Diagnostics waiting to go | A folder in Application Support | Removed once the server answers 2xx, or 400, 404, 413 or 422. Any other answer keeps it for the next launch or sign-in. |
 | Small settings | User defaults | Includes the server override `plServer` (a launch argument `-plServer` sets it for tests) and the owner flag per account. |
 
@@ -338,11 +338,11 @@ The proof leaves out a leader's page turn, which sends the page of their own lay
 It does not cover a drawing a leader shares, which carries the leader's own key, capo and lyrics view and shows to teammates only in that view: the team is meant to see it in the key it was drawn in (PRD 6.1).
 R23's proof is of a design of everything the app keeps on the device for a Just me player, and of the lookups and sign-ins whose answers are still on their way: for any order of what they did before Start over, nothing of theirs is kept after it, whichever answers, returns to the app and restarts follow.
 One thing stays, and only while the app has no Calendar access: which calendar entries it wrote, so it can remove them once access is back.
-`proofs/cases/R23.sh` ties it to the app: the program `R23Cases` in `proofs/cases/app/` plays the cases in `proofs/cases/R23.txt` on the app's own store, settings, lookups and erase code, one pretend phone a case, and lists everything left in its settings, its folders and the web answers it kept.
+`proofs/cases/R23.sh` ties it to the app: the program `R23Cases` in `proofs/cases/app/` plays the cases in `proofs/cases/R23.txt` on the app's own store, settings, lookups and erase code, one pretend phone a case, and lists everything left in its settings, its folders, the lists it writes for the widget and the share panel, and the web answers it kept.
 The web, the calendar, the Keychain and the recording players are stand-ins there.
-In some cases the phone is full: its store folder refuses the emptied store's file, so only the erase's own delete removes the old one.
+In some cases the phone is full: its folders refuse the emptied store's file and those lists, so only the erase's own deletes remove the old ones.
 Each step waits until every lookup is over or waits for the web, however long that takes, and the stand-in for the web is slow on purpose, so a busy computer gives the same answers as an idle one.
-The cases do not reach the lines of `AppDependencies` that hand the erase its parts, what Apple's and Spotify's own code keeps, what else a full phone refuses to write (its settings and the lists the widget and the share panel read), or a song opened from another app that still waits for its review.
+The cases do not reach the lines of `AppDependencies` that hand the erase its parts, what Apple's and Spotify's own code keeps, whether a full phone also refuses to save the settings, the song names kept for the day-before reminder, which a Just me player has none of, when iOS draws the widget again, or a song opened from another app that still waits for its review.
 R2 and R5 hold in the spec for every order of two leaders' phones, two edits, one lost answer and a deletion, but without a leader removing a song: the spec's `SongSync-planned-removal*` runs cover that, by hand with `ios/Tools/check_specs.py` and for an Edit chart that always asks, and the replay plays removals on the app on each push.
 `proofs/cases/R2.sh` and `R5.sh` tie them to the app: the program `SongSyncCases` in `proofs/cases/app/` plays the order that breaks each rule in the spec, and other orders like it, on two phones, and holds the rule after every step.
 It makes the calls the screens make, and a pretend server answers.

@@ -1,6 +1,7 @@
 import Domain
 import Foundation
 import PracticeAudio
+import WidgetKit
 
 /// Erasing this device (`Store.wipe`: Start over, and a sign-out or an account deletion that erases) leaves none of the person's
 /// choices behind, as the Start over dialog and the privacy page say: each owner forgets its own, on screen at once and on the device,
@@ -24,10 +25,12 @@ struct DeviceErase {
     var defaults: UserDefaults = DataRoot.defaults
     /// The app group's settings, which the share panel writes; nil on a build without the app group.
     var groupDefaults: UserDefaults? = ShareHandOff.groupDefaults()
-    /// The app group's folder, where a song saved in the share panel waits for the app; nil on a build without the app group.
+    /// The app group's folder, where a song saved in the share panel waits for the app and the app keeps the lists its widget, its share
+    /// panel and its notification extension read; nil on a build without the app group.
     var groupFolder: URL? = ShareHandOff.folder()
     /// Answers iOS kept for the app: `URLSession.keepingNoAnswers` keeps none, but earlier builds asked with the shared session.
     var webAnswers: URLCache = .shared
+    var reloadWidgets: @MainActor () -> Void = { WidgetCenter.shared.reloadAllTimelines() }
     var appIcon: @MainActor (PLLightThemeToken) -> Void = { $0.useAppIcon() }
 
     /// Answers the task that tells the push registration no kind is muted any more: a signed-out device has no registration, so it
@@ -51,6 +54,7 @@ struct DeviceErase {
         analytics.forgetInstall()
         ShareHandOff.forgetLastPick(in: groupDefaults)
         forgetSharedSongs()
+        forgetPublishedLists()
         webAnswers.removeAllCachedResponses()
         push.settings.forget()
         practice.forget()
@@ -64,6 +68,19 @@ struct DeviceErase {
             FileManager.default.fileExists(atPath: folder.path)
         else { return }
         PLLog.attempt("Erasing the songs waiting from the share panel", in: PLLog.share) { try FileManager.default.removeItem(at: folder) }
+    }
+
+    /// The app writes each list again from the emptied store, but a phone with no free space refuses that write and would keep the old list,
+    /// titles and all. A delete needs no space, and each reader takes a missing list as a new install's. The widgets are asked here, since
+    /// `WidgetSnapshot` asks only when the list it would write has changed.
+    private func forgetPublishedLists() {
+        guard let groupFolder else { return }
+        for name in [NextDateSnapshot.fileName, AddToSnapshot.fileName, ReminderSongs.fileName] {
+            let list = groupFolder.appendingPathComponent(name)
+            guard FileManager.default.fileExists(atPath: list.path) else { continue }
+            PLLog.attempt("Erasing a list the app group shares", in: PLLog.share) { try FileManager.default.removeItem(at: list) }
+        }
+        reloadWidgets()
     }
 
     /// `Store.wipe` has just saved the emptied store over the old file, but a phone with no free space refuses that write and keeps the old

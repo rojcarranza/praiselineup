@@ -3,15 +3,15 @@
 
 Start over leaves none of the person's songs, choices or marks on the device (`docs/PRD.md`, 6.6 rule 9).
 
-This is a design of one phone in Just me. The person adds songs and notes, makes every choice the app keeps, picks recordings in Listen, saves
-songs in the share panel and signs in to Spotify, in any order and as often as they like. The app looks things up for them, and an answer can
+This is a design of one phone in Just me. The person adds songs and notes, fills their setlist, makes every choice the app keeps, picks
+recordings in Listen, saves songs in the share panel and signs in to Spotify, in any order and as often as they like. The app looks things up for them, and an answer can
 come at any later time, or never. The app is closed and opened again, and its store's file can be found broken, which keeps that file aside.
 
 What the phone keeps is a list of entries, each named by where it is kept. A setting is named by its key, letter by letter, because Start over
 finds the keys that carry a song's or a date's id by how they begin.
 
-The theorem says: whatever happened before Start over, and whatever answers, launches and returns to the app come after it, the phone keeps two
-things at most. One is the mark that an old tool's files were cleared, which says nothing of the person. The other is the list of calendar
+The theorem says: whatever happened before Start over, and whatever answers, launches, returns to the app and lists written again come after
+it, the phone keeps two things at most. One is the mark that an old tool's files were cleared, which says nothing of the person. The other is the list of calendar
 events the app still has to take away, and only while the person keeps the app out of Calendar (`docs/TECH-SPEC.md`, section 7).
 
 An answer still on its way at Start over is dropped, which is what `Lookup.wanted` is for: before, the title of a song the app was timing came
@@ -19,11 +19,12 @@ back on the phone after Start over. `Entry.erased` lists what Start over clears;
 were not on it.
 
 Start over saves the emptied store over the old file, and a phone with no room refuses that write. So the erase deletes the file as well, and a
-delete needs no room.
+delete needs no room. The lists the app writes for its widget and its share panel are the same: it writes them again from the emptied store,
+which a phone with no room refuses, so the erase deletes them too.
 
-Not in it: what else a full phone refuses to write (its settings, the lists the widget and the share panel read), what a view redraws after
-Start over, two songs timed at once (`proofs/tla/ChordTimingStays.tla` has the timer's line), and what a new install then does by itself with
-the starter songs.
+Not in it: whether a full phone refuses to write its settings, the song names kept for the practice reminder (a phone in Just me keeps none), when
+iOS draws the widget again, what a view redraws after Start over, two songs timed at once (`proofs/tla/ChordTimingStays.tla` has the timer's
+line), and what a new install then does by itself with the starter songs.
 -/
 
 abbrev Text := List Char
@@ -33,6 +34,12 @@ inductive Entry where
   /-- A song in the store's file. -/
   | song (id : Text)
   | note (song : Text)
+  /-- A song in the person's setlist, in the store's file. -/
+  | setlist (song : Text)
+  /-- A song named in the list the app writes for its widget. -/
+  | widget (song : Text)
+  /-- A song named in the list the app writes for its share panel, which tells which songs are already in the library. -/
+  | addTo (song : Text)
   /-- A store file the app could not read, kept aside with all it holds. -/
   | copy
   | setting (key : Text)
@@ -126,7 +133,7 @@ def erasedPrefixes : List Text :=
 def Entry.erased (access : Bool) : Entry → Bool
   | .setting key => erasedKeys.contains key || erasedPrefixes.any (·.isPrefixOf key) || (access && key == calendarEvents)
   | .panel key => key == shareTarget
-  | .song _ | .note _ | .copy | .shared _ | .timing _ | .spotify | .web _ => true
+  | .song _ | .note _ | .setlist _ | .widget _ | .addTo _ | .copy | .shared _ | .timing _ | .spotify | .web _ => true
 
 /-! ## The phone -/
 
@@ -152,6 +159,10 @@ structure State where
 inductive Event where
   | save (song : Text)
   | note (song : Text)
+  /-- The person adds a song and puts it in their setlist. -/
+  | plan (song : Text)
+  /-- The app writes the widget's and the share panel's lists from what it holds, on a phone that has room for them or not. -/
+  | publish (room : Bool)
   | choose (c : Choice)
   | opens (song : Text)
   | pick (p : Pick) (song : Text)
@@ -196,8 +207,18 @@ def pickedUp : Entry → Entry
   | e => e
 
 def inStoreFile : Entry → Bool
-  | .song _ | .note _ => true
+  | .song _ | .note _ | .setlist _ => true
   | _ => false
+
+def isListed : Entry → Bool
+  | .widget _ | .addTo _ => true
+  | _ => false
+
+/-- What the app's lists name because of an entry: the widget shows the setlist, and the share panel knows every song the library holds. -/
+def listed : Entry → Option Entry
+  | .setlist x => some (.widget x)
+  | .song x => some (.addTo x)
+  | _ => none
 
 /-- What is left once Start over has saved the emptied store over the old file, which a phone with no room refuses. -/
 def emptied (s : State) (room : Bool) : List Entry := if room then s.held.filter (!inStoreFile ·) else s.held
@@ -205,6 +226,8 @@ def emptied (s : State) (room : Bool) : List Entry := if room then s.held.filter
 def after (s : State) : Event → State
   | .save x => s.keep [.song x]
   | .note x => s.keep [.note x]
+  | .plan x => s.keep [.song x, .setlist x]
+  | .publish room => if room then { s with held := s.held.filterMap listed ++ s.held.filter (!isListed ·) } else s
   | .choose .shareTarget => s.keep [.panel _root_.shareTarget]
   | .choose .calendar => if s.access then s.keep [.setting calendarSwitch, .setting calendarEvents] else s
   | .choose c => s.keep (c.keys.map fun key => .setting key.toList)
@@ -231,9 +254,10 @@ def run (history : List Event) : State := history.foldl after new
 
 end State
 
-/-- What can still happen to a phone nobody uses after Start over: late answers, launches and returns to the app, and Calendar taken away. -/
+/-- What can still happen to a phone nobody uses after Start over: late answers, launches and returns to the app, the lists written again, with
+room for them or not, and Calendar taken away. -/
 def Event.byItself : Event → Bool
-  | .answer | .front | .relaunch | .noAccess => true
+  | .answer | .front | .relaunch | .publish _ | .noAccess => true
   | _ => false
 
 /-! ## The proof -/
@@ -298,12 +322,26 @@ private theorem held_before {s : State} {room : Bool} {e : Entry} (mem : e ∈ s
   · exact mem
   · exact (List.mem_filter.mp mem).1
 
+private theorem listed_erased {old new : Entry} (h : State.listed old = some new) (access : Bool) : new.erased access = true := by
+  cases old <;> simp only [State.listed, Option.some.injEq, reduceCtorEq] at h <;> subst h <;> rfl
+
 private theorem Sound.after {s : State} (h : Sound s) (e : Event) : Sound (s.after e) := by
   have one : ∀ {x : Entry}, Known x → ∀ e ∈ [x], Known e := fun k e mem => List.mem_singleton.mp mem ▸ k
   have mark : Known (.setting launchMark) := fun _ => .inr (.inl rfl)
   cases e with
   | save x => exact h.keep (one (known_cleared fun _ => rfl))
   | note x => exact h.keep (one (known_cleared fun _ => rfl))
+  | plan x =>
+    refine h.keep fun e mem => known_cleared fun _ => ?_
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl <;> rfl
+  | publish room =>
+    simp only [State.after]
+    split
+    · refine ⟨fun e mem => (List.mem_append.mp mem).elim (fun new => ?_) (fun old => h.1 e (List.mem_filter.mp old).1), h.2⟩
+      obtain ⟨old, _, names⟩ := List.mem_filterMap.mp new
+      exact known_cleared (listed_erased names)
+    · exact h
   | opens x => exact h.keep (one (known_cleared fun access => by cases access <;> decide))
   | share x => exact h.keep (one (known_cleared fun _ => rfl))
   | read x => exact h.keep (one (known_cleared fun _ => rfl))
@@ -406,6 +444,13 @@ private theorem Cleared.after {s : State} (h : Cleared s) (e : Event) (alone : e
     rcases h.1 old was with rfl | ⟨rfl, off⟩
     · exact .inl rfl
     · exact .inr ⟨rfl, off⟩
+  | publish room =>
+    simp only [State.after]
+    split
+    · refine ⟨fun e mem => (List.mem_append.mp mem).elim (fun new => ?_) (fun old => h.1 e (List.mem_filter.mp old).1), h.2⟩
+      obtain ⟨old, was, names⟩ := List.mem_filterMap.mp new
+      rcases h.1 old was with rfl | ⟨rfl, _⟩ <;> cases names
+    · exact h
   | noAccess => exact ⟨fun e mem => (h.1 e mem).elim .inl fun k => .inr ⟨k.1, rfl⟩, h.2⟩
   | relaunch => exact ⟨fun e mem => (List.mem_cons.mp mem).elim .inl (h.1 e), by simp [State.after]⟩
   | _ => cases alone
@@ -446,6 +491,13 @@ example :
 example :
     let phone := State.run [.save grace]
     Entry.song grace ∈ phone.emptied false ∧ Entry.song grace ∉ (phone.after (.startOver false)).held := by decide
+
+/-- The widget and the share panel name the song, and a phone with no room keeps those lists when the app writes them again from an emptied store:
+saving it alone would leave both. -/
+example :
+    let phone := State.run [.plan grace, .publish true]
+    ∀ e ∈ [Entry.widget grace, .addTo grace],
+      e ∈ ({ phone with held := phone.emptied true }.after (.publish false)).held ∧ e ∉ (phone.after (.startOver true)).held := by decide
 
 /-- The next person's answers are kept: only those asked before Start over are dropped. -/
 example : Entry.spotify ∈ (State.run [.connect, .startOver true, .answer, .connect, .answer, .answer]).held := by decide

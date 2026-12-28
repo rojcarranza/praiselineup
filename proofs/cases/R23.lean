@@ -21,6 +21,9 @@ def named {α : Type} (names : List (String × α)) (name : String) : IO α := m
 def readEvent : List String → IO Event
   | ["save", x] => return .save x.toList
   | ["note", x] => return .note x.toList
+  | ["plan", x] => return .plan x.toList
+  | ["publish"] => return .publish true
+  | ["publish", "full"] => return .publish false
   | ["choose", c] => return .choose (← named choices c)
   | ["open", x] => return .opens x.toList
   | ["pick", p, x] => return .pick (← named picks p) x.toList
@@ -42,6 +45,9 @@ def readEvent : List String → IO Event
 def shown : Entry → String
   | .song x => s!"song/{String.ofList x}"
   | .note x => s!"note/{String.ofList x}"
+  | .setlist x => s!"setlist/{String.ofList x}"
+  | .widget x => s!"widget/{String.ofList x}"
+  | .addTo x => s!"add-to/{String.ofList x}"
   | .copy => "copy"
   | .setting key => s!"settings/{String.ofList key}"
   | .panel key => s!"panel/{String.ofList key}"

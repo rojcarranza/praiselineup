@@ -26,6 +26,7 @@ final class Phone {
         timings = home.appendingPathComponent("ChordTimings.json")
         settings = UserDefaults(suiteName: appSuite)!
         groupSettings = UserDefaults(suiteName: groupSuite)!
+        try! FileManager.default.createDirectory(at: group, withIntermediateDirectories: true)
         app = App(home, settings, groupSettings, group, timings, signIn, webAnswers, calendarAccess)
     }
 
@@ -75,7 +76,7 @@ final class Phone {
                 storeFile: StoreFile.url(in: folder), chordTimer: timer, recentlyOpened: recent, settings: display, metronome: metronome,
                 stageFocus: focus, calendar: calendar, push: push, spotify: spotify, playback: SpotifyPlayback(), appStatus: status,
                 analytics: analytics, practice: practice, defaults: settings, groupDefaults: groupSettings, groupFolder: group,
-                webAnswers: webAnswers, appIcon: { _ in })
+                webAnswers: webAnswers, reloadWidgets: {}, appIcon: { _ in })
             store.onWiped = { erase.run() }
         }
 
@@ -132,10 +133,17 @@ final class Phone {
     func make(_ step: [String]) async {
         let value = step.count > 1 ? step[1] : ""
         switch step[0] {
-        case "save":
-            // First run asks first, on a new install and after Start over.
-            if !app.store.isJustMe { app.store.startJustMe() }
-            guard app.store.add(Self.song(value)) else { fatalError("the song was not saved") }
+        case "save": save(value)
+        case "plan":
+            save(value)
+            var setlist = app.store.setlist
+            if !setlist.songIDs.contains(value) { setlist.songIDs.append(value) }
+            app.store.saveSetlist(setlist)
+        case "publish" where value == "full":
+            refuseNewFiles(true, in: group)
+            for list in publish() where (try? list.get()) != nil { fatalError("a phone with no room took a list") }
+            refuseNewFiles(false, in: group)
+        case "publish": for list in publish() { try! list.get() }
         case "note": app.store.setLineNote("softly", for: value, section: 0, line: 0)
         case "choose": await choose(value)
         case "open": app.recent.opened(value)
@@ -157,19 +165,33 @@ final class Phone {
             try! Data("no store".utf8).write(to: home.appendingPathComponent("store/church.json"))
             relaunch()
         case "erase" where value == "full":
-            refuseNewFiles(true)
+            refuseNewFiles(true, in: home.appendingPathComponent("store"))
             app.store.wipe()
-            refuseNewFiles(false)
+            refuseNewFiles(false, in: home.appendingPathComponent("store"))
         case "erase": app.store.wipe()
         default: fatalError("no step reads \(step)")
         }
         await app.web.rest()
     }
 
-    /// Has the store's folder answer as on a phone with no room: a new file is refused, so the store's save is too, and a delete works. A folder
-    /// nobody may write to refuses deletes as well, so it takes an access control list.
-    private func refuseNewFiles(_ refused: Bool) {
-        let folder = home.appendingPathComponent("store")
+    private func save(_ song: String) {
+        // First run asks first, on a new install and after Start over.
+        if !app.store.isJustMe { app.store.startJustMe() }
+        guard app.store.add(Self.song(song)) else { fatalError("the song was not saved") }
+    }
+
+    /// As `keepsWidgetCurrent` and `keepsShareTargetsCurrent` write the two lists, whose `publish` only logs a write the phone refused.
+    private func publish() -> [Result<Void, Error>] {
+        [
+            Result { try WidgetSnapshot.make(from: app.store).write(in: group) },
+            Result { try SharedSongsSnapshot.make(from: app.store).write(in: group) },
+        ]
+    }
+
+    /// Has a folder answer as on a phone with no room: a new file is refused, so an atomic save is too, and a delete works. A folder nobody may
+    /// write to refuses deletes as well, so it takes an access control list.
+    private func refuseNewFiles(_ refused: Bool, in folder: URL) {
+        // To a folder, this list's word for a new file is write.
         let rule = refused ? "group:ABCDEFAB-CDEF-ABCD-EFAB-CDEF0000000C:everyone:12:deny:write\n" : ""
         guard let list = acl_from_text("!#acl 1\n\(rule)") else { fatalError("no access control list: errno \(errno)") }
         defer { acl_free(UnsafeMutableRawPointer(list)) }
@@ -246,12 +268,14 @@ final class Phone {
                 let state = try! JSONDecoder().decode(SavedState.self, from: Data(contentsOf: folder.appendingPathComponent(name)))
                 for song in state.ownSongs + state.looseRows.songs { found.insert("song/\(song.id)") }
                 for (song, notes) in state.lineNotes where !notes.isEmpty { found.insert("note/\(song)") }
+                for song in state.setlist?.songIDs ?? [] { found.insert("setlist/\(song)") }
             } else {
                 found.insert("store/\(name)")
             }
         }
         for key in (settings.persistentDomain(forName: appSuite) ?? [:]).keys { found.insert("settings/\(key)") }
         for key in (groupSettings.persistentDomain(forName: groupSuite) ?? [:]).keys { found.insert("panel/\(key)") }
+        for song in Self.listed(in: group).subtracting(Self.appsOwn) { found.insert(song) }
         for file in ShareHandOff.pending(in: group) { found.insert("shared/\(file.file.song.id)") }
         if let data = try? Data(contentsOf: timings) {
             for song in try! JSONDecoder().decode([String: ChordTimingStore.Entry].self, from: data).keys { found.insert("timing/\(song)") }
@@ -261,4 +285,21 @@ final class Phone {
         where webAnswers.cachedResponse(for: URLRequest(url: URL(string: "https://api.invalid/\(page)")!)) != nil { found.insert("web/\(page)") }
         return found.sorted()
     }
+
+    /// The songs the widget's and the share panel's lists name, whoever they are from.
+    private static func listed(in group: URL) -> Set<String> {
+        let panel = AddToSnapshot.read(in: group)?.held.flatMap(\.ids) ?? []
+        return Set((NextDateSnapshot.read(in: group)?.songs ?? []).map { "widget/\($0.title)" } + panel.map { "add-to/\($0)" })
+    }
+
+    /// The songs the app itself puts in those lists on a new install, where nobody has added any.
+    private static let appsOwn: Set<String> = {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("new-install-\(UUID().uuidString)")
+        try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = Store(directory: nil)
+        try! WidgetSnapshot.make(from: store).write(in: folder)
+        try! SharedSongsSnapshot.make(from: store).write(in: folder)
+        return listed(in: folder)
+    }()
 }
