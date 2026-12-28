@@ -561,6 +561,29 @@ final class GroupsTests: XCTestCase {
         XCTAssertEqual(store.churchName, "New Life Church", "the open group stays open")
     }
 
+    /// Intent (R30): a leader of one group has the editor open on a song of their own, which their other device deletes. Saved as a new song it is
+    /// still their own; it had become the group's, and left the phone with it.
+    func testALeadersOwnSongDeletedElsewhereAndSavedAsNewStaysTheirs() async throws {
+        let (account, store) = try await twoGroups()
+        leadBoth(store)
+        await leave(bandID, rest: [church], account)
+        XCTAssertTrue(store.add(shenandoah, to: .mine))
+        let song = try XCTUnwrap(store.song("shenandoah"))
+        let target = store.editorTarget(editing: song, picked: nil)
+        let opening = store.editorOpening(song)
+        store.mergeOwnSongs([OwnSongDTO(id: song.id, body: "{}", updatedAt: Date(timeIntervalSinceNow: 60), deleted: true)])
+        XCTAssertNil(store.song("shenandoah"), "the delete arrived")
+
+        let draft = SongEditorDraft(song: song)
+        let id = store.newSongID(ccli: draft.ccli, title: draft.title)
+        store.addTarget = target
+        store.saveAgain(draft.song(existing: nil, id: id), openedOn: opening)
+        XCTAssertEqual(store.song(id)?.own, true)
+        XCTAssertFalse(store.outbox.contains(.song(id)), "the group's server never hears of it")
+        await leave(churchID, rest: [], account)
+        XCTAssertEqual(store.song(id)?.title, "Shenandoah")
+    }
+
     func testAddingMySongToAGroupGivesTheGroupItsOwnCopyAndMineStays() async throws {
         let (_, store) = try await twoGroups()
         store.mutate { $0.account?.church?.role = .leader }
