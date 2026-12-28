@@ -95,8 +95,15 @@ final class GroupEventsUITests: UITestCase {
         let folder = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] ?? ""
         try XCTSkipIf(folder.isEmpty, "PL_SHOTS_DIR is not set; this only runs on request")
         try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        // A question exists before it has faded in, so a picture counts once the next one is the same.
         func shoot(_ name: String) throws {
-            try XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
+            var last = Data()
+            for _ in 0..<20 {
+                let now = XCUIScreen.main.screenshot().pngRepresentation
+                if now == last { return try now.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png")) }
+                last = now
+            }
+            XCTFail("\(name) kept moving")
         }
         let leader = launch("schedule", "events=solo-leader")
         XCTAssertTrue(leader.buttons["new-church-event"].appears(within: 10))
