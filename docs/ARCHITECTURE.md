@@ -314,6 +314,8 @@ R10 is stated in the spec `proofs/tla/PushRegistration.tla`, and waits for a fix
 R12 is checked on the spec `proofs/tla/SoundSession.tla`.
 R15 is checked on the spec `proofs/tla/TaskSimulators.tla`.
 R16 is stated in the spec `proofs/tla/GroupContent.tla`, and waits for a fix.
+R25 is stated in the spec `proofs/tla/StageOffline.tla`, and waits for a fix.
+R26 is stated in the spec `proofs/tla/StageQuiet.tla`, and waits for a fix.
 R28 and R29 are stated in the spec `proofs/tla/DatesAndFeed.tla`, and wait for a fix.
 R32 has a Lean proof, `proofs/Rules/R32.lean`, of a design the app does not follow yet, and waits for a fix.
 The others have no spec or proof yet, and each one's piece writes it: a TLA+ spec where the rule turns on the order of events, a Lean proof where it must hold for every input.
@@ -383,6 +385,19 @@ The program `OutsideGroupReplay` in `proofs/cases/app/` plays the orders in `pro
 `sh proofs/cases/app/replay.sh OutsideGroupReplay < proofs/cases/app/outside-group.txt` runs it by hand, and it fails until the fix; the fix adds the rule's own script to `proofs/cases/`, which runs its lines on every push.
 It repeats the lines of `RootView`, `StageView` and the reminder's view that say when each place is drawn again, and stands in for the calendar, the Lock Screen and the system's list of reminders.
 It leaves out what the server answers or pushes to a person outside a group, a notification already shown, a calendar date that has passed, which stays as the person's own record, and a calendar the app may no longer write to.
+R25 does not hold today ([#1542](https://github.com/rojcarranza/praiselineup/issues/1542)): Home offers stage mode for a date of a group that is not open, but the phone keeps no setlist for a date published since that group was last opened, so with no connection there is nothing to play.
+The rule is held for every date with songs that Home lists: stage mode opens for it with no connection, with the setlist and songs the phone last read, and a set that plays goes on when the connection goes.
+The spec keeps it once a sync round keeps the setlist of every date it lists, and lists a date only with its setlist, for every order of new dates, lost connections and restarts that `proofs/tla/R25.cfg` allows; it also holds that a new date is listed in the end, so the rule is not kept by offering less.
+The program `StageReplay` in `proofs/cases/app/` plays the orders in `proofs/cases/app/stage-offline.txt` on the app's own store, sign-in, sync and stage run, with a pretend server of two groups, and holds the rule after every step.
+`sh proofs/cases/app/replay.sh StageReplay < proofs/cases/app/stage-offline.txt` runs it by hand, and it fails until the fix; the fix adds the rule's own script to `proofs/cases/`, which runs its lines on every push.
+It repeats the lines of `RootView` and `LineupScreen` that start a set, and does not reach what the screen draws, the leader's place, which is R7's and R8's, or the real server's code.
+R26 does not hold today ([#1591](https://github.com/rojcarranza/praiselineup/issues/1591)): when a sync during a set finds that a teammate changed a song the person also edited, the question about the two versions closes stage mode and shows in its place.
+A set started by Siri or a widget over that question opens and puts it away, but the app does not ask it again after the set.
+In this rule, a set plays from the moment the person starts it until they end it, with the app in front, and a sound the person starts there is not the app's own.
+The spec keeps the rule once the question waits for the end of the set, for every order of pushes, reminders, sets, saves and midnight that `proofs/tla/R26.cfg` allows; it also holds that a question a set held back is asked afterwards, so the rule is not kept by dropping it.
+`StageReplay` plays the orders in `proofs/cases/app/stage-quiet.txt` too, on the app's own push code, and `sh proofs/cases/app/replay.sh StageReplay < proofs/cases/app/stage-quiet.txt` fails until the fix.
+The alert and the stage mode cover are drawn by iOS, so the replay repeats what an iPhone simulator showed: the alert closes the cover when a question comes up, and the cover puts the alert away when a set starts.
+It does not reach the sounds that `StageView` stops as it opens, a push that comes while the app is behind another one, which the system shows without asking the app, or an iPad.
 R27 does not hold today, in three cases that all lie in how the practice reminder is handed to the system.
 Two plans made close together can both be handed over, so a reminder the newer one left out still comes ([#1523](https://github.com/rojcarranza/praiselineup/issues/1523)); a planned reminder moves with the phone's time zone, so after a trip it can come within 3 hours of a date ([#1557](https://github.com/rojcarranza/praiselineup/issues/1557)); and stage mode holds back only the reminder of the day it runs on, so one after midnight comes while the app runs behind another ([#1558](https://github.com/rojcarranza/praiselineup/issues/1558)).
 The proof is of a design of one phone, its dates, its clock and time zone, stage mode, the plans on their way to the system and the server's day-before reminder.
@@ -406,7 +421,7 @@ The program `R32Cases` in `proofs/cases/app/` plays the cases in `proofs/cases/R
 `sh proofs/cases/app/run.sh R32Cases < proofs/cases/R32.txt` runs it by hand, and its answers differ from the design's until the fix; the fix adds the rule's own script to `proofs/cases/`, which compares them on every push.
 The cases do not reach the real server's code, a refresh that fails for one group only, or a chart that was open when its licence ended.
 R1, R2, R3, R4, R5, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.
-R3, R4, R9, R10, R11, R16, R17, R19, R27, R28, R29, R32 and R33 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 4, 16, 22, 23, 29 and 30 and the paragraphs on R3, R9, R10, R11, R16, R19, R27, R28, R29 and R32 above say.
+R3, R4, R9, R10, R11, R16, R17, R19, R25, R26, R27, R28, R29, R32 and R33 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 4, 14, 15, 16, 22, 23, 29 and 30 and the paragraphs on R3, R9, R10, R11, R16, R19, R25, R26, R27, R28, R29 and R32 above say.
 Listing a rule does not show that the app keeps it.
 Three rules of PRD section 6.6 are not listed, and this check does not hold them:
 

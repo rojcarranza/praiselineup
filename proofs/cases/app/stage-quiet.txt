@@ -1,0 +1,13 @@
+full ; start choir ; comes post ; comes lineup ; comes rota ; comes unavailable => plays Holy
+full ; start choir ; comes moved ; comes reminder ; comes report ; comes event => plays Holy
+full ; start choir ; comes practice ; comes unheard-of => plays Holy
+full ; comes post ; start choir ; comes post ; exit ; comes post => closed
+full ; start choir ; offline ; comes practice ; online ; light => plays Holy
+full ; start choir ; edit choir ; light ; comes lineup => plays Holy+
+full ; offline ; save ; edit choir ; online ; light => closed, and shows the question about Holy, Anna's words
+full ; offline ; save ; edit choir ; online ; light ; answer ; start choir => plays Holy+
+full ; offline ; save ; online ; start choir ; light => plays Holy, Anna's words
+full ; offline ; save ; edit choir ; start choir ; online ; light ; exit => closed, and shows the question about Holy, Anna's words
+full ; offline ; save ; edit choir ; start choir ; online ; full => plays Holy+
+full ; offline ; save ; edit choir ; online ; light ; start choir => plays Holy+
+full ; offline ; save ; edit choir ; online ; light ; start choir ; exit => closed, and shows the question about Holy, Anna's words

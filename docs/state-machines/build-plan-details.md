@@ -355,7 +355,7 @@ What to build:
     Where: ios/PraiseLineup/Sync/SavedState+Sync.swift:363, 369; ios/PraiseLineup/Sync/Store+Sync.swift:192-197; ios/PraiseLineup/Sync/SyncEngine.swift:388-391
   - [confirmed, a person meets it, loses work] If the song was deleted on the server meanwhile, Use mine finds no song, the queued save sends nothing, and the person's version leaves without a word.
     Where: ios/PraiseLineup/Sync/SavedState+Sync.swift:365-367; ios/PraiseLineup/Sync/Store+Sync.swift:195-197; ios/PraiseLineup/Sync/SyncEngine.swift:386
-  - [needs-a-run, a person meets it] The alert is attached at the root; while stage mode's cover is up it likely cannot show, so a conflict waits through a set's pulls.
+  - [confirmed, a person meets it] The alert is attached at the root: a conflict that comes during a set closes stage mode and shows in its place ([#1591](https://github.com/rojcarranza/praiselineup/issues/1591)).
     Where: ios/PraiseLineup/App/RootView.swift:143; ios/PraiseLineup/Sync/SongConflictAlert.swift:14
 - Faults as the finder wrote them (kind, reach):
   - [stale-answer, shown] While the alert is up a pull can bring a teammate's newer version.

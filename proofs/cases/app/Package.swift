@@ -54,6 +54,7 @@ let package = Package(
         .executableTarget(
             name: "SessionGroupsReplay",
             dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
+        .executableTarget(name: "StageReplay", dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
         .executableTarget(name: "SoundReplay", dependencies: [.product(name: "PracticeAudio", package: "PracticeAudio")]),
         .executableTarget(
             name: "SongSyncCases",
