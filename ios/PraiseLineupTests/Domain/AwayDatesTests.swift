@@ -85,6 +85,71 @@ final class AwayDatesTests: SyncTestCase {
         XCTAssertFalse(store.awayUnsent)
     }
 
+    private enum NoGroupOpen: String, CaseIterable {
+        case inNoGroup = "in no group"
+        case groupsNotRead = "groups not read"
+    }
+
+    /// The two ways a signed-in person is without an open group: the server lists none, or it answered a new sign-in but not the list.
+    private func loseTheGroup(_ state: NoGroupOpen, _ account: AccountModel) async {
+        let down = #"{"error":true,"reason":"Service unavailable"}"#
+        if state == .groupsNotRead {
+            let known = SyncStub.routes["GET me"]
+            SyncStub.routes["GET me"] = { _ in (401, #"{"error":true,"reason":"Unauthorized"}"#) }
+            await account.restore()
+            SyncStub.routes["GET me"] = known
+        }
+        SyncStub.routes["GET churches"] = { _ in state == .inNoGroup ? (200, "[]") : (503, down) }
+        if state == .groupsNotRead { await account.signInForTest(id: "anna", name: "Anna Probe") } else { await account.restore() }
+    }
+
+    /// Issue #1588: a change made while signed in with no group open was undone by the first full round once a group opened, and an earlier
+    /// change still waiting went with it.
+    func testAwayDatesChangedWhileSignedInWithNoGroupOpenGoOnceOneOpens() async {
+        let newYear = AwayRange(startsOn: "2036-12-31", endsOn: "2037-01-01")
+        let summer = AwayRange(startsOn: "2036-07-12", endsOn: "2036-08-02")
+        // Each starts from the Christmas week, which the server has.
+        let moves: [(name: String, make: (Store) -> Void, left: [AwayRange])] = [
+            ("add", { $0.addAway(self.weekend) }, [weekend, christmas]),
+            (
+                "edit",
+                {
+                    $0.removeAway(self.christmas)
+                    $0.addAway(newYear)
+                }, [newYear]
+            ),
+            ("remove", { $0.removeAway(self.christmas) }, []),
+        ]
+        for state in NoGroupOpen.allCases {
+            for summerWaits in [false, true] {
+                for move in moves {
+                    let order = "\(state.rawValue), \(summerWaits ? "a change waiting, " : "")\(move.name)"
+                    stubChurch(role: "member")
+                    let listed = SyncStub.routes["GET churches"]
+                    let kept = stubAwayServer(keeping: [christmas])
+                    let (store, account, engine) = await device(at: dir.appendingPathComponent(order, isDirectory: true))
+                    await engine.syncNow()
+                    if summerWaits { store.addAway(summer) }
+
+                    await loseTheGroup(state, account)
+                    XCTAssertTrue(account.isSignedIn && store.account?.church == nil, "\(order): signed in with no group open")
+                    move.make(store)
+                    let wanted = (move.left + (summerWaits ? [summer] : [])).sorted()
+                    XCTAssertEqual(store.myAway, wanted, "\(order): shown at once")
+                    XCTAssertEqual(kept(), [christmas], "\(order): nothing goes with no group open")
+
+                    SyncStub.routes["GET churches"] = listed
+                    await account.restore()
+                    XCTAssertNotNil(store.account?.church, "\(order): a group is open again")
+                    await engine.syncNow()
+                    XCTAssertEqual(store.myAway, wanted, "\(order): on this phone after the round")
+                    XCTAssertEqual(kept(), wanted, "\(order): on the server, for the leaders and their other phones")
+                    XCTAssertFalse(store.awayUnsent, "\(order): waits no longer")
+                }
+            }
+        }
+    }
+
     /// A range that has ended leaves the list: the next PUT, once the person edits it, holds only the ranges still to come.
     func testARangeThatEndedIsNotSentWithTheNextEdit() async {
         let ended = AwayRange(startsOn: "2020-03-01", endsOn: "2020-03-08")
