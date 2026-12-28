@@ -105,32 +105,35 @@ final class ChartPageDotsTests: XCTestCase {
 
     /// Intent (#1047, the owner's goal): every line of a paged song chart stands clear of the page dots, so the fit leaves the credits at least
     /// the room the chart draws them in. `plText` sets a wrapped credit's rows apart, and at the accessibility sizes, where the credits wrap in
-    /// an iPhone's column, the fit measured them up to 12 pt short. Each UIKit size is paired with the SwiftUI size it names.
+    /// an iPhone's column, the fit measured them up to 12 pt short. Each UIKit size is paired with the SwiftUI size it names. The fit and the
+    /// chart are given the same scale, an iPad's 2x and an iPhone's 3x in turn on either simulator, since both stand a row on that scale's pixels.
     @MainActor func testTheFitLeavesTheCreditsTheRoomTheChartDrawsThemIn() {
         let column: CGFloat = 362
         let typeSizes: [(uiKit: UIContentSizeCategory, swiftUI: DynamicTypeSize)] = [
             (.large, .large), (.accessibilityLarge, .accessibility2), (.accessibilityExtraExtraLarge, .accessibility4),
             (.accessibilityExtraExtraExtraLarge, .accessibility5),
         ]
-        for song in SampleGroup.songs where !song.credits.isEmpty {
-            for typeSize in typeSizes {
-                let traits = UITraitCollection(preferredContentSizeCategory: typeSize.uiKit)
-                let fitter = ChartFitter(sections: [], display: .identity, credits: song.credits, traits: traits)
-                let measured = fitter.pageHeight([[]], size: 14, in: CGSize(width: column, height: 1000), tail: 0, credits: true)
-                let plan = fitter.plan(of: [], size: 14, width: column)
-                let planned = PLChordChart(sections: [], size: 14, columns: 1, columnsContent: [[]], plan: plan, credits: song.credits)
-                    .environment(\.dynamicTypeSize, typeSize.swiftUI)
-                let natural = PLChordChart(sections: [], size: 14, columns: 1, columnsContent: [[]], credits: song.credits)
-                    .environment(\.dynamicTypeSize, typeSize.swiftUI)
-                let room = CGSize(width: column, height: 10_000)
-                let drawn = UIHostingController(rootView: planned).sizeThatFits(in: room).height
-                // The hosting controller rounds the chart it measures up to a pixel (a third of a point here); the chart in the page is as tall as the plan.
-                XCTAssertGreaterThanOrEqual(measured + 1 / 3, drawn, "\(song.id) at \(typeSize.uiKit.rawValue)")
-                // The fit breaks each credit into the rows SwiftUI wraps it into: a wrong row count is a whole row (more than 14 pt) off, where
-                // the rows' own spacing differs by under a point a row.
-                let rows = CGFloat(plan.credits.reduce(0) { $0 + $1.rows.count })
-                let wrapped = UIHostingController(rootView: natural).sizeThatFits(in: room).height
-                XCTAssertEqual(wrapped, drawn, accuracy: rows, "\(song.id) at \(typeSize.uiKit.rawValue): the rows SwiftUI wraps")
+        for scale in [2, 3] as [CGFloat] {
+            for song in SampleGroup.songs where !song.credits.isEmpty {
+                for typeSize in typeSizes {
+                    let context = "\(song.id) at \(typeSize.uiKit.rawValue), \(scale)x"
+                    let traits = UITraitCollection(preferredContentSizeCategory: typeSize.uiKit)
+                    let fitter = ChartFitter(sections: [], display: .identity, credits: song.credits, traits: traits, displayScale: scale)
+                    let measured = fitter.pageHeight([[]], size: 14, in: CGSize(width: column, height: 1000), tail: 0, credits: true)
+                    let plan = fitter.plan(of: [], size: 14, width: column)
+                    let planned = PLChordChart(sections: [], size: 14, columns: 1, columnsContent: [[]], plan: plan, credits: song.credits)
+                        .environment(\.dynamicTypeSize, typeSize.swiftUI)
+                    let natural = PLChordChart(sections: [], size: 14, columns: 1, columnsContent: [[]], credits: song.credits)
+                        .environment(\.dynamicTypeSize, typeSize.swiftUI)
+                    let room = CGSize(width: column, height: 10_000)
+                    let drawn = drawnSize(planned, scale: scale, in: room).height
+                    XCTAssertGreaterThanOrEqual(measured + 0.001, drawn, context)
+                    // The fit breaks each credit into the rows SwiftUI wraps it into: a wrong row count is a whole row (more than 14 pt) off, where
+                    // the rows' own spacing differs by under a point a row.
+                    let rows = CGFloat(plan.credits.reduce(0) { $0 + $1.rows.count })
+                    let wrapped = drawnSize(natural, scale: scale, in: room).height
+                    XCTAssertEqual(wrapped, drawn, accuracy: rows, "\(context): the rows SwiftUI wraps")
+                }
             }
         }
     }

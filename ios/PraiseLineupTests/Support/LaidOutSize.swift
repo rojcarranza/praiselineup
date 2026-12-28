@@ -22,9 +22,10 @@ struct LaidOutSizeReader: Layout {
     }
 }
 
-/// The size SwiftUI lays `view` out at on a screen of `scale`, offered `proposal`. The test simulator's screen is 3x. Given another scale
-/// in the environment, SwiftUI stands the chart's text on that scale's pixels, and only the hosting controller's own answer is rounded
-/// again to the simulator's pixels, so the size is read from inside, from the layout holding the view.
+/// The size SwiftUI lays `view` out at on a screen of `scale`, offered `proposal`, on any simulator: an iPhone's screen is 3x and an iPad's 2x.
+/// Given a scale in the environment, SwiftUI stands the chart's text on that scale's pixels, and only the hosting controller's own answer is
+/// rounded again to the simulator's pixels, so the size is read from inside, from the layout holding the view. A test that compares a drawing
+/// with the fit gives `ChartFitter.displayScale` the same scale.
 @MainActor func drawnSize(_ view: some View, scale: CGFloat, in proposal: CGSize) -> CGSize {
     let laidOut = LaidOutSize()
     _ = UIHostingController(rootView: LaidOutSizeReader(laidOut: laidOut) { view }.environment(\.displayScale, scale)).sizeThatFits(in: proposal)
