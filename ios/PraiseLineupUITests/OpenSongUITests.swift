@@ -26,7 +26,11 @@ final class OpenSongUITests: UITestCase {
 
     private func shoot(_ name: String) {
         guard let dir = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"], !dir.isEmpty else { return }
-        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+        // An alert and a sheet exist before they have come up, so the picture is the first that is the same as the one before it.
+        let deadline = Date().addingTimeInterval(5)
+        var (last, picture) = (Data(), XCUIScreen.main.screenshot().pngRepresentation)
+        while picture != last, Date() < deadline { (last, picture) = (picture, XCUIScreen.main.screenshot().pngRepresentation) }
+        try? picture.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
     }
 
     /// Opens a date's page from the Schedule on screen. Only the first date's card is unfolded, so a later date's is unfolded first.
