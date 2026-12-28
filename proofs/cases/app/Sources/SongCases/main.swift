@@ -62,9 +62,12 @@ struct Unreadable: Error {}
 
     /// A song of the start, whose words name it so that a copy of them can be found in another song.
     private func song(_ name: String, in library: String, _ change: (inout Song) -> Void = { _ in }) -> Song {
-        var song = Self.song(name, words: "words of \(name)")
+        // A group's song has an id from the server, as on every phone but the one that made it: the app reads any other id as a song the server
+        // never took.
+        let id = ["church", "band"].contains(library) ? UUID().uuidString.lowercased() : name
+        var song = Self.song(id, words: "words of \(name)")
         change(&song)
-        ids.append((name, name, song.bpm))
+        ids.append((name, id, song.bpm))
         marks.append(("words of \(name)", library))
         return song
     }
