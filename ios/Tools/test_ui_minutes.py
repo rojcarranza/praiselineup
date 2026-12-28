@@ -9,6 +9,10 @@ ui_times_december_23.tsv with their seconds of that night.
 The rule the bounded check holds the real tally to: a run is let in exactly when the minutes of the change's other runs and its own
 planned ones come to at most 150, in whatever order runs start, end and are killed.
 
+The rule a second bounded check holds a run to: a stop sent to it at any moment, also right as its tests start, ends the tests and
+counts the minutes they took (issue #1597). Before, one that came between xcodebuild's start and the line that took over the signals
+ended only the program that counts, on a busy Mac now and then: xcodebuild went on, and the run was counted with its plan.
+
 Log lines are copied from the full run of 26 December 2026. Run with: python3 ios/Tools/test_ui_minutes.py
 """
 
@@ -20,8 +24,10 @@ import os
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import threading
+import time
 import unittest
 
 import test_task_simulator as simulators
@@ -89,6 +95,41 @@ def working_copy(root):
     name = EDITED.split("/")[1]
     with open(path, "w", encoding="utf-8") as f:
         f.write(text.replace(f"{name}() throws {{ ", f"{name}() throws {{ waitUntilIdle(); "))
+
+
+# Runs ui_minutes.py's own command as limited/xcodebuild does, and sends one stop: right before the step with this number, or once it
+# waits for its tests when it has fewer steps. A step is a line of the functions that count the run and start its xcodebuild, Python's
+# own Popen included, the first time it comes to it.
+STOPPED_AT = """
+import os, signal, subprocess, sys
+tools, step, number, group = sys.argv[1], *map(int, sys.argv[2:5])
+sys.path.insert(0, tools)
+import ui_minutes
+run, popen = ui_minutes.run.__code__, subprocess.Popen
+counts = {ui_minutes.Tally.ask.__code__, ui_minutes.Tally.held.__wrapped__.__code__}
+seen = set()
+
+def stop(name):
+    sys.settrace(None)
+    with open(os.environ["PL_STEP"], "w") as f:
+        f.write(name)
+    os.kill(0 if group else os.getpid(), number)
+
+def follow(frame, event, _):
+    code, caller = frame.f_code, frame.f_back
+    if code is popen.wait.__code__ and caller.f_code is run:
+        return stop("waits for its tests")
+    if code is run or code in counts or code is popen._execute_child.__code__ and caller.f_back.f_code is run:
+        line = f"{code.co_name}, line {frame.f_lineno}"
+        if event == "line" and line not in seen:
+            seen.add(line)
+            if len(seen) > step:
+                return stop(line)
+        return follow
+
+sys.settrace(follow)
+sys.exit(ui_minutes.main(sys.argv[5:]))
+"""
 
 
 def end_group(pgid):
@@ -420,21 +461,119 @@ class RunsThroughTheSimulatorScript(simulators.TaskWorkingCopy):
         self.assertIn("refused. This run plans 1 test on the iPhone", result.stderr)
         self.assertEqual(self.started_tests(), [])
 
-    def test_a_stopped_run_passes_the_stop_on_and_counts_what_it_took(self):
+    def going(self, program):
+        """The program through limited/xcodebuild, once its tests go; they go on until a stop reaches them."""
         self.env["PATH"] = os.path.join(self.root, "ios/Tools/limited") + os.pathsep + self.env["PATH"]
         self.env["task_simulator_device"] = "iPhone 18 Pro"
-        stand_in = os.path.join(self.tmp.name, "bin", "xcodebuild")
-        with open(stand_in, "w") as f:
-            f.write('#!/bin/sh\ntrap \'echo "stopped" >> "$PL_MARKS"; exit 143\' TERM\necho "xcodebuild going" >> "$PL_MARKS"\n'
-                    "while :; do sleep 0.1; done\n")
-        run = subprocess.Popen(xcodebuild([EDITED]), env=self.env, stderr=subprocess.DEVNULL, start_new_session=True)
+        self.goes_on_until_stopped()
+        run = subprocess.Popen(program, env=self.env, stderr=subprocess.DEVNULL, start_new_session=True)
         self.addCleanup(end_group, run.pid)
         for _ in itertools.takewhile(lambda _: not self.started_tests(), itertools.count()):
             self.assertIsNone(run.poll(), "it ended before its tests started")
+        return run
+
+    def goes_on_until_stopped(self):
+        """Makes the stand-in for xcodebuild one that notes the stop that ends it, and ends by itself when this file was killed."""
+        traps = "".join(f"trap 'echo \"stopped\" >> \"$PL_MARKS\"; exit {128 + number}' {number:d}\n" for number in ui_minutes.STOPS)
+        with open(os.path.join(self.tmp.name, "bin", "xcodebuild"), "w") as f:
+            f.write(f'#!/bin/sh\n{traps}echo "xcodebuild going" >> "$PL_MARKS"\n'
+                    "i=0; while [ $i -lt 1200 ]; do sleep 0.1; i=$((i + 1)); done\n")
+
+    def test_a_stopped_run_passes_the_stop_on_and_counts_what_it_took(self):
+        run = self.going(xcodebuild([EDITED]))
         run.send_signal(signal.SIGTERM)
         self.assertEqual(run.wait(timeout=20), 143)
         self.assertIn("stopped", self.changes())
         self.assertIsNotNone(self.tallied()[0]["spent"])
+
+    def test_a_stop_ends_unit_tests_too(self):
+        run = self.going(["xcodebuild", "-scheme", "PraiseLineup", "-only-testing:PraiseLineupTests", "test"])
+        run.send_signal(signal.SIGTERM)
+        self.assertEqual(run.wait(timeout=20), 143)
+        self.assertIn("stopped", self.changes())
+
+    # kill reaches the one program it names; a closed terminal and Control-C reach every program of the run.
+
+    def test_a_kill_at_any_step_of_a_run_ends_its_tests_and_counts_what_they_took(self):
+        self.holds_at_every_step(signal.SIGTERM, group=False)
+
+    def test_a_closed_terminal_at_any_step_of_a_run_ends_its_tests_and_counts_what_they_took(self):
+        self.holds_at_every_step(signal.SIGHUP, group=True)
+
+    def test_control_c_at_any_step_of_a_run_ends_its_tests_and_counts_what_they_took(self):
+        self.holds_at_every_step(signal.SIGINT, group=True)
+
+    def holds_at_every_step(self, number, group):
+        self.goes_on_until_stopped()
+        self.env["PL_STEP"] = os.path.join(self.tmp.name, "step.txt")
+        step = ""
+        for steps in itertools.takewhile(lambda _: step != "waits for its tests", itertools.count()):
+            step, wrong = self.stopped_at(steps, number, group)
+            with self.subTest(step=step):
+                self.assertEqual(wrong, [])
+        # The steps that start xcodebuild were among them, not only those before it.
+        self.assertGreater(steps, 50)
+
+    def test_a_stop_while_git_looks_up_the_tally_does_not_lose_the_count(self):
+        """A second Control-C reaches the git that ui_minutes.py runs once the tests have ended, as the first does the one before them."""
+        self.goes_on_until_stopped()
+        with open(os.path.join(self.tmp.name, "bin", "git"), "w") as f:
+            f.write(f'#!/bin/sh\ncase "$*" in *--git-path*) echo "git stopped" >> "$PL_MARKS"; kill -s "$PL_GIT_STOP" 0 ;; esac\n'
+                    f'exec "{shutil.which("git")}" "$@"\n')
+        os.chmod(f.name, 0o755)
+        for count, number in enumerate(ui_minutes.STOPS, 1):
+            with self.subTest(stop=number.name):
+                self.env["PL_GIT_STOP"] = number.name.removeprefix("SIG")
+                run = self.ended([os.path.join(self.root, "ios/Tools/ui_minutes.py")], xcodebuild([EDITED]))
+                self.assertEqual(run.returncode, 128 + number)
+                self.assertEqual(self.changes().count("git stopped"), 2 * count, "no stop came while git ran before and after the tests")
+                self.assertIsNotNone(self.tallied()[-1]["spent"])
+
+    def ended(self, python, program):
+        """A ui_minutes.py run that ended, in a process group of its own, whose Control-C counts also when this file runs in the
+        background. One that goes on is ended here: by the time of a cleanup, its id could be another program's."""
+        run = subprocess.Popen([sys.executable, "-I", *python, "run", "--device", "iPhone 18 Pro", "--", *program], env=self.env,
+                               stderr=subprocess.DEVNULL, start_new_session=True,
+                               preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
+        try:
+            run.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            end_group(run.pid)
+            raise
+        return run
+
+    def stopped_at(self, steps, number, group):
+        """Stops a new run at that step, and gives the step's name and what did not go by the rule."""
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(ui_minutes.tally(self.root).path)
+        began, wrong = time.time(), []
+        run = self.ended(["-c", STOPPED_AT, os.path.dirname(self.script), str(steps), str(int(number)), str(int(group))], xcodebuild([EDITED]))
+        if run.returncode not in (-number, 128 + number):
+            wrong.append(f"it ended with {run.returncode}")
+        took = time.time() - began
+        if not self.ends(run.pid):
+            wrong.append("its tests go on")
+            end_group(run.pid)
+        with open(self.env["PL_STEP"]) as f:
+            step = f.read()
+        # The plan of this run is 159 s. One stopped before it is counted has no row, and starts no tests.
+        runs = self.tallied() if os.path.exists(ui_minutes.tally(self.root).path) else []
+        wrong += [f"it counts {r['spent']} s of {took}" for r in runs if r["spent"] is None or r["spent"] > took]
+        if not runs and not step.startswith(("run", "ask", "held")):
+            wrong.append("it is not counted")
+        return step, wrong
+
+    @staticmethod
+    def ends(pgid):
+        """Whether all of a process group ends within 5 seconds: launchd takes a moment to clear a program whose parent has gone."""
+        limit = time.monotonic() + 5
+        while time.monotonic() < limit:
+            try:
+                os.killpg(pgid, 0)
+            except (ProcessLookupError, PermissionError):  # macOS refuses a signal to a group whose programs have all ended
+                return True
+            time.sleep(0.02)
+        return False
 
 
 if __name__ == "__main__":
