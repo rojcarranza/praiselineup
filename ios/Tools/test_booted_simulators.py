@@ -10,6 +10,7 @@ import signal
 import subprocess
 import time
 import unittest
+import uuid
 
 from test_task_simulator import (BASE_UDID, BUSY_ID, BUSY_UDID, CLOSED_ID, CLOSED_UDID, HOLD, LAST_ID, LAST_UDID, LINE_LIST,
                                  LIST_WITHOUT, NAME, OPEN_ID, OPEN_UDID, OTHER_APP, TASK, UDID, LineOfRuns, booted, settings)
@@ -120,32 +121,41 @@ class BootedBetweenRuns(LineOfRuns):
 
     # The two orders proofs/tla/TaskSimulators.tla found against its rules.
 
-    def test_a_down_while_up_still_boots_is_refused(self):
+    def reads_real_processes(self, stands_for):
+        """Lets the script see the holder a run really starts, in the Mac's own process list. Returns the fresh id the simulator gets
+        for it, which keeps the holders of other tests running at the same time out of this reading."""
+        udid = str(uuid.uuid4()).upper()
         self.env["PL_PS_REAL"] = "1"
+        with open(self.list_file) as f:
+            self.reads(f.read().replace(stands_for, udid))
+        return udid
+
+    def test_a_down_while_up_still_boots_is_refused(self):
+        udid = self.reads_real_processes(UDID)
         up, finish = self.up_booting(TASK)
         result = self.run_command("down", "--task", TASK)
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("left running", result.stderr)
         self.assertEqual(self.shutdowns(), [])
         finish()
-        self.assertEqual(up.stdout.readline(), f"{UDID}\n")
+        self.assertEqual(up.stdout.readline(), f"{udid}\n")
         self.assert_ends(up)
 
     def test_a_run_that_ends_while_up_boots_after_a_down_leaves_it_up(self):
-        self.env["PL_PS_REAL"] = "1"
+        udid = self.reads_real_processes(UDID)
         run = self.start("run", TASK, *self.PROGRAM)
         self.assertEqual(run.stdout.readline(), "started\n")
-        self.reads(booted(UDID))
+        self.reads(booted(UDID).replace(UDID, udid))
         up, finish = self.up_booting(TASK)
         self.run_command("down", "--task", TASK)
         self.assert_ends(run)
         finish()
-        self.assertEqual(up.stdout.readline(), f"{UDID}\n")
+        self.assertEqual(up.stdout.readline(), f"{udid}\n")
         self.assert_ends(up)
-        self.assertFalse(os.path.exists(self.waiting_record(UDID)), "another command would shut it down as waiting")
+        self.assertFalse(os.path.exists(self.waiting_record(udid)), "another command would shut it down as waiting")
 
     def test_a_down_refused_while_a_run_holds_the_simulator_still_lets_it_expire(self):
-        self.env["PL_PS_REAL"] = "1"
+        udid = self.reads_real_processes(BUSY_UDID)
         self.assertEqual(self.run_command("up", "--task", BUSY_ID).returncode, 0)
         run = self.start("run", BUSY_ID, *self.PROGRAM)
         self.assertEqual(run.stdout.readline(), "started\n")
@@ -153,13 +163,13 @@ class BootedBetweenRuns(LineOfRuns):
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("left running", result.stderr)
         self.assert_ends(run)
-        self.assertTrue(os.path.exists(self.waiting_record(BUSY_UDID)), "the run left it as one up booted")
-        ended = os.stat(self.waiting_record(BUSY_UDID)).st_mtime - (10 * 60 + 1)
-        os.utime(self.waiting_record(BUSY_UDID), (ended, ended))
+        self.assertTrue(os.path.exists(self.waiting_record(udid)), "the run left it as one up booted")
+        ended = os.stat(self.waiting_record(udid)).st_mtime - (10 * 60 + 1)
+        os.utime(self.waiting_record(udid), (ended, ended))
         open(self.marks, "w").close()
         result = self.run_command("up", "--task", TASK)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.shutdowns(), [BUSY_UDID])
+        self.assertEqual(self.shutdowns(), [udid])
 
 
 class PlaceBeforeTheMacsLine(LineOfRuns):
