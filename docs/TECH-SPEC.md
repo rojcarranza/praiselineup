@@ -185,6 +185,7 @@ Only the account and sync code call `APIClient`.
     The server's push to the leaders names the kind of date and the group, never the person.
   - Away dates (PLS-327): a person marks the days they can't serve from the Schedule's Away dates row, once for every group they are in.
     The list is the person's, not a group's, so it lives outside the outbox in `SavedState.myAway`, tagged with the signed-in person's id; a change marks it unsent and the next round, light or full, sends the whole list with `PUT me/away`, which the server keeps as sent.
+    A change made while signed in with no group open (they are in none, or the list of their groups is not read yet) waits the same way and goes in the first round once a group is open (issue #1588, `docs/state-machines/AwayDates.tla`).
     A full refresh reads `GET me/away` unless a change is still unsent, so a change made on another phone shows here.
     A server without the route (404) keeps the list unsent until a full round finds it; any other refusal (such as more than 100 ranges) brings the server's copy back and Settings' sync line says why.
     Signing out clears the list.

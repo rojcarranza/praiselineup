@@ -7,10 +7,11 @@ extension Store {
     /// This person's away ranges, soonest first.
     var myAway: [AwayRange] { contentState.myAwayRanges }
 
-    /// Replaces this person's away ranges, leaving out those that have ended. In a group on the server the list stays marked unsent until the server has it.
+    /// Replaces this person's away ranges, leaving out those that have ended. For a signed-in person the list stays marked unsent until the
+    /// server has it. That holds with no group open too, or the first full round once one opens would bring the server's older list back.
     func setMyAway(_ ranges: [AwayRange]) {
         let kept = Array(Set(ranges.filter { !$0.hasEnded() })).sorted()
-        mutate { $0.myAway = MyAway(userID: $0.account?.user.id, ranges: kept, unsent: $0.isSynced ? true : nil) }
+        mutate { $0.myAway = MyAway(userID: $0.account?.user.id, ranges: kept, unsent: $0.account != nil ? true : nil) }
         if isSynced { onOutboxChange?() }
     }
 
