@@ -15,9 +15,9 @@ final class ImportReviewUITests: UITestCase {
     }
 
     func testSavingAnImportKeepsAnUnsavedChordUnderIt() throws {
-        let app = try openTheHymnWhileAnImportWaits()
+        let app = try openASongWhileAnImportWaits()
         app.buttons["song-edit"].tap()
-        let chord = app.staticTexts["chord D"].firstMatch
+        let chord = app.staticTexts["chord C"].firstMatch
         XCTAssertTrue(chord.appears(within: 10), "Edit chart did not open")
         chord.tap()
         XCTAssertTrue(app.buttons["Hide for me"].appears(within: 5), "the chord's menu did not open")
@@ -38,7 +38,7 @@ final class ImportReviewUITests: UITestCase {
     }
 
     func testSavingAnImportKeepsASongsTypedTextUnderIt() throws {
-        let app = try openTheHymnWhileAnImportWaits()
+        let app = try openASongWhileAnImportWaits()
         app.openTextEditor()
         let editor = app.textViews["chart-editor"]
         XCTAssertTrue(editor.appears(within: 10), "Edit as text did not open")
@@ -60,17 +60,6 @@ final class ImportReviewUITests: UITestCase {
     }
 
     // MARK: Steps
-
-    private static let hymn = """
-        {title: Evening Hymn}
-        {key: D}
-        {tempo: 72}
-        {time: 3/4}
-        {start_of_verse: Verse 1}
-        [D]Abide with [D/F#]me, fast [G]falls the even[A]tide
-        [D]The darkness [Bm]deepens, [A]Lord with me a[D]bide
-        {end_of_verse}
-        """
 
     private static let verses = [
         ["Amazing grace, how sweet the sound", "That saved a wretch like me"], ["I once was lost, but now am found", "Was blind, but now I see"],
@@ -100,15 +89,12 @@ final class ImportReviewUITests: UITestCase {
         return url
     }
 
-    /// Scans the sheet from Add song, goes to Tools at once so its review waits, and opens the hymn in the Library.
-    private func openTheHymnWhileAnImportWaits() throws -> XCUIApplication {
+    /// Scans the sheet from Add song, goes to Tools at once so its review waits, and opens the player's own song in the Library.
+    private func openASongWhileAnImportWaits() throws -> XCUIApplication {
         let app = launch(
             LaunchScenario(
-                route: "library", state: "justMe=1",
-                arguments: [
-                    "-smallestTextSize", "14", "-appearance", "Light", "-plImport", try file("hymn.cho", Data(Self.hymn.utf8)).path, "-plImportSave",
-                    "-plScan", try file("sheet.pdf", sheet()).path,
-                ]))
+                route: "library", state: "justMe=1,own=1",
+                arguments: ["-smallestTextSize", "14", "-appearance", "Light", "-plScan", try file("sheet.pdf", sheet()).path]))
         XCTAssertTrue(app.buttons["Add song"].appears(within: 30), "the Library did not open")
         app.buttons["Add song"].tap()
         XCTAssertTrue(app.buttons["add-song-import"].appears(within: 5), "Add song did not open")
@@ -122,11 +108,10 @@ final class ImportReviewUITests: UITestCase {
         XCTAssertTrue(app.buttons["import-review"].appears(within: 240), "the scanned sheet's review does not wait")
 
         app.section("Library").tap()
-        let row = app.descendants(matching: .any)["song-cho-eveninghymn"].firstMatch
-        XCTAssertTrue(row.appears(within: 10), "the imported hymn is not in the Library")
-        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+        let row = app.descendants(matching: .any)["song-own-1"].firstMatch
+        XCTAssertTrue(row.appears(within: 10), "the player's own song is not in the Library")
         row.tap()
-        XCTAssertTrue(app.buttons["song-edit"].appears(within: 10), "the hymn did not open")
+        XCTAssertTrue(app.buttons["song-edit"].appears(within: 10), "the song did not open")
         return app
     }
 
