@@ -1,5 +1,7 @@
-// `LibraryPagesOrdersTests` (every order of up to five things that open, move or close the Library's pages, an import review's among them)
+// `LibraryPagesOrdersTests` (every order of up to five things that open, move or close the Library's pages, an import review's among them; and
+// of up to seven with unsaved chords in two tabs of an iPhone, whichever the review is opened from)
 
+import Domain
 import XCTest
 
 @testable import PraiseLineup
@@ -120,5 +122,135 @@ final class LibraryPagesOrdersTests: XCTestCase {
         XCTFail(
             "\(order.map(\.rawValue).joined(separator: ", ")): expected the pages \(expected), the Library has \(shown) and keeps \(place.library.moved ?? "no song")",
             line: line)
+    }
+
+    // MARK: Unsaved work in two tabs
+
+    /// Intent (issue #1574): "opening a waiting import review from Home keeps the Library's page and its work". The rules, each held after every
+    /// step of every order on an iPhone:
+    /// 1. A song page of the Library with an unsaved chord stays, on the song the chord is on, until the person goes back from it, or answers
+    ///    Discard changes while it is on screen.
+    /// 2. That answer closes it: the review takes its place.
+    /// 3. Home's song page stays with its unsaved chord, whatever is answered.
+    func testNoReviewClosesUnsavedWorkTheQuestionWasNotAbout() {
+        let home = NavFacts(iPhone(TwoTabs()))
+        walk(TwoTabs(place: AppPlace().after(.opened(.song("fount")), home)), [])
+        XCTAssertGreaterThan(orders, 13_000, "the walk skipped steps a person can take")
+    }
+
+    private enum TabStep: String, CaseIterable {
+        case opensHoly, nextIsFount, hidesAChord, toHome, toLibrary, toTools, opensTheReview, savesTheReview, back
+    }
+
+    private struct TwoTabs {
+        var place = AppPlace()
+        /// Whether Home's song holds an unsaved chord.
+        var homeWork = false
+        /// The Library song that holds an unsaved chord.
+        var libraryWork: String?
+        /// Whether the last step was Discard changes, with the Library's song on screen.
+        var discarded = false
+    }
+
+    private static let homePage = NSObject()
+    private static let libraryPage = NSObject()
+
+    /// What each tab's Edit chart has told the gate by now, as `holdsUnsavedWork` does: held on screen, kept out of sight.
+    private func iPhone(_ now: TwoTabs) -> LeaveGate {
+        let gate = LeaveGate()
+        let songIsUp = now.place.tab == .library && now.place.library.routes.last?.isSong == true
+        for (page, tab, works, isUp) in [
+            (Self.homePage, LeaveGate.Tab.home, now.homeWork, now.place.tab == .lineup), (Self.libraryPage, .library, now.libraryWork != nil, songIsUp),
+        ] where works {
+            if isUp { gate.hold(.chartEdit, true, by: ObjectIdentifier(page)) } else { gate.keep(ObjectIdentifier(page), in: tab) }
+        }
+        return gate
+    }
+
+    private func walk(_ now: TwoTabs, _ done: [TabStep]) {
+        guard done.count < 7 else { return }
+        for step in TabStep.allCases {
+            guard let next = take(step, now) else { continue }
+            let order = done + [step]
+            check(next, order)
+            orders += 1
+            walk(next, order)
+        }
+    }
+
+    /// Where the person is after `step`; nil when it cannot be taken from here.
+    private func take(_ step: TabStep, _ now: TwoTabs) -> TwoTabs? {
+        let gate = iPhone(now)
+        let facts = NavFacts(gate)
+        var next = now
+        next.discarded = false
+        let pages = now.place.library.stack(facts)
+        let songIsUp = now.place.tab == .library && pages.last?.isSong == true
+        let reviewIsOpen = pages.contains(where: \.isImportReview)
+        func show(_ tab: AppSection) -> TwoTabs? {
+            guard now.place.tab != tab else { return nil }
+            next.place = now.place.after(.tab(tab), facts)
+            return next
+        }
+        switch step {
+        case .opensHoly:
+            guard now.place.tab == .library, pages.isEmpty else { return nil }
+            next.place = now.place.after(.libraryOpened(.song("holy"), onTop: true), facts)
+        case .nextIsFount:
+            // Next is on the song page, not in Edit chart.
+            guard songIsUp, now.libraryWork == nil, now.place.library.moved == nil else { return nil }
+            next.place = now.place.after(.libraryMoved("fount"), facts)
+        case .hidesAChord:
+            if now.place.tab == .lineup, !now.homeWork {
+                next.homeWork = true
+            } else if songIsUp, now.libraryWork == nil {
+                next.libraryWork = now.place.library.moved ?? "holy"
+            } else {
+                return nil
+            }
+        case .toHome: return show(.lineup)
+        case .toLibrary: return show(.library)
+        case .toTools: return show(.tools)
+        case .opensTheReview:
+            guard !reviewIsOpen else { return nil }
+            gate.request {
+                // The two moves the root view answers Review with.
+                next.place = now.place.after(.tab(.library), facts).after(.libraryOpened(self.review, onTop: !gate.holdsWork), facts)
+            }
+            if gate.isAsking {
+                gate.discard()
+                next.discarded = songIsUp
+            }
+            if next.discarded { next.libraryWork = nil }
+        case .savesTheReview:
+            guard now.place.tab == .library, reviewIsOpen else { return nil }
+            next.place = now.place.after(.reviewClosed, facts)
+        case .back:
+            guard now.place.tab == .library, !pages.isEmpty else { return nil }
+            if songIsUp { next.libraryWork = nil }
+            next.place = now.place.after(.libraryStack(pages.dropLast()), facts)
+        }
+        return next
+    }
+
+    private func check(_ now: TwoTabs, _ order: [TabStep], line: UInt = #line) {
+        let facts = NavFacts(iPhone(now))
+        let steps = order.map(\.rawValue).joined(separator: ", ")
+        let songs = now.place.library.stack(facts).filter(\.isSong)
+        if let song = now.libraryWork {
+            XCTAssertEqual(songs, [.song("holy")], "\(steps): the Library's page went, and the question was not about it", line: line)
+            XCTAssertEqual(now.place.library.moved ?? "holy", song, "\(steps): the page is on another song than its unsaved chord", line: line)
+        }
+        if now.discarded { XCTAssertEqual(songs, [], "\(steps): the page whose chord was discarded is still open", line: line) }
+        XCTAssertEqual(now.place.lineup.stack(facts), [.lineup(.song("fount"))], "\(steps): Home's song went", line: line)
+    }
+}
+
+extension NavFacts {
+    /// An iPhone whose songs all stay on their setlists, so what a page holds is all that decides.
+    fileprivate init(_ gate: LeaveGate) {
+        self.init(
+            home: { .thisSunday }, group: { nil }, nextDate: { "sun-1" }, currentSongID: { $0 }, songExists: { _ in true }, setlistHolds: { _, _ in true },
+            holdsSongWork: { gate.holdsChartEdit || gate.holdsSongEditor }, keepsSongWork: { gate.keepsSongWork(in: $0) })
     }
 }
