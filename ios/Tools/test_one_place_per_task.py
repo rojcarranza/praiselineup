@@ -17,7 +17,7 @@ from test_task_simulator import (BUSY_ID, BUSY_UDID, LAST_ID, LAST_UDID, LINE_LI
 
 class OnePlaceEach(LineOfRuns):
     HAS_ONE = "waiting in line: another task waits for a simulator, and this task has one\n"
-    AHEAD = "waiting in line: another run is ahead\n"
+    AHEAD = "waiting in line: 1 run is ahead\n"
 
     def setUp(self):
         super().setUp()
@@ -106,7 +106,7 @@ class OnePlaceEach(LineOfRuns):
         second = self.start("up", TASK, "--second")
         self.assertEqual(second.stderr.readline(), self.AHEAD)
         later = self.start("run", OPEN_ID, *self.IPAD, *self.PROGRAM)
-        self.assertEqual(later.stderr.readline(), self.AHEAD)
+        self.assertEqual(later.stderr.readline(), "waiting in line: 2 runs are ahead\n")
         self.assert_ends(self.starts(TASK))
         self.assert_ends(other)
         self.assertEqual(waiting.stdout.readline(), "started\n")

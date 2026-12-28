@@ -44,11 +44,13 @@
 # A simulator a build or test run is using is never shut down or deleted. See AGENTS.md, "Simulators per task", and .claude/skills/ios-tests/SKILL.md.
 # A simulator a run left booted is waiting: a boot costs several cores for most of a minute, and a waiting one almost no
 # processor time. The next run or up of any task, or the full run's speed stage before it measures (expire), shuts it down once it
-# has waited $idle_limit seconds, and a run or up that finds no free place shuts down the longest-waiting one at once.
+# has waited $idle_limit seconds, a run or up that finds no free place shuts down the longest-waiting one at once, and while a run
+# waits in the Mac's line for processors or memory every waiting one is shut down (unused_simulators.sh).
+# run and up also delete a task simulator that no run or up has used for $unused_limit seconds, though its task is open (delete_unused).
 # At most two task simulators run at once on this Mac, for all tasks of all the apps that use this script together. run and up
 # boot theirs only once fewer than two others run; until then they wait in one line, first come, first served, and name the
-# simulators they wait for. One that is stopped while it waits, as by a time limit, takes its place back when a run or up for the same
-# simulator comes within $kept_limit seconds; nobody waits for it meanwhile (keep_place).
+# simulators they wait for, or how many live runs are ahead, each time that changes (say_ahead). One that is stopped while it waits, as by
+# a time limit, takes its place back when a run or up for the same simulator comes within $kept_limit seconds; nobody waits for it meanwhile (keep_place).
 # While a command of another task waits in that line, a task keeps one place: its next run joins the end of the line though the last one
 # left its simulator booted, and a command for a second simulator lets the others go first (one_place_per_task.sh). Else a task whose runs
 # follow each other, or that uses two simulators, holds both places for hours. With no other task waiting a task may use both.
@@ -72,6 +74,8 @@ root=$(cd "$here/../.." && pwd)
 . "$here/ios_project.sh"
 # shellcheck source=ios/Tools/one_place_per_task.sh disable=SC1091
 . "$here/one_place_per_task.sh"
+# shellcheck source=ios/Tools/unused_simulators.sh disable=SC1091
+. "$here/unused_simulators.sh"
 # Each booted simulator holds gigabytes of the Mac's memory.
 most_running=2
 # Seconds a simulator a run left booted waits before the next run or up of any task shuts it down.
@@ -88,7 +92,8 @@ shared="$HOME/Library/Caches/praiselineup"
 line="$shared/task-simulators"
 # <id>.idle: a run left this simulator booted, at the file's time. <id>.up: up booted it, so it is not waiting.
 # <id>.settled: this base simulator was made to the end. <process id>.bounced: the run that the Mac's line let in for that command
-# found no simulator place, or its simulator in use. <id>.run: locked while a run uses this simulator.
+# found no simulator place, or its simulator in use. <process id>.waits: that command's run still waits in the Mac's line.
+# <id>.run: locked while a run uses this simulator.
 # Beside the line's folder, never in it: every file there that starts with a digit is a place in the line. Its second line names the
 # task, and its third the simulator (note_ticket).
 state="$shared/booted-simulators"
@@ -105,6 +110,7 @@ processors=""
 memory=""
 placed=""
 keeper=""
+freer=""
 # shellcheck source=ios/Tools/simulator_line.sh disable=SC1091
 . "$here/simulator_line.sh"
 
@@ -585,16 +591,18 @@ wait_for_other_run() {
   lockf -k -n -s "$state/$udid.run" true || true
 }
 
-# Deletes closed tasks' simulators and shuts down those that waited too long, then returns once the simulator named $name
+# Deletes closed tasks' simulators and unused ones, and shuts down those that waited too long, then returns once the simulator named $name
 # may boot: it runs already ($booted is set then), or fewer than $most_running others do, or one of them is waiting. A simulator that
-# runs already needs no turn in the line, unless it only waits and another task does too. The
+# runs already needs no turn in the line, unless it only waits and another task does too, or this run is to wait in the Mac's line: it may
+# be shut down meanwhile, and without a turn the run would then go behind the commands that came after it. The
 # command stays at the front of the line until leave_line, after its boot, so no two commands count the same free place.
 take_place() {
   booted=""
   join_apps
   prune_closed_tasks
+  delete_unused
   expire_waiting
-  if [ -z "$ticket" ] && [ "$(state_of "$udid")" = Booted ] && { ! only_waits "$udid" || ! another_task_waits; }; then
+  if [ -z "$ticket" ] && [ "$(state_of "$udid")" = Booted ] && { ! only_waits "$udid" || { [ -z "$processors" ] && ! another_task_waits; }; }; then
     booted=1
     return 0
   fi
@@ -627,7 +635,7 @@ take_place() {
         continue
       fi
       [ -z "$placed" ] || give_back "$no_place"
-      say_waiting "at most $most_running task simulators run at once on this Mac, and these are running: $(printf '%s\n' "$running" | paste -s -d , - | sed 's/,/, /g')"
+      say_waiting "no run is ahead, but at most $most_running task simulators run at once on this Mac, and these are running: $(printf '%s\n' "$running" | paste -s -d , - | sed 's/,/, /g')"
       prune_closed_tasks
     fi
     sleep "$poll" 8>&-
@@ -746,16 +754,19 @@ run_in_line() {
   # other has yet to read. It goes to the run in the environment, so that line's command stays the same for a given simulator and
   # can rejoin its place after a restart.
   bounced="$state/$$.bounced"
+  waits="$state/$$.waits"
   while :; do
     take_place
     ! wait_for_other_run || continue
     keep_ticket
     hand_ticket "$$" "$$ in-macs-line"
     rm -f "${bounced:?}"
+    free_memory_meanwhile "$waits"
     status=0
     task_simulator_ticket="${keeper:+$ticket $keeper $$}" task_simulator_bounced="$bounced" \
       infinitary-load-axi run --processors "$processors" --memory-mib "$memory" -- \
       sh "$here/task_simulator.sh" run --task "$task" --device "$device" $second --placed -- "$@" || status=$?
+    stop_freeing "$waits"
     [ -e "$bounced" ] || exit "$status"
     rm -f "${bounced:?}"
     # Forgets a ticket the keeper let go of meanwhile, so take_place joins the line again.
@@ -772,6 +783,8 @@ cmd_run() {
   if [ -n "$processors" ]; then
     run_in_line "$@"
   fi
+  # The Mac's line let this run in, so its command frees no more memory for it.
+  [ -z "$placed" ] || rm -f "${placed%.bounced}.waits"
   find_named
   sh "$here/build_in_checkout.sh"
   [ -z "$placed" ] || take_over

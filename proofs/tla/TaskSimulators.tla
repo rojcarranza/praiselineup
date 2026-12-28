@@ -13,6 +13,8 @@
    - KeepsOnePlace: a command never takes a place while its task has another simulator that is used or that up booted, and a command of
      another task waits in the line.
    - JoinsTheLine: a command whose simulator a run left booted joins the line, like any other, while a command of another task waits there.
+   - WaitsWithATurn: a sized run whose simulator a run left booted stands in the Mac's line with a turn in this one, so that it does not
+     go behind a later command when that simulator is shut down meanwhile. A run put inside that line by hand can still take the turn (Yield).
    - SomeoneElseCan: when a command goes back in the line for that, a command of another task is in it that has no simulator and so takes
      the place: tasks never go on letting each other pass.
    - NoStandstill: while a place is free, the commands never all wait for each other.
@@ -40,8 +42,10 @@
    number of times before it works or is given up (GiveUp). The script gives up after boot_tries. With Broken = "bootLeaves" a command whose
    boot failed leaves the line and joins its end again.
    While another task waits a task keeps one place (OneIsEnough): its command goes back to the end of the line (GoBack), and one whose
-   simulator only waits joins the line too. OwnerOf says whose a simulator is; a settings file gives one task two with TwoDevices. With
-   Broken = "keepsTwo" a command takes the place all the same, and with "skipsLine" one whose simulator is booted never joins, as before.
+   simulator only waits joins the line too. OwnerOf says whose a simulator is; a settings file gives one task two with TwoDevices.
+   While a sized run waits in the Mac's line, every simulator that only waits is shut down, its own too (GiveMemory). With Broken =
+   "noTicket" such a run joins this line only when another task waits, as before, and with "freesUsed" one in use is shut down too.
+   With Broken = "keepsTwo" a command takes the place all the same, and with "skipsLine" one whose simulator is booted never joins, as before.
    A command stopped while it waits leaves its ticket, which nobody waits for, and its next run takes that ticket back (Place) unless the hour
    for it is over (Forget). So one can come back ahead of the command at the front of the line, which alone counts the free places and holds the
    turn for that: it gives the turn up only when it looks again (GiveTurn). MayStop says which commands are ever stopped, none unless a settings
@@ -50,8 +54,8 @@
    for the turn, and with "keepsTurn" the command at the front never steps back for it.
    Not modelled: a command stopped while its simulator boots, how long a ticket is kept, and that one whose simulator was booted meanwhile
    leaves its ticket for its task's next wait (here it is gone). Nor a run started inside a run on the same simulator, which does not wait,
-   how an app's copy knows the other app's simulators, programs run outside the script, deleted simulators, sweep, and how long the script
-   waits before it yields.
+   how an app's copy knows the other app's simulators, programs run outside the script, sweep, and how long the script waits before it yields
+   or shuts down what only waits. Nor deleted simulators: the script deletes only one it could shut down, and the next run makes it again.
    Run it with python3 ios/Tools/check_specs.py TaskSimulators. *)
 EXTENDS Naturals, Sequences, FiniteSets, TLC
 
@@ -177,11 +181,11 @@ WaitAgain(c) ==
   /\ seen' = [seen EXCEPT ![c] = FALSE]
   /\ UNCHANGED <<on, idle, old, mark, pinned, kind, line, came, inner>>
 
-\* A booted simulator needs no turn in the line, unless it only waits and another task does too. Any other command joins its end, or takes back
+\* A booted simulator needs no turn in the line, unless it only waits and another task does too, or its run is to wait in the Mac's line. Any other command joins its end, or takes back
 \* the ticket it kept when it was stopped. A run in the Mac's line that kept no turn waits behind nobody here, as it holds memory.
 Place(c) ==
   /\ pc[c] = "place"
-  /\ IF on[TaskOf[c]] /\ (Broken = "skipsLine" \/ (~Live(c) /\ (~OnlyWaits(TaskOf[c]) \/ ~AnotherWaits(c))))
+  /\ IF on[TaskOf[c]] /\ (Broken = "skipsLine" \/ (~Live(c) /\ (~OnlyWaits(TaskOf[c]) \/ ~(AnotherWaits(c) \/ (Outer(c) /\ Broken # "noTicket")))))
        THEN /\ IF c \in away
                  THEN line' = Without(line, c) /\ came' = Without(came, c) /\ away' = away \ {c}
                  ELSE UNCHANGED <<line, came, away>>
@@ -382,6 +386,14 @@ Expire(t) ==
   /\ idle' = [idle EXCEPT ![t] = FALSE]
   /\ UNCHANGED <<old, mark, pinned, pc, kind, seen, line, came, inner, gone>>
 
+\* While a sized run stands in the Mac's line, a simulator that only waits gives its memory back.
+GiveMemory(t) ==
+  /\ \E c \in Commands : pc[c] = "heavy"
+  /\ OnlyWaits(t) \/ (Broken = "freesUsed" /\ on[t])
+  /\ on' = [on EXCEPT ![t] = FALSE]
+  /\ idle' = [idle EXCEPT ![t] = FALSE]
+  /\ UNCHANGED <<old, mark, pinned, pc, kind, seen, line, came, inner, gone>>
+
 \* The next step of a command that has started.
 Step(c) ==
   \/ Place(c) \/ TakeTurn(c) \/ GiveTurn(c) \/ Look(c)
@@ -390,7 +402,7 @@ Step(c) ==
 
 Next ==
   \/ \E c \in Commands : (Start(c) /\ UNCHANGED stops) \/ Step(c) \/ Stop(c) \/ Forget(c)
-  \/ \E t \in Tasks : (Down(t) \/ TenMinutesPass(t) \/ Expire(t)) /\ UNCHANGED stops
+  \/ \E t \in Tasks : (Down(t) \/ TenMinutesPass(t) \/ Expire(t) \/ GiveMemory(t)) /\ UNCHANGED stops
 
 Spec == Init /\ [][Next]_vars
 
@@ -414,6 +426,8 @@ Takes(c) == pc[c] \in {"place", "look", "turn"} /\ pc'[c] \in {"claim", "heavy"}
 KeepsOnePlace ==
   [][\A c \in Commands : Takes(c) /\ OneIsEnough(c) => on[TaskOf[c]] /\ ~OnlyWaits(TaskOf[c])]_vars
 JoinsTheLine == [][\A c \in Commands : Takes(c) /\ OnlyWaits(TaskOf[c]) /\ AnotherWaits(c) => InLine(c)]_vars
+\* A step in which a sized run's command turns to the Mac's line.
+WaitsWithATurn == [][\A c \in Commands : pc[c] # "heavy" /\ pc'[c] = "heavy" /\ OnlyWaits(TaskOf[c]) => InLine(c)']_vars
 SomeoneElseCan ==
   \A c \in Commands : GoesBack(c) => \E d \in Commands : Live(d) /\ ~SameTask(TaskOf[d], TaskOf[c]) /\ ~HasAnother(d)
 NoStandstill ==
