@@ -175,6 +175,7 @@ GigUITests/testTheNextGigShowsItsSetsAndSetlist	7	10
 GigUITests/testTheTeamSchedulesOpenGigOpensTheDatePage	7	8
 GroupEventsUITests/testAChurchAdminSeesTheCalendarLinkInMembers	5	6
 GroupEventsUITests/testALeaderAddsEditsAndDeletesAGroupEvent	17	18
+GroupEventsUITests/testAMemberDeletesTheirRefusedEventAndNoOther	12	12
 GroupEventsUITests/testAMemberHasNoCalendarLink	8	9
 GroupEventsUITests/testAMemberReadsEventsAndHasNoEditControls	7	8
 GroupEventsUITests/testPhotographTheEventScreens	-	-	photographs for review, only with PL_SHOTS_DIR
