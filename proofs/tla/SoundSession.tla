@@ -21,15 +21,16 @@
 (*                                                                         *)
 (* It covers PlaybackSession, AudioRun, ListenPhase, ClickState, and what  *)
 (* MetronomeEngine, PadEngine, Tuner, ToolsScreen and StageView do with    *)
-(* them.  proofs/cases/R12.sh plays R12's broken orders on the app's own   *)
-(* tuner and audio session.                                                *)
+(* them.  proofs/cases/R12.sh plays the broken orders of R12 and of        *)
+(* TunerComesBack on the app's own tuner and audio session.                *)
 (*                                                                         *)
 (* It takes from iOS that no microphone opens during a call.               *)
 (*                                                                         *)
-(* Left out: a note played while a call has the audio, the key finder, a   *)
-(* streamed recording, a route change; and the microphone refused by the   *)
-(* person or opened during a call, which reads No microphone until its     *)
-(* page is left and shown again (docs/TECH-SPEC.md says so).               *)
+(* Left out: the hold on the session of the note's own player, the key     *)
+(* finder, a streamed recording, a route change; and the microphone        *)
+(* refused by the person or opened during a call, which reads No           *)
+(* microphone until its page is left and shown again (docs/TECH-SPEC.md    *)
+(* says so).                                                               *)
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets
 
@@ -39,7 +40,8 @@ CONSTANTS
     AsksOffer,     \* TRUE: a stopped sound carries on only on iOS's offer (as built)
     HearsLeave,    \* TRUE: leaving the page during the microphone question ends the listen (as built)
     WantsAtOnce,   \* TRUE: the tuner is asking from the moment its page shows (as built); FALSE: from when a waiting task runs
-    ClosesBehind   \* TRUE: the microphone closes when the app goes behind another one (as built)
+    ClosesBehind,  \* TRUE: the microphone closes when the app goes behind another one (as built)
+    KeepsHold      \* TRUE: a note that ends while the tuner waits for iOS, or opens again after it, leaves the tuner its hold on the session (as built)
 
 VARIABLES
     page,       \* what shows: "metronome" and "tuner" in Tools, "stage" over either
@@ -51,17 +53,18 @@ VARIABLES
     pad,        \* AudioRun of the pad
     mic,        \* ListenPhase of the tuner: "off", "asking", "listening", "note" (closed while
                 \* Hear the note plays), "suspended" or "unavailable"
+    extra,      \* a note tapped while the tuner did not listen has not ended
     holders, listeners,
     session,    \* what the phone's session is set to: "none", "playing" or "recording"
     call,       \* iOS holds the audio
     taps, calls, pages,
     unasked     \* only a rule reads it: a suspended sound started again with no offer and no tap
 
-vars == <<page, front, waiting, under, click, owner, pad, mic, holders, listeners, session, call, taps, calls, pages, unasked>>
+vars == <<page, front, waiting, under, click, owner, pad, mic, extra, holders, listeners, session, call, taps, calls, pages, unasked>>
 
 Init ==
     /\ page = "metronome" /\ under = "metronome" /\ front = TRUE /\ waiting = FALSE
-    /\ click = "stopped" /\ owner = "none" /\ pad = "stopped" /\ mic = "off"
+    /\ click = "stopped" /\ owner = "none" /\ pad = "stopped" /\ mic = "off" /\ extra = FALSE
     /\ holders = {} /\ listeners = {} /\ session = "none" /\ call = FALSE
     /\ taps = 0 /\ calls = 0 /\ pages = 0 /\ unasked = FALSE
 
@@ -85,32 +88,33 @@ TapClick ==
     /\ IF click = "running" THEN click' = "stopped" /\ owner' = "none" /\ Set(holders \ {"click"}, listeners)
        ELSE IF call THEN click' = "failed" /\ owner' = "none" /\ Set(holders \ {"click"}, listeners)
        ELSE click' = "running" /\ owner' = page /\ Set(holders \cup {"click"}, listeners)
-    /\ UNCHANGED <<page, front, waiting, under, pad, mic, call, calls, pages, unasked>>
+    /\ UNCHANGED <<page, front, waiting, under, pad, mic, extra, call, calls, pages, unasked>>
 
 TapPad ==
     /\ front /\ page = "stage" /\ taps < MaxTaps /\ taps' = taps + 1
     /\ IF pad \in {"running", "suspended"} THEN pad' = "stopped" /\ Set(holders \ {"pad"}, listeners)
        ELSE IF call THEN pad' = "failed" /\ Set(holders \ {"pad"}, listeners)
        ELSE pad' = "running" /\ Set(holders \cup {"pad"}, listeners)
-    /\ UNCHANGED <<page, front, waiting, under, click, owner, mic, call, calls, pages, unasked>>
+    /\ UNCHANGED <<page, front, waiting, under, click, owner, mic, extra, call, calls, pages, unasked>>
 
 \* The next song: a pad a call stopped comes back with it, once iOS lets the engine start.
 NextSong ==
     /\ front /\ page = "stage" /\ taps < MaxTaps /\ taps' = taps + 1
     /\ pad' = IF pad = "suspended" /\ ~call THEN "running" ELSE pad
-    /\ UNCHANGED <<page, front, waiting, under, click, owner, mic, holders, listeners, session, call, calls, pages, unasked>>
+    /\ UNCHANGED <<page, front, waiting, under, click, owner, mic, extra, holders, listeners, session, call, calls, pages, unasked>>
 
 \* The tuner's page shows: the microphone is asked for, at once or when the waiting task runs.
 Want == IF WantsAtOnce THEN mic' = "asking" /\ waiting' = FALSE ELSE mic' = "off" /\ waiting' = TRUE
 
-Unwant == mic' = IF mic = "asking" /\ ~HearsLeave THEN mic ELSE "off"
+\* The page no longer shows: its note ends too.
+Unwant == mic' = (IF mic = "asking" /\ ~HearsLeave THEN mic ELSE "off") /\ extra' = FALSE
 
 \* The tuner opens, and any click stops.
 ShowTuner ==
     /\ front /\ page = "metronome" /\ pages < MaxPages /\ pages' = pages + 1
     /\ page' = "tuner" /\ click' = "stopped" /\ owner' = "none" /\ Want
     /\ Set(holders \ {"click"}, listeners)
-    /\ UNCHANGED <<front, under, pad, call, taps, calls, unasked>>
+    /\ UNCHANGED <<front, under, pad, extra, call, taps, calls, unasked>>
 
 LeaveTuner ==
     /\ front /\ page = "tuner" /\ pages < MaxPages /\ pages' = pages + 1
@@ -131,53 +135,67 @@ CloseStage ==
     /\ page' = under /\ pad' = "stopped" /\ click' = "stopped" /\ owner' = "none"
     /\ IF under = "tuner" THEN Want ELSE UNCHANGED <<mic, waiting>>
     /\ Set(holders \ {"click", "pad"}, listeners)
-    /\ UNCHANGED <<front, under, call, taps, calls, unasked>>
+    /\ UNCHANGED <<front, under, extra, call, taps, calls, unasked>>
 
 \* The waiting task runs, whatever page shows by then.
 StartRuns ==
     /\ waiting /\ waiting' = FALSE
     /\ mic' = IF mic \in {"off", "suspended", "unavailable"} THEN "asking" ELSE mic
-    /\ UNCHANGED <<page, front, under, click, owner, pad, holders, listeners, session, call, taps, calls, pages, unasked>>
+    /\ UNCHANGED <<page, front, under, click, owner, pad, extra, holders, listeners, session, call, taps, calls, pages, unasked>>
 
 \* The app goes behind another one or the lock screen and keeps running, since it may play sound there.  A tuner a call stopped has closed
 \* its microphone already, and goes on waiting for iOS.
 GoesBehind ==
     /\ front /\ pages < MaxPages /\ pages' = pages + 1 /\ front' = FALSE
-    /\ IF ClosesBehind /\ mic # "suspended" THEN mic' = "off" /\ Set(holders \ Tuner, listeners \ Tuner)
-       ELSE UNCHANGED <<mic, holders, listeners, session>>
+    /\ IF ClosesBehind /\ mic # "suspended" THEN mic' = "off" /\ extra' = FALSE /\ Set(holders \ Tuner, listeners \ Tuner)
+       ELSE UNCHANGED <<mic, extra, holders, listeners, session>>
     /\ UNCHANGED <<page, waiting, under, click, owner, pad, call, taps, calls, unasked>>
 
 ComesInFront ==
     /\ ~front /\ front' = TRUE
     /\ mic' = IF ClosesBehind /\ page = "tuner" /\ mic = "off" THEN "asking" ELSE mic
-    /\ UNCHANGED <<page, waiting, under, click, owner, pad, holders, listeners, session, call, taps, calls, pages, unasked>>
+    /\ UNCHANGED <<page, waiting, under, click, owner, pad, extra, holders, listeners, session, call, taps, calls, pages, unasked>>
 
 \* Hear the note: the microphone is closed while it sounds and opens again when it ends.
 PlayNote ==
     /\ front /\ page = "tuner" /\ mic = "listening" /\ taps < MaxTaps /\ taps' = taps + 1
-    /\ mic' = "note" /\ Set(holders \cup Tuner, listeners \ Tuner)
+    /\ mic' = "note" /\ extra' = FALSE /\ Set(holders \cup Tuner, listeners \ Tuner)
     /\ UNCHANGED <<page, front, waiting, under, click, owner, pad, call, calls, pages, unasked>>
 
 NoteEnds ==
     /\ mic = "note" /\ mic' = "listening" /\ Set(holders \ Tuner, listeners \cup Tuner)
-    /\ UNCHANGED <<page, front, waiting, under, click, owner, pad, call, taps, calls, pages, unasked>>
+    /\ UNCHANGED <<page, front, waiting, under, click, owner, pad, extra, call, taps, calls, pages, unasked>>
+
+\* A note tapped while the tuner does not listen, during a call most of all: iOS may refuse to play it, and it then ends at once.
+PlayExtra ==
+    /\ front /\ page = "tuner" /\ mic \in {"asking", "suspended", "unavailable"} /\ ~extra /\ taps < MaxTaps /\ taps' = taps + 1
+    /\ extra' = TRUE
+    /\ UNCHANGED <<page, front, waiting, under, click, owner, pad, mic, holders, listeners, session, call, calls, pages, unasked>>
+
+ExtraEnds ==
+    /\ extra /\ extra' = FALSE
+    /\ IF KeepsHold /\ mic \in {"suspended", "asking"} THEN UNCHANGED <<holders, listeners, session>> ELSE Set(holders \ Tuner, listeners)
+    /\ UNCHANGED <<page, front, waiting, under, click, owner, pad, mic, call, taps, calls, pages, unasked>>
 
 \* The microphone question is answered yes, at once after the first time.
 Granted ==
     /\ mic = "asking"
     /\ IF call THEN mic' = "unavailable" /\ Set(holders \ Tuner, listeners \ Tuner)
        ELSE mic' = "listening" /\ Set(holders \ Tuner, listeners \cup Tuner)
-    /\ UNCHANGED <<page, front, waiting, under, click, owner, pad, call, taps, calls, pages, unasked>>
+    /\ UNCHANGED <<page, front, waiting, under, click, owner, pad, extra, call, taps, calls, pages, unasked>>
 
 (***************************************************************************)
 (* iOS.  Only a sound or a microphone that holds the session is told.      *)
 (***************************************************************************)
+Told == "tuner" \in listeners \cup holders
+
 CallBegins ==
     /\ ~call /\ calls < MaxCalls /\ calls' = calls + 1 /\ call' = TRUE
+    \* A microphone that is opening again after a call still hears the next one.
+    /\ LET stops == mic \in {"listening", "note"} \/ (mic = "asking" /\ Told) IN
+       mic' = (IF stops THEN "suspended" ELSE mic) /\ extra' = (extra /\ ~stops)
     /\ click' = IF click = "running" THEN "suspended" ELSE click
     /\ pad' = IF pad = "running" THEN "suspended" ELSE pad
-    \* A microphone that is opening again after a call still hears the next one.
-    /\ mic' = IF mic \in {"listening", "note"} \/ (mic = "asking" /\ "tuner" \in listeners \cup holders) THEN "suspended" ELSE mic
     /\ UNCHANGED <<page, front, waiting, under, owner, holders, listeners, session, taps, pages, unasked>>
 
 CallEnds(offer) ==
@@ -185,19 +203,20 @@ CallEnds(offer) ==
     /\ LET on == offer \/ ~AsksOffer
            sounds == IF click = "suspended" /\ ~on THEN holders \ {"click"} ELSE holders
            \* Behind another app the tuner lets the session go, and asks again when the app comes back.
-           letsGo == mic = "suspended" /\ ClosesBehind /\ ~front
+           letsGo == mic = "suspended" /\ Told /\ ClosesBehind /\ ~front
        IN
        /\ click' = IF click = "suspended" THEN (IF on THEN "running" ELSE "stopped") ELSE click
        /\ owner' = IF click = "suspended" /\ ~on THEN "none" ELSE owner
        /\ pad' = IF pad = "suspended" /\ on THEN "running" ELSE pad
        /\ unasked' = (unasked \/ (~offer /\ on /\ (click = "suspended" \/ pad = "suspended")))
-       /\ mic' = IF letsGo THEN "off" ELSE IF mic = "suspended" THEN "asking" ELSE mic
+       /\ mic' = IF letsGo THEN "off" ELSE IF mic = "suspended" /\ Told THEN "asking" ELSE mic
+       /\ extra' = (extra /\ ~letsGo)
        /\ IF letsGo THEN Set(sounds \ Tuner, listeners \ Tuner) ELSE Set(sounds, listeners)
     /\ UNCHANGED <<page, front, waiting, under, taps, calls, pages>>
 
 Next ==
     \/ TapClick \/ TapPad \/ NextSong \/ ShowTuner \/ LeaveTuner \/ OpenStage \/ CloseStage \/ StartRuns \/ Granted
-    \/ GoesBehind \/ ComesInFront \/ PlayNote \/ NoteEnds
+    \/ GoesBehind \/ ComesInFront \/ PlayNote \/ NoteEnds \/ PlayExtra \/ ExtraEnds
     \/ CallBegins \/ \E offer \in BOOLEAN : CallEnds(offer)
 
 Fair == WF_vars(Granted) /\ WF_vars(\E offer \in BOOLEAN : CallEnds(offer))

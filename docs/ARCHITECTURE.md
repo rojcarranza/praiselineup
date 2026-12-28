@@ -346,8 +346,9 @@ R2 and R5 hold in the spec for every order of two leaders' phones, two edits, on
 `proofs/cases/R2.sh` and `R5.sh` tie them to the app: the program `SongSyncCases` in `proofs/cases/app/` plays the order that breaks each rule in the spec, and other orders like it, on two phones, and holds the rule after every step.
 It makes the calls the screens make, and a pretend server answers.
 That server lists a deleted song, marked as deleted, also when a phone reads the whole group again, as the real one does; R5 rests on it.
-R12 holds in the spec for every order of a page shown or left, the app behind another one or back, the answer to the microphone question, calls, Hear the note and the click, within the bounds in `proofs/tla/R12.cfg`.
+R12 holds in the spec for every order of a page shown or left, the app behind another one or back, the answer to the microphone question, calls, Hear the note, also during a call, and the click, within the bounds in `proofs/tla/R12.cfg`.
 `proofs/cases/R12.sh` ties it to the app: the program `SoundReplay` in `proofs/cases/app/` plays the orders that broke the rule, others like them and every short order after a few of them on the app's own tuner and sound session, and holds the rule after every step.
+A tuner that never listened again would keep R12, so the program also holds the spec's `TunerComesBack` after every order: a tuner a call stopped listens again once the call ends, if its page still shows.
 A stand-in takes the place of the microphone and of the permission question, so nothing is recorded, and the program sends the notices iOS sends for a call.
 It repeats what the Tools page tells the tuner; `ToolsTunerPageTests` checks the page itself, with a stand-in for stage mode, which it covers and announces as `RootView` does.
 A sheet over the page, such as the tuner's own list of tunings, counts as the page showing, and so does an app that is inactive but still on screen.

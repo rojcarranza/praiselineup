@@ -1,7 +1,8 @@
 #!/bin/sh
 # Replays R12's broken orders and their neighbours on the app's own tuner and audio session (app/Sources/SoundReplay): the page is left
 # before the tuner's start has run, and the app goes behind another one while the tuner asks, listens, plays a note or waits out a call.
-# Then every order of a few more steps after each place the tuner can be in. Only the microphone, the speaker and iOS are stand-ins.
+# Then every order of a few more steps after each place the tuner can be in. A tuner that kept its microphone closed for good would keep R12, so each
+# order is also held to the spec's TunerComesBack: a tuner a call stopped listens again. Only the microphone, the speaker and iOS are stand-ins.
 set -eu
 exec sh "$(dirname "$0")/app/replay.sh" SoundReplay <<'ORDERS'
 show; allow => listening
@@ -28,10 +29,13 @@ show; allow; note; behind; note ends => not listening, off
 show; allow; note; leave; note ends => not listening, off
 show; allow; note; call; end; allow => listening
 show; allow; note; call; behind; end; note ends => not listening, off
-every 3 after show; => every order keeps R12
-every 3 after show; allow; => every order keeps R12
-every 3 after show; allow; note; => every order keeps R12
-every 3 after show; allow; call; => every order keeps R12
-every 3 after show; allow; behind; => every order keeps R12
-every 3 after show; allow; note; call; => every order keeps R12
+show; allow; note; call; note; note ends; end; allow => listening
+show; allow; note; call; note; end; note ends; call; allow; end; allow => listening
+every 3 after show; => every order keeps both rules
+every 3 after show; allow; => every order keeps both rules
+every 3 after show; allow; note; => every order keeps both rules
+every 3 after show; allow; call; => every order keeps both rules
+every 3 after show; allow; behind; => every order keeps both rules
+every 3 after show; allow; note; call; => every order keeps both rules
+every 3 after show; allow; note; call; note; => every order keeps both rules
 ORDERS
