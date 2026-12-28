@@ -52,6 +52,7 @@ BUILD_SECONDS = 120
 # No UI test may take longer: xcodebuild stops it, fails it and goes on with the next one.
 HUNG_SECONDS = 600
 REFUSED = 3
+STOPS = (signal.SIGHUP, signal.SIGINT, signal.SIGTERM)
 GROWN_PERCENT = 10
 
 DEVICES = ("iphone", "ipad")
@@ -313,6 +314,14 @@ def ask(root, device, program, pid=None):
     return run_id
 
 
+def let_stops_in(mask):
+    """Right before a program takes this process's place. A stop held back until now ends it here: Python's own handler of Control-C,
+    still in place, would note the stop and lose it when the program starts."""
+    if signal.getsignal(signal.SIGINT) != signal.SIG_IGN:
+        signal.signal(signal.SIGINT, signal.SIG_DFL)
+    signal.pthread_sigmask(signal.SIG_SETMASK, mask)
+
+
 def run(root, device, program):
     """The program's own exit status, or REFUSED."""
     folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "limited")
@@ -321,22 +330,32 @@ def run(root, device, program):
     if real is None:
         say(f"no {program[0]} in PATH")
         return 127
+    # Held back from before the run is counted until this process can pass a stop on: one in between would end this process alone, and
+    # leave xcodebuild going and the run counted with its plan.
+    mask = signal.pthread_sigmask(signal.SIG_BLOCK, STOPS)
     run_id = ask(root, device, program, os.getpid())
     if run_id is None:
         return REFUSED
     if run_id == 0:
+        let_stops_in(mask)
         os.execv(real, [real, *program[1:]])
     limits = [] if "-test-timeouts-enabled" in program else [
         "-test-timeouts-enabled", "YES", "-default-test-execution-time-allowance", str(HUNG_SECONDS)]
     try:
-        child = subprocess.Popen([real, *limits, *program[1:]])
+        child = subprocess.Popen([real, *limits, *program[1:]], preexec_fn=lambda: let_stops_in(mask))
         for number in (signal.SIGHUP, signal.SIGTERM):
             signal.signal(number, lambda n, _: child.send_signal(n))
-        # Control-C reaches xcodebuild by itself, and a second one would have it leave without ending its tests.
+        # Control-C reaches xcodebuild by itself, and a second one would have it leave without ending its tests. Only one held back is
+        # passed on: it may have come before there was an xcodebuild, and no test runs yet.
+        if signal.SIGINT in signal.sigpending():
+            child.send_signal(signal.SIGINT)
         if signal.getsignal(signal.SIGINT) != signal.SIG_IGN:
             signal.signal(signal.SIGINT, lambda *_: None)
+        signal.pthread_sigmask(signal.SIG_SETMASK, mask)
         status = child.wait()
     finally:
+        # Held back again, from the git that finds the tally too: a second Control-C would end it, and the run would count with its plan.
+        signal.pthread_sigmask(signal.SIG_BLOCK, STOPS)
         tally(root).end(run_id)
     return 128 - status if status < 0 else status
 
