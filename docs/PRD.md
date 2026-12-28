@@ -742,6 +742,7 @@ The reasons and details are in the sections above, VISION.md and the technical d
 **Stage**
 
 14. Stage mode works without a connection, and a missing connection never blocks it.
+    Not kept yet: a date published for a group since it was last opened on the phone has no songs in stage mode until the group is opened with a connection.
 15. The app never shows a notification, pop-up or sound of its own in stage mode.
 16. A reminder from the app never arrives during stage mode or in the 3 hours before any date.
     Not kept yet: a practice reminder can still arrive within 3 hours of a date right after that date changed, or after a trip to another time zone, and during a set that runs past midnight while another app is in front.
