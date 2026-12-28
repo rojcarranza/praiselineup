@@ -47,7 +47,8 @@
 # has waited $idle_limit seconds, and a run or up that finds no free place shuts down the longest-waiting one at once.
 # At most two task simulators run at once on this Mac, for all tasks of all the apps that use this script together. run and up
 # boot theirs only once fewer than two others run; until then they wait in one line, first come, first served, and name the
-# simulators they wait for.
+# simulators they wait for. One that is stopped while it waits, as by a time limit, takes its place back when a run or up for the same
+# simulator comes within $kept_limit seconds; nobody waits for it meanwhile (keep_place).
 # While a command of another task waits in that line, a task keeps one place: its next run joins the end of the line though the last one
 # left its simulator booted, and a command for a second simulator lets the others go first (one_place_per_task.sh). Else a task whose runs
 # follow each other, or that uses two simulators, holds both places for hours. With no other task waiting a task may use both.
@@ -89,7 +90,7 @@ line="$shared/task-simulators"
 # <id>.settled: this base simulator was made to the end. <process id>.bounced: the run that the Mac's line let in for that command
 # found no simulator place, or its simulator in use. <id>.run: locked while a run uses this simulator.
 # Beside the line's folder, never in it: every file there that starts with a digit is a place in the line. Its second line names the
-# task (note_ticket).
+# task, and its third the simulator (note_ticket).
 state="$shared/booted-simulators"
 # The prefix of each app that ran or booted a simulator with this script on this Mac, one a line. A name alone does not say
 # that a simulator is one of these: another tool's <word>-<8 hex digits> would take a place it never gives back.
@@ -104,6 +105,8 @@ processors=""
 memory=""
 placed=""
 keeper=""
+# shellcheck source=ios/Tools/simulator_line.sh disable=SC1091
+. "$here/simulator_line.sh"
 
 usage() {
   cat >&2 <<'EOF'
@@ -385,6 +388,7 @@ boot() {
         xcrun simctl shutdown "$1" 2> /dev/null || true
         xcrun simctl delete "$1" && udid=""
       fi
+      leave_line
       exit "$failure"
     fi
     echo "$2 did not boot (try $tries of $boot_tries): keeping its turn and booting it again in $boot_pause seconds" >&2
@@ -458,43 +462,6 @@ say_waiting() {
   said=$1
 }
 
-# Writes $1 as the first line of this command's ticket, whose second names the task. The copies of this script in older checkouts
-# share the line and read the first line alone. Call it under lock, as another_task_waits reads it under lock.
-note_ticket() {
-  printf '%s\n%s\n' "$1" "$task" > "$line/$ticket"
-}
-
-# Joins the end of the line and returns at its front. Each command in the line has a numbered ticket file, locked on
-# descriptor 8 until leave_line, and waits for every ticket ahead of its own to be let go. The Mac lets a lock go when its
-# holder ends, however it ends, so a stopped command never blocks the line. One lock that all wait for would not do:
-# lockf lets its waiters in out of order. A run the Mac's line let in without a ticket fails when a command is ahead, as that one
-# may be waiting for the memory this run holds; the command that joined the Mac's line then waits here instead.
-join_line() {
-  lock
-  ahead=$(find "$line" -name '[0-9]*' -exec basename {} \; | sort -n)
-  ticket=$(($(printf '%s\n' "$ahead" | tail -n 1) + 1))
-  exec 8>> "$line/$ticket"
-  lockf -s 8
-  note_ticket ""
-  unlock
-  for number in $ahead; do
-    if ! lockf -k -n -s -t 0 "$line/$number" true && [ -e "$line/$number" ]; then
-      if [ -n "$placed" ]; then
-        leave_line
-        return 1
-      fi
-      if [ -n "${INFINITARY_LOAD_HOLD:-}" ]; then
-        lock
-        note_ticket "$$ holds-memory"
-        unlock
-      fi
-      say_waiting "another run is ahead"
-      lockf -k -n -s "$line/$number" true || true
-    fi
-    rm -f "${line:?}/${number:?}"
-  done
-}
-
 leave_line() {
   [ -n "$ticket" ] || return 0
   if [ -n "$keeper" ]; then
@@ -515,9 +482,10 @@ leave_line() {
 # meanwhile. This command cannot let go of a lock while it waits for the run in that line, and descriptor 8 passed on to that run
 # would be held by the line's own programs until the run ends.
 # The ticket's file names the command it is for: "<id> in-macs-line" while this one stands in the Mac's line, then the run that line
-# let in (take_over), and this one again when that run found no place (give_back). The keeper lets go when that command ends.
-# It also lets go while this one stands in the Mac's line and a command behind it holds memory there, as a run put inside that
-# line by hand does, or each could wait for the other for good. Six looks give the Mac's line time to let this run in first.
+# let in (take_over), and this one again when that run found no place (give_back). The keeper lets go when that command ends,
+# and the place is then kept like any stopped one's. It gives the place up while this one stands in the Mac's line and a command
+# behind it holds memory there, as a run put inside that line by hand does, or each could wait for the other for good. Six looks give
+# the Mac's line time to let this run in first.
 keep_ticket() {
   if [ -z "$ticket" ] || [ -n "$keeper" ]; then
     return 0
@@ -536,11 +504,13 @@ keep_ticket() {
         looks=0
       else
         looks=$((looks + 1))
-        [ "$looks" -lt 6 ] || ! memory_held_in_line || break
+        if [ "$looks" -ge 6 ] && memory_held_in_line; then
+          rm -f "${line:?}/${ticket:?}"
+          break
+        fi
       fi
       unlock
     done
-    rm -f "${line:?}/${ticket:?}"
   ) > /dev/null 2>&1 &
   keeper=$!
   exec 8>&-
@@ -585,6 +555,8 @@ EOF
 # back. The command that joined that line reads the file and waits again. $1 says why.
 give_back() {
   hand_ticket "$$" "$waiter"
+  # A ticket of this run's own would read as a stopped command's.
+  [ -n "$keeper" ] || leave_line
   : > "$placed"
   echo "$1" >&2
   exit 75
@@ -629,6 +601,8 @@ take_place() {
   no_place="no simulator place is free any more: leaving the Mac's line to wait for one"
   [ -n "$ticket" ] || join_line || give_back "$no_place"
   while :; do
+    # A run in the Mac's line was at the front, with a place in sight, when its command turned to that line.
+    [ -n "$placed" ] || wait_for_turn
     if ! find_named 2> /dev/null; then
       [ -z "$placed" ] || give_back "$no_place"
       say_waiting "could not read the simulator list, reading it again"
@@ -656,7 +630,7 @@ take_place() {
       say_waiting "at most $most_running task simulators run at once on this Mac, and these are running: $(printf '%s\n' "$running" | paste -s -d , - | sed 's/,/, /g')"
       prune_closed_tasks
     fi
-    sleep "$poll"
+    sleep "$poll" 8>&-
   done
 }
 

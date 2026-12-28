@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for how ios/Tools/task_simulator.sh keeps a simulator booted between runs, waits for a place outside the Mac's
-heavy-run line, lets one run at a time use a simulator, and counts the simulators of all apps that use it (issue #1400).
+heavy-run line, keeps the place of a stopped wait, lets one run at a time use a simulator, and counts the simulators of all
+apps that use it (issue #1400).
 
 They run the script as test_task_simulator.py does, with its stand-ins. Run with: python3 ios/Tools/test_booted_simulators.py
 """
@@ -10,8 +11,8 @@ import subprocess
 import time
 import unittest
 
-from test_task_simulator import (BASE_UDID, BUSY_ID, BUSY_UDID, HOLD, LAST_ID, LAST_UDID, LINE_LIST, LIST_WITHOUT, NAME, OPEN_ID,
-                                 OPEN_UDID, OTHER_APP, TASK, UDID, LineOfRuns, booted, settings)
+from test_task_simulator import (BASE_UDID, BUSY_ID, BUSY_UDID, CLOSED_ID, CLOSED_UDID, HOLD, LAST_ID, LAST_UDID, LINE_LIST,
+                                 LIST_WITHOUT, NAME, OPEN_ID, OPEN_UDID, OTHER_APP, TASK, UDID, LineOfRuns, booted, settings)
 
 # A simulator stays booted between runs (the owner's ask: PraiseLineup's runs took so much processor time and memory
 # that only a couple of its tasks could start; the approved plan's choice: stay booted 10 minutes after a run, still two
@@ -328,6 +329,138 @@ class OneRunOnASimulator(LineOfRuns):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, f"{UDID}\ninside\n")
         self.assertNotIn("waiting", result.stderr)
+
+
+class StoppedWaits(LineOfRuns):
+    """A run or up stopped while it waits, by a time limit or a kill, gets its place back when it runs again (the owner's pick: "stopped
+    waits keep their place"; five runs in one day each lost up to an hour in the line that way), and holds nobody up meanwhile."""
+
+    PLACE_BACK = "taking back the place in the line that a stopped command kept\n"
+
+    def stopped(self, process, sent=signal.SIGTERM):
+        """Stops the command and all it started, as a time limit does."""
+        os.killpg(process.pid, sent)
+        process.wait(timeout=60)
+
+    def waits(self, command, task, *options, says="another run is ahead"):
+        process = self.start(command, task, *options)
+        self.assertIn(says, process.stderr.readline())
+        return process
+
+    def test_a_stopped_wait_that_runs_again_starts_before_the_runs_that_came_after_it(self):
+        for command, sent, sizes in (("run", signal.SIGTERM, ()), ("run", signal.SIGKILL, self.SIZES), ("up", signal.SIGTERM, ())):
+            with self.subTest(command=command, sent=sent, sizes=sizes):
+                self.reads(booted(OPEN_UDID, BUSY_UDID))
+                open(self.marks, "w").close()
+                program = () if command == "up" else self.PROGRAM
+                front = self.waits("run", CLOSED_ID, *self.PROGRAM, says="these are running")
+                first_try = self.waits(command, TASK, *sizes, *program)
+                behind = self.waits("run", LAST_ID, *self.PROGRAM)
+                self.stopped(first_try, sent)
+                again = self.start(command, TASK, *sizes, *program)
+                again.stderr.readline()  # it stands in the line now
+                self.shuts_down(OPEN_UDID)
+                self.assertEqual(front.stdout.readline(), "started\n")
+                self.shuts_down(BUSY_UDID)
+                self.assertEqual(again.stdout.readline(), f"{UDID}\n" if command == "up" else "started\n")
+                self.assertEqual(self.boots(), [CLOSED_UDID, UDID])
+                self.assert_ends(front)
+                self.assertEqual(behind.stdout.readline(), "started\n")
+                self.assert_ends(again)
+                self.assert_ends(behind)
+                self.run_command("down", "--task", TASK)
+
+    def test_a_wait_stopped_at_the_front_goes_first_again_though_the_next_run_had_moved_up(self):
+        self.reads(booted(OPEN_UDID, BUSY_UDID))
+        first_try = self.waits("run", TASK, *self.PROGRAM, says="these are running")
+        behind = self.waits("run", LAST_ID, *self.PROGRAM)
+        self.stopped(first_try)
+        self.assertIn("these are running", behind.stderr.readline())
+        again = self.start("run", TASK, *self.PROGRAM)
+        self.assertEqual(again.stderr.readline(), self.PLACE_BACK)
+        # The run that had moved up has stepped back once this one looks for a place.
+        while "these are running" not in again.stderr.readline():
+            self.assertIsNone(again.poll())
+        self.shuts_down(OPEN_UDID)
+        self.assertEqual(again.stdout.readline(), "started\n")
+        self.assertEqual(self.boots(), [UDID])
+        self.assert_ends(again)
+        self.assertEqual(behind.stdout.readline(), "started\n")
+        self.assert_ends(behind)
+
+    def test_a_run_stopped_in_the_macs_line_keeps_its_place(self):
+        self.reads(booted(OPEN_UDID, BUSY_UDID))
+        self.env["PL_LINE_UNTIL"] = os.path.join(self.tmp.name, "let-in")
+        first_try = self.waits("run", TASK, *self.SIZES, *self.PROGRAM, says="these are running")
+        behind = self.waits("run", LAST_ID, *self.PROGRAM)
+        self.shuts_down(OPEN_UDID)
+        while "line " not in self.changes():
+            self.assertIsNone(first_try.poll())
+            time.sleep(0.05)
+        self.reads(booted(OPEN_UDID, BUSY_UDID))
+        self.stopped(first_try)
+        again = self.start("run", TASK, *self.SIZES, *self.PROGRAM)
+        self.assertEqual(again.stderr.readline(), self.PLACE_BACK)
+        while "these are running" not in again.stderr.readline():
+            self.assertIsNone(again.poll())
+        open(self.env["PL_LINE_UNTIL"], "w").close()
+        self.shuts_down(OPEN_UDID)
+        self.assertEqual(again.stdout.readline(), "started\n")
+        self.assertEqual(self.boots(), [UDID])
+        self.assert_ends(again)
+        self.assertEqual(behind.stdout.readline(), "started\n")
+        self.assert_ends(behind)
+
+    def test_a_run_that_comes_back_waits_for_the_boot_of_one_that_got_its_place_meanwhile(self):
+        # Two that counted the same free place would run a third simulator (R15), which every test here counts.
+        self.env["PL_SIM_BOOT_PAUSE"] = "3"
+        self.reads(booted(OPEN_UDID, BUSY_UDID))
+        first_try = self.waits("run", TASK, *self.PROGRAM, says="these are running")
+        behind = self.waits("run", LAST_ID, *self.PROGRAM)
+        self.stopped(first_try)
+        self.assertIn("these are running", behind.stderr.readline())
+        with open(self.env["PL_FAILED_BOOTS"], "w") as f:
+            f.write("Shutdown\n")
+        self.shuts_down(OPEN_UDID)
+        while "did not boot (try 1" not in behind.stderr.readline():
+            self.assertIsNone(behind.poll())
+        again = self.start("run", TASK, *self.PROGRAM)
+        self.assertEqual(again.stderr.readline(), self.PLACE_BACK)
+        self.assertEqual(behind.stdout.readline(), "started\n")
+        self.assertEqual(self.boots(), [LAST_UDID, LAST_UDID])
+        self.shuts_down(BUSY_UDID)
+        self.assertEqual(again.stdout.readline(), "started\n")
+        self.assert_ends(again)
+        self.assert_ends(behind)
+
+    def test_a_stopped_wait_that_does_not_come_back_within_the_hour_loses_its_place(self):
+        for minutes, order in ((59, [UDID, LAST_UDID]), (61, [LAST_UDID, UDID])):
+            with self.subTest(minutes=minutes):
+                self.reads(booted(OPEN_UDID, BUSY_UDID))
+                open(self.marks, "w").close()
+                first_try = self.waits("run", TASK, *self.PROGRAM, says="these are running")
+                behind = self.waits("run", LAST_ID, *self.PROGRAM)
+                place = min(self.places(), key=lambda path: int(os.path.basename(path)))
+                self.stopped(first_try)
+                # The next run in the line has seen the stop, which starts the hour.
+                self.assertIn("these are running", behind.stderr.readline())
+                then = time.time() - minutes * 60
+                os.utime(place, (then, then))
+                again = self.start("run", TASK, *self.PROGRAM)
+                again.stderr.readline()
+                first, second = (again, behind) if order[0] == UDID else (behind, again)
+                while first is again and "these are running" not in again.stderr.readline():
+                    self.assertIsNone(again.poll())
+                self.shuts_down(OPEN_UDID)
+                self.assertEqual(first.stdout.readline(), "started\n")
+                self.assertEqual(self.boots(), order[:1])
+                self.assert_ends(first)
+                self.assertEqual(second.stdout.readline(), "started\n")
+                self.assert_ends(second)
+
+    def places(self):
+        line = os.path.join(self.home, "Library", "Caches", "praiselineup", "task-simulators")
+        return [os.path.join(line, name) for name in os.listdir(line) if name.isdigit()]
 
 
 # Two apps on one Mac (issue #1400; docs/IOS-RUNS.md said of the scripts other apps copy: "two apps on one Mac can each
