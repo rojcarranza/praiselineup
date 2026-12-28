@@ -749,7 +749,7 @@ The reasons and details are in the sections above, VISION.md and the technical d
 14. Stage mode works without a connection, and a missing connection never blocks it.
     Not kept yet: a date published for a group since it was last opened on the phone has no songs in stage mode until the group is opened with a connection.
 15. The app never shows a notification, pop-up or sound of its own in stage mode.
-    Not kept yet: when a teammate changed a song the person also edited, the question about the two versions can close stage mode during a set.
+    The question about a song a teammate changed while the person edited it waits for the end of the set.
 16. A reminder from the app never arrives during stage mode or in the 3 hours before any date.
 17. When a leader tapped Lead the team, they keep the lead until another leader taps it later, they leave, or their phone sends nothing for four hours. A tap slowed on its way to the server counts as later by the time it was on its way.
     Not kept yet: until the server reads which run of stage mode an exit belongs to ([#1505](https://github.com/rojcarranza/praiselineup/issues/1505)), a leader's own late exit still ends the lead they tapped for since.

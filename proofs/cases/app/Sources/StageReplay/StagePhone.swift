@@ -50,7 +50,10 @@ final class StagePhone {
         if full { await engine.syncNow() } else { await engine.syncLight() }
         lineupMayHaveChanged()
     }
-    func open(_ group: String) { store.open(group: id(of: group)) }
+    func open(_ group: String) {
+        store.open(group: id(of: group))
+        drawQuestion()
+    }
     func reopen() async {
         (store, account, engine) = Self.app(at: folder, signIn)
         (run, push, alert) = (StageRun(), PushModel(), QuestionAlert())
@@ -79,9 +82,9 @@ final class StagePhone {
         if let play = run.play { run.lineupChanged(store.stageSongs(on: play.dateID).map(\.id)) }
         drawQuestion()
     }
-    /// What `SongConflictAlert` asks iOS for, and what iOS then does to a set. A fix that holds the question back is read here.
+    /// What `SongConflictAlert` asks iOS for, and what iOS then does to a set.
     private func drawQuestion() {
-        guard alert.isWanted(store.conflicts.first != nil), run.isPlaying else { return }
+        guard alert.isWanted(store.conflictToAsk(duringSet: run.isPlaying) != nil), run.isPlaying else { return }
         run.exit()
         push.holdsStage = run.isPlaying
     }
@@ -114,7 +117,8 @@ final class StagePhone {
 }
 
 /// Stands in for iOS, which shows the alert or the stage mode cover and never both, as an iPhone simulator with iOS 27.3 did (#1591): an alert
-/// appears when it becomes wanted, a set that opens puts it away, and it stays away while it is wanted without a break.
+/// appears when it becomes wanted, a set that opens puts it away, and it stays away while it is wanted without a break. The last is the worst
+/// that was seen: in most tries iOS brought the alert back after the set.
 struct QuestionAlert {
     private var wanted = false
     private(set) var isShown = false

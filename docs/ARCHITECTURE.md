@@ -322,7 +322,7 @@ R12 is checked on the spec `proofs/tla/SoundSession.tla`.
 R15 is checked on the spec `proofs/tla/TaskSimulators.tla`.
 R16 is checked on the spec `proofs/tla/GroupContent.tla`.
 R25 is stated in the spec `proofs/tla/StageOffline.tla`, and waits for a fix.
-R26 is stated in the spec `proofs/tla/StageQuiet.tla`, and waits for a fix.
+R26 is checked on the spec `proofs/tla/StageQuiet.tla`.
 R32 has a Lean proof, `proofs/Rules/R32.lean`.
 R18 has its Lean proof, `proofs/Rules/R18.lean`, whose opening comment names what it leaves out.
 R20 has its own spec, `proofs/tla/ProgressMark.tla`.
@@ -461,13 +461,13 @@ The spec keeps it once a sync round keeps the setlist of every date it lists, an
 The program `StageReplay` in `proofs/cases/app/` plays the orders in `proofs/cases/app/stage-offline.txt` on the app's own store, sign-in, sync and stage run, with a pretend server of two groups, and holds the rule after every step.
 `sh proofs/cases/app/replay.sh StageReplay < proofs/cases/app/stage-offline.txt` runs it by hand, and it fails until the fix; the fix adds the rule's own script to `proofs/cases/`, which runs its lines on every push.
 It repeats the lines of `RootView` and `LineupScreen` that start a set, and does not reach what the screen draws, the leader's place, which is R7's and R8's, or the real server's code.
-R26 does not hold today ([#1591](https://github.com/rojcarranza/praiselineup/issues/1591)): when a sync during a set finds that a teammate changed a song the person also edited, the question about the two versions closes stage mode and shows in its place.
-A set started by Siri or a widget over that question opens and puts it away, but the app does not ask it again after the set.
-In this rule, a set plays from the moment the person starts it until they end it, with the app in front, and a sound the person starts there is not the app's own.
-The spec keeps the rule once the question waits for the end of the set, for every order of pushes, reminders, sets, saves and midnight that `proofs/tla/R26.cfg` allows; it also holds that a question a set held back is asked afterwards, so the rule is not kept by dropping it.
-`StageReplay` plays the orders in `proofs/cases/app/stage-quiet.txt` too, on the app's own push code, and `sh proofs/cases/app/replay.sh StageReplay < proofs/cases/app/stage-quiet.txt` fails until the fix.
-The alert and the stage mode cover are drawn by iOS, so the replay repeats what an iPhone simulator showed: the alert closes the cover when a question comes up, and the cover puts the alert away when a set starts.
-It does not reach the sounds that `StageView` stops as it opens, a push that comes while the app is behind another one, which the system shows without asking the app, or an iPad.
+The question about a song a teammate changed, "your version or theirs", waits while a set plays and is asked once the set ends (`Store.conflictToAsk`): iOS shows an alert or the stage mode cover and never both, so an alert would close the set.
+In R26, a set plays from the moment the person starts it until they end it, with the app in front, and a sound the person starts there is not the app's own.
+R26 holds in the spec for every order of pushes, reminders, sets, saves and midnight that `proofs/tla/R26.cfg` allows; the spec also holds that a question a set held back is asked afterwards, so the rule is not kept by dropping it.
+`proofs/cases/R26.sh` ties it to the app: `StageReplay` plays the orders in `proofs/cases/app/stage-quiet.txt` on the app's own store, sync, push and stage run, with the choice of what to ask that the alert itself makes.
+The alert and the stage mode cover are drawn by iOS, so the replay repeats the worst an iPhone simulator showed: the alert closes the cover when it comes up, and a set that starts puts the alert away for good, although iOS brought it back after the set in most tries.
+`LineupServerGroupUITests` plays both cases on the screen, an iPad's included, with the real server.
+Neither reaches the sounds that `StageView` stops as it opens, or a push that comes while the app is behind another one, which the system shows without asking the app.
 R27's proof is of a design of one phone, its dates, its clock and time zone, stage mode, the plans on their way to the system and the server's day-before reminder.
 R27 holds in it for every order of these, because a plan waits for the one before it, a reminder comes at the moment it was planned for, and nothing is planned while stage mode runs.
 "Any date" in this rule is any date the phone has heard of.
@@ -493,7 +493,7 @@ The cases also leave out one song in both slots of Combine songs.
 R1's spec, `proofs/tla/FirstSaves.tla`, is checked for up to two edits, one lost answer, one app close and two refusals, by the server or by the phone itself, and `proofs/cases/R1.sh` plays each order of up to three such moves on the app's own store and sync in that same build, and counts what a pretend server made.
 Another leader deleting the new thing before its first save is answered is in neither.
 R1, R2, R3, R4, R5, R6, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.
-R4, R7, R16, R17, R25, R26 and R32 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 14, 15, 17, 22 and 29, and the paragraphs on R25 and R26 above say.
+R4, R7, R16, R17, R25 and R32 are not kept or not built in full today, as PRD section 6.6 says under rules 1, 2, 14, 17, 22 and 29, and the paragraph on R25 above says.
 Listing a rule does not show that the app keeps it.
 Three rules of PRD section 6.6 are not listed, and this check does not hold them:
 

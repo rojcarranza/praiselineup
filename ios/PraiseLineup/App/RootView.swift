@@ -253,7 +253,7 @@ struct RootView: View {
             ) {
                 calendar.refresh(from: store)
             }
-            .songConflictAlert { nav.answer($0, with: $1, in: store) }
+            .songConflictAlert(duringSet: { run.isPlaying }, answer: { nav.answer($0, with: $1, in: store) })
     }
 
     /// Asks for stage mode. A person on first run, or a date with no songs, has nothing to play, so the request ends there.

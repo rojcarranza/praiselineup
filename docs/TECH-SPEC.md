@@ -202,6 +202,7 @@ Only the account and sync code call `APIClient`.
     A member sees only their own.
   - Chart text: the app sends the song with the version it started from.
     If the server answers that a newer version exists (409), the app shows "your version or theirs".
+    While a set plays the question waits, and it is asked once the set ends (`Store.conflictToAsk`).
     A song saved again while that send is on its way keeps the newer words on the phone: an accepted answer gives only its version and the newer save goes next, and a refused one puts the newer words in the question.
     Both are kept as revisions.
     When the answer to a save was lost, the server refuses the repeat although nobody else changed the song.
