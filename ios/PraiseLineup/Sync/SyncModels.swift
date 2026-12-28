@@ -637,12 +637,13 @@ struct SyncState: Codable, Equatable {
     var removedSongsRead = false
     /// Whether this phone has read the whole group once with an app that keeps a date's key, tempo and time as the server has them. An older
     /// app kept one that was the song's own as nothing, which follows the song, and the server sends a date again only when the date changes.
+    /// The same reading brings back who served on a started date and has left, whom an older app dropped.
     var plannedValuesRead = false
     /// Each new song's, date's or event's first save that started and is not answered, or was refused, by local id: the
     /// key it goes with (a song's local id comes from its title and a date's from its day, so neither can be the key itself) and, after a
     /// delete here, what is deleted. Written only through `firstSave(_:for:)`.
     private(set) var firstSaves: [String: FirstSave] = [:]
-    /// The people without the app, as the server last said (linked ones stay, so their dates can still be named).
+    /// The people without the app, as the server last said. Linked and removed ones stay, so the dates they served on can still name them.
     var people: [PersonDTO] = []
     /// For a leader: the open reports on the group's posts, as the server last said, less the ones decided here.
     var reports: [ReportDTO] = []

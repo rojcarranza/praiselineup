@@ -190,6 +190,12 @@ extension Store {
     /// a member no longer in the group.
     func name(of person: PersonKey) -> String? { contentState.name(of: person) }
 
+    /// The name a person reads for a part of a date. The server keeps only the id of a member who left, so a date that has started says that
+    /// somebody served; on one still to come the part is free (nil).
+    func name(of person: PersonKey, on date: Date) -> String? {
+        name(of: person) ?? (date < PLClock.now ? String(localized: "Former member") : nil)
+    }
+
     /// The line under a teammate's name on the feed: their church role.
     func role(of person: PersonKey) -> String? {
         switch person {
@@ -230,7 +236,7 @@ extension Store {
 
     func removePerson(_ person: PersonDTO) {
         mutate { state in
-            state.sync?.people.removeAll { $0.id == person.id }
+            state.markRemoved(person)
             state.clearAssignments(of: .name(person.displayName))
         }
     }
@@ -468,25 +474,15 @@ extension Store {
         return setsWait || state.lineup(for: id) != before
     }
 
-    /// Who has a part on a date, as the server names them. Somebody no longer in the group is left out.
-    func partsToSend(_ serviceID: String) -> [RoleAssignmentDTO]? {
-        savedService(serviceID)?.assignments.compactMap { role, person -> RoleAssignmentDTO? in
-            switch person {
-            case .account(let user): memberName(of: user) == nil ? nil : RoleAssignmentDTO(userID: user, roleName: role)
-            case .name(let name):
-                if let person = personID(of: name) {
-                    RoleAssignmentDTO(personID: person, roleName: role)
-                } else {
-                    linkedMember(of: name).map { RoleAssignmentDTO(userID: $0, roleName: role) }
-                }
-            }
-        }
+    /// Who has a part on a date, as a save names them (`SavedState.partsToSend`).
+    func partsToSend(_ serviceID: String, onServer: DateDTO? = nil) -> [RoleAssignmentDTO]? {
+        savedService(serviceID).map { state.partsToSend(of: $0, onServer: onServer) }
     }
 
     /// The group's whole lists of members and of people without the app, as the server has them now.
     func takeWhoIsLeft(members: [MemberDTO], people: [PersonDTO], in group: UUID) {
         applyMembers(members, to: group)
-        mutate { $0.sync?.people = people }
+        mutate { $0.takeAllPeople(people) }
     }
     func adoptLineupIDs(_ d: DateDTO, for serviceID: String) { mutate { $0.adoptLineupIDs(d, for: serviceID) } }
     func refreshMyReady() { mutate { $0.refreshMyReady() } }

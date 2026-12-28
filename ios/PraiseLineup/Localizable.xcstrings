@@ -2675,6 +2675,16 @@
         }
       }
     },
+    "Former member": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voormalig lid"
+          }
+        }
+      }
+    },
     "Found by title · %@": {
       "localizations": {
         "nl": {

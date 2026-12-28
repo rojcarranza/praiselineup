@@ -17,7 +17,7 @@ extension Store {
     func songVersion(_ id: String) -> Int? { reading(.syncQueue) { $0.sync?.songVersions[id] } }
 
     /// The accounts of the open group's people who serve without the app and have since been linked to a member.
-    var linkedPersonAccounts: Set<UUID> { reading(.groups) { Set(($0.sync?.people ?? []).compactMap(\.userID)) } }
+    var linkedPersonAccounts: Set<UUID> { reading(.groups) { Set(($0.sync?.people ?? []).filter { $0.deletedAt == nil }.compactMap(\.userID)) } }
 
     /// A group of this person's that is not open, with its rows, as sync last left it.
     func parkedGroup(_ id: UUID) -> ParkedGroup? {
@@ -58,17 +58,6 @@ extension Store {
     func publishedServerDates(since cutoff: Date) -> [String] {
         reading(.lineups) { ($0.services ?? []).filter { $0.lineup.teamSees && $0.date >= cutoff && SavedState.isServerID($0.id) }.prefix(8).map(\.id) }
     }
-}
-
-extension Store {
-    /// The name of a member of the open group, nil once they have left.
-    func memberName(of userID: UUID) -> String? { reading(.groups) { $0.name(of: userID) } }
-
-    /// The id a person who serves without the app has on the server, by name.
-    func personID(of name: String) -> UUID? { reading(.groups) { $0.personID(of: name) } }
-
-    /// The member a person who serves without the app has since been linked to, by name.
-    func linkedMember(of name: String) -> UUID? { reading(.groups) { $0.linkedMember(of: name) } }
 }
 
 extension Store {

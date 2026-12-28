@@ -239,6 +239,12 @@ Only the account and sync code call `APIClient`.
   A store saved before is moved once at launch (`SavedState.keyMembersByAccount`, marked by `membersByAccount`), in the open group and every parked one: a name one member has becomes their account; a name several members share puts a date's part on the first of them, which is what earlier builds sent, drops a saved or waiting block on that name (the server's block list, read back, names the right account), and makes the group read its dates again from the server.
   A post not yet sent becomes the person's own: the signed-in account's in the open group, and in a parked one the group's `owner`, or the signed-in account when it has none.
   A store this build starts or erases is marked as moved, so the move never runs on it.
+- **Who served and has left:** a date that has started (`GroupDate.hasStarted(at:)`, the server's own test of a past date) keeps everyone the server has on it, also a member who left or was removed and a person without the app who was removed or linked to a member; a date still to come never names one of them.
+  All of it is in `Sync/SavedState+People.swift`: reading a date (`parts(of:)`) keeps an account that is not in the member list on a started date and the server's id of each person without the app (`GroupDate.people`), and a save (`partsToSend(of:onServer:)`) names them again.
+  A removed person stays in `SyncState.people`, marked by `deletedAt`, and no picker lists them.
+  The server sends only the id of an account that left, so a started date shows Former member there (`Store.name(of:on:)`).
+  When the server refuses a list, the phone reads the members, the people and, if the list still names somebody gone, the date, and sends the list once more with that part as the server has it now.
+  The server takes a list that names a member who left only since the backend's rule for past dates; an older one refuses the whole list, so an app with this ships after it.
 - **A store file the app cannot read (issue #1181):** `StoreFile.load` (`Store/StoreFile.swift`) reads `church.json` at launch.
   A file that does not decode (a field whose type changed, a write cut short) is moved aside unchanged as `church-unreadable-<UTC time>.json` in the same folder, and a new store starts and saves to `church.json`.
   A file that is there but cannot be read at all is not proven broken (a protected file read before the phone's first unlock can fail this way; unverified on a device), so it is left in place and `Store` saves nothing that launch.

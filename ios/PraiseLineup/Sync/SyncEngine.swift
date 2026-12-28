@@ -246,13 +246,16 @@ final class SyncEngine {
             do { try await api.run(.put, "\(path)/sundays/\(sid)/roles", body: RolesBody(roles: roles)) } catch let error as APIError
                 where error.mayNameWhatIsGone
             {
-                // Another leader removed a member who has a part, or somebody without the app has joined: this phone reads who is there now.
+                // Another leader removed a member who has a part, or somebody without the app has joined: this phone reads who is there now,
+                // and for a date that keeps somebody gone, whether another leader has taken them off it.
                 let (members, people) = try await whoIsLeft(in: g)
-                let left = g.on { s -> [RoleAssignmentDTO]? in
-                    s.takeWhoIsLeft(members: members, people: people, in: g.id)
-                    return s.partsToSend(sid)
+                g.on { $0.takeWhoIsLeft(members: members, people: people, in: g.id) }
+                var left = g.on { $0.partsToSend(sid) } ?? nil
+                if g.on({ s in left?.contains(where: s.state.isGone) }) == true {
+                    let date: DateDTO = try await api.value(.get, "\(path)/sundays/\(sid)")
+                    left = g.on { $0.partsToSend(sid, onServer: date) } ?? nil
                 }
-                guard let left = left ?? nil, Set(left) != Set(roles) else { throw error }
+                guard let left, Set(left) != Set(roles) else { throw error }
                 try await api.run(.put, "\(path)/sundays/\(sid)/roles", body: RolesBody(roles: left))
             }
         case .publish(let id):

@@ -338,7 +338,9 @@ struct DatePageScreen: View {
             PLCard(padding: 8) {
                 VStack(spacing: 0) {
                     let rota = store.rota(for: service)
-                    ForEach(store.parts, id: \.self) { part in RoleRow(role: part, person: service.member(for: part), standing: rota.standing(ofPart: part)) }
+                    ForEach(store.parts, id: \.self) { part in
+                        RoleRow(role: part, date: service.date, person: service.member(for: part), standing: rota.standing(ofPart: part))
+                    }
                 }
             }
         }

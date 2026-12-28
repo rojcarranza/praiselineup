@@ -168,6 +168,17 @@ public struct GigSet: Hashable, Codable, Sendable {
     }
 }
 
+/// Someone without the app who has a part on a date, as the server named them there.
+public struct ServedPerson: Hashable, Codable, Sendable {
+    public var id: UUID
+    public var name: String
+
+    public init(id: UUID, name: String) {
+        self.id = id
+        self.name = name
+    }
+}
+
 /// One Sunday, gig or rehearsal on the schedule: when it is, how far its lineup is, and who plays what (nil means unassigned).
 public struct GroupDate: Identifiable, Hashable, Codable, Sendable {
     /// A service runs an hour and a half (the lineup has no end time).
@@ -182,6 +193,9 @@ public struct GroupDate: Identifiable, Hashable, Codable, Sendable {
     public var place = ""
     /// A gig's sets in order. Empty means one set with no name: a service, or a rehearsal that plays straight through.
     public var sets: [GigSet] = []
+    /// The people without the app the server last named on this date, by part. `assignments` holds only a name, which a removed person may
+    /// share with somebody added since.
+    public var people: [String: ServedPerson] = [:]
 
     /// English dates read the British way (24-hour clock, Sunday 1 November); any other language reads in the phone's own language.
     public static var displayLocale: Locale {
@@ -215,6 +229,16 @@ public struct GroupDate: Identifiable, Hashable, Codable, Sendable {
     public var time: String { Self.clock.string(from: date) }
     public var monthName: String { Self.month.string(from: date) }
 
+    /// Whether the server counts this date as past: it keeps who served on one, and frees one still to start of somebody who goes.
+    public func hasStarted(at now: Date) -> Bool { date < now }
+
+    /// The server's id of the person of this name on this date. One moved to another part here keeps it, unless two there share the name.
+    public func personID(named name: String, for part: String) -> UUID? {
+        if let person = people[part], person.name == name { return person.id }
+        let ids = Set(people.values.filter { $0.name == name }.map(\.id))
+        return ids.count == 1 ? ids.first : nil
+    }
+
     public func member(for part: String) -> PersonKey? { assignments[part] }
     /// Who leads the singing on this date: its Leader, or, where no one leads it (a band has no Leader role), its Vocals player.
     public var lead: PersonKey? { assignments[DateRole.leader.rawValue] ?? assignments[DateRole.vocals.rawValue] }
@@ -242,7 +266,7 @@ public struct GroupDate: Identifiable, Hashable, Codable, Sendable {
 
     public init(
         id: String, date: Date, lineup: SetlistPhase = .none, assignments: [String: PersonKey] = [:], kind: DateKind = .service, place: String = "",
-        sets: [GigSet] = []
+        sets: [GigSet] = [], people: [String: ServedPerson] = [:]
     ) {
         self.id = id
         self.date = date
@@ -251,6 +275,7 @@ public struct GroupDate: Identifiable, Hashable, Codable, Sendable {
         self.kind = kind
         self.place = place
         self.sets = sets
+        self.people = people
     }
 }
 
@@ -329,7 +354,7 @@ extension SampleGroup {
 }
 
 extension GroupDate {
-    /// A date saved before gigs has none of the newer fields.
+    /// A date an earlier version saved has none of the newer fields.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
@@ -337,7 +362,8 @@ extension GroupDate {
             lineup: try c.decodeIfPresent(SetlistPhase.self, forKey: .lineup) ?? .none,
             assignments: try c.decodeIfPresent([String: PersonKey].self, forKey: .assignments) ?? [:],
             kind: try c.decodeIfPresent(DateKind.self, forKey: .kind) ?? .service, place: try c.decodeIfPresent(String.self, forKey: .place) ?? "",
-            sets: try c.decodeIfPresent([GigSet].self, forKey: .sets) ?? [])
+            sets: try c.decodeIfPresent([GigSet].self, forKey: .sets) ?? [],
+            people: try c.decodeIfPresent([String: ServedPerson].self, forKey: .people) ?? [:])
     }
 }
 
