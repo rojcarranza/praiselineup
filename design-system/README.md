@@ -118,6 +118,11 @@ The delivered files sit one folder down so that this README stays the project's 
   A leader's picker for a group reads "Songs you add go into the library of <group>, for everyone in it.", as the app does, so the line also works for a church and for a name ending in s.
   The Claude Design page's First songs component matches: no icons on step one's buttons, and the same group line.
 
+- Who serves, a former member (issue #1590): `delivered/components/groups/who-serves.card.html` draws the row of somebody who served on a date that has started and has left the group since: Former member in the name's place and a plain person icon in the avatar's, in light and dark, in Edit, when they had said they could not come and at a large text size, beside a coming date where their part is open.
+  Its rules are in `WhoServes.prompt.md` beside it.
+  It is on the Claude Design page as the WhoServes component (group Groups, `components/WhoServes`), with the same drawing and the same rules.
+  The app builds it in `Screens/Lineup/ScheduleScreen.swift` (`RoleRow`).
+
 - Song order (PLS-750): `delivered/components/music/song-order.card.html` draws the order a song is played in as a strip of soft section tags joined by arrows under the song's title (the written order, or the team's), the Song order sheet (headed "As the recording sings it" in the same footnote line while a recording times the song) for someone who may change the team's chart (drag to move, Add a section, remove a section played more than once, Back to written order, Save) and read only for everyone else, the Display sheet's Song order switch (On every song) and the strip in stage mode.
   It is on the Claude Design page as the Song order component (group Music, `components/SongOrder`); the sheet opened on a recording's order is its own state there and on the card since PLS-1108.
   The app builds it, with no feature switch since 0.6.0, in `Domain/SongOrder.swift`, `Screens/Song/SongOrderStrip.swift`, `Screens/Song/SongOrderSheet.swift`, `SongChartPane.swift`, `SongSheets.swift` and `Screens/Stage/StageView.swift`.

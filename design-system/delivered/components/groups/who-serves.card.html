@@ -1,0 +1,79 @@
+<!-- @dsCard group="Components" viewport="1280x870" name="Who serves: a former member" subtitle="Somebody who served on an earlier date and has left the group since" -->
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="../../_ds_bundle.js"></script>
+<style>
+.ws{padding:20px;background:var(--bg-app);font-family:var(--font-sans);color:var(--text-primary)}
+.ws .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:24px 22px;align-items:start}
+.ws .lbl{font:600 13px/18px var(--font-sans);color:var(--text-secondary);margin:0 0 8px}
+.ws .note{font:400 13px/18px var(--font-sans);color:var(--text-secondary);margin:10px 4px 0}
+.ws .card{background:var(--surface-card);border-radius:var(--radius-card);box-shadow:var(--shadow-card);padding:14px}
+.ws .night{background:var(--bg-app);color:var(--text-primary);border-radius:var(--radius-card);padding:12px}
+.ws .head{display:flex;align-items:flex-start;gap:10px;padding:2px 4px 8px}
+.ws .day{font:500 22px/1.15 var(--font-display);letter-spacing:-.01em;flex:1}
+.ws .badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ws .sheet{background:var(--surface-raised);border:1px solid var(--border-subtle);border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;padding:16px 14px 18px}
+.ws .bar{display:flex;align-items:center;justify-content:space-between;padding:0 4px 10px;font:700 22px/28px var(--font-sans)}
+.ws .row{display:flex;align-items:center;gap:12px;padding:9px 12px;min-height:44px;box-sizing:border-box;border-radius:12px}
+.ws .row.mine{background:var(--accent-soft)}
+.ws .tile{width:28px;height:28px;border-radius:8px;background:var(--surface-sunken);color:var(--text-secondary);display:flex;align-items:center;justify-content:center;flex:none}
+.ws .mine .tile{background:var(--accent-fill,var(--accent));color:var(--text-on-accent)}
+.ws .part{flex:1;font:400 15px/20px var(--font-sans);color:var(--text-secondary)}
+.ws .who{display:flex;align-items:center;gap:8px;font:600 15px/20px var(--font-sans);text-align:right}
+.ws .mine .who{color:var(--accent-soft-text)}
+.ws .warn{font:600 14px/20px var(--font-sans);color:var(--warning-soft-text)}
+.ws .left{width:24px;height:24px;border-radius:50%;background:var(--surface-sunken);color:var(--text-secondary);display:flex;align-items:center;justify-content:center;flex:none}
+.ws .chips{display:flex;flex-wrap:wrap;gap:6px;padding:6px 12px 12px 52px}
+.ws .chip{min-height:32px;padding:0 12px 0 4px;border-radius:999px;background:var(--surface-sunken);display:flex;align-items:center;gap:6px;font:600 13px/1 var(--font-sans)}
+.ws .chip.none{padding:0 12px}
+.ws .big .row{align-items:flex-start;padding:12px}
+.ws .big .stack{flex:1;display:flex;flex-direction:column;gap:4px}
+.ws .big .part{font-size:28px;line-height:34px}
+.ws .big .who{font-size:28px;line-height:34px;flex-direction:column;align-items:flex-end;gap:4px}
+</style>
+</head><body style="margin:0"><div id="root"></div>
+<script>
+(function(){
+const h=React.createElement;
+const {Avatar,Icon,Badge,Button,IconButton}=window.PraiseLineupDesignSystem_3c8864;
+const ICONS={'Leader':'flag','Acoustic guitar':'guitar','Keys':'piano','Drums':'drum','Bass':'bass','Vocals':'mic-vocal'};
+const LEFT='Former member';
+const left=()=>h('span',{className:'left','aria-hidden':true},h(Icon,{name:'user',size:13}));
+function Row({part,who,me,warn,chevron}){
+ const mine=who&&who===me, gone=who===LEFT;
+ const person=!who?h('span',{className:'warn'},'Unassigned')
+  :warn?h('span',{className:'warn'},(gone?LEFT:who.split(' ')[0])+' '+warn)
+  :h('span',{className:'who'},mine?'You':gone?LEFT:who.split(' ')[0],gone?left():h(Avatar,{name:who,size:24}));
+ return h('div',{className:'row'+(mine?' mine':'')},h('span',{className:'tile'},h(Icon,{name:ICONS[part],size:15})),h('span',{className:'part'},part),person,
+  chevron&&h(Icon,{name:chevron,size:16,color:'var(--text-tertiary)'}));}
+const block=(label,body,note)=>h('section',null,h('p',{className:'lbl'},label),body,note&&h('p',{className:'note'},note));
+const card=(day,badges,side,rows)=>h('div',{className:'card'},h('div',{className:'head'},h('div',{style:{flex:1}},h('div',{className:'day'},day),h('div',{className:'badges'},...badges)),side),...rows);
+const edit=()=>h(Button,{size:'sm',variant:'secondary',icon:'pencil'},'Edit');
+const served=()=>[
+ h(Row,{part:'Leader',who:'Anna Visser',me:'Anna Visser'}),
+ h(Row,{part:'Keys',who:'Daniel Bakker'}),
+ h(Row,{part:'Drums',who:LEFT}),
+ h(Row,{part:'Bass',who:'Mark de Boer'}),
+ h(Row,{part:'Vocals',who:null})];
+const past=()=>card('Sun 25 Oct',[h(Badge,{icon:'clock'},'10:00'),h(Badge,{tone:'warning',icon:'user-round-x'},'1 open')],edit(),served());
+const chip=n=>h('span',{className:'chip'},h(Avatar,{name:n,size:24}),n.split(' ')[0]);
+function App(){return h('div',{className:'ws'},h('div',{className:'grid'},
+ block('A date that has started: the drummer has left since',past(),'Their part was filled, so it is not Unassigned, and only Vocals counts as open. The words take the name\u2019s place, whole, and the plain icon takes the avatar\u2019s.'),
+ block('The same date, dark',h('div',{className:'night','data-theme':'dark'},past())),
+ block('A date still to come: their part is open',card('Sun 8 Nov',[h(Badge,{icon:'clock'},'10:00'),h(Badge,{tone:'warning',icon:'user-round-x'},'1 open')],edit(),[
+  h(Row,{part:'Leader',who:'Anna Visser',me:'Anna Visser'}),h(Row,{part:'Keys',who:'Daniel Bakker'}),h(Row,{part:'Drums',who:null}),h(Row,{part:'Bass',who:'Mark de Boer'}),h(Row,{part:'Vocals',who:'Esther de Vries'})]),
+  'Somebody who has left is never on a coming date.'),
+ block('Edit on the earlier date, for a leader: Drums is open',h('div',{className:'sheet'},h('div',{className:'bar'},'Sunday 25 October',h(IconButton,{icon:'x',label:'Close'})),
+  h(Row,{part:'Keys',who:'Daniel Bakker',chevron:'chevron-down'}),h(Row,{part:'Drums',who:LEFT,chevron:'chevron-up'}),
+  h('div',{className:'chips'},chip('Anna Visser'),chip('Daniel Bakker'),chip('Ruth Jansen'),chip('Mark de Boer'),h('span',{className:'chip none'},'Unassigned')),
+  h(Row,{part:'Bass',who:'Mark de Boer',chevron:'chevron-down'})),
+  'No chip is selected. Saving another part keeps Former member; picking a member or Unassigned here takes their place.'),
+ block('They had said they could not come',h('div',{className:'card'},h(Row,{part:'Drums',who:LEFT,warn:'can\u2019t make it'}),h(Row,{part:'Keys',who:LEFT,warn:'is away'}))),
+ block('A large text size: under the part, on the right edge',h('div',{className:'card big'},h('div',{className:'row'},h('span',{className:'tile'},h(Icon,{name:'drum',size:15})),
+  h('div',{className:'stack'},h('span',{className:'part'},'Drums'),h('span',{className:'who'},LEFT,left())))))
+ ));}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+})();
+</script>
+</body></html>

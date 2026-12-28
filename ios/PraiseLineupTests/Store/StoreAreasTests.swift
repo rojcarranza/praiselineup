@@ -339,7 +339,7 @@ final class StoreAreasTests: XCTestCase {
         store.save()
         let read = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fixture), options: .mutableContainers) as? NSMutableDictionary)
         // The fields changed since that release: each group's sync row gains the new ones, each at its default, `dateList` took the place of the
-        // flag `pastDatesRead`, and the file says its chords were counted.
+        // flag `pastDatesRead`, each date gains who the server named without the app, and the file says its chords were counted.
         // The seed's dates are in no list of the server's, so those with nothing waiting read as refused by that release, each under a new key;
         // `sun-1` waits to be sent.
         let written = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: dir.appendingPathComponent("church.json"))) as? NSDictionary)
@@ -355,6 +355,10 @@ final class StoreAreasTests: XCTestCase {
             let firstSaves = try XCTUnwrap(written.value(forKeyPath: "\(row).firstSaves") as? NSDictionary, row)
             XCTAssertEqual(firstSaves.allKeys.compactMap { $0 as? String }.sorted(), refused)
             sync["firstSaves"] = firstSaves
+        }
+        for row in ["services", "parked.\(bandID.uuidString).rows.services"] {
+            let dates = try XCTUnwrap(read.value(forKeyPath: row) as? [NSMutableDictionary], row)
+            for date in dates { date["people"] = [String: Any]() }
         }
         read["heldChordsCounted"] = true
         XCTAssertEqual(Set(written.allKeys.compactMap { $0 as? String }), Set(read.allKeys.compactMap { $0 as? String }))
