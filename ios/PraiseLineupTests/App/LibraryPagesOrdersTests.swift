@@ -33,7 +33,7 @@ final class LibraryPagesOrdersTests: XCTestCase {
     private let review = LibraryRoute.importReview(ImportReview(), .mine)
     private let facts = NavFacts(
         home: { .thisSunday }, group: { nil }, nextDate: { "sun-1" }, currentSongID: { $0 }, songExists: { _ in true }, setlistHolds: { _, _ in true },
-        holdsSongWork: { false })
+        holdsSongWork: { false }, keepsSongWork: { _ in false })
     private var orders = 0
 
     override func setUp() async throws {
