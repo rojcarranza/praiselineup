@@ -1,5 +1,6 @@
 #!/bin/sh
-# Builds one of this package's programs for the Mac and prints where it is: build.sh <program> [folder]. When it cannot, its last line
+# Builds one of this package's programs for the Mac and prints where it is: build.sh <program> [folder]. A second argument names another package's
+# folder. When it cannot, its last line
 # says why, and scripts/proofs.sh shows that line alone.
 #
 # The push check judges each commit in a new checkout at a new path, where Swift would build everything again. So the sources are
@@ -7,7 +8,7 @@
 # at once, and the one asked for is copied into the folder given. A new empty folder there builds from nothing. Whenever the kept
 # folder cannot be used, or its build fails, the checkout itself is built, and that build alone judges the code.
 set -eu
-here=$(cd "$(dirname "$0")" && pwd)
+here=$(cd "${2:-$(dirname "$0")}" && pwd)
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 
 # macOS starts no sandbox inside another, so in Claude Code's, Swift has to build without its own. The outer one still holds the build.
