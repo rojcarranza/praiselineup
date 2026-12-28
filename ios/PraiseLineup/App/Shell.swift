@@ -8,8 +8,10 @@ struct PhoneShell: View {
     @Environment(ImportRunHost.self) private var imports
     var onStage: () -> Void
     var onGroups: (FirstRunStep) -> Void
+    @State private var home = HomeActions()
 
     var body: some View {
+        let _ = home.bind(startStage: onStage, openFirstRun: onGroups)
         TabView(selection: Binding(get: { nav.tab }, set: { nav.send(.tab($0)) }).timed()) {
             ForEach(AppSection.tabs) { s in
                 Tab(s.title, systemImage: PLIcon.symbols[s.icon] ?? s.icon, value: s) {
@@ -17,9 +19,9 @@ struct PhoneShell: View {
                         if s == .library {
                             LibraryStack()
                         } else if s == .lineup {
-                            LineupStack(shell: .phone, onStage: onStage, onGroups: onGroups)
+                            LineupStack(shell: .phone, actions: home)
                         } else if s == .tools {
-                            NavigationStack { ToolsPage() }
+                            NavigationStack { ToolsPage(nav: nav) }
                         } else if s == .team && store.hasSeveralGroups {
                             GroupsTab(onGroups: onGroups, page: Binding(get: { nav.openGroup != nil }, set: { nav.send(.groupPage($0)) }))
                         } else if s == .team && store.isJustMe {
@@ -55,12 +57,15 @@ private struct LibraryStack: View {
 
 /// Tools on both layouts, on the tool and the metronome song the person left it on.
 private struct ToolsPage: View {
-    @Environment(AppNav.self) private var nav
+    /// In state only for the bindings below. SwiftUI takes a `Binding(get:set:)`, and one made with `@Bindable`, as changed each time the tab
+    /// is shown or hidden, and drew all of Tools again, twice, on every switch to it and away from it; a binding from state it can compare.
+    /// The app makes one `AppNav`, so the first one given is the one to keep.
+    @State private var nav: AppNav
+
+    init(nav: AppNav) { _nav = State(initialValue: nav) }
 
     var body: some View {
-        ToolsScreen(
-            segment: Binding(get: { nav.tools.segment }, set: { nav.send(.toolSegment($0)) }),
-            walk: Binding(get: { nav.tools.walk }, set: { nav.send(.walk($0)) }))
+        ToolsScreen(segment: $nav.toolSegment, walk: $nav.metronomeWalk)
     }
 }
 
@@ -96,6 +101,7 @@ struct PadShell: View {
     @State private var libraryColumns: NavigationSplitViewVisibility = .all
     @State private var sundayColumns: NavigationSplitViewVisibility = .all
     @State private var portrait = false
+    @State private var home = HomeActions()
 
     /// Full screen chart hides the sidebar and the song list (design: focus).
     private func focus(_ columns: Binding<NavigationSplitViewVisibility>) -> Binding<Bool> {
@@ -129,6 +135,7 @@ struct PadShell: View {
     }
 
     var body: some View {
+        let _ = home.bind(startStage: onStage, openFirstRun: onGroups)
         let section = nav.section(on: .pad)
         if section == .library {
             library
@@ -150,7 +157,7 @@ struct PadShell: View {
 
     @ViewBuilder private func detail(_ section: AppSection) -> some View {
         switch section {
-        case .lineup: LineupStack(shell: .pad, onStage: onStage, onGroups: onGroups)
+        case .lineup: LineupStack(shell: .pad, actions: home)
         case .team where store.hasSeveralGroups:
             // A group row in the sidebar opens that group's Feed, Schedule and Members (PRD 6.2 L).
             if let id = nav.openGroup {
@@ -164,7 +171,7 @@ struct PadShell: View {
                 Group {
                     switch section {
                     case .settings: SettingsScreen()
-                    case .tools: ToolsPage()
+                    case .tools: ToolsPage(nav: nav)
                     case .team where store.isJustMe: JustMeGroupsScreen(onGroups: onGroups)
                     case .team: TeamScreen(segment: LaunchRoute.current.teamSegment ?? .feed)
                     default: PlaceholderScreen(section: section)

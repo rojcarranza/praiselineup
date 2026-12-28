@@ -8,12 +8,24 @@ enum LineupHome {
     @MainActor init(_ store: Store) { self = store.hasSeveralGroups ? .severalGroups : store.isJustMe ? .practice : .thisSunday }
 }
 
+/// What Home asks of the views above it. The shell makes one and points it at its closures each time it is drawn, so Home is handed the same
+/// object on every draw. Handed the closures themselves, a hidden Home was drawn again with each tab switch and looked up every song of its
+/// dates (issue #1492), and `.equatable()` did not stop that on the first switch after a launch.
+@MainActor final class HomeActions {
+    private(set) var startStage: () -> Void = {}
+    private(set) var openFirstRun: (FirstRunStep) -> Void = { _ in }
+
+    func bind(startStage: @escaping () -> Void, openFirstRun: @escaping (FirstRunStep) -> Void) {
+        self.startStage = startStage
+        self.openFirstRun = openFirstRun
+    }
+}
+
 /// Home as one stack: This Sunday, every group's dates or Practice with its pages and an open song over it, and on an iPhone Settings over
 /// those. The iPad draws the last two with it; its This Sunday has columns (`PadShell`).
 struct LineupStack: View {
     let shell: Shell
-    var onStage: () -> Void
-    var onGroups: (FirstRunStep) -> Void
+    let actions: HomeActions
 
     @Environment(AppNav.self) private var nav
     @Environment(Store.self) private var store
@@ -38,7 +50,7 @@ struct LineupStack: View {
 
     @ViewBuilder private func first(_ home: LineupHome) -> some View {
         switch home {
-        case .thisSunday: NextDateScreen(onOpen: nav.openPage, onStage: onStage)
+        case .thisSunday: NextDateScreen(onOpen: nav.openPage, onStage: { actions.startStage() })
         case .severalGroups:
             LineupScreen(
                 onOpen: { nav.open($0, in: store, account: account) },
@@ -49,7 +61,7 @@ struct LineupStack: View {
                 }, onAll: { nav.openPage(.earlier) }, onRoute: nav.openPage)
         case .practice:
             PracticeScreen(
-                onOpen: { nav.openPage(.song($0, from: nil)) }, onStage: onStage, onGroups: onGroups,
+                onOpen: { nav.openPage(.song($0, from: nil)) }, onStage: { actions.startStage() }, onGroups: { actions.openFirstRun($0) },
                 onLibrary: { nav.send(shell == .phone ? .tab(.library) : .section(.library)) })
         }
     }
