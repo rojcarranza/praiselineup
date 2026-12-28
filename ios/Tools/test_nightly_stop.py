@@ -93,7 +93,7 @@ def end_group(pgid):
     """Stops what a failing run left behind, so it does not run on after the test."""
     try:
         os.killpg(pgid, signal.SIGKILL)
-    except ProcessLookupError:
+    except (ProcessLookupError, PermissionError):    # macOS refuses when all of the group ended and none was waited for
         pass
 
 

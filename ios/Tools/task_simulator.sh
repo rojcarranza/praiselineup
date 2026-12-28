@@ -644,7 +644,8 @@ take_place() {
       fi
       [ "$(printf '%s\n' "$running" | grep -c .)" -ge "$most_running" ] || return 0
       if make_room; then
-        [ -z "$processors" ] || return 0
+        # A simulator can have begun to wait since the look above, so its place may be another task's too.
+        [ -z "$processors" ] || one_is_enough || return 0
         continue
       fi
       [ -z "$placed" ] || give_back "$no_place"

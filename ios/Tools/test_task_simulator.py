@@ -15,6 +15,7 @@ for the holder a run really starts. The lists below are copied from readings of
 device.plist. Run with: python3 ios/Tools/test_task_simulator.py
 """
 
+import contextlib
 import itertools
 import json
 import os
@@ -681,7 +682,9 @@ class LineOfRuns(TaskWorkingCopy):
 
     def stop(self, process):
         if process.poll() is None:
-            os.killpg(process.pid, signal.SIGKILL)
+            # macOS refuses with PermissionError when all of the group ended since that look.
+            with contextlib.suppress(ProcessLookupError, PermissionError):
+                os.killpg(process.pid, signal.SIGKILL)
 
     def shuts_down(self, udid):
         """Another task's simulator shuts down, while no command here changes the list."""
