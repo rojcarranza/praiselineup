@@ -71,6 +71,8 @@ The first run on a Mac fetches the one commit the script pins and builds it into
   `ios/Tools/wake_test_apps.py` runs beside the tests and lifts this working copy's apps out of it.
 - simless keeps its builds in `~/Library/Caches/simless`, at most 12 GB for all working copies together (`PL_SIMLESS_DISK_GB` sets another limit), where the least recently used go first.
   `no_simulator_tests.sh clean` stops this working copy's apps and deletes its builds, and a task's first run registers that to happen when the task closes.
+- Run simless through the script, never `simless up` or `simless test all` by hand: those also build the packages' own tests, which leaves a copy of each package's module that later app builds read and do not renew, so the app stops compiling after a package changes.
+  `clean` removes it.
 - UI tests stay on a simulator: simless compiles a UI test target whole, and 46 of the 106 files of this one did not compile there in December 2026.
 
 `python3 ios/Tools/test_no_simulator_tests.py` tests the script, the lifting and the list's check.
