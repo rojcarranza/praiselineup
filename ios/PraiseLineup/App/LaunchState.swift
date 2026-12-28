@@ -14,6 +14,7 @@ enum LibraryRoute: Hashable {
     case newSong(AddTarget, pasted: String? = nil)
 
     var isSong: Bool { if case .song = self { true } else { false } }
+    var isImportReview: Bool { if case .importReview = self { true } else { false } }
 }
 
 /// Launch argument `-plState key=A,capo=2,lyricsOnly=1,notes=0,practice=60,playing=1,autoScroll=1,size=18,fit=0,columns=2,focus=1,sheet=chord:G,ready=1,part=drums,page=1,sharedInk=1,loop=1,ladder=1`

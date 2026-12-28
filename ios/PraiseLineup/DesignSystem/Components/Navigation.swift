@@ -191,20 +191,57 @@ extension View {
     init(_ make: @escaping () -> Page) { self.make = make }
 }
 
+/// The page a stack opens by itself over the page `plPush` pushed. SwiftUI closes a pushed page, with what was typed on it, as soon as the
+/// stack's path grows. So while one is up, a stack that opens pages by itself keeps the new page out of its path and hands it over here, and
+/// the pushed page pushes it. It is one object for as long as the stack lives: an iPhone hands no new environment value to a page that
+/// another covers, so a page handed over as a value opened and then never closed, while a change in an object the covered page reads reaches it.
+@MainActor @Observable final class PLPageOver {
+    struct Page: Hashable {
+        let id: AnyHashable
+        let view: () -> AnyView
+
+        nonisolated static func == (a: Self, b: Self) -> Bool { a.id == b.id }
+        nonisolated func hash(into hasher: inout Hasher) { hasher.combine(id) }
+    }
+
+    var page: Page?
+    /// Told whether a page `plPush` pushed is up in the stack.
+    @ObservationIgnored var pushed: (Bool) -> Void = { _ in }
+    /// The person went back from the page.
+    @ObservationIgnored var closed: () -> Void = {}
+
+    fileprivate func wentBack() {
+        page = nil
+        closed()
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var plPageOver: PLPageOver?
+}
+
 /// The page SwiftUI is handed to push. It holds the maker, not the page or a closure, because the stack hands it over again each time it
 /// updates, and each new value redraws both pages and updates the stack once more. SwiftUI knows two pages for the same value only once it
 /// has worked out, on a background queue, how to compare their type; until then it compares their bytes, and neither the setlist editor nor
 /// a closure that holds the song matched. Edit setlist and Edit as text redrew thousands of times on a busy device (issue #1434).
 private struct PushedPage<Page: View>: View {
     let maker: PushedPageMaker<Page>
+    @Environment(\.plPageOver) private var over
 
-    var body: some View { maker.make() }
+    var body: some View {
+        if let over {
+            maker.make().navigationDestination(item: Binding(get: { over.page }, set: { if $0 == nil { over.wentBack() } })) { $0.view() }
+        } else {
+            maker.make()
+        }
+    }
 }
 
 private struct PagePush<Page: View>: ViewModifier {
     @Binding var isPresented: Bool
     let page: () -> Page
     @State private var maker: PushedPageMaker<Page>
+    @Environment(\.plPageOver) private var over
 
     init(isPresented: Binding<Bool>, page: @escaping () -> Page) {
         _isPresented = isPresented
@@ -215,6 +252,7 @@ private struct PagePush<Page: View>: ViewModifier {
     func body(content: Content) -> some View {
         maker.make = page
         return content.navigationDestination(isPresented: $isPresented) { PushedPage(maker: maker) }
+            .onChange(of: isPresented, initial: true) { _, up in over?.pushed(up) }
     }
 }
 
