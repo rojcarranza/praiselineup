@@ -42,7 +42,7 @@ struct TunerSoundButton: View {
             Image(systemName: isOn ? "speaker.wave.2" : "speaker")
                 .overlay(alignment: .trailing) {
                     // SF Symbols has a speaker with a stroke through it and none with the design's cross.
-                    if !isOn { Image(systemName: "xmark").imageScale(.small).fontWeight(.bold).offset(x: 9) }
+                    if !isOn { Image(systemName: "xmark").imageScale(.small).fontWeight(.bold).offset(x: 11) }
                 }
                 .font(PLFont.sans(500, 18, relativeTo: .body))
                 .foregroundStyle(isOn ? PLColor.textPrimary : PLColor.textSecondary)
