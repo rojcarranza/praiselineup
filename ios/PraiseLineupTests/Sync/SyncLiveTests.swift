@@ -1,16 +1,15 @@
-// `SyncLiveTests` (a leader and a member through the real engine against a local server named by `PL_SYNC_SERVER`, a
-// tempo and key a leader saves for the team from a chart keeping the date published on the server with its publish
-// time and reaching the member, a tempo a member saves for the team from a chart reaching the leader with nothing
-// refused, the sets of a published setlist reaching the member at once and its script note with the publish, people without the app added, assigned, linked by a leader, linked on joining by an exact name and
-// removed, a removal after a service started earlier today leaving the name on it on the leader's phone, on the
-// server and on a member's phone, a drawing over 16 KB following the leader to another device and reaching a member
-// when shared until unshared, and a member's report reaching the leader's review list, where Keep and Remove reach
-// the server, and two people who sign in without a name each seeing their own part, only their own post as theirs and
-// a block for the other account alone, and three leaders in stage mode on one date, where a page turn or tap that waited on the phone,
-// or another leader's late exit, neither takes over nor
-// ends the next leader's set, and a date keeping the key, tempo and time it was planned with after its songs change, and a leader's setlist, tempo, note
-// and parts reaching the server after another leader removed what they name; skipped when no local server is named or it is unreachable; it never
-// uses the shared test server)
+// `SyncLiveTests` (a leader and a member through the real engine against a local server named by `PL_SYNC_SERVER`, a tempo and key a leader
+// saves for the team from a chart keeping the date published on the server with its publish time and reaching the member, a tempo a member
+// saves for the team from a chart reaching the leader with nothing refused, the sets of a published setlist reaching the member at once and
+// its script note with the publish, people without the app added, assigned, linked by a leader, linked on joining by an exact name and
+// removed, a removal after a service started earlier today leaving the name on it on the leader's phone, on the server and on a member's
+// phone, a drawing over 16 KB following the leader to another device and reaching a member when shared until unshared, and a member's
+// report reaching the leader's review list, where Keep and Remove reach the server, and two people who sign in without a name each seeing
+// their own part, only their own post as theirs and a block for the other account alone, and three leaders in stage mode on one date, where
+// a page turn or tap that waited on the phone, or another leader's late exit, neither takes over nor ends the next leader's set, and a date
+// keeping the key, tempo and time it was planned with after its songs change, and its chords after the name of a song's key is corrected,
+// and a leader's setlist, tempo, note and parts reaching the server after another leader removed what they name; skipped when no local
+// server is named or it is unreachable; it never uses the shared test server)
 
 import PencilKit
 import StarterSongs
@@ -442,7 +441,8 @@ final class SyncLiveTests: XCTestCase {
 
     /// Intent (PRD 6.1 D and 6.6 rule 23): a date keeps the key, tempo and time it was planned with after a leader changes the song in the
     /// library, and everyone reads the same. That rests on the server keeping the three on the date and taking a key such as B♭, so the
-    /// real one is asked. (`PlannedDateTests` owns what a phone does with each answer.)
+    /// real one is asked. A corrected key name is the exception, which the date takes with its chords unmoved. (`PlannedDateTests` and
+    /// `CorrectedKeyTests` own what a phone does with each answer.)
     func testADateKeepsItsPlanOnTheServerAndEveryPhoneAfterItsSongChanges() async throws {
         try await requireLocalServer()
         let run = UUID().uuidString.prefix(8)
@@ -480,6 +480,8 @@ final class SyncLiveTests: XCTestCase {
 
         for id in songs {
             var song = try XCTUnwrap(leader.store.song(id))
+            let moved = Transposition(from: KeyNames.note(song.key), to: KeyNames.note("E"))
+            song.chordPro = ChordPro.write(ChordPro.transposed(song.chart, by: moved))
             (song.key, song.bpm, song.time) = ("E", 120, "6/8")
             leader.store.saveEdited(song)
         }
@@ -492,8 +494,32 @@ final class SyncLiveTests: XCTestCase {
             XCTAssertEqual(store.lineup.map { "\($0.key) \($0.bpm) \($0.time)" }, planned, "\(who): the date did not")
         }
         let church = try XCTUnwrap(leader.store.state.account?.church?.id.uuidString)
-        let date: DateDTO = try await leader.account.api.value(.get, "churches/\(church)/sundays/\(leader.store.nextDate.id)")
-        XCTAssertEqual(date.songs.sorted { $0.position < $1.position }.map { "\($0.key) \($0.tempo ?? 0) \($0.timeSignature)" }, ["Bb 92 4/4", "G 72 3/4"])
+        func onTheServer() async throws -> [String] {
+            let date: DateDTO = try await leader.account.api.value(.get, "churches/\(church)/sundays/\(leader.store.nextDate.id)")
+            XCTAssertNotNil(date.publishedAt, "the date is published")
+            return date.songs.sorted { $0.position < $1.position }.map { "\($0.key) \($0.tempo ?? 0) \($0.timeSignature)" }
+        }
+        let afterTheChange = try await onTheServer()
+        XCTAssertEqual(afterTheChange, ["Bb 92 4/4", "G 72 3/4"])
+
+        // The chords were in C♯ minor all along: the name is corrected, and no chord moves.
+        let chords = leader.store.lineup.map(\.chart.sections)
+        for id in songs {
+            let opened = leader.store.editorOpening(try XCTUnwrap(leader.store.song(id)))
+            var draft = SongEditorDraft(song: opened.song)
+            draft.key = "C♯m"
+            leader.store.saveFromEditor(draft.song(existing: opened.song, id: id), openedOn: opened)
+        }
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.outbox, [], leader.store.lastRefusal ?? "")
+        await member.engine.syncNow()
+        for (who, store) in [("leader", leader.store), ("member", member.store)] {
+            XCTAssertEqual(songs.compactMap { store.song($0)?.key }, ["C♯m", "C♯m"], "\(who): the songs took the corrected name")
+            XCTAssertEqual(store.lineup.map(\.key), ["Gm", "Em"], "\(who): and so did the date")
+            XCTAssertEqual(store.lineup.map(\.chart.sections), chords, "\(who): which plays the same chords")
+        }
+        let afterTheCorrection = try await onTheServer()
+        XCTAssertEqual(afterTheCorrection, ["Gm 92 4/4", "Em 72 3/4"])
 
         _ = await member.account.deleteAccount()
         _ = await leader.account.deleteAccount()

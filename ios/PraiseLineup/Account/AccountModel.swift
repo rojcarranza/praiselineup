@@ -485,7 +485,7 @@ final class AccountModel {
             let path = "churches/\(group.id.uuidString)"
             if let members: [MemberDTO] = try? await newest(.members(group.id), "\(path)/members") { store.applyMembers(members, to: group.id) }
             if let changes: ChangesDTO = try? await newest(.songs(group.id), "\(path)/changes") {
-                store.applyParkedSongs(changes.songs, to: group.id)
+                store.applyParkedChanges(changes, to: group.id)
             }
             if group.church.kind == .church, let events: [GroupEventDTO] = try? await newest(.events(group.id), "\(path)/events") {
                 store.applyParkedEvents(events, to: group.id)

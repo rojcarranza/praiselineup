@@ -303,6 +303,8 @@ struct DateDTO: Codable, Hashable {
     var cantMake: Bool?
     var songs: [LineupSongDTO]
     var roles: [RoleAssignmentDTO]
+    /// In whole seconds, so one equal to the time of the last read may be from after it.
+    var updatedAt: Date?
     var deletedAt: Date?
 
     init(from decoder: Decoder) throws {
@@ -322,6 +324,7 @@ struct DateDTO: Codable, Hashable {
         cantMake = try c.decodeIfPresent(Bool.self, forKey: .cantMake)
         songs = try c.decode([LineupSongDTO].self, forKey: .songs)
         roles = try c.decode([RoleAssignmentDTO].self, forKey: .roles)
+        updatedAt = try c.decodeIfPresent(Date.self, forKey: .updatedAt)
         deletedAt = try c.decodeIfPresent(Date.self, forKey: .deletedAt)
     }
 }
@@ -648,6 +651,12 @@ struct SyncState: Codable, Equatable {
     /// app kept one that was the song's own as nothing, which follows the song, and the server sends a date again only when the date changes.
     /// The same reading brings back who served on a started date and has left, whom an older app dropped.
     var plannedValuesRead = false
+    /// How many half steps the name of a song's key here is from the name the server has, for each song where they differ: a corrected name
+    /// waits to be sent. Every key held here that counts from it is the server's moved by as much (`SavedState+KeyNames`). Only for songs the
+    /// server knows, whose ids never change.
+    var keyNameShifts: [String: Int] = [:]
+    /// The dates whose keys this phone sent and has not read since.
+    var keysSentUnread: Set<String> = []
     /// Each new song's, date's or event's first save that started and is not answered, or was refused, by local id: the
     /// key it goes with (a song's local id comes from its title and a date's from its day, so neither can be the key itself) and, after a
     /// delete here, what is deleted. Written only through `firstSave(_:for:)`.
@@ -676,7 +685,7 @@ struct SyncState: Codable, Equatable {
             conflicts, starters, catalog, adopted, lastRefusal
         case renamedSongs, renamedServices, renamedPosts, removedServices, dateList, eventsRead, removedSongsRead, firstSaves, people, reports, events,
             renamedEvents, removedEvents
-        case plannedValuesRead
+        case plannedValuesRead, keyNameShifts, keysSentUnread
         case legacySongClientIDs = "songClientIDs"
         case legacySundayClientIDs = "sundayClientIDs"
         case legacyEventsTried = "eventsTried"
@@ -715,6 +724,8 @@ extension SyncState {
         eventsRead = try c.decode(.eventsRead, default: false)
         removedSongsRead = try c.decode(.removedSongsRead, default: false)
         plannedValuesRead = try c.decode(.plannedValuesRead, default: false)
+        keyNameShifts = try c.decode(.keyNameShifts, default: [:])
+        keysSentUnread = try c.decode(.keysSentUnread, default: [])
         firstSaves = try c.decode(.firstSaves, default: [:])
         people = try c.decode(.people, default: [])
         reports = try c.decode(.reports, default: [])
@@ -740,6 +751,7 @@ extension SyncState {
     mutating func songHeard(_ id: String, version: Int?) {
         songVersions[id] = version
         unheardSongSaves[id] = nil
+        if version == nil { keyNameShifts[id] = nil }
     }
 
     /// These words of a date on the server were edited here.

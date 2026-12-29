@@ -419,6 +419,9 @@ Stage mode keeps only what is needed while playing.
 - Build a setlist from the library: song order, and per song the key, tempo, time signature, notes and reference links, plus the leader's script note.
   The order of a song's sections is set on the song (Song order) and is the same for every date.
   A date keeps the key, tempo and time signature it was planned with, also when a leader later changes the song's own in the library, and everyone in the group reads the same.
+  A corrected key name is the one exception: where a leader changes the name of a song's key and leaves its chords, such as G corrected to Em, every date planned with the song, passed ones too, takes the corrected name and keeps its chords.
+  A date a leader set to another key keeps its chords as well, and its key takes the name that goes with them, such as A corrected to F♯m; so does the key a person keeps for themselves.
+  Nobody is asked and nobody publishes again.
 - **Singers' keys** (PLS-328).
   A song keeps the key each singer leads it in, such as "Anna: G, Ruth: B♭".
   A leader sets them in the song editor, picking from the group's people, and they travel in the chart like the Original key, so every device of the group has them, offline too.
@@ -439,6 +442,7 @@ Stage mode keeps only what is needed while playing.
 - Acceptance:
   - [ ] A drummer's saved tempo change for one setlist does not change the song's master tempo.
   - [ ] A new key, tempo or time signature for a song in the library leaves the key, tempo and time signature of every date that was planned with it as they were, on every phone in the group.
+  - [ ] A corrected name for a song's key, the chords untouched, changes no chord on any date planned with it, on every phone in the group, also from a major key to a minor one.
   - [ ] A rota change shows in the member's calendar the next time their app syncs.
 
 **E. Practice**
@@ -977,7 +981,7 @@ The wireframe draws the screens marked with a dagger (†).
     The page also has Song order, drawing, loop a section with the tempo ladder, listen with a recording strip, song progress and Mark ready.
     States: capo on ("Capo 2: play G shapes, sounds in A"); "Not the team key" badge, which reads "Not the band's key" in a band; lyrics only; chord sheet open; metronome playing with auto-scroll; personal practice tempo ("Practising at 60, team tempo 72"); two columns fitted on iPad and iPhone; one column where a word would break or one column needs fewer pages; too long to fit (pages); notes shown and hidden; light and dark; a group's copy of your song.
 12. **Song editor** (As today; leader, or anyone for their own songs).
-    ChordPro text with a live preview; tags, with a field to add one and the library's other tags one tap away (PLS-330); required credit fields (an edit never clears a credit the song has, and never asks for one a song came without, such as an imported sheet's missing copyright line); the original key, which can be looked up or found from a recording; singers' keys; a Key menu with the 12 major and the 12 minor keys, the song's own mode first, so a song can be set to a key such as Em without a ChordPro key line; section markers; revision history with restore.
+    ChordPro text with a live preview; tags, with a field to add one and the library's other tags one tap away (PLS-330); required credit fields (an edit never clears a credit the song has, and never asks for one a song came without, such as an imported sheet's missing copyright line); the original key, which can be looked up or found from a recording; singers' keys; a Key menu with the 12 major and the 12 minor keys, the song's own mode first, so a song can be set to a key such as Em without a ChordPro key line; it corrects the name of the key and moves no chord, here or on a planned date; section markers; revision history with restore.
     Editing a group's copy never changes your own song.
     State: conflict ("your version or theirs").
 30. **Paste chords and lyrics** (New; since PLS-1190 the song editor itself, opened by Write it or by Paste).

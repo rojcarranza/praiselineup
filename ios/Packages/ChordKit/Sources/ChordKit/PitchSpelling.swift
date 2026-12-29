@@ -208,6 +208,13 @@ public enum KeyNames: Sendable {
         return names(like: songKey)[index(of: key)]
     }
 
+    /// `key` as far from its song's key as it was before that key's name was corrected by `semitones`, in the mode of `songKey`, the name now: "A"
+    /// on a song in G is "E" once the song is named D and "F♯m" once it is named Em. Text that is not a key comes back as it is.
+    public static func corrected(_ key: String, by semitones: Int, in songKey: String) -> String {
+        guard Note.parse(key.trimmingCharacters(in: .whitespaces)) != nil else { return key }
+        return inMode(shifted(key, by: semitones), of: songKey)
+    }
+
     static func usesFlats(_ key: String) -> Bool { flatKeys.contains(normalized(key)) }
 
     /// The key as a ChordPro line writes it, in ASCII and keeping a minor key's "m": "E♭" gives "Eb", "F♯m" gives "F#m".

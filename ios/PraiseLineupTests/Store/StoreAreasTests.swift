@@ -355,6 +355,8 @@ final class StoreAreasTests: XCTestCase {
             let firstSaves = try XCTUnwrap(written.value(forKeyPath: "\(row).firstSaves") as? NSDictionary, row)
             XCTAssertEqual(firstSaves.allKeys.compactMap { $0 as? String }.sorted(), refused)
             sync["firstSaves"] = firstSaves
+            sync["keyNameShifts"] = [String: Any]()
+            sync["keysSentUnread"] = [Any]()
         }
         for row in ["services", "parked.\(bandID.uuidString).rows.services"] {
             let dates = try XCTUnwrap(read.value(forKeyPath: row) as? [NSMutableDictionary], row)
