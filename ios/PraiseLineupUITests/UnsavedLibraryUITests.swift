@@ -50,7 +50,8 @@ final class UnsavedLibraryUITests: UITestCase {
     }
 
     func testAnInviteLinkAsksAboutUnsavedCombinedSongs() throws {
-        let app = launch(LaunchScenario(route: "combine", state: "groups=2"))
+        // With the Songbook on: the page takes only songs that may go into Mine, which holds one.
+        let app = launch(LaunchScenario(route: "combine", state: "groups=2", arguments: ["-showStarterSongs", "1"]))
         let add = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Add ' AND label CONTAINS ' from '")).firstMatch
         XCTAssertTrue(add.appears(within: 15), "Combine songs did not open")
         add.tap()
