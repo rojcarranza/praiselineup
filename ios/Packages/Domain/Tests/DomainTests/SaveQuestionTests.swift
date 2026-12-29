@@ -98,4 +98,22 @@ final class SaveQuestionTests: XCTestCase {
         gate.discard()
         XCTAssertFalse(left)
     }
+
+    /// The song waits in Home while another tab is in front, and a tapped push has asked about it (issue #1549). Both questions are about one
+    /// change, and only the one that outlives the page can still save it.
+    func testAQuestionAboutASongUnderAnotherTabGivesWayToTheOneThatCanStillSave() {
+        let page = open("Bm")
+        gate.keep(ObjectIdentifier(page), in: .home)
+        var moved = false
+        gate.request(closing: .home) { moved = true }
+        XCTAssertEqual(gate.asksAboutHiddenWork, .home)
+        gate.signInEnds()
+        XCTAssertFalse(gate.isAsking)
+        XCTAssertNil(gate.asksAboutHiddenWork)
+        XCTAssertEqual(asked, "for 1 gone")
+        gate.discard()
+        XCTAssertFalse(moved, "the push went with the question")
+        question.handle(.answered(.save))
+        XCTAssertEqual(saved, ["Bm"])
+    }
 }
