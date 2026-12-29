@@ -188,6 +188,15 @@ class PlaceBeforeTheMacsLine(LineOfRuns):
         self.assertEqual(self.changes().splitlines()[:2], [self.ASKS, f"simctl boot {UDID}"])
         self.assert_ends(waiting)
 
+    def test_the_program_learns_how_many_processors_its_run_declared(self):
+        # The chart fit test held 6.6 cores in a run that had declared 4; its helper reads this figure (BoundedParallelTests).
+        self.reads(LINE_LIST)
+        tells = ("--no-udid", "--", "sh", "-c", 'echo "told ${TEST_RUNNER_PL_TEST_PROCESSORS-nothing}"')
+        for sizes, told in ((("--processors", "2", "--memory-mib", "4000"), "told 2\n"), ((), "told nothing\n")):
+            with self.subTest(sizes=sizes):
+                result = self.run_command("run", "--task", TASK, *sizes, *tells)
+                self.assertEqual((result.returncode, result.stdout), (0, told), result.stderr)
+
     def test_a_run_that_lost_its_place_in_the_macs_line_leaves_that_line_to_wait(self):
         self.reads(LINE_LIST)
         self.taken_in_the_macs_line(OPEN_UDID, BUSY_UDID)

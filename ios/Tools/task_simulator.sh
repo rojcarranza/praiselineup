@@ -747,6 +747,8 @@ finish_run() {
 }
 
 # run --processors --memory-mib: waits for a simulator place, then in the Mac's line, where the same run takes the place.
+# xcodebuild hands each TEST_RUNNER_ variable to the tests without that prefix, so a unit test that spreads work over the cores keeps
+# within the processors declared here (BoundedParallel in PraiseLineupTests/Support).
 run_in_line() {
   find_named
   mkdir -p "$state"
@@ -763,7 +765,7 @@ run_in_line() {
     rm -f "${bounced:?}"
     free_memory_meanwhile "$waits"
     status=0
-    task_simulator_ticket="${keeper:+$ticket $keeper $$}" task_simulator_bounced="$bounced" \
+    task_simulator_ticket="${keeper:+$ticket $keeper $$}" task_simulator_bounced="$bounced" TEST_RUNNER_PL_TEST_PROCESSORS="$processors" \
       infinitary-load-axi run --processors "$processors" --memory-mib "$memory" -- \
       sh "$here/task_simulator.sh" run --task "$task" --device "$device" $second --placed -- "$@" || status=$?
     stop_freeing "$waits"
