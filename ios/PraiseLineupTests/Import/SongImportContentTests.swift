@@ -1,4 +1,4 @@
-// Add song reads a file by what is inside it, never by its name (PLS-1190, part read-by-content; model AddSongIntake.tla, rules 1, 3 and 8):
+// Add song reads a file by what is inside it, never by its name (PLS-1190, part read-by-content; spec proofs/tla/AddSongIntake.tla, rules 1, 3 and 8):
 // the same sheet reads the same under any file name and in any folder, a file that is no chord sheet is named and never saved, a Word file over
 // 25 MB is named without being opened, a folder's files are all counted, the Files picker offers every file, and the reading overlay
 // tells a PDF, a picture or a folder from a text file by its first bytes. One sheet, Amazing Grace, is written as each kind of file
@@ -110,7 +110,7 @@ private struct NotSheet: Sendable {
 /// chord sheet named .md or .csv is refused although the Files picker offers it, and folder files with unknown endings are left out with
 /// nothing said." Model rule 1: the same thing is read the same way whatever its file is called. Rule 3: nothing brought is lost without
 /// a word. Rule 8: only a chord sheet becomes a song; an empty, damaged or unrelated file is never saved.
-struct SongImportContentTests {
+@Suite(.serialized) struct SongImportContentTests {
     // MARK: Rule 1: the same sheet reads the same under any file name
 
     @Test(arguments: Sheet.allCases)
@@ -196,6 +196,80 @@ struct SongImportContentTests {
         let candidate = SongImport.candidate(for: large)
         #expect(candidate.song == nil)
         #expect(candidate.problems == [NotSaved.unreadable])
+    }
+
+    // MARK: R14: a file read in part is never saved
+
+    /// Intent (PRD section 6.6, rule 26): "A file the app could not read fully is never saved with chords missing." A PDF with the sheet as text on
+    /// one page and as a picture on another was read off its text alone and saved without the picture page's chords.
+    @Test(arguments: [
+        ([true, false], "Page 2 could not be read fully"), ([false, true], "Page 1 could not be read fully"),
+        ([true, false, false], "Pages 2, 3 could not be read fully"),
+    ])
+    func aPDFWithTextPagesAndPicturePagesIsNamedAndNotSaved(_ isText: [Bool], _ line: String) throws {
+        let scratch = try Scratch()
+        let c = SongImport.candidate(for: try scratch.write(ImportSampleFiles.pdf(pagesAsText: isText), named: "grace.pdf"))
+        #expect(c.song == nil)
+        #expect(c.problems == [line])
+        #expect(SongImport.review([c], existing: []).unreadable.map(\.fileName) == ["grace.pdf"])
+    }
+
+    /// The same intent: a real sheet prints its footer on both pages, and was saved without the bridge on its second page, since the first
+    /// footer was taken for the song's end.
+    @Test(arguments: [
+        ("CCLI Song # 1234567", "Amazing Grace\nJohn Newton"),
+        (
+            "“Amazing Grace” | Words and music by John Newton\n© 1779 Public Domain\nAll Rights Reserved. Used By Permission.",
+            "AMAZING GRACE   John Newton"
+        ),
+    ])
+    func aSongWithItsFooterOnEveryPageIsReadToItsEnd(_ footer: String, _ title: String) throws {
+        let scratch = try Scratch()
+        let c = SongImport.candidate(for: try scratch.write(ImportSampleFiles.pdfWithAFooterOnEveryPage(footer, title: title), named: "grace.pdf"))
+        #expect(c.problems == [])
+        #expect(c.song?.chart.chords == ImportSampleFiles.chords + ImportSampleFiles.secondVerseChords)
+    }
+
+    /// A picture between the words of a document can hold the rest of the song, and one with no chords, such as a church's name, changes nothing.
+    @Test(arguments: [(ImportSampleFiles.amazingGrace, false), (ImportSampleFiles.lastWords, true)])
+    func aWordFileIsSavedOnlyWhenItsPicturesHoldNoChords(_ inPicture: String, _ isSaved: Bool) throws {
+        let scratch = try Scratch()
+        let picture = ImportSampleFiles.picture(of: inPicture).pngData()!
+        let c = SongImport.candidate(
+            for: try scratch.write(ImportSampleFiles.docx(with: picture, named: "word/media/image1.png"), named: "grace.docx"))
+        #expect((c.song != nil) == isSaved)
+        #expect(c.problems == (isSaved ? [] : ["A picture in it could not be read"]))
+    }
+
+    /// Two pages taken with the camera, the second out of focus. The reader finds some of the chords of the first blur, which were saved without
+    /// the rest, and nothing at the second, which is not the same as an empty page.
+    @Test(arguments: [14.0, 28.0])
+    func aScanWithAPageOutOfFocusIsNamedAndNotSaved(_ blur: Double) throws {
+        let pages = [ImportSampleFiles.image, ImportSampleFiles.image(blurredBy: blur)].map { $0.cgImage! }
+        let c = SongImport.candidate(scan: pages, name: "Scanned sheet")
+        #expect(c.song == nil)
+        #expect(c.problems == ["Page 2 could not be read fully"])
+    }
+
+    /// The text reader can fail on a page, as it does when it is stopped: that was taken for a page with nothing on it, whose chords were then
+    /// missing from the saved song. `readLines` gives no lines at all after such a failure, and its page counts as unread.
+    @Test
+    func aPictureTheTextReaderFailsOnIsNotTakenForAnEmptyOne() async throws {
+        let picture = try #require(ImportSampleFiles.image.cgImage)
+        let reading = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await PictureSheet.recognise([picture])
+        }
+        await #expect(throws: (any Error).self) { try await reading.value }
+    }
+
+    /// The other side: a page with nothing the reader left out does not hold the song back, whatever its box or turn.
+    @Test(arguments: ImportSampleFiles.SecondPage.allCases)
+    func aPageWithNoChordsToReadDoesNotKeepASheetFromBeingSaved(_ second: ImportSampleFiles.SecondPage) throws {
+        let scratch = try Scratch()
+        let c = SongImport.candidate(for: try scratch.write(ImportSampleFiles.textPDF(then: second), named: "grace.pdf"))
+        #expect(c.isComplete, "\(second): \(c.problems.joined(separator: ", "))")
+        #expect(c.song?.chart.chords == ImportSampleFiles.chords, "\(second)")
     }
 
     // MARK: Rule 3: nothing brought is lost without a word

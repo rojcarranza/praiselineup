@@ -97,6 +97,7 @@ private struct LibraryPage: View {
     /// Hides the iPad's columns beside a chart; nil on an iPhone.
     var focus: Binding<Bool>?
     @Environment(AppNav.self) private var nav
+    @Environment(ImportRunHost.self) private var imports
 
     /// A song saved by the page goes to its chart.
     private func saved(_ song: Song) { nav.send(.libraryStack([.song(song.id)])) }
@@ -106,7 +107,9 @@ private struct LibraryPage: View {
         case .song(let id):
             StackSongPage(opened: id, focus: focus, shown: nav.libraryStack.contains(route) ? nav.library.moved ?? id : nil) { nav.send(.libraryMoved($0)) }
         case .combine(let target): CombineScreen(target: target, onSaved: saved)
-        case .importReview(let review, let target): ImportReviewScreen(review: review, target: target, onSaved: { _ in nav.send(.reviewClosed) })
+        case .importReview(let review, let target):
+            ImportReviewScreen(review: review, target: target, onSaved: { _ in nav.send(.reviewClosed) })
+                .onAppear { imports.send(.launched(review: review, target: target)) }
         case .songEditor(let id): SongEditorScreen(songID: id, onSaved: saved)
         case .newSong(let target, let pasted): SongEditorScreen(songID: nil, pasted: pasted, target: target, onSaved: saved)
         }

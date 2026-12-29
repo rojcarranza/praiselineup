@@ -39,8 +39,21 @@ enum WordDocument {
         }
     }
 
-    /// One file of a zip archive, found through its central directory and inflated when it is deflated.
-    static func entry(_ name: String, in zip: Data) -> Data? {
+    /// Whether one of the pictures a Word file holds is as asked.
+    static func hasPicture(url: URL, where isAsked: (Data) -> Bool) -> Bool {
+        guard let data = try? Data(contentsOf: url) else { return false }
+        return firstEntry(in: data) { $0.hasPrefix("word/media/") && isAsked($1()) } != nil
+    }
+
+    /// One file of a zip archive.
+    static func entry(_ name: String, in zip: Data) -> Data? { firstEntry(in: zip) { entryName, _ in entryName == name } }
+
+    /// No document's text or picture is larger; a file can claim any size, and the room for it is taken before it is read.
+    private static let largestEntry = 200_000_000
+
+    /// The first file of a zip archive that is wanted, found through its central directory and inflated when deflated, one at a time. One that
+    /// cannot be inflated is empty.
+    private static func firstEntry(in zip: Data, isWanted: (String, () -> Data) -> Bool) -> Data? {
         let bytes = [UInt8](zip)
         func u16(_ at: Int) -> Int { at + 2 <= bytes.count ? Int(bytes[at]) | Int(bytes[at + 1]) << 8 : 0 }
         func u32(_ at: Int) -> Int { u16(at) | u16(at + 2) << 16 }
@@ -54,17 +67,21 @@ enum WordDocument {
             let extra = u16(at + 30)
             let comment = u16(at + 32)
             let local = u32(at + 42)
-            let entryName = String(decoding: bytes[(at + 46)..<min(at + 46 + nameLength, bytes.count)], as: UTF8.self)
+            guard at + 46 + nameLength <= bytes.count else { break }
+            let entryName = String(decoding: bytes[(at + 46)..<(at + 46 + nameLength)], as: UTF8.self)
             at += 46 + nameLength + extra + comment
-            guard entryName == name, u32(local) == 0x0403_4b50 else { continue }
+            guard u32(local) == 0x0403_4b50 else { continue }
             let start = local + 30 + u16(local + 26) + u16(local + 28)
-            guard start + packed <= bytes.count else { return nil }
-            let packedBytes = Array(bytes[start..<(start + packed)])
-            if method == 0 { return Data(packedBytes) }
-            guard method == 8 else { return nil }
-            var out = [UInt8](repeating: 0, count: size)
-            let written = compression_decode_buffer(&out, size, packedBytes, packed, nil, COMPRESSION_ZLIB)
-            return written == size ? Data(out) : nil
+            guard start + packed <= bytes.count, size <= largestEntry else { continue }
+            func unpacked() -> Data {
+                let packedBytes = Array(bytes[start..<(start + packed)])
+                if method == 0 { return Data(packedBytes) }
+                guard method == 8 else { return Data() }
+                var out = [UInt8](repeating: 0, count: size)
+                let written = compression_decode_buffer(&out, size, packedBytes, packed, nil, COMPRESSION_ZLIB)
+                return written == size ? Data(out) : Data()
+            }
+            if isWanted(entryName, unpacked) { return unpacked() }
         }
         return nil
     }

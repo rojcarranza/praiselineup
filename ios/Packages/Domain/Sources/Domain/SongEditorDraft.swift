@@ -32,7 +32,7 @@ public struct SongEditorDraft: Equatable, Sendable {
     public private(set) var beatsLines: [BeatsLine] = []
 
     /// What the song had when it was opened, so an unchanged credit keeps the song's own credit lines.
-    private var loaded: (writers: String, copyright: String, ccli: String, key: String, writtenKey: String?)?
+    private var loaded: (writers: String, copyright: String, ccli: String, key: String, writtenKey: String?, chart: ChartCredits)?
     /// The singer directives already read from pasted or typed ChordPro, so a typed line that stays in the text until save
     /// is read once: a singer removed afterwards stays removed when the text changes again.
     private var absorbedSingerKeys: Set<String> = []
@@ -50,7 +50,7 @@ public struct SongEditorDraft: Equatable, Sendable {
         let meta = song.chart.meta
         text = Self.body(of: song.chordPro)
         title = song.title
-        writers = meta["artist"] ?? meta["lyricist"] ?? meta["composer"] ?? song.artist
+        writers = song.writersLine ?? song.artist
         copyright = meta["copyright"] ?? ""
         ccli = meta["ccli"] ?? Self.ccliNumber(in: song.credits) ?? ""
         key = song.key
@@ -59,7 +59,7 @@ public struct SongEditorDraft: Equatable, Sendable {
         bpm = song.bpm
         time = song.time
         tags = song.tags
-        loaded = (writers, copyright, ccli, key, meta["key"])
+        loaded = (writers, copyright, ccli, key, meta["key"], ChartCredits(meta: meta))
         // An initialiser's own writes skip the observers, so the chart and its lines of chords are read here.
         read()
     }
@@ -250,7 +250,7 @@ public struct SongEditorDraft: Equatable, Sendable {
         let meta = chart.meta
         func take(_ field: inout String, _ value: String?) { if let value, !fillOnly || field.trimmingCharacters(in: .whitespaces).isEmpty { field = value } }
         take(&title, meta["title"])
-        take(&writers, meta["lyricist"] ?? meta["artist"] ?? meta["composer"])
+        take(&writers, SongCredits.writersField(of: ChartCredits(meta: meta)))
         take(&copyright, meta["copyright"])
         take(&ccli, meta["ccli"])
         func isFresh(_ name: String, _ value: String) -> Bool { freshLines?.contains("\(name)=\(value)") ?? true }
@@ -299,9 +299,14 @@ public struct SongEditorDraft: Equatable, Sendable {
         // The key as the song wrote it (an import's "Dbm" stays) or the chosen key in ChordPro's ASCII spelling ("Eb", "C#m").
         let writtenKey = loaded.flatMap { $0.key == key ? $0.writtenKey : nil } ?? KeyNames.chordPro(key)
         var head = ["{title: \(title.trimmingCharacters(in: .whitespaces))}"]
-        if !writers.isEmpty { head.append("{artist: \(writers)}") }
-        if !copyright.isEmpty { head.append("{copyright: \(copyright)}") }
-        if !ccli.isEmpty { head.append("{ccli: \(ccli)}") }
+        var named = ChartCredits(
+            artist: writers.isEmpty ? nil : writers, copyright: copyright.isEmpty ? nil : copyright, ccli: ccli.isEmpty ? nil : ccli)
+        let sameWriters = existing != nil && loaded?.writers == writers
+        // Writers left alone keep the chart's own lines, so a composer and a lyricist stay two.
+        if sameWriters, let chart = loaded?.chart, SongCredits.writersField(of: chart) != nil {
+            (named.artist, named.composer, named.lyricist) = (chart.artist, chart.composer, chart.lyricist)
+        }
+        head += named.directives
         head.append("{key: \(writtenKey)}")
         if !originalKey.isEmpty { head.append("{original_key: \(KeyNames.chordPro(originalKeyInMode))}") }
         head += singerKeys.map { $0.inMode(of: key).directive }
@@ -309,20 +314,35 @@ public struct SongEditorDraft: Equatable, Sendable {
         head += ["{tempo: \(bpm)}", "{time: \(time)}"] + tags.map { "{\(SongTags.directive): \($0)}" } + [""]
         let chordPro = head.joined(separator: "\n") + "\n" + Self.body(of: reading.chordPro).trimmingCharacters(in: .newlines) + "\n"
         let credits: [String]
-        if let existing, let loaded, loaded.writers == writers, loaded.copyright == copyright, loaded.ccli == ccli {
+        if let existing, let loaded, sameWriters, loaded.copyright == copyright, loaded.ccli == ccli {
             credits = existing.credits
         } else {
-            var lines = [writers, copyright].filter { !$0.isEmpty }
-            if !ccli.isEmpty { lines.append("CCLI Song #\(ccli)") }
+            // The song prints what its chart now names; only the church's own licence line is not in the chart.
             let licence = (existing?.credits ?? []).filter { $0.hasPrefix("CCLI Lic") }
-            lines += licence.isEmpty && !ccli.isEmpty ? [SampleGroup.ccliLicence] : licence
-            credits = lines
+            credits = licence.isEmpty && !ccli.isEmpty ? [SampleGroup.ccliLicence] : licence
         }
         return Song(
-            id: id, title: title.trimmingCharacters(in: .whitespaces), artist: writers, key: key, time: time, bpm: bpm,
+            id: id, title: title.trimmingCharacters(in: .whitespaces), artist: shortName(existing: existing, sameWriters: sameWriters), key: key, time: time,
+            bpm: bpm,
             starter: false, combined: existing?.combined ?? false, credits: credits, chordPro: chordPro,
             stageNote: existing?.stageNote, feel: existing?.feel, subdivision: existing?.subdivision, countInBars: existing?.countInBars ?? 1,
             archived: existing?.archived)
+    }
+
+    /// The writers as lists show them. A song whose credits say more than its first writer's name, such as a Songbook hymn, keeps that name
+    /// while the writers still hold it.
+    private func shortName(existing: Song?, sameWriters: Bool) -> String {
+        guard let name = existing?.artist, !name.isEmpty else { return writers }
+        return sameWriters || (loaded?.writers != name && Self.holds(name, in: writers)) ? name : writers
+    }
+
+    /// Whether the name stands in the text as whole words: "Edward Perronet" in "Edward Perronet (1779)", and not "John Newto" in "John Newton"
+    /// or "Ann" in "Ann-Marie".
+    private static func holds(_ name: String, in text: String) -> Bool {
+        func inWord(_ character: Character) -> Bool { character.isLetter || character.isNumber || "-'’".contains(character) }
+        return text.ranges(of: name).contains { place in
+            text[..<place.lowerBound].last.map(inWord) != true && text[place.upperBound...].first.map(inWord) != true
+        }
     }
 
     /// PRD 7.5's Amazing Grace, as `-plState editor=sample` pastes it for pictures.

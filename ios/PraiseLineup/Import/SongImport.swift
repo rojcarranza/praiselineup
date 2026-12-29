@@ -44,7 +44,7 @@ extension SongImport {
         DispatchQueue.concurrentPerform(iterations: max(1, min(readers, files.count))) { _ in
             // A stopped read takes no further file; the ones being read finish.
             while !isStopped(), let index = reading.next() {
-                reading.finish(index, autoreleasepool { candidate(for: files[index]) })
+                reading.finish(index, autoreleasepool { candidate(for: files[index], isStopped: isStopped) })
             }
         }
         return reading.candidates
@@ -141,7 +141,7 @@ extension SongImport {
     }
 
     /// Reads one file. Nothing is saved here; the review does that.
-    static func candidate(for url: URL) -> ImportCandidate {
+    static func candidate(for url: URL, isStopped: () -> Bool = { false }) -> ImportCandidate {
         let (format, wordText) = classify(url)
         switch format {
         case .pdf:
@@ -155,13 +155,13 @@ extension SongImport {
             }
             // Every PDF with selectable text is read by where its text sits on the page, SongSelect's or any other chord sheet's: a title
             // and chords are enough. A sheet the position reader finds no chart in goes through the same reader as a pasted text.
-            if reading.hasChart || reading.ccliNumber != nil { return candidate(from: reading, url: url) }
-            if let text {
+            var read = candidate(from: reading, url: url)
+            if !reading.hasChart, reading.ccliNumber == nil, let text {
                 // Some viewers print a bare "Page 1" first line; it is not the song's title.
                 let sheet = text.replacingOccurrences(of: #"\A\s*Page \d+[ \t]*\n"#, with: "", options: .regularExpression)
-                return textCandidate(url: url, kind: .songSelectPDF, text: sheet, emptyProblem: String(localized: "No text to read; the pages may be pictures"))
+                read = textCandidate(url: url, kind: .songSelectPDF, text: sheet, emptyProblem: String(localized: "No text to read; the pages may be pictures"))
             }
-            return candidate(from: reading, url: url)
+            return read.song == nil ? read : read.leavingOut(pages: UnreadPages.among(reading, of: url, isStopped: isStopped))
         case .picture:
             return pictureCandidate(url: url, kind: .picture, reading: PictureSheet.read(image: url))
         case .text, .rtf, .rtfd, .word:
@@ -211,7 +211,7 @@ extension SongImport {
         if let key = reading.key { chart.meta["key"] = key }
         var c = chartCandidate(url: url, kind: kind, chart: chart, saidKey: nil)
         c.picture = PictureCheck(pages: reading.previews, unsureChords: reading.unsureChords)
-        return c
+        return c.leavingOut(pages: reading.unreadPages)
     }
 
     static func candidate(from reading: SongSelectReading, url: URL) -> ImportCandidate {
@@ -257,7 +257,23 @@ extension SongImport {
         guard let text = format == .text ? plainText(url: url) : wordText ?? documentText(url: url, format: format) else {
             return notRead(url, kind: kind)
         }
-        return textCandidate(url: url, kind: kind, text: text, emptyProblem: notReadLine)
+        let read = textCandidate(url: url, kind: kind, text: text, emptyProblem: notReadLine)
+        guard read.song != nil, hasPictureWithChords(url: url, format: format) else { return read }
+        return read.leavingOut(because: String(localized: "A picture in it could not be read"))
+    }
+
+    /// Whether a picture between the words of a document holds chords. The pictures are taken out one at a time, since together they can be large.
+    private static func hasPictureWithChords(url: URL, format: Format) -> Bool {
+        switch format {
+        case .word: return WordDocument.hasPicture(url: url, where: UnreadPages.holdsUnreadChords)
+        case .rtfd:
+            let inside = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)) ?? []
+            return inside.contains {
+                $0.pathExtension.lowercased() != "rtf" && (try? Data(contentsOf: $0)).map(UnreadPages.holdsUnreadChords) ?? false
+            }
+        case .rtf: return (try? Data(contentsOf: url)).map { RTFPictures.contains(in: $0, where: UnreadPages.holdsUnreadChords) } ?? false
+        case .pdf, .picture, .text, .folder, .unreadable: return false
+        }
     }
 
     private static func plainText(url: URL) -> String? {

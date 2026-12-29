@@ -668,6 +668,9 @@ Only the account and sync code call `APIClient`.
      Read in the song's own key, a typed name is saved as typed.
 4. Each chord is a tappable element that knows its spelled name and, with a capo, its shape name, so the diagram sheet looks up the right fingering.
 5. Credits directives: `{title}`, `{artist}`, `{composer}`, `{lyricist}`, `{copyright}`, `{ccli}`.
+   `{meta: artist Jane Writer}` reads as `{artist: Jane Writer}`, and writer or copyright lines a chart repeats add up; of two `{ccli}` lines the last counts.
+   A song's chart names every credit printed under it but the church's own licence line: `SongCredits` (`Domain/SongCredits.swift`) makes the two agree whenever a song is made or its chart is set, except a licensed catalog song's.
+   The server keeps the chart and one field each for the writers, the copyright line and the number, so a second writer or copyright line reaches the group's other phones only in the chart (rule R31, `docs/ARCHITECTURE.md`, "Rules to prove").
    Import maps them to song fields instead of dropping them; the SongSelect PDF reader writes them from the sheet's header and footer (section 15).
    `{tag: ...}` lines are the song's tags, once each and in order (PRD "Song tags", `ChordKit/SongTags.swift`).
    - Key directives beside them: `{key}` is the chart's written key, `{original_key}` the recording's, and one `{x_singer_key: Anna Visser: G}` line per singer holds the key that person leads the song in (PLS-328, `SingerKey` in `ChordKit/ChordPro.swift`).
@@ -1038,7 +1041,8 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
   The same sheet therefore reads the same under any file name, `.md`, `.csv` or none.
   A file that is none of these, an empty or damaged one included, is named in the review as **Not saved: this file could not be read**, and a text file with no chords as **Not saved: no chords found in this file**; neither is ever saved.
   Every entry of a picked folder is a candidate (hidden files, such as `.DS_Store`, are the only ones left out, and a folder inside a folder is named as one); the review counts those that are not chord sheets, so nothing is dropped in silence.
-- The Add song logic is modelled in TLA+ (`docs/state-machines/AddSongIntake.tla`, checked with TLC 1.7.4 on Java 21): 14 kinds of thing brought in 10 ways, one constant (`Detector`) switching today's logic and the planned one, and eight rules (the same thing is read the same however it comes; chords are never saved as words; nothing brought vanishes; nothing is left waiting; a picture song is saved only after its check page; a song goes where Add to stood on arrival; typed work is kept; only a chord sheet becomes a song) plus "every read ends".
+- The Add song logic is modelled in TLA+ (`proofs/tla/AddSongIntake.tla`, checked with TLC 1.7.4 on Java 21): 14 kinds of thing brought in 10 ways, one constant (`Detector`) switching today's logic and the planned one, and eight rules (the same thing is read the same however it comes; chords are never saved as words; nothing brought vanishes; nothing is left waiting; a picture song is saved only after its check page; a song goes where Add to stood on arrival; typed work is kept; only a chord sheet becomes a song) plus "every read ends".
+  It also states R13 and R14 of [ARCHITECTURE.md](ARCHITECTURE.md), "Rules to prove", which `sh scripts/proofs.sh R13 R14` checks and replays on the app's import code.
   Each `AddSongIntake-*.cfg` beside it is one run, and `python3 ios/Tools/check_specs.py AddSongIntake` runs them all with the TLC release it pins ([state-machines/specs.md](state-machines/specs.md) lists every spec).
   The `today-*` settings break rules 1, 2, 3 and 6 as the app was before PLS-1190; the planned settings hold all eight in the model, which checks the design and not the code.
   The app holds rules 1, 3 and 8 for files; rule 2 now holds because the one song editor keeps the text as written and always reads it through `ChordsAboveWords.convert` then `ChordPro.parse` (`Domain/SongTextReading.swift`).
@@ -1056,9 +1060,26 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
 - `Import/SongSelectPDF.swift` reads a SongSelect PDF's text layer with PDFKit: the title, writers and the `Key - E | Tempo - 125 | Time - 4/4` line from the header; sections, chords and lyrics from the body, in one or two columns, each chord placed over the syllable the sheet drew at the chord's left edge.
   Bar grids (lines with bar marks and chords on their beats) are recognized and stored as structured bar rows, so they render with one box per bar and wrap as boxes, not as runs of "/" and "|" chords.
   The copyright, the CCLI song number (`CCLI Song #` in English sheets, `CCLI Lied #` in Dutch ones) and the licence number from the footer end the song even when another document follows in the same file.
+  A sheet can print that footer on every page: the song is read on to a next page with chords over words whose own footer has the same CCLI number, or the same line with the song's title.
   A reading is complete with a title, a key and chords; the CCLI number and copyright are not required.
   A PDF without SongSelect's CCLI footer goes through the pasted-chart reader instead, and pictures of chord sheets (PDF or image files) are read by `Import/PictureSheet.swift` with Vision text recognition.
   Anything unreadable (no text, no chords) is named in the review and never saved.
+  A file read only in part is named, as in **Page 2 could not be read fully**, and not saved (`Import/UnreadPages.swift`):
+  - A PDF read by its text layer has every page drawn with the text painted over, and what is left is looked at as a picture sheet is.
+    A page whose text gave chords counts as unread when the rest holds chords over words; a page whose text gave none counts when the rest holds any chord, or writing the reader could make nothing of.
+    A picture left by the text is read once while the app runs: every sheet of one source leaves the same logo.
+    A chord row right over typed words counts too: a scan's text layer can miss a row, and chords can be written in by hand.
+  - A page of a picture PDF, a scan or a picture file of several pages counts when it gave no chord and holds writing the reader could make nothing of.
+    Writing is that when it stands in rows with no text read from them, when nothing on the page has an edge (out of focus), or when most of its lines stand on end (a page lying on its side).
+    A page out of focus counts even when it gave some chords, once a word read from it no longer stands out from the paper: the reader then leaves chords with nothing to show for them.
+    A blank page, words alone, a letterhead, a logo, a row of icons or the even shades of a cover is not.
+    A small copy of the first page inside a TIFF, made for a file browser, is not a page.
+  - A picture the text reader fails on counts as unread, never as empty.
+  - A Word, RTF or RTFD file whose pictures hold chords over words is named **A picture in it could not be read**.
+  - What follows the song's footer is left alone from where another sheet starts: at a CCLI number that is not the song's, or at a title on top, the song's own or one in larger letters than the rest.
+    Before that, chords over words in the same column or on a later page are the song's own and were not read; a key line alone starts no sheet, since a song can change key.
+    So another song after the footer with neither a CCLI number nor a larger title keeps the file from being saved.
+  - Not found: chords missing from a picture page that gave some others, which the check page shows beside the picture for the person to compare, unless the page is out of focus as above; a blurred or sideways picture beside chords that are text; a picture in a document of a kind the system cannot decode, such as Word's EMF drawings.
 - `Import/PictureSheet.swift` reads a chord sheet that is a picture (a picture-only PDF, a JPEG, PNG or HEIC file, a photo from Photos, or the pages of a camera scan) on the phone with Vision text recognition: every word keeps its box, small marks the first look left are read again (tiles, then a second look at unread ink, then lone letters matched to chords already read), and the chart is built with SongSelectPDF's own line kinds and chord placement.
   On a picture every run of a lyric line starts a new word, so a space goes between runs even where their boxes nearly touch, as the words of a tall observation do (a PDF's runs can be syllables of one word, so the PDF reader keeps touching runs together).
   Readers measure lines differently: a Mac's reader gives a lyric line with descenders about 1.6 times a chord's height, and on a tightly set page can read a chord row, a lyric line and the next chord row as one observation.

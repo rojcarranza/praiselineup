@@ -13,7 +13,13 @@ final class SongEditDuringSaveTests: SyncTestCase {
     /// The server's one song, as the backend's `updateSong` answers: a save on an older version is a 409 with the stored song.
     private final class SongServer {
         var version = 1
-        var words = "[D]Holy"
+        /// Kept whole, as the backend keeps it: the app knows its own save again by the chart it sent.
+        var chart = "{title: Holy}\n[D]Holy"
+        /// The chart's last line: what these tests change.
+        var words: String {
+            get { chart.split(separator: "\n").last.map(String.init) ?? "" }
+            set { chart = "{title: Holy}\n\(newValue)" }
+        }
         var archived = false
         /// The dates the server lists, as one JSON list.
         var sundays = "[]"
@@ -25,7 +31,7 @@ final class SongEditDuringSaveTests: SyncTestCase {
 
     private func song(_ server: SongServer) -> String {
         songJSON.replacingOccurrences(of: #""version":1"#, with: #""version":\#(server.version)"#)
-            .replacingOccurrences(of: "[D]Holy", with: server.words)
+            .replacingOccurrences(of: #"{title: Holy}\n[D]Holy"#, with: server.chart.replacingOccurrences(of: "\n", with: #"\n"#))
             .replacingOccurrences(of: #""archived":false"#, with: #""archived":\#(server.archived)"#)
     }
 
@@ -48,7 +54,7 @@ final class SongEditDuringSaveTests: SyncTestCase {
             let stale = base != server.version
             if !stale {
                 server.version += 1
-                server.words = self.words(json["chordpro"] as? String)!
+                server.chart = json["chordpro"] as! String
                 server.archived = json["archived"] as? Bool ?? false
                 if server.archived, server.losesTheArchivesAnswer {
                     server.losesTheArchivesAnswer = false

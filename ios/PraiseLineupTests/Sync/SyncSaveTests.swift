@@ -314,8 +314,7 @@ final class SyncSaveTests: SyncTestCase {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
         var mine = store.song(song)!
-        mine.chordPro = "{title: Holy}\n[D]Holy mine"
-        mine.credits = ["Public domain"]
+        mine.chordPro = "{title: Holy}\n{copyright: Public domain}\n[D]Holy mine"
         store.saveEdited(mine)
         XCTAssertEqual(store.outbox, [.song(song)])
         let theirs = songJSON.replacingOccurrences(of: #""version":1"#, with: #""version":2"#).replacingOccurrences(of: "[D]Holy", with: "[D]Holy theirs")

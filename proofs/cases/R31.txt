@@ -1,0 +1,600 @@
+file;Song;{composer: Jane Writer};{lyricist: John Poet};{copyright: © 2024 Example};{ccli: 7014123}
+file;Song;{artist: Jane Writer};{artist: John Poet};{copyright: © 2024 One};{copyright: © 2024 Two}
+file;Song;{meta: artist Jane Writer};{meta: copyright © 2024 One}
+file;Song;{artist: Jane Writer};{copyright: © 2024 One};{ccli: 7014 123}
+file;Song;{artist: Jane Writer}
+songbook;All Hail the Power;Edward Perronet;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);Public domain · Songbook
+songbook;Away in a Manger;Traditional;Traditional;Public domain · Songbook;Original 1907 hymn only
+new;Song;Jane Writer;Jane Writer;John Poet;© 2024 One;© 2024 Two;CCLI Song #7014123;CCLI Licence 99
+sheet;Song;writer=Jane Writer;writer=John Poet;copyright=© 2024 One;copyright=© 2024 Two;number=7014123;licence=CCLI Licence 99
+new;Song;Jane Writer;Jane Writer;© 2024 One;CCLI Song #22025 / Licence 99;{ccli: 22025 / Licence 99}
+new;Song;John Newto;Music: John Newto;Words: Jane -> edit;writers=Music: John Newton · Words: Jane
+new;Song;Björn;Music: Björn;Words: Jane -> edit;writers=Music: Björnsson · Words: Björn (1980)
+file;One;{artist: Jane};{copyright: © 1 Jane};{ccli: 11} -> mix;Both;file;Two;{artist: Bob};{copyright: © 2 Bob};{ccli: 22}
+file;Song;{composer: Jane Writer};{lyricist: John Poet};{copyright: © 2024 Example};{ccli: 7014123} -> save -> save
+file;Song;{composer: Jane Writer};{lyricist: John Poet};{copyright: © 2024 Example};{ccli: 7014123} -> reopen -> save
+file;Song;{composer: Jane Writer};{lyricist: John Poet};{copyright: © 2024 Example};{ccli: 7014123} -> edit -> save
+file;Song;{composer: Jane Writer};{lyricist: John Poet};{copyright: © 2024 Example};{ccli: 7014123} -> edit;title=New name -> save
+file;Song;{composer: Jane Writer};{lyricist: John Poet};{copyright: © 2024 Example};{ccli: 7014123} -> edit;writers=New Writer -> save
+file;Song;{composer: Jane Writer};{lyricist: John Poet};{copyright: © 2024 Example};{ccli: 7014123} -> edit;copyright=© 2025 New -> save
+file;Song;{composer: Jane Writer};{lyricist: John Poet};{copyright: © 2024 Example};{ccli: 7014123} -> edit;number=123 -> save
+file;Song;{composer: Jane Writer};{lyricist: John Poet};{copyright: © 2024 Example};{ccli: 7014123} -> edit;number= -> save
+file;Song;{composer: Jane Writer};{lyricist: John Poet};{copyright: © 2024 Example};{ccli: 7014123} -> chart;{artist: Old Writer} -> save
+file;Song;{composer: Jane Writer};{lyricist: John Poet};{copyright: © 2024 Example};{ccli: 7014123} -> chart;{copyright: © 1980 Old} -> save
+file;Song;{composer: Jane Writer};{lyricist: John Poet};{copyright: © 2024 Example};{ccli: 7014123} -> chart;{ccli: 5} -> save
+file;Song;{composer: Jane Writer};{lyricist: John Poet};{copyright: © 2024 Example};{ccli: 7014123} -> chart -> save
+file;Song;{composer: Jane Writer};{lyricist: John Poet};{copyright: © 2024 Example};{ccli: 7014123} -> mix;Both;new;Other;Bob;Bob;© 2 Bob;CCLI Song #22 -> save
+file;Song;{artist: Jane Writer};{artist: John Poet};{copyright: © 2024 One};{copyright: © 2024 Two} -> save -> save
+file;Song;{artist: Jane Writer};{artist: John Poet};{copyright: © 2024 One};{copyright: © 2024 Two} -> reopen -> save
+file;Song;{artist: Jane Writer};{artist: John Poet};{copyright: © 2024 One};{copyright: © 2024 Two} -> edit -> save
+file;Song;{artist: Jane Writer};{artist: John Poet};{copyright: © 2024 One};{copyright: © 2024 Two} -> edit;title=New name -> save
+file;Song;{artist: Jane Writer};{artist: John Poet};{copyright: © 2024 One};{copyright: © 2024 Two} -> edit;writers=New Writer -> save
+file;Song;{artist: Jane Writer};{artist: John Poet};{copyright: © 2024 One};{copyright: © 2024 Two} -> edit;copyright=© 2025 New -> save
+file;Song;{artist: Jane Writer};{artist: John Poet};{copyright: © 2024 One};{copyright: © 2024 Two} -> edit;number=123 -> save
+file;Song;{artist: Jane Writer};{artist: John Poet};{copyright: © 2024 One};{copyright: © 2024 Two} -> edit;number= -> save
+file;Song;{artist: Jane Writer};{artist: John Poet};{copyright: © 2024 One};{copyright: © 2024 Two} -> chart;{artist: Old Writer} -> save
+file;Song;{artist: Jane Writer};{artist: John Poet};{copyright: © 2024 One};{copyright: © 2024 Two} -> chart;{copyright: © 1980 Old} -> save
+file;Song;{artist: Jane Writer};{artist: John Poet};{copyright: © 2024 One};{copyright: © 2024 Two} -> chart;{ccli: 5} -> save
+file;Song;{artist: Jane Writer};{artist: John Poet};{copyright: © 2024 One};{copyright: © 2024 Two} -> chart -> save
+file;Song;{artist: Jane Writer};{artist: John Poet};{copyright: © 2024 One};{copyright: © 2024 Two} -> mix;Both;new;Other;Bob;Bob;© 2 Bob;CCLI Song #22 -> save
+file;Song;{meta: artist Jane Writer};{meta: copyright © 2024 One} -> save -> save
+file;Song;{meta: artist Jane Writer};{meta: copyright © 2024 One} -> reopen -> save
+file;Song;{meta: artist Jane Writer};{meta: copyright © 2024 One} -> edit -> save
+file;Song;{meta: artist Jane Writer};{meta: copyright © 2024 One} -> edit;title=New name -> save
+file;Song;{meta: artist Jane Writer};{meta: copyright © 2024 One} -> edit;writers=New Writer -> save
+file;Song;{meta: artist Jane Writer};{meta: copyright © 2024 One} -> edit;copyright=© 2025 New -> save
+file;Song;{meta: artist Jane Writer};{meta: copyright © 2024 One} -> edit;number=123 -> save
+file;Song;{meta: artist Jane Writer};{meta: copyright © 2024 One} -> edit;number= -> save
+file;Song;{meta: artist Jane Writer};{meta: copyright © 2024 One} -> chart;{artist: Old Writer} -> save
+file;Song;{meta: artist Jane Writer};{meta: copyright © 2024 One} -> chart;{copyright: © 1980 Old} -> save
+file;Song;{meta: artist Jane Writer};{meta: copyright © 2024 One} -> chart;{ccli: 5} -> save
+file;Song;{meta: artist Jane Writer};{meta: copyright © 2024 One} -> chart -> save
+file;Song;{meta: artist Jane Writer};{meta: copyright © 2024 One} -> mix;Both;new;Other;Bob;Bob;© 2 Bob;CCLI Song #22 -> save
+file;Song;{artist: Jane Writer};{copyright: © 2024 One};{ccli: 7014 123} -> save -> save
+file;Song;{artist: Jane Writer};{copyright: © 2024 One};{ccli: 7014 123} -> reopen -> save
+file;Song;{artist: Jane Writer};{copyright: © 2024 One};{ccli: 7014 123} -> edit -> save
+file;Song;{artist: Jane Writer};{copyright: © 2024 One};{ccli: 7014 123} -> edit;title=New name -> save
+file;Song;{artist: Jane Writer};{copyright: © 2024 One};{ccli: 7014 123} -> edit;writers=New Writer -> save
+file;Song;{artist: Jane Writer};{copyright: © 2024 One};{ccli: 7014 123} -> edit;copyright=© 2025 New -> save
+file;Song;{artist: Jane Writer};{copyright: © 2024 One};{ccli: 7014 123} -> edit;number=123 -> save
+file;Song;{artist: Jane Writer};{copyright: © 2024 One};{ccli: 7014 123} -> edit;number= -> save
+file;Song;{artist: Jane Writer};{copyright: © 2024 One};{ccli: 7014 123} -> chart;{artist: Old Writer} -> save
+file;Song;{artist: Jane Writer};{copyright: © 2024 One};{ccli: 7014 123} -> chart;{copyright: © 1980 Old} -> save
+file;Song;{artist: Jane Writer};{copyright: © 2024 One};{ccli: 7014 123} -> chart;{ccli: 5} -> save
+file;Song;{artist: Jane Writer};{copyright: © 2024 One};{ccli: 7014 123} -> chart -> save
+file;Song;{artist: Jane Writer};{copyright: © 2024 One};{ccli: 7014 123} -> mix;Both;new;Other;Bob;Bob;© 2 Bob;CCLI Song #22 -> save
+file;Song;{artist: Jane Writer} -> save -> save
+file;Song;{artist: Jane Writer} -> reopen -> save
+file;Song;{artist: Jane Writer} -> edit -> save
+file;Song;{artist: Jane Writer} -> edit;title=New name -> save
+file;Song;{artist: Jane Writer} -> edit;writers=New Writer -> save
+file;Song;{artist: Jane Writer} -> edit;copyright=© 2025 New -> save
+file;Song;{artist: Jane Writer} -> edit;number=123 -> save
+file;Song;{artist: Jane Writer} -> edit;number= -> save
+file;Song;{artist: Jane Writer} -> chart;{artist: Old Writer} -> save
+file;Song;{artist: Jane Writer} -> chart;{copyright: © 1980 Old} -> save
+file;Song;{artist: Jane Writer} -> chart;{ccli: 5} -> save
+file;Song;{artist: Jane Writer} -> chart -> save
+file;Song;{artist: Jane Writer} -> mix;Both;new;Other;Bob;Bob;© 2 Bob;CCLI Song #22 -> save
+songbook;All Hail the Power;Edward Perronet;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);Public domain · Songbook -> save -> save
+songbook;All Hail the Power;Edward Perronet;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);Public domain · Songbook -> reopen -> save
+songbook;All Hail the Power;Edward Perronet;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);Public domain · Songbook -> edit -> save
+songbook;All Hail the Power;Edward Perronet;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);Public domain · Songbook -> edit;title=New name -> save
+songbook;All Hail the Power;Edward Perronet;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);Public domain · Songbook -> edit;writers=New Writer -> save
+songbook;All Hail the Power;Edward Perronet;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);Public domain · Songbook -> edit;copyright=© 2025 New -> save
+songbook;All Hail the Power;Edward Perronet;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);Public domain · Songbook -> edit;number=123 -> save
+songbook;All Hail the Power;Edward Perronet;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);Public domain · Songbook -> edit;number= -> save
+songbook;All Hail the Power;Edward Perronet;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);Public domain · Songbook -> chart;{artist: Old Writer} -> save
+songbook;All Hail the Power;Edward Perronet;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);Public domain · Songbook -> chart;{copyright: © 1980 Old} -> save
+songbook;All Hail the Power;Edward Perronet;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);Public domain · Songbook -> chart;{ccli: 5} -> save
+songbook;All Hail the Power;Edward Perronet;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);Public domain · Songbook -> chart -> save
+songbook;All Hail the Power;Edward Perronet;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);Public domain · Songbook -> mix;Both;new;Other;Bob;Bob;© 2 Bob;CCLI Song #22 -> save
+songbook;Away in a Manger;Traditional;Traditional;Public domain · Songbook;Original 1907 hymn only -> save -> save
+songbook;Away in a Manger;Traditional;Traditional;Public domain · Songbook;Original 1907 hymn only -> reopen -> save
+songbook;Away in a Manger;Traditional;Traditional;Public domain · Songbook;Original 1907 hymn only -> edit -> save
+songbook;Away in a Manger;Traditional;Traditional;Public domain · Songbook;Original 1907 hymn only -> edit;title=New name -> save
+songbook;Away in a Manger;Traditional;Traditional;Public domain · Songbook;Original 1907 hymn only -> edit;writers=New Writer -> save
+songbook;Away in a Manger;Traditional;Traditional;Public domain · Songbook;Original 1907 hymn only -> edit;copyright=© 2025 New -> save
+songbook;Away in a Manger;Traditional;Traditional;Public domain · Songbook;Original 1907 hymn only -> edit;number=123 -> save
+songbook;Away in a Manger;Traditional;Traditional;Public domain · Songbook;Original 1907 hymn only -> edit;number= -> save
+songbook;Away in a Manger;Traditional;Traditional;Public domain · Songbook;Original 1907 hymn only -> chart;{artist: Old Writer} -> save
+songbook;Away in a Manger;Traditional;Traditional;Public domain · Songbook;Original 1907 hymn only -> chart;{copyright: © 1980 Old} -> save
+songbook;Away in a Manger;Traditional;Traditional;Public domain · Songbook;Original 1907 hymn only -> chart;{ccli: 5} -> save
+songbook;Away in a Manger;Traditional;Traditional;Public domain · Songbook;Original 1907 hymn only -> chart -> save
+songbook;Away in a Manger;Traditional;Traditional;Public domain · Songbook;Original 1907 hymn only -> mix;Both;new;Other;Bob;Bob;© 2 Bob;CCLI Song #22 -> save
+new;Song;Jane Writer;Jane Writer;John Poet;© 2024 One;© 2024 Two;CCLI Song #7014123;CCLI Licence 99 -> save -> save
+new;Song;Jane Writer;Jane Writer;John Poet;© 2024 One;© 2024 Two;CCLI Song #7014123;CCLI Licence 99 -> reopen -> save
+new;Song;Jane Writer;Jane Writer;John Poet;© 2024 One;© 2024 Two;CCLI Song #7014123;CCLI Licence 99 -> edit -> save
+new;Song;Jane Writer;Jane Writer;John Poet;© 2024 One;© 2024 Two;CCLI Song #7014123;CCLI Licence 99 -> edit;title=New name -> save
+new;Song;Jane Writer;Jane Writer;John Poet;© 2024 One;© 2024 Two;CCLI Song #7014123;CCLI Licence 99 -> edit;writers=New Writer -> save
+new;Song;Jane Writer;Jane Writer;John Poet;© 2024 One;© 2024 Two;CCLI Song #7014123;CCLI Licence 99 -> edit;copyright=© 2025 New -> save
+new;Song;Jane Writer;Jane Writer;John Poet;© 2024 One;© 2024 Two;CCLI Song #7014123;CCLI Licence 99 -> edit;number=123 -> save
+new;Song;Jane Writer;Jane Writer;John Poet;© 2024 One;© 2024 Two;CCLI Song #7014123;CCLI Licence 99 -> edit;number= -> save
+new;Song;Jane Writer;Jane Writer;John Poet;© 2024 One;© 2024 Two;CCLI Song #7014123;CCLI Licence 99 -> chart;{artist: Old Writer} -> save
+new;Song;Jane Writer;Jane Writer;John Poet;© 2024 One;© 2024 Two;CCLI Song #7014123;CCLI Licence 99 -> chart;{copyright: © 1980 Old} -> save
+new;Song;Jane Writer;Jane Writer;John Poet;© 2024 One;© 2024 Two;CCLI Song #7014123;CCLI Licence 99 -> chart;{ccli: 5} -> save
+new;Song;Jane Writer;Jane Writer;John Poet;© 2024 One;© 2024 Two;CCLI Song #7014123;CCLI Licence 99 -> chart -> save
+new;Song;Jane Writer;Jane Writer;John Poet;© 2024 One;© 2024 Two;CCLI Song #7014123;CCLI Licence 99 -> mix;Both;new;Other;Bob;Bob;© 2 Bob;CCLI Song #22 -> save
+sheet;Song;writer=Jane Writer;writer=John Poet;copyright=© 2024 One;copyright=© 2024 Two;number=7014123;licence=CCLI Licence 99 -> save -> save
+sheet;Song;writer=Jane Writer;writer=John Poet;copyright=© 2024 One;copyright=© 2024 Two;number=7014123;licence=CCLI Licence 99 -> reopen -> save
+sheet;Song;writer=Jane Writer;writer=John Poet;copyright=© 2024 One;copyright=© 2024 Two;number=7014123;licence=CCLI Licence 99 -> edit -> save
+sheet;Song;writer=Jane Writer;writer=John Poet;copyright=© 2024 One;copyright=© 2024 Two;number=7014123;licence=CCLI Licence 99 -> edit;title=New name -> save
+sheet;Song;writer=Jane Writer;writer=John Poet;copyright=© 2024 One;copyright=© 2024 Two;number=7014123;licence=CCLI Licence 99 -> edit;writers=New Writer -> save
+sheet;Song;writer=Jane Writer;writer=John Poet;copyright=© 2024 One;copyright=© 2024 Two;number=7014123;licence=CCLI Licence 99 -> edit;copyright=© 2025 New -> save
+sheet;Song;writer=Jane Writer;writer=John Poet;copyright=© 2024 One;copyright=© 2024 Two;number=7014123;licence=CCLI Licence 99 -> edit;number=123 -> save
+sheet;Song;writer=Jane Writer;writer=John Poet;copyright=© 2024 One;copyright=© 2024 Two;number=7014123;licence=CCLI Licence 99 -> edit;number= -> save
+sheet;Song;writer=Jane Writer;writer=John Poet;copyright=© 2024 One;copyright=© 2024 Two;number=7014123;licence=CCLI Licence 99 -> chart;{artist: Old Writer} -> save
+sheet;Song;writer=Jane Writer;writer=John Poet;copyright=© 2024 One;copyright=© 2024 Two;number=7014123;licence=CCLI Licence 99 -> chart;{copyright: © 1980 Old} -> save
+sheet;Song;writer=Jane Writer;writer=John Poet;copyright=© 2024 One;copyright=© 2024 Two;number=7014123;licence=CCLI Licence 99 -> chart;{ccli: 5} -> save
+sheet;Song;writer=Jane Writer;writer=John Poet;copyright=© 2024 One;copyright=© 2024 Two;number=7014123;licence=CCLI Licence 99 -> chart -> save
+sheet;Song;writer=Jane Writer;writer=John Poet;copyright=© 2024 One;copyright=© 2024 Two;number=7014123;licence=CCLI Licence 99 -> mix;Both;new;Other;Bob;Bob;© 2 Bob;CCLI Song #22 -> save
+new;Song;Jane Writer;Jane Writer;© 2024 One;CCLI Song #22025 / Licence 99;{ccli: 22025 / Licence 99} -> save -> save
+new;Song;Jane Writer;Jane Writer;© 2024 One;CCLI Song #22025 / Licence 99;{ccli: 22025 / Licence 99} -> reopen -> save
+new;Song;Jane Writer;Jane Writer;© 2024 One;CCLI Song #22025 / Licence 99;{ccli: 22025 / Licence 99} -> edit -> save
+new;Song;Jane Writer;Jane Writer;© 2024 One;CCLI Song #22025 / Licence 99;{ccli: 22025 / Licence 99} -> edit;title=New name -> save
+new;Song;Jane Writer;Jane Writer;© 2024 One;CCLI Song #22025 / Licence 99;{ccli: 22025 / Licence 99} -> edit;writers=New Writer -> save
+new;Song;Jane Writer;Jane Writer;© 2024 One;CCLI Song #22025 / Licence 99;{ccli: 22025 / Licence 99} -> edit;copyright=© 2025 New -> save
+new;Song;Jane Writer;Jane Writer;© 2024 One;CCLI Song #22025 / Licence 99;{ccli: 22025 / Licence 99} -> edit;number=123 -> save
+new;Song;Jane Writer;Jane Writer;© 2024 One;CCLI Song #22025 / Licence 99;{ccli: 22025 / Licence 99} -> edit;number= -> save
+new;Song;Jane Writer;Jane Writer;© 2024 One;CCLI Song #22025 / Licence 99;{ccli: 22025 / Licence 99} -> chart;{artist: Old Writer} -> save
+new;Song;Jane Writer;Jane Writer;© 2024 One;CCLI Song #22025 / Licence 99;{ccli: 22025 / Licence 99} -> chart;{copyright: © 1980 Old} -> save
+new;Song;Jane Writer;Jane Writer;© 2024 One;CCLI Song #22025 / Licence 99;{ccli: 22025 / Licence 99} -> chart;{ccli: 5} -> save
+new;Song;Jane Writer;Jane Writer;© 2024 One;CCLI Song #22025 / Licence 99;{ccli: 22025 / Licence 99} -> chart -> save
+new;Song;Jane Writer;Jane Writer;© 2024 One;CCLI Song #22025 / Licence 99;{ccli: 22025 / Licence 99} -> mix;Both;new;Other;Bob;Bob;© 2 Bob;CCLI Song #22 -> save
+new;Song;John Newto;Music: John Newto;Words: Jane -> edit;writers=Music: John Newton · Words: Jane -> save -> save
+new;Song;John Newto;Music: John Newto;Words: Jane -> edit;writers=Music: John Newton · Words: Jane -> reopen -> save
+new;Song;John Newto;Music: John Newto;Words: Jane -> edit;writers=Music: John Newton · Words: Jane -> edit -> save
+new;Song;John Newto;Music: John Newto;Words: Jane -> edit;writers=Music: John Newton · Words: Jane -> edit;title=New name -> save
+new;Song;John Newto;Music: John Newto;Words: Jane -> edit;writers=Music: John Newton · Words: Jane -> edit;writers=New Writer -> save
+new;Song;John Newto;Music: John Newto;Words: Jane -> edit;writers=Music: John Newton · Words: Jane -> edit;copyright=© 2025 New -> save
+new;Song;John Newto;Music: John Newto;Words: Jane -> edit;writers=Music: John Newton · Words: Jane -> edit;number=123 -> save
+new;Song;John Newto;Music: John Newto;Words: Jane -> edit;writers=Music: John Newton · Words: Jane -> edit;number= -> save
+new;Song;John Newto;Music: John Newto;Words: Jane -> edit;writers=Music: John Newton · Words: Jane -> chart;{artist: Old Writer} -> save
+new;Song;John Newto;Music: John Newto;Words: Jane -> edit;writers=Music: John Newton · Words: Jane -> chart;{copyright: © 1980 Old} -> save
+new;Song;John Newto;Music: John Newto;Words: Jane -> edit;writers=Music: John Newton · Words: Jane -> chart;{ccli: 5} -> save
+new;Song;John Newto;Music: John Newto;Words: Jane -> edit;writers=Music: John Newton · Words: Jane -> chart -> save
+new;Song;John Newto;Music: John Newto;Words: Jane -> edit;writers=Music: John Newton · Words: Jane -> mix;Both;new;Other;Bob;Bob;© 2 Bob;CCLI Song #22 -> save
+new;Song;Björn;Music: Björn;Words: Jane -> edit;writers=Music: Björnsson · Words: Björn (1980) -> save -> save
+new;Song;Björn;Music: Björn;Words: Jane -> edit;writers=Music: Björnsson · Words: Björn (1980) -> reopen -> save
+new;Song;Björn;Music: Björn;Words: Jane -> edit;writers=Music: Björnsson · Words: Björn (1980) -> edit -> save
+new;Song;Björn;Music: Björn;Words: Jane -> edit;writers=Music: Björnsson · Words: Björn (1980) -> edit;title=New name -> save
+new;Song;Björn;Music: Björn;Words: Jane -> edit;writers=Music: Björnsson · Words: Björn (1980) -> edit;writers=New Writer -> save
+new;Song;Björn;Music: Björn;Words: Jane -> edit;writers=Music: Björnsson · Words: Björn (1980) -> edit;copyright=© 2025 New -> save
+new;Song;Björn;Music: Björn;Words: Jane -> edit;writers=Music: Björnsson · Words: Björn (1980) -> edit;number=123 -> save
+new;Song;Björn;Music: Björn;Words: Jane -> edit;writers=Music: Björnsson · Words: Björn (1980) -> edit;number= -> save
+new;Song;Björn;Music: Björn;Words: Jane -> edit;writers=Music: Björnsson · Words: Björn (1980) -> chart;{artist: Old Writer} -> save
+new;Song;Björn;Music: Björn;Words: Jane -> edit;writers=Music: Björnsson · Words: Björn (1980) -> chart;{copyright: © 1980 Old} -> save
+new;Song;Björn;Music: Björn;Words: Jane -> edit;writers=Music: Björnsson · Words: Björn (1980) -> chart;{ccli: 5} -> save
+new;Song;Björn;Music: Björn;Words: Jane -> edit;writers=Music: Björnsson · Words: Björn (1980) -> chart -> save
+new;Song;Björn;Music: Björn;Words: Jane -> edit;writers=Music: Björnsson · Words: Björn (1980) -> mix;Both;new;Other;Bob;Bob;© 2 Bob;CCLI Song #22 -> save
+file;One;{artist: Jane};{copyright: © 1 Jane};{ccli: 11} -> mix;Both;file;Two;{artist: Bob};{copyright: © 2 Bob};{ccli: 22} -> save -> save
+file;One;{artist: Jane};{copyright: © 1 Jane};{ccli: 11} -> mix;Both;file;Two;{artist: Bob};{copyright: © 2 Bob};{ccli: 22} -> reopen -> save
+file;One;{artist: Jane};{copyright: © 1 Jane};{ccli: 11} -> mix;Both;file;Two;{artist: Bob};{copyright: © 2 Bob};{ccli: 22} -> edit -> save
+file;One;{artist: Jane};{copyright: © 1 Jane};{ccli: 11} -> mix;Both;file;Two;{artist: Bob};{copyright: © 2 Bob};{ccli: 22} -> edit;title=New name -> save
+file;One;{artist: Jane};{copyright: © 1 Jane};{ccli: 11} -> mix;Both;file;Two;{artist: Bob};{copyright: © 2 Bob};{ccli: 22} -> edit;writers=New Writer -> save
+file;One;{artist: Jane};{copyright: © 1 Jane};{ccli: 11} -> mix;Both;file;Two;{artist: Bob};{copyright: © 2 Bob};{ccli: 22} -> edit;copyright=© 2025 New -> save
+file;One;{artist: Jane};{copyright: © 1 Jane};{ccli: 11} -> mix;Both;file;Two;{artist: Bob};{copyright: © 2 Bob};{ccli: 22} -> edit;number=123 -> save
+file;One;{artist: Jane};{copyright: © 1 Jane};{ccli: 11} -> mix;Both;file;Two;{artist: Bob};{copyright: © 2 Bob};{ccli: 22} -> edit;number= -> save
+file;One;{artist: Jane};{copyright: © 1 Jane};{ccli: 11} -> mix;Both;file;Two;{artist: Bob};{copyright: © 2 Bob};{ccli: 22} -> chart;{artist: Old Writer} -> save
+file;One;{artist: Jane};{copyright: © 1 Jane};{ccli: 11} -> mix;Both;file;Two;{artist: Bob};{copyright: © 2 Bob};{ccli: 22} -> chart;{copyright: © 1980 Old} -> save
+file;One;{artist: Jane};{copyright: © 1 Jane};{ccli: 11} -> mix;Both;file;Two;{artist: Bob};{copyright: © 2 Bob};{ccli: 22} -> chart;{ccli: 5} -> save
+file;One;{artist: Jane};{copyright: © 1 Jane};{ccli: 11} -> mix;Both;file;Two;{artist: Bob};{copyright: © 2 Bob};{ccli: 22} -> chart -> save
+file;One;{artist: Jane};{copyright: © 1 Jane};{ccli: 11} -> mix;Both;file;Two;{artist: Bob};{copyright: © 2 Bob};{ccli: 22} -> mix;Both;new;Other;Bob;Bob;© 2 Bob;CCLI Song #22 -> save
+new;Song;Joe Smith; { Composer : Jane Writer and John Poet }  -> reopen -> reopen -> mix;Song;file;Song; { Lyricist : Words: Edward Perronet (1779) · Music: Oliver Holden (1792) } ;{meta: copyright © 2024 One};{ccli: 11} -> save -> edit;title=Song;writers=Words: John Poet;copyright=Original 1907 hymn only
+new;A | B;Joe;Jane Writer, John Poet;CCLI License 99;{arranger: Bob} -> save -> mix;Song;file;Be Thou My Vision;{comment: by Jane Writer}
+new;Song;Joe Smith;John Newton;John Newton;CCLI License 99;·;{meta: COPYRIGHT Copyright not stated}; { Ccli : 7014 123 } ;{lyricist: Jane Writer | John Poet};{lyricist: Björn Ånstrøm} -> reopen -> reopen -> chart;{artist: Jane Writer and John Poet};{composer: Music: Words: Joe};{copyright: No copyright known} -> chart;{composer: Words: John Poet};{arranger: Bob} -> reopen
+new;Joy to the World (Joe's version);Words: John Poet;CCLI Licence 1234567;;Jane Writer -> reopen -> save
+file;Joy to the World (Joe's version); { Comment : by Jane Writer } ;{meta: COPYRIGHT © 2024 Two};{meta: COMMENT by Jane Writer}; { Arranger : Bob } ;{ccli: 7014-123};{comment: by Jane Writer} -> reopen -> save -> save
+new; Holy, Holy ;Joe;{copyright: © 1978 One, © 1990 Two};{meta: COMPOSER Björn Ånstrøm} -> chart; { Composer : Words: Edward Perronet (1779) · Music: Oliver Holden (1792) } ;{copyright:  © 2024 One } -> edit;title=A | B
+new;A | B;Jane Writer · John Poet;;No copyright known;Jane Writer | John Poet -> edit;copyright=© 2024 Two -> mix;Één naam;new; Holy, Holy ;Joe -> chart;{copyright: https://creativecommons.org/licenses/by/4.0/}; { Arranger : Bob }  -> edit;title=Één naam;writers=Words: John Poet -> chart;{ccli: 12a};{meta: artist Jane Writer, John Poet}
+new; Holy, Holy ;Jane Writer and John Poet;All rights reserved;Copyright not stated;{comment: by Jane Writer};{meta: artist Combined from One and Two};{composer: Traditional} -> reopen
+new;A | B;Joe Smith;(C) 1990 Example;CCLI License 99;CCLI License 99;Words: John Poet;{meta: artist  Jane Writer };{artist: Jane Writer}; { Lyricist : Jane Writer } ;{composer} -> chart;{arranger: Bob};{copyright: © 1978 Example Music} -> edit;title=Be Thou My Vision;writers=Words:  -> edit -> save -> save -> reopen
+songbook; Holy, Holy ;Traditional; Jane Writer ;CCLI Licence 1234567;CCLI License 99;Traditional;{composer: Jane Writer · John Poet};{copyright: © 1978 One, © 1990 Two} -> reopen -> chart;{meta: COPYRIGHT Copyright 1990 Jane Writer};{artist:  Jane Writer } -> chart; { Artist : Jane Writer · John Poet }  -> save
+sheet;Be Thou My Vision;writer=Jane Writer;writer=Combined from One and Two;writer=Björn Ånstrøm;copyright=(C) 1990 Example;copyright=Public domain · Songbook -> mix;Joy to the World (Joe's version);songbook;A | B;Music: Jane Writer;CCLI Song #;CCLI Licence 1234567;{meta: comment by Jane Writer};{meta: ccli 22025 / Licence 99};{meta: COMMENT by Jane Writer} -> save -> save
+file;Song;{copyright: COPYRIGHT 1990};{comment: by Jane Writer};{copyright: All rights reserved};{copyright: Public domain · Songbook};{copyright: Copyright 1990 Jane Writer} -> chart -> edit -> chart;{lyricist: Joe Smith};{arranger: Bob};{composer: John Poet};{artist:  Jane Writer }
+new;Één naam;Combined from One and Two;Public domain · Songbook;{ccli: 7014 123} -> edit;number=none
+file; Holy, Holy ;{comment: by Jane Writer};{arranger: Bob};{artist: Traditional} -> edit;title=Song -> mix;Één naam;sheet;Song;copyright=Public domain · Songbook;number=22025 -> chart;{artist: Jane Writer,};{meta: CCLI 22025};{copyright: © 1978 Example Music} -> reopen -> reopen
+file; Holy, Holy  -> edit;copyright= © 2024 One  -> chart;{lyricist: Music: Words: Joe};{comment: by Jane Writer}; { Artist : Music: Words: Joe }  -> save
+file;Één naam;{composer: Words: Edward Perronet (1779) · Music: Oliver Holden (1792)};{meta: ARTIST ·};{ccli: 22025};{artist: Björn Ånstrøm};{copyright: Copyright not stated} -> edit;number= -> save -> edit;writers=Jane Writer | John Poet
+new;Joy to the World (Joe's version);Joe Smith;{artist: John Newton};{arranger: Bob} -> edit;title=Joy to the World (Joe's version);writers=Jane Writer, John Poet;number=11 -> save -> edit;writers=Words: Edward Perronet (1779) · Music: Oliver Holden (1792);copyright=© 2024 One;number= 22025  -> save -> save -> edit;title=Be Thou My Vision;writers=Combined from One and Two;number=22025
+file;Song;{meta: ccli  22025 };{meta: ARTIST Björn Ånstrøm};{artist: John Newton};{composer: Jane Writer,};{copyright: Copyright not stated};{meta: arranger Bob} -> chart; { Comment : by Jane Writer }  -> chart;{arranger: Bob};{composer: John Poet};{artist: Joe Smith} -> save
+songbook;Joy to the World (Joe's version);Traditional;Combined from One and Two;CCLI Licence 1234567;{artist: Words: };{artist: Jane Writer, John Poet};{meta: composer Words: Edward Perronet (1779) · Music: Oliver Holden (1792)};{meta: lyricist Words: John Poet} -> save -> save -> mix;A | B;new;Joy to the World (Joe's version);Jane Writer and John Poet;(C) 1990 Example;https://creativecommons.org/licenses/by/4.0/;© 2024 Two;CCLI Song #CCLI 7014-123, 5;{ccli: }; { Copyright : Public domain } ; { Comment : by Jane Writer } ; { Copyright : No copyright known }  -> save
+songbook;Één naam;Jane Writer | John Poet;CCLI License 99;;{comment: by Jane Writer};{meta: composer Words: Edward Perronet (1779) · Music: Oliver Holden (1792)} -> save
+songbook;Song;Jane Writer;CCLI Licence 1234567;{copyright: Copyright not stated}; { Copyright : (C) 1990 Example } ;{arranger: Bob};{arranger: Bob} -> save -> edit;writers=·;copyright=Public domain · Songbook;number= 22025  -> chart;{comment: by Jane Writer};{copyright: © 1978 Example Music};{artist: Joe} -> edit;title=Joy to the World (Joe's version)
+songbook;Één naam;John Poet;https://creativecommons.org/licenses/by/4.0/;© 1978 Example CCLI Song #77;CCLI License 99;{comment: by Jane Writer} -> edit -> mix;Be Thou My Vision;sheet;A | B;writer=Jane Writer;writer=John Poet;copyright=© 2024 Two -> edit -> edit;copyright=© 2024 Two;number=none -> mix;Song;file;Be Thou My Vision -> reopen
+file;Be Thou My Vision -> save -> edit;copyright=© 2024 One | © 2024 Two
+songbook;Één naam;Words: ;CCLI License 99;Björn Ånstrøm;{arranger: Bob};{copyright: All rights reserved} -> save -> save -> edit;copyright= -> save -> edit;title=Joy to the World (Joe's version);writers=· -> save
+new;Be Thou My Vision;John Newton;CCLI Song #;Jane Writer;{artist: Jane Writer, John Poet} -> chart;{composer:  Jane Writer };{artist:  Jane Writer };{artist: John Poet} -> edit;number=7014 123
+songbook;Be Thou My Vision;Combined from One and Two;© 2024 Two;Joe Smith;John Newton;CCLI Licence 1234567;{ccli: none};{copyright: © 2024 Two};{artist: Words: John Poet} -> edit;copyright=https://creativecommons.org/licenses/by/4.0/;number= 22025  -> edit;number=11 -> chart;{arranger: Bob}; { Arranger : Bob } ;{copyright: © 2024 Two} -> mix;Song;sheet; Holy, Holy ;copyright=All rights reserved;copyright=© 2024 One | © 2024 Two;licence=CCLI Licence 1234567
+songbook;Be Thou My Vision;Björn Ånstrøm;{ccli: CCLI 7014-123, 5} -> mix;Be Thou My Vision;sheet;Joy to the World (Joe's version);copyright=© 2024 One -> edit -> save -> save -> save
+file;Be Thou My Vision;{composer: Words: Edward Perronet (1779) · Music: Oliver Holden (1792)}
+songbook; Holy, Holy ;Combined from One and Two;CCLI Song #;; { Copyright : © 1978 Example Music } ;{lyricist: Jane Writer, John Poet};{artist: Jane Writer · John Poet}; { Arranger : Bob }  -> reopen -> edit;number=22025 / Licence 99 -> reopen -> reopen -> save -> edit;number=22025
+new;Joy to the World (Joe's version);John Poet;;{arranger: Bob};{comment: by Jane Writer};{copyright: Public domain};{copyright: Original 1907 hymn only} -> edit;copyright=;number= -> chart;{meta: COPYRIGHT (C) 1990 Example}; { Ccli : 22025 } ;{artist: Words: John Poet};{copyright} -> save -> reopen -> save -> chart;{meta: ARTIST Words: John Poet}
+sheet;Joy to the World (Joe's version);writer=Jane Writer;writer=Jane Writer;copyright=(C) 1990 Example;copyright=© 1978 Example Music;licence=CCLI Licence 1234567 -> edit;number=7014 123 -> mix;Één naam;songbook; Holy, Holy ;Music: Words: Joe;{copyright: © 1978 Example CCLI Song #77} -> mix;Be Thou My Vision;sheet;Song;writer=Joe;writer=Words:;copyright=© 1978 One, © 1990 Two;copyright=COPYRIGHT 1990;number=11 -> edit;writers=Combined from One and Two;copyright=Copyright not stated -> edit;writers=Music: Words: Joe -> mix;Één naam;new;Joy to the World (Joe's version);Combined from One and Two;CCLI License 99;Words: Edward Perronet (1779) · Music: Oliver Holden (1792)
+file;Song;{lyricist: Words: } -> save -> edit;writers=Combined from One and Two -> mix;A | B;songbook;Joy to the World (Joe's version);Music: Jane Writer;John Poet;CCLI Song #7014 123;Traditional;© 1978 One, © 1990 Two;{ccli: 11};{ccli: CCLI 7014-123, 5} -> chart; { Comment : by Jane Writer } ;{copyright}; { Copyright : Copyright not stated }  -> save -> save
+songbook;Song;Combined from One and Two;Music: Words: Joe;{meta: LYRICIST Words: } -> reopen -> chart;{artist: Jane Writer,};{lyricist: Words: John Poet} -> mix;Song;file;A | B;{meta: COMMENT by Jane Writer} -> save -> save
+songbook;Één naam;·; Jane Writer ;https://creativecommons.org/licenses/by/4.0/; { Copyright : All rights reserved } ; { Ccli :  22025  } ;{comment: by Jane Writer}
+new;Één naam;;John Poet;© 1978 Example Music;All rights reserved; { Lyricist : Music: Jane Writer } ;{copyright: © 2024 Two};{artist: Traditional} -> edit;writers= Jane Writer  -> mix;Één naam;new;Één naam;Björn Ånstrøm;CCLI Licence 1234567;{ccli: 22025};{comment: by Jane Writer}; { Copyright : Public domain }  -> save
+new;A | B;Björn Ånstrøm;{meta: copyright Public domain · Songbook} -> edit;title= Holy, Holy ;writers=Words: Edward Perronet (1779) · Music: Oliver Holden (1792);copyright=No copyright known
+file;Joy to the World (Joe's version);{composer: John Poet};{arranger: Bob}; { Composer : Jane Writer, John Poet }  -> save -> mix;Be Thou My Vision;sheet;A | B;copyright=Original 1907 hymn only;copyright=Original 1907 hymn only;licence=CCLI Licence 1234567 -> save -> chart;{ccli:  22025 };{meta: COPYRIGHT (C) 1990 Example};{artist:  Jane Writer }
+sheet;Joy to the World (Joe's version);writer=Joe;writer=Jane Writer;writer=Words: Edward Perronet (1779) · Music: Oliver Holden (1792);number=11 -> edit;title=Song;writers=Björn Ånstrøm;number= 22025  -> mix;Joy to the World (Joe's version);file;Song; { Copyright : © 2024 One | © 2024 Two } ;{ccli: 7014 123};{artist: Words: } -> edit;title= Holy, Holy ;writers=Words: John Poet -> chart;{copyright: No copyright known};{lyricist: Music: Words: Joe};{meta: comment by Jane Writer}
+file;Be Thou My Vision -> save -> edit;title=Song;writers=John Poet;copyright= © 2024 One  -> save -> mix;Joy to the World (Joe's version);file;A | B;{artist:  Jane Writer };{lyricist: Jane Writer and John Poet};{copyright: © 1978 One, © 1990 Two};{artist: Words: John Poet}
+file; Holy, Holy ; { Composer : Music: Jane Writer } ;{lyricist: Jane Writer and John Poet};{ccli: none};{composer: Words: Edward Perronet (1779) · Music: Oliver Holden (1792)};{copyright: © 2024 One | © 2024 Two};{ccli: } -> chart;{copyright: Original 1907 hymn only};{ccli: 11}
+new;Joy to the World (Joe's version);Joe Smith;CCLI Licence 1234567;Words: John Poet;No copyright known;CCLI Song # 22025  -> save -> mix;A | B;sheet;Joy to the World (Joe's version);copyright=Public domain · Songbook;number=11 -> save -> chart -> save
+songbook;Joy to the World (Joe's version);Joe Smith;{ccli: 22025};{copyright};{arranger: Bob} -> chart; { Copyright : Public domain · Songbook } ;{ccli: CCLI 7014-123, 5}; { Comment : by Jane Writer } ;{meta: COMMENT by Jane Writer} -> reopen -> reopen
+new;Song;Jane Writer · John Poet;Combined from One and Two;CCLI License 99;© 2024 Two;Original 1907 hymn only;{copyright: © 1978 Example Music}; { Lyricist : John Poet } ;{artist:  Jane Writer } -> reopen -> chart -> edit;title=Één naam -> save
+file;Joy to the World (Joe's version); { Copyright : Copyright not stated } ;{meta: COPYRIGHT All rights reserved};{lyricist: Jane Writer · John Poet};{artist: Combined from One and Two} -> save -> edit;number=12a -> mix;A | B;new;A | B; Jane Writer ;CCLI Song #none;Combined from One and Two -> mix;Song;songbook;Joy to the World (Joe's version);Music: Jane Writer; { Artist : · } ;{artist: Music: Words: Joe}; { Ccli : 22025 / Licence 99 }  -> mix;Joy to the World (Joe's version);new;Song;Music: Jane Writer;{artist: Joe Smith};{meta: lyricist Words: }; { Comment : by Jane Writer } ;{artist: Jane Writer · John Poet}
+songbook;Één naam;Jane Writer and John Poet; © 2024 One ;Public domain;Copyright not stated;{lyricist: Björn Ånstrøm} -> save -> chart;{arranger: Bob}
+file; Holy, Holy  -> chart;{composer: John Poet};{artist: ·};{lyricist: Music: Jane Writer};{lyricist: Combined from One and Two} -> mix;Be Thou My Vision;file;Één naam;{copyright: © 2024 One}
+new;Be Thou My Vision;Words: ;CCLI Licence 1234567;{copyright: Public domain · Songbook};{comment: by Jane Writer};{meta: lyricist Jane Writer, John Poet} -> edit;title=A | B;writers=Jane Writer and John Poet;number=none -> chart;{copyright: No copyright known} -> edit -> save -> edit;writers=Joe;number=none
+new;Be Thou My Vision;Traditional;{comment: by Jane Writer} -> save
+new;Be Thou My Vision;Combined from One and Two;;{composer: Björn Ånstrøm};{lyricist: Björn Ånstrøm} -> save -> chart;{composer: Jane Writer};{artist: Jane Writer | John Poet};{ccli: } -> reopen
+file;Joy to the World (Joe's version) -> edit;title=Song;writers=Words: ;copyright=Copyright not stated;number=7014 123 -> reopen -> chart;{artist: Jane Writer};{lyricist: Jane Writer, John Poet};{artist: Jane Writer,} -> reopen
+new;Be Thou My Vision;Björn Ånstrøm;CCLI Song #7014-123;Public domain · Songbook;CCLI Licence 1234567;{composer};{ccli: 12a};{composer: Music: Words: Joe};{arranger: Bob}
+file;Joy to the World (Joe's version);{copyright: Public domain};{artist: Joe}; { Copyright : © 2024 One | © 2024 Two } ;{ccli: 12a}; { Composer : · } ;{artist: Jane Writer · John Poet}
+file;Song;{lyricist: Joe} -> reopen -> save -> save -> save
+file;Be Thou My Vision -> save -> chart;{artist:  Jane Writer }; { Artist : · }  -> save
+new;Joy to the World (Joe's version);Joe;Copyright 1990 Jane Writer;{artist: Jane Writer | John Poet}
+file;Één naam;{composer: Words: };{copyright: All rights reserved};{copyright: © 2024 One | © 2024 Two};{copyright: Copyright not stated};{copyright: No copyright known} -> save -> chart;{arranger: Bob}; { Arranger : Bob } ;{artist};{ccli: 7014 123} -> save -> edit;title=Song;writers=Traditional
+new;Song;Combined from One and Two;{lyricist: Björn Ånstrøm}; { Artist : Words: Edward Perronet (1779) · Music: Oliver Holden (1792) } ;{lyricist};{comment: by Jane Writer} -> edit;title=Joy to the World (Joe's version);writers=Jane Writer | John Poet;copyright=Public domain · Songbook -> mix;Joy to the World (Joe's version);sheet;Één naam;writer=Music: Jane Writer;writer=Words: Edward Perronet (1779) · Music: Oliver Holden (1792);copyright=© 1978 Example CCLI Song #77;number=11;licence=CCLI License 99
+songbook; Holy, Holy ; Jane Writer ;{artist: John Poet}; { Ccli : CCLI 7014-123, 5 } ;{artist: Combined from One and Two}; { Ccli : 22025 / Licence 99 }  -> edit;title=Één naam -> reopen
+sheet;Één naam;writer=Words: Edward Perronet (1779) · Music: Oliver Holden (1792);writer=Words: Edward Perronet (1779) · Music: Oliver Holden (1792);copyright=Original 1907 hymn only;number=11;licence=CCLI License 99 -> chart
+new;Be Thou My Vision;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);CCLI License 99; { Composer : Jane Writer } ;{meta: COPYRIGHT No copyright known} -> edit;number=22025 / Licence 99 -> edit;title=Één naam;number=7014 123 -> mix;Song;new; Holy, Holy ;Björn Ånstrøm -> mix;Joy to the World (Joe's version);file;A | B; { Copyright : Public domain · Songbook } ;{meta: COPYRIGHT Original 1907 hymn only};{arranger: Bob} -> save -> edit;title=Song;copyright=Copyright not stated
+file;Joy to the World (Joe's version);{artist: Jane Writer, John Poet};{copyright: Public domain · Songbook};{meta: artist Music: Jane Writer};{artist: John Poet} -> edit;title= Holy, Holy  -> chart;{copyright: Public domain};{lyricist: ·};{ccli: 7014-123};{lyricist} -> mix; Holy, Holy ;file;A | B;{ccli: 22025};{copyright:  © 2024 One };{artist: John Poet};{arranger: Bob};{meta: artist Words: John Poet}
+file;Één naam;{arranger: Bob};{composer: Jane Writer,};{lyricist: Joe};{meta: comment by Jane Writer};{arranger: Bob} -> reopen
+new;Één naam;Music: Words: Joe;{meta: LYRICIST  Jane Writer }; { Artist : Björn Ånstrøm } ;{composer: Jane Writer | John Poet} -> save -> edit;writers=Music: Words: Joe -> edit;title=Be Thou My Vision;number= -> reopen -> chart;{arranger: Bob};{artist:  Jane Writer };{meta: composer Words: John Poet};{comment: by Jane Writer}
+file;Song;{artist: Joe Smith};{copyright:  © 2024 One } -> edit;title= Holy, Holy ;writers=Music: Jane Writer -> chart;{arranger: Bob} -> save -> edit;title= Holy, Holy ;writers=Jane Writer and John Poet;copyright=https://creativecommons.org/licenses/by/4.0/ -> edit;title=A | B;writers=Words: Edward Perronet (1779) · Music: Oliver Holden (1792);number=22025 / Licence 99 -> edit;copyright=;number=11
+new;Één naam;Joe Smith;COPYRIGHT 1990;John Poet;CCLI Song #7014-123;{meta: arranger Bob} -> mix;Song;new; Holy, Holy ;John Newton;CCLI Song #22025;https://creativecommons.org/licenses/by/4.0/;CCLI Song #11;Public domain · Songbook;{meta: LYRICIST Traditional};{comment: by Jane Writer}; { Arranger : Bob } ; { Artist : Words: John Poet }  -> save
+sheet;Joy to the World (Joe's version);writer=John Poet;writer=Music: Jane Writer;writer=Joe Smith;copyright=© 2024 One -> save -> reopen -> save -> edit;copyright=Public domain;number=7014 123 -> reopen
+songbook; Holy, Holy ;Joe;CCLI License 99; { Ccli : 22025 / Licence 99 } ;{artist: Combined from One and Two};{comment: by Jane Writer} -> save
+songbook;Één naam;Words: ;;Copyright 1990 Jane Writer;{comment: by Jane Writer};{ccli:  22025 };{artist};{arranger: Bob} -> chart;{meta: COMMENT by Jane Writer};{meta: COMPOSER  Jane Writer } -> save -> mix; Holy, Holy ;songbook;Be Thou My Vision;Music: Jane Writer;{copyright: Copyright 1990 Jane Writer}; { Copyright : © 1978 Example CCLI Song #77 } ;{composer: Joe} -> save -> save
+songbook;A | B;Jane Writer,;;·;{composer: Jane Writer, John Poet};{arranger: Bob} -> chart;{composer: Jane Writer · John Poet}
+file;A | B -> save -> chart; { Composer : Traditional } ; { Lyricist : Jane Writer | John Poet } 
+songbook;Één naam;·;{copyright: © 1978 Example Music};{comment: by Jane Writer};{arranger: Bob};{ccli: 22025} -> reopen -> edit;title= Holy, Holy ;writers= -> reopen
+new;Be Thou My Vision;·;{comment: by Jane Writer};{artist: Combined from One and Two}
+file; Holy, Holy ;{comment: by Jane Writer};{artist: Björn Ånstrøm}; { Lyricist : · } ;{meta: artist Words: John Poet};{arranger: Bob}
+new;Joy to the World (Joe's version);Björn Ånstrøm;© 1978 Example Music
+new;Joy to the World (Joe's version);Björn Ånstrøm;CCLI Song #11;CCLI Song #12a;© 2024 One | © 2024 Two;(C) 1990 Example;{artist: Joe};{meta: COPYRIGHT © 2024 One} -> save -> chart;{artist: Björn Ånstrøm};{copyright: Public domain · Songbook};{ccli: 7014-123}; { Artist : Words:  }  -> reopen -> save -> mix;Song;sheet;A | B;writer=Jane Writer, John Poet;copyright=Copyright 1990 Jane Writer;copyright=© 2024 One;licence=CCLI License 99
+sheet;Één naam;writer=Jane Writer, John Poet;writer=Jane Writer;number=11 -> save -> edit;title=Be Thou My Vision;writers=Words: Edward Perronet (1779) · Music: Oliver Holden (1792);copyright=© 1978 Example CCLI Song #77;number= -> reopen -> edit;title= Holy, Holy  -> mix;Song;new;Song;Jane Writer;John Poet;{meta: lyricist Joe Smith};{meta: artist Jane Writer,};{artist: John Poet};{comment: by Jane Writer} -> save
+sheet;Één naam;writer=Jane Writer and John Poet;copyright=Copyright 1990 Jane Writer
+new; Holy, Holy ;John Newton;CCLI License 99;https://creativecommons.org/licenses/by/4.0/;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);{arranger: Bob};{lyricist: John Newton};{composer: Jane Writer | John Poet} -> save -> mix;Song;new;Joy to the World (Joe's version);Words: ;Public domain · Songbook;© 2024 One;CCLI Song # 22025 ;{meta: copyright © 2024 One | © 2024 Two}
+new;Song;Joe Smith;CCLI License 99;Jane Writer;;{arranger: Bob} -> reopen -> reopen
+sheet;Één naam;writer=Björn Ånstrøm;writer=Music: Words: Joe;copyright=© 1978 One, © 1990 Two;copyright=https://creativecommons.org/licenses/by/4.0/;number=11 -> edit;writers=Music: Jane Writer
+new;Song;Jane Writer;{ccli: 11} -> edit;title= Holy, Holy ;writers= Jane Writer 
+file;Één naam;{arranger: Bob}
+sheet;A | B;copyright=COPYRIGHT 1990;copyright=© 1978 Example CCLI Song #77;licence=CCLI License 99 -> save -> save -> reopen
+sheet;Song;writer=Words: John Poet;copyright=No copyright known -> chart;{arranger: Bob};{comment: by Jane Writer};{artist: Music: Jane Writer} -> save -> edit;writers=Jane Writer and John Poet;copyright=All rights reserved
+songbook;Één naam; -> mix;Song;songbook; Holy, Holy ;John Poet;;Jane Writer,;CCLI Licence 1234567 -> edit;copyright=Copyright not stated -> edit;writers=Jane Writer,
+file;A | B;{copyright: © 1978 Example CCLI Song #77};{ccli: 22025 / Licence 99};{artist: Music: Jane Writer};{ccli: 12a};{meta: LYRICIST Music: Jane Writer} -> edit;writers=Words: Edward Perronet (1779) · Music: Oliver Holden (1792);number= -> reopen -> mix;Song;sheet;Joy to the World (Joe's version);writer=Music: Words: Joe;licence=CCLI License 99 -> save -> edit;copyright=© 1978 Example CCLI Song #77;number= 22025  -> reopen
+sheet;Be Thou My Vision;copyright=COPYRIGHT 1990;number=22025 -> save -> edit -> chart;{copyright: © 1978 Example CCLI Song #77};{composer: Words: John Poet};{lyricist};{lyricist}
+songbook;Joy to the World (Joe's version);Jane Writer and John Poet;CCLI Licence 1234567;{ccli: 7014-123} -> edit
+new;Song;Jane Writer | John Poet;Joe;CCLI Song #CCLI 7014-123, 5;{comment: by Jane Writer};{composer: Björn Ånstrøm} -> edit;title=Joy to the World (Joe's version);number=22025 / Licence 99 -> save -> mix;A | B;file;Song -> save
+sheet; Holy, Holy ;writer=Joe;writer=Björn Ånstrøm;writer=Jane Writer and John Poet -> save
+songbook;A | B;Björn Ånstrøm;;;CCLI Licence 1234567;Words: John Poet;{meta: ARTIST Jane Writer} -> mix;A | B;songbook;Be Thou My Vision;Björn Ånstrøm;© 1978 Example Music;CCLI Licence 1234567;Words: ;{comment: by Jane Writer} -> edit;title=Song;copyright=© 1978 Example Music;number= -> edit;title=Joy to the World (Joe's version);copyright=https://creativecommons.org/licenses/by/4.0/;number=12a
+new;A | B;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);© 1978 Example Music; Jane Writer ;{artist: Words: } -> chart
+sheet;Joy to the World (Joe's version);writer=Music: Words: Joe;writer=Jane Writer;writer=Jane Writer -> mix;A | B;new;Song;Jane Writer;Jane Writer | John Poet;;{arranger: Bob};{lyricist: Traditional};{composer: Traditional};{artist: Music: Jane Writer}
+sheet;Song;number=11;licence=CCLI License 99
+songbook;Be Thou My Vision;Combined from One and Two;{copyright: Original 1907 hymn only}; { Copyright : Original 1907 hymn only } ;{arranger: Bob};{artist: Jane Writer,} -> reopen -> reopen -> edit;copyright=Public domain · Songbook -> edit;title= Holy, Holy  -> save -> save
+new;A | B; Jane Writer  -> chart -> chart;{arranger: Bob};{artist: Words: John Poet} -> save -> save -> reopen
+new; Holy, Holy ;John Newton;{copyright: Copyright 1990 Jane Writer};{ccli: 22025};{copyright: COPYRIGHT 1990}
+file; Holy, Holy ; { Copyright : COPYRIGHT 1990 } ; { Comment : by Jane Writer } ;{copyright: All rights reserved};{ccli: 7014 123};{copyright: (C) 1990 Example}; { Composer : Joe Smith } 
+songbook;Be Thou My Vision;Jane Writer | John Poet;Jane Writer · John Poet;Music: Jane Writer;;Combined from One and Two;{composer: Music: Jane Writer}; { Ccli : CCLI 7014-123, 5 } ;{artist: Music: Jane Writer};{lyricist: Jane Writer · John Poet} -> edit -> save -> save -> chart;{comment: by Jane Writer} -> mix;Be Thou My Vision;file; Holy, Holy  -> edit;number=7014-123
+sheet;Één naam;copyright=© 1978 Example CCLI Song #77;copyright=© 2024 One;number=22025 -> save -> mix;Één naam;songbook; Holy, Holy ;·;Jane Writer · John Poet;Traditional;{meta: arranger Bob} -> save -> chart;{meta: COPYRIGHT © 2024 One};{arranger: Bob};{composer: John Poet} -> save
+songbook; Holy, Holy ;Jane Writer and John Poet;Copyright 1990 Jane Writer;CCLI Song #7014-123;;{comment: by Jane Writer};{comment: by Jane Writer};{ccli: 11};{meta: CCLI } -> edit
+file;Be Thou My Vision;{meta: comment by Jane Writer};{artist: Jane Writer, John Poet};{copyright: © 2024 Two};{copyright: (C) 1990 Example};{copyright: No copyright known} -> chart;{copyright: Public domain · Songbook} -> save
+new;A | B;·;Public domain · Songbook;Jane Writer,;COPYRIGHT 1990;{artist: Words: };{meta: CCLI CCLI 7014-123, 5};{arranger: Bob} -> edit;number=7014 123 -> reopen -> chart -> save -> chart -> mix;Be Thou My Vision;file; Holy, Holy ;{copyright: No copyright known};{meta: composer Music: Words: Joe};{comment: by Jane Writer}
+new;Song;Jane Writer and John Poet;{comment: by Jane Writer} -> chart; { Comment : by Jane Writer } ;{arranger: Bob};{lyricist: Jane Writer};{artist:  Jane Writer } -> chart;{copyright: No copyright known};{composer: Jane Writer | John Poet};{copyright: © 1978 Example CCLI Song #77};{copyright: Copyright not stated}
+file; Holy, Holy  -> save -> edit;copyright=© 1978 Example Music -> mix;A | B;new;Één naam;John Newton;© 2024 One;Joe;CCLI License 99;John Poet;{meta: composer Traditional}; { Arranger : Bob } ;{arranger: Bob} -> edit;title=Be Thou My Vision;writers=· -> edit;copyright=(C) 1990 Example
+new;A | B;Jane Writer;CCLI Song #22025 / Licence 99 -> save -> save -> chart;{composer} -> chart;{artist: ·};{comment: by Jane Writer};{meta: ARTIST Traditional} -> edit;number=7014-123 -> mix;Song;sheet; Holy, Holy ;writer=John Poet;writer=Traditional;number=11
+file;Één naam;{comment: by Jane Writer};{copyright: Copyright not stated};{artist: John Poet} -> save -> save
+new;Be Thou My Vision;Joe;CCLI Song #7014-123;CCLI License 99;;{composer: ·};{artist: Joe Smith};{lyricist: Music: Words: Joe} -> edit -> chart;{copyright: (C) 1990 Example} -> reopen -> save
+file; Holy, Holy ;{meta: arranger Bob};{lyricist: Jane Writer · John Poet};{ccli: 7014-123};{comment};{copyright: Public domain};{copyright: No copyright known} -> save -> chart;{artist: Music: Words: Joe}; { Ccli : CCLI 7014-123, 5 } ; { Arranger : Bob } ;{artist:  Jane Writer } -> save -> save
+new;A | B;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);;{artist};{meta: CCLI none} -> chart;{ccli:  22025 };{copyright: © 2024 One}
+new; Holy, Holy ;;·;{lyricist: Words: Edward Perronet (1779) · Music: Oliver Holden (1792)} -> mix;Joy to the World (Joe's version);new;Één naam;Music: Words: Joe;CCLI Song # 22025 ;;;{comment: by Jane Writer}; { Composer : Jane Writer and John Poet } ;{copyright: © 2024 One | © 2024 Two};{meta: CCLI } -> save -> chart
+file;Be Thou My Vision;{comment: by Jane Writer};{comment: by Jane Writer};{copyright: Public domain · Songbook};{composer: Words: } -> chart;{meta: ARTIST Words: John Poet}; { Comment : by Jane Writer } ;{composer: John Poet}
+file;Één naam
+sheet;Be Thou My Vision;writer=Words:;copyright=Copyright 1990 Jane Writer;copyright=https://creativecommons.org/licenses/by/4.0/;number=22025 -> edit -> save -> save -> save
+sheet; Holy, Holy ;writer=Traditional;copyright=© 2024 One;copyright=No copyright known;number=22025 -> chart;{meta: comment by Jane Writer};{copyright: All rights reserved} -> edit;copyright=© 2024 Two
+songbook;Joy to the World (Joe's version);John Newton;CCLI Licence 1234567;{copyright: Public domain · Songbook}; { Arranger : Bob } 
+new; Holy, Holy ;Jane Writer | John Poet;Copyright 1990 Jane Writer;{meta: composer  Jane Writer };{arranger: Bob} -> chart;{comment: by Jane Writer};{ccli: 12a};{lyricist: Joe} -> chart;{ccli: CCLI 7014-123, 5}
+sheet;Song;copyright=© 2024 One | © 2024 Two;copyright=© 2024 One | © 2024 Two;licence=CCLI License 99 -> edit;title=Joy to the World (Joe's version) -> reopen
+sheet;Één naam;writer=John Poet;writer=Björn Ånstrøm;writer=Jane Writer and John Poet -> edit;copyright= © 2024 One 
+file;A | B; { Copyright : All rights reserved } ;{arranger: Bob}; { Comment : by Jane Writer } ;{comment: by Jane Writer}; { Copyright : © 1978 Example CCLI Song #77 }  -> save
+file;Song;{composer: Traditional} -> save -> mix; Holy, Holy ;new;Joy to the World (Joe's version);John Poet;; © 2024 One ;{meta: comment by Jane Writer};{artist: Combined from One and Two} -> chart; { Ccli : 22025 / Licence 99 } ; { Copyright : No copyright known } ;{artist:  Jane Writer } -> chart -> save -> save
+new;Één naam;Jane Writer;CCLI Licence 1234567;CCLI License 99;{arranger: Bob};{copyright: © 2024 Two};{composer: Joe Smith} -> reopen -> chart -> chart -> chart;{lyricist: Joe};{ccli: 12a};{meta: COPYRIGHT Copyright 1990 Jane Writer} -> mix;A | B;file; Holy, Holy ; { Artist : Jane Writer, John Poet } 
+file;Joy to the World (Joe's version);{comment: by Jane Writer};{comment: by Jane Writer};{artist: Music: Jane Writer};{copyright: © 2024 Two};{copyright: © 1978 Example CCLI Song #77};{meta: ARTIST Traditional}
+file;Song;{arranger: Bob};{ccli: CCLI 7014-123, 5};{meta: COMPOSER Combined from One and Two};{copyright: Copyright 1990 Jane Writer};{comment: by Jane Writer} -> edit;title= Holy, Holy ;copyright= © 2024 One  -> save -> save
+new;A | B;Joe Smith;;CCLI Licence 1234567;CCLI License 99;{copyright: © 1978 One, © 1990 Two};{meta: copyright Copyright 1990 Jane Writer} -> save -> save
+songbook;Song;Music: Jane Writer;Original 1907 hymn only;COPYRIGHT 1990;{copyright: (C) 1990 Example};{copyright: All rights reserved} -> reopen -> reopen
+file; Holy, Holy  -> chart;{lyricist: John Newton} -> save
+new;Song; Jane Writer ;Jane Writer | John Poet;All rights reserved;{artist: Björn Ånstrøm};{ccli:  22025 } -> edit;title=Joy to the World (Joe's version);copyright=(C) 1990 Example;number= -> chart;{meta: arranger Bob};{comment: by Jane Writer} -> chart;{artist: Joe Smith} -> chart -> save -> chart; { Arranger : Bob } ;{copyright: (C) 1990 Example}
+file;A | B;{copyright: Public domain · Songbook};{copyright: © 1978 Example CCLI Song #77};{comment: by Jane Writer};{lyricist: Jane Writer,} -> edit;number=22025 / Licence 99
+songbook; Holy, Holy ;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);CCLI Song #7014-123;CCLI License 99;{meta: artist Jane Writer};{copyright: © 1978 Example Music}; { Composer : Jane Writer } ;{copyright: (C) 1990 Example} -> edit;number=7014-123
+new; Holy, Holy ;Traditional;CCLI License 99;https://creativecommons.org/licenses/by/4.0/;{arranger: Bob}
+sheet;Song;writer=Jane Writer and John Poet;copyright=© 1978 One, © 1990 Two;copyright=(C) 1990 Example;number=11 -> edit;title=Joy to the World (Joe's version);number=7014 123 -> edit;writers=Combined from One and Two;number=7014-123 -> save -> mix;Song;file;Joy to the World (Joe's version);{composer: Words: John Poet}
+songbook;Één naam;Jane Writer, John Poet;CCLI Song #22025 / Licence 99;© 2024 One | © 2024 Two;CCLI Song #7014 123;{comment: by Jane Writer}; { Artist : Björn Ånstrøm } ;{ccli: 7014-123}
+file;Be Thou My Vision;{meta: lyricist Jane Writer · John Poet};{lyricist: Music: Jane Writer};{copyright: All rights reserved};{artist: Words: };{composer: Combined from One and Two};{artist: Words: John Poet}
+new;Song;Joe Smith;© 1978 One, © 1990 Two;{copyright: © 1978 Example Music};{meta: composer Jane Writer, John Poet} -> save -> save -> edit;number=none
+file;A | B;{copyright: All rights reserved};{meta: comment by Jane Writer};{comment: by Jane Writer} -> reopen -> save -> edit;writers=Music: Jane Writer;copyright=© 2024 Two;number=7014 123 -> reopen -> save
+file;A | B -> reopen
+new;Song;Björn Ånstrøm;{arranger: Bob};{composer: Traditional};{copyright: Original 1907 hymn only};{composer: Jane Writer,} -> edit;title= Holy, Holy  -> chart;{meta: comment by Jane Writer};{copyright: Copyright 1990 Jane Writer};{meta: artist John Newton}
+sheet; Holy, Holy ;writer=Jane Writer | John Poet;writer=Joe Smith;copyright=© 2024 One | © 2024 Two;copyright=© 2024 One | © 2024 Two;number=11
+new;Be Thou My Vision;Jane Writer · John Poet;John Poet;{composer};{arranger: Bob};{comment: by Jane Writer};{artist: ·}
+file;Be Thou My Vision;{arranger: Bob} -> save -> mix;A | B;file; Holy, Holy ; { Lyricist : Music: Words: Joe }  -> edit -> chart;{composer: Joe};{artist: Jane Writer · John Poet}
+file;Één naam; { Ccli :  22025  } ;{artist: John Poet}; { Artist :  Jane Writer  } 
+file;Één naam;{copyright: © 2024 One};{artist: John Newton} -> reopen -> mix;Song;new;Joy to the World (Joe's version);Jane Writer | John Poet;© 2024 One | © 2024 Two; © 2024 One ;{artist: Music: Jane Writer} -> chart;{artist: Joe};{ccli: }
+file; Holy, Holy ;{meta: LYRICIST Words: John Poet};{copyright: © 1978 One, © 1990 Two};{composer: Combined from One and Two}; { Composer : Joe } ;{ccli: 7014 123};{artist: Jane Writer and John Poet} -> save -> edit;writers=Music: Words: Joe -> save -> edit;title=Joy to the World (Joe's version);number=11
+songbook;Één naam;;CCLI Song #CCLI 7014-123, 5;CCLI Licence 1234567;{ccli: 7014 123};{artist: John Poet} -> reopen -> chart;{comment: by Jane Writer} -> mix;Be Thou My Vision;songbook;Joy to the World (Joe's version);Jane Writer,;CCLI Licence 1234567; -> edit
+file;Song;{copyright: Copyright 1990 Jane Writer};{artist:  Jane Writer } -> edit -> edit;title=Joy to the World (Joe's version);writers=Joe Smith -> edit -> chart;{copyright: © 2024 One};{meta: comment by Jane Writer} -> reopen
+file; Holy, Holy ;{comment: by Jane Writer};{ccli: 22025 / Licence 99};{meta: copyright All rights reserved};{artist: Combined from One and Two};{arranger: Bob} -> edit;title= Holy, Holy ;writers=Words:  -> save -> save -> reopen -> save -> mix;A | B;songbook;A | B;Jane Writer | John Poet;Copyright 1990 Jane Writer;(C) 1990 Example;;;{arranger: Bob};{arranger: Bob};{composer: Words: }
+file;Be Thou My Vision; { Composer : · } ;{lyricist: Jane Writer,}; { Copyright : © 1978 One, © 1990 Two }  -> save -> reopen
+songbook;Song;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);CCLI Song #22025 / Licence 99;(C) 1990 Example;CCLI Song #22025 / Licence 99 -> chart;{comment: by Jane Writer} -> reopen
+new;Song; Jane Writer 
+new;Be Thou My Vision;Jane Writer and John Poet;John Newton;Jane Writer;CCLI Licence 1234567;COPYRIGHT 1990;{arranger: Bob};{lyricist: ·};{ccli: 22025 / Licence 99} -> save -> chart;{meta: arranger Bob};{composer: Combined from One and Two};{copyright: Copyright 1990 Jane Writer} -> reopen -> save -> save -> edit;copyright= © 2024 One 
+sheet;Be Thou My Vision;writer=Words:;writer=Jane Writer · John Poet;copyright=© 2024 One;copyright=© 1978 Example Music;licence=CCLI Licence 1234567 -> chart;{lyricist: Music: Words: Joe} -> edit;writers=Joe Smith;number= 22025 
+file; Holy, Holy  -> save
+file;Één naam;{artist: Jane Writer, John Poet};{arranger: Bob};{ccli: 22025};{copyright: No copyright known};{meta: comment by Jane Writer} -> chart; { Comment : by Jane Writer }  -> save -> reopen -> save -> save
+file; Holy, Holy  -> chart
+file;Joy to the World (Joe's version);{artist: Words: John Poet} -> save -> save -> edit
+songbook; Holy, Holy ;Jane Writer, John Poet;CCLI Licence 1234567;CCLI License 99;CCLI Song #none;{copyright: © 2024 Two}
+file;Be Thou My Vision;{composer: Music: Words: Joe};{meta: COMPOSER Traditional} -> reopen -> edit;title=A | B;writers=·;copyright=Public domain · Songbook -> save -> save -> reopen -> chart; { Comment : by Jane Writer } ;{copyright: © 2024 One};{artist: John Newton}
+sheet;Song;writer=Music: Words: Joe;writer=John Poet;copyright=© 1978 One, © 1990 Two;licence=CCLI License 99 -> save -> reopen -> save
+new;Song;John Poet;Joe Smith;{composer: Joe Smith}; { Ccli : CCLI 7014-123, 5 } ;{copyright}
+file;Joy to the World (Joe's version); { Composer : Combined from One and Two } ;{lyricist: Jane Writer,};{meta: comment by Jane Writer} -> edit;number=7014 123 -> save -> chart -> save -> save -> edit
+songbook;Joy to the World (Joe's version);Jane Writer and John Poet;;Traditional;;CCLI Song #7014 123
+file;Song; { Copyright : © 2024 Two } ; { Copyright : No copyright known } ;{comment: by Jane Writer}
+new;Song; -> save -> edit -> edit;writers=Jane Writer;copyright=All rights reserved -> mix;Joy to the World (Joe's version);new;Be Thou My Vision;Joe;Copyright not stated;CCLI Licence 1234567 -> edit
+songbook;Song;Jane Writer · John Poet;Music: Jane Writer;;Jane Writer,
+songbook;Song;Words: ;© 1978 Example Music;Copyright not stated;{arranger: Bob};{ccli: CCLI 7014-123, 5} -> edit;title=Be Thou My Vision;number=7014 123 -> edit;writers= Jane Writer  -> reopen
+new;Één naam;Words: ;Copyright 1990 Jane Writer;;{ccli:  22025 };{composer: Traditional} -> chart;{arranger: Bob} -> edit;writers= ;number=22025 -> edit;writers=Traditional;copyright=Public domain -> save -> edit;writers=;number= 22025 
+sheet; Holy, Holy ;writer=Jane Writer | John Poet;writer=John Poet;writer=John Poet;copyright=© 2024 One;copyright=Public domain;licence=CCLI Licence 1234567 -> mix; Holy, Holy ;new; Holy, Holy ;Combined from One and Two;Joe Smith;{copyright: © 2024 One | © 2024 Two};{artist: Music: Words: Joe};{artist:  Jane Writer } -> edit;number=22025 / Licence 99
+new;Be Thou My Vision;Words: John Poet;© 2024 One;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);{meta: lyricist  Jane Writer };{ccli: 7014 123} -> save
+new;Be Thou My Vision;Björn Ånstrøm;© 1978 Example CCLI Song #77;CCLI Licence 1234567;CCLI Song # 22025 ;{lyricist: Music: Words: Joe};{arranger: Bob};{lyricist: Music: Jane Writer} -> chart -> save -> mix;Be Thou My Vision;songbook;A | B;·;Public domain · Songbook;Jane Writer | John Poet;{artist: Words: Edward Perronet (1779) · Music: Oliver Holden (1792)};{copyright: https://creativecommons.org/licenses/by/4.0/}; { Artist : Combined from One and Two }  -> chart;{arranger: Bob};{meta: ARTIST Jane Writer · John Poet} -> save
+new;A | B;Jane Writer, John Poet;{copyright: © 2024 Two};{artist: John Poet};{ccli: 22025} -> chart;{meta: copyright https://creativecommons.org/licenses/by/4.0/};{arranger: Bob};{artist: Joe} -> reopen -> chart;{arranger: Bob};{ccli: 11}
+file;Joy to the World (Joe's version);{ccli:  22025 };{copyright: COPYRIGHT 1990}; { Comment : by Jane Writer } ;{ccli: 11};{meta: arranger Bob};{copyright: © 1978 Example CCLI Song #77} -> reopen
+new;Joy to the World (Joe's version); Jane Writer ;{composer: Music: Words: Joe};{artist: Music: Words: Joe};{copyright: https://creativecommons.org/licenses/by/4.0/} -> edit -> edit;copyright=COPYRIGHT 1990 -> edit;copyright=© 2024 Two;number=22025 / Licence 99 -> save -> save -> mix;Één naam;songbook;Song;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);{composer}; { Arranger : Bob } ;{comment: by Jane Writer}
+new; Holy, Holy ;Jane Writer;CCLI License 99;Music: Words: Joe;{meta: lyricist Combined from One and Two};{artist: Jane Writer · John Poet};{artist: Traditional};{ccli:  22025 } -> reopen -> save -> reopen -> chart
+sheet; Holy, Holy ;writer=Joe Smith;copyright=No copyright known;number=22025;licence=CCLI License 99 -> save -> edit;title=A | B;writers=Jane Writer, John Poet;number=12a
+sheet;Joy to the World (Joe's version);copyright=https://creativecommons.org/licenses/by/4.0/;number=11;licence=CCLI License 99 -> reopen
+new;Joy to the World (Joe's version);Music: Words: Joe; { Artist : Traditional } ;{copyright: Public domain · Songbook};{ccli: 7014 123}; { Artist : Words:  }  -> reopen -> save -> chart -> edit;writers=Combined from One and Two
+file; Holy, Holy ; { Ccli :  } ;{copyright: Copyright not stated}; { Copyright : https://creativecommons.org/licenses/by/4.0/ }  -> save -> edit;title=Song;writers=Jane Writer, -> save -> save -> save
+file;Één naam;{copyright: © 2024 One} -> save -> edit;writers=Jane Writer | John Poet;number= 22025 
+file; Holy, Holy ;{copyright: Copyright 1990 Jane Writer} -> chart;{composer: Combined from One and Two} -> chart;{artist: Music: Words: Joe}
+file;Be Thou My Vision;{copyright: Copyright 1990 Jane Writer};{ccli: 12a};{meta: ARRANGER Bob};{comment};{copyright: (C) 1990 Example} -> save -> edit;writers=Joe;copyright= -> mix;Joy to the World (Joe's version);file;A | B; { Artist : Words:  } ;{copyright: All rights reserved};{arranger: Bob};{arranger: Bob};{composer: Jane Writer | John Poet}
+file;A | B;{meta: comment by Jane Writer};{meta: copyright https://creativecommons.org/licenses/by/4.0/};{meta: comment by Jane Writer}; { Copyright : © 1978 Example CCLI Song #77 } ;{copyright: No copyright known};{comment: by Jane Writer} -> mix;Song;songbook;Be Thou My Vision;Jane Writer, John Poet;{ccli: 7014 123};{comment: by Jane Writer}; { Comment : by Jane Writer } ;{lyricist: Music: Jane Writer} -> chart;{comment: by Jane Writer};{copyright: © 2024 One};{artist};{copyright: © 2024 Two} -> edit;number= 22025  -> reopen -> save -> save
+new; Holy, Holy ;Words: ;{arranger: Bob};{meta: ARRANGER Bob};{composer: Words: Edward Perronet (1779) · Music: Oliver Holden (1792)} -> save -> reopen -> chart;{lyricist: ·} -> save -> reopen
+new;Be Thou My Vision;Traditional;John Newton;© 2024 One;{comment: by Jane Writer}; { Ccli : 22025 / Licence 99 } ;{arranger: Bob};{lyricist: Music: Words: Joe}
+file;Song
+new;Song;Words: John Poet;CCLI Song #22025 / Licence 99 -> save
+songbook;Song;Jane Writer and John Poet;John Poet;John Poet;Words: ;{copyright: Public domain};{artist: Combined from One and Two};{artist};{copyright: Public domain · Songbook} -> save -> mix;Be Thou My Vision;songbook;Één naam;Jane Writer;Jane Writer and John Poet;Jane Writer, John Poet; -> edit;number=12a -> save -> edit;number=12a -> save
+file;Één naam;{meta: COMPOSER Words: John Poet};{meta: artist Combined from One and Two};{lyricist: Music: Words: Joe} -> save -> save -> save -> save -> mix;Song;new;Song;Combined from One and Two;CCLI Song #7014-123;Combined from One and Two;{copyright: © 2024 Two};{artist: Music: Words: Joe};{artist: Björn Ånstrøm} -> mix;Één naam;sheet;Song;copyright=© 2024 Two;number=22025
+sheet; Holy, Holy ;writer=Jane Writer;writer=Joe Smith;copyright=All rights reserved;number=22025;licence=CCLI License 99 -> reopen -> chart;{copyright: © 2024 One};{arranger: Bob} -> edit
+new;Joy to the World (Joe's version);Combined from One and Two;CCLI Licence 1234567;© 2024 Two;{comment: by Jane Writer}; { Comment : by Jane Writer } ;{meta: artist Björn Ånstrøm} -> chart;{copyright: © 1978 Example Music};{copyright: Public domain} -> save -> reopen -> reopen -> mix;A | B;file;Song;{copyright: © 2024 Two} -> save
+sheet;Be Thou My Vision;writer=John Poet;copyright=© 2024 Two;copyright=© 2024 Two -> edit;title=Song;copyright=© 2024 One | © 2024 Two -> edit -> edit;writers=John Newton;copyright=No copyright known;number=11 -> chart;{copyright: Original 1907 hymn only};{artist: John Newton};{artist: Words: Edward Perronet (1779) · Music: Oliver Holden (1792)} -> save -> edit;title= Holy, Holy ;number= 22025 
+new;Joy to the World (Joe's version);Björn Ånstrøm;CCLI Licence 1234567;;{artist: Jane Writer};{meta: arranger Bob} -> edit;writers=Jane Writer and John Poet -> reopen -> edit;writers=Jane Writer;copyright=COPYRIGHT 1990 -> chart;{composer:  Jane Writer }
+file;Be Thou My Vision -> chart; { Copyright :  © 2024 One  } ;{copyright: All rights reserved};{copyright: Copyright not stated};{arranger: Bob} -> mix;Één naam;new;Be Thou My Vision;Björn Ånstrøm;Public domain;Original 1907 hymn only;{copyright: Original 1907 hymn only} -> save -> reopen -> reopen -> reopen
+new; Holy, Holy ;Jane Writer · John Poet;Music: Jane Writer;CCLI Licence 1234567;{artist: Music: Words: Joe}; { Copyright : © 2024 Two } ;{meta: artist Jane Writer};{copyright: Public domain · Songbook} -> mix;Joy to the World (Joe's version);new; Holy, Holy ;Jane Writer and John Poet -> save -> chart;{comment: by Jane Writer};{copyright: Copyright 1990 Jane Writer} -> save -> edit;title=Be Thou My Vision -> mix;Één naam;file; Holy, Holy 
+sheet;Be Thou My Vision;writer=Björn Ånstrøm;writer=John Poet;copyright=All rights reserved;copyright=© 1978 Example Music;number=22025;licence=CCLI Licence 1234567 -> chart; { Copyright : Copyright not stated } ;{copyright: © 2024 Two} -> save
+sheet;Één naam;writer=John Newton;copyright=© 2024 One;licence=CCLI Licence 1234567 -> save -> save -> reopen -> edit;title=Song;number= 22025  -> edit;title=Één naam;writers=Jane Writer and John Poet;copyright=© 1978 One, © 1990 Two
+file; Holy, Holy ;{meta: artist Jane Writer};{arranger: Bob};{copyright:  © 2024 One };{meta: arranger Bob};{artist: Jane Writer,};{ccli: 12a}
+sheet;Één naam;copyright=Public domain · Songbook;number=22025;licence=CCLI Licence 1234567 -> chart; { Copyright : https://creativecommons.org/licenses/by/4.0/ } ;{lyricist}; { Copyright : Public domain } 
+new;Song;Joe Smith;;Public domain · Songbook -> edit;title=Joy to the World (Joe's version) -> edit;title=Één naam;writers=Jane Writer and John Poet -> mix;Één naam;sheet;A | B;writer=Jane Writer | John Poet;copyright=No copyright known;copyright=(C) 1990 Example;number=22025 -> save
+new;Song;Words: ;© 1978 Example CCLI Song #77;CCLI Licence 1234567;(C) 1990 Example
+new;Één naam;Traditional;https://creativecommons.org/licenses/by/4.0/;CCLI Song #11;Music: Words: Joe;CCLI Song #7014-123;{artist: ·} -> save -> mix;A | B;file; Holy, Holy ;{lyricist: Words: }
+new;Één naam; Jane Writer ;Jane Writer,;{artist: Traditional};{composer};{artist: Jane Writer · John Poet};{artist: John Newton} -> mix;Be Thou My Vision;sheet;Joy to the World (Joe's version);writer=Combined from One and Two;writer=Combined from One and Two;copyright=© 1978 Example Music;number=22025;licence=CCLI Licence 1234567 -> edit;title=Be Thou My Vision -> save -> save
+new;Song;Jane Writer;·;{ccli: };{lyricist: ·};{copyright: Original 1907 hymn only};{arranger: Bob} -> mix;Joy to the World (Joe's version);file;Één naam -> reopen -> chart
+sheet;Joy to the World (Joe's version);writer=Joe;copyright=© 1978 Example CCLI Song #77;copyright=© 2024 One | © 2024 Two;number=22025;licence=CCLI Licence 1234567
+sheet;Song;writer=Jane Writer · John Poet;copyright=Public domain;copyright=© 2024 One;licence=CCLI License 99 -> chart -> reopen -> edit;writers=Music: Words: Joe;copyright=All rights reserved
+songbook;Be Thou My Vision;Jane Writer · John Poet;Music: Words: Joe;Combined from One and Two;Public domain · Songbook; { Comment : by Jane Writer } ;{composer: Joe Smith};{comment: by Jane Writer};{artist: Björn Ånstrøm} -> reopen -> mix;Joy to the World (Joe's version);songbook; Holy, Holy ; Jane Writer ;Jane Writer · John Poet; { Copyright : Public domain } ;{meta: copyright (C) 1990 Example};{lyricist: Words: John Poet};{lyricist: Words: } -> save -> chart;{copyright: COPYRIGHT 1990};{copyright: Copyright 1990 Jane Writer};{meta: ARTIST Words: Edward Perronet (1779) · Music: Oliver Holden (1792)} -> save
+sheet;A | B;writer=Words: John Poet;writer=Joe Smith;copyright=No copyright known;licence=CCLI Licence 1234567 -> save
+new;Be Thou My Vision; Jane Writer ;Jane Writer and John Poet;All rights reserved;© 2024 One | © 2024 Two;;{copyright: COPYRIGHT 1990};{ccli:  22025 };{meta: comment by Jane Writer};{composer: Jane Writer | John Poet} -> mix;Song;songbook;A | B;Jane Writer | John Poet;All rights reserved;No copyright known;CCLI Song #CCLI 7014-123, 5;{ccli:  22025 } -> reopen
+new;Joy to the World (Joe's version);Jane Writer | John Poet;{arranger: Bob} -> edit;writers=John Newton;number= 22025  -> edit;writers=John Newton -> mix; Holy, Holy ;songbook;A | B;Jane Writer,;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);{lyricist: Words: John Poet};{copyright: © 1978 Example CCLI Song #77};{meta: ARTIST John Newton} -> chart;{meta: copyright https://creativecommons.org/licenses/by/4.0/};{lyricist: Music: Words: Joe};{comment: by Jane Writer};{copyright: https://creativecommons.org/licenses/by/4.0/}
+songbook;Joy to the World (Joe's version);·;(C) 1990 Example; { Lyricist : Jane Writer, John Poet }  -> save -> reopen -> save -> save
+new;A | B;John Newton; { Ccli : 12a } ;{copyright: Copyright not stated};{copyright} -> save -> save -> edit;copyright=Copyright 1990 Jane Writer
+sheet; Holy, Holy ;writer=Jane Writer, John Poet;number=11 -> save -> edit;title=Één naam;writers=John Newton;copyright=© 1978 One, © 1990 Two -> reopen -> edit;title=Song;writers=Music: Words: Joe;copyright=© 1978 Example CCLI Song #77
+file;Joy to the World (Joe's version);{arranger: Bob};{comment: by Jane Writer};{arranger: Bob}; { Composer : Jane Writer · John Poet } 
+file;A | B;{artist: Jane Writer and John Poet};{copyright: Copyright 1990 Jane Writer};{meta: ARTIST Words: } -> chart;{copyright: Public domain · Songbook};{artist: Björn Ånstrøm};{copyright: © 2024 One | © 2024 Two} -> reopen -> edit;number=22025 / Licence 99 -> mix;A | B;new;Joy to the World (Joe's version);Words: John Poet;© 2024 Two; { Artist : Jane Writer } ; { Lyricist : Words:  }  -> edit
+sheet; Holy, Holy ;writer=Words: Edward Perronet (1779) · Music: Oliver Holden (1792);writer=Jane Writer, John Poet;writer=Music: Jane Writer;licence=CCLI License 99
+sheet;A | B;licence=CCLI License 99 -> mix;Be Thou My Vision;file; Holy, Holy ; { Comment : by Jane Writer }  -> edit
+file;Één naam; { Comment : by Jane Writer } ;{lyricist: Words: Edward Perronet (1779) · Music: Oliver Holden (1792)};{lyricist: Words: John Poet}; { Copyright : https://creativecommons.org/licenses/by/4.0/ } ;{copyright: © 2024 One} -> edit;title=Be Thou My Vision;copyright=© 2024 One
+sheet; Holy, Holy ;writer=Music: Words: Joe;copyright=© 1978 One, © 1990 Two;number=22025;licence=CCLI License 99 -> reopen
+songbook;Één naam;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);{arranger: Bob} -> mix; Holy, Holy ;file;Joy to the World (Joe's version);{copyright: © 2024 Two};{copyright: © 2024 One | © 2024 Two}; { Copyright : Copyright not stated } ;{artist: John Poet};{artist};{arranger: Bob} -> edit;writers=Jane Writer · John Poet;copyright=COPYRIGHT 1990 -> chart;{copyright: Copyright 1990 Jane Writer};{composer: Joe};{artist: Joe};{artist: Jane Writer · John Poet} -> edit;title=A | B;number= -> reopen
+new;A | B;John Poet;{lyricist: Jane Writer | John Poet};{artist: John Poet} -> save -> edit;writers=John Newton;copyright=Public domain;number= 22025  -> reopen -> save -> save
+songbook; Holy, Holy ;Joe Smith; { Arranger : Bob } ;{meta: COPYRIGHT Public domain} -> save -> chart;{meta: ccli 22025} -> chart;{artist: Jane Writer · John Poet};{lyricist: Björn Ånstrøm}
+new;Song;Jane Writer;CCLI License 99;;No copyright known;© 1978 Example Music -> reopen
+file;Één naam;{meta: CCLI 12a};{copyright: (C) 1990 Example};{copyright};{copyright: © 1978 Example CCLI Song #77};{ccli: 7014-123} -> edit;copyright=Public domain;number=22025 / Licence 99 -> mix;Song;sheet;Één naam;copyright=COPYRIGHT 1990;licence=CCLI License 99 -> mix;Be Thou My Vision;new;Be Thou My Vision;John Newton;;CCLI License 99;CCLI Song #none;CCLI Song #12a;{meta: CCLI 11}
+file; Holy, Holy ;{artist: Combined from One and Two};{meta: lyricist Combined from One and Two} -> edit;writers=Jane Writer,;number=12a
+songbook;Be Thou My Vision;Jane Writer,;All rights reserved;{composer: Combined from One and Two}; { Comment : by Jane Writer }  -> mix;Song;new;Één naam;Words: John Poet;CCLI Song #none;Jane Writer | John Poet;© 1978 One, © 1990 Two;CCLI Song #CCLI 7014-123, 5;{comment: by Jane Writer};{copyright: Original 1907 hymn only};{copyright: © 1978 Example CCLI Song #77};{composer: Jane Writer,}
+file;Joy to the World (Joe's version);{meta: composer John Newton};{artist: Björn Ånstrøm};{artist: John Poet} -> save -> edit;writers=Jane Writer -> reopen -> chart;{artist: Björn Ånstrøm};{copyright};{lyricist: Jane Writer,};{arranger: Bob} -> save
+new; Holy, Holy ;Music: Words: Joe;(C) 1990 Example;Words: John Poet;CCLI License 99;{comment: by Jane Writer};{arranger: Bob} -> save -> edit;title=Song;copyright= -> save -> mix;Één naam;sheet;Één naam;writer=Jane Writer and John Poet;writer=Music: Jane Writer;copyright=No copyright known;copyright=© 2024 One;number=22025 -> save
+file;Joy to the World (Joe's version); { Lyricist : Music: Words: Joe }  -> mix;Joy to the World (Joe's version);songbook; Holy, Holy ;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);;Jane Writer,;Copyright not stated;{ccli:  22025 };{lyricist: Words: };{ccli: 7014 123};{artist: Joe Smith} -> mix; Holy, Holy ;file;Joy to the World (Joe's version);{ccli: none} -> save -> chart;{copyright: https://creativecommons.org/licenses/by/4.0/};{copyright: Original 1907 hymn only}
+songbook;Één naam;John Newton;CCLI Licence 1234567;© 1978 Example Music;CCLI Song #12a; © 2024 One ; { Copyright : © 2024 One } ;{artist: Björn Ånstrøm};{composer:  Jane Writer };{artist} -> save -> chart;{comment: by Jane Writer};{lyricist:  Jane Writer };{meta: COPYRIGHT Original 1907 hymn only} -> save -> save -> edit;title=Be Thou My Vision;writers=Words: Edward Perronet (1779) · Music: Oliver Holden (1792);number=22025 / Licence 99 -> edit;copyright=© 2024 One
+sheet;A | B;writer=Joe Smith;writer=Words: Edward Perronet (1779) · Music: Oliver Holden (1792);copyright=(C) 1990 Example;copyright=© 2024 One | © 2024 Two;number=22025;licence=CCLI License 99 -> edit;title=Be Thou My Vision;writers=Words: John Poet -> edit -> save -> edit;number=none -> save
+file;Één naam;{lyricist: Jane Writer};{composer: Jane Writer | John Poet};{ccli: CCLI 7014-123, 5} -> edit;title=Joy to the World (Joe's version);copyright=© 2024 One
+new;A | B;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);CCLI Song #;·;{copyright: © 2024 One};{copyright: © 2024 One};{artist: Jane Writer}
+sheet;Song;writer=John Newton;writer=Combined from One and Two;number=22025;licence=CCLI License 99 -> edit;title=Één naam;writers=John Poet;copyright=Public domain · Songbook -> chart;{artist: Björn Ånstrøm} -> edit;title=A | B;writers=Jane Writer,
+new;Be Thou My Vision;Joe;{meta: copyright All rights reserved};{copyright: COPYRIGHT 1990};{copyright:  © 2024 One } -> chart;{artist: Combined from One and Two} -> edit;title=Song;copyright=(C) 1990 Example -> chart -> edit -> save
+sheet;Joy to the World (Joe's version);writer=Music: Jane Writer;writer=Traditional;copyright=Copyright 1990 Jane Writer;licence=CCLI Licence 1234567
+new;Één naam;Words: John Poet;Music: Words: Joe;© 2024 One | © 2024 Two;CCLI Song #7014 123;Jane Writer;{meta: copyright Public domain · Songbook};{artist: Jane Writer | John Poet}; { Copyright : © 2024 One } 
+sheet;Joy to the World (Joe's version);writer=Traditional;copyright=Public domain;copyright=Original 1907 hymn only
+songbook;A | B;Joe Smith;CCLI Licence 1234567;{copyright: https://creativecommons.org/licenses/by/4.0/};{meta: composer Traditional};{composer: Joe Smith} -> chart;{copyright: Public domain · Songbook} -> save -> save -> save
+new;Joy to the World (Joe's version);Combined from One and Two;CCLI License 99; { Artist : · } ;{comment: by Jane Writer} -> save -> chart;{copyright:  © 2024 One };{comment: by Jane Writer} -> mix;Joy to the World (Joe's version);file;Song; { Comment : by Jane Writer } ;{copyright:  © 2024 One } -> reopen -> save
+file;Song;{copyright: Copyright 1990 Jane Writer};{artist: Björn Ånstrøm};{artist: Words: } -> edit;title=Één naam;writers=Jane Writer,;number=12a -> edit -> reopen
+file;A | B;{arranger: Bob}; { Lyricist : Words:  }  -> chart;{copyright};{meta: ARTIST Jane Writer | John Poet};{meta: copyright © 2024 One} -> save
+new;A | B;Traditional;Public domain · Songbook;{ccli: none};{meta: lyricist Music: Jane Writer};{meta: COMPOSER Jane Writer · John Poet} -> chart;{copyright: Original 1907 hymn only} -> reopen -> reopen -> chart;{copyright: Copyright 1990 Jane Writer} -> chart -> reopen
+file;Song;{copyright: https://creativecommons.org/licenses/by/4.0/};{composer: Jane Writer and John Poet};{artist: Jane Writer and John Poet};{artist: ·};{comment: by Jane Writer};{copyright: https://creativecommons.org/licenses/by/4.0/} -> save
+sheet;Be Thou My Vision;writer=Words: John Poet;writer=Jane Writer;number=22025 -> save -> save -> edit;title=A | B;writers=Music: Words: Joe;copyright=© 1978 One, © 1990 Two;number= -> edit;title=Song;number=none
+new; Holy, Holy ;Traditional;© 1978 One, © 1990 Two -> mix;Be Thou My Vision;songbook;Song;Words: John Poet;© 1978 Example CCLI Song #77;Combined from One and Two;Joe;{artist: Words: };{meta: ARTIST John Newton};{meta: composer Jane Writer, John Poet} -> edit -> reopen
+new;A | B;Traditional; { Composer : Jane Writer | John Poet } ;{meta: COMPOSER Traditional};{meta: ccli 7014 123};{ccli: 11} -> chart;{composer} -> save
+songbook; Holy, Holy ;Words: John Poet;CCLI License 99
+file;Song;{ccli};{arranger: Bob};{copyright: (C) 1990 Example};{comment: by Jane Writer}; { Lyricist : Jane Writer · John Poet } ;{meta: composer John Newton} -> edit;writers=Words: Edward Perronet (1779) · Music: Oliver Holden (1792) -> reopen -> save
+songbook;Één naam;Björn Ånstrøm;Jane Writer and John Poet;{copyright: © 2024 Two};{arranger: Bob}; { Arranger : Bob }  -> mix;Song;file;Song;{meta: composer Jane Writer,};{meta: copyright Public domain · Songbook};{lyricist: Jane Writer | John Poet};{artist: Jane Writer,} -> save -> chart; { Lyricist : Joe } ;{meta: CCLI none}
+new;Één naam;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);CCLI License 99;Björn Ånstrøm;© 1978 Example Music;{copyright: Public domain} -> chart;{artist};{artist: Words: John Poet};{arranger: Bob} -> edit;title=Één naam -> reopen -> mix;A | B;new; Holy, Holy ;John Newton;Joe;·;Combined from One and Two;{copyright: All rights reserved}; { Ccli : none } ;{lyricist: Music: Jane Writer} -> mix; Holy, Holy ;file;A | B;{artist: Jane Writer and John Poet}; { Composer : Words: Edward Perronet (1779) · Music: Oliver Holden (1792) }  -> chart;{lyricist: Combined from One and Two}
+songbook;A | B;·;;{copyright: Original 1907 hymn only};{comment: by Jane Writer} -> edit;title=A | B;number=7014-123 -> chart;{ccli: 7014 123};{comment: by Jane Writer};{copyright};{meta: artist Joe Smith} -> reopen -> save
+sheet;Song;writer=Words: John Poet;writer=Jane Writer;licence=CCLI License 99 -> chart;{artist: Music: Words: Joe};{artist: Jane Writer · John Poet};{copyright: Original 1907 hymn only};{ccli: 7014-123} -> reopen -> save -> reopen
+songbook;Song;Music: Jane Writer;CCLI Song #;CCLI Song #22025;Copyright 1990 Jane Writer;{meta: artist Words: }; { Artist : Joe } ;{artist};{composer: Jane Writer,} -> edit;title=A | B;writers=John Newton;copyright=© 2024 Two -> chart; { Arranger : Bob } ;{copyright: Public domain};{artist: Jane Writer,}; { Lyricist : Björn Ånstrøm }  -> save -> chart -> chart
+file;A | B;{copyright: COPYRIGHT 1990}
+songbook;A | B;Music: Words: Joe;© 1978 Example Music;{copyright: All rights reserved} -> save
+new;A | B;Music: Jane Writer;Jane Writer and John Poet;No copyright known
+file;Be Thou My Vision; { Composer : Jane Writer | John Poet } ;{arranger: Bob} -> edit;title=Song -> save
+file;Be Thou My Vision;{artist: Björn Ånstrøm};{comment: by Jane Writer};{ccli: } -> reopen -> edit;writers=Words: ;number=7014-123 -> edit -> edit;title=Één naam;writers=John Newton -> chart;{artist: Music: Jane Writer} -> save
+file;Één naam;{copyright: Public domain · Songbook}; { Arranger : Bob }  -> edit;title=Song;number= 22025  -> save
+sheet;A | B;writer=Jane Writer · John Poet;copyright=© 2024 Two;copyright=Original 1907 hymn only;licence=CCLI License 99 -> save -> chart -> reopen -> reopen -> reopen -> save
+sheet;A | B;writer=Words: John Poet;writer=Jane Writer | John Poet;writer=John Newton;copyright=https://creativecommons.org/licenses/by/4.0/;copyright=© 2024 One;number=11 -> save -> edit;title=A | B;copyright=https://creativecommons.org/licenses/by/4.0/;number=22025 / Licence 99 -> edit -> edit;title=Één naam;writers=Joe Smith -> reopen
+file;Joy to the World (Joe's version); { Composer : Traditional } ; { Lyricist : · } ;{artist: Combined from One and Two};{arranger: Bob} -> chart;{meta: ARTIST  Jane Writer };{artist: Jane Writer and John Poet}; { Artist : Jane Writer } ;{copyright: © 2024 One} -> chart;{copyright: (C) 1990 Example};{arranger: Bob};{comment: by Jane Writer};{composer: Combined from One and Two}
+songbook; Holy, Holy ;Music: Words: Joe;{composer: Jane Writer and John Poet};{lyricist: Traditional} -> chart;{lyricist: Jane Writer, John Poet};{arranger: Bob};{comment: by Jane Writer};{artist: Jane Writer and John Poet} -> save -> edit;number=7014 123
+file; Holy, Holy ;{lyricist: Traditional};{copyright: Original 1907 hymn only}; { Composer :  Jane Writer  } ; { Composer : John Poet } ; { Arranger : Bob } ;{comment: by Jane Writer} -> reopen -> reopen -> mix; Holy, Holy ;songbook;Song; Jane Writer ;All rights reserved; -> edit;title=Één naam -> edit;copyright=Public domain;number=none -> reopen
+file; Holy, Holy ;{meta: COPYRIGHT Original 1907 hymn only};{composer: Music: Jane Writer} -> edit;number=
+sheet; Holy, Holy ;writer=Words: John Poet;writer=Words:;number=11;licence=CCLI License 99 -> chart -> edit;writers=Music: Words: Joe -> edit;writers=John Poet -> edit;title=Be Thou My Vision;writers=Combined from One and Two -> edit;writers=
+sheet; Holy, Holy ;writer=Jane Writer;writer=Music: Words: Joe;writer=Traditional;number=11 -> mix;A | B;file;Joy to the World (Joe's version); { Copyright : Copyright 1990 Jane Writer }  -> edit;number= 22025  -> mix;Be Thou My Vision;new;Song;Jane Writer | John Poet;Traditional;https://creativecommons.org/licenses/by/4.0/;{artist:  Jane Writer };{copyright: Public domain}; { Copyright : © 1978 Example Music }  -> reopen -> save -> reopen
+file;A | B;{meta: ARRANGER Bob};{copyright:  © 2024 One };{lyricist: John Poet} -> reopen -> mix; Holy, Holy ;file;Één naam -> reopen
+file; Holy, Holy ;{comment};{meta: composer Jane Writer, John Poet};{artist: Words: Edward Perronet (1779) · Music: Oliver Holden (1792)};{arranger: Bob};{ccli:  22025 };{artist: Music: Jane Writer} -> edit;title=Song;number=none
+new;Joy to the World (Joe's version);Joe Smith;{arranger: Bob};{lyricist: Jane Writer,} -> edit;title=Één naam -> save -> save -> chart
+new;A | B;Words: John Poet;Words: John Poet;Words: John Poet;;© 2024 Two;{copyright: Public domain}; { Comment : by Jane Writer } ;{meta: lyricist Jane Writer};{ccli: 7014 123} -> edit;title=Be Thou My Vision -> mix;Joy to the World (Joe's version);file; Holy, Holy ; { Arranger : Bob } ;{arranger: Bob} -> mix;Joy to the World (Joe's version);new;A | B;John Newton;COPYRIGHT 1990;;;CCLI Licence 1234567;{copyright: Public domain};{artist: Jane Writer, John Poet} -> reopen
+songbook;Joy to the World (Joe's version);Music: Words: Joe;CCLI Song #;CCLI Song #7014 123;Copyright not stated;CCLI Song #7014 123;{copyright: Copyright 1990 Jane Writer};{meta: COPYRIGHT Copyright 1990 Jane Writer};{copyright: https://creativecommons.org/licenses/by/4.0/} -> edit;number= -> edit -> chart -> edit;writers=Joe -> chart;{artist:  Jane Writer };{composer: John Poet}
+new;Song;Combined from One and Two;Copyright not stated;{artist: Jane Writer};{meta: comment by Jane Writer};{ccli: CCLI 7014-123, 5}; { Lyricist :  Jane Writer  } 
+sheet;A | B;copyright=Copyright 1990 Jane Writer -> save
+songbook;Joy to the World (Joe's version);Combined from One and Two; { Artist : John Newton } ;{ccli: none};{artist: Jane Writer and John Poet} -> reopen -> save
+new;Joy to the World (Joe's version);Joe Smith;CCLI Licence 1234567;{composer: Jane Writer, John Poet}; { Lyricist : John Poet }  -> edit;writers=Jane Writer, -> edit;title=Één naam -> edit
+new; Holy, Holy ;Jane Writer and John Poet;Public domain;CCLI License 99;Björn Ånstrøm;All rights reserved -> chart;{meta: ARTIST Jane Writer} -> edit;title=Één naam -> edit -> save
+new;A | B;Music: Words: Joe;All rights reserved;CCLI Licence 1234567;Music: Jane Writer;{composer:  Jane Writer };{composer: Jane Writer | John Poet};{meta: COMMENT by Jane Writer} -> edit;title=Be Thou My Vision;copyright=© 1978 Example Music -> mix;Song;new;A | B;·;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);Words: John Poet;Jane Writer and John Poet;Jane Writer -> chart;{copyright} -> chart;{ccli: CCLI 7014-123, 5} -> mix; Holy, Holy ;sheet;A | B;writer=Combined from One and Two;writer=Jane Writer and John Poet;writer=John Poet;number=22025
+songbook;Be Thou My Vision;Jane Writer · John Poet;(C) 1990 Example;{composer: Music: Jane Writer};{arranger: Bob};{composer: Joe};{lyricist: Björn Ånstrøm} -> save
+new; Holy, Holy ;Joe Smith;Copyright 1990 Jane Writer;{meta: lyricist ·};{ccli: 7014-123} -> reopen -> save -> chart -> reopen -> mix;A | B;sheet;A | B;writer=Music: Jane Writer;writer=Jane Writer;number=22025
+songbook;Joy to the World (Joe's version); Jane Writer ;All rights reserved;{meta: ccli 7014 123} -> reopen -> save -> save -> chart; { Arranger : Bob }  -> edit;title=Joy to the World (Joe's version)
+file;Één naam;{artist: Words: John Poet}; { Composer : Music: Jane Writer }  -> edit -> edit;title=Joy to the World (Joe's version);number=none -> chart; { Copyright : © 1978 One, © 1990 Two } ;{copyright: Copyright not stated} -> chart;{artist:  Jane Writer };{artist: Traditional};{ccli: };{composer: Music: Words: Joe}
+sheet;Be Thou My Vision;writer=Jane Writer, John Poet;copyright=Public domain;copyright=© 1978 Example CCLI Song #77;number=22025 -> save -> reopen -> save -> save
+sheet;Één naam;writer=Joe;writer=Words: John Poet;writer=Traditional;licence=CCLI Licence 1234567 -> chart; { Ccli : 7014 123 } ; { Lyricist : Jane Writer and John Poet } ;{arranger: Bob};{lyricist: Words: John Poet} -> reopen
+new;A | B;Words: ;{meta: arranger Bob};{artist: Traditional};{lyricist: Jane Writer} -> edit;title=A | B;number=11 -> mix;Één naam;file;Song;{meta: artist Jane Writer | John Poet};{arranger: Bob}; { Arranger : Bob } ;{meta: COPYRIGHT © 1978 One, © 1990 Two};{artist: John Poet};{copyright: © 1978 One, © 1990 Two}
+file;Song;{meta: COMPOSER ·};{copyright: © 1978 One, © 1990 Two} -> save -> chart;{artist: Joe Smith}; { Artist : Words:  }  -> save -> mix;Song;sheet;Be Thou My Vision;writer=Jane Writer;writer=Combined from One and Two;copyright=Public domain · Songbook;number=22025
+new;A | B;Joe; { Arranger : Bob } ;{copyright: © 1978 Example CCLI Song #77};{meta: ARTIST Jane Writer and John Poet} -> save
+songbook;Één naam;Jane Writer and John Poet;CCLI Song # 22025 ;CCLI Song # 22025 ;{artist: Jane Writer};{composer: Jane Writer}
+new;Joy to the World (Joe's version);John Newton;{arranger: Bob} -> edit;title=Joy to the World (Joe's version) -> reopen -> save
+file; Holy, Holy ;{artist} -> mix;Joy to the World (Joe's version);sheet; Holy, Holy ;writer=Joe Smith;writer=Jane Writer and John Poet;licence=CCLI Licence 1234567 -> edit -> save -> edit;title= Holy, Holy 
+new;Be Thou My Vision;Words: ;;;© 1978 One, © 1990 Two;Music: Words: Joe -> save -> edit;writers=
+file;Één naam;{comment: by Jane Writer};{meta: COMPOSER Jane Writer, John Poet};{arranger: Bob};{artist: Music: Jane Writer};{arranger: Bob};{composer: Combined from One and Two} -> reopen -> save -> reopen -> reopen -> chart;{meta: comment by Jane Writer};{artist: Jane Writer,};{composer: Jane Writer,} -> chart;{ccli: none}
+file;Be Thou My Vision;{meta: artist Traditional};{lyricist: Traditional}; { Lyricist : Music: Words: Joe } ;{artist: Jane Writer,};{arranger: Bob} -> reopen -> mix;Song;songbook;Song;Jane Writer, John Poet;CCLI License 99;{artist: Jane Writer · John Poet};{meta: lyricist Jane Writer, John Poet};{meta: COMMENT by Jane Writer} -> save -> save
+new;Joy to the World (Joe's version);Jane Writer | John Poet;Copyright not stated;;John Poet;{composer:  Jane Writer };{lyricist: Words: Edward Perronet (1779) · Music: Oliver Holden (1792)};{artist: Jane Writer and John Poet} -> chart -> reopen -> chart -> save
+new;Song;Music: Jane Writer;CCLI License 99;{meta: CCLI none};{copyright: © 2024 One}
+new;Be Thou My Vision;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);COPYRIGHT 1990;No copyright known;CCLI Licence 1234567;Björn Ånstrøm;{meta: COMMENT by Jane Writer}
+file;Be Thou My Vision;{meta: COPYRIGHT Copyright not stated};{comment: by Jane Writer}; { Artist : Joe Smith } 
+file;A | B; { Artist : John Newton } ;{meta: COMPOSER Joe Smith};{meta: ARTIST John Poet};{artist: Words: John Poet} -> reopen -> mix;Één naam;new;Song;Combined from One and Two;Words: ;;{comment: by Jane Writer};{copyright: © 2024 One};{meta: ARTIST Jane Writer · John Poet};{composer: ·}
+new;Song;Music: Words: Joe;Public domain · Songbook;;;Words: John Poet;{copyright: Original 1907 hymn only};{artist: Traditional};{comment: by Jane Writer};{arranger} -> edit;copyright=© 1978 Example CCLI Song #77;number=7014 123 -> mix;A | B;sheet;Song;writer=Jane Writer | John Poet;writer=John Newton;copyright=© 2024 One;copyright=All rights reserved;number=11 -> chart;{artist: Björn Ånstrøm};{ccli: none};{arranger: Bob}; { Arranger : Bob }  -> edit;writers=  -> edit;number=CCLI 7014-123, 5 -> reopen
+new; Holy, Holy ;Joe;{lyricist:  Jane Writer };{artist: Words: }; { Arranger : Bob }  -> reopen -> chart;{lyricist: Jane Writer};{meta: composer Jane Writer, John Poet};{meta: artist Joe} -> edit;copyright=
+new;Joy to the World (Joe's version);Words:  -> save
+songbook;A | B;Joe;CCLI Song #none;;CCLI License 99;Combined from One and Two;{arranger: Bob};{artist: John Newton}
+file;Één naam;{composer: Words: John Poet} -> save -> save -> save -> save -> save
+songbook; Holy, Holy ;Jane Writer, John Poet;{lyricist: John Poet};{artist} -> chart;{copyright};{artist: Words: };{meta: composer Words: John Poet} -> chart;{meta: artist Björn Ånstrøm};{meta: composer Words: }
+songbook;A | B;Jane Writer · John Poet;CCLI License 99;(C) 1990 Example;John Poet;Original 1907 hymn only;{arranger: Bob};{meta: ARRANGER Bob};{meta: CCLI  22025 };{composer: Music: Jane Writer} -> edit;title= Holy, Holy ;writers=Jane Writer and John Poet
+new;A | B;·;{meta: COPYRIGHT © 1978 Example CCLI Song #77};{meta: copyright © 1978 Example CCLI Song #77} -> chart;{comment: by Jane Writer};{lyricist:  Jane Writer }
+file;A | B; { Composer : John Poet } ;{artist: Jane Writer | John Poet};{arranger: Bob};{meta: COPYRIGHT https://creativecommons.org/licenses/by/4.0/}; { Ccli : 22025 } ;{composer: Music: Jane Writer} -> edit;title=Één naam;writers=John Newton -> chart;{copyright: © 2024 Two};{meta: ARTIST Combined from One and Two}; { Composer : Jane Writer, } ;{composer: Music: Words: Joe} -> save
+songbook;A | B;Traditional -> edit;writers=·;number=22025 -> edit;title= Holy, Holy  -> save
+file;Song;{ccli: };{meta: LYRICIST Joe} -> reopen -> edit;writers=John Poet;copyright=Original 1907 hymn only;number=CCLI 7014-123, 5 -> save -> edit;number=22025
+file;Song;{copyright: Public domain};{artist: John Newton};{copyright:  © 2024 One };{artist};{artist: Joe} -> save
+new; Holy, Holy ;Words: John Poet;CCLI License 99;Original 1907 hymn only;{artist: Joe}; { Copyright : © 2024 One | © 2024 Two } ;{copyright: COPYRIGHT 1990};{arranger: Bob} -> save -> reopen -> chart;{composer: Music: Words: Joe} -> reopen -> chart -> save
+songbook;Één naam;Björn Ånstrøm;{meta: COMMENT by Jane Writer};{copyright: COPYRIGHT 1990};{comment: by Jane Writer};{copyright} -> chart;{copyright: © 1978 Example CCLI Song #77};{artist: Jane Writer, John Poet} -> edit;writers= Jane Writer ;copyright=https://creativecommons.org/licenses/by/4.0/ -> edit;title=Be Thou My Vision -> edit;title=Song -> chart;{artist: John Poet};{composer: Jane Writer};{arranger: Bob}
+songbook;Song;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);Jane Writer | John Poet;CCLI Licence 1234567;;{copyright: All rights reserved};{copyright: Original 1907 hymn only};{composer: Jane Writer | John Poet} -> save -> reopen -> edit;title=Song;writers=Joe Smith
+sheet;Één naam;writer=Björn Ånstrøm;copyright=Original 1907 hymn only -> edit;title=Be Thou My Vision;number=12a -> edit;title=A | B;copyright=© 1978 Example CCLI Song #77;number=7014 123
+file;A | B;{artist: Words: };{copyright: No copyright known};{ccli: 11};{ccli: 11};{lyricist: Combined from One and Two} -> save -> chart;{artist: Words: John Poet}; { Lyricist : Joe Smith } ;{artist: John Newton}
+new;Song;Joe;{meta: artist Traditional} -> edit;number=12a -> edit;title= Holy, Holy ;writers=Combined from One and Two;copyright=No copyright known -> save -> edit;title=Be Thou My Vision -> chart
+file; Holy, Holy  -> reopen -> mix;Be Thou My Vision;file;Één naam;{artist: Jane Writer,} -> chart;{arranger: Bob};{meta: LYRICIST John Poet}
+file;Één naam;{ccli: 11};{copyright: © 2024 One | © 2024 Two};{lyricist: Words: Edward Perronet (1779) · Music: Oliver Holden (1792)};{artist: Jane Writer, John Poet};{comment: by Jane Writer}
+sheet; Holy, Holy ;writer=Jane Writer and John Poet;writer=Joe Smith;copyright=https://creativecommons.org/licenses/by/4.0/
+sheet; Holy, Holy ;writer=Music: Jane Writer;copyright=Public domain;copyright=(C) 1990 Example;number=22025 -> chart; { Artist : Words:  } ;{meta: COPYRIGHT © 2024 Two};{comment: by Jane Writer} -> save
+new;Joy to the World (Joe's version);John Newton;Copyright not stated;;{meta: arranger Bob};{artist: Jane Writer, John Poet};{meta: COMMENT by Jane Writer}; { Artist : Jane Writer, John Poet }  -> reopen -> chart
+new;Joy to the World (Joe's version);Joe Smith;{comment};{meta: ccli none} -> edit;title=Be Thou My Vision;copyright=Copyright not stated -> save -> mix;Be Thou My Vision;new;Be Thou My Vision;Words: ;CCLI Song #;CCLI Song #12a;© 1978 One, © 1990 Two;{copyright: https://creativecommons.org/licenses/by/4.0/};{arranger: Bob};{artist};{meta: arranger Bob} -> reopen
+new;Be Thou My Vision;;;Jane Writer, John Poet;{arranger: Bob}; { Ccli : 7014-123 } ;{meta: lyricist John Poet} -> save -> reopen -> save -> save -> mix; Holy, Holy ;file;Song;{artist: Jane Writer | John Poet};{lyricist: Jane Writer | John Poet} -> save
+file;Joy to the World (Joe's version);{copyright: https://creativecommons.org/licenses/by/4.0/};{meta: ccli 11}; { Arranger : Bob } ;{copyright: COPYRIGHT 1990} -> edit;title=Joy to the World (Joe's version) -> chart
+sheet;Één naam;copyright=© 2024 One;copyright=Copyright not stated;number=22025;licence=CCLI License 99
+new;Één naam;John Poet;Björn Ånstrøm;{artist: Words: Edward Perronet (1779) · Music: Oliver Holden (1792)};{meta: ARTIST Words: Edward Perronet (1779) · Music: Oliver Holden (1792)} -> chart;{arranger: Bob}; { Comment : by Jane Writer } ;{composer: Jane Writer | John Poet}
+sheet;Song;copyright=© 2024 One;number=22025;licence=CCLI Licence 1234567 -> save -> edit;title=Één naam;writers=Combined from One and Two;copyright=COPYRIGHT 1990;number= -> reopen -> chart -> chart -> chart;{comment: by Jane Writer};{artist: Words: John Poet};{artist: Björn Ånstrøm}
+songbook;A | B;·;Traditional;Music: Jane Writer;Public domain · Songbook;{meta: artist Jane Writer · John Poet};{copyright: © 1978 Example CCLI Song #77} -> edit;copyright=No copyright known;number=22025 -> save
+new;Be Thou My Vision;Jane Writer, John Poet;© 1978 Example CCLI Song #77;;CCLI Song #22025;CCLI License 99;{ccli: 11};{comment: by Jane Writer};{artist: Music: Words: Joe};{artist: John Newton} -> mix;A | B;new;Be Thou My Vision;Jane Writer;CCLI Song #; { Arranger : Bob }  -> edit;writers= Jane Writer ;number=12a
+file; Holy, Holy ;{copyright: © 1978 Example CCLI Song #77};{artist: Jane Writer | John Poet};{comment: by Jane Writer};{copyright: Copyright not stated} -> reopen -> save -> mix; Holy, Holy ;new; Holy, Holy ;·;Words: ;CCLI Licence 1234567;;{copyright} -> edit;writers=Jane Writer, John Poet -> edit;title=Joy to the World (Joe's version);copyright=All rights reserved;number=22025 / Licence 99
+new;A | B;Music: Jane Writer;Words: John Poet -> chart;{artist: Jane Writer,};{meta: ARTIST Jane Writer};{copyright: No copyright known} -> chart;{comment: by Jane Writer};{comment: by Jane Writer} -> save -> reopen -> save
+file;Één naam;{arranger: Bob};{ccli: none}; { Ccli :  } ;{artist: Jane Writer,};{meta: ARTIST Music: Words: Joe};{lyricist: John Poet} -> save
+new;Be Thou My Vision;Jane Writer · John Poet;Traditional -> save
+new;Song;Jane Writer,;Words: ;;© 2024 Two;Words: John Poet;{comment: by Jane Writer};{meta: copyright (C) 1990 Example} -> edit -> reopen
+file;Be Thou My Vision;{arranger: Bob}; { Lyricist : Jane Writer | John Poet } ;{copyright: https://creativecommons.org/licenses/by/4.0/};{comment: by Jane Writer}; { Lyricist : Joe }  -> mix;Joy to the World (Joe's version);sheet; Holy, Holy ;writer=Björn Ånstrøm;writer=Words:;copyright=https://creativecommons.org/licenses/by/4.0/;copyright=Public domain · Songbook;number=11 -> edit;title=Joy to the World (Joe's version);writers= Jane Writer  -> reopen
+sheet; Holy, Holy ;writer=Music: Jane Writer;licence=CCLI License 99 -> save -> reopen -> chart;{ccli: 7014-123}
+songbook; Holy, Holy ;Jane Writer, John Poet -> mix;Song;new;Één naam;Joe;All rights reserved -> save -> reopen -> save -> save -> save
+sheet;Één naam;writer=Traditional;copyright=Copyright 1990 Jane Writer;copyright=© 2024 One;number=22025 -> mix;Song;new;Één naam;Björn Ånstrøm -> save -> mix;Be Thou My Vision;file;Song;{artist: Music: Words: Joe};{lyricist} -> save
+file;Song;{artist: Jane Writer and John Poet};{arranger: Bob};{meta: ARRANGER Bob};{meta: COPYRIGHT Copyright 1990 Jane Writer} -> edit -> edit -> chart;{copyright: COPYRIGHT 1990};{lyricist: Joe};{composer: ·};{copyright}
+new; Holy, Holy ;Jane Writer;Music: Words: Joe; Jane Writer ;CCLI Licence 1234567;{lyricist: Joe};{comment: by Jane Writer} -> chart;{artist:  Jane Writer } -> edit;copyright=© 1978 One, © 1990 Two -> edit;copyright=No copyright known;number=11
+new;Één naam;John Newton;;Music: Jane Writer;{meta: artist Jane Writer,};{artist: John Poet}
+songbook;Song;Björn Ånstrøm;CCLI Song #11;{lyricist: Words: Edward Perronet (1779) · Music: Oliver Holden (1792)} -> mix;Één naam;sheet; Holy, Holy ;writer=Jane Writer;writer=Jane Writer, John Poet -> chart -> reopen
+new;Joy to the World (Joe's version);Music: Jane Writer;Combined from One and Two;;CCLI License 99;Public domain;{meta: COPYRIGHT (C) 1990 Example};{copyright: © 1978 Example CCLI Song #77};{artist: Jane Writer} -> reopen -> reopen -> mix;Song;file;Be Thou My Vision;{meta: composer John Poet};{copyright: Copyright not stated};{artist: Joe Smith} -> save
+sheet;Één naam;writer=Words: John Poet;writer=Music: Words: Joe;writer=Joe Smith;licence=CCLI License 99 -> mix;Joy to the World (Joe's version);file;Joy to the World (Joe's version);{ccli: 22025 / Licence 99};{copyright: Original 1907 hymn only};{copyright: Public domain · Songbook} -> mix;Één naam;new;A | B;Words: ;;Music: Jane Writer;© 2024 One | © 2024 Two;CCLI Song #7014 123 -> save -> chart
+sheet;Be Thou My Vision;writer=John Newton;copyright=Original 1907 hymn only -> save
+file;Song; { Lyricist : Björn Ånstrøm } ;{meta: COMMENT by Jane Writer};{arranger: Bob};{copyright: © 2024 Two} -> chart; { Artist : Jane Writer | John Poet }  -> chart;{meta: ccli CCLI 7014-123, 5} -> save
+sheet; Holy, Holy ;writer=Joe;writer=John Poet;copyright=COPYRIGHT 1990;licence=CCLI Licence 1234567 -> chart;{ccli: CCLI 7014-123, 5} -> chart;{copyright: All rights reserved};{composer: Combined from One and Two};{meta: composer Combined from One and Two};{lyricist: Joe} -> edit;title=Één naam;writers=Jane Writer and John Poet;number=none -> chart; { Artist : Jane Writer · John Poet } ;{artist: Björn Ånstrøm}
+sheet;Song;writer=Björn Ånstrøm;copyright=COPYRIGHT 1990;copyright=Original 1907 hymn only;number=11
+new;Één naam;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);Copyright 1990 Jane Writer;;;{arranger: Bob}; { Lyricist : Traditional } ;{arranger: Bob}; { Composer : Words:  } 
+songbook;Be Thou My Vision;Jane Writer,;;Jane Writer -> chart -> edit;copyright=https://creativecommons.org/licenses/by/4.0/;number= -> save -> chart; { Lyricist : Combined from One and Two }  -> edit;title=Be Thou My Vision;writers=Jane Writer, John Poet -> save
+file;Één naam;{copyright};{lyricist: Traditional};{ccli: 7014-123} -> reopen -> chart -> save -> mix;Joy to the World (Joe's version);new;Één naam;Music: Jane Writer;John Poet;;{meta: COMMENT by Jane Writer};{arranger: Bob};{composer: John Newton} -> save -> reopen
+file;A | B;{arranger} -> chart;{meta: ARTIST John Poet};{arranger: Bob};{comment: by Jane Writer};{meta: COPYRIGHT No copyright known}
+file; Holy, Holy ;{composer:  Jane Writer } -> chart; { Artist : Traditional } ;{meta: copyright No copyright known} -> edit;title=Be Thou My Vision
+songbook;Song;;https://creativecommons.org/licenses/by/4.0/;CCLI Song #7014-123;;Jane Writer, -> save -> save -> chart;{meta: ARTIST Words: };{meta: arranger Bob};{meta: COPYRIGHT © 2024 One} -> edit;writers=Jane Writer, John Poet -> edit;title=Joy to the World (Joe's version);writers=Combined from One and Two;number=22025 -> reopen
+sheet;Joy to the World (Joe's version);writer=Traditional;writer=John Newton;writer=Words: John Poet;copyright=© 1978 One, © 1990 Two;copyright=© 1978 One, © 1990 Two;number=22025 -> chart;{arranger: Bob};{copyright: Copyright 1990 Jane Writer} -> save -> edit;number= 22025  -> edit
+file;Één naam;{artist: Words: John Poet}; { Artist : Jane Writer, } ; { Ccli :  22025  } ;{meta: ARTIST Words: John Poet} -> save -> chart; { Composer : Jane Writer } ;{meta: COPYRIGHT Public domain}; { Comment : by Jane Writer }  -> chart;{ccli: none};{artist: Jane Writer, John Poet};{comment: by Jane Writer} -> save
+new;Song;;;Jane Writer,;CCLI Song # -> edit;writers=Traditional;copyright=https://creativecommons.org/licenses/by/4.0/ -> save -> reopen -> chart; { Lyricist : Jane Writer }  -> reopen
+sheet; Holy, Holy ;writer=Jane Writer and John Poet;writer=Combined from One and Two;number=11
+new;Joy to the World (Joe's version);John Poet;{copyright: Public domain};{meta: LYRICIST Traditional} -> edit;number=11 -> reopen -> reopen -> reopen -> reopen -> save
+songbook;Één naam;Words: ;John Poet;CCLI License 99;(C) 1990 Example;{comment: by Jane Writer};{arranger: Bob} -> chart; { Copyright : COPYRIGHT 1990 } ; { Arranger : Bob } ;{composer: ·} -> reopen -> chart -> save -> save -> edit;writers=·
+new;Song;Joe;CCLI Licence 1234567;CCLI License 99;Joe Smith; { Ccli : CCLI 7014-123, 5 } ;{arranger: Bob}; { Arranger : Bob } ;{arranger: Bob} -> edit;writers= Jane Writer ;copyright=Original 1907 hymn only;number=22025 -> chart;{composer: ·} -> mix;A | B;new;Be Thou My Vision;Words: Edward Perronet (1779) · Music: Oliver Holden (1792);;Traditional;Copyright 1990 Jane Writer -> chart;{arranger: Bob} -> save
+songbook;A | B;Joe Smith;CCLI Song # 22025 ;CCLI License 99; { Artist : John Poet }  -> save -> save -> reopen -> save -> save
+new;Joy to the World (Joe's version);Words: Edward Perronet (1779) · Music: Oliver Holden (1792);CCLI Song # 22025 ;CCLI License 99;CCLI Song #22025 / Licence 99;Music: Jane Writer;{comment: by Jane Writer};{copyright: Public domain · Songbook}; { Artist : Music: Jane Writer } 
+file;Één naam;{copyright: © 1978 Example CCLI Song #77};{arranger: Bob};{composer: John Newton};{meta: COMMENT by Jane Writer};{meta: ccli 7014-123} -> save
+file;Één naam;{artist: Jane Writer, John Poet};{arranger: Bob};{composer: Words: } -> mix;Één naam;new;Song;Music: Words: Joe;CCLI Song #11;{meta: ARRANGER Bob} -> save -> save
+file;Song;{lyricist: ·}
+new;Song;Jane Writer and John Poet;© 2024 One | © 2024 Two; © 2024 One ;{arranger: Bob}; { Arranger : Bob } ;{arranger: Bob};{artist: Combined from One and Two} -> save
+new;Joy to the World (Joe's version);Jane Writer | John Poet;Combined from One and Two;CCLI Song #7014-123;;Jane Writer,;{lyricist: ·};{composer: Jane Writer, John Poet} -> save -> edit;title= Holy, Holy ;copyright=© 1978 Example CCLI Song #77 -> chart;{composer: Music: Words: Joe};{artist: Joe};{comment: by Jane Writer};{copyright:  © 2024 One } -> save -> chart; { Comment : by Jane Writer } ;{meta: CCLI };{artist: Words: }
+new;A | B;Jane Writer, John Poet;;CCLI Song #;CCLI License 99;CCLI Song #22025 / Licence 99 -> save -> mix;Be Thou My Vision;file;Be Thou My Vision;{arranger: Bob};{copyright: https://creativecommons.org/licenses/by/4.0/}; { Comment : by Jane Writer } ; { Artist : Jane Writer | John Poet } ;{ccli: 11};{artist: Jane Writer, John Poet} -> reopen -> save -> save -> reopen
+file;Één naam;{comment: by Jane Writer};{arranger: Bob}
+file;Song; { Composer : Music: Words: Joe } ;{artist: Words: Edward Perronet (1779) · Music: Oliver Holden (1792)};{arranger: Bob}
+songbook;Één naam;John Poet;No copyright known;© 1978 One, © 1990 Two;; { Lyricist : · } ;{copyright: Public domain} -> save -> save -> mix;Joy to the World (Joe's version);file; Holy, Holy ;{arranger: Bob}; { Artist : Words: Edward Perronet (1779) · Music: Oliver Holden (1792) }  -> mix;Be Thou My Vision;new;Song;Jane Writer;COPYRIGHT 1990;{lyricist: Music: Words: Joe};{lyricist: John Newton}
+songbook;Joy to the World (Joe's version);Words: John Poet;CCLI Song #11;Music: Words: Joe;;{comment: by Jane Writer};{artist: Jane Writer | John Poet};{meta: LYRICIST Jane Writer,} -> reopen -> edit;writers=Words: ;copyright=(C) 1990 Example;number= -> edit;number=22025 / Licence 99 -> mix; Holy, Holy ;songbook;Song;Words: John Poet; Jane Writer ;Jane Writer and John Poet;CCLI Licence 1234567;{copyright}
+songbook;Song;Combined from One and Two;All rights reserved;© 2024 Two;;Björn Ånstrøm;{lyricist: Words: Edward Perronet (1779) · Music: Oliver Holden (1792)} -> chart;{arranger: Bob}
+new;Be Thou My Vision;;{artist: Joe Smith} -> save -> mix;Één naam;new;Één naam;Music: Jane Writer;Joe Smith;CCLI Song #7014-123;Music: Words: Joe;{lyricist: John Poet};{meta: comment by Jane Writer};{ccli: 12a};{artist: Combined from One and Two}
+new;Joy to the World (Joe's version);Jane Writer,;Joe Smith;Joe Smith; © 2024 One  -> save -> save -> save -> save -> save
+new; Holy, Holy ;Jane Writer;© 2024 One | © 2024 Two;{ccli: };{lyricist: Jane Writer, John Poet} -> edit;title=Joy to the World (Joe's version);copyright=https://creativecommons.org/licenses/by/4.0/ -> edit;title=Song;copyright=All rights reserved;number= 22025  -> chart;{artist: Words: };{artist: Words: Edward Perronet (1779) · Music: Oliver Holden (1792)};{composer: Joe} -> edit;writers=Words: ;copyright=Copyright not stated -> chart;{composer: Joe Smith}
+file;Be Thou My Vision;{ccli: CCLI 7014-123, 5} -> chart -> mix;Joy to the World (Joe's version);file; Holy, Holy ;{meta: lyricist Words: John Poet};{copyright: © 2024 One}; { Comment : by Jane Writer } ;{copyright: © 2024 One | © 2024 Two};{ccli: } -> edit;writers=Words: John Poet -> reopen -> edit -> save
+new;A | B; Jane Writer ;Jane Writer | John Poet;{lyricist: John Poet};{artist: Björn Ånstrøm}; { Composer : Jane Writer, John Poet }  -> edit -> edit;writers=Joe;number=22025 -> edit;title= Holy, Holy ;copyright= -> save -> save -> chart;{meta: copyright  © 2024 One };{copyright: Public domain · Songbook};{arranger: Bob};{ccli: 22025 / Licence 99}
+sheet;A | B;writer=Jane Writer | John Poet;writer=Joe;copyright=(C) 1990 Example;copyright=Copyright not stated;number=11 -> reopen
+new; Holy, Holy ;Jane Writer and John Poet;Original 1907 hymn only;Words: John Poet;(C) 1990 Example; -> chart;{comment: by Jane Writer};{composer: Jane Writer · John Poet};{lyricist: Jane Writer,}
+songbook;Song;Jane Writer | John Poet;{ccli: 12a}
+new;Song;Björn Ånstrøm;© 2024 One | © 2024 Two;© 2024 One;Jane Writer and John Poet -> reopen -> reopen -> chart;{arranger: Bob};{composer: Jane Writer, John Poet};{composer: Music: Words: Joe};{lyricist: Traditional} -> mix;Joy to the World (Joe's version);new;Be Thou My Vision;Joe Smith;All rights reserved;© 1978 Example CCLI Song #77;John Newton;{meta: artist Words: Edward Perronet (1779) · Music: Oliver Holden (1792)};{composer: Joe};{copyright: Public domain}
+sheet;A | B;writer=Jane Writer | John Poet;writer=Music: Words: Joe;writer=John Poet;copyright=Public domain;copyright=© 2024 One;licence=CCLI Licence 1234567 -> save -> edit;number=7014 123 -> edit;copyright=© 1978 Example Music -> edit;title=A | B;number=7014-123 -> reopen -> chart;{artist: John Newton};{composer: John Poet};{ccli:  22025 };{meta: copyright  © 2024 One }
+sheet;A | B;writer=Jane Writer;writer=Music: Jane Writer;copyright=Copyright not stated;copyright=Copyright 1990 Jane Writer;number=22025;licence=CCLI Licence 1234567 -> chart;{meta: ARTIST Words: John Poet};{artist: Combined from One and Two} -> save -> save -> edit -> chart;{comment: by Jane Writer}; { Artist : Jane Writer and John Poet } ;{artist: Jane Writer,};{comment: by Jane Writer}
+new; Holy, Holy ;John Newton; © 2024 One ;John Poet;{composer: Jane Writer · John Poet};{meta: artist Words: } -> edit;writers=Jane Writer,
+sheet;Joy to the World (Joe's version);writer=Jane Writer and John Poet;writer=Joe Smith;copyright=© 2024 One | © 2024 Two;copyright=© 2024 Two;number=22025 -> save
+file;Één naam;{artist: Music: Jane Writer};{artist}; { Comment : by Jane Writer } ;{arranger: Bob} -> save
+songbook;Joy to the World (Joe's version);·; Jane Writer ;;Joe;;{artist:  Jane Writer } -> mix;Song;songbook;Één naam;Jane Writer,;Copyright not stated;© 2024 Two;CCLI License 99;Jane Writer, John Poet -> edit;writers=Jane Writer | John Poet -> edit;number= -> mix;A | B;file;Song;{artist: Words: Edward Perronet (1779) · Music: Oliver Holden (1792)};{ccli: 22025 / Licence 99} -> chart -> reopen
+sheet;Joy to the World (Joe's version);writer=Traditional;writer=Björn Ånstrøm;writer=Joe Smith;copyright=© 2024 Two;copyright=© 2024 Two;number=22025;licence=CCLI License 99 -> save -> chart;{copyright: (C) 1990 Example};{lyricist: Traditional};{copyright: © 1978 Example CCLI Song #77} -> save -> chart -> edit;title=A | B;writers=Music: Words: Joe;number=none -> chart
+new;Be Thou My Vision;Traditional;Original 1907 hymn only;Joe Smith; Jane Writer ;{arranger: Bob};{meta: COMPOSER Joe Smith};{copyright: Public domain};{artist: Music: Words: Joe} -> save -> edit -> mix;Één naam;file; Holy, Holy ;{meta: COPYRIGHT  © 2024 One };{copyright: Copyright not stated};{copyright: https://creativecommons.org/licenses/by/4.0/}
+new; Holy, Holy ;John Newton;;·; © 2024 One ;Words: John Poet;{meta: ARRANGER Bob}; { Lyricist : Music: Jane Writer } ; { Composer : Jane Writer and John Poet }  -> save
+new;Één naam;Jane Writer · John Poet;Björn Ånstrøm;CCLI Song # 22025 ;;{copyright: Public domain};{lyricist: Jane Writer and John Poet} -> mix;Be Thou My Vision;songbook;Song;Traditional;Music: Words: Joe -> edit;title=Één naam;writers=Jane Writer · John Poet
+new;Song;;{artist: Jane Writer · John Poet}; { Copyright : © 2024 One | © 2024 Two } ; { Comment : by Jane Writer }  -> edit -> save
+new;Be Thou My Vision;Jane Writer · John Poet;CCLI License 99;CCLI Song #CCLI 7014-123, 5; © 2024 One ;{meta: arranger Bob} -> reopen -> reopen -> edit;title=Joy to the World (Joe's version) -> chart;{meta: comment by Jane Writer} -> save
+new;A | B;John Newton;CCLI Licence 1234567;{artist: Jane Writer | John Poet} -> edit;title= Holy, Holy ;writers=·;number=22025 -> save -> chart;{ccli:  22025 };{copyright: Public domain · Songbook};{arranger: Bob}
+sheet;Joy to the World (Joe's version);copyright=Original 1907 hymn only;number=22025
+songbook;Song;John Newton;{artist: Jane Writer | John Poet};{copyright: © 1978 Example Music};{lyricist: Jane Writer · John Poet} -> reopen -> save -> chart;{meta: ARTIST Jane Writer,}; { Comment : by Jane Writer } ;{lyricist: John Newton} -> save -> edit;number=none -> save
+file;Één naam;{arranger: Bob};{copyright: Copyright 1990 Jane Writer};{artist: Words: John Poet} -> reopen -> chart -> save -> save
+file;Be Thou My Vision;{artist};{lyricist: ·};{artist: Music: Jane Writer};{copyright: Copyright 1990 Jane Writer} -> save -> chart;{meta: COMPOSER Jane Writer, John Poet} -> save -> chart;{comment: by Jane Writer};{composer}
+file;Joy to the World (Joe's version);{copyright: © 2024 Two};{artist: Words: Edward Perronet (1779) · Music: Oliver Holden (1792)};{artist: Combined from One and Two};{copyright};{meta: composer Björn Ånstrøm} -> save -> reopen -> save -> save
+songbook;A | B;Words: John Poet;{artist: John Newton} -> save -> reopen -> save -> save -> edit;number=22025 / Licence 99 -> save
+songbook;Be Thou My Vision;Traditional;CCLI License 99;© 1978 One, © 1990 Two;;© 2024 One;{lyricist: Joe};{copyright: © 1978 Example CCLI Song #77};{arranger: Bob}; { Artist : Joe }  -> edit;copyright=
+songbook;Song; Jane Writer ;·;© 2024 One;Words: John Poet;CCLI License 99;{artist: Jane Writer,};{ccli: CCLI 7014-123, 5};{meta: ARTIST Words: John Poet};{comment: by Jane Writer} -> chart -> save
+new;Be Thou My Vision;Words: ;Jane Writer, John Poet;; { Artist : Jane Writer } ;{meta: composer Words: };{artist: Jane Writer, John Poet};{artist: Music: Words: Joe} -> save -> save -> reopen -> chart; { Artist : Joe } ; { Ccli :  } ;{meta: copyright © 2024 Two} -> save -> save
+sheet;Be Thou My Vision;writer=Music: Jane Writer;writer=Music: Jane Writer;number=22025 -> edit;title=Joy to the World (Joe's version) -> save
+songbook; Holy, Holy ;Jane Writer, John Poet; © 2024 One ;;{meta: comment by Jane Writer};{composer: Words: John Poet} -> chart;{composer: Words: John Poet};{artist: John Newton};{ccli:  22025 };{copyright: © 2024 Two} -> chart -> chart;{meta: artist Words: Edward Perronet (1779) · Music: Oliver Holden (1792)};{ccli:  22025 };{ccli: 11};{meta: copyright (C) 1990 Example} -> reopen -> save -> save
+sheet;Joy to the World (Joe's version);writer=Jane Writer | John Poet;writer=Traditional;writer=Music: Words: Joe;copyright=(C) 1990 Example;copyright=Copyright not stated;number=22025;licence=CCLI Licence 1234567 -> edit -> save
+file;Één naam -> edit;writers=Music: Jane Writer;number=22025 -> chart;{meta: COPYRIGHT (C) 1990 Example} -> edit -> chart;{comment: by Jane Writer} -> edit;writers=Jane Writer, John Poet;copyright=https://creativecommons.org/licenses/by/4.0/;number=22025 / Licence 99
+new;A | B;Combined from One and Two;© 1978 One, © 1990 Two;CCLI License 99;;{arranger: Bob};{artist: Traditional};{lyricist:  Jane Writer } -> edit;writers=Music: Jane Writer;number= -> reopen -> save -> chart;{arranger: Bob};{composer: Words: Edward Perronet (1779) · Music: Oliver Holden (1792)};{artist: Combined from One and Two} -> chart
+sheet;Song;writer=John Newton;copyright=All rights reserved;copyright=Copyright 1990 Jane Writer;number=22025
+file;A | B; { Comment : by Jane Writer } ;{artist: John Newton};{ccli: 22025};{artist: John Poet} -> edit;number=7014 123 -> reopen -> save
+new; Holy, Holy ;Jane Writer;Public domain;CCLI Licence 1234567;;No copyright known;{comment: by Jane Writer};{artist: Words: Edward Perronet (1779) · Music: Oliver Holden (1792)} -> reopen
+new;Joy to the World (Joe's version);Jane Writer, John Poet;CCLI Song #11; Jane Writer ;Public domain · Songbook;CCLI Licence 1234567
+new;Één naam;Björn Ånstrøm;CCLI Song #none;;{ccli: 7014 123};{comment};{meta: comment by Jane Writer} -> save -> reopen -> save -> edit;copyright=Public domain -> mix; Holy, Holy ;new;Song;Words: ;{ccli: };{artist};{composer: Words: };{lyricist: Jane Writer, John Poet} -> mix;Be Thou My Vision;file;Be Thou My Vision;{artist: Music: Jane Writer};{meta: comment by Jane Writer}
+new;Song;;© 2024 One | © 2024 Two;;{lyricist: John Poet};{meta: lyricist Words: Edward Perronet (1779) · Music: Oliver Holden (1792)} -> save -> reopen -> reopen -> mix;Song;new;Be Thou My Vision;Traditional; Jane Writer 
+new;A | B;Words: ;Public domain;Public domain;Music: Jane Writer;{comment: by Jane Writer};{copyright: © 1978 Example CCLI Song #77};{lyricist: Combined from One and Two} -> save -> chart;{meta: ARRANGER Bob};{artist:  Jane Writer } -> reopen -> reopen
+file;Joy to the World (Joe's version);{arranger: Bob};{artist: Joe Smith};{comment: by Jane Writer};{copyright: Public domain} -> save -> mix;A | B;file;Be Thou My Vision -> save -> chart;{lyricist: Jane Writer · John Poet};{ccli:  22025 }

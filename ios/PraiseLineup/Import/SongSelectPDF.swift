@@ -40,6 +40,12 @@ struct SongSelectReading {
     var guessedLigatures = 0
     /// Why the reading is not complete, in plain words; empty when it is.
     var problems: [String] = []
+    /// Pages the text gave no chord of the song for, counted from 0: `UnreadPages` looks whether a picture on them holds some.
+    var pagesWithoutChords: Set<Int> = []
+    /// Pages with chords in their text after the song's footer or in another key, with nothing that starts another sheet: the song goes on there unread.
+    var pagesLeftOut: Set<Int> = []
+    /// Pages of other sheets after the song: the same song printed again in another key, or another song.
+    var pagesOfOthers: Set<Int> = []
 
     var chordCount: Int { sections.reduce(0) { $0 + $1.lines.reduce(0) { $0 + $1.segments.filter { $0.chord != nil }.count } } }
     var isComplete: Bool { problems.isEmpty }
@@ -79,10 +85,26 @@ enum SongSelectPDF {
         reading.pageCount = document.pageCount
         var builder = ChartBuilder()
         var footer = FooterState()
-        for index in 0..<document.pageCount where !footer.closed {
-            guard let page = document.page(at: index) else { continue }
-            readPage(runs: runs(on: page), bounds: page.bounds(for: .mediaBox), pageIndex: index, into: &reading, builder: &builder, footer: &footer)
+        var index = 0
+        while index < document.pageCount {
+            let page = document.page(at: index)
+            let runs = page.map { runs(on: $0) } ?? []
+            let printed = footer.closed ? (reading.ccliNumber, reading.copyright) : nil
+            if footer.closed {
+                guard let page, goesOn(runs, bounds: page.bounds(for: .mediaBox), after: reading) else { break }
+                footer.closed = false
+            }
+            let before = builder.chordLines
+            let isSongs = page.map { page in
+                readPage(runs: runs, bounds: page.bounds(for: .mediaBox), pageIndex: index, into: &reading, builder: &builder, footer: &footer)
+            }
+            // The footer printed again adds nothing to the first.
+            if let printed { (reading.ccliNumber, reading.copyright) = printed }
+            if isSongs == false { break }
+            if builder.chordLines == before { reading.pagesWithoutChords.insert(index) }
+            index += 1
         }
+        sortPagesAfterSong(index..<document.pageCount, of: document, into: &reading)
         reading.sections = builder.finish()
         reading.chordLines = builder.chordLines
         reading.chordLinesOverLyrics = builder.chordLinesOverLyrics
@@ -97,6 +119,58 @@ enum SongSelectPDF {
             reading.problems.append(String(localized: "No chords found"))
         }
         return reading
+    }
+
+    /// What the pages after the song's end are: other sheets from the first page that starts one, and before it the song's own.
+    private static func sortPagesAfterSong(_ pages: Range<Int>, of document: PDFDocument, into reading: inout SongSelectReading) {
+        for index in pages {
+            guard let page = document.page(at: index) else {
+                reading.pagesLeftOut.insert(index)
+                continue
+            }
+            let runs = runs(on: page)
+            if startsSheet(runs, after: reading) {
+                reading.pagesOfOthers = Set(index..<pages.upperBound)
+                return
+            }
+            if holdsSong(runs, bounds: page.bounds(for: .mediaBox)) { reading.pagesLeftOut.insert(index) } else { reading.pagesWithoutChords.insert(index) }
+        }
+    }
+
+    /// Whether a page is the first of another sheet: it has a CCLI number that is not the song's, or a title on top, the song's own or one in
+    /// larger letters than the page's others. A key line alone starts none, since a song can change key.
+    private static func startsSheet(_ runs: [Run], after reading: SongSelectReading) -> Bool {
+        if runs.contains(where: { run in capture(ccliPattern, in: run.text).map { $0 != reading.ccliNumber } ?? false }) { return true }
+        let shown = runs.filter {
+            let text = $0.text.trimmingCharacters(in: .whitespaces)
+            return !isFactsRun(text) && !matches(pageMarkerPattern, text) && !matches(webAddressPattern, text)
+        }
+        guard let top = visualLines(shown).first, case let text = joined(top) else { return false }
+        if let title = reading.title, text.localizedCaseInsensitiveContains(title), !matches(pageHeaderPattern, text) { return true }
+        let sizes = shown.map(\.size).sorted()
+        return classify(top, bodyHasBold: false) == .lyrics && (top.first?.size ?? 0) > sizes[sizes.count / 2] * 1.15
+    }
+
+    /// Whether the song goes on after its footer: some sheets print the footer on every page, so a page with chords over words and no start of
+    /// another sheet is read on when its own footer names the song, by its CCLI number or its title.
+    private static func goesOn(_ runs: [Run], bounds: CGRect, after reading: SongSelectReading) -> Bool {
+        guard !startsSheet(runs, after: reading), holdsSong(runs, bounds: bounds) else { return false }
+        let lines = visualLines(runs).map(joined)
+        if let number = reading.ccliNumber, lines.contains(where: { capture(ccliPattern, in: $0) == number }) { return true }
+        // The title line can hold the artist's name too, so the footer's name for the song is looked for in it: “We Worship You” | Words and music by …
+        return lines.contains { line in
+            let name = line.components(separatedBy: " | ")[0].trimmingCharacters(in: CharacterSet(charactersIn: " \"“”„'‘’"))
+            return reading.copyright.contains(line) && name.count > 2 && reading.title?.localizedCaseInsensitiveContains(name) == true
+        }
+    }
+
+    /// Whether these runs hold chords over words, read on their own.
+    private static func holdsSong(_ runs: [Run], bounds: CGRect) -> Bool {
+        var alone = SongSelectReading(fileName: "")
+        var builder = ChartBuilder()
+        var footer = FooterState()
+        _ = readPage(runs: runs, bounds: bounds, pageIndex: 1, into: &alone, builder: &builder, footer: &footer)
+        return builder.chordLinesOverLyrics > 0
     }
 
     // MARK: Text runs
@@ -192,6 +266,8 @@ enum SongSelectPDF {
         var carry: String?
         /// The CCLI number ends the footer's copyright text.
         var numbered = false
+        /// Text that is no part of the footer came after it.
+        var ended = false
     }
 
     static let keyPattern = try! NSRegularExpression(pattern: #"Key\s*[-:–]\s*([A-G](?:#|b|♯|♭)?m?)\b"#)
@@ -239,16 +315,17 @@ enum SongSelectPDF {
         return String(text[..<range.lowerBound]).trimmingCharacters(in: .whitespaces)
     }
 
+    /// False for a page that starts the same song in another key, which is not read.
     private static func readPage(
         runs allRuns: [Run], bounds: CGRect, pageIndex: Int, into reading: inout SongSelectReading,
         builder: inout ChartBuilder, footer: inout FooterState
-    ) {
+    ) -> Bool {
         // A later page that opens with another key is the same song printed in that key; the first key is the one kept.
         if pageIndex > 0, let written = reading.writtenKey,
             let other = allRuns.lazy.filter({ isFactsRun($0.text) }).compactMap({ capture(keyPattern, in: $0.text) }).first, other != written
         {
             footer.closed = true
-            return
+            return false
         }
         // Single runs that are not part of the chart: the facts line, the web address, "Page 1 of 2", chord diagrams.
         var runs: [Run] = []
@@ -272,7 +349,7 @@ enum SongSelectPDF {
             }
             runs.append(run)
         }
-        guard !runs.isEmpty else { return }
+        guard !runs.isEmpty else { return true }
         var boundary = columnBoundary(runs + diagram, pageWidth: bounds.width)
         if boundary == nil, let known = footer.boundary, !runs.contains(where: { $0.minX < known - 3 && $0.maxX > known + 3 }) { boundary = known }
         if let boundary { footer.boundary = boundary }
@@ -285,7 +362,12 @@ enum SongSelectPDF {
         for (columnIndex, column) in columnRuns.enumerated() {
             var f = ColumnFooter()
             var lines: [[Run]] = []
+            var afterFooter: [Run] = []
             for line in visualLines(column) {
+                if f.ended {
+                    afterFooter += line
+                    continue
+                }
                 let text = joined(line)
                 // The footer wraps anywhere, even inside "CCLI Song No. 123": a line that ends mid-phrase waits for the next one.
                 let probe = f.carry.map { $0 + " " + text } ?? text
@@ -329,13 +411,18 @@ enum SongSelectPDF {
                 }
                 if f.started {
                     // A wrapped copyright line continues the footer; anything larger is another document appended after the song.
-                    if f.numbered { continue }
+                    if f.numbered {
+                        afterFooter += line
+                        continue
+                    }
                     if let size = line.first?.size, size <= (reading.copyright.isEmpty ? 0 : 8), !reading.copyright.isEmpty {
                         reading.copyright[reading.copyright.count - 1] += " " + text
                         continue
                     }
                     footer.closed = true
-                    break
+                    f.ended = true
+                    afterFooter += line
+                    continue
                 }
                 if pageIndex > 0,
                     text == reading.title || text == reading.writers.joined(separator: " | ")
@@ -367,6 +454,7 @@ enum SongSelectPDF {
                 }
                 lines.append(line)
             }
+            if !startsSheet(afterFooter, after: reading), holdsSong(afterFooter, bounds: bounds) { reading.pagesLeftOut.insert(pageIndex) }
             columns.append(lines)
         }
         let bodyRuns = columns.flatMap { $0.flatMap { $0 } }
@@ -394,6 +482,7 @@ enum SongSelectPDF {
                 }
             }
         }
+        return true
     }
 
     /// A page's top line on a later page of a SongSelect sheet: "Title - 2", or "Page 2".

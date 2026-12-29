@@ -8,14 +8,24 @@
 (* whatever door it comes through and whatever its file is called.  The    *)
 (* DETECTOR picks the reader.  Two detectors are modelled:                 *)
 (*                                                                         *)
-(*   "today"    the six rows of Add song as built: the row picks the       *)
-(*              reader for text, and the file's name picks it for files.   *)
+(*   "today"    the six rows Add song used to have: the row picked the     *)
+(*              reader for text, and the file's name picked it for files.  *)
 (*   "planned"  one reader table by content, the same for every door.      *)
 (*                                                                         *)
 (* The rest of the flow is the same for both: one import run at a time,    *)
 (* the Add to pick taken when the thing arrives, pictures shown on the     *)
 (* check page before the review, and nothing saved before the person's     *)
 (* Save.                                                                   *)
+(*                                                                         *)
+(* It states two rules of docs/ARCHITECTURE.md, "Rules to prove": R13 and  *)
+(* R14, near the end.  Each has a constant that takes out the step keeping *)
+(* it, for its R*.broken.cfg to show the rule break; proofs/cases replays  *)
+(* that order on the app's own import code.                                *)
+(*                                                                         *)
+(* Left out: how a reader finds chords.  A reader says whether it read the *)
+(* whole of a thing, and the spec takes its word.  Also left out: Edit on  *)
+(* the check page and in the review, which opens a song of the run in the  *)
+(* song editor, whose Save the person taps.                                *)
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets, TLC
 
@@ -25,6 +35,8 @@ CONSTANTS
     PlusWaits,      \* TRUE: the plus is off while an import run is going (as built)
     ClipWaits,      \* TRUE: a picture or PDF is pasted only while no import run is going
     SheetPaste,     \* TRUE: Paste sits in the sheet's Import menu, not in the editor
+    WaitsForSave,   \* TRUE: a read that ends saves nothing; FALSE: it saves its songs at once
+    LeavesOutPartly,\* TRUE: a file read only in part is named and left out; FALSE: what was read is a song
     MaxArrivals,    \* how many times something is brought in one behaviour
     MaxBatch        \* how many files one pick may hold
 
@@ -95,7 +107,7 @@ ByContent(t) ==
       [] t.is = "unopenable"                 -> "cannotOpen"
       [] t.is \in {"sections", "songbookSong"} -> "library"
 
-\* As built: the row picks the reader for text, the name picks it for a file.
+\* As it was: the row picks the reader for text, the name picks it for a file.
 ByDoorAndName(door, t) ==
     CASE door = "typeRow"  -> "bracketsOnly"          \* Type ChordPro reads [G] marks only
       [] door = "pasteRow" -> "chordText"             \* Paste chords and lyrics reads both
@@ -105,17 +117,20 @@ ByDoorAndName(door, t) ==
 
 Reader(door, t) == IF Detector = "today" THEN ByDoorAndName(door, t) ELSE ByContent(t)
 
-\* What a reader makes of a thing.  `clear` is whether a picture or a web page could be read.
+\* What a reader makes of a thing.  `clear` is whether a picture, a web page, every page of a PDF
+\* or every picture in a document could be read.  "partly": some of it could not, up to all of it.
 Result(reader, t, clear) ==
     CASE reader = "notASheet"    -> "notASheet"
       [] reader = "cannotOpen"   -> "unreadable"
       [] reader = "library"      -> "song"
-      [] reader = "chordText"    -> IF t.is \in {"words", "link"} THEN "noChords" ELSE "song"
+      [] reader = "chordText"    -> CASE t.is \in {"words", "link"} -> "noChords"
+                                      [] t.is \in {"pdfText", "wordOrRtf"} /\ ~clear -> "partly"
+                                      [] OTHER                     -> "song"
       [] reader = "bracketsOnly" -> CASE t.is = "brackets"        -> "song"
                                       [] t.is \in {"above", "both"} -> "chordsAsWords"
                                       [] OTHER                     -> "noChords"
-      [] reader = "byPosition"   -> "song"
-      [] reader \in {"offPicture", "page"} -> IF clear THEN "song" ELSE "unreadable"
+      [] reader \in {"byPosition", "offPicture"} -> IF clear THEN "song" ELSE "partly"
+      [] reader = "page"         -> IF clear THEN "song" ELSE "unreadable"
 
 (***************************************************************************)
 (* The flow.                                                               *)
@@ -139,7 +154,8 @@ Arrivals == Cardinality({brought[i].arrival : i \in Ids})
 
 Record(t, d, tg, arrival) ==
     [thing |-> t, door |-> d, target |-> tg, arrival |-> arrival,
-     reader |-> "none", result |-> "none", fate |-> "pending", offered |-> FALSE, savedTo |-> "none"]
+     reader |-> "none", result |-> "none", fate |-> "pending", offered |-> FALSE, savedTo |-> "none",
+     tapped |-> FALSE]   \* whether the person tapped Save on it
 
 Init ==
     /\ sheet = "closed" /\ door = "none" /\ target = "mine"
@@ -277,18 +293,18 @@ PickFromSongbook ==
     /\ LET t   == CHOOSE c \in Picked : TRUE
            rec == [Record(t, "songbook", target, Arrivals + 1)
                       EXCEPT !.reader = Reader("songbook", t), !.result = "song",
-                             !.fate = "saved", !.savedTo = target]
+                             !.fate = "saved", !.savedTo = target, !.tapped = TRUE]
        IN  brought' = brought @@ (NextId :> rec)
     /\ sheet' = "closed"
     /\ UNCHANGED <<door, target, editor, run>>
 
 \* Save in the editor.  The editor lets a chart with lines be saved, chords or not.
-\* As built, the editor saves to the pick taken when it opened, and Combine songs saves to the
+\* As it was, the editor saves to the pick taken when it opened, and Combine songs saves to the
 \* pick as it stands at Save (store.add).  Planned: Combine takes its pick when it opens too.
 EditorSave ==
     /\ sheet = "closed" /\ editor.state = "holding"
     /\ brought[editor.id].result \in {"song", "chordsAsWords", "noChords"}
-    /\ brought' = [brought EXCEPT ![editor.id].fate = "saved",
+    /\ brought' = [brought EXCEPT ![editor.id].fate = "saved", ![editor.id].tapped = TRUE,
                      ![editor.id].savedTo = IF editor.door = "combine" /\ Detector = "today" THEN target ELSE editor.target]
     /\ editor' = NoEditor
     /\ UNCHANGED <<sheet, door, target, run>>
@@ -308,17 +324,22 @@ ReadOne(i, clear) ==
        IN  /\ brought' = [brought EXCEPT ![i].reader = r, ![i].result = Result(r, t, clear)]
     /\ UNCHANGED <<sheet, door, target, editor, run>>
 
-\* What a read thing that is no song becomes when the read ends.  As built, a folder leaves
+\* What a read thing that is no song becomes when the read ends.  As it was, a folder leaves
 \* out a file whose name it does not know and says nothing.  Planned: it is counted.
+IsSong(rec) == rec.result = "song" \/ (~LeavesOutPartly /\ rec.result = "partly")
+
 Settled(i) ==
     LET rec == brought[i]
-    IN  IF rec.result = "song" THEN rec
+    IN  IF IsSong(rec) THEN rec
         ELSE IF rec.thing.as = "inFolder" /\ rec.result = "notASheet"
              THEN [rec EXCEPT !.fate = IF Detector = "today" THEN "vanished" ELSE "counted"]
              ELSE [rec EXCEPT !.fate = "named"]
 
-Songs(ids)      == {i \in ids : brought[i].result = "song"}
+Songs(ids)      == {i \in ids : IsSong(brought[i])}
 OffPicture(ids) == {i \in Songs(ids) : brought[i].reader = "offPicture"}
+
+\* What a read that ends does with its songs: nothing, or the fault R13 forbids.
+SavedUnasked(rec) == [rec EXCEPT !.fate = "saved", !.savedTo = run.target]
 
 \* The read ends.  A review never arrives on top of typed work: it waits behind Review.
 FinishRead ==
@@ -329,7 +350,7 @@ FinishRead ==
        IN  /\ run' = [run EXCEPT !.state = next]
            /\ brought' = [i \in Ids |->
                  IF i \notin run.ids THEN brought[i]
-                 ELSE LET s == Settled(i)
+                 ELSE LET s == IF WaitsForSave \/ i \notin Songs(run.ids) THEN Settled(i) ELSE SavedUnasked(Settled(i))
                       IN  IF next = "checking" /\ i \in OffPicture(run.ids)
                           THEN [s EXCEPT !.offered = TRUE] ELSE s]
            \* The review takes the Library's place: an editor with nothing typed gives way.
@@ -371,7 +392,7 @@ ReviewSave ==
     /\ run.state = "reviewing"
     /\ brought' = [i \in Ids |->
           IF i \in Songs(run.ids) /\ brought[i].fate = "pending"
-          THEN [brought[i] EXCEPT !.fate = "saved", !.savedTo = run.target] ELSE brought[i]]
+          THEN [brought[i] EXCEPT !.fate = "saved", !.savedTo = run.target, !.tapped = TRUE] ELSE brought[i]]
     /\ run' = NoRun
     /\ UNCHANGED <<sheet, door, target, editor>>
 
@@ -455,6 +476,17 @@ OnlySheetsBecomeSongs ==
         /\ brought[i].thing.is \notin NotSheets
         /\ brought[i].result \in {"song", "chordsAsWords", "noChords"}
         /\ brought[i].thing.as \notin {"typed", "clipText"} => brought[i].result = "song"
+
+\* R13. Nothing a person brings to Add song is saved before they tap Save.
+R13 ==
+    \A i \in Ids : brought[i].fate = "saved" => brought[i].tapped
+
+\* R14. A file the app could not read fully is never saved with chords missing.  A photo, a scan
+\* and a pasted picture or PDF are read as files are.
+R14 ==
+    \A i \in Ids :
+        (brought[i].thing.as \in {"file", "inFolder", "photo", "scan", "clip"} /\ brought[i].fate = "saved")
+            => brought[i].result = "song"
 
 (***************************************************************************)
 (* What must come to pass.                                                 *)

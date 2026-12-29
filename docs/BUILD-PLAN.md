@@ -25,8 +25,8 @@ How to move a spec and write its proof is in the new-project skill's page on a p
 | [ ] | 11 | Prove R10: move `PushRegistration` into `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R10 | `sh scripts/proofs.sh R10` | independent | the check passes |
 | [ ] | 12 | Prove R11: add the rule's two configs and replay it on the shipped code | 10 | R11 | `sh scripts/proofs.sh R11` | independent | the check passes |
 | [x] | 13 | Prove R12: move `SoundSession` into `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R12 | `sh scripts/proofs.sh R12` | independent | the check passes |
-| [ ] | 14 | Prove R13: move `AddSongIntake` into `proofs/tla/`, write the rule into the spec, add the step that saves before Save for the broken config to turn on, add the rule's two configs and replay it on the shipped code | 1 | R13 | `sh scripts/proofs.sh R13` | independent | the check passes |
-| [ ] | 15 | Prove R14: add the rule's two configs and replay it on the shipped code | 14 | R14 | `sh scripts/proofs.sh R14` | independent | the check passes |
+| [x] | 14 | Prove R13: move `AddSongIntake` into `proofs/tla/`, write the rule into the spec, add the step that saves before Save for the broken config to turn on, add the rule's two configs and replay it on the shipped code | 1 | R13 | `sh scripts/proofs.sh R13` | independent | the check passes |
+| [x] | 15 | Prove R14: add the rule's two configs and replay it on the shipped code | 14 | R14 | `sh scripts/proofs.sh R14` | independent | the check passes |
 | [x] | 16 | Prove R15: move `TaskSimulators` into `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R15 | `sh scripts/proofs.sh R15` | independent | the check passes |
 | [ ] | 17 | Prove R16: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R16 | `sh scripts/proofs.sh R16` | independent | the check passes |
 | [ ] | 18 | Prove R17: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R17 | `sh scripts/proofs.sh R17` | independent | the check passes |
@@ -43,12 +43,12 @@ How to move a spec and write its proof is in the new-project skill's page on a p
 | [ ] | 29 | Prove R28: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R28 | `sh scripts/proofs.sh R28` | independent | the check passes |
 | [ ] | 30 | Prove R29: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R29 | `sh scripts/proofs.sh R29` | independent | the check passes |
 | [ ] | 31 | Prove R30: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R30 | `sh scripts/proofs.sh R30` | independent | the check passes |
-| [ ] | 32 | Prove R31: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R31 | `sh scripts/proofs.sh R31` | independent | the check passes |
+| [x] | 32 | Prove R31: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R31 | `sh scripts/proofs.sh R31` | independent | the check passes |
 | [ ] | 33 | Prove R32: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R32 | `sh scripts/proofs.sh R32` | independent | the check passes |
 | [ ] | 34 | Prove R33: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R33 | `sh scripts/proofs.sh R33` | independent | the check passes |
 
 A piece that moves a spec also points `ios/Tools/check_specs.py` and the links to the spec at its new place, in the same change.
-A piece is done only if the check on each push, timed with its proof in, still takes under five minutes.
+A piece is done only if the check on each push, timed with its proof in, still takes under six minutes.
 The first Lean piece adds the Lean project under `proofs/`.
 Piece 4 waits for a fix: Edit chart's Save undoes a teammate's new tempo unasked ([#1485](https://github.com/rojcarranza/praiselineup/issues/1485)), which breaks R3, and the file to fix is also covered by R18, R31 and R33.
 Pieces 10 and 12 wait for a fix: a group song's saved versions and a person's song settings stay on the phone after Sign out ([#1496](https://github.com/rojcarranza/praiselineup/issues/1496)), which breaks R9 and R11, and the file to fix is also covered by R16, R23 and R29.

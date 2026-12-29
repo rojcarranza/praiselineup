@@ -93,7 +93,8 @@ final class RemoveSongTests: SyncTestCase {
                     let song = read.last { $0.song != .none }?.song
                     let plays = read.last { $0.date != .none }?.date == .published
                     XCTAssertEqual(state.lineups?[sunday]?.entries.map(\.songID) ?? [], plays ? [self.song] : [], phone)
-                    XCTAssertEqual(state.song(self.song)?.chordPro, song == nil ? nil : "{title: Holy}\n[D]Holy", "\(phone): it has the chart")
+                    let chart = song == nil ? nil : "{title: Holy}\n{copyright: Public domain}\n[D]Holy"
+                    XCTAssertEqual(state.song(self.song)?.chordPro, chart, "\(phone): it has the chart")
                     XCTAssertEqual(state.listedSongs.contains { $0.id == self.song }, song == .listed, "\(phone): Library lists only a song not removed")
                     orders += 1
                 }
@@ -112,7 +113,7 @@ final class RemoveSongTests: SyncTestCase {
         await engine.syncNow()
         XCTAssertNil(store.state.services?.first { $0.id == sunday })
         XCTAssertFalse(store.librarySongs.contains { $0.id == song })
-        XCTAssertEqual(store.song(song)?.chordPro, "{title: Holy}\n[D]Holy")
+        XCTAssertEqual(store.song(song)?.chordPro, "{title: Holy}\n{copyright: Public domain}\n[D]Holy")
     }
 
     /// Intent (issue #1404): the same on a member's phone that asks the server only for what changed: the answer with the date, published
@@ -127,7 +128,7 @@ final class RemoveSongTests: SyncTestCase {
         }
         await engine.syncNow()
         XCTAssertEqual(store.lineup(for: sunday).entries.map(\.songID), [song], "the date came")
-        XCTAssertEqual(store.song(song)?.chordPro, "{title: Holy}\n[D]Holy", "and its song has its chart")
+        XCTAssertEqual(store.song(song)?.chordPro, "{title: Holy}\n{copyright: Public domain}\n[D]Holy", "and its song has its chart")
         XCTAssertFalse(store.librarySongs.contains { $0.id == song }, "and Library still does not list it")
     }
 
@@ -177,7 +178,7 @@ final class RemoveSongTests: SyncTestCase {
                     }
 
                     XCTAssertEqual(store.lineup(for: sunday).entries.map(\.songID), [song], phone)
-                    XCTAssertEqual(store.song(song)?.chordPro, "{title: Holy}\n[D]Holy", "\(phone): the date has its chart")
+                    XCTAssertEqual(store.song(song)?.chordPro, "{title: Holy}\n{copyright: Public domain}\n[D]Holy", "\(phone): the date has its chart")
                     XCTAssertFalse(store.librarySongs.contains { $0.id == song }, "\(phone): Library does not list it")
                     SyncStub.log.removeAll()
                     await engine.syncNow()

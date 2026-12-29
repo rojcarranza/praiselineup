@@ -226,7 +226,7 @@ final class PictureSheetMacReadingTests: XCTestCase {
             pixels.words = line.words.map { .init(text: $0.text, rect: $0.rect.applying(.init(scaleX: k, y: k))) }
             return pixels
         }
-        let lines = PictureSheet.readLines(image, firstLook: firstLook)
+        let lines = try XCTUnwrap(PictureSheet.readLines(image, firstLook: firstLook))
         let reading = try XCTUnwrap(PictureSheet.chart(pages: [(lines, CGSize(width: image.width, height: image.height))], previews: []))
         XCTAssertEqual(lyrics(reading).count, 4, "four lyric lines")
         XCTAssertEqual(lyrics(reading)[2], "I once was lost, but now am found", "the line read across three rows is whole")

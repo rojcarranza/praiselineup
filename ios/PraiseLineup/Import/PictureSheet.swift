@@ -3,6 +3,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import PDFKit
+import UniformTypeIdentifiers
 import Vision
 
 /// Reads a chord sheet that is a picture (a picture-only PDF, a photo file or a photo from Photos). Apple's on-device text
@@ -69,6 +70,8 @@ enum PictureSheet {
         var unsureChords: Set<Int> = []
         /// The pages as small pictures for the check page; never saved.
         var previews: [CGImage] = []
+        /// Pages with writing too poor to read, or that could not be drawn, counted from 0.
+        var unreadPages: [Int] = []
         var chordCount: Int { sections.reduce(0) { $0 + $1.lines.reduce(0) { $0 + $1.segments.filter { $0.chord != nil }.count } } }
     }
 
@@ -77,14 +80,7 @@ enum PictureSheet {
     /// The chart of a PDF whose pages are pictures, or nil when no text could be recognised.
     static func read(pdf url: URL) -> Reading? {
         guard let document = PDFDocument(url: url), document.pageCount > 0 else { return nil }
-        var pages: [(lines: [Line], size: CGSize)] = []
-        var previews: [CGImage] = []
-        for index in 0..<document.pageCount {
-            guard let page = document.page(at: index), let image = render(page) else { continue }
-            pages.append((readLines(image), CGSize(width: image.width, height: image.height)))
-            if let small = preview(image) { previews.append(small) }
-        }
-        return chart(pages: pages, previews: previews)
+        return read(images: (0..<document.pageCount).lazy.map { document.page(at: $0).flatMap(render) })
     }
 
     /// The chart of a picture file, or nil when no text could be recognised.
@@ -102,38 +98,73 @@ enum PictureSheet {
     /// The chart of pages scanned together with the camera, upright, in the order scanned: they make one song, as a PDF's pages do.
     /// `progress` hears the number of pages read so far.
     static func read(pages: [CGImage], progress: (Int) -> Void = { _ in }, isStopped: () -> Bool = { false }) -> Reading? {
-        var read: [(lines: [Line], size: CGSize)] = []
-        var previews: [CGImage] = []
-        for (index, page) in pages.enumerated() {
-            // A page already being read finishes; the next one is not started.
-            if isStopped() { return nil }
-            autoreleasepool {
-                guard let image = fitted(page, longest: CGFloat(readSize)) else { return }
-                read.append((readLines(image), CGSize(width: image.width, height: image.height)))
-                if let small = preview(image) { previews.append(small) }
-            }
-            progress(index + 1)
-        }
-        return chart(pages: read, previews: previews)
+        read(images: pages.lazy.map { fitted($0, longest: CGFloat(readSize)) }, progress: progress, isStopped: isStopped)
     }
 
     private static func read(source: CGImageSource) -> Reading? {
-        // The thumbnail is upright whatever the camera's orientation and no bigger than the size the reader works at.
+        // A TIFF from a scanner can hold every page of the sheet; the other kinds hold more than one picture only as an animation or a small copy.
+        let isTIFF = CGImageSourceGetType(source).map { $0 as String == UTType.tiff.identifier } ?? false
+        guard let first = upright(source, at: 0) else { return nil }
+        guard isTIFF else { return read(images: [first] as [CGImage?]) }
+        let whole = size(of: source, at: 0)
+        // A small copy of the first page is for a file browser to show.
+        let pages = (1..<max(1, CGImageSourceGetCount(source))).filter { size(of: source, at: $0).height * 2 > whole.height }
+        return read(images: ([0] + pages).lazy.map { $0 == 0 ? first : upright(source, at: $0) })
+    }
+
+    private static func size(of source: CGImageSource, at index: Int) -> CGSize {
+        let facts = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any]
+        return CGSize(width: facts?[kCGImagePropertyPixelWidth] as? Int ?? 0, height: facts?[kCGImagePropertyPixelHeight] as? Int ?? 0)
+    }
+
+    /// The picture upright whatever the camera's orientation and no bigger than the size the reader works at.
+    static func upright(_ source: CGImageSource, at index: Int) -> CGImage? {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: readSize,
         ]
-        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-        return chart(pages: [(readLines(image), CGSize(width: image.width, height: image.height))], previews: preview(image).map { [$0] } ?? [])
+        // The source keeps every page it has decoded until told not to, which a long TIFF has no room for.
+        defer { CGImageSourceRemoveCacheAtIndex(source, index) }
+        return CGImageSourceCreateThumbnailAtIndex(source, index, options as CFDictionary)
+    }
+
+    /// The chart of a sheet's pages, each drawn when it is its turn; nil for one that cannot be drawn.
+    private static func read(images: some Sequence<CGImage?>, progress: (Int) -> Void = { _ in }, isStopped: () -> Bool = { false }) -> Reading? {
+        var pages: [(lines: [Line], size: CGSize)] = []
+        var previews: [CGImage] = []
+        var unread: [Int] = []
+        var next = images.makeIterator()
+        var index = 0
+        // A page already being read finishes; the next one is not started.
+        while !isStopped() {
+            let isLast = autoreleasepool {
+                guard let drawn = next.next() else { return true }
+                if let image = drawn, let lines = readLines(image) {
+                    let page = (lines: lines, size: CGSize(width: image.width, height: image.height))
+                    pages.append(page)
+                    if UnreadPages.isUnread(image, lines: lines) { unread.append(index) }
+                    if let small = preview(image) { previews.append(small) }
+                } else {
+                    unread.append(index)
+                }
+                return false
+            }
+            if isLast { return chart(pages: pages, previews: previews, unread: unread) }
+            index += 1
+            progress(index)
+        }
+        return nil
     }
 
     /// A page drawn at about 3 times its size, white behind it, so small chords are sharp enough to recognise.
     static func render(_ page: PDFPage) -> CGImage? {
-        let box = page.bounds(for: .mediaBox)
-        guard box.width > 0, box.height > 0 else { return nil }
-        let scale: CGFloat = min(4, CGFloat(readSize) / max(box.width, box.height))
-        let width = Int(box.width * scale)
-        let height = Int(box.height * scale)
+        // PDFKit draws a turned page turned, so its width and height change places.
+        var size = page.bounds(for: .mediaBox).size
+        if page.rotation % 180 != 0 { size = CGSize(width: size.height, height: size.width) }
+        guard size.width > 0, size.height > 0 else { return nil }
+        let scale: CGFloat = min(4, CGFloat(readSize) / max(size.width, size.height))
+        let width = Int(size.width * scale)
+        let height = Int(size.height * scale)
         guard
             let context = CGContext(
                 data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
@@ -142,7 +173,7 @@ enum PictureSheet {
         context.setFillColor(CGColor(gray: 1, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         context.scaleBy(x: scale, y: scale)
-        context.translateBy(x: -box.minX, y: -box.minY)
+        // PDFKit moves the box's corner to the origin itself; moving it here too cuts a strip off a page whose box starts elsewhere.
         page.draw(with: .mediaBox, to: context)
         return context.makeImage()
     }
@@ -169,29 +200,29 @@ enum PictureSheet {
 
     // MARK: Recognition
 
-    /// The lines of one page: the first look, then a second look at the ink it left, then lone marks matched to chords already read.
+    /// The lines of one page, or nil when the text reader failed on it, which is no empty page: the first look, then a second look at the ink it left, then lone marks matched to chords already read.
     /// `firstLook` stands in for the whole-page look with the lines another device's reader returned for the same picture: the Mac's
     /// reader measures lines differently from the simulator's, and a test replays the Mac's reading through every later step.
-    static func readLines(_ image: CGImage, firstLook: [Line]? = nil) -> [Line] {
-        blocking { await lines(of: image, firstLook: firstLook) }
+    static func readLines(_ image: CGImage, firstLook: [Line]? = nil) -> [Line]? {
+        blocking { try? await lines(of: image, firstLook: firstLook) }
     }
 
     /// The looks that need nothing from each other run at the same time: the whole page, its six tiles and the search for ink, then
     /// every unread cluster. What each look adds is still decided in the order they ran one after another, so the page reads the same.
-    private static func lines(of image: CGImage, firstLook: [Line]?) async -> [Line] {
+    private static func lines(of image: CGImage, firstLook: [Line]?) async throws -> [Line] {
         let tiles = tileRects(of: image)
         async let whole = wholePage(image, given: firstLook)
         async let tileReads = recognise(tiles.map { image.cropping(to: $0) })
         let ink = Ink(image)
-        var lines = await whole
+        var lines = try await whole
         guard !lines.isEmpty else { return [] }
-        lines = await rowByRow(lines, image: image, ink: ink)
-        lines += kept(await tileReads, from: tiles, known: lines)
+        lines = try await rowByRow(lines, image: image, ink: ink)
+        lines += kept(try await tileReads, from: tiles, known: lines)
         // A line with no letter in it ("~") has named no writing, and an m by itself is the end of a chord whose letter was not read: the
         // ink under them is still unread.
         lines.removeAll { !matches($0.text, #"[\p{L}\p{N}#|-]"#) || $0.text == "m" }
         let unread = ink.unreadClusters(covered: lines.flatMap(\.covered))
-        let rereads = await recognise(unread.map { crop(image, $0, pad: Int($0.height)) })
+        let rereads = try await recognise(unread.map { crop(image, $0, pad: Int($0.height)) })
         for (cluster, got) in zip(unread, rereads) {
             for line in onPage(got, readIn: cluster) { if let new = withoutRepeats(line, over: lines) { lines.append(new) } }
         }
@@ -200,14 +231,14 @@ enum PictureSheet {
         let usual = heights[heights.count / 2]
         // A stroke many times as wide as it is tall is a rule or a line drawn under the words.
         let marks = ink.unreadClusters(covered: lines.flatMap(\.covered)).map(ink.whole).filter { $0.height > usual * 0.4 && $0.width < $0.height * 12 }
-        lines += await namedMarks(marks, in: image, ink: ink)
+        lines += try await namedMarks(marks, in: image, ink: ink)
         lines += ink.matchLoneMarks(lines: lines)
-        return await lookedAgain(droppingEchoes(lines), in: image, ink: ink)
+        return try await lookedAgain(droppingEchoes(lines), in: image, ink: ink)
     }
 
-    private static func wholePage(_ image: CGImage, given: [Line]?) async -> [Line] {
+    private static func wholePage(_ image: CGImage, given: [Line]?) async throws -> [Line] {
         if let given { return given }
-        return await recognise(image)
+        return try await recognise(image)
     }
 
     /// An observation half as tall again as the usual line, or more, has read writing from several rows as one line, as happens with chords
@@ -215,7 +246,7 @@ enum PictureSheet {
     /// holds two or more rows of ink with clear paper between them, it is read again one row at a time and the rows take its place.
     /// With no clear paper, a line of words gives up the upper part of its box, so the chords there are looked for again; a title,
     /// whose letters are wider than those of the page's other words, keeps its whole box.
-    private static func rowByRow(_ lines: [Line], image: CGImage, ink: Ink) async -> [Line] {
+    private static func rowByRow(_ lines: [Line], image: CGImage, ink: Ink) async throws -> [Line] {
         let heights = lines.map { $0.maxY - $0.minY }.sorted()
         let usual = heights[heights.count / 2]
         // Capitals and figures stand lower than words with their tails, so a line of words is measured against the others.
@@ -235,7 +266,7 @@ enum PictureSheet {
                 out.append(line)
             }
         }
-        let reads = await recognise(bands.map { crop(image, $0, pad: Int($0.height)) })
+        let reads = try await recognise(bands.map { crop(image, $0, pad: Int($0.height)) })
         // A crop's margin takes in the rows above and below the band, which are read whole elsewhere.
         for (band, got) in zip(bands, reads) {
             for line in onPage(got, readIn: band) where band.minY...band.maxY ~= (line.minY + line.maxY) / 2 {
@@ -344,23 +375,23 @@ enum PictureSheet {
     private static let turns = ReadingTurns(4)
 
     /// Each picture read, the results in the order given; a missing picture reads as nothing.
-    static func recognise(_ images: [CGImage?]) async -> [[Line]] {
-        await withTaskGroup(of: (Int, [Line]).self) { group in
+    static func recognise(_ images: [CGImage?]) async throws -> [[Line]] {
+        try await withThrowingTaskGroup(of: (Int, [Line]).self) { group in
             for (index, image) in images.enumerated() {
                 group.addTask {
                     guard let image else { return (index, []) }
-                    return (index, await recognise(image))
+                    return (index, try await recognise(image))
                 }
             }
             var results = [[Line]](repeating: [], count: images.count)
-            for await (index, lines) in group { results[index] = lines }
+            for try await (index, lines) in group { results[index] = lines }
             return results
         }
     }
 
     /// Lines with the box of each word. The text is read with the minimum text height lowered to nothing, so the small chords above the
     /// words are read too; the older request class reads fewer of them.
-    private static func recognise(_ image: CGImage) async -> [Line] {
+    private static func recognise(_ image: CGImage) async throws -> [Line] {
         var request = RecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = false  // chord names and lyrics' own spellings are not words to correct
@@ -368,8 +399,10 @@ enum PictureSheet {
         request.recognitionLanguages = [Locale.Language(identifier: "en-US")]
         request.minimumTextHeightFraction = 0
         await turns.take()
-        let observations = (try? await request.perform(on: image)) ?? []
+        let read: Result<[RecognizedTextObservation], any Error>
+        do { read = .success(try await request.perform(on: image)) } catch { read = .failure(error) }
         await turns.give()
+        let observations = try read.get()
         let width = CGFloat(image.width)
         let height = CGFloat(image.height)
         return observations.compactMap { observation -> Line? in
@@ -408,7 +441,8 @@ enum PictureSheet {
         }
     }
 
-    /// Runs an async job to its end on the thread that asks; the reader is only ever called off the main thread or in tests.
+    /// Runs an async job to its end on the thread that asks; the reader is only ever called off the main thread or in tests. Vision
+    /// needs a thread of Swift's shared pool to finish, so callers must never hold all of those at once.
     private static func blocking<T: Sendable>(_ job: @escaping @Sendable () async -> T) -> T {
         let box = Box<T>()
         let done = DispatchSemaphore(value: 0)
@@ -460,9 +494,9 @@ enum PictureSheet {
     // MARK: Chart
 
     /// Runs, lines, columns and chord placement as the SongSelect PDF reader does them, on the recognised lines of every page.
-    static func chart(pages: [(lines: [Line], size: CGSize)], previews: [CGImage]) -> Reading? {
+    static func chart(pages: [(lines: [Line], size: CGSize)], previews: [CGImage], unread: [Int] = []) -> Reading? {
         var builder = SongSelectPDF.ChartBuilder()
-        var reading = Reading(previews: previews)
+        var reading = Reading(previews: previews, unreadPages: unread)
         for (pageIndex, page) in pages.enumerated() {
             guard page.size.width > 0 else { continue }
             let scale = 612 / page.size.width
@@ -796,6 +830,13 @@ struct Ink {
             }
         }
         dark = pixels.map { Int($0) < paper - 70 }
+    }
+
+    /// Whether any ink stands in this part of the page.
+    func isDark(in part: CGRect) -> Bool {
+        let part = part.intersection(CGRect(x: 0, y: 0, width: width, height: height))
+        guard !part.isEmpty else { return false }
+        return (Int(part.minY)..<Int(part.maxY)).contains { y in dark[(y * width + Int(part.minX))..<(y * width + Int(part.maxX))].contains(true) }
     }
 
     /// Clusters of ink the recognised boxes do not cover: connected marks, joined when close on one row.

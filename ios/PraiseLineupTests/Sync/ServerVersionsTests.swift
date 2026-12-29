@@ -18,8 +18,8 @@ final class ServerVersionsTests: SyncTestCase {
         SyncStub.routes[revisionsPath] = { _ in (200, self.revisionsJSON) }
         let list = try await listed(engine, song)
         XCTAssertEqual(list.map(\.number), [3, 1], "newest first, numbered as the server numbers them")
-        XCTAssertEqual(list[0].song.chordPro, "{title: Holy}\n[G]Holy holy")
-        XCTAssertEqual(list[1].song.chordPro, "{title: Holy}\n[D]Holy")
+        XCTAssertEqual(list[0].song.chordPro, "{title: Holy}\n{copyright: Public domain}\n[G]Holy holy")
+        XCTAssertEqual(list[1].song.chordPro, "{title: Holy}\n{copyright: Public domain}\n[D]Holy")
         XCTAssertEqual(list[0].song.id, song)
         XCTAssertEqual(list[0].song.title, store.song(song)?.title, "the rest of the song stays as it is now")
     }
@@ -94,8 +94,8 @@ final class ServerVersionsTests: SyncTestCase {
 
         let shown = SongRevision.merged(server: fromServer, device: store.revisions(of: song))
         XCTAssertEqual(shown.map(\.number), [2, nil, 1], "the server's newest, my kept edit from the clash, the server's first")
-        XCTAssertEqual(shown[1].song.chordPro, "{title: Holy}\n[D]Holy mine")
-        XCTAssertEqual(shown.filter { $0.song.chordPro == theirsChart }.count, 1, "theirs is listed once")
+        XCTAssertEqual(shown[1].song.chordPro, "{title: Holy}\n{copyright: Public domain}\n[D]Holy mine")
+        XCTAssertEqual(shown.filter { $0.song.chordPro == "{title: Holy}\n{copyright: Public domain}\n[D]Holy theirs" }.count, 1, "theirs is listed once")
     }
 
     /// Intent (the captain's decision on the gate's review): offline, the Versions sheet says the server could not be reached and offers

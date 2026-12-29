@@ -154,6 +154,7 @@ final class LicensedCatalogTests: SyncTestCase {
         let body = try XCTUnwrap(CatalogSongBody(chart: chart, licensor: " PraiseCharts ", licenceReference: "INV-2026-01", until: nil))
         XCTAssertEqual(body.title, "Probe Anthem")
         XCTAssertEqual(body.artist, "Probe Writers")
+        XCTAssertEqual(body.writers, "Probe Writers", "the churches' copy prints this field, so it names the writer too (PRD section 8, rule 2)")
         XCTAssertEqual(body.key, "G")
         XCTAssertEqual(body.tempo, 72)
         XCTAssertEqual(body.copyright, "© 2024 Probe Music")

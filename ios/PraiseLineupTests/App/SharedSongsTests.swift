@@ -92,7 +92,7 @@ final class SharedSongsTests: XCTestCase {
     func testHeldIsDecidedByTheImportReviewsRule() {
         var withNumber = song
         withNumber.id = "other-id"
-        withNumber.credits = ["CCLI Song #22025"]
+        withNumber.chordPro = "{ccli: 22025}\n" + song.chordPro
         XCTAssertTrue(SongImport.isHeld(song, ids: [song.id], ccli: []))
         XCTAssertTrue(SongImport.isHeld(withNumber, ids: [], ccli: ["22025"]), "the same CCLI number is the same song")
         XCTAssertFalse(SongImport.isHeld(song, ids: ["cho-other"], ccli: ["1"]))
