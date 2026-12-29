@@ -10,7 +10,10 @@ extension Store {
     /// Replaces this person's away ranges, leaving out those that have ended. For a signed-in person the list stays marked unsent until the
     /// server has it. That holds with no group open too, or the first full round once one opens would bring the server's older list back.
     /// Before the server's list was ever read here, the ranges are only what was added on this phone, and wait for that read instead.
+    /// Once the server has ended the sign-in the kept list is hidden and still that person's: a change then would start from an empty
+    /// list, file it under nobody and take the kept one's place, unsent days included, so nothing changes until they sign in again.
     func setMyAway(_ ranges: [AwayRange]) {
+        if case .ended = state.session { return }
         let kept = Array(Set(ranges.filter { !$0.hasEnded() })).sorted()
         let unread = awayNeverRead
         mutate { $0.myAway = MyAway(userID: $0.account?.user.id, ranges: kept, unsent: $0.account != nil && !unread ? true : nil, unread: unread ? true : nil) }

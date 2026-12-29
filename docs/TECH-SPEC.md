@@ -190,6 +190,7 @@ Only the account and sync code call `APIClient`.
     Days added on a phone that has never read the person's list, such as a new phone whose first full refresh is slow or fails, are not sent as the list (issue #1592, `docs/state-machines/AwayFirstRead.tla`): they wait marked `MyAway.unread`, join the server's days at the first read, and the joined list goes in the next round.
     A server without the route (404) keeps the list unsent until a full round finds it; any other refusal (such as more than 100 ranges) brings the server's copy back and Settings' sync line says why.
     Signing out clears the list.
+    While the server has ended the sign-in, the list stays on the phone under that person, hidden, and nothing changes it (`Store.setMyAway`); the same person signing in again finds it as it was, an unsent change still to be sent (issue #1544, `docs/state-machines/AwayDates.tla`).
     A range is two Gregorian day names (YYYY-MM-DD) read in the phone's time zone, so a time zone never moves one.
     A leader's full refresh reads the group's members' ranges that have not ended into `SyncState.away`; the Schedule shows an "N away" badge on a date and "Ruth is away" on her part, and the rota editor names who is away that day and marks their chips.
     A member sees only their own.
