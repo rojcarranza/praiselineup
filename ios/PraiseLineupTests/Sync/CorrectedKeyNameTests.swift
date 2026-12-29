@@ -253,25 +253,28 @@ final class CorrectedKeyNameTests: SyncTestCase {
     }
 
     /// The first save of a song Anna typed loses its answer, and a leader corrects the name of the stored song. Sent again, the save is answered
-    /// with the server's id and the corrected name at once, and her key and drawing go by both.
+    /// with the server's id and the corrected name at once, and her key and drawing go by both, also when she drew it in an older app.
     func testANewSongsFirstSaveIsAnsweredWithTheCorrectedName() async throws {
-        server.start(holdingTheSong: false)
-        let anna = await phone("Anna's phone", of: me)
-        let typed = Song(id: "typed-holy", title: "Holy", artist: "", key: "G", time: "4/4", bpm: 92, chordPro: server.song["chordpro"] as! String)
-        anna.store.add(typed)
-        anna.store.update(typed.id) { $0.choose("A", on: typed) }
-        anna.store.setInk([stroke(over: chords(typed, in: "A"))], for: typed.id, key: "A", capo: 0, lyricsOnly: false)
-        SyncStub.lostAnswers = ["POST churches/\(church)/songs"]
-        await anna.engine.syncNow()
-        XCTAssertEqual(SyncStub.lostAnswers, [], "the song was not sent")
-        XCTAssertNotNil(anna.store.song(typed.id), "the answer came")
-        let leader = await phone("the leader's phone", of: other)
-        correct(leader, to: "D")
-        await settle([leader, anna])
-        XCTAssertEqual(anna.store.song(song)?.key, "D")
-        XCTAssertEqual(anna.store.prefs(song).key, "E")
-        XCTAssertEqual(anna.store.ink(song, key: "E", capo: 0, lyricsOnly: false)?.groups.count, 1)
-        shown(on: anna, "answered with the corrected song")
+        for older in [false, true] {
+            server.start(holdingTheSong: false)
+            let anna = await phone("Anna's phone", of: me)
+            let typed = Song(id: "typed-holy", title: "Holy", artist: "", key: "G", time: "4/4", bpm: 92, chordPro: server.song["chordpro"] as! String)
+            anna.store.add(typed)
+            anna.store.update(typed.id) { $0.choose("A", on: typed) }
+            anna.store.setInk([stroke(over: chords(typed, in: "A"))], for: typed.id, key: "A", capo: 0, lyricsOnly: false)
+            if older { anna.store.mutate { state in state.ink[typed.id] = state.ink[typed.id]?.map { InkLayer(old: $0) } } }
+            SyncStub.lostAnswers = ["POST churches/\(church)/songs"]
+            await anna.engine.syncNow()
+            XCTAssertEqual(SyncStub.lostAnswers, [], "the song was not sent")
+            XCTAssertNotNil(anna.store.song(typed.id), "the answer came")
+            let leader = await phone("the leader's phone", of: other)
+            correct(leader, to: "D")
+            await settle([leader, anna])
+            XCTAssertEqual(anna.store.song(song)?.key, "D")
+            XCTAssertEqual(anna.store.prefs(song).key, "E")
+            XCTAssertEqual(anna.store.ink(song, key: "E", capo: 0, lyricsOnly: false)?.groups.count, 1, "older app: \(older)")
+            shown(on: anna, "answered with the corrected song, older app: \(older)")
+        }
     }
 
     // MARK: Apps from before drawings named their chart
@@ -405,11 +408,13 @@ final class CorrectedKeyNameTests: SyncTestCase {
 
     // MARK: A correction while something is on its way
 
-    /// The leader draws and corrects the name while the drawing is being sent: the server's answer still finds the drawing it is for, so no
-    /// second note is made.
-    func testACorrectionWhileADrawingIsBeingSentLeavesOneNote() async throws {
+    /// The leader draws in G and in C, and corrects the name while the first is being sent, so C is called G then: the name the first went
+    /// out under. The connection drops before the phone reads the notes back, so only the server's answers say whose note is whose. The next
+    /// stroke must go to its own note, or it writes over the other drawing.
+    func testACorrectionWhileADrawingIsBeingSentLeavesEachItsOwnNote() async throws {
         let leader = await phone("the leader's phone", of: me)
         draw(leader)
+        draw(leader, in: "C")
         let path = "POST churches/\(church)/songs/\(song)/notes"
         let post = try XCTUnwrap(SyncStub.routes[path])
         SyncStub.routes[path] = { [self] body in
@@ -417,11 +422,37 @@ final class CorrectedKeyNameTests: SyncTestCase {
             correct(leader, to: "D")
             return post(body)
         }
+        let read = "GET churches/\(church)/changes"
+        let changes = SyncStub.routes[read]
+        SyncStub.routes[read] = { _ in (503, #"{"error":true,"reason":"Service Unavailable"}"#) }
+        await sync(leader)
+        SyncStub.routes[read] = changes
+        XCTAssertEqual(server.held.count, 2)
+        assertOneNoteEach(on: leader, "corrected during the send")
+        draw(leader, in: "G")
+        await settle([leader])
+        XCTAssertEqual(server.held.count, 2)
+        assertOneNoteEach(on: leader, "drawn again")
+        XCTAssertEqual(leader.store.ink(song, key: "D", capo: 0, lyricsOnly: false)?.groups.count, 1, "the drawing in the song's key is gone")
+        XCTAssertEqual(leader.store.ink(song, key: "G", capo: 0, lyricsOnly: false)?.groups.count, 2)
+        shown(on: leader, "drawn again")
+    }
+
+    /// The server took the drawing but its answer was lost, and the leader corrects the name before the phone sends it again. The phone finds
+    /// the note it made, which still says G, rather than making a second one.
+    func testADrawingSentAgainAfterACorrectionFindsTheNoteItMade() async throws {
+        let leader = await phone("the leader's phone", of: me)
+        draw(leader)
+        SyncStub.lostAnswers = ["POST churches/\(church)/songs/\(song)/notes"]
+        await leader.engine.syncNow()
+        XCTAssertEqual(SyncStub.lostAnswers, [], "the drawing was not sent")
+        XCTAssertEqual(leader.store.inkLayers(song).map(\.noteID), [nil], "the answer came")
+        correct(leader, to: "D")
         await settle([leader])
         XCTAssertEqual(server.held.count, 1)
-        assertOneNoteEach(on: leader, "corrected during the send")
+        assertOneNoteEach(on: leader, "sent again")
         XCTAssertEqual(leader.store.ink(song, key: "D", capo: 0, lyricsOnly: false)?.groups.count, 1)
-        shown(on: leader, "corrected during the send")
+        shown(on: leader, "sent again")
     }
 
     /// A teammate changed the tempo while the leader corrected the name. The team's copy, still in G, is the library's until the leader picks.
