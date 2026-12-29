@@ -91,9 +91,10 @@ final class EndedSignInSaveTests: SyncTestCase {
             }
             let puts = serverTakesTheSong()
             await signInAgain(account)
-            XCTAssertEqual(store.song(song)?.chordPro, "{title: Holy}\n[Bm]Holy", "the change is in the group's song before any sync, \(way)")
+            let saved = "{title: Holy}\n{copyright: Public domain}\n[Bm]Holy"
+            XCTAssertEqual(store.song(song)?.chordPro, saved, "the change is in the group's song before any sync, \(way)")
             await engine.syncNow()
-            XCTAssertEqual(puts().map { $0["chordpro"] as? String }, ["{title: Holy}\n[Bm]Holy"], way)
+            XCTAssertEqual(puts().map { $0["chordpro"] as? String }, [saved], way)
             XCTAssertEqual(puts().map { $0["baseVersion"] as? Int }, [1], "on the version the leader opened, \(way)")
             XCTAssertEqual(store.outbox, [], way)
             try? FileManager.default.removeItem(at: dir)
@@ -112,7 +113,7 @@ final class EndedSignInSaveTests: SyncTestCase {
         await signInAgain(account)
         await engine.syncNow()
         let question = try XCTUnwrap(store.conflicts.first)
-        XCTAssertEqual(question.mine.chordPro, "{title: Holy}\n[Bm]Holy")
+        XCTAssertEqual(question.mine.chordPro, "{title: Holy}\n{copyright: Public domain}\n[Bm]Holy")
         XCTAssertTrue(question.theirs.chordPro.contains(theirsWords))
     }
 
@@ -132,7 +133,7 @@ final class EndedSignInSaveTests: SyncTestCase {
             assertHidden(store, way)
             await signInAgain(account)
             let question = try XCTUnwrap(store.conflicts.first, way)
-            XCTAssertEqual(question.mine.chordPro, "{title: Holy}\n[Bm]Holy", way)
+            XCTAssertEqual(question.mine.chordPro, "{title: Holy}\n{copyright: Public domain}\n[Bm]Holy", way)
             XCTAssertEqual(question.state, removed ? .songGone : .open, way)
             try? FileManager.default.removeItem(at: dir)
         }
@@ -154,7 +155,7 @@ final class EndedSignInSaveTests: SyncTestCase {
         let puts = sent(to: "PUT churches/\(church)/songs/\(made)") { (200, storedSong(from: $0, id: made, version: 2)) }
         await signInAgain(account)
         await engine.syncNow()
-        XCTAssertEqual(store.song(made)?.chordPro, "[Bm]Evening")
+        XCTAssertEqual(store.song(made)?.chordPro, "{artist: Anna}\n{copyright: Public domain}\n[Bm]Evening")
         XCTAssertEqual(puts().count, 1)
     }
 

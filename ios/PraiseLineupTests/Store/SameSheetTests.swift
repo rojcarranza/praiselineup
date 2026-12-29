@@ -56,9 +56,10 @@ final class SameSheetTests: SyncTestCase {
         Song(id: id, title: "Evening Song", artist: "Anna", key: "D", time: "4/4", bpm: 80, chordPro: chart)
     }
 
-    /// The charts a library holds on the phone; nil is the person's own songs.
+    /// The words of the charts a library holds on the phone, below the credits the app writes into a chart; nil is the person's own songs.
     private func charts(_ store: Store, in group: UUID?) -> [String] {
-        (group.map { store.state.groups[$0.uuidString]?.rows.songs ?? [] } ?? store.state.ownSongs).map(\.chordPro)
+        let songs = group.map { store.state.groups[$0.uuidString]?.rows.songs ?? [] } ?? store.state.ownSongs
+        return songs.compactMap { $0.chordPro.split(separator: "\n").last.map(String.init) }
     }
 
     private func sendAll(_ store: Store, _ engine: SyncEngine) async {

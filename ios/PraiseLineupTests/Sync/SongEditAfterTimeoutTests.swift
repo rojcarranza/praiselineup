@@ -173,7 +173,7 @@ final class SongEditAfterTimeoutTests: SyncTestCase {
         sends.refuses = true
         await engine.syncNow()
         sends.refuses = false
-        let edited = "{title: Holy}\n[G]Holy edited"
+        let edited = "{title: Holy}\n{copyright: Public domain}\n[G]Holy edited"
         save(edited, store)
         await engine.syncNow()
         XCTAssertEqual(sends.keys.count, 3, "lost, refused, then sent with the edit")
@@ -193,7 +193,7 @@ final class SongEditAfterTimeoutTests: SyncTestCase {
         XCTAssertEqual(sends.keys.count, 1, "the phone sent nothing")
         XCTAssertNotNil(store.lastRefusal)
         store.mutate { $0.account?.church?.role = .leader }
-        let edited = "{title: Holy}\n[G]Holy edited"
+        let edited = "{title: Holy}\n{copyright: Public domain}\n[G]Holy edited"
         save(edited, store)
         await engine.syncNow()
         XCTAssertEqual(sends.keys.count, 2, "lost, then sent with the edit")

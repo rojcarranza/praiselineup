@@ -70,7 +70,7 @@ final class DeletedSongEditTests: SyncTestCase {
                 XCTAssertTrue(page.saveAsNew(in: store), way)
                 let new = try XCTUnwrap(store.song(Self.id), way)
                 XCTAssertEqual(new.own, true, way)
-                XCTAssertEqual(new.chordPro, forEveryone ? "[D]Holy, [Bm]holy, [A]holy\nLord God Almighty" : typed().chordPro, way)
+                XCTAssertEqual(new.chordPro, forEveryone ? "{copyright: Public domain}\n[D]Holy, [Bm]holy, [A]holy\nLord God Almighty" : typed().chordPro, way)
                 XCTAssertEqual(store.addedChords(Self.id).map(\.chord), forMe ? ["G"] : [], way)
                 XCTAssertEqual(store.lineNotes(Self.id).map(\.text), ["softly here"], way)
                 let segment = forEveryone ? 2 : 1

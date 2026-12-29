@@ -125,7 +125,7 @@ final class DateListTests: SyncTestCase {
         let play = try XCTUnwrap(run.play)
         let shown = StageRun.songs(for: play.songIDs, lineup: store.stageSongs(on: play.dateID), library: store.song)
         XCTAssertEqual(shown.map(\.title), ["Holy"])
-        XCTAssertEqual(shown.map(\.chordPro), ["{title: Holy}\n[D]Holy"])
+        XCTAssertEqual(shown.map(\.chordPro), ["{title: Holy}\n{copyright: Public domain}\n[D]Holy"])
     }
 
     /// `/changes` repeats a ready mark to the phone that made it, but nobody asks it for a group that is not open, and the date list the group
