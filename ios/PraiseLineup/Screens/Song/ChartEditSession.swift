@@ -64,7 +64,7 @@ struct ChartEditSession: Equatable {
     private(set) var focus: Focus = .none
     /// The place a sheet is on its way to, for the moment between one sheet closing and the next opening. Anything else the person does ends it.
     private(set) var arriving: Focus?
-    /// The server's version of the song when the session opened (PLS-492, Newer chart); nil for a song the server does not hold yet.
+    /// The server's version of the song when the session opened (PLS-492, Newer chart); nil for a song the server did not hold then.
     private(set) var base: Int?
 
     init(song: Song, marks: [ChordMark], added: [AddedChord] = [], scope: Scope, mayChangeTeam: Bool = true, base: Int? = nil) {
@@ -209,31 +209,41 @@ struct ChartEditSession: Equatable {
         future = []
     }
 
-    // MARK: A newer chart
+    // MARK: A newer version of the song
 
-    /// What Save does, as far as the server's copy goes: `saveSong` queues the team's chart, `saveMarks` keeps this person's marks only,
-    /// `conflict` hands both charts to the question of whose to keep, and `nothing` means there is nothing to save.
-    enum SaveEffect: Equatable { case saveSong, saveMarks, conflict, nothing }
+    /// What Save does, as far as the server's copy goes: `saveSong` queues the team's song, `saveMarks` keeps this person's marks only,
+    /// `conflict` hands both versions to the question of whose to keep, `askAsNew` asks whether the change becomes a new song, and `nothing`
+    /// means there is nothing to save.
+    enum SaveEffect: Equatable { case saveSong, saveMarks, conflict, askAsNew, nothing }
 
-    /// Whether the team's chart moved on while this session was open: the server's version is not the one the session opened on, and the
-    /// chart the library holds is not the one this session last saved. A version that only moved because this session's own save was
-    /// answered leaves the chart as it was, so it is not behind. A song the server first held while the session was open has no version to
-    /// compare, so its chart alone decides. `stored` and `version` are the library's song and its server version now.
+    /// Whether a teammate changed the song while this session was open: the server's version is not the one the session opened on, and the
+    /// song the library holds is not the one this session last saved. A song the server first held while the session was open has no version
+    /// to compare, so its words alone decide. `stored` and `version` are the library's song and its server version now.
     func isBehind(stored: Song?, version: Int?) -> Bool {
-        guard let version, version != base, let stored else { return false }
-        return stored.chordPro != saved.song.chordPro
+        opening.isBehind(stored: stored, version: version)
     }
 
-    /// The one rule for Save: a change to the team's chart made on an old copy is never sent over a teammate's newer one unasked.
+    /// Whether the song was deleted while this session was open and the server never held it, so there is no version to put beside the draft in
+    /// the question of whose to keep: a song of the person's own, or one of the group's that was not sent yet.
+    func isGone(stored: Song?) -> Bool { stored == nil && mayChangeTeam && !isBehind(stored: nil, version: nil) }
+
+    /// Its chords are the draft's, which sit on the chart Save would send.
+    var opening: SongEditorOpening { SongEditorOpening(song: saved.song, version: base, chords: MyChords(marks: marks, added: added)) }
+
+    /// The one rule for Save: a song edited on an old copy is never sent over a teammate's newer one unasked, and a deleted one never comes
+    /// back unasked.
     func save(stored: Song?, version: Int?) -> SaveEffect {
+        if hasChanges, isGone(stored: stored) { return .askAsNew }
         if songChanged, mayChangeTeam { return isBehind(stored: stored, version: version) ? .conflict : .saveSong }
         return marksChanged ? .saveMarks : .nothing
     }
 
-    /// The song's first save was answered while the session was open, and the server's id replaced the local one: every copy the session
-    /// holds follows it, so Save never adds the song a second time.
+    /// The song goes by another id: its first save was answered while the session was open, and the server's id replaced the local one, or a
+    /// removed song was brought back as a new one. Every copy the session holds follows it, so Save never adds the song a second time. The
+    /// version it opened on goes, since the new id counts its own from 1.
     mutating func follow(id: String) {
         guard song.id != id else { return }
+        base = nil
         saved.song.id = id
         draft.song.id = id
         for i in past.indices { past[i].song.id = id }

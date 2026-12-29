@@ -12,6 +12,10 @@ final class AppNav {
     private(set) var library: LibraryPages
     private(set) var tools: ToolsPlace
     private(set) var groupPage: Bool
+    /// Counts the times all of them were sent back, by a sign-out or Start over. The shells take it as their id, so their stacks are made
+    /// anew rather than emptied: iOS refuses to take pages off a stack while the question about unsaved work comes up over it, and never
+    /// tries again, which leaves a blank page.
+    private(set) var signOuts = 0
     @ObservationIgnored private let facts: NavFacts
 
     init(_ place: AppPlace = AppPlace(), facts: NavFacts) {
@@ -35,6 +39,7 @@ final class AppNav {
         if library != next.library { library = next.library }
         if tools != next.tools { tools = next.tools }
         if groupPage != next.groupPage { groupPage = next.groupPage }
+        if event == .signedOut { signOuts += 1 }
     }
 
     // MARK: What Tools binds to
@@ -68,6 +73,15 @@ final class AppNav {
 
     /// What a page of the first tab calls to open the next one: the same value on every redraw, as `ShellActions` has it.
     @ObservationIgnored private(set) lazy var openPage: @MainActor @Sendable (DateRoute) -> Void = { [unowned self] in send(.opened($0)) }
+}
+
+extension AppNav {
+    /// The person's pick on "your version or theirs". A song they bring back is a new one, and the page they were editing on goes to it: an
+    /// archived song stays on the phone for the dates that played it, so the page would go on showing it without their change.
+    func answer(_ conflict: SongConflict, with choice: SongConflict.Choice, in store: Store) {
+        guard let new = store.resolve(conflict, choosing: choice) else { return }
+        send(.songBroughtBack(removed: conflict.id, as: new))
+    }
 }
 
 extension NavFacts {

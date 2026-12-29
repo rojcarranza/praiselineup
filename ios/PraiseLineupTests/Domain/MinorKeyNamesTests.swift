@@ -110,36 +110,41 @@ final class MinorKeyNamesTests: XCTestCase {
         XCTAssertEqual(store.inkLayers("three-kings").first?.noteID, "note-gm", "forgetting the note under G touched the layer under Gm")
     }
 
-    /// A leader shared the drawing kept under "G", then drew again under "Gm": the view still reads as shared, and folding the two keeps the
-    /// shared note teammates see rather than deleting it.
-    func testFoldingDrawingsKeptUnderBothNamesKeepsTheShare() {
+    /// Intent (PRD 6.6 rule 3): a private drawing is shown to nobody else until its author shares it. The person's next change folds what the
+    /// view shows into one layer, so that one stays shared only when every drawing in it was. Every mix of a layer under "G" and one under
+    /// "Gm", each missing, private, shared, or erased and waiting for the server to hear it.
+    func testDrawingLeavesTheViewSharedOnlyWhenEveryDrawingItShowedWasShared() {
+        let kinds: [(shared: Bool, erased: Bool)?] = [nil, (false, false), (true, false), (false, true), (true, true)]
         let store = Store(directory: nil)
-        let first = drawing(0)
-        let second = drawing(20)
-        let third = drawing(40)
-        store.mutate {
-            $0.ink = [
-                "three-kings": [
-                    InkLayer(
-                        key: "G", capo: 0, lyricsOnly: false, groups: [first], noteID: "note-g",
-                        lineupSongID: "lineup-song-1", shared: true),
-                    InkLayer(key: "Gm", capo: 0, lyricsOnly: false, groups: [second], noteID: "note-gm"),
-                ]
-            ]
-        }
-        let shown = store.ink("three-kings", key: "Gm", capo: 0, lyricsOnly: false)
-        XCTAssertEqual(shown?.shared, true, "the Share switch reads off while teammates still see the drawing")
-        XCTAssertEqual(shown?.groups, [first, second])
+        let added = drawing(40)
+        for g in kinds {
+            for gm in kinds {
+                let layers = [("G", g, 0.0), ("Gm", gm, 20.0)].compactMap { key, kind, x in
+                    kind.map {
+                        InkLayer(
+                            key: key, capo: 0, lyricsOnly: false, groups: $0.erased ? [] : [drawing(x)], noteID: "note-\(key)",
+                            lineupSongID: $0.shared ? "lineup-song-1" : nil, shared: $0.shared)
+                    }
+                }
+                store.mutate { $0.ink = ["three-kings": layers] }
+                let live = [g, gm].compactMap { $0 }.filter { !$0.erased }
+                let expected = !live.isEmpty && !live.contains { !$0.shared }
+                let shown = store.ink("three-kings", key: "Gm", capo: 0, lyricsOnly: false)
+                XCTAssertEqual(
+                    shown?.shared == true, live.contains { $0.shared },
+                    "the Share switch reads otherwise than what teammates see, for G \(String(describing: g)) and Gm \(String(describing: gm))")
+                let all = (shown?.groups ?? []) + [added]
+                store.setInk(all, for: "three-kings", key: "Gm", capo: 0, lyricsOnly: false)
+                let kept = store.inkLayers("three-kings").filter { !$0.groups.isEmpty }
+                XCTAssertEqual(kept.map(\.groups), [all], "the view keeps one drawing")
+                XCTAssertEqual(kept.first?.shared == true, expected, "after drawing, for G \(String(describing: g)) and Gm \(String(describing: gm))")
 
-        store.setInk([first, second, third], for: "three-kings", key: "Gm", capo: 0, lyricsOnly: false)
-        let layers = store.inkLayers("three-kings")
-        let g = layers.first { $0.key == "G" }
-        let gm = layers.first { $0.key == "Gm" }
-        XCTAssertEqual(g?.groups, [first, second, third], "the shared drawing was emptied, so its note is deleted for the team")
-        XCTAssertEqual(g?.noteID, "note-g")
-        XCTAssertEqual(g?.lineupSongID, "lineup-song-1")
-        XCTAssertEqual(g?.shared, true)
-        XCTAssertEqual(gm?.groups, [])
-        XCTAssertEqual(gm?.noteID, "note-gm")
+                store.mutate { $0.ink = ["three-kings": layers] }
+                store.setInkShared(false, for: "three-kings", key: "Gm", capo: 0, lyricsOnly: false, lineupSongID: "lineup-song-1")
+                XCTAssertFalse(
+                    store.inkLayers("three-kings").contains { $0.shared == true && !$0.groups.isEmpty },
+                    "the switch off left a drawing shared, for G \(String(describing: g)) and Gm \(String(describing: gm))")
+            }
+        }
     }
 }

@@ -8,13 +8,14 @@ import Foundation
 //   token                        Apple gives this launch of the app the phone's push token
 //   in <anna|ben>, out, erase    a person signs in, signs out keeping their songs, or signs out and erases the phone
 //   mute <kind>                  the person mutes a kind of push
-//   active, reopen               the app comes back to the front, or was closed and is opened again, with no token until Apple gives it one
+//   active, reopen               the app comes back to the front, or was closed and is opened again, before Apple gives this launch the token
 //   offline, online              the phone's connection
 //   lose, unheard, fail or hold, then register or unregister
 //                                the next one never reaches the server, is done but its answer is lost, is answered with a 503, or waits
 //   go                           the waiting request reaches the server
 //
-// It prints whom the server pushes to on the phone in the end, or the step after which the rule was broken.
+// It prints whom the server pushes to on the phone in the end and whose old sign-ins it still accepts, or the step after which the rule was
+// broken.
 
 setvbuf(stdout, nil, _IOLBF, 0)
 let folder = FileManager.default.temporaryDirectory.appendingPathComponent("push-\(UUID().uuidString)")
@@ -47,7 +48,9 @@ var number = 0
         }
     }
     precondition(server.troubles.isEmpty && server.held == nil, "a step waits for a request that never came")
-    return server.row.map { "pushes to \(([$0.person] + $0.muted).joined(separator: " without "))" } ?? "pushes to nobody"
+    let left = Set(server.alive.filter { $0.key != phone.session }.values).sorted()
+    return (server.row.map { "pushes to \(([$0.person] + $0.muted).joined(separator: " without "))" } ?? "pushes to nobody")
+        + (left.isEmpty ? "" : ", still accepts an old sign-in of \(left.joined(separator: " and "))")
 }
 
 while let line = readLine() {

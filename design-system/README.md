@@ -43,6 +43,13 @@ The delivered files sit one folder down so that this README stays the project's 
   Check the song's tempo."
   It stands while the tempo is wrong and wraps at large text sizes.
   There is no Time chords button: every phone times a song by itself.
+- A new date or group song the server refused differs from `delivered/` until the Claude Design page is updated (issue #1510, built in the app first and recorded here; the design draws neither): it takes the words and colour a refused post and church event already have.
+  Home's next date card, a folded Schedule date and a Library row say "Not sent" in the danger colour, the last two as a compact danger badge, and Home's other rows end their second line with it.
+  An open Schedule date, the date's page and This Sunday say "Not sent. The team has not seen this date." with the server's reason under it, and a small destructive Delete for somebody who no longer leads.
+- A church event the server refused, on its own page, differs from `delivered/` until the Claude Design page is updated (issue #1572, built in the app first and recorded here): for the person who made it and no longer leads, the page shows "Delete this event" in the danger colour alone, without Edit, and its question says the event is only on this device.
+- Edit chart on a song changed or removed meanwhile differs from `delivered/` until the Claude Design page is updated (issues #1485 and #1570, built in the app first and recorded here; the design draws neither): an info banner (`PLBanner`, `info` tone and icon) stands above the chart and says what happened and what Save will do.
+  It reads "The team's song changed while you were editing. Saving for everyone asks which one to keep.", "This song was removed while you were editing. Saving for everyone asks whether to bring it back." or, for a song the server never held, "The song you opened is no longer in the library. Saving makes a new song."
+  Save on that last one asks, in the system's alert, "This song was removed", with Save as a new song and Keep editing; when the person was leaving Edit chart it also offers a destructive Discard changes.
 - The song dock's width joins the two rules of `delivered/` (`ui_kits/ios/SongScreen.jsx`): 12 points from each side of the song's column, as on an iPhone, and on an iPad at most 500 points, centred.
   The design draws an iPad dock only in a column wider than that; upright with the Library beside the song an iPad Pro 11's column is 461 points, where the 500-point rule alone filled it edge to edge.
   The Listen strip, the click's bar, a drummer's tempo panel and Edit chart's bar take the same width.
@@ -114,6 +121,11 @@ The delivered files sit one folder down so that this README stays the project's 
   Step one's two buttons carry no icons, in the app and in `delivered/`: with the file-music and plus icons, the pair no longer fits side by side on an iPhone at the default text size.
   A leader's picker for a group reads "Songs you add go into the library of <group>, for everyone in it.", as the app does, so the line also works for a church and for a name ending in s.
   The Claude Design page's First songs component matches: no icons on step one's buttons, and the same group line.
+
+- Who serves, a former member (issue #1590): `delivered/components/groups/who-serves.card.html` draws the row of somebody who served on a date that has started and has left the group since: Former member in the name's place and a plain person icon in the avatar's, in light and dark, in Edit, when they had said they could not come and at a large text size, beside a coming date where their part is open.
+  Its rules are in `WhoServes.prompt.md` beside it.
+  It is on the Claude Design page as the WhoServes component (group Groups, `components/WhoServes`), with the same drawing and the same rules.
+  The app builds it in `Screens/Lineup/ScheduleScreen.swift` (`RoleRow`).
 
 - Song order (PLS-750): `delivered/components/music/song-order.card.html` draws the order a song is played in as a strip of soft section tags joined by arrows under the song's title (the written order, or the team's), the Song order sheet (headed "As the recording sings it" in the same footnote line while a recording times the song) for someone who may change the team's chart (drag to move, Add a section, remove a section played more than once, Back to written order, Save) and read only for everyone else, the Display sheet's Song order switch (On every song) and the strip in stage mode.
   It is on the Claude Design page as the Song order component (group Music, `components/SongOrder`); the sheet opened on a recording's order is its own state there and on the card since PLS-1108.

@@ -1,5 +1,5 @@
-// `GroupEventsUITests` adds, edits and deletes an event as a leader, reads as a member and finds the Calendar link
-// as a church admin (`PL_SHOTS_DIR` photographs them).
+// `GroupEventsUITests` adds, edits and deletes an event as a leader, reads as a member, deletes a refused event as a member and finds the
+// Calendar link as a church admin (`PL_SHOTS_DIR` photographs them).
 
 import XCTest
 
@@ -56,6 +56,28 @@ final class GroupEventsUITests: UITestCase {
         XCTAssertFalse(app.buttons["delete-church-event"].exists)
     }
 
+    /// Intent (issue #1572): somebody who no longer leads the church can delete an event of theirs that the server refused and only their
+    /// phone holds; the church's own events stay a leader's to delete.
+    func testAMemberDeletesTheirRefusedEventAndNoOther() {
+        let app = launch("schedule", "events=solo-refused-member")
+        let refused = app.buttons["church-event-local-prayer-night"]
+        XCTAssertTrue(refused.appears(within: 10), "the refused event is on the Schedule")
+        firstEvent(in: app).tap()
+        XCTAssertTrue(app.staticTexts["church-event-title"].appears(within: 5))
+        XCTAssertFalse(app.buttons["delete-church-event"].exists, "the church's own event has no Delete for a member")
+        app.buttons["BackButton"].tap()
+        XCTAssertTrue(refused.appears(within: 5))
+        refused.tap()
+        let delete = app.buttons["delete-church-event"]
+        XCTAssertTrue(delete.appears(within: 5), "a member can delete the event only this phone holds")
+        XCTAssertFalse(app.buttons["edit-church-event"].exists, "a member cannot send it again")
+        delete.tap()
+        XCTAssertTrue(app.staticTexts["It is only on this device. This can't be undone."].appears(within: 5), "the question says what is lost")
+        app.buttons["Delete for good"].tap()
+        XCTAssertTrue(firstEvent(in: app).appears(within: 5), "back on the Schedule, with the church's events")
+        XCTAssertTrue(refused.waitForNonExistence(timeout: 5), "the event is gone")
+    }
+
     func testAChurchAdminSeesTheCalendarLinkInMembers() {
         let app = launch("team-members", "events=solo-admin")
         XCTAssertTrue(app.descendants(matching: .any)["calendar-link-section"].firstMatch.appears(within: 10), "the Calendar link is in Members")
@@ -73,8 +95,15 @@ final class GroupEventsUITests: UITestCase {
         let folder = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] ?? ""
         try XCTSkipIf(folder.isEmpty, "PL_SHOTS_DIR is not set; this only runs on request")
         try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        // A question exists before it has faded in, so a picture counts once the next one is the same.
         func shoot(_ name: String) throws {
-            try XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
+            var last = Data()
+            for _ in 0..<20 {
+                let now = XCUIScreen.main.screenshot().pngRepresentation
+                if now == last { return try now.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png")) }
+                last = now
+            }
+            XCTFail("\(name) kept moving")
         }
         let leader = launch("schedule", "events=solo-leader")
         XCTAssertTrue(leader.buttons["new-church-event"].appears(within: 10))
@@ -90,6 +119,18 @@ final class GroupEventsUITests: UITestCase {
         XCTAssertTrue(member.staticTexts["church-event-title"].appears(within: 5))
         try shoot("event-member")
         member.terminate()
+        for person in ["leader", "member"] {
+            let app = launch("schedule", "events=solo-refused-\(person)")
+            let refused = app.buttons["church-event-local-prayer-night"]
+            XCTAssertTrue(refused.appears(within: 10))
+            refused.tap()
+            XCTAssertTrue(app.staticTexts["church-event-title"].appears(within: 5))
+            try shoot("refused-event-\(person)")
+            app.buttons["delete-church-event"].tap()
+            XCTAssertTrue(app.buttons["Delete for good"].appears(within: 5))
+            try shoot("refused-event-\(person)-delete")
+            app.terminate()
+        }
         let admin = launch("team-members", "events=solo-admin")
         XCTAssertTrue(admin.descendants(matching: .any)["calendar-link-section"].firstMatch.appears(within: 10))
         try shoot("members-admin")

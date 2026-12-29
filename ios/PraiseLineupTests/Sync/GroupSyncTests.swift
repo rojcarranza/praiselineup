@@ -7,6 +7,7 @@ import XCTest
 /// also sends every group's waiting changes; a change about a parked group's song waits in that group's own outbox; Versions asks the song's
 /// own group. And the first save of one thing is one value per local id (PLS-610) that still reads a store saved with the five old fields.
 /// A person's settings for a song are one on the phone in every group (PLS-634): another group's pull never overwrites a change still waiting.
+/// A full round reads the licensed catalog of every church the person is in (issue #1506).
 @MainActor
 final class GroupSyncTests: XCTestCase {
     private var dir: URL!
@@ -78,6 +79,31 @@ final class GroupSyncTests: XCTestCase {
         await engine.syncNow()
         await account.open(group: UUID(uuidString: praise)!)
         return (account, store, engine)
+    }
+
+    // MARK: A full round reads every church's licensed catalog
+
+    /// Intent: PRD 6.6 rule 29 (R32), a licensed catalog song is shown only while its licence runs. Issue #1506: the round read the open
+    /// church's catalog only, so an ended song stayed in Library through the other one. proofs/cases/R32.sh plays the other orders.
+    func testACatalogSongWhoseLicenceEndedLeavesLibraryWhileItsChurchIsNotOpen() async {
+        stubServer()
+        let ended = "6B9E2F10-1C2D-4E3F-8A4B-5C6D7E8F9A01"
+        let running = "6B9E2F10-1C2D-4E3F-8A4B-5C6D7E8F9A02"
+        func offered(_ id: String, _ title: String) -> String { songJSON(id, title).dropLast() + #","licensor":"PraiseCharts"}"# }
+        SyncStub.routes["GET churches/\(newLife)/catalog-songs"] = { _ in (200, "[\(offered(ended, "Probe Anthem")),\(offered(running, "Probe Hymn"))]") }
+        SyncStub.routes["GET churches/\(praise)/catalog-songs"] = { _ in (200, "[]") }
+        let (account, store, engine) = model()
+        engine.catalogSwitch = { _ in true }
+        await account.signInForTest(id: "roj", name: "Roj")
+        await engine.syncNow()
+        await account.open(group: UUID(uuidString: praise)!)
+        func listed() -> Set<String> { Set(store.library.songs(in: "All").map(\.song.id)).intersection([ended, running]) }
+        XCTAssertEqual(listed(), [ended, running], "Library lists the songs of the church that is not open")
+
+        SyncStub.routes["GET churches/\(newLife)/catalog-songs"] = { _ in (200, "[\(offered(running, "Probe Hymn"))]") }
+        await engine.syncNow()
+        XCTAssertEqual(store.state.account?.church?.name, "Praise Church")
+        XCTAssertEqual(listed(), [running], "the ended song left, and the other stays")
     }
 
     // MARK: A full round sends every group's waiting changes
@@ -267,15 +293,35 @@ final class GroupSyncTests: XCTestCase {
         XCTAssertEqual(store.state.account?.church?.name, "Praise Church")
     }
 
+    // MARK: The pause before a change is sent
+
+    /// A finished test's engine was kept alive through its pause, and its round then ran in the test after it: `testVersionsAreAskedOfTheSongsOwnGroup`
+    /// failed now and then on another engine's requests.
+    func testAnEngineLetGoDuringThePauseAfterAChangeIsGone() async {
+        var phone: (account: AccountModel, store: Store, engine: SyncEngine)? = await praiseOpen()
+        weak var engine = phone?.engine
+        phone?.store.update(newLifeSong) { $0.capo = 3 }
+        XCTAssertEqual(engine?.isFlushPending, true, "the change waits out its pause")
+        phone = nil
+        XCTAssertNil(engine)
+    }
+
     // MARK: The first save is one value
 
-    func testAFirstSaveKeepsItsKeyThroughARepeatAndEndsWithTheAnswer() {
+    /// A send whose answer was lost may have reached the server before a later one was refused, so the key stays through a refusal too (#1510).
+    func testAFirstSaveKeepsItsKeyThroughARepeatAndARefusalAndEndsWithTheAnswer() {
         var v = FirstSave.after(.start(.song, key: "k1"), from: nil)
         XCTAssertEqual(v?.key, "k1")
         v = FirstSave.after(.start(.song, key: "k2"), from: v)
         XCTAssertEqual(v?.key, "k1", "a repeat is the same save")
         XCTAssertNil(FirstSave.after(.answered, from: v))
-        XCTAssertNil(FirstSave.after(.refused, from: v))
+        v = FirstSave.after(.refused("Your role cannot do this"), from: v)
+        XCTAssertEqual(v?.key, "k1")
+        XCTAssertEqual(v?.phase, .refused)
+        v = FirstSave.after(.start(.song, key: "k3"), from: v)
+        XCTAssertEqual(v?.key, "k1", "the next edit sends it again as the same save")
+        XCTAssertEqual(v?.phase, .started, "sent again, the mark goes")
+        XCTAssertNil(FirstSave.after(.dropped, from: v))
     }
 
     func testADeleteAfterTheFirstSaveStartedIsKeptButOneBeforeItIsNot() {

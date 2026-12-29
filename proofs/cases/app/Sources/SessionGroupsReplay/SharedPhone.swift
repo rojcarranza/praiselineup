@@ -34,9 +34,14 @@ final class SharedPhone {
     }
 
     /// Anna uses her groups: she saves a song of the open one and has it sent, saves it again, writes in the feed and notes that she is away.
+    /// She has a song of her own too, with a capo and a saved version. Her settings on the group's song and on a starter song, a drawing and a note came with the read.
     func use() async {
         let group = SharedServer.groups.first { $0.id == store.account!.church!.id.uuidString }!
         store.add(Song(id: "mine-1", title: Self.own, artist: "", key: "C", time: "4/4", bpm: 70, chordPro: "[C]La", own: true), to: .mine)
+        store.update("mine-1") { $0.capo = SharedServer.capo["anna"]! }
+        var mine = SongEditorDraft(song: store.song("mine-1")!)
+        mine.title = "\(Self.own), again"
+        store.saveFromEditor(mine.song(existing: store.song("mine-1"), id: "mine-1"), openedOn: store.editorOpening(store.song("mine-1")!))
         for title in ["Holy, Anna's words", "Holy, Anna's later words"] {
             let song = store.song(group.song)!
             var draft = SongEditorDraft(song: song)
@@ -61,20 +66,27 @@ final class SharedPhone {
         }
     }
 
-    /// Every word on the phone's disk of what a group's songs, dates and feed hold, as the file and the text around it.
-    var kept: String? {
+    /// What the phone's disk holds with one of these words in it, as the file, the part of it and the text around the word.
+    func kept(_ words: [String]) -> String? {
         for file in FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)!.compactMap({ $0 as? URL }) {
-            guard let text = try? String(contentsOf: file, encoding: .utf8), let found = text.firstRange(of: "read-by-") else { continue }
-            let before = text[..<found.lowerBound].suffix(60), key = text[..<found.lowerBound].matches(of: /"([a-zA-Z]+)":/).map { String($0.1) }
-            let top = Self.topKey(of: "read-by-", in: text) ?? key.last ?? ""
-            return "\(file.lastPathComponent) holds under \(top): \(before)\(text[found])"
+            guard let text = try? String(contentsOf: file, encoding: .utf8) else { continue }
+            for word in words {
+                guard let found = text.firstRange(of: word) else { continue }
+                let parts = (try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any]) ?? [:]
+                let holding = parts.filter { "\($0.value)".contains(word) }.keys.sorted().joined(separator: ", ")
+                return "\(file.lastPathComponent) holds under \(holding): \(text[..<found.lowerBound].suffix(60))\(text[found])"
+            }
         }
         return nil
     }
-    private static func topKey(of words: String, in text: String) -> String? {
-        guard let all = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any] else { return nil }
-        return all.filter { "\($0.value)".contains(words) }.keys.sorted().joined(separator: ", ")
+
+    /// Whether what Anna made of songs that are no group's is here: the capo on her own song and on the starter song, and her song's versions.
+    var hasOwnThings: Bool {
+        ["mine-1", SharedServer.starter].allSatisfy { store.prefs($0).capo == SharedServer.capo["anna"] } && !store.revisions(of: "mine-1").isEmpty
     }
+
+    /// How many versions Anna saved of a group's song the screens show.
+    var groupVersions: Int { shown.filter { $0.place == "a song's Versions" && $0.words.contains("read-by-anna") }.count }
 
     /// What the screens show the person signed in now, one line each with the place it shows.
     var shown: [(place: String, words: String)] {
@@ -89,7 +101,10 @@ final class SharedPhone {
         for song in songs {
             all += store.revisions(of: song.id).map { ("a song's Versions", "\($0.song.title) \($0.song.chordPro)") }
             all += store.shownLineNotes(song.id).map { ("a note on a song", $0.text) }
-            if store.prefs(song.id).capo != 0 { all.append(("a song's capo", "read-by-\(SharedServer.capo.first { $1 == store.prefs(song.id).capo }?.key ?? "?")")) }
+            all += store.inkLayers(song.id).map { _ in ("a drawing on a song", "read-by-anna") }
+        }
+        for id in SharedServer.groups.map(\.song) + [SharedServer.starter] where store.prefs(id).capo != 0 {
+            all.append(("a song's capo", "read-by-\(SharedServer.capo.first { $1 == store.prefs(id).capo }?.key ?? "?")"))
         }
         all += store.myAway.map { ("away dates", "read-by-anna \($0)") }
         return all

@@ -18,8 +18,9 @@ enum StoreArea: CaseIterable {
     case practice
     /// Prefs: this person's settings on each song.
     case prefs
-    /// Sync bookkeeping: what a sync round's end writes (`since`, `lastSyncedAt`, `removedSongsRead`). Only Settings' sync line draws it, so a reader
-    /// of `state` is not registered for this area: the end of a round redraws nothing else (PLS-567). The rest of the sync row is in `syncQueue`.
+    /// Sync bookkeeping: what a sync round's end writes (`since`, `lastSyncedAt`, `removedSongsRead`, `plannedValuesRead`, `dateList`). Only
+    /// Settings' sync line draws it, so a reader of `state` is not registered for this area: the end of a round redraws nothing else (PLS-567).
+    /// The rest of the sync row is in `syncQueue`.
     case syncBookkeeping
     /// Sync queue: the outbox, conflicts, versions and the rest of a group's sync row. A screen that shows a pending count reads it through `state`.
     case syncQueue
@@ -60,6 +61,8 @@ struct SongsArea: Equatable {
     var adopted: [String: Set<String>] = [:]
     /// The id a song goes by now, once the server renamed the one made here (`currentSongID`).
     var renamedSongs: [String: [String: String]] = [:]
+    /// The new songs the server refused, which Library marks Not sent.
+    var refusedSongs: [String: [String: String]] = [:]
 
     init() {}
     init(_ s: SavedState) {
@@ -77,6 +80,7 @@ struct SongsArea: Equatable {
         catalog = rowsByGroup(s) { $0.sync?.catalog ?? [] }
         adopted = rowsByGroup(s) { $0.sync?.adopted ?? [] }
         renamedSongs = rowsByGroup(s) { $0.sync?.renamedSongs ?? [:] }
+        refusedSongs = rowsByGroup(s) { $0.sync?.refusedSongs ?? [:] }
     }
 }
 
@@ -92,7 +96,8 @@ struct LineupsArea: Equatable {
     var away: [String: [String: [AwayRange]]] = [:]
     var renamedServices: [String: [String: String]] = [:]
     var removedServices: [String: Set<String>] = [:]
-    var pastDatesRead: [String: Bool] = [:]
+    /// The dates the server refused, which the screens mark Not sent.
+    var refusedDates: [String: [String: String]] = [:]
     var events: [String: [GroupEvent]] = [:]
     var renamedEvents: [String: [String: String]] = [:]
     var removedEvents: [String: Set<String>] = [:]
@@ -115,7 +120,7 @@ struct LineupsArea: Equatable {
         away = rowsByGroup(s) { $0.sync?.away ?? [:] }
         renamedServices = rowsByGroup(s) { $0.sync?.renamedServices ?? [:] }
         removedServices = rowsByGroup(s) { $0.sync?.removedServices ?? [] }
-        pastDatesRead = rowsByGroup(s) { $0.sync?.pastDatesRead ?? false }
+        refusedDates = rowsByGroup(s) { $0.sync?.refusedDates ?? [:] }
         events = rowsByGroup(s) { $0.sync?.events ?? [] }
         renamedEvents = rowsByGroup(s) { $0.sync?.renamedEvents ?? [:] }
         removedEvents = rowsByGroup(s) { $0.sync?.removedEvents ?? [] }
@@ -193,7 +198,7 @@ struct SyncQueueArea: Equatable {
             sync.away = [:]
             sync.renamedServices = [:]
             sync.removedServices = []
-            sync.pastDatesRead = false
+            sync.dateList(.groupRead)
             sync.events = []
             sync.renamedEvents = [:]
             sync.removedEvents = []
@@ -207,6 +212,7 @@ struct SyncQueueArea: Equatable {
             sync.since = nil
             sync.lastSyncedAt = nil
             sync.removedSongsRead = false
+            sync.plannedValuesRead = false
             return Snapshot(sync)
         }
     }
@@ -255,12 +261,14 @@ struct PracticeArea: Equatable {
 struct PrefsArea: Equatable {
     var open: UUID?
     var prefs: [String: SongPrefs] = [:]
+    var heldChordsCounted = true
     var starterPrefsUnsent: Snapshot
 
     init() { starterPrefsUnsent = Snapshot(0) }
     init(_ s: SavedState) {
         open = s.openGroupID
         prefs = s.prefs
+        heldChordsCounted = s.heldChordsCounted
         starterPrefsUnsent = Snapshot(s.starterPrefsUnsent)
     }
 }
@@ -270,6 +278,8 @@ struct SyncBookkeepingArea: Equatable {
         var since: Date?
         var lastSyncedAt: Date?
         var removedSongsRead: Bool?
+        var plannedValuesRead: Bool?
+        var dateList: Snapshot
     }
 
     var open: UUID?
@@ -279,7 +289,9 @@ struct SyncBookkeepingArea: Equatable {
     init(_ s: SavedState) {
         open = s.openGroupID
         rounds = rowsByGroup(s) {
-            Round(since: $0.sync?.since, lastSyncedAt: $0.sync?.lastSyncedAt, removedSongsRead: $0.sync?.removedSongsRead)
+            Round(
+                since: $0.sync?.since, lastSyncedAt: $0.sync?.lastSyncedAt, removedSongsRead: $0.sync?.removedSongsRead,
+                plannedValuesRead: $0.sync?.plannedValuesRead, dateList: Snapshot($0.sync?.dateList))
         }
     }
 }

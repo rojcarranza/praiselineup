@@ -27,7 +27,7 @@ final class CombineTargetsTests: XCTestCase {
     }
     private let people = [
         Person(name: "alone", goesTo: [.mine, .mine, .mine]),
-        Person(name: "leads one group", leadsChurch: true, goesTo: [.church, .church, .church]),
+        Person(name: "leads one group", leadsChurch: true, goesTo: [.mine, .church, .mine]),
         Person(name: "member of one group", leadsChurch: false, goesTo: [.mine, .mine, .mine]),
         Person(name: "leads both", leadsChurch: true, leadsBand: true, goesTo: [.mine, .church, .band]),
         Person(name: "leads the church", leadsChurch: true, leadsBand: false, goesTo: [.mine, .church, .mine]),

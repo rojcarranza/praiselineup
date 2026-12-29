@@ -47,6 +47,7 @@ final class LateAnswerSignInTests: XCTestCase {
             StubServer.routes["GET churches/\(g.id)/changes"] = (200, empty)
             StubServer.routes["GET churches/\(g.id)/teams/\(team)/posts"] = (200, "[]")
         }
+        StubServer.routes["GET churches/\(newLife)/sundays"] = (200, "[]")
         StubServer.routes["GET starter-songs"] = (200, "[]")
         StubServer.routes["GET blocks"] = (200, "[]")
         StubServer.routes["DELETE me/session"] = (204, "")

@@ -108,6 +108,43 @@ final class SongEditorNewerVersionTests: SyncTestCase {
         XCTAssertTrue(store.conflicts.isEmpty, "there is nothing of the person's to ask about")
     }
 
+    /// The editor was open while an earlier save was asked about: a teammate had archived the song. Brought back, it is a new song on the page
+    /// under the editor, and its versions count from 1 again, up to the number the editor opened the removed song on.
+    func testAnEditorOpenedOnARemovedSongAsksOverATeammatesChangeToTheSongBroughtBack() async throws {
+        let server = SongServer()
+        server.version = 2
+        let (store, engine) = await leader(server)
+        var earlier = SongEditorDraft(song: store.song(song)!)
+        earlier.text = "[D]Holy earlier"
+        store.saveEdited(earlier.song(existing: store.song(song), id: song))
+        var (opening, draft) = open(store)
+        server.version = 3
+        let archived = song(server).replacingOccurrences(of: #""archived":false"#, with: #""archived":true"#)
+        SyncStub.routes["PUT churches/\(church)/songs/\(song)"] = { _ in
+            (409, #"{"message":"The song changed on the server","server":\#(archived)}"#)
+        }
+        func only(_ song: String) -> String {
+            #"{"notes":[],"serverTime":"2026-10-30T10:57:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(song)]}"#
+        }
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, only(archived)) }
+        await engine.syncNow()
+        let question = try XCTUnwrap(store.conflicts.first)
+        XCTAssertEqual(question.state, .songGone)
+        let new = "BBBBBBBB-0000-4000-8000-000000000001"
+        SyncStub.routes["POST churches/\(church)/songs"] = { body in (200, storedSong(from: body, id: new)) }
+        store.resolve(question, choosing: .mine)
+        await engine.syncNow()
+        let teams = songJSON.replacingOccurrences(of: song, with: new).replacingOccurrences(of: #""version":1"#, with: #""version":2"#)
+            .replacingOccurrences(of: "[D]Holy", with: "[D]Holy theirs")
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, only(teams)) }
+        await engine.syncNow()
+
+        draft.text = "[D]Holy mine"
+        store.saveFromEditor(draft.song(existing: store.song(new), id: new), openedOn: opening)
+        XCTAssertEqual(store.conflicts.map(\.id), [new], "the person was not shown the teammate's words")
+        XCTAssertEqual(words(store.song(new)?.chordPro), "[D]Holy theirs")
+    }
+
     func testTheAnswerToThePersonsOwnSaveArrivingUnderTheEditorAsksNothing() async {
         let server = SongServer()
         let (store, engine) = await leader(server)

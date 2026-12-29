@@ -70,7 +70,9 @@ struct DateFormSheet: View {
             }
     }
 
-    var body: some View {
+    var body: some View { GroupForm(store) { form($0) } }
+
+    private func form(_ group: FormGroup) -> some View {
         PLSheetContent(title: title, onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 if kinds.count > 1 {
@@ -90,7 +92,7 @@ struct DateFormSheet: View {
                 }
             }
         } footer: {
-            PLButton(title: editing == nil ? "Next: build the setlist" : "Save", full: true, action: save).accessibilityIdentifier("save-date")
+            PLButton(title: editing == nil ? "Next: build the setlist" : "Save", full: true) { save(to: group) }.accessibilityIdentifier("save-date")
         }
     }
 
@@ -131,14 +133,15 @@ struct DateFormSheet: View {
         }
     }
 
-    private func save() {
+    private func save(to group: FormGroup) {
         let at = start
         if let editing {
-            store.updateDate(editing.id, kind: shownKind, date: at, place: place, sets: sets)
-            if assignments != editing.assignments { store.assign(assignments, to: editing.id) }
-            onClose()
-        } else {
-            let service = store.planDate(kind: shownKind, date: at, place: place, sets: sets, assignments: assignments)
+            group.save(in: store) {
+                store.updateDate(editing.id, kind: shownKind, date: at, place: place, sets: sets)
+                if assignments != editing.assignments { store.assign(assignments, to: editing.id) }
+                onClose()
+            }
+        } else if let service = group.save(in: store, { store.planDate(kind: shownKind, date: at, place: place, sets: sets, assignments: assignments) }) {
             onClose()
             onPlanned?(service)
         }
@@ -175,6 +178,7 @@ struct DatePageScreen: View {
                 VStack(alignment: .leading, spacing: PLSpace.s6) {
                     Text(service.whenLine).plText(.overline, color: PLColor.accent)
                     DateFacts(service: service, passed: isPast)
+                    NotSentDate(dateID: service.id) { dismiss() }
                     let songs = store.lineupSongs(for: service.id)
                     if isPast {
                         // A passed date plays alone, as practice: no leader to follow and no page turns shared.
@@ -222,7 +226,7 @@ struct DatePageScreen: View {
         }
         // Each date's song opens as that date's lineup plays it.
         .navigationDestination(item: $openedSong) { SongScreen(songID: $0, setlist: .date(serviceID)) }
-        .plPush(isPresented: $editingSetlist) { LineupEditorScreen(serviceID: serviceID) }
+        .plPush(isPresented: $editingSetlist) { LineupEditorScreen(subject: .date(serviceID)) }
         .plSheet(isPresented: $editing, detent: .large, takesTyping: true) {
             if let service { DateFormSheet(editing: service, onClose: { editing = false }) }
         }
@@ -337,7 +341,9 @@ struct DatePageScreen: View {
             PLCard(padding: 8) {
                 VStack(spacing: 0) {
                     let rota = store.rota(for: service)
-                    ForEach(store.parts, id: \.self) { part in RoleRow(role: part, person: service.member(for: part), standing: rota.standing(ofPart: part)) }
+                    ForEach(store.parts, id: \.self) { part in
+                        RoleRow(role: part, date: service.date, person: service.member(for: part), standing: rota.standing(ofPart: part))
+                    }
                 }
             }
         }
@@ -369,7 +375,9 @@ struct PartsListSheet: View {
     @State private var parts: [String] = []
     @State private var newPart = ""
 
-    var body: some View {
+    var body: some View { GroupForm(store, onLost: onClose) { form($0) } }
+
+    private func form(_ group: FormGroup) -> some View {
         PLSheetContent(title: "Roles", onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s4) {
                 Text(
@@ -403,7 +411,7 @@ struct PartsListSheet: View {
                 PLButton(title: "Done", variant: .secondary, full: true, action: onClose)
             } else {
                 PLButton(title: "Save roles", full: true) {
-                    store.setParts(parts)
+                    group.save(in: store) { store.setParts(parts) }
                     onClose()
                 }.accessibilityIdentifier("save-parts")
             }

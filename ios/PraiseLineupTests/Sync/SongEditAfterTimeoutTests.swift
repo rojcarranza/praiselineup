@@ -4,7 +4,7 @@ import XCTest
 @testable import PraiseLineup
 
 /// Whose words the church and the phone hold once a new song's first save has lost its answer, and whether the leader is asked. Each test
-/// plays an order of `docs/state-machines/FirstSave.tla` on the app's own code: AsksAboutEdits, "A leader is asked which words of a new song
+/// plays an order of `proofs/tla/FirstSave.tla` on the app's own code: AsksAboutEdits, "A leader is asked which words of a new song
 /// to keep only when they changed the song after its first save left", OthersKept and LastWordsReach. An edit that meets another leader's
 /// change is asked about: `SyncSaveTests.testAnEditMadeAfterTheAppGaveUpAsksWhenTheStoredSongHasMovedOn`. A removal made before the answer
 /// came is RemovalReaches: "A new song a setlist uses, removed on the phone, is out of the library on the phone and on the server once nothing
@@ -146,6 +146,93 @@ final class SongEditAfterTimeoutTests: SyncTestCase {
         XCTAssertEqual(store.song(id)?.chordPro, typed.chordPro)
         XCTAssertEqual(store.conflicts.count, 0, "nobody else changed the song")
         XCTAssertEqual(store.outbox, [])
+    }
+
+    /// Makes the church refuse new songs while `refuses` says so, and keeps the key each send carried.
+    private final class FirstSaves {
+        var keys: [String] = []
+        var refuses = false
+    }
+
+    private func countFirstSaves() -> FirstSaves {
+        let sends = FirstSaves()
+        let stored = SyncStub.routes[post]!
+        SyncStub.routes[post] = { body in
+            sends.keys.append((try! JSONSerialization.jsonObject(with: body) as! [String: Any])["clientID"] as! String)
+            return sends.refuses ? (403, #"{"error":true,"reason":"Only a leader can do this."}"#) : stored(body)
+        }
+        return sends
+    }
+
+    /// R1, "A new song, date or event is made once on the server, however often the phone sends it" (docs/ARCHITECTURE.md), in the order
+    /// `proofs/tla/FirstSaves-broken-refusal-forgets-key.cfg` shows: the server knows a repeat only by its key.
+    func testASongRefusedWhenItWasSentAgainKeepsItsKeyForTheNextEdit() async {
+        let (store, engine, server) = await leader()
+        let sends = countFirstSaves()
+        await typeWithALostAnswer(store, engine, server)
+        sends.refuses = true
+        await engine.syncNow()
+        sends.refuses = false
+        let edited = "{title: Holy}\n{copyright: Public domain}\n[G]Holy edited"
+        save(edited, store)
+        await engine.syncNow()
+        XCTAssertEqual(sends.keys.count, 3, "lost, refused, then sent with the edit")
+        XCTAssertEqual(Set(sends.keys).count, 1, "all three are one save, so the server makes one song")
+        XCTAssertEqual(server.chart, edited)
+        XCTAssertEqual(store.state.customSongs.map(\.id), [id], "the song is there once")
+        XCTAssertEqual(store.outbox, [])
+    }
+
+    /// The same rule when the phone refuses the repeat itself: a person who leads no more sends no song.
+    func testASongThePhoneRefusedToSendAgainKeepsItsKeyForTheNextEdit() async {
+        let (store, engine, server) = await leader()
+        let sends = countFirstSaves()
+        await typeWithALostAnswer(store, engine, server)
+        store.mutate { $0.account?.church?.role = .member }
+        await engine.syncNow()
+        XCTAssertEqual(sends.keys.count, 1, "the phone sent nothing")
+        XCTAssertNotNil(store.lastRefusal)
+        store.mutate { $0.account?.church?.role = .leader }
+        let edited = "{title: Holy}\n{copyright: Public domain}\n[G]Holy edited"
+        save(edited, store)
+        await engine.syncNow()
+        XCTAssertEqual(sends.keys.count, 2, "lost, then sent with the edit")
+        XCTAssertEqual(Set(sends.keys).count, 1, "both are one save, so the server makes one song")
+        XCTAssertEqual(server.chart, edited)
+        XCTAssertEqual(store.state.customSongs.map(\.id), [id], "the song is there once")
+    }
+
+    /// Review finding: after a refusal the church's copy stands beside this phone's, and deleting this phone's leaves the church's alone.
+    func testDeletingARefusedSongLeavesTheCopyTheServerHolds() async {
+        let (store, engine, server) = await leader()
+        let sends = countFirstSaves()
+        await typeWithALostAnswer(store, engine, server)
+        sends.refuses = true
+        await engine.syncNow()
+        sends.refuses = false
+        XCTAssertEqual(Set(store.state.customSongs.map(\.id)), [typed.id, id], "the church's copy came beside the refused one")
+        XCTAssertEqual(store.removeSong(typed.id), false)
+        await engine.syncNow()
+        XCTAssertEqual(sends.keys.count, 2, "nothing is sent for the refused song")
+        XCTAssertFalse(SyncStub.log.contains { $0.key.hasPrefix("DELETE") })
+        XCTAssertEqual(store.state.customSongs.map(\.id), [id], "the church's copy stays")
+        XCTAssertEqual(store.outbox, [])
+    }
+
+    /// Review finding: a new song's id comes from its title, so the next song of that title must not go as the save of the deleted one.
+    func testASongTypedAgainAfterARefusedDeleteIsANewSave() async {
+        let (store, engine, server) = await leader()
+        let sends = countFirstSaves()
+        await typeWithALostAnswer(store, engine, server)
+        XCTAssertEqual(store.removeSong(typed.id), false)
+        sends.refuses = true
+        await engine.syncNow()
+        sends.refuses = false
+        XCTAssertNil(store.song(typed.id), "the deleted song left this phone")
+        store.add(typed)
+        await engine.syncNow()
+        XCTAssertEqual(sends.keys.count, 3, "lost, refused, then the new song")
+        XCTAssertNotEqual(sends.keys.last, sends.keys.first, "the new song is a save of its own")
     }
 
     // MARK: A removal before the first save is answered

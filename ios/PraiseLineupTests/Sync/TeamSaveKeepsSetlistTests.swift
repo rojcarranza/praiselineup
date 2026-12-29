@@ -73,9 +73,11 @@ final class TeamSaveKeepsSetlistTests: SyncTestCase {
             server.change()
             return (200, self.json(server.rows[0]))
         }
-        // The server reads a key of null as the song's own, D.
         SyncStub.routes[keyRoute] = { body in
-            server.rows[0]["key"] = (try! JSONSerialization.jsonObject(with: body) as! [String: Any])["key"] as? String ?? "D"
+            let key = (try! JSONSerialization.jsonObject(with: body) as! [String: String])["key"]!
+            // As the backend checks a key on this route.
+            guard key.wholeMatch(of: /[A-G][#b]?m?/) != nil else { return (400, #"{"error":true,"reason":"Bad key"}"#) }
+            server.rows[0]["key"] = key
             server.change()
             return (200, self.json(server.rows[0]))
         }
@@ -110,16 +112,26 @@ final class TeamSaveKeepsSetlistTests: SyncTestCase {
         assertTheAddedSongStayed(server, store)
     }
 
-    /// The song's own key, D, is no override on the setlist, and the server is told so with a null.
-    func testTheSongsOwnKeySavedForTheTeamClearsTheSetlistsKey() async throws {
+    /// The server refuses B♭ and F♯ on this route, and a refused key would be lost with the leader's tap.
+    func testAKeyNamedWithASignSavedForTheTeamReachesTheServer() async {
+        let server = DateServer()
+        let (store, engine) = await phoneThatMissedAnAddedSong(server)
+        for (key, sent) in [("B♭", "Bb"), ("F♯", "F#")] {
+            store.setLineupKey(key, for: song, on: sunday)
+            await engine.syncNow()
+            XCTAssertEqual(server.rows.first?["key"] as? String, sent)
+            XCTAssertEqual(store.lineup(for: sunday).entries.first?.key, key)
+        }
+    }
+
+    /// The song's own key, D, saved for the team goes by its name (PRD 6.1 D: a planned date keeps its key), not as "whatever the song is in".
+    func testTheSongsOwnKeySavedForTheTeamIsTheSetlistsKey() async throws {
         let server = DateServer()
         let (store, engine) = await phoneThatMissedAnAddedSong(server, key: "E")
         store.setLineupKey("D", for: song, on: sunday)
         await engine.syncNow()
-        let call = try XCTUnwrap(SyncStub.log.last { $0.key == keyRoute }, "the key went to the server")
-        let sent = try XCTUnwrap(try JSONSerialization.jsonObject(with: call.body) as? [String: Any])
-        XCTAssertTrue(sent["key"] is NSNull)
-        XCTAssertNil(store.lineup(for: sunday).entries.first?.key)
+        XCTAssertEqual(server.rows.first?["key"] as? String, "D")
+        XCTAssertEqual(store.lineup(for: sunday).entries.first?.key, "D")
         assertTheAddedSongStayed(server, store)
     }
 

@@ -216,7 +216,7 @@ Bands, Just me and several groups at once come in 6.2.
 - **Add song**, one button in the Library tab, offers:
   1. Pick from the Songbook.
   2. Import a chord sheet from Files (PDF, Word, text, ChordPro or OnSong; one file, several or a whole folder), from Photos, by scanning paper with the camera, or by pasting.
-     A review lists the songs before anything is saved, one song per CCLI number (several keys of one song become one song), marks songs already in the library, and names any file the app could not read fully, which is never saved with chords missing.
+     A review lists the songs before anything is saved, one song per CCLI number (several keys of one song become one song), marks songs already in the library they are saved to (the group picked under Add to, or your own songs; a song in another library, the Catalog or the Songbook is not one of them), and names any file the app could not read fully, which is never saved with chords missing.
   3. Create a song: write it in the chord editor, with a live preview of the chart, or combine songs.
 - A new person starts with no songs and the **Songbook** switch off (PLS-923).
   They pick the Songbook songs they want (kept in the order picked; Start over erases them) or add their own, and a band or church leader picks Songbook songs into the group's library as the group's own songs.
@@ -418,6 +418,7 @@ Stage mode keeps only what is needed while playing.
 
 - Build a setlist from the library: song order, and per song the key, tempo, time signature, notes and reference links, plus the leader's script note.
   The order of a song's sections is set on the song (Song order) and is the same for every date.
+  A date keeps the key, tempo and time signature it was planned with, also when a leader later changes the song's own in the library, and everyone in the group reads the same.
 - **Singers' keys** (PLS-328).
   A song keeps the key each singer leads it in, such as "Anna: G, Ruth: B♭".
   A leader sets them in the song editor, picking from the group's people, and they travel in the chart like the Original key, so every device of the group has them, offline too.
@@ -437,6 +438,7 @@ Stage mode keeps only what is needed while playing.
 - For a band, a date is a gig or a rehearsal with a place and, if wanted, sets (M).
 - Acceptance:
   - [ ] A drummer's saved tempo change for one setlist does not change the song's master tempo.
+  - [ ] A new key, tempo or time signature for a song in the library leaves the key, tempo and time signature of every date that was planned with it as they were, on every phone in the group.
   - [ ] A rota change shows in the member's calendar the next time their app syncs.
 
 **E. Practice**
@@ -458,9 +460,10 @@ Stage mode keeps only what is needed while playing.
   The card also shows this week's practice days against a weekly goal the person picks (1 to 7 days, Every day; 3 until changed), as one circle for each day of the week, starting on the first weekday of the person's region.
   A week short of the goal shows the count and nothing else: no warning, no streak and no score (7.1).
   The app logs practice by itself: a day counts once the click or the band plays on one song's page for 2 minutes in all that day (a section loop counts too, since it plays through the click).
-  The log stays on the device, is never sent to the group or the server, and goes with Start over.
+  The log stays on the device, is never sent to the group or the server, and goes with Start over, or when somebody else signs in on the device; the same person signing in again finds it.
   An optional daily reminder at a time the person picks names today's songs.
   It has its own switch in Settings > Notifications, under Practice, off until the person turns it on; it never comes while stage mode runs or in the 3 hours before a date.
+  After a trip to another time zone it keeps the hour of the place left until the app is opened again, and a person who leaves the app with stage mode still open gets none until they come back to the app.
 - Acceptance:
   - [ ] A ready mark reaches the leader's app within a minute when both are online, and syncs later when offline.
   - [ ] The evening before a date, a member with a part gets one push naming the songs they have not marked Ready; a member ready for every song gets none.
@@ -556,7 +559,7 @@ Screen numbers point to 7.3.
   The person stays on the chord page.
   Save hands the song to the app, which adds it on its next launch or return to the front with nothing shown; a group's song goes up at the next sync.
   Text the person selected on the page is read instead of the page, and the block with the most chord lines is the song, so menus, related songs and a lyrics-only copy stay out.
-  A song the library already holds (same id or CCLI number) is marked and not saved again; a page with no chords says so and saves nothing.
+  A song the library picked under Add to already holds (same id or CCLI number) is marked and not saved again, and one that only another library holds is saved; a page with no chords says so and saves nothing.
   Chrome shares only the link, so the page is loaded once in a hidden web view, which needs a connection.
   It reads one page the person has open, one song at a time.
 - Out of scope: a reader for one particular site; pages whose chords are pictures, PDFs or sit behind a sign-in; PDF, photo or file shares from other apps; many pages or links at once; keeping the page's address on the song.
@@ -677,6 +680,7 @@ Stage mode shows the set and the song's place in it, with "After the break" befo
   The earlier idea of splitting a recording on the device (Meta's Demucs, 13.5 dB measured) is on the backlog, not built.
 - Now and next on the Lock Screen (Live Activity): built.
   Stage mode starts it, each song change updates it, and leaving stage mode ends it.
+  It also ends when the song it shows leaves the phone with its group, as when the person is removed from the group during the set.
   It shows the song and its key, the next song, and the place in the setlist, on the Lock Screen and in the Dynamic Island, and a tap opens stage mode.
 
 ### 6.4 Later
@@ -696,6 +700,7 @@ Stage mode shows the set and the song's place in it, with "After the break" befo
 
 A church group (never a band) has church events: a title, a start, an optional end, a place and a note.
 Leaders and church admins add, change and delete them on the Schedule; every member reads them on the Schedule and in Home's Coming up.
+An event the server never took is only on the phone it was added on, so its person can delete it there also when they no longer lead.
 They are kept on the device for offline use and sent like dates.
 A new event sends a push that names only the church, muted with announcements.
 With Add my services to Calendar on, church events are written to the calendar too.
@@ -724,13 +729,12 @@ The reasons and details are in the sections above, VISION.md and the technical d
 
 1. A group's songs, dates and feed are shown to nobody outside the group.
    Not kept yet: a person removed from a group can still get a push when a leader moves or removes a past date they had a part on.
-   Also not kept yet: a practice reminder planned just before a person leaves a group can still name its songs, and the Lock Screen keeps showing a group's song when the person is removed while stage mode plays it.
 2. A song in a group's library stays in that group: it is never copied to a person's own songs, another group or the Songbook.
-   Not kept yet: when a group's song is removed while its leader has it open in the song editor, saving it as a new song can put its words in their own songs or in another group they lead.
+   Not kept yet: when a group's song leaves the phone while its leader has it open in an editor, and they no longer lead that group, saving it as a new song puts its words in their own songs.
 3. A private note, drawing or chord mark is shown to nobody else until its author shares it with the group.
 4. A person's progress marks, practice days and practice tempos are never shown to a band, a church or its leader; a ready mark is the only practice signal a team shares.
-   Not kept yet: on a phone that goes from one person to another, the next person can see the last person's marks, practice tempos and practice days, and save such a tempo for the team.
 5. The app never lowers a person's progress mark.
+   Not kept yet: a mark picked on a starter song as Just me, or after the person chose to sign out, can be lowered by the first sync after they sign in.
 6. A person's own key, capo, lyrics view or practice tempo never changes what the rest of the team sees or hears.
 7. Only a group's leaders and church admins plan its dates, publish its setlists and change its events.
 8. Analytics are anonymous counts, sent only while signed in, and never carry a name, a group's song, post text or a note.
@@ -743,12 +747,11 @@ The reasons and details are in the sections above, VISION.md and the technical d
 **Stage**
 
 14. Stage mode works without a connection, and a missing connection never blocks it.
-    Not kept yet: a date published for a group since it was last opened on the phone has no songs in stage mode until the group is opened with a connection.
 15. The app never shows a notification, pop-up or sound of its own in stage mode.
-    Not kept yet: when a teammate changed a song the person also edited, the question about the two versions can close stage mode during a set.
+    The question about a song a teammate changed while the person edited it waits for the end of the set.
 16. A reminder from the app never arrives during stage mode or in the 3 hours before any date.
-    Not kept yet: a practice reminder can still arrive within 3 hours of a date right after that date changed, or after a trip to another time zone, and during a set that runs past midnight while another app is in front.
 17. When a leader tapped Lead the team, they keep the lead until another leader taps it later, they leave, or their phone sends nothing for four hours. A tap slowed on its way to the server counts as later by the time it was on its way.
+    Not kept yet: until the server reads which run of stage mode an exit belongs to ([#1505](https://github.com/rojcarranza/praiselineup/issues/1505)), a leader's own late exit still ends the lead they tapped for since.
 18. At most one phone says it leads the team, once both phones heard from the server after the last change.
 
 **Nothing lost**
@@ -759,7 +762,6 @@ The reasons and details are in the sections above, VISION.md and the technical d
 22. The team never reads a setlist edit before a leader publishes it, except that a key or tempo change for one song, or a change to the sets, on a published setlist reaches the team at once, and an edit made while it says Publishing goes to the team with that publish.
     Not kept yet: while a leader's edit waits, the server can send members part of it: a song's notes and links when a member saves its tempo for the team, and a shared note on a song the edit added.
 23. A phone with nothing left to send that has read the server since its last change shows what the server holds.
-    Not kept yet: a date can keep showing nobody on a new member's part, a changed role can leave a date missing or still shown, a new date or a post's removal that the server refused is not shown as such, and a group opened with no connection can show older dates than Home.
 24. Leaving a group keeps every song of your own.
 
 **Adding songs**
@@ -772,7 +774,6 @@ The reasons and details are in the sections above, VISION.md and the technical d
 27. The app ships no restrictively copyrighted song.
 28. A song keeps its title, writers, copyright line and CCLI song number.
 29. A licensed catalog song is shown only to church groups and only while its licence runs, except on dates that already play it.
-    Not kept yet: a song whose licence was ended stays in Library through a church that is not open, until that church is opened.
 30. Nobody in a group can change, delete or copy a licensed catalog song.
 
 **Money**
@@ -957,7 +958,7 @@ The wireframe draws the screens marked with a dagger (†).
     A group's library holds only the group's songs, never the person's own (PLS-493).
     Mine is the person's own songs; they rename it, 1 to 20 characters of letters, numbers, spaces and ' ’ - . , & ( ), by holding its row on the home or in Settings > Library > Your library; the name stays on this device and may not match Songbook, a group's name or, with one group, its Church or Band name, and a name saved earlier that one of those has since taken shows as Mine until it is free again.
     While the Songbook switch is off (PLS-923) the Songbook library holds every Songbook song to browse and the person's picks go into their lists; it has Pick from the Songbook, and a Songbook song's page has Add to my songs, which then reads In my songs.
-    **Add song** (+) opens a sheet that with two or more groups first asks **Add to** (Mine or one of your groups), then offers Pick from the Songbook (a list of the Songbook with a search and a tick per row, whose button reads Add N songs; for a group, each ticked song becomes the group's own copy and a song the group already holds reads In the library) and two menus. **Import a chord sheet** opens Files (chord sheets of any kind, read by what is inside them; reviewed before saving), Photos and Scan with the camera (a picture of a chord sheet, or paper pages scanned as one song, read on the phone and checked against the picture before saving) and Paste (the system Paste button, so no Allow Paste prompt: copied text opens a new editor with the text already read, a copied picture or PDF starts an import). **Create a song** opens Write it (one editor for chords above the words and chords in square brackets; when the chart box holds only a web address, typed or pasted, **Read this page** reads that chord page on the phone, as the share panel does, and fills the title and chart with what it finds; with no connection or no chords on the page it says so and keeps the address) and Combine songs.
+    **Add song** (+) opens a sheet that with two or more groups first asks **Add to** (Mine or one of your groups; with one group nothing is asked, and the plus on the libraries page adds to the group when the person leads it, the plus inside Mine to Mine), then offers Pick from the Songbook (a list of the Songbook with a search and a tick per row, whose button reads Add N songs; for a group, each ticked song becomes the group's own copy and a song the group already holds reads In the library) and two menus. **Import a chord sheet** opens Files (chord sheets of any kind, read by what is inside them; reviewed before saving), Photos and Scan with the camera (a picture of a chord sheet, or paper pages scanned as one song, read on the phone and checked against the picture before saving) and Paste (the system Paste button, so no Allow Paste prompt: copied text opens a new editor with the text already read, a copied picture or PDF starts an import). **Create a song** opens Write it (one editor for chords above the words and chords in square brackets; when the chart box holds only a web address, typed or pasted, **Read this page** reads that chord page on the phone, as the share panel does, and fills the title and chart with what it finds; with no connection or no chords on the page it says so and keeps the address) and Combine songs.
     On a song of your own: Add to a group, which gives the group its own copy.
     State: an empty library says "No songs here yet.".
 11. **Song chart** (As today, two word changes).

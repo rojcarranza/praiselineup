@@ -68,7 +68,7 @@ struct AppDependencies {
         store.onSongRenamed = { old, new in recordings.handle(.songRenamed(from: old, to: new)) }
         let (spotify, playback) = makeSpotify(launch, route: route, recordings: recordings)
         let appleMusic = makeAppleMusic(launch, route: route, recordings: recordings)
-        let account = AccountModel(store: store, storage: sessionStorage(), session: .keepingNoAnswers)
+        let account = AccountModel(store: store, practice: .shared, storage: sessionStorage(), session: .keepingNoAnswers)
         SessionMirror.shared.set(account.isSignedIn)
         let appStatus = AppStatusModel(account: account)
         appStatus.forcedOn = LaunchState.switchedOn
@@ -77,7 +77,7 @@ struct AppDependencies {
         // The licensed catalog follows its switch, the group's own setting first (TECH-SPEC section 13).
         sync.catalogSwitch = { [weak appStatus] group in appStatus?.isEnabled(SongLicence.switchKey, in: group) ?? false }
         let plus = makePlus(store: store, account: account)
-        let push = PushModel()
+        let push = PushModel(signedIn: account.isSignedIn)
         push.onPush = { [weak sync] in await sync?.syncNow() }
         // Push keeps track of whose phone this is by itself and has to hear how its request ended: its client keeps the sign-in it was taken with.
         push.client = {
@@ -104,10 +104,13 @@ struct AppDependencies {
         store.onWiped = { erase.run() }
         AppGroupLists().follow(store)
         let leaveGate = LeaveGate()
+        account.onSignInEnds = { leaveGate.signInEnds() }
         let facts = NavFacts(store: store, gate: leaveGate)
+        var place = AppPlace(route, facts: facts)
+        if route.opensLineupEditor { place = place.after(.opened(.lineupEditor(FormGroup(store))), facts) }
         return AppDependencies(
             settings: settings, store: store, account: account, sync: sync, plus: plus, appStatus: appStatus, recentlyOpened: recentlyOpened,
-            libraryNav: LibraryNav(), leaveGate: leaveGate, nav: AppNav(AppPlace(route, facts: facts), facts: facts), push: push, calendar: calendar,
+            libraryNav: LibraryNav(), leaveGate: leaveGate, nav: AppNav(place, facts: facts), push: push, calendar: calendar,
             spotify: spotify, playback: playback, appleMusic: appleMusic, recordings: recordings, chordTimer: chordTimer, diagnostics: makeDiagnostics(),
             songLaunch: SongLaunch(
                 songID: route.songID, playing: launch.flag("playing") == true, loopSection: launch.int("loop"), ladder: launch.flag("ladder") == true,
@@ -138,7 +141,9 @@ struct AppDependencies {
     @MainActor private static func importFiles(into store: Store) {
         let imports = LaunchState.importURLs
         guard !imports.isEmpty else { return }
-        let review = SongImport.review(SongImport.read(imports), existing: store.songs)
+        // The review's route opens it for the person's own songs.
+        let target = LaunchState.importSaves ? store.addTarget : .mine
+        let review = SongImport.review(SongImport.read(imports), existing: store.songs(in: target))
         guard LaunchState.importSaves else {
             LaunchRoute.importReview = review
             return

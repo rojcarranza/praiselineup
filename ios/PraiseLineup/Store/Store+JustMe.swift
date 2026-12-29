@@ -24,12 +24,16 @@ extension Store {
 
     /// Whether a new song saved now is this person's own. Only a leader adds to a group's library (PRD Q15): a member's new song is their own,
     /// kept apart from the group's songs, so it is never queued for a send the server would refuse and Sign out, keep my songs keeps it.
+    /// A song picked for Mine is Mine however many groups are left at Save, and so is one picked for a group the person has left:
+    /// in another group it would leave the phone with that group (rule R30). With nobody signed in, or the sign-in ended by the server, no group
+    /// can take a picked song, so it is theirs too. The sample church, which has a name for the person and no account, keeps every new song as its
+    /// own, since its setlists take no song of the person's.
     var newSongIsMine: Bool {
-        if hasSeveralGroups {
-            guard case .group(let id) = addTarget else { return true }
-            return !groupsToAddTo.contains { $0.church.id == id }
-        }
-        return isJustMe || (contentState.account?.church != nil && !isLeader)
+        // A song nobody was asked about, typed before a sign-in, waits for the group it finds (`syncChurch`), at most until the file is read
+        // again (`claimLooseSongs`).
+        guard let account = contentState.account else { return isJustMe || (addPick != nil && contentState.memberName == nil) }
+        guard account.church != nil, case .group(let id) = addTarget else { return true }
+        return !groupsToAddTo.contains { $0.church.id == id }
     }
 
     /// Add song and `add(_:)` share this check, so the sheet offers Plus exactly when a save would be refused.
@@ -70,14 +74,12 @@ extension Store {
 
     // MARK: Deleting a song
 
-    /// Whether this person may delete the song: their own, or a group song when they lead the group. Starter songs and a parked group's songs never.
+    /// Whether this person may delete the song (`SavedState.mayRemove`). A parked group's songs never.
     func canRemove(_ id: String) -> Bool { songStore.canRemove(id) }
 
     /// Every song `canRemove` allows, found in one pass: a screen that asks about each of many rows (Library draws sixteen a letter, in a
     /// library of thousands) asks this once instead of scanning every song for each row (PLS-1166).
     var removableSongIDs: Set<String> { library.removable }
-
-    func canRemove(_ song: Song, leader: Bool) -> Bool { Song.mayRemove(song, leader: leader) }
 
     /// Whether a date's lineup or the Just me setlist plays the song, so deleting it archives it instead.
     func isUsed(_ id: String) -> Bool { lineupStore.isUsed(id) }
@@ -87,6 +89,7 @@ extension Store {
     /// A group song goes to the server through the outbox. Answers whether the song was archived rather than deleted.
     @discardableResult
     func removeSong(_ id: String) -> Bool? {
+        if let used = inEndedGroup(ofSong: id, { $0.removeSong(id) }) { return used }
         guard canRemove(id), let i = state.customSongs.firstIndex(where: { $0.id == id }) else { return nil }
         let own = state.customSongs[i].own == true
         let used = isUsed(id)
@@ -100,7 +103,7 @@ extension Store {
                 state.customSongs[i].archived = true
                 if own { state.customSongs[i].changedAt = Self.now() }
             } else {
-                state.forgetSong(id)
+                deletedMarkup[id] = state.forgetSong(id)
                 if own { state.deletedOwnSongs = state.deletedOwnSongs.merging([id: Self.now()]) { _, new in new } }
             }
         }
@@ -123,6 +126,7 @@ extension Store {
         mutate { state in
             state.customSongs.removeAll { $0.id == id }
             state.sync?.songHeard(id, version: nil)
+            state.sync?.firstSave(.dropped, for: id)
             // Changes that waited behind the removal would go to a song the server no longer has.
             state.sync?.move(.discard { $0 == .prefs(id) || $0 == .ink(id) || $0 == .lineNote(id) })
         }
@@ -140,7 +144,7 @@ extension Store {
                 let localTime = local.flatMap { state.customSongs[$0].changedAt } ?? deletedHere ?? Date(timeIntervalSince1970: local == nil ? 0 : 1)
                 guard item.updatedAt > localTime else { continue }
                 if item.deleted {
-                    if local != nil { state.forgetSong(item.id) }
+                    if local != nil { deletedMarkup[item.id] = state.forgetSong(item.id) }
                     continue
                 }
                 state.deletedOwnSongs[item.id] = nil
@@ -153,7 +157,8 @@ extension Store {
                 song.changedAt = item.updatedAt
                 if let local {
                     state.customSongs[local] = song
-                } else if !state.customSongs.contains(where: { $0.id == song.id }) {
+                } else if !state.holdsSong(song.id) {
+                    // While a group's unsent song has this id the own song waits for a later round: beside it, that song would not be sent.
                     state.customSongs.append(song)
                 }
             }
@@ -181,5 +186,20 @@ extension Store {
     /// "5 songs · about 20 minutes", at four minutes a song.
     static func setlistSummary(count: Int) -> String {
         String(localized: "\(count) songs · about \(count * 4) minutes")
+    }
+}
+
+extension SavedState {
+    /// Version 0.7.0 and earlier saved a song shared to Mine while the Welcome pages showed (nobody signed in, or no group open) as nobody's:
+    /// the next group to open took it, or lost it at the relaunch. No Welcome page adds a song, so one held in that state is the person's own.
+    /// It keeps the time of its save, or the server's older delete of the same song would win.
+    mutating func claimLooseSongs() {
+        guard openGroupID == nil, person != nil || memberName == nil, looseRows.sync == nil else { return }
+        for var song in looseRows.songs {
+            song.own = true
+            song.changedAt = song.addedAt.map { Date(timeIntervalSince1970: $0.timeIntervalSince1970.rounded(.down)) }
+            ownSongs.append(song)
+        }
+        looseRows.songs = []
     }
 }

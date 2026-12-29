@@ -15,23 +15,26 @@ extension InkLayer {
     }
 }
 
-extension Store {
-    /// This person's drawing in this view: the layer their changes go to, with the groups of any other layer of theirs in the same view after
-    /// its own, so a drawing kept under "G" and one kept under "Gm" on a song in Em both show.
-    func ink(_ songID: String, key: String, capo: Int, lyricsOnly: Bool) -> InkLayer? {
-        let layers = reading(.inkNotes) { $0.ink[songID] ?? [] }
-        guard let kept = Self.viewLayer(in: layers, key: key, capo: capo, lyricsOnly: lyricsOnly) else { return nil }
-        var layer = layers[kept]
-        for i in layers.indices where i != kept && layers[i].shows(key: key, capo: capo, lyricsOnly: lyricsOnly) { layer.groups += layers[i].groups }
-        return layer
+extension [InkLayer] {
+    /// The ink on one edited line, moved to where `map` (ChartLineModel.segmentMap) says each segment's words are now.
+    func following(_ map: [Int: Int], section: Int, line: Int) -> [InkLayer] {
+        self.map { layer in
+            var moved = layer
+            moved.groups = layer.groups.map { group in
+                guard group.anchor.section == section, group.anchor.line == line, let to = map[group.anchor.segment] else { return group }
+                var g = group
+                g.anchor.segment = to
+                return g
+            }
+            return moved
+        }
     }
+}
 
-    /// The layer a person's changes in a view go to: a shared one first, since the Share switch belongs to the view and folding must not
-    /// unshare it, then the one kept under the key given, else the first one in that view.
-    private static func viewLayer(in layers: [InkLayer], key: String, capo: Int, lyricsOnly: Bool) -> Int? {
-        layers.firstIndex { $0.shared == true && $0.shows(key: key, capo: capo, lyricsOnly: lyricsOnly) }
-            ?? layers.firstIndex { $0.matches(key: key, capo: capo, lyricsOnly: lyricsOnly) }
-            ?? layers.firstIndex { $0.shows(key: key, capo: capo, lyricsOnly: lyricsOnly) }
+extension Store {
+    /// This person's drawing in this view (`InkView.shown`).
+    func ink(_ songID: String, key: String, capo: Int, lyricsOnly: Bool) -> InkLayer? {
+        InkView(key: key, capo: capo, lyricsOnly: lyricsOnly).shown(in: inkLayers(songID))
     }
 
     /// Teammates' drawings a leader shared on this song, in this key, capo and view.
@@ -41,18 +44,10 @@ extension Store {
 
     /// Ink on one edited line follows its segments through `map` (ChartLineModel.segmentMap), in every key and view it was drawn in, so a chord
     /// added or taken away earlier in the line leaves each stroke by its word (PLS-112); the moved layers go to the server like any change.
-    func remapInk(_ songID: String, section: Int, line: Int, by map: [Int: Int]) {
-        guard var layers = state.ink[songID], !map.isEmpty else { return }
-        for l in layers.indices {
-            layers[l].groups = layers[l].groups.map { group in
-                guard group.anchor.section == section, group.anchor.line == line, let to = map[group.anchor.segment] else { return group }
-                var g = group
-                g.anchor.segment = to
-                return g
-            }
-        }
-        mutate { $0.ink[songID] = layers }
-        queueInk(songID)
+    func remapInk(_ songID: String, section: Int, line: Int, by map: [Int: Int], sends: Bool = true) {
+        guard let layers = state.ink[songID], !map.isEmpty else { return }
+        mutate { $0.ink[songID] = layers.following(map, section: section, line: line) }
+        if sends { queueInk(songID) }
     }
 
     /// The layers drawn in some other key, capo or view, for the badge that takes you back to them: this person's own first, then a teammate's.
@@ -64,29 +59,21 @@ extension Store {
     /// This person's own layers on a song, as the outbox sends them.
     func inkLayers(_ songID: String) -> [InkLayer] { reading(.inkNotes) { $0.ink[songID] ?? [] } }
 
-    /// What was drawn in this view now. A layer erased to nothing stays until its note is deleted from the server, then leaves.
+    /// What was drawn in this view now (`InkView.drawn`). A layer erased to nothing stays until its note is deleted from the server, then leaves.
     func setInk(_ groups: [InkGroup], for songID: String, key: String, capo: Int, lyricsOnly: Bool) {
-        updateInk(songID, key: key, capo: capo, lyricsOnly: lyricsOnly, create: !groups.isEmpty, fold: true) { $0.groups = groups }
+        updateInk(songID) { InkView(key: key, capo: capo, lyricsOnly: lyricsOnly).drawn(groups, in: $0) }
         queueInk(songID)
     }
 
-    /// The leader's Share drawing switch for this view, on the lineup song the song is on this Sunday. A note that named no lineup song, or
-    /// another one, is made again, since the server cannot change which one a note names.
+    /// The leader's Share drawing switch for this view, on the lineup song the song is on this Sunday (`InkView.sharing`).
     func setInkShared(_ shared: Bool, for songID: String, key: String, capo: Int, lyricsOnly: Bool, lineupSongID: String) {
-        updateInk(songID, key: key, capo: capo, lyricsOnly: lyricsOnly, create: false, fold: true) { layer in
-            layer.shared = shared
-            if shared && layer.lineupSongID != lineupSongID {
-                layer.replacesNoteID = layer.noteID ?? layer.replacesNoteID
-                layer.noteID = nil
-                layer.lineupSongID = lineupSongID
-            }
-        }
+        updateInk(songID) { InkView(key: key, capo: capo, lyricsOnly: lyricsOnly).sharing(shared, in: $0, lineupSongID: lineupSongID) }
         queueInk(songID)
     }
 
     /// The server's note for a layer, after it was sent: the layer now goes by that note.
     func recordInkNote(_ dto: NoteDTO, for songID: String, key: String, capo: Int, lyricsOnly: Bool) {
-        updateInk(songID, key: key, capo: capo, lyricsOnly: lyricsOnly, create: false) { layer in
+        updateInkCopy(songID, key: key, capo: capo, lyricsOnly: lyricsOnly) { layer in
             layer.noteID = dto.id.uuidString
             layer.lineupSongID = dto.lineupSongID?.uuidString
             layer.replacesNoteID = nil
@@ -95,39 +82,27 @@ extension Store {
 
     /// The old note a shared layer replaced is gone from the server.
     func clearInkReplacement(for songID: String, key: String, capo: Int, lyricsOnly: Bool) {
-        updateInk(songID, key: key, capo: capo, lyricsOnly: lyricsOnly, create: false) { $0.replacesNoteID = nil }
+        updateInkCopy(songID, key: key, capo: capo, lyricsOnly: lyricsOnly) { $0.replacesNoteID = nil }
     }
 
     /// The layer's note is gone from the server (deleted here, or found gone): a layer with nothing drawn leaves, one with ink is sent again as new.
     func forgetInkNote(for songID: String, key: String, capo: Int, lyricsOnly: Bool) {
-        updateInk(songID, key: key, capo: capo, lyricsOnly: lyricsOnly, create: false, settled: true) { $0.noteID = nil }
+        updateInkCopy(songID, key: key, capo: capo, lyricsOnly: lyricsOnly, settled: true) { $0.noteID = nil }
     }
 
-    /// `fold` is a person's own change to the view: the view's other layers fold into the one it goes to, and their erased notes leave the
-    /// server through the outbox. Without it, as for sync's callbacks, only the layer kept under exactly this key changes.
-    private func updateInk(
-        _ songID: String, key: String, capo: Int, lyricsOnly: Bool, create: Bool, settled: Bool = false, fold: Bool = false,
-        _ change: (inout InkLayer) -> Void
-    ) {
+    /// A change sync makes to one layer: only the one kept under exactly this key, never the view's others.
+    private func updateInkCopy(_ songID: String, key: String, capo: Int, lyricsOnly: Bool, settled: Bool = false, _ change: (inout InkLayer) -> Void) {
+        updateInk(songID, settled: settled) { layers in
+            guard let i = layers.firstIndex(where: { $0.matches(key: key, capo: capo, lyricsOnly: lyricsOnly) }) else { return layers }
+            var out = layers
+            change(&out[i])
+            return out
+        }
+    }
+
+    private func updateInk(_ songID: String, settled: Bool = false, _ change: ([InkLayer]) -> [InkLayer]) {
         mutate { state in
-            var layers = state.ink[songID] ?? []
-            let found =
-                fold
-                ? Self.viewLayer(in: layers, key: key, capo: capo, lyricsOnly: lyricsOnly)
-                : layers.firstIndex { $0.matches(key: key, capo: capo, lyricsOnly: lyricsOnly) }
-            if let i = found {
-                if fold {
-                    for o in layers.indices where o != i && layers[o].shows(key: key, capo: capo, lyricsOnly: lyricsOnly) {
-                        layers[i].groups += layers[o].groups
-                        layers[o].groups = []
-                    }
-                }
-                change(&layers[i])
-            } else if create {
-                var layer = InkLayer(key: key, capo: capo, lyricsOnly: lyricsOnly)
-                change(&layer)
-                layers.append(layer)
-            }
+            var layers = change(state.ink[songID] ?? [])
             // On a song the server has, an erased layer without a note id stays until a send has looked for its note: its first post may be in
             // flight, and the note it makes must be deleted, not left for the next pull to bring back (PLS-422).
             let waiting = !settled && SavedState.isServerID(songID)
@@ -181,6 +156,15 @@ extension Store {
 
     func setAddedChords(_ added: [AddedChord], for songID: String) {
         update(songID) { $0.addedChords = added.isEmpty ? nil : added }
+    }
+
+    /// Marks and added chords made on a song a teammate has removed, held here for Bring mine back. Not queued: the server has no song to take
+    /// them for, and the person may still let it go.
+    func holdMarks(_ marks: [ChordMark], added: [AddedChord], ofRemoved songID: String) {
+        var held = prefs(songID)
+        held.marks = marks.isEmpty ? nil : marks
+        held.addedChords = added.isEmpty ? nil : added
+        mutate { $0.prefs[songID] = held }
     }
 
     /// The added chords for a chart of the song as `song` shows it: a Sunday's lineup key moves them as it moved the chart.

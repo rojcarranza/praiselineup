@@ -1,4 +1,5 @@
 import ChordKit
+import Domain
 import PracticeAudio
 import SwiftUI
 
@@ -20,8 +21,12 @@ final class SongPageModel {
 
     /// Edit chart (PLS-112): the draft while the chart is edited by tapping, nil while it is read.
     private(set) var edit: ChartEditSession?
+    /// The group Edit chart was opened in.
+    private var editGroup: UUID?
     /// Done, or Edit as text, with unsaved changes: Save, Discard changes or Keep editing.
     var leaving: SongScreen.EditLeave?
+    /// Save found the song deleted: Save as a new song, or Keep editing.
+    var askingAsNew = false
     /// What the last Save kept, read beside Save until the next change.
     var savedNote: String?
 
@@ -54,12 +59,38 @@ final class SongPageModel {
 
     @discardableResult func handle(_ event: PracticeLoop.Event) -> [PracticeLoop.Effect] { practiceLoop.handle(event) }
 
-    func beginEdit(_ session: ChartEditSession) {
+    func beginEdit(_ session: ChartEditSession, in group: UUID?) {
         savedNote = nil
         edit = session
+        editGroup = group
+    }
+
+    /// The song the page shows, by the id it goes by now: the chart can open just before the song's first save is answered, and the answer
+    /// renames it. A song that left the date's setlist while its chart is open shows as the library has it. One that was deleted stays while Edit
+    /// chart holds an unsaved change that Save would ask about. A group's song stays only in the group the change was made in, or Save would
+    /// add it to another one; the person's own stays whichever group is open, and goes with everything else at Start over.
+    func song(_ id: String, on date: String?, in store: Store) -> Song? {
+        let id = store.currentSongID(id)
+        if let held = date.flatMap({ store.lineupSong(id, on: $0) }) ?? store.song(id) { return held }
+        guard var edit else { return nil }
+        edit.follow(id: id)
+        let effect = edit.save(stored: nil, version: nil)
+        guard effect == .conflict || effect == .askAsNew else { return nil }
+        let song = edit.saved.song
+        let stays = song.own == true ? store.deletedMarkup[id] != nil : editGroup == store.account?.church?.id
+        return stays ? song : nil
     }
 
     func endEdit() { edit = nil }
+
+    /// What Edit chart holds unsaved, as Save your changes asks about it on the way out and once the sign-in ended; nil when nothing is.
+    func unsaved(in store: Store) -> SaveQuestion.Work? {
+        guard let edit, edit.hasChanges else { return nil }
+        return SaveQuestion.Work(
+            message: edit.songChanged
+                ? String(localized: "You changed everyone's chart and have not saved.") : String(localized: "You changed the chart and have not saved."),
+            save: { self.save(in: store) })
+    }
 
     /// Changes the draft; a change after a save takes the save's note off the bar.
     func withEdit(_ body: (inout ChartEditSession) -> Void) {
@@ -68,6 +99,10 @@ final class SongPageModel {
         if e.hasChanges { savedNote = nil }
         edit = e
     }
+
+    /// The page shows its song by another id: its first save was answered, or a removed song came back as a new one. Edit chart left open goes
+    /// on as a draft of that song.
+    func pageTurned(to id: String) { withEdit { $0.follow(id: id) } }
 
     /// Done, or Edit as text: with unsaved changes the page asks; without, the editor closes at once (`SongEditHost`).
     func leave(_ how: SongScreen.EditLeave) {
@@ -79,17 +114,26 @@ final class SongPageModel {
     /// version, and the drawings on an edited line follow their words.
     func save(in store: Store) {
         guard var e = edit else { return }
-        switch store.saveChart(&e) {
+        switch store.saveChart(&e, openedIn: editGroup) {
         case .saved(let number):  // A song on the server gets its version number there, which this device's count does not match.
             savedNote = SavedState.isServerID(e.song.id) ? String(localized: "Saved") : String(localized: "Saved as version \(number)")
         case .savedMarks: savedNote = String(localized: "Saved your marks")
-        case .asked:  // The team's chart changed while this was open: the question of whose to keep is up, so the editor closes on it.
+        case .asked:  // A teammate changed the song while this was open: the question of whose to keep is up, so the editor closes on it.
             edit = nil
             leaving = nil
             return
+        case .removed: askingAsNew = true
         case .nothing: break
         }
         edit = e
+    }
+
+    /// Save as a new song. False when nothing was saved, and then the change stays in the editor.
+    func saveAsNew(in store: Store) -> Bool {
+        guard var e = edit, store.saveAsNew(&e) else { return false }
+        savedNote = String(localized: "Saved")
+        edit = e
+        return true
     }
 
     /// The bar comes back and its wait to fold starts again.

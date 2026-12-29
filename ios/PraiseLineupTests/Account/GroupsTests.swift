@@ -15,6 +15,7 @@ final class GroupsTests: XCTestCase {
     private let bandID = "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"
     private let churchTeam = "3B0481C8-C4FA-45E4-A5F3-32083E14130E"
     private let bandTeam = "7E0481C8-C4FA-45E4-A5F3-32083E14130E"
+    private let sunday = "14F4D73A-BD66-42E5-A0E4-0F10380D4F0E"
     private var user: String { #"{"ageConfirmed16":true,"displayName":"Ruth Jansen","id":"\#(userID)"}"# }
     private var church: String { #"{"name":"New Life Church","id":"\#(churchID)","role":"member","country":"NL","kind":"church"}"# }
     private var band: String { #"{"name":"The Wanderers","id":"\#(bandID)","role":"member","country":"","kind":"band"}"# }
@@ -164,7 +165,7 @@ final class GroupsTests: XCTestCase {
         store.mutate {
             $0.services = [GroupDate(id: "gig-1", date: day(11), assignments: ["Drums": me])]
             $0.parked[self.churchID]?.dates = [
-                GroupDateSummary(id: "sun-1", groupID: church, date: day(5), myPart: "Drums", myParts: ["Drums", "Keys"]),
+                GroupDateSummary(id: sunday, groupID: church, date: day(5), myPart: "Drums", myParts: ["Drums", "Keys"]),
                 GroupDateSummary(id: "sun-2", groupID: church, date: day(12), myPart: nil),
             ]
         }
@@ -177,7 +178,7 @@ final class GroupsTests: XCTestCase {
             wanted().map(\.title), ["Sunday band · Keys, Drums", "The Wanderers · Drums"],
             "both groups, the parked one from its dates, none for a date without a part")
         // The leader moves the parked group's date and takes the person off it: the sync answer replaces its dates.
-        store.applyDates([GroupDateSummary(id: "sun-1", groupID: church, date: day(6), myPart: nil)], to: church)
+        store.applyParkedDates([readDate(serverDate(sunday, team: churchTeam, at: day(6)))], to: church)
         XCTAssertEqual(wanted().map(\.title), ["The Wanderers · Drums"], "the parked group's stale snapshot is not used once it has fresh dates")
     }
 
@@ -188,14 +189,14 @@ final class GroupsTests: XCTestCase {
         let now = Date()
         store.open(group: church)
         let me = store.me.key
-        store.mutate { $0.services = [GroupDate(id: "sun-1", date: now.addingTimeInterval(5 * 86_400), assignments: ["Drums": me])] }
+        store.mutate { $0.services = [GroupDate(id: self.sunday, date: now.addingTimeInterval(5 * 86_400), assignments: ["Drums": me])] }
         store.open(group: UUID(uuidString: bandID)!)
-        XCTAssertEqual(store.state.parked[churchID]?.dates.map(\.id), ["sun-1"], "seeded from the schedule it held when parked")
+        XCTAssertEqual(store.state.parked[churchID]?.dates.map(\.id), [sunday], "seeded from the schedule it held when parked")
         func wanted() -> [String] {
             store.calendarGroups.flatMap { CalendarPlan.entries(services: $0.services, me: store.me.key, team: $0.team, now: now).values.map(\.title) }
         }
         XCTAssertEqual(wanted(), ["Sunday band · Drums"])
-        store.applyDates([], to: church)
+        store.applyParkedDates([], to: church)
         XCTAssertEqual(wanted(), [], "every date deleted on the server: the event goes, no stale snapshot")
     }
 
@@ -358,6 +359,127 @@ final class GroupsTests: XCTestCase {
         XCTAssertTrue(store.feed().isEmpty, "the band's feed is gone from this device")
     }
 
+    /// Leaves the open group; the server then lists `rest`.
+    private func leave(_ id: String, rest: [String], _ account: AccountModel) async {
+        StubServer.routes["POST churches/\(id)/leave"] = (204, "")
+        StubServer.routes["GET churches"] = (200, "[\(rest.joined(separator: ","))]")
+        let left = await account.leaveChurch(UUID(uuidString: id)!)
+        XCTAssertTrue(left, account.failure ?? "")
+    }
+    private func leadBoth(_ store: Store) {
+        store.mutate {
+            $0.account?.church?.role = .leader
+            $0.parked[churchID]?.church.role = .leader
+        }
+    }
+    private let shenandoah = Song(
+        id: "shenandoah", title: "Shenandoah", artist: "Trad", key: "D", time: "4/4", bpm: 72, chordPro: "[D]Oh Shenandoah")
+
+    /// Intent (docs/ARCHITECTURE.md rule R30, "Leaving a group keeps every song of your own"): Mine was picked while there were two groups, and one
+    /// was left before Save. The song went to the group that was left over, and off the phone with it.
+    func testASongPickedForMineStaysMineWhenAGroupIsLeftBeforeSave() async throws {
+        let (account, store) = try await twoGroups()
+        leadBoth(store)
+        store.addTarget = .mine
+        let picked = store.addTarget
+        await leave(bandID, rest: [church], account)
+        XCTAssertTrue(store.add(shenandoah, to: picked))
+        XCTAssertEqual(store.song("shenandoah")?.own, true)
+        XCTAssertFalse(store.outbox.contains(.song("shenandoah")), "the group's server never hears of it")
+        await leave(churchID, rest: [], account)
+        XCTAssertEqual(store.song("shenandoah")?.chordPro, "[D]Oh Shenandoah")
+    }
+
+    /// Intent (R30): the group picked for a song was left before Save. The song is the person's own, never another group's.
+    func testASongPickedForAGroupThatWasLeftBecomesMine() async throws {
+        let (account, store) = try await twoGroups()
+        leadBoth(store)
+        await leave(bandID, rest: [church], account)
+        XCTAssertTrue(store.add(shenandoah, to: .group(UUID(uuidString: bandID)!)))
+        XCTAssertEqual(store.song("shenandoah")?.own, true)
+        XCTAssertFalse(store.outbox.contains(.song("shenandoah")))
+    }
+
+    /// Intent (R30; PRD screen 10, "with two or more groups first asks Add to"): a leader of one group is not asked, and the song is the group's;
+    /// the plus inside the library Mine is a pick, and the song is theirs.
+    func testALeaderOfOneGroupAddsToItUnlessTheyPickMine() async throws {
+        let (account, store) = try await twoGroups()
+        leadBoth(store)
+        await leave(bandID, rest: [church], account)
+        store.addPick = nil
+        XCTAssertEqual(store.addTarget, .group(UUID(uuidString: churchID)!))
+        XCTAssertEqual(store.newSongGroup, UUID(uuidString: churchID))
+        XCTAssertTrue(store.add(shenandoah))
+        XCTAssertNil(store.song("shenandoah")?.own)
+        XCTAssertTrue(store.outbox.contains(.song("shenandoah")))
+        store.addTarget = .mine
+        XCTAssertNil(store.newSongGroup, "the Songbook picks on that sheet are the person's own too")
+        XCTAssertTrue(store.add(Song(id: "own", title: "Own", artist: "Ruth", key: "D", time: "4/4", bpm: 72, chordPro: "[D]Own")))
+        XCTAssertEqual(store.song("own")?.own, true)
+    }
+
+    /// Intent (R30): with no group left a new song is the person's own, so the next group they join does not take it.
+    func testASongSavedWithNoGroupLeftIsNotTakenByTheNextGroup() async throws {
+        let (account, store) = try await twoGroups()
+        await leave(bandID, rest: [church], account)
+        await leave(churchID, rest: [], account)
+        XCTAssertTrue(store.add(shenandoah))
+        StubServer.routes["GET churches"] = (200, "[\(band)]")
+        let joined = await account.join(code: "K7Q-4MD")
+        XCTAssertTrue(joined, account.failure ?? "")
+        XCTAssertEqual(store.song("shenandoah")?.own, true)
+        await leave(bandID, rest: [], account)
+        XCTAssertEqual(store.song("shenandoah")?.title, "Shenandoah")
+    }
+
+    /// Intent (R30): the share panel saves to Mine while the server has ended the sign-in. Signed in again, the song is still the person's own,
+    /// and leaving their groups keeps it.
+    func testASongSharedToMineWhileTheSignInIsEndedStaysMine() async throws {
+        let (account, store) = try await twoGroups()
+        account.signOut()
+        XCTAssertEqual(store.state.session, .ended(user: UUID(uuidString: userID)!))
+        try shareToMine(shenandoah, store)
+        await account.signInForTest(id: "ruth", name: "Ruth Jansen")
+        XCTAssertEqual(store.groups.count, 2, "both groups came back")
+        await leave(bandID, rest: [church], account)
+        await leave(churchID, rest: [], account)
+        XCTAssertEqual(store.song("shenandoah")?.chordPro, "[D]Oh Shenandoah")
+        XCTAssertEqual(store.song("shenandoah")?.own, true)
+    }
+
+    /// Intent (R30): the same for a person who has never signed in on this phone and leads the group their sign-in finds.
+    func testASongSharedToMineBeforeTheFirstSignInStaysMine() async throws {
+        StubServer.routes["POST auth/test"] = (200, #"{"user":\#(user),"token":"tok"}"#)
+        StubServer.routes["GET churches"] = (200, "[\(church.replacingOccurrences(of: "member", with: "leader"))]")
+        stubChurch(churchID, team: churchTeam, name: "Sunday band", part: "Drums")
+        let (account, store) = model()
+        try shareToMine(shenandoah, store)
+        await account.signInForTest(id: "ruth", name: "Ruth Jansen")
+        XCTAssertEqual(store.groups.count, 1)
+        XCTAssertFalse(store.outbox.contains(.song("shenandoah")), "the group's server never hears of it")
+        await leave(churchID, rest: [], account)
+        XCTAssertEqual(store.song("shenandoah")?.chordPro, "[D]Oh Shenandoah")
+        XCTAssertEqual(store.song("shenandoah")?.own, true)
+    }
+
+    /// Intent (the review of the change for R30; `SongTagsUITests.testATagAddedInTheEditorFiltersAddFromLibrary`): the sample church, which no
+    /// account holds, keeps a song written there, so its setlist takes the song.
+    func testASongWrittenInTheSampleChurchCanJoinItsSetlist() {
+        let (_, store) = model()
+        store.setIdentity(.leader)
+        XCTAssertTrue(store.add(shenandoah, to: .mine))
+        XCTAssertNil(store.song("shenandoah")?.own)
+        XCTAssertEqual(store.setlistSongID(for: "shenandoah"), "shenandoah")
+    }
+
+    /// The share panel hands the app a song saved to Mine, and the app picks it up.
+    private func shareToMine(_ song: Song, _ store: Store) throws {
+        let folder = dir.appendingPathComponent("shared", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try ShareHandOff.write(SharedSongFile(song: song, target: .mine, savedAt: Date(timeIntervalSince1970: 1)), in: folder)
+        XCTAssertEqual(store.pickUpSharedSongs(in: folder), 1)
+    }
+
     func testAnOnlyChurchAdminIsRefusedAndStaysInTheGroup() async throws {
         let (account, store) = try await twoGroups()
         StubServer.routes["POST churches/\(bandID)/leave"] = (409, #"{"error":true,"reason":"Hand over the church before leaving"}"#)
@@ -406,6 +528,60 @@ final class GroupsTests: XCTestCase {
                 Song(id: "band-import", title: "Rising Sun", artist: "Trad", key: "Am", time: "6/8", bpm: 76, chordPro: "[Am]There is a house"), to: picked))
         XCTAssertNil(store.song("band-import")?.own, "a group's song, not one of mine")
         XCTAssertEqual(store.churchName, "The Wanderers")
+    }
+
+    /// Intent (the review of this change): a song a teammate removed while its editor was open, saved again as a new song, goes back to the
+    /// library it was in, not where the plus last pointed.
+    func testARemovedSongSavedAsNewGoesBackToTheLibraryItWasIn() async throws {
+        let (_, store) = try await twoGroups()
+        store.mutate {
+            $0.account?.church?.role = .leader
+            $0.parked[churchID]?.church.role = .leader
+        }
+        store.open(group: UUID(uuidString: churchID)!)
+        let groups = "11111111-1111-1111-1111-111111111111"
+        store.addTarget = .mine
+        let mine = Song(id: "mine-1", title: "Wayfaring Stranger", artist: "Trad", key: "Em", time: "4/4", bpm: 72, chordPro: "[Em]I'm a poor")
+        XCTAssertTrue(store.add(mine))
+
+        func saveAsNew(_ id: String, afterThePlusPointedAt pick: AddTarget) throws -> Song? {
+            store.addTarget = pick
+            var song = try XCTUnwrap(store.song(id))
+            let target = store.editorTarget(editing: song, picked: nil)
+            store.mutate { $0.customSongs.removeAll { $0.id == id } }
+            song.id = "again-\(id)"
+            XCTAssertTrue(store.add(song, to: target))
+            return store.song(song.id)
+        }
+        let again = try saveAsNew(groups, afterThePlusPointedAt: .mine)
+        XCTAssertNotNil(again)
+        XCTAssertNil(again?.own, "the group's song is the group's again")
+        XCTAssertTrue(store.outbox.contains(.song("again-\(groups)")), "and goes to the group")
+        XCTAssertEqual(try saveAsNew("mine-1", afterThePlusPointedAt: .group(UUID(uuidString: bandID)!))?.own, true, "the person's own stays their own")
+        XCTAssertEqual(store.churchName, "New Life Church", "the open group stays open")
+    }
+
+    /// Intent (R30): a leader of one group has the editor open on a song of their own, which their other device deletes. Saved as a new song it is
+    /// still their own; it had become the group's, and left the phone with it.
+    func testALeadersOwnSongDeletedElsewhereAndSavedAsNewStaysTheirs() async throws {
+        let (account, store) = try await twoGroups()
+        leadBoth(store)
+        await leave(bandID, rest: [church], account)
+        XCTAssertTrue(store.add(shenandoah, to: .mine))
+        let song = try XCTUnwrap(store.song("shenandoah"))
+        let target = store.editorTarget(editing: song, picked: nil)
+        let opening = store.editorOpening(song)
+        store.mergeOwnSongs([OwnSongDTO(id: song.id, body: "{}", updatedAt: Date(timeIntervalSinceNow: 60), deleted: true)])
+        XCTAssertNil(store.song("shenandoah"), "the delete arrived")
+
+        let draft = SongEditorDraft(song: song)
+        let id = store.newSongID(ccli: draft.ccli, title: draft.title)
+        store.addTarget = target
+        store.saveAgain(draft.song(existing: nil, id: id), openedOn: opening)
+        XCTAssertEqual(store.song(id)?.own, true)
+        XCTAssertFalse(store.outbox.contains(.song(id)), "the group's server never hears of it")
+        await leave(churchID, rest: [], account)
+        XCTAssertEqual(store.song(id)?.title, "Shenandoah")
     }
 
     func testAddingMySongToAGroupGivesTheGroupItsOwnCopyAndMineStays() async throws {
@@ -573,7 +749,7 @@ final class GroupsTests: XCTestCase {
             $0.customSongs.append(
                 Song(id: "cho-new", title: "Be Thou My Vision", artist: "Trad", key: "A", time: "4/4", bpm: 70, chordPro: "[A]The band's chart"))
         }
-        // An archived song of their own is not listed, but a song saved to the group would still land on it: it counts as held too.
+        // An archived song of their own, which a setlist of theirs still plays: it is not New Life's either, and it stays as it is.
         store.mutate {
             $0.customSongs.append(
                 {
@@ -585,14 +761,15 @@ final class GroupsTests: XCTestCase {
         }
         let archived = Song(id: "cho-archived", title: "Archived", artist: "", key: "C", time: "4/4", bpm: 80, chordPro: "[C]A page")
         try ShareHandOff.write(SharedSongFile(song: archived, target: .group(newLife), savedAt: Date(timeIntervalSince1970: 1.5)), in: folder)
-        XCTAssertEqual(store.pickUpSharedSongs(in: folder), 0, "their archived song is held, not written over")
-        XCTAssertEqual(store.state.customSongs.first { $0.id == "cho-archived" }?.chordPro, "[C]Mine")
+        XCTAssertEqual(store.pickUpSharedSongs(in: folder), 1, "New Life has no such song")
+        XCTAssertEqual(store.state.customSongs.first { $0.id == "cho-archived" }?.chordPro, "[C]Mine", "their archived song is not written over")
+        XCTAssertEqual(store.state.parked[churchID]?.songs.first { $0.title == "Archived" }?.chordPro, "[C]A page", "the page is New Life's")
         let fresh = Song(id: "cho-new", title: "Be Thou My Vision", artist: "Trad", key: "D", time: "4/4", bpm: 70, chordPro: "[D]Be Thou")
         try ShareHandOff.write(SharedSongFile(song: fresh, target: .group(newLife), savedAt: Date(timeIntervalSince1970: 2)), in: folder)
         XCTAssertEqual(store.pickUpSharedSongs(in: folder), 1)
         XCTAssertEqual(store.state.account?.church?.id, wanderers, "the group the person had open stays open")
         XCTAssertEqual(store.state.customSongs.first { $0.id == "cho-new" }?.chordPro, "[A]The band's chart", "the open group's own song is not written over")
-        XCTAssertEqual(store.state.parked[churchID]?.songs.first { $0.id == "cho-new" }?.chordPro, "[D]Be Thou", "the song is New Life's")
+        XCTAssertEqual(store.state.parked[churchID]?.songs.first { $0.title == "Be Thou My Vision" }?.chordPro, "[D]Be Thou", "the song is New Life's")
     }
 
     /// Intent (PLS-649, "a song the picked group already holds is never saved over"; docs/TECH-SPEC.md, "Delete or archive a song": a removed song

@@ -28,8 +28,10 @@ final class SongConflictTests: SyncTestCase {
         let saved = try JSONEncoder().encode(question)
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: saved) as? [String: Any])
         json["standing"] = nil
+        json["myChords"] = nil
         let read = try JSONDecoder().decode(SongConflict.self, from: JSONSerialization.data(withJSONObject: json))
         XCTAssertEqual(read.state, .open)
+        XCTAssertEqual(read.myChords, MyChords(), "a question saved before the person's chords were kept beside it")
     }
 
     // MARK: Through the app

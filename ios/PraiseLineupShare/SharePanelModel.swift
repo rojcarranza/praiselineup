@@ -34,7 +34,8 @@ final class SharePanelModel {
                         "The saved song could not be handed to the app: \(error.localizedDescription, privacy: .public)"
                     )
                 }
-            case .remember(let pick): ShareHandOff.remember(pick)
+            // Only a target the person chose is ticked next time.
+            case .remember(let pick): if snapshot?.asksWhere == true { ShareHandOff.remember(pick) }
             case .close: close()
             }
         }

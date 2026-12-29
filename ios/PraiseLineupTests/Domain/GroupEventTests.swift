@@ -27,6 +27,14 @@ final class GroupEventTests: SyncTestCase {
             #"{"id":"\#(id)","title":"\#(title)",\#(endsAt)\#(gone)"startsAt":"\#(at)","place":"\#(place)","note":"\#(note)","updatedAt":"2036-11-01T10:00:00Z"}"#
     }
 
+    /// The server's answer to a save it takes: the event under its own id, in the words that were sent.
+    private func savedJSON(_ id: String, _ sent: Data) -> String {
+        let words = try! JSONSerialization.jsonObject(with: sent) as! [String: Any]
+        return eventJSON(
+            id, title: words["title"] as! String, at: words["startsAt"] as! String, end: words["endsAt"] as? String, place: words["place"] as! String,
+            note: words["note"] as! String)
+    }
+
     private func changes(events: [String]) -> String {
         changesJSON().replacingOccurrences(of: #""notes":[],"#, with: #""notes":[],"events":[\#(events.joined(separator: ","))],"#)
     }
@@ -156,7 +164,7 @@ final class GroupEventTests: SyncTestCase {
         await engine.syncNow()
         XCTAssertEqual(SyncStub.log.filter { $0.key == "POST \(eventsPath)" }.count, 1, "a refused event is not sent again by itself")
 
-        SyncStub.routes["POST \(eventsPath)"] = { _ in (200, self.eventJSON(self.christmas, title: "Tea")) }
+        SyncStub.routes["POST \(eventsPath)"] = { (200, self.savedJSON(self.christmas, $0)) }
         XCTAssertTrue(store.updateGroupEvent(event.id, title: "Tea", startsAt: .now.addingTimeInterval(3600), endsAt: nil, place: "Hall", note: ""))
         XCTAssertEqual(store.churchEvent(event.id)?.deliveryState, .queued)
         await engine.syncNow()
@@ -174,7 +182,7 @@ final class GroupEventTests: SyncTestCase {
         XCTAssertTrue(store.updateGroupEvent(event.id, title: "Tea", startsAt: .now.addingTimeInterval(3600), endsAt: nil, place: "Hall", note: ""))
         store.refuseSending(because: "Not allowed")
         XCTAssertEqual(store.outbox.waiting, [.event(event.id)], "the edit still waits")
-        SyncStub.routes["POST \(eventsPath)"] = { _ in (200, self.eventJSON(self.christmas, title: "Tea", place: "Hall")) }
+        SyncStub.routes["POST \(eventsPath)"] = { (200, self.savedJSON(self.christmas, $0)) }
         await engine.syncNow()
         XCTAssertEqual(store.churchEvents.map(\.id), [christmas])
         XCTAssertEqual(store.churchEvent(christmas)?.deliveryState, .sent, "the server took the edit: no Not sent mark")
@@ -224,6 +232,96 @@ final class GroupEventTests: SyncTestCase {
         XCTAssertTrue(store.outbox.isEmpty, "the server never had it, so no delete is sent")
         await engine.syncNow()
         XCTAssertTrue(SyncStub.log.filter { $0.key.hasPrefix("DELETE") }.isEmpty)
+    }
+
+    /// The server says from now on that this person is a member of the church, and refuses what only a leader may send. The phone takes the new
+    /// role when it next loads the group, so a test sets it there itself.
+    private func loseTheLead() {
+        SyncStub.routes["GET churches"] = { [church] _ in (200, #"[{"name":"Probe Church","id":"\#(church)","role":"member","country":"NL"}]"#) }
+        SyncStub.routes["POST \(eventsPath)"] = { _ in (403, #"{"error":true,"reason":"Your role cannot do this"}"#) }
+    }
+
+    /// Intent (issue #1572): "Someone who no longer leads a group can delete a church event of theirs that the server refused and that only
+    /// their phone holds."
+    func testAPersonWhoNoLongerLeadsDeletesTheirRefusedEvent() async throws {
+        let (store, _, engine) = await signedIn(role: "leader", changes: changes(events: [eventJSON(christmas)]))
+        await engine.syncNow()
+        loseTheLead()
+        let event = try XCTUnwrap(store.addGroupEvent(title: "Tea", startsAt: .now.addingTimeInterval(3600), endsAt: nil, place: "", note: ""))
+        await engine.syncNow()
+        XCTAssertEqual(store.churchEvent(event.id)?.deliveryState, .refused("Your role cannot do this"))
+        store.mutate { $0.account?.church?.role = .member }
+
+        store.deleteGroupEvent(christmas)
+        XCTAssertEqual(store.churchEvents.map(\.title), ["Tea", "Christmas Eve service"], "the church's own event is a leader's to delete")
+        store.deleteGroupEvent(event.id)
+        XCTAssertEqual(store.churchEvents.map(\.title), ["Christmas Eve service"])
+        let sent = await requests { await engine.syncNow() }
+        XCTAssertEqual(sent.filter { !$0.hasPrefix("GET") }, [], "the server never had it")
+        XCTAssertEqual(Store(directory: dir).churchEvents.map(\.title), ["Christmas Eve service"], "and after a relaunch")
+    }
+
+    /// The same person deletes it before the refusal comes, while the answer to its first send is lost: the save goes once more, is refused,
+    /// and nothing of the event is left on the phone.
+    func testAPersonWhoNoLongerLeadsDeletesAnEventWhoseAnswerWasLost() async throws {
+        let (store, _, engine) = await signedIn(role: "leader", changes: changes(events: []))
+        await engine.syncNow()
+        SyncStub.lostAnswers = ["POST \(eventsPath)"]
+        let event = try XCTUnwrap(store.addGroupEvent(title: "Tea", startsAt: .now.addingTimeInterval(3600), endsAt: nil, place: "", note: ""))
+        await engine.syncNow()
+        store.mutate { $0.account?.church?.role = .member }
+        loseTheLead()
+        store.deleteGroupEvent(event.id)
+        XCTAssertEqual(store.churchEvents.map(\.title), [])
+        let sent = await requests { await engine.syncNow() }
+        XCTAssertEqual(sent.filter { $0.contains("/events") && !$0.hasPrefix("GET") }, ["POST \(eventsPath)"])
+        XCTAssertTrue(store.outbox.isEmpty)
+        XCTAssertEqual(Store(directory: dir).churchEvents.map(\.title), [])
+        XCTAssertEqual(store.state.sync?.firstSaves, [:], "no copy is kept for a delete that will never go")
+    }
+
+    /// The rule for every case: a leader or church admin deletes any event of their church, and anyone deletes one the server never took,
+    /// which only this phone holds. A band has no events. Adding and changing stay a leader's.
+    func testWhoMayDeleteAnEventForEveryRoleGroupAndWayToTheChurch() async throws {
+        let (store, _, engine) = await signedIn(role: "leader", changes: changes(events: []))
+        await engine.syncNow()
+        let soon = Date.now.addingTimeInterval(3600)
+        let ways: [(name: String, onServer: Bool, moves: [EventDelivery.Event])] = [
+            ("the church has it", true, []), ("the church took it while its page was open", true, []), ("waiting", false, []),
+            ("on its way", false, [.sendStarted]), ("refused", false, [.sendStarted, .refused("No")]),
+            ("refused, then waiting again", false, [.sendStarted, .refused("No"), .retried]),
+        ]
+        var tried = 0
+        for role in [ServerRole.churchAdmin, .leader, .member] {
+            for kind in [GroupKind.church, .band] {
+                for way in ways {
+                    for answerLost in way.onServer ? [false] : [false, true] {
+                        let name = "\(role), \(kind), \(way.name)\(answerLost ? ", an answer lost" : "")"
+                        var event = GroupEvent(id: way.onServer ? christmas : "local-tea", title: "Tea", startsAt: soon)
+                        for move in way.moves { event.move(move) }
+                        store.mutate { state in
+                            state.account?.church?.role = role
+                            state.account?.church?.kind = kind
+                            var sync = SyncState(churchID: UUID(uuidString: church)!)
+                            sync.events = [event]
+                            sync.renamedEvents = way.onServer ? ["local-tea": christmas] : [:]
+                            if answerLost { sync.firstSave(.start(.event, key: event.id), for: event.id) }
+                            state.sync = sync
+                        }
+                        let leads = role != .member
+                        XCTAssertEqual(
+                            store.updateGroupEvent(event.id, title: "Tea", startsAt: soon, endsAt: nil, place: "", note: ""), kind == .church && leads, name)
+                        store.mutate { $0.sync?.events = [event] }
+                        store.deleteGroupEvent(way.name.hasSuffix("open") ? "local-tea" : event.id)
+                        let deleted = kind == .church && (leads || !way.onServer)
+                        XCTAssertEqual(store.state.sync?.events.map(\.title), deleted ? [] : ["Tea"], name)
+                        XCTAssertEqual(store.outbox.contains(.removeEvent(christmas)), way.onServer && deleted, "\(name): what the church is asked to delete")
+                        tried += 1
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(tried, 60)
     }
 
     func testAnEditGoesAsAPatchAndAnEndTakenAwayGoesAsNull() async throws {

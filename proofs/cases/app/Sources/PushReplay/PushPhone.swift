@@ -12,7 +12,7 @@ final class PushPhone {
     private let settings: UserDefaults
     private var store: Store, account: AccountModel
     private(set) var push: PushModel
-    /// What the app has started and not finished: a sign-out waits for the calls before it.
+    /// What the app has started and not finished, the calls the answers lead to included.
     private var running = 0
     /// Started, and not reached by the main actor yet: the phone does not know of it.
     private var waiting = 0
@@ -29,7 +29,7 @@ final class PushPhone {
         config.protocolClasses = [PushServerLink.self]
         let account = AccountModel(
             store: store, storage: signIn, baseURL: URL(string: "https://push.invalid")!, session: URLSession(configuration: config))
-        let push = PushModel(settings: NotificationSettings(defaults: settings))
+        let push = PushModel(settings: NotificationSettings(defaults: settings), signedIn: account.isSignedIn)
         push.client = {
             var client = account.api
             let signIn = client.token()
@@ -52,6 +52,7 @@ final class PushPhone {
     }
 
     var person: String? { account.isSignedIn ? account.snapshot?.user.displayName : nil }
+    var session: String? { signIn.token }
 
     private func start(_ work: @escaping @MainActor () async -> Void) {
         running += 1

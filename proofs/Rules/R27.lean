@@ -17,8 +17,8 @@ The theorem says of every history, and of every reminder that arrived in it:
 
 "Any date" is any date the phone has heard of: a closed app cannot know that a leader has just moved one.
 
-Three things make it hold, and `Design` can take each away: the `*_breaks` examples are histories where the rule then breaks. The app has none
-of the three today (issues #1523, #1557 and #1558).
+Three things make it hold, and `Design` can take each away: the `*_breaks` examples are histories where the rule then breaks. The app has all
+three (issues #1523, #1557 and #1558).
 
 Not in it: a day-before reminder that comes while stage mode runs behind another app, which iOS shows without asking the app; what the server
 knows of the person's dates (its code is in its own repository, and `push` takes its quiet hours as given); an app the system stops halfway

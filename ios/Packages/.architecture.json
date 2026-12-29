@@ -26,7 +26,7 @@
     { "from": "Domain", "to": "ChordKit", "why": "reads and writes a song's chart" },
     { "from": "Domain", "to": "Practice audio", "why": "keeps a song's band choices in the band's own styles and parts, and reads the tuner for the tuning round" },
     { "from": "App shell", "to": "Domain", "why": "opens first run and asks before the song editor loses typed work" },
-    { "from": "Account", "to": "Domain", "why": "ends first run when sign-in or a join finds a group" },
+    { "from": "Account", "to": "Domain", "why": "ends first run when sign-in or a join finds a group; clears the last person's practice days when somebody else signs in" },
     { "from": "Store", "to": "Domain", "why": "holds the models and rules it saves and changes" },
     { "from": "Sync", "to": "Domain", "why": "moves a setlist, the drawing steps, the ready marks, who can make it and a post's or event's delivery as the server answers" },
     { "from": "Song page", "to": "Domain", "why": "records the drawing steps and the ready marks" },
@@ -232,18 +232,19 @@
         { "from": "none", "to": "draft", "why": "a leader adds songs, or the server's copy arrives unpublished with songs", "by": "Store" },
         { "from": "none", "to": "published", "why": "the server's copy arrives published", "by": "Sync" },
         { "from": "draft", "to": "none", "why": "a leader removes the last song, or the server's copy arrives empty and unpublished", "by": "Store" },
-        { "from": "draft", "to": "publishing", "why": "Publish is tapped", "by": "Store" },
+        { "from": "draft", "to": "publishing", "why": "Publish is tapped, or a leader adds songs again while the publish of a setlist they emptied waits", "by": "Store" },
         { "from": "draft", "to": "published", "why": "the server's copy arrives published", "by": "Sync" },
-        { "from": "publishing", "to": "published", "why": "the server took the publish, or its copy arrives published", "by": "Sync" },
-        { "from": "publishing", "to": "draft", "why": "the server refused the publish for good", "by": "Sync" },
+        { "from": "publishing", "to": "published", "why": "the server took the last publish, or its copy arrives published", "by": "Sync" },
+        { "from": "publishing", "to": "publishing edit", "why": "the server took the publish, and an edit made since waits with one of its own", "by": "Sync" },
+        { "from": "publishing", "to": "draft", "why": "the server refused the publish, or an edit it was to show the team, for good", "by": "Sync" },
         { "from": "publishing", "to": "none", "why": "a leader removes the last song while the publish waits", "by": "Store" },
         { "from": "published", "to": "draft", "why": "a leader edits the setlist on a phone with no group on the server", "by": "Store" },
         { "from": "published", "to": "none", "why": "a leader removes the last song, or the server's copy arrives empty and unpublished", "by": "Store" },
         { "from": "published", "to": "edit waiting", "why": "a leader edits the setlist in a group on the server, or the server's copy arrives with an edit waiting", "by": "Store" },
         { "from": "edit waiting", "to": "published", "why": "the leader's publish is taken, or the server's copy arrives published", "by": "Sync" },
         { "from": "edit waiting", "to": "publishing edit", "why": "Publish changes is tapped", "by": "Store" },
-        { "from": "publishing edit", "to": "published", "why": "the server took the publish, or its copy arrives published", "by": "Sync" },
-        { "from": "publishing edit", "to": "edit waiting", "why": "the server refused the publish for good", "by": "Sync" },
+        { "from": "publishing edit", "to": "published", "why": "the server took the last publish, or its copy arrives published", "by": "Sync" },
+        { "from": "publishing edit", "to": "edit waiting", "why": "the server refused the publish, or an edit it was to show the team, for good", "by": "Sync" },
         { "from": "edit waiting", "to": "none", "why": "a leader removes the last song", "by": "Store" },
         { "from": "none", "to": "edit waiting", "why": "the server's copy arrives with an edit waiting, on a new phone or a second leader's", "by": "Sync" },
         { "from": "edit waiting", "to": "draft", "why": "the server's copy arrives with no first publish", "by": "Sync" },
@@ -282,6 +283,19 @@
         { "from": "asking to save as new", "to": "pristine", "why": "the person keeps editing a draft still the same as the one the editor opened with", "by": "App shell" },
         { "from": "pristine", "to": "saved", "why": "the song is written", "by": "App shell" },
         { "from": "edited", "to": "saved", "why": "the song is written", "by": "App shell" }
+      ]
+    },
+    {
+      "name": "save question",
+      "in": "Domain",
+      "about": "Save your changes, about unsaved work on a song, which the app's root asks so that the question outlives the page. SaveQuestion.handle is the only place the state changes.",
+      "states": ["quiet", "asked by a page", "asked after the pages went"],
+      "moves": [
+        { "from": "quiet", "to": "asked by a page", "why": "the person leaves Edit chart with unsaved changes", "by": "Song page" },
+        { "from": "asked by a page", "to": "quiet", "why": "the person saves, discards or keeps editing, or the page closes", "by": "Song page" },
+        { "from": "quiet", "to": "asked after the pages went", "why": "the server ends the sign-in while a page holds unsaved work", "by": "Account" },
+        { "from": "asked by a page", "to": "asked after the pages went", "why": "the server ends the sign-in while the question is up, and Keep editing goes with the page", "by": "Account" },
+        { "from": "asked after the pages went", "to": "quiet", "why": "the person saves or discards the work", "by": "App shell" }
       ]
     },
     {
@@ -333,7 +347,7 @@
       "moves": [
         { "from": "queued", "to": "sending", "why": "the first save starts to be sent", "by": "Sync" },
         { "from": "sending", "to": "sent", "why": "the server took it and gave it its own id", "by": "Sync" },
-        { "from": "sending", "to": "refused", "why": "the server turned it down for good: it stays on the leader's Schedule, marked Not sent, with Edit and Delete", "by": "Sync" },
+        { "from": "sending", "to": "refused", "why": "the server turned it down for good: it stays on its person's Schedule, marked Not sent, with Delete, and with Edit while they lead", "by": "Sync" },
         { "from": "refused", "to": "queued", "why": "the leader edits it, which sends it again", "by": "Store" },
         { "from": "refused", "to": "sending", "why": "an edit queued while the refused save was on its way starts to be sent", "by": "Sync" },
         { "from": "refused", "to": "sent", "why": "the server took the edit queued behind the refused save", "by": "Sync" },

@@ -118,10 +118,11 @@ extension SavedState {
     }
 
     /// Every song a person with this role may delete, found in one pass.
-    func removableSongIDs(leader: Bool) -> Set<String> { Set(customSongs.lazy.filter { Song.mayRemove($0, leader: leader) }.map(\.id)) }
-}
+    func removableSongIDs(leader: Bool) -> Set<String> { Set(customSongs.lazy.filter { mayRemove($0, leader: leader) }.map(\.id)) }
 
-extension Song {
-    /// Whether this person may delete the song: their own, or a group song when they lead the group. Starter songs never.
-    static func mayRemove(_ song: Song, leader: Bool) -> Bool { !song.starter && (song.own == true || leader) }
+    /// Whether this person may delete the song: their own, a group song when they lead the group, or one the server never took, which only this
+    /// phone holds and nobody else could delete. Starter songs never.
+    func mayRemove(_ song: Song, leader: Bool) -> Bool {
+        !song.starter && (song.own == true || leader || (isSynced && !Self.isServerID(song.id)))
+    }
 }

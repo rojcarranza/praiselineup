@@ -23,8 +23,8 @@ extension Store {
     /// The group a new song from Add song goes to, nil for the person's own songs: the chosen group, or for a leader of one group the
     /// open group, where every row of Add song adds (`newSongIsMine`). Pick from the Songbook on that sheet copies into it.
     var newSongGroup: UUID? {
-        if case .group(let id) = addTarget { return id }
-        return newSongIsMine ? nil : contentState.account?.church?.id
+        guard !newSongIsMine, case .group(let id) = addTarget else { return nil }
+        return id
     }
 
     /// Saves the picker's ticks (`FirstSongs.picks`); an empty list is saved as none, so Start over and a store saved before read the same.

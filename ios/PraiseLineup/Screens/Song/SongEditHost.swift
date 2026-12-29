@@ -1,8 +1,9 @@
 import Domain
 import SwiftUI
 
-/// What Edit chart asks of the page around the chart: its title and its way out (Done, which asks about unsaved changes), the Save your
-/// changes question, and the text editor Edit as text opens. Owns whether that editor is shown.
+/// What Edit chart asks of the page around the chart: its title and its way out (Done, which has the app's root ask about unsaved changes,
+/// `SaveQuestion`), the question whether a deleted song's change becomes a new song, and the text editor Edit as text opens. Owns whether
+/// that editor is shown.
 struct SongEditHost: ViewModifier {
     let song: Song
     let click: SongClick
@@ -20,19 +21,25 @@ struct SongEditHost: ViewModifier {
             .navigationTitle(edit == nil ? "" : "Edit chart")
             .navigationBarBackButtonHidden(edit != nil)  // Editing, the way out is Done, which asks about unsaved changes.
             .holdsUnsavedWork(.chartEdit, edit?.hasChanges == true, in: gate)
-            // An alert, not a dialog: a dialog opens as a popover over the chart and leaves out Keep editing.
-            .alert("Save your changes?", isPresented: Binding(get: { asking }, set: { if !$0 { model.leaving = nil } })) {
-                Button("Save") {
-                    model.save(in: click.store)
-                    finishLeaving()
+            .onAppear { [store = click.store] in gate.saveQuestion.follow(model) { $0.unsaved(in: store) } }
+            .onChange(of: asking && !gone) { _, asks in
+                guard asks, let unsaved = model.unsaved(in: click.store) else { return gate.saveQuestion.handle(.pageIsDone) }
+                gate.saveQuestion.handle(.pageAsks(message: unsaved.message) { answer($0, unsaved) })
+            }
+            .onDisappear {
+                guard asking else { return }
+                model.leaving = nil
+                gate.saveQuestion.handle(.pageIsDone)
+            }
+            .alert("This song was removed", isPresented: Binding(get: { model.askingAsNew || (asking && gone) }, set: { if !$0 { keepEditing() } })) {
+                Button("Save as a new song") {
+                    let leaves = model.leaving != nil
+                    if model.saveAsNew(in: click.store), leaves { finishLeaving() }
                 }
-                Button("Discard changes", role: .destructive) { finishLeaving() }
-                Button("Keep editing", role: .cancel) { model.leaving = nil }
+                if asking { Button("Discard changes", role: .destructive) { finishLeaving() } }
+                Button("Keep editing", role: .cancel) { keepEditing() }
             } message: {
-                let msg =
-                    edit?.songChanged == true
-                    ? String(localized: "You changed everyone's chart and have not saved.") : String(localized: "You changed the chart and have not saved.")
-                Text(msg)
+                Text("The song you opened is no longer in the library. Saving makes a new song.")
             }
             // Without unsaved changes there is nothing to ask: Done or Edit as text goes straight out.
             .onChange(of: model.leaving) { _, how in
@@ -45,6 +52,22 @@ struct SongEditHost: ViewModifier {
     }
 
     private var asking: Bool { model.leaving != nil && edit?.hasChanges == true }
+    private var gone: Bool { edit?.isGone(stored: click.store.song(song.id)) == true }
+
+    private func answer(_ picked: SaveQuestion.Answer, _ unsaved: SaveQuestion.Work) {
+        switch picked {
+        case .save:
+            unsaved.save()
+            if !model.askingAsNew { finishLeaving() }
+        case .discard: finishLeaving()
+        case .keepEditing: model.leaving = nil
+        }
+    }
+
+    private func keepEditing() {
+        model.leaving = nil
+        model.askingAsNew = false
+    }
 
     private func finishLeaving() {
         let how = model.leaving

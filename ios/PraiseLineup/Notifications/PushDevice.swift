@@ -13,6 +13,7 @@ import Foundation
 ///
 /// A register's answer counts only for the sign-in it was sent for. Every sign-out stays owed its unregister until one lands or a
 /// later register takes the token over, because a register that is slow or lost leaves the server's row with an earlier person.
+/// Until then the server may not end that sign-in either: it takes an unregister only with a sign-in it still accepts.
 struct PushDevice: Equatable {
     enum Phase: Equatable { case noToken, unsent, sending, sent, failed, removing }
 
@@ -45,6 +46,8 @@ struct PushDevice: Equatable {
     enum Call: Equatable {
         case put(token: String, muted: [String])
         case delete(token: String, session: String)
+        /// No unregister is owed with this old session any more: the server may end it.
+        case endSession(String)
     }
 
     private(set) var phase: Phase = .noToken
@@ -56,7 +59,12 @@ struct PushDevice: Equatable {
     /// The sign-in the register on its way was sent for.
     private var sendingFor = 0
 
-    init(muted: [String] = []) { self.muted = muted }
+    /// `token`: the one an earlier launch of the app kept, for a phone opened while somebody is signed in.
+    init(muted: [String] = [], token: String? = nil) {
+        self.muted = muted
+        self.token = token
+        phase = token == nil ? .noToken : .unsent
+    }
 
     func after(_ event: Event) -> (PushDevice, [Call]) {
         var next = self
@@ -82,7 +90,9 @@ struct PushDevice: Equatable {
         case .signedOut(let session):
             let wasSignedIn = signedIn
             signedIn = false
-            if wasSignedIn, let token, let session { removals.append(Removal(token: token, session: session, signIn: signIns, inFlight: false)) }
+            guard let session else { return settle() }
+            guard wasSignedIn, let token else { return settle() + [.endSession(session)] }
+            removals.append(Removal(token: token, session: session, signIn: signIns, inFlight: false))
             return settle()
         case .sessionGone:
             signedIn = false
@@ -93,22 +103,23 @@ struct PushDevice: Equatable {
         case .putDone(let sentToken, let sentMuted):
             guard phase == .sending else { return [] }
             // The token's row is now that sign-in's person's, so nobody else's unregister is owed for it.
-            removals.removeAll { $0.token == sentToken && $0.signIn != sendingFor }
+            let takenOver = removals.filter { $0.token == sentToken && $0.signIn != sendingFor }
+            removals.removeAll(where: takenOver.contains)
             phase = isCurrent(sentToken, sentMuted) ? .sent : .unsent
-            return settle()
+            return settle() + takenOver.map { .endSession($0.session) }
         case .putFailed(let sentToken, let sentMuted):
             guard phase == .sending else { return [] }
             phase = isCurrent(sentToken, sentMuted) ? .failed : .unsent
             return settle()
         case .deleteDone:
             guard let sent = removals.firstIndex(where: \.inFlight) else { return [] }
-            removals.remove(at: sent)
-            return settle()
+            let landed = removals.remove(at: sent)
+            return settle() + [.endSession(landed.session)]
         case .deleteFailed(let retry):
             guard let sent = removals.firstIndex(where: \.inFlight) else { return [] }
             guard retry else {
-                removals.remove(at: sent)
-                return settle()
+                let refused = removals.remove(at: sent)
+                return settle() + [.endSession(refused.session)]
             }
             removals[sent].inFlight = false
             // Signed out, it waits for the app or a change; signed in, the register goes instead.
@@ -133,8 +144,8 @@ struct PushDevice: Equatable {
             phase = .removing
             return []
         }
-        // While somebody is signed in the register goes instead: it moves the token to them. The newest sign-out goes first,
-        // as its session is the one about to be ended.
+        // While somebody is signed in the register goes instead: it moves the token to them. The newest sign-out goes first:
+        // the server's row is most likely theirs.
         if !signedIn, let next = removals.indices.last {
             removals[next].inFlight = true
             phase = .removing

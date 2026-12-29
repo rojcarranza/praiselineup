@@ -42,7 +42,8 @@ extension GroupEvent {
     var shortWhen: String { "\(GroupDate(id: id, date: startsAt).shortDate) · \(time)" }
 }
 
-/// An event's own page: when, where and the note. A leader or church admin edits or deletes it here.
+/// An event's own page: when, where and the note. A leader or church admin edits or deletes it here, and its person deletes one the server
+/// never took, whatever their role is now.
 struct GroupEventScreen: View {
     let eventID: String
     @Environment(Store.self) private var store
@@ -71,10 +72,12 @@ struct GroupEventScreen: View {
                         }
                         .accessibilityElement(children: .combine)
                     }
-                    if store.canEditEvents {
+                    if store.canDeleteEvent(event.id) {
                         VStack(spacing: PLSpace.s3) {
-                            PLButton(title: "Edit", variant: .secondary, icon: "pencil", full: true) { editing = true }.accessibilityIdentifier(
-                                "edit-church-event")
+                            if store.canEditEvents {
+                                PLButton(title: "Edit", variant: .secondary, icon: "pencil", full: true) { editing = true }.accessibilityIdentifier(
+                                    "edit-church-event")
+                            }
                             PLButton(title: "Delete this event", variant: .plain, full: true) { deleting = true }
                                 .tint(PLColor.danger).foregroundStyle(PLColor.danger).accessibilityIdentifier("delete-church-event")
                         }
@@ -95,18 +98,23 @@ struct GroupEventScreen: View {
         .plSheet(isPresented: $editing, detent: .large, takesTyping: true) {
             if let event = store.churchEvent(eventID) { GroupEventFormSheet(editing: event, onClose: { editing = false }) }
         }
-        .confirmationDialog("Delete this event?", isPresented: $deleting, titleVisibility: .visible) {
+        .confirmationDialog("Delete this event?", isPresented: $deleting, titleVisibility: .visible, presenting: store.churchEvent(eventID)) { _ in
             Button("Delete for good", role: .destructive) {
                 store.deleteGroupEvent(eventID)
                 dismiss()
             }
             Button("Keep it", role: .cancel) {}
-        } message: {
-            Text("It leaves everyone's Schedule and the congregation's calendar link. This can't be undone.")
+        } message: { event in
+            if event.deliveryState.refusal != nil {
+                Text("It is only on this device. This can't be undone.")
+            } else {
+                Text("It leaves everyone's Schedule and the congregation's calendar link. This can't be undone.")
+            }
         }
     }
 
-    /// An event the server turned down stays here, marked, so its leader can edit it to send it again or delete it (PLS-529 change C, answer event_refused).
+    /// An event the server turned down stays here, marked, so its leader can edit it to send it again or delete it (PLS-529 change C, answer event_refused);
+    /// somebody who no longer leads can only delete it.
     private func refused(_ why: String) -> some View {
         VStack(alignment: .leading, spacing: PLSpace.s3) {
             Text("Not sent. The church has not seen this event.").plText(.footnote, color: PLColor.danger)

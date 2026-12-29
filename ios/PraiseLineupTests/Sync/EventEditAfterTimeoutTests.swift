@@ -4,7 +4,7 @@ import XCTest
 @testable import PraiseLineup
 
 /// Whose words the church and the phone hold once a new church event's first save has lost its answer (issue #1359). Each test plays an
-/// order of `docs/state-machines/FirstSave.tla` on the app's own code.
+/// order of `proofs/tla/FirstSave.tla` on the app's own code.
 @MainActor
 final class EventEditAfterTimeoutTests: SyncTestCase {
     private let carols = "AAAAAAAA-1111-4000-8000-000000000001"
@@ -78,6 +78,27 @@ final class EventEditAfterTimeoutTests: SyncTestCase {
         XCTAssertEqual(store.churchEvents.map(\.title), ["Carols in the park"], "and this phone shows it")
     }
 
+    /// Review finding: after a refusal the church's copy stands beside this phone's, and deleting this phone's leaves the church's alone.
+    func testDeletingARefusedEventLeavesTheCopyTheServerHolds() async throws {
+        let (store, engine, server) = await leader()
+        let stored = SyncStub.routes[post]!
+        SyncStub.lostAnswers = [post]
+        let event = try XCTUnwrap(store.addGroupEvent(title: "Carols", startsAt: evening, endsAt: nil, place: "", note: ""))
+        await engine.syncNow()
+        SyncStub.routes[post] = { _ in (403, #"{"error":true,"reason":"Only a leader can do this."}"#) }
+        await engine.syncNow()
+        SyncStub.routes[post] = stored
+        XCTAssertEqual(Set(store.churchEvents.map(\.id)), [event.id, carols], "the church's copy came beside the refused one")
+        store.deleteGroupEvent(event.id)
+        await engine.syncNow()
+        XCTAssertEqual(SyncStub.log.filter { $0.key == post }.count, 2, "nothing is sent for the refused event")
+        XCTAssertFalse(SyncStub.log.contains { $0.key.hasPrefix("DELETE") })
+        XCTAssertEqual(server.title, "Carols")
+        XCTAssertEqual(store.churchEvents.map(\.id), [carols], "the church's copy stays")
+        XCTAssertNil(store.state.sync?.firstSaves[event.id])
+        XCTAssertEqual(store.outbox, [])
+    }
+
     /// An event added and edited with no network: its first save already carries the last words, so no change goes after it.
     func testAnEditTheFirstSaveCarriedIsNotSentTwice() async throws {
         let (store, engine, server) = await leader()
@@ -91,8 +112,8 @@ final class EventEditAfterTimeoutTests: SyncTestCase {
         XCTAssertEqual(SyncStub.log.filter { $0.key.hasPrefix("P") && $0.key.contains("/events") }.map(\.key), [post])
     }
 
-    /// The same rule when the leader opens another church before the next round. That round reads this church's event list before it sends
-    /// this church's changes, so the server's copy of the event stands beside the edited one when the answer comes.
+    /// The same rule when the leader opens another church before the next round. That round reads this church's event list, the server's copy
+    /// of the event in it, before it sends this church's changes.
     func testAnEventEditedBeforeAnotherChurchIsOpenedReachesTheServer() async throws {
         let (store, engine, server) = await leader()
         SyncStub.lostAnswers = [post]

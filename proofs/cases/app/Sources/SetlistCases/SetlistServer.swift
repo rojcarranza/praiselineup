@@ -1,0 +1,283 @@
+import ChordKit
+import Domain
+import Foundation
+
+@testable import PraiseLineup
+
+/// One church's server with one date, written from the backend's own rules for a setlist (its technical specification, "an edited
+/// setlist returns to draft"): what counts as an edit, the copy members read while one waits, and saves for the team that go into both.
+/// It moves its clock one second for each change, so a phone that asks for what changed since its last read misses exactly what it holds.
+@MainActor
+final class SetlistServer {
+    static let church = "E880D9ED-9385-4F35-9923-A58B20F4C554", team = "43E725AC-5216-4FA2-8EBD-2C5382BEFE75"
+    static let date = "14F4D73A-BD66-42E5-A0E4-0F10380D4F0E"
+    static let songs = [
+        "Holy": "4A0DB1BB-1B66-40CF-BFFC-636ED1A59F03", "Grace": "0B8E3D53-5C0B-4F0E-9E0B-0B0C7C3E8A11", "Worthy": "6F1D1F3E-93E7-4C5B-8B43-2F6F5E4A7C22",
+    ]
+    static let people = [
+        "anna": (id: "EC277D58-82DD-4585-A5C4-BBCAE641B7B6", role: "church_admin"), "ben": (id: "5D0C5F0A-7A44-4B8B-9A35-5E9E2B0E6F33", role: "leader"),
+        "ruth": (id: "7C0AAD52-6C53-4F1B-8A5B-3D6D6B0C5E11", role: "member"),
+    ]
+    static var now = SetlistServer()
+
+    struct Row: Equatable {
+        var id: String, songID: String, set = 0, key = "G", tempo = 90, time = "4/4", notes = ""
+    }
+    /// What of a date an edit changes and a publish shows.
+    struct Setlist: Equatable {
+        var rows: [Row], scriptNote = "", link = "", sets: [[String: AnyHashable]] = []
+
+        /// As it is played: the server holds a key as it was sent, B♭ or Bb, and counts one as a change of the other.
+        var played: Setlist {
+            var played = self
+            for i in rows.indices { played.rows[i].key = KeyNames.normalized(rows[i].key) }
+            return played
+        }
+    }
+
+    /// The songs' own keys, tempos and times, which a leader's edit in the library changes. No date is touched by it.
+    private var library = SetlistServer.songs.mapValues { (id: $0, key: "G", tempo: 90, time: "4/4", version: 1, changedAt: 1, deleted: false) }
+
+    private(set) var setlist = Setlist(rows: [Row(id: UUID().uuidString, songID: songs["Holy"]!)])
+    /// The setlist members read while an edit waits; nil while it is published.
+    private(set) var copy: Setlist?
+    private var ready: [(row: String, user: String, on: Bool, at: Int)] = []
+    private(set) var place = ""
+    /// Whether a leader ever published the date; members do not see one that never was.
+    private var seen: Bool
+    private var clock = 1, dateChangedAt = 1
+    /// People the server refuses a leader's change of, as after they lost the role.
+    var refuses: Set<String> = []
+    /// The next request whose name ends so is refused for what it says, as a note that is too long is.
+    var refusesNext: String?
+
+    init(published: Bool = true) { seen = published }
+
+    /// The setlist this person reads; nil when the server shows them no such date.
+    func reads(_ person: String) -> Setlist? {
+        guard Self.people[person]!.role == "member" else { return setlist }
+        return seen ? copy ?? setlist : nil
+    }
+
+    /// How far the setlist is, for this person.
+    func phase(for person: String) -> SetlistPhase {
+        if seen, copy == nil || Self.people[person]!.role == "member" { return .published }
+        return setlist.rows.isEmpty ? .none : seen ? .editWaiting : .draft
+    }
+
+    private static func iso(_ second: Int) -> String { APIClient.iso(Date(timeIntervalSince1970: 1_793_357_760 + Double(second))) }
+
+    /// A leader changed the setlist: members go on reading it as it was last published. One never published has no such copy.
+    private func edited() { if seen { copy = copy ?? setlist } }
+
+    private func touch() {
+        clock += 1
+        dateChangedAt = clock
+    }
+
+    private func dto(_ row: Row, at position: Int) -> [String: Any] {
+        [
+            "id": row.id, "songID": row.songID, "position": position, "setIndex": row.set, "key": row.key, "tempo": row.tempo, "timeSignature": row.time,
+            "notes": row.notes, "links": [String](), "arrangement": [String](),
+        ]
+    }
+
+    private func dateDTO(for person: String) -> [String: Any]? {
+        guard let reads = reads(person) else { return nil }
+        var dto: [String: Any] = [
+            "id": Self.date, "teamID": Self.team, "title": "", "serviceAt": "2036-11-08T09:00:00Z",
+            "notes": reads.link, "scriptNote": reads.scriptNote, "kind": "gig", "place": place, "sets": reads.sets, "roles": [Any](),
+            "songs": reads.rows.enumerated().map { dto($1, at: $0) },
+        ]
+        if seen { dto["firstPublishedAt"] = "2026-10-30T10:56:00Z" }
+        if phase(for: person) == .published { dto["publishedAt"] = "2026-10-30T10:56:00Z" }
+        return dto
+    }
+
+    private func songDTO(_ title: String) -> [String: Any] {
+        let song = library[title]!
+        var dto: [String: Any] = [
+            "id": song.id, "title": title, "artist": "", "writers": "", "copyright": "Public domain", "publisher": "", "source": "public_domain",
+            "chordpro": "{title: \(title)}\n[\(song.key)]la", "key": song.key, "tempo": song.tempo, "timeSignature": song.time, "stageNote": "", "feel": "",
+            "countIn": true, "starter": false, "archived": false, "version": song.version,
+        ]
+        if song.deleted { dto["deletedAt"] = "2026-10-30T10:57:00Z" }
+        return dto
+    }
+
+    private func own(_ songID: String) -> (key: String, tempo: Int, time: String) {
+        let song = library.values.first { $0.id == songID }!
+        return (song.key, song.tempo, song.time)
+    }
+
+    private func user(_ name: String) -> [String: Any] { ["id": Self.people[name]!.id, "displayName": name, "ageConfirmed16": true] }
+
+    /// The status and answer of one request of `person`'s phone.
+    func answer(_ request: String, since: String?, from person: String, _ body: [String: Any]) -> (Int, Any) {
+        let church = "churches/\(Self.church)"
+        let date = "\(church)/sundays/\(Self.date)"
+        let leaderOnly = !request.hasPrefix("GET ") && !request.contains("/ready") && !request.hasPrefix("POST auth") && !request.contains("/prefs")
+        if refuses.contains(person), leaderOnly { return (403, ["reason": "Only leaders can do this"]) }
+        if let refused = refusesNext, request.hasSuffix(refused) {
+            refusesNext = nil
+            return (422, ["reason": "Not like this"])
+        }
+        let words = request.split(separator: "/").map(String.init)
+        switch request {
+        case "POST auth/test": return (200, ["user": user(body["appleUserID"] as! String), "token": body["appleUserID"]!])
+        case "GET me": return (200, user(person))
+        case "GET churches": return (200, [["id": Self.church, "name": "Church", "role": Self.people[person]!.role, "country": "NL"]])
+        case "GET \(church)/members":
+            return (200, Self.people.map { ["userID": $1.id, "displayName": $0, "role": $1.role, "teamIDs": [Self.team]] as [String: Any] })
+        case "GET \(church)/teams":
+            return (200, [["id": Self.team, "name": "Band", "archived": false, "memberIDs": Self.people.values.map(\.id)] as [String: Any]])
+        case "GET \(church)/changes":
+            func changed(_ at: Int) -> Bool { since.map { Self.iso(at) > $0 } ?? true }
+            let songs = library.keys.sorted().filter { changed(library[$0]!.changedAt) }.map(songDTO)
+            let marks = ready.filter { changed($0.at) }.map { ["lineupSongID": $0.row, "userID": $0.user, "ready": $0.on] as [String: Any] }
+            return (
+                200,
+                [
+                    "serverTime": Self.iso(clock), "songs": songs, "sundays": changed(dateChangedAt) ? [dateDTO(for: person)].compactMap(\.self) : [],
+                    "prefs": [Any](), "notes": [Any](), "readyMarks": marks,
+                ] as [String: Any]
+            )
+        case _ where request.hasPrefix("DELETE \(church)/songs/") && words.count == 4:
+            guard let title = library.first(where: { $0.value.id == words[3] && !$0.value.deleted })?.key else { return (404, [:]) }
+            guard !(setlist.rows + (copy?.rows ?? [])).contains(where: { $0.songID == words[3] }) else {
+                return (409, ["reason": "This song is in a lineup"])
+            }
+            clock += 1
+            library[title]!.deleted = true
+            library[title]!.changedAt = clock
+            return (204, [:])
+        case _ where request.hasPrefix("GET \(church)/songs/") && words.count == 4:
+            guard let title = library.first(where: { $0.value.id == words[3] && !$0.value.deleted })?.key else { return (404, [:]) }
+            return (200, songDTO(title))
+        case _ where request.hasPrefix("PUT \(church)/songs/") && words.count == 4:
+            guard let title = library.first(where: { $0.value.id == words[3] })?.key else { return (404, [:]) }
+            clock += 1
+            library[title]!.key = body["key"] as! String
+            library[title]!.tempo = body["tempo"] as! Int
+            library[title]!.time = body["timeSignature"] as! String
+            library[title]!.version += 1
+            library[title]!.changedAt = clock
+            return (200, songDTO(title))
+        case _ where request.hasSuffix("/prefs"):
+            return (200, ["capo": 0, "lyricsOnly": false, "fitOn": true, "columns": "auto", "showNotes": true, "songID": words[3]].merging(body) { $1 })
+        case "GET \(church)/sundays": return (200, [dateDTO(for: person)].compactMap(\.self))
+        case "GET \(date)": return dateDTO(for: person).map { (200, $0) } ?? (404, [:])
+        case "PATCH \(date)":
+            let note = body["scriptNote"] as? String ?? setlist.scriptNote
+            let link = body["notes"] as? String ?? setlist.link
+            if note != setlist.scriptNote || link != setlist.link { edited() }
+            (setlist.scriptNote, setlist.link) = (note, link)
+            if let sets = body["sets"] as? [[String: AnyHashable]] { setlist.sets = sets }
+            place = body["place"] as? String ?? place
+            for i in setlist.rows.indices { setlist.rows[i].set = min(setlist.rows[i].set, max(setlist.sets.count, 1) - 1) }
+            touch()
+            return (200, dateDTO(for: person)!)
+        case "PUT \(date)/songs":
+            let sent = body["songs"] as! [[String: Any]]
+            guard sent.allSatisfy({ row in library.values.contains { $0.id == row["songID"] as? String && !$0.deleted } }) else { return (404, [:]) }
+            guard sent.allSatisfy({ row in (row["id"] as? String).map { id in setlist.rows.contains { $0.id == id } } ?? true }) else { return (404, [:]) }
+            guard sent.allSatisfy({ ($0["setIndex"] as? Int ?? 0) < max(setlist.sets.count, 1) }) else {
+                return (400, ["reason": "A song's set is one of the date's sets"])
+            }
+            let rows = sent.map { row in
+                Row(
+                    id: row["id"] as? String ?? UUID().uuidString, songID: row["songID"] as! String, set: row["setIndex"] as? Int ?? 0,
+                    key: row["key"] as? String ?? own(row["songID"] as! String).key,
+                    tempo: row["tempo"] as? Int ?? own(row["songID"] as! String).tempo,
+                    time: row["timeSignature"] as? String ?? own(row["songID"] as! String).time, notes: row["notes"] as? String ?? "")
+            }
+            if rows != setlist.rows, body["keepPublished"] as? Bool != true { edited() }
+            setlist.rows = rows
+            touch()
+            return (200, dateDTO(for: person)!)
+        case "POST \(date)/publish":
+            copy = nil
+            seen = true
+            touch()
+            return (200, dateDTO(for: person)!)
+        case _ where request.hasPrefix("PUT \(date)/songs/") && ["tempo", "key"].contains(words.last!):
+            if let key = body["key"] as? String, key.wholeMatch(of: /[A-G][#b]?m?/) == nil {
+                return (400, ["reason": "Give the key as a note name, like E or Bbm"])
+            }
+            func save(_ rows: inout [Row]) {
+                for i in rows.indices where rows[i].id == words[5] {
+                    if words.last == "tempo" { rows[i].tempo = body["tempo"] as! Int } else { rows[i].key = body["key"] as? String ?? own(rows[i].songID).key }
+                }
+            }
+            save(&setlist.rows)
+            if copy != nil { save(&copy!.rows) }
+            guard let at = setlist.rows.firstIndex(where: { $0.id == words[5] }) else { return (404, [:]) }
+            touch()
+            return (200, dto(setlist.rows[at], at: at))
+        case _ where request.contains("/ready"):
+            let row = words.last == "ready" ? words[5] : words.last!
+            guard setlist.rows.contains(where: { $0.id == row }) else { return (404, [:]) }
+            clock += 1
+            ready.append((row, Self.people[person]!.id, request.hasPrefix("PUT"), clock))
+            return (204, [:])
+        case "POST \(church)/invites":
+            return (200, ["expiresAt": "2036-11-06T08:51:17Z", "code": "RT4MWL", "role": "member", "usedCount": 0, "teamID": Self.team] as [String: Any])
+        case "GET \(church)/invites", "GET \(church)/teams/\(Self.team)/posts", "GET \(church)/events", "GET starter-songs", "GET blocks":
+            return (200, [Any]())
+        default:
+            // A change with no answer here would be dropped by the phone, and its case would check nothing.
+            guard request.hasPrefix("GET ") else { fatalError("no answer for \(request)") }
+            return (404, [:])
+        }
+    }
+}
+
+/// Carries the phones' requests to `SetlistServer.now`; nothing leaves the Mac. A case can cut a phone off, lose one answer, or change
+/// something on a phone after the server took a request and before the phone hears so.
+final class SetlistServerLink: URLProtocol {
+    @MainActor static var offline: Set<String> = []
+    /// The next request whose name ends so gets no answer, though the server took it, or runs the step before its answer.
+    @MainActor static var loses: String?
+    @MainActor static var during: (request: String, step: @MainActor () -> Void)?
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+    override func startLoading() {
+        var body = request.httpBody ?? Data()
+        if let stream = request.httpBodyStream {
+            stream.open()
+            var buffer = [UInt8](repeating: 0, count: 4096)
+            while case let n = stream.read(&buffer, maxLength: buffer.count), n > 0 { body.append(buffer, count: n) }
+            stream.close()
+        }
+        let url = request.url!
+        let name = "\(request.httpMethod!) \(url.path.dropFirst())"
+        let since = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "since" }?.value
+        let person = request.value(forHTTPHeaderField: "Authorization").map { String($0.dropFirst("Bearer ".count)) } ?? ""
+        let answer: (status: Int, data: Data)? = DispatchQueue.main.sync {
+            MainActor.assumeIsolated {
+                guard !Self.offline.contains(person) else { return nil }
+                let sent = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] ?? [:]
+                let (status, value) = SetlistServer.now.answer(name, since: since, from: person, sent)
+                if let (request, step) = Self.during, name.hasSuffix(request) {
+                    Self.during = nil
+                    step()
+                }
+                if let request = Self.loses, name.hasSuffix(request) {
+                    Self.loses = nil
+                    return nil
+                }
+                return (status, try! JSONSerialization.data(withJSONObject: value))
+            }
+        }
+        guard let answer else {
+            client?.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost))
+            return
+        }
+        let response = HTTPURLResponse(url: url, statusCode: answer.status, httpVersion: nil, headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: answer.data)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}

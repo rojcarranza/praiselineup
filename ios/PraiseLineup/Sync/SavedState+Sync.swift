@@ -23,61 +23,7 @@ extension SavedState {
         hasPending(.prefs(id)) || visibleParked.values.contains { !$0.church.blocked && $0.sync?.outbox.contains(.prefs(id)) == true }
     }
 
-    func hasPendingSunday(_ id: String) -> Bool {
-        queue.contains { op in
-            switch op {
-            case .sunday(let s), .lineup(let s), .roles(let s), .publish(let s), .tempo(let s, _), .key(let s, _), .ready(let s, _), .removeService(let s),
-                .cantMake(let s):
-                s == id
-            default: false
-            }
-        }
-    }
-
-    // MARK: People
-
-    func name(of userID: UUID) -> String? { account?.members.first { $0.userID == userID }?.displayName }
-
-    /// People who serve without the app and are not yet linked to a member: the ones a leader can put on a date, by name.
-    var peopleWithoutApp: [PersonDTO] {
-        (sync?.people ?? []).filter { $0.deletedAt == nil && $0.userID == nil }.sorted {
-            $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending
-        }
-    }
-
-    /// The person without the app who goes by this name. A member is named by account, never by name (PLS-587).
-    func personID(of name: String) -> UUID? { peopleWithoutApp.first { $0.displayName == name }?.id }
-
-    /// The member the server linked the person of this name to (PLS-85), for a date this phone still holds by the person's name until
-    /// the next read of it names the member.
-    func linkedMember(of name: String) -> UUID? { sync?.people.first { $0.userID != nil && $0.displayName == name }?.userID }
-
-    /// Merges the server's people: a removed one leaves, the rest are kept by id.
-    mutating func applyPeople(_ dtos: [PersonDTO]) {
-        guard sync != nil, !dtos.isEmpty else { return }
-        var all = sync?.people ?? []
-        for dto in dtos {
-            all.removeAll { $0.id == dto.id }
-            if dto.deletedAt == nil { all.append(dto) }
-        }
-        sync?.people = all
-    }
-
-    /// A person without the app was renamed, or linked to a member, on this device: every date that named them now names them as the server will.
-    mutating func renameAssignments(from old: PersonKey, to new: PersonKey, onlyComing: Bool = false, now: Date = PLClock.now) {
-        let today = Calendar.current.startOfDay(for: now)
-        for i in (services ?? []).indices where !onlyComing || services![i].date >= today {
-            for (role, person) in services![i].assignments where person == old { services![i].assignments[role] = new }
-        }
-    }
-
-    /// A person was removed: the dates still to start are free again. A date that has started keeps the name, as a past one does, since
-    /// the server frees only dates whose start is still ahead; so after this morning's service a removal leaves it as every phone shows it.
-    mutating func clearAssignments(of person: PersonKey, now: Date = PLClock.now) {
-        for i in (services ?? []).indices where services![i].date >= now {
-            services![i].assignments = services![i].assignments.filter { $0.value != person }
-        }
-    }
+    func hasPendingSunday(_ id: String) -> Bool { sync?.outbox.holdsDate(id) == true }
 
     // MARK: Church events
 
@@ -107,8 +53,8 @@ extension SavedState {
         sync?.events[i].move(event)
     }
 
-    /// The server took a new event: its local id becomes the server's, in the list and in the queue. While the answer was lost, the church's
-    /// event list can have brought the server's copy of it (`applyParkedEvents`): the one made here takes its place, or the delete made here.
+    /// The server took a new event: its local id becomes the server's, in the list and in the queue. An app before `SyncState.takeable` can have
+    /// saved the server's copy of it beside the one made here, which takes its place, or the delete made here.
     mutating func renameEvent(_ old: String, to new: String) {
         moveEvent(old, .accepted)
         guard old != new else { return }
@@ -176,7 +122,9 @@ extension SavedState {
     }
 
     /// The body that saves a song on the server: the credits come from the chart's directives, else from the credit lines.
-    func songBody(_ song: Song, baseVersion: Int?) -> SongBody {
+    func songBody(_ song: Song, baseVersion: Int?) -> SongBody { Self.songBody(song, baseVersion: baseVersion) }
+
+    static func songBody(_ song: Song, baseVersion: Int?) -> SongBody {
         let meta = song.chart.meta
         let credits = song.credits.filter { !$0.hasPrefix("CCLI Lic") }
         let copyright =
@@ -192,7 +140,9 @@ extension SavedState {
             feel: song.feel ?? "", countIn: song.countInBars > 0, archived: song.archived == true ? true : nil, baseVersion: baseVersion)
     }
 
-    func song(from dto: SongDTO, keeping local: Song? = nil) -> Song {
+    func song(from dto: SongDTO, keeping local: Song? = nil) -> Song { Self.song(from: dto, keeping: local) }
+
+    static func song(from dto: SongDTO, keeping local: Song? = nil) -> Song {
         var credits = [dto.writers, dto.copyright, dto.publisher].filter { !$0.isEmpty }
         if let n = dto.ccliSongNumber, !n.isEmpty { credits.append("CCLI Song #\(n)") }
         let licence = dto.licensor.flatMap { $0.isEmpty ? nil : SongLicence(licensor: $0, until: dto.licensedUntil) }
@@ -280,6 +230,9 @@ extension SavedState {
         renamed[old] = new
         sync?.renamedSongs = renamed
         let changedAt = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down))
+        // The whole read after a refusal can have brought the server's copy while the first save's answer was lost, and an app before
+        // `SyncState.takeable` can have saved it: this one takes its place.
+        if old != new, customSongs.contains(where: { $0.id == old }) { customSongs.removeAll { $0.id == new } }
         updateCustomSongs { song in
             if song.id == old { song.id = new }
             // An own song's link to a group's copy follows the copy to its server id, and goes to the person's other devices as a newer save of the song.
@@ -291,6 +244,7 @@ extension SavedState {
         // other groups still show, so a change of them not yet sent still goes; any other song's settings move to its new id.
         if let p = prefs[old] {
             prefs[new] = p
+            prefs[new]?.movedToNewSong()
             if !SampleGroup.bundled.contains(where: { $0.id == old }) { prefs[old] = nil }
         }
         if let r = revisions?.removeValue(forKey: old) { revisions?[new] = r }
@@ -332,8 +286,9 @@ extension SavedState {
 
     /// A song removed for good leaves nothing under its id: a new song with the same title or CCLI number gets the same id, and must not
     /// inherit the old one's saved versions, drawings, line notes or ready mark. Beside `renameSong`, which moves the same tables: a new
-    /// table keyed by song id is added in both places.
-    mutating func forgetSong(_ id: String) {
+    /// table keyed by song id is added in both places. Answers what the person had put on it, for an editor still open on it (`Store.deletedMarkup`).
+    mutating func forgetSong(_ id: String) -> SongMarkup {
+        let mine = markup(on: id)
         customSongs.removeAll { $0.id == id }
         prefs[id] = nil
         revisions?[id] = nil
@@ -343,6 +298,7 @@ extension SavedState {
         sharedInk[id] = nil
         lineNotes[id] = nil
         sharedLineNotes[id] = nil
+        return mine
     }
 
     /// The server refused a change because it holds a newer version. When that version is one of this phone's own saves, whose answer was
@@ -369,21 +325,29 @@ extension SavedState {
         // waits for the person's pick: sent now, it would only send theirs back as a new version.
         let mine = customSong(sent.id) ?? sent
         sync?.move(.discard { $0 == .song(sent.id) })
-        let conflict = SongConflict(mine: mine, theirs: song(from: theirs, keeping: mine), theirsVersion: theirs.version)
+        let conflict = SongConflict(
+            mine: mine, theirs: song(from: theirs, keeping: mine), theirsVersion: theirs.version, myChords: prefs[mine.id]?.chords ?? MyChords())
         sync?.record(conflict)
         keepBoth(conflict)
         if let i = customSongs.firstIndex(where: { $0.id == mine.id }) { customSongs[i] = conflict.theirs }
         sync?.songHeard(mine.id, version: theirs.version)
     }
 
-    /// An edit made on a chart the team has since changed (Edit chart's Save for everyone): the same question as a save the server answered
-    /// 409, asked before anything is sent. The team's chart is the library's now, as that question leaves it. False when the phone holds no
-    /// server copy of the song to ask against.
-    mutating func askWhoseChart(mine: Song) -> Bool {
-        guard let theirs = customSongs.first(where: { $0.id == mine.id }), let version = sync?.songVersions[mine.id] else { return false }
-        let conflict = SongConflict(mine: mine, theirs: theirs, theirsVersion: version)
+    /// An edit made on a song a teammate has since changed (Edit chart's and the song editor's Save): the same question as a save the server
+    /// answered 409, asked before anything is sent. The team's song is the library's now, as that question leaves it; a song a teammate removed
+    /// for good is asked about on the copy the edit opened on, the last one the phone held. False, with nothing asked, when the phone holds no
+    /// server copy of the song to ask against, or no group is open: there is no list the question could wait in.
+    mutating func askWhoseChart(mine: Song, openedOn opening: SongEditorOpening) -> Bool {
+        let theirs = customSongs.first { $0.id == mine.id }
+        let version = sync?.songVersions[mine.id]
+        guard sync != nil, theirs == nil || version != nil else { return false }
+        // A removed song's version is never sent: Bring mine back makes a new song.
+        let conflict = SongConflict(
+            mine: mine, theirs: theirs ?? opening.song, theirsVersion: version ?? opening.version ?? 0, myChords: opening.chords)
         sync?.record(conflict)
         keepBoth(conflict)
+        // The pull that brought a teammate's removal found no question up to tell (`applyChanges`).
+        if theirs == nil || (theirs?.archived == true && mine.archived != true && !isUsed(mine.id)) { sync?.songDeleted(mine.id) }
         return true
     }
 
@@ -407,22 +371,28 @@ extension SavedState {
         case .sendMine(let version):
             sync?.songVersions[id] = version
             if let i = customSongs.firstIndex(where: { $0.id == id }) { customSongs[i] = conflict.mine }
+            takeBack(conflict.myChords, on: id)
             return id
         case .bringBack:
             var song = conflict.mine
             song.id = newID
             customSongs.append(song)
+            takeMyPart(from: id, to: newID)
+            takeBack(conflict.myChords, on: newID)
             return newID
         }
     }
 
     // MARK: Prefs
 
+    /// A person's settings on a song as a save sends them. The progress mark, chord marks and added chords go only when they were changed
+    /// here and the server has not taken that change: it keeps its own when they are left out.
     func prefBody(_ p: SongPrefs) -> PrefBody {
         PrefBody(
             viewKey: p.key, capo: p.capo, lyricsOnly: p.lyricsOnly, textSize: p.size, fitOn: p.fit,
-            columns: p.columns == 0 ? "auto" : String(p.columns), showNotes: p.showNotes, practiceTempo: p.practiceBpm, chordMarks: p.marks ?? [],
-            addedChords: p.addedChords ?? [], showDiagrams: p.showDiagrams, progress: p.progress?.rawValue ?? "")
+            columns: p.columns == 0 ? "auto" : String(p.columns), showNotes: p.showNotes, practiceTempo: p.practiceBpm,
+            chordMarks: p.isUnsent(.marks) ? p.marks ?? [] : nil, addedChords: p.isUnsent(.addedChords) ? p.addedChords ?? [] : nil,
+            showDiagrams: p.showDiagrams, progress: p.isUnsent(.progress) ? p.progress?.rawValue ?? "" : nil)
     }
 
     mutating func applyPref(_ dto: PrefDTO) { applyPref(dto, to: dto.songID.uuidString) }
@@ -438,22 +408,47 @@ extension SavedState {
         p.columns = Int(dto.columns) ?? 0
         p.showNotes = dto.showNotes
         p.practiceBpm = dto.practiceTempo
-        if let marks = dto.chordMarks { p.marks = marks.isEmpty ? nil : marks }
-        if let added = dto.addedChords { p.addedChords = added.isEmpty ? nil : added }
+        if let marks = dto.chordMarks {
+            p.marks = marks.isEmpty ? nil : marks
+            p.replaced(.marks)
+        }
+        if let added = dto.addedChords {
+            p.addedChords = added.isEmpty ? nil : added
+            p.replaced(.addedChords)
+        }
         if let shown = dto.showDiagrams { p.showDiagrams = shown }
-        if let mark = dto.progress { p.progress = SongProgress(server: mark) }
+        if let mark = dto.progress {
+            p.progress = SongProgress(server: mark)
+            p.replaced(.progress)
+        }
         prefs[id] = p
     }
 
     // MARK: Sundays
 
+    /// The id a date made on this phone goes by until the server gives it one: the time it starts and the group it is in. A page keeps its
+    /// date's id while another group opens, so the id must never name a date of that group, and in one group two dates can start together
+    /// (a gig and its rehearsal). An id the server has replaced, or one of a removed date, is not used again: a page still open for the
+    /// earlier date would read and change the new one.
+    func newServiceID(for date: Date) -> String {
+        let start = "s-\(Int(date.timeIntervalSince1970))"
+        let base = currentGroupID.map { "\(start)-\($0.uuidString)" } ?? start
+        func isTaken(_ id: String) -> Bool {
+            services?.contains { $0.id == id } == true || sync?.renamedServices[id] != nil || sync?.removedServices.contains(id) == true
+        }
+        guard isTaken(base) else { return base }
+        var n = 2
+        while isTaken("\(base)-\(n)") { n += 1 }
+        return "\(base)-\(n)"
+    }
+
     /// The next Sunday at ten, for a church that has no Sunday on the server yet.
-    static func placeholderService(now: Date = PLClock.now, calendar: Calendar = .current) -> GroupDate {
+    private func placeholderService(now: Date, calendar: Calendar = .current) -> GroupDate {
         let next =
             calendar.nextDate(
                 after: calendar.startOfDay(for: now).addingTimeInterval(-1), matching: DateComponents(hour: 10, minute: 0, weekday: 1),
                 matchingPolicy: .nextTime) ?? now
-        return GroupDate(id: "s-\(Int(next.timeIntervalSince1970))", date: next)
+        return GroupDate(id: newServiceID(for: next), date: next)
     }
 
     /// The services shown, never none because This Sunday reads the first: the schedule saved from the server from today on, or one
@@ -462,7 +457,7 @@ extension SavedState {
     func serviceList(now: Date = PLClock.now) -> [GroupDate] {
         let today = Calendar.current.startOfDay(for: now)
         let shown = isSynced ? (services ?? []).filter { $0.date >= today }.sorted { $0.date < $1.date } : services ?? SampleGroup.schedule
-        return shown.isEmpty ? [Self.placeholderService(now: now)] : shown
+        return shown.isEmpty ? [placeholderService(now: now)] : shown
     }
 
     /// Records a removed date, so a page holding its id says it was removed.
@@ -471,6 +466,7 @@ extension SavedState {
         var removed = sync.removedServices
         removed.insert(id)
         sync.removedServices = removed
+        sync.dateHeard(Set(DateWord.allCases), sets: 0, for: id)
         self.sync = sync
     }
 
@@ -521,9 +517,50 @@ extension SavedState {
             sets: service.sets.map { SetBody(name: $0.name, minutes: $0.minutes) })
     }
 
-    /// Notes which of a date's words an edit changed while its first save has no answer (`applyDateSaved`).
+    /// Notes which of a date's words an edit changed: what its next save carries, or, while its first save has no answer, what the phone keeps
+    /// over that answer (`applyDateSaved`).
     mutating func noteDateEdit(of id: String, from before: DateBody, to after: DateBody) {
-        sync?.firstSave(.dateEditedHere(after.words(otherThan: before)), for: id)
+        let words = after.words(otherThan: before)
+        guard Self.isServerID(id) else {
+            sync?.firstSave(.dateEditedHere(words), for: id)
+            return
+        }
+        sync?.dateEdited(words, for: id)
+        if let had = before.sets?.count, let left = after.sets?.count, left < had { sync?.setsRemoved(leaving: left, for: id) }
+    }
+
+    /// The next change a date on the server still has to be told, out of these words; nil when nobody edited one here since the last change.
+    /// The words the team reads at once go first and on their own: sent with a new script note or link, the sets of a published setlist would
+    /// wait with it for the next publish. A set removed and added again goes as two changes, the fewer sets first (`SyncState.fewestSets`).
+    func dateChange(_ id: String, of some: Set<DateWord> = Set(DateWord.allCases)) -> DateChange? {
+        guard let words = sync?.unsentDateWords[id]?.intersection(some), !words.isEmpty, let service = services?.first(where: { $0.id == id }) else {
+            return nil
+        }
+        var date = sundayBody(service)
+        if words.contains(.sets), let fewest = sync?.fewestSets[id], let sets = date.sets, fewest < sets.count {
+            date.sets = Array(sets.prefix(fewest))
+            return DateChange(words: [.sets], date: date)
+        }
+        let atOnce = words.subtracting([.link, .scriptNote])
+        return DateChange(words: atOnce.isEmpty ? words : atOnce, date: date)
+    }
+
+    /// The server took a date's change, or refused it for good. A word edited again since it went is still to be sent.
+    mutating func dateHeard(_ change: DateChange, for id: String) {
+        let now = services?.first { $0.id == id }.map { sundayBody($0) } ?? change.date
+        sync?.dateHeard(change.words.subtracting(now.words(otherThan: change.date)), sets: change.body.sets?.count, for: id)
+    }
+
+    /// The line Settings shows, and the whole group read once with the next pull, which brings back the server's copy of what it refused.
+    mutating func noteRefusal(_ message: String) {
+        sync?.lastRefusal = message
+        sync?.since = nil
+    }
+
+    /// Moves the songs of a date's removed set into the last set left.
+    mutating func keepSongsInSets(of id: String) {
+        guard let count = services?.first(where: { $0.id == id })?.setCount, var lineup = lineups?[id], lineup.keepInSets(count) else { return }
+        lineups?[id] = lineup
     }
 
     /// Puts these words of the server's copy on the date here.
@@ -539,26 +576,17 @@ extension SavedState {
         if words.contains(.place) { all[i].place = theirs.place }
         if words.contains(.sets) { all[i].sets = theirs.sets }
         services = all.sorted { $0.date < $1.date }
+        if words.contains(.sets) { mine.keepInSets(theirs.setCount) }
         lineups = (lineups ?? [:]).merging([id: mine]) { $1 }
     }
 
     /// A Sunday from the server as the app keeps it: the service and its lineup. The reference link is the Sunday's `notes`.
     func apply(_ d: DateDTO, from current: SetlistPhase = .none) -> (GroupDate, Lineup) {
-        var assignments: [String: PersonKey] = [:]
-        for role in d.roles {
-            // A member by account, while the list holds them; a person without the app by the name they go by.
-            let member = role.userID.flatMap { id in name(of: id).map { _ in PersonKey.account(id) } }
-            let person = role.personID.flatMap { id in role.personName ?? sync?.people.first { $0.id == id }?.displayName }.map(PersonKey.name)
-            if let who = member ?? person, assignments[role.roleName] == nil { assignments[role.roleName] = who }
-        }
+        let (assignments, people) = parts(of: d)
         let entries = d.songs.sorted { $0.position < $1.position }.map { s -> LineupEntry in
-            let id = s.songID.uuidString
-            let own = song(id)
-            let key = KeyNames.normalized(s.key)
             let words = ReferenceLink.split(serverNotes: s.notes)
             return LineupEntry(
-                songID: id, key: key == own?.key ? nil : key, bpm: s.tempo == own?.bpm ? nil : s.tempo,
-                time: s.timeSignature == own?.time ? nil : s.timeSignature, note: words.note, links: words.links,
+                songID: s.songID.uuidString, key: KeyNames.normalized(s.key), bpm: s.tempo, time: s.timeSignature, note: words.note, links: words.links,
                 set: s.setIndex == 0 ? nil : s.setIndex, lineupSongID: s.id.uuidString)
         }
         let lineup = Lineup(entries: entries, scriptNote: d.scriptNote.isEmpty ? nil : d.scriptNote, link: d.notes.isEmpty ? nil : d.notes)
@@ -566,15 +594,22 @@ extension SavedState {
         return (
             GroupDate(
                 id: d.id.uuidString, date: d.serviceAt, lineup: state, assignments: assignments, kind: DateKind(rawValue: d.kind) ?? .service,
-                place: d.place, sets: d.sets.map { GigSet(name: $0.name, minutes: $0.minutes) }), lineup
+                place: d.place, sets: d.sets.map { GigSet(name: $0.name, minutes: $0.minutes) }, people: people), lineup
         )
     }
 
+    /// The server took a new date: its local id becomes the server's, in the schedule and in the queue. While the answer was lost, the group's
+    /// date list can have brought the server's copy of it (`applyParkedDates`): the one made here takes its place, or the delete made here.
     mutating func renameService(_ old: String, to new: String) {
         sync?.firstSave(.answered, for: old)
         var renamed = sync?.renamedServices ?? [:]
         renamed[old] = new
         sync?.renamedServices = renamed
+        // As with a song (`renameSong`), but the copy also goes when the date made here was deleted and only its delete is left to send.
+        if old != new, services?.contains(where: { $0.id == new }) == true {
+            services?.removeAll { $0.id == new }
+            sync?.dateList(.copyReplaced)
+        }
         for i in (services ?? []).indices where services?[i].id == old { services?[i].id = new }
         if let l = lineups?.removeValue(forKey: old) { lineups?[new] = l }
         readyEvent(.dateRenamed(from: old, to: new))
@@ -589,21 +624,11 @@ extension SavedState {
                 case .key(old, let s): .key(new, s)
                 case .ready(old, let s): .ready(new, s)
                 case .removeService(old): .removeService(new)
-                case .liveEnd(old): .liveEnd(new)
+                case .liveEnd(old, let run): .liveEnd(new, run: run)
                 case .cantMake(old): .cantMake(new)
                 default: op
                 }
             })
-    }
-
-    /// The server's lineup song ids, written onto the lineup the app has, matched by song and order.
-    mutating func adoptLineupIDs(_ d: DateDTO, for serviceID: String) {
-        guard var lineup = lineups?[serviceID] else { return }
-        let theirs = d.songs.sorted { $0.position < $1.position }
-        for (i, s) in theirs.enumerated() where lineup.entries.indices.contains(i) && lineup.entries[i].songID == s.songID.uuidString {
-            lineup.entries[i].lineupSongID = s.id.uuidString
-        }
-        lineups?[serviceID] = lineup
     }
 
     /// Moves a date's setlist to the phase the event leads to.
@@ -615,6 +640,7 @@ extension SavedState {
     /// Takes a date off the schedule with its lineup and drops what was queued for it, except the change on its way (a send already under way).
     mutating func removeService(_ id: String, keepingFirstSave: Bool = false) {
         noteRemoved(id)
+        if !keepingFirstSave { sync?.firstSave(.dropped, for: id) }
         services?.removeAll { $0.id == id }
         lineups?[id] = nil
         readyEvent(.dateRemoved(id))
@@ -637,7 +663,6 @@ extension SavedState {
     /// server sends the rest once, so the next pull has to ask from before this answer again.
     @discardableResult
     mutating func applyChanges(_ c: ChangesDTO) -> Bool {
-        var leftOutDate = false
         applyPeople(c.people ?? [])
         applyEvents(c.events ?? [])
         let playedByDatesInAnswer = Set(c.sundays.filter { $0.deletedAt == nil }.flatMap { $0.songs.map(\.songID) })
@@ -656,48 +681,11 @@ extension SavedState {
         }
         for dto in c.prefs where !hasPendingPrefs(dto.songID.uuidString) { applyPref(dto) }
         for dto in c.starterPrefs ?? [] where !hasUnsentStarterPrefs(dto.songID) { applyPref(dto, to: dto.songID) }
-        var all = services ?? []
-        var lineupsNow = lineups ?? [:]
-        for d in c.sundays {
-            let id = d.id.uuidString
-            adoptCantMake(d)
-            if d.deletedAt != nil {
-                noteRemoved(id)
-                all.removeAll { $0.id == id }
-                lineupsNow[id] = nil
-                sync?.cantMake.remove(id)
-                sync?.unavailable[id] = nil
-            } else if hasPendingSunday(id) {
-                leftOutDate = true
-            } else {
-                let (service, lineup) = apply(d, from: all.first { $0.id == id }?.lineup ?? .none)
-                if let i = all.firstIndex(where: { $0.id == id }) { all[i] = service } else { all.append(service) }
-                lineupsNow[id] = lineup
-            }
-        }
-        services = all.sorted { $0.date < $1.date }
-        lineups = lineupsNow
+        let leftOutDate = takeDates(c.sundays)
         for m in c.readyMarks { sync?.readyMarks[m.lineupSongID.uuidString, default: [:]][m.userID.uuidString] = m.ready }
         for n in c.notes ?? [] { applyNote(n) }
         refreshMyReady()
         return leftOutDate
-    }
-
-    /// The group's whole date list from the server, read once: every date this phone does not hold is kept with its setlist and parts. A date
-    /// with a change still waiting to be sent is not overwritten, a held date is left as it is, and a removed date stays out.
-    mutating func applyDateHistory(_ dtos: [DateDTO]) {
-        var all = services ?? []
-        var lineupsNow = lineups ?? [:]
-        for d in dtos where d.deletedAt == nil {
-            let id = d.id.uuidString
-            guard !all.contains(where: { $0.id == id }), sync?.removedServices.contains(id) != true, !hasPendingSunday(id) else { continue }
-            let (service, lineup) = apply(d)
-            all.append(service)
-            lineupsNow[id] = lineup
-        }
-        services = all.sorted { $0.date < $1.date }
-        lineups = lineupsNow
-        sync?.pastDatesRead = true
     }
 
     // MARK: Drawings

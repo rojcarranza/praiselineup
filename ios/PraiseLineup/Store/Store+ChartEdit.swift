@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// What Edit chart's Save did, for the line beside the Save button.
@@ -6,42 +7,81 @@ enum ChartSaveOutcome: Equatable {
     case saved(version: Int)
     /// Only this person's marks were saved.
     case savedMarks
-    /// The team's chart moved on while the person edited: both charts wait on the question of whose to keep, and nothing was sent.
+    /// A teammate changed the song while the person edited: both versions wait on the question of whose to keep, and nothing was sent.
     case asked
+    /// The song was deleted while the person edited it, and nothing was written: the page asks whether to save the change as a new song.
+    case removed
     case nothing
 }
 
 extension Store {
     /// The one place Edit chart's Save is carried out (PLS-492, Newer chart). `ChartEditSession.save` decides what it is; this does it.
-    /// A chart edited on an old copy goes to the question of whose to keep, as a save the server answered 409 does, so a teammate's newer
-    /// chart is never replaced unasked. The person's marks are written either way and found on the library's chart again.
-    func saveChart(_ session: inout ChartEditSession) -> ChartSaveOutcome {
+    /// A song edited on an old copy goes to the question of whose to keep, as a save the server answered 409 does, so a teammate's newer
+    /// chart, tempo or title is never replaced unasked. The person's marks are written either way and found on the library's chart again.
+    /// A save made after the server ended the sign-in goes to the song's group, which is hidden then, and so does its question. `group` is the
+    /// one that was open when the session began: a song a teammate removed is in no group's list any more to find it by.
+    func saveChart(_ session: inout ChartEditSession, openedIn group: UUID? = nil) -> ChartSaveOutcome {
+        let ended = inEndedGroup(ofSong: session.song.id, openedIn: group) { $0.saveChart(&session, openedIn: group) }
+        if let ended { return ended }
         // A first save answered while the session was open renamed the song: the session follows it, or Save would add a second song.
         let id = state.currentSongID(session.song.id)
         session.follow(id: id)
-        let effect = session.save(stored: song(id), version: state.sync?.songVersions[id])
+        let stored = song(id)
+        let effect = session.save(stored: stored, version: state.sync?.songVersions[id])
         guard effect != .nothing else { return .nothing }
+        guard effect != .askAsNew else { return .removed }
+        // A group's words are saved nowhere but in their group: once it has left the phone, as after Sign out, the open group's people would be
+        // asked about a song that is not theirs, and a phone with no group keeps no question.
+        let open = state.account?.church?.id
+        if stored == nil, effect == .conflict, state.sync == nil || (group ?? open) != open { return .nothing }
+        // What was marked on a song the group no longer has is held here for Bring mine back, and never sent for the removed song.
+        let removed = stored == nil && effect == .conflict
         if session.marksChanged {
-            setMarks(session.marks, for: id)
-            setAddedChords(session.added, for: id)
+            if removed {
+                holdMarks(session.marks, added: session.added, ofRemoved: id)
+            } else {
+                setMarks(session.marks, for: id)
+                setAddedChords(session.added, for: id)
+            }
         }
         if effect == .saveSong || effect == .conflict {
-            for m in session.segmentMaps { remapInk(id, section: m.section, line: m.line, by: m.map) }
+            for m in session.segmentMaps { remapInk(id, section: m.section, line: m.line, by: m.map, sends: !removed) }
         }
         var outcome = ChartSaveOutcome.savedMarks
         switch effect {
         case .saveSong:
-            outcome = .saved(version: saveEdited(session.song))
+            outcome = .saved(version: saveUnasked(session.song, openedOn: session.opening))
         case .conflict:
             // With no server copy to ask against, the edit is saved as usual rather than dropped.
             var asked = false
-            mutate { asked = $0.askWhoseChart(mine: session.song) }
-            outcome = asked ? .asked : .saved(version: saveEdited(session.song))
-        case .saveMarks, .nothing:
+            mutate { asked = $0.askWhoseChart(mine: session.song, openedOn: session.opening) }
+            outcome = asked ? .asked : .saved(version: saveUnasked(session.song, openedOn: session.opening))
+        case .saveMarks, .askAsNew, .nothing:
             // The page's marks sit on the chart the session opened on; the library's may be newer.
             reconcileMarks(id)
         }
         session.markSaved()
         return outcome
+    }
+
+    /// Save as a new song, once Save answered `removed`. The song goes to the library it was in, with what the person had on it at its delete
+    /// and what this session changed since. It takes its old id, which the delete left free: a setlist still finds it by that one.
+    /// False when nothing was saved: the library takes no more songs, or Start over erased the song.
+    func saveAsNew(_ session: inout ChartEditSession) -> Bool {
+        let id = state.currentSongID(session.song.id)
+        session.follow(id: id)
+        let own = session.saved.song.own == true
+        guard session.isGone(stored: song(id)), var mine = own ? deletedMarkup[id] : state.markup(on: id) else { return false }
+        addTarget = editorTarget(editing: session.saved.song, picked: nil)
+        guard canAddNewSong else { return false }
+        var settings = mine.prefs ?? SongPrefs()
+        settings.marks = session.marks.isEmpty ? nil : session.marks
+        settings.addedChords = session.added.isEmpty ? nil : session.added
+        mine.prefs = settings
+        for m in session.segmentMaps { mine.ink = mine.ink.following(m.map, section: m.section, line: m.line) }
+        saveEdited(session.song)
+        mutate { $0.takeMyPart(mine, to: id) }
+        session.markSaved()
+        return true
     }
 }

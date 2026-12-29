@@ -459,7 +459,8 @@ final class AccessibilityAuditTests: UITestCase {
                 XCTAssertTrue(rows.firstMatch.isHittable, "Home did not show a \(passed ? "passed" : "coming") New Life Sunday")
                 rows.firstMatch.tap()
                 XCTAssertTrue(app.buttons["remove-service"].appears(within: 5), "the \(page) did not open as a leader's")
-                XCTAssertEqual(app.buttons["edit-date"].exists, !passed, "only the coming date's page offers Edit")
+                // The bar's buttons can come up a moment after the page's own.
+                XCTAssertEqual(app.buttons["edit-date"].appears(within: passed ? 1 : 5), !passed, "only the coming date's page offers Edit")
                 let name = "\(page) in \(look)" + (size.isEmpty ? "" : " at accessibility XL")
                 if let shots {
                     try XCUIScreen.main.screenshot().pngRepresentation.write(

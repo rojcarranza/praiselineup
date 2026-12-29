@@ -17,7 +17,7 @@ enum LibraryRoute: Hashable {
     var isImportReview: Bool { if case .importReview = self { true } else { false } }
 }
 
-/// Launch argument `-plState key=A,capo=2,lyricsOnly=1,notes=0,practice=60,playing=1,autoScroll=1,size=18,fit=0,columns=2,focus=1,sheet=chord:G,ready=1,part=drums,page=1,sharedInk=1,loop=1,ladder=1`
+/// Launch argument `-plState key=A,capo=2,lyricsOnly=1,notes=0,practice=60,playing=1,autoScroll=1,size=18,fit=0,columns=2,focus=1,sheet=chord:G,ready=1,part=drums,page=1,sharedInk=1,movedNote=1,mixedInk=1,loop=1,ladder=1`
 /// sets up the routed song for screenshots and tests (`edit=me` or `edit=all` opens Edit chart in that scope), and `me=member,readySongs=holy+fount,offline=1,announce=0,unscheduled=1,stageSong=2`
 /// sets up This Sunday and stage mode; `team=14` makes the sample band that many people; `band=1,rehearsalSetlist=1` gives the sample band's rehearsal a setlist of its own; `reported=sample-prayer` reports those posts (ids joined by +) as this person; `editor=sample` pastes PRD 7.5's Amazing Grace
 /// into the song editor (`editor=pasted`, on route `song-editor`, fills the chart box with a chord sheet laid out above the words); `away=Ruth Jansen:2026-11-15` marks people away (`sampleAway`);
@@ -215,6 +215,7 @@ struct LaunchState {
         #endif
         #if DEBUG
             if let events = values["events"] { store.seedGroupEvents(events) }
+            if flag("notSent") == true { seedNotSent(in: store) }
         #endif
         // `offApp=<name>` adds a person who is not on the app to a synced group, so the list of them shows.
         if let name = values["offApp"] { store.mutate { $0.sync?.people = [PersonDTO(id: UUID(), displayName: name, userID: nil)] } }
@@ -263,6 +264,8 @@ struct LaunchState {
         // a drawing on it, and a member (`me=member`) finds Anna's drawing shared on it, so pictures and tests show both sides without a server.
         #if DEBUG
             if flag("sharedInk") == true { store.seedSharedInk(on: songID) }
+            if flag("movedNote") == true { store.seedMovedNote(on: songID) }
+            if flag("mixedInk") == true { store.seedMixedInk(on: songID) }
         #endif
     }
 }
@@ -296,6 +299,27 @@ struct LaunchState {
                 state.lineups = all
             }
             guard !isLeader, let song = lineupSong(songID) else { return }
+            let layer = InkLayer(
+                key: song.key, capo: 0, lyricsOnly: false, groups: Self.sampleRing(on: InkAnchor(section: 0, line: 1, segment: 2)),
+                noteID: "sample-shared-ink", lineupSongID: lineupSongID, shared: true, author: "Anna Visser")
+            setSharedInk([layer], for: songID)
+        }
+
+        /// This person's own two drawings in the view the lineup shows, kept under both names of its key: one shared with the team, one private.
+        func seedMixedInk(on songID: String) {
+            guard let song = lineupSong(songID) else { return }
+            let lineupSongID = nextDateLineupSongID(songID)
+            mutate {
+                $0.ink[songID] = [
+                    InkLayer(
+                        key: song.key + "m", capo: 0, lyricsOnly: false, groups: Self.sampleRing(on: InkAnchor(section: 0, line: 1, segment: 2)),
+                        lineupSongID: lineupSongID, shared: true),
+                    InkLayer(key: song.key, capo: 0, lyricsOnly: false, groups: Self.sampleRing(on: InkAnchor(section: 0, line: 2, segment: 1))),
+                ]
+            }
+        }
+
+        private static func sampleRing(on anchor: InkAnchor) -> [InkGroup] {
             let ink = PKInk(.pen, color: .label)
             let points = stride(from: 0.0, through: 2 * Double.pi, by: Double.pi / 12).map { angle -> PKStrokePoint in
                 PKStrokePoint(
@@ -303,12 +327,17 @@ struct LaunchState {
                     opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
             }
             let drawing = PKDrawing(strokes: [PKStroke(ink: ink, path: PKStrokePath(controlPoints: points, creationDate: .now))])
-            let anchor = InkAnchor(section: 0, line: 1, segment: 2)
-            let groups = InkMath.groups(of: drawing, frames: [anchor: CGRect(x: 0, y: 0, width: 60, height: 40)], unit: 16)
-            let layer = InkLayer(
-                key: song.key, capo: 0, lyricsOnly: false, groups: groups, noteID: "sample-shared-ink", lineupSongID: lineupSongID, shared: true,
-                author: "Anna Visser")
-            setSharedInk([layer], for: songID)
+            return InkMath.groups(of: drawing, frames: [anchor: CGRect(x: 0, y: 0, width: 60, height: 40)], unit: 16)
+        }
+
+        /// The first section's heading shows two notes of this person's: one shared with the team, and a private one whose line a chart edit took out.
+        func seedMovedNote(on songID: String) {
+            mutate {
+                $0.lineNotes[songID] = [
+                    LineNote(section: 0, line: LineNote.heading, text: "build here", shared: true),
+                    LineNote(section: 0, line: 90, text: "watch my left hand"),
+                ]
+            }
         }
     }
 #endif

@@ -22,10 +22,10 @@ final class TeamPhone {
         store = Store(directory: folder.appendingPathComponent(name))
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [TeamServerLink.self]
-        account = AccountModel(
-            store: store, storage: storage, baseURL: URL(string: "https://\(host)")!, session: URLSession(configuration: config))
-        engine = SyncEngine(store: store, account: account, clock: StoppedClock())
         practice = PracticeModel(defaults: UserDefaults(suiteName: "\(host)-\(name)")!)
+        account = AccountModel(
+            store: store, practice: practice, storage: storage, baseURL: URL(string: "https://\(host)")!, session: URLSession(configuration: config))
+        engine = SyncEngine(store: store, account: account, clock: StoppedClock())
         // As `AppDependencies` wires it, through `DeviceErase`.
         store.onWiped = { [practice] in practice.forget() }
     }

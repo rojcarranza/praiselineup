@@ -123,9 +123,9 @@ struct ScheduleList: View {
         }
         .plSheet(isPresented: $addingEvent, detent: .large, takesTyping: true) { GroupEventFormSheet(editing: nil, onClose: { addingEvent = false }) }
         .plSheet(isPresented: $planning, detent: .large, takesTyping: true) {
-            GroupForm(store) { _ in DateFormSheet(editing: nil, onClose: { planning = false }, onPlanned: { planned = $0 }) }
+            DateFormSheet(editing: nil, onClose: { planning = false }, onPlanned: { planned = $0 })
         }
-        .navigationDestination(item: $planned) { LineupEditorScreen(serviceID: $0.id) }
+        .navigationDestination(item: $planned) { LineupEditorScreen(subject: .date($0.id)) }
         .plSheet(isPresented: $markingAway, detent: .large) { AwayDatesSheet(onClose: { markingAway = false }) }
         .plSheet(item: $editing, detent: .large, smokeItems: Array(store.services.prefix(1))) { service in
             AssignSheet(
@@ -223,6 +223,7 @@ private struct ServiceRow: View {
         let rota = store.rota(for: service)
         let away = store.isLeader ? rota.cantMakeWithPart : []
         let marked = store.isLeader ? rota.awayWithPart : []
+        let refused = store.refusal(ofDate: service.id) != nil
         Button(action: onOpen) {
             PLBesideOrUnder(spacing: 10, underSpacing: PLSpace.s2) {
                 PLFlowLayout(alignment: .center, spacing: 8) {
@@ -230,6 +231,7 @@ private struct ServiceRow: View {
                     Text(service.time).plText(.subhead, color: PLColor.textSecondary)
                 }
                 PLFlowLayout(alignment: .center, spacing: 6, lineSpacing: 6) {
+                    if refused { PLBadge(text: "Not sent", tone: .danger, compact: true) }
                     if open > 0 { PLBadge(text: String(localized: "\(open) open"), tone: .warning, compact: true) }
                     if !away.isEmpty { PLBadge(text: String(localized: "\(away.count) can't make it"), tone: .warning, compact: true) }
                     if !marked.isEmpty { PLBadge(text: String(localized: "\(marked.count) away"), tone: .warning, compact: true) }
@@ -252,6 +254,7 @@ private struct ServiceRow: View {
         .accessibilityLabel(
             [
                 service.longDate, service.time,
+                refused ? String(localized: "Not sent") : nil,
                 open > 0 ? String(localized: "\(open) open") : nil,
                 away.isEmpty ? nil : String(localized: "\(away.count) can't make it"),
                 marked.isEmpty ? nil : String(localized: "\(marked.count) away"),
@@ -335,10 +338,11 @@ private struct ServiceCard: View {
                     }
                 }
                 .padding(.horizontal, 4).padding(.top, 2)
+                NotSentDate(dateID: service.id).padding(.horizontal, 4)
                 VStack(spacing: 0) {
                     ForEach(store.parts, id: \.self) { part in
                         let person = service.member(for: part)
-                        RoleRow(role: part, person: person, standing: rota.standing(ofPart: part))
+                        RoleRow(role: part, date: service.date, person: person, standing: rota.standing(ofPart: part))
                     }
                 }
                 if store.words.isBand {
@@ -372,6 +376,8 @@ private struct ServiceCard: View {
 /// A role with who plays it: "You" on the accent when it is this person, "Unassigned" in warning text when nobody does.
 struct RoleRow: View {
     let role: String
+    /// When the date starts: one that has started also names somebody who has left the group since.
+    var date: Date
     /// Who plays it: a member by account, so of two members with one name only this person's own parts read You (PLS-587).
     var person: PersonKey?
     var expanded = false
@@ -384,7 +390,10 @@ struct RoleRow: View {
 
     var body: some View {
         let mine = self.person != nil && self.person == store.me.key
-        let person = self.person.flatMap(store.name(of:))
+        let person = self.person.flatMap { store.name(of: $0, on: date) }
+        let isFormer = person != nil && self.person.flatMap(store.name(of:)) == nil
+        // The words for somebody who left are no name, so they are not cut to a first name.
+        let first = isFormer ? person ?? "" : person.map { String($0.split(separator: " ").first ?? Substring($0)) } ?? ""
         let row = HStack(spacing: 12) {
             PLIcon(name: DateRole.icon(forPart: role), size: 15, color: mine ? PLColor.textOnAccent : PLColor.textSecondary).frame(width: 28, height: 28)
                 .background(mine ? PLColor.accentFill : PLColor.surfaceSunken, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -392,24 +401,29 @@ struct RoleRow: View {
             // since side by side a word broke to share the width (PREB-54). The person keeps to the row's right edge throughout.
             PLBesideOrUnder(spacing: 12, underSpacing: PLSpace.s2, underAlignment: .trailing) {
                 Text(plLocalizedString(role)).plText(.subhead, color: PLColor.textSecondary).frame(maxWidth: .infinity, alignment: .leading)
-                if let person, cantMake {
-                    Text("\(String(person.split(separator: " ").first ?? Substring(person))) can't make it")
+                if person != nil, cantMake {
+                    Text("\(first) can't make it")
                         .font(PLFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PLColor.warningSoftText)
-                } else if let person, away {
+                } else if person != nil, away {
                     PLBesideOrUnder(spacing: 6, underSpacing: PLSpace.s2, underAlignment: .trailing) {
                         PLIcon(name: "calendar-x", size: 15, color: PLColor.warningSoftText)
                         Text(
                             mine
                                 ? String(localized: "You're away")
-                                : String(localized: "\(String(person.split(separator: " ").first ?? Substring(person))) is away")
+                                : String(localized: "\(first) is away")
                         )
                         .font(PLFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PLColor.warningSoftText)
                     }
                 } else if let person {
                     PLBesideOrUnder(spacing: 8, underSpacing: PLSpace.s2, underAlignment: .trailing) {
-                        Text(mine ? String(localized: "You") : String(person.split(separator: " ").first ?? Substring(person)))
+                        Text(mine ? String(localized: "You") : first)
                             .font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(mine ? PLColor.accentSoftText : PLColor.textPrimary)
-                        PLAvatar(name: person, userID: self.person?.account, size: 24)
+                        if isFormer {
+                            PLIcon(name: "user", size: 13, color: PLColor.textSecondary).frame(width: 24, height: 24)
+                                .background(PLColor.surfaceSunken, in: Circle())
+                        } else {
+                            PLAvatar(name: person, userID: self.person?.account, size: 24)
+                        }
                     }
                 } else {
                     Text("Unassigned").font(PLFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PLColor.warningSoftText)
@@ -544,7 +558,7 @@ struct AddRoleRow: View {
 struct PartsPicker: View {
     @Binding var assignments: [String: PersonKey]
     /// The date being filled: who marked its day away shows on their row and chip (PLS-327).
-    var date: Date?
+    var date: Date
     /// The people who told the leader they can't make this date: they show on their row and chip too, so a part is not given to them unseen.
     var cantMake: [PersonKey] = []
     @Environment(Store.self) private var store
@@ -554,7 +568,7 @@ struct PartsPicker: View {
         let rota = rota
         VStack(spacing: 2) {
             ForEach(store.parts, id: \.self) { role in
-                RoleRow(role: role, person: assignments[role], expanded: open == role, standing: rota.standing(ofPart: role)) {
+                RoleRow(role: role, date: date, person: assignments[role], expanded: open == role, standing: rota.standing(ofPart: role)) {
                     withAnimation(PLMotion.easeOutFast) { open = open == role ? nil : role }
                 }
                 .accessibilityIdentifier("assign-\(role)")
@@ -572,7 +586,7 @@ struct PartsPicker: View {
 
     private var rota: Rota {
         let people = Set(store.assignablePeople.map(\.key)).union(assignments.values)
-        let away = date.map { date in Array(people.filter { store.isAway($0, on: date) }) } ?? []
+        let away = Array(people.filter { store.isAway($0, on: date) })
         return Rota(assignments: assignments, cantMake: cantMake, away: away)
     }
 

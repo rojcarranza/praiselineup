@@ -36,8 +36,8 @@ CONSTANTS
     MaxConflicts,   \* how many times a save meets a teammate's newer version
     MaxSets,        \* how many sets are played
     HoldsPushes,    \* TRUE: a push shows nothing while a set plays (as built)
-    HoldsQuestion,  \* TRUE: the question waits until the set is over; FALSE: it closes the set and shows in its place (as built)
-    AsksAgain,      \* TRUE: a question that a starting set put away is asked again after it; FALSE: it is not (as built)
+    HoldsQuestion,  \* TRUE: the question waits until the set is over (as built); FALSE: it closes the set and shows in its place
+    AsksAgain,      \* TRUE: a question that a starting set put away is asked again after it (as built); FALSE: it is not
     PlansAround,    \* TRUE: today's reminder is not planned while a set plays (as built)
     QuietsPage      \* TRUE: a set that starts stops the click and the recording a page left on (as built)
 

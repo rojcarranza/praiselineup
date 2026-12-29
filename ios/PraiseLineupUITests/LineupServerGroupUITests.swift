@@ -2,7 +2,7 @@ import XCTest
 
 /// Intent (task PREB-27's goal): "After a leader in a church on the server adds a starter hymn in the lineup editor, its row stays
 /// visible and editable once the sync has run." A real leader against a real server, named by PL_LINEUP_SERVER
-/// (TEST_RUNNER_PL_LINEUP_SERVER to xcodebuild); skipped without it, so it runs on request. The nine slow-connection tests also need
+/// (TEST_RUNNER_PL_LINEUP_SERVER to xcodebuild); skipped without it, so it runs on request. The slow-connection tests also need
 /// ios/Tools/slow_proxy.py in front of that server and its rules file named by PL_SLOW_RULES, as with_local_server.sh sets up; with a
 /// server named and no rules file they fail. Each test makes one test account and
 /// deletes it again. The two under "A save the phone gave up on" own task PREB-32's goal: "A song save the phone repeats after its
@@ -10,7 +10,8 @@ import XCTest
 /// PREB-36's goal: "A new Sunday's save that the phone repeats after its 20-second timeout leaves one Sunday on the server, not several."
 /// The three under "An open screen when the first save's answer renames the song" own task PREB-35's goal: "A song a leader has just
 /// typed in a church on the server keeps showing its chart after the server answers its first save, instead of Song not found." The one
-/// under "A refresh slower than the pull" owns task PLS-862's goal, quoted on it, and the two under "Publish changes" issue #1195's.
+/// under "A refresh slower than the pull" owns task PLS-862's goal, quoted on it, the two under "Publish changes" issue #1195's, and the
+/// two under "A question during a set" issue #1591's.
 final class LineupServerGroupUITests: UITestCase {
     private var server: URL!
     private let env = ProcessInfo.processInfo.environment
@@ -83,6 +84,30 @@ final class LineupServerGroupUITests: UITestCase {
         wait(app.buttons["Build setlist"], 30, "a new church has no lineup yet")
         app.buttons["Build setlist"].tap()
         wait(app.buttons["Add from library"], 15, "the lineup editor opens")
+        return app
+    }
+
+    /// A leader's church on the server, made before the phone signs in to it.
+    private func churchMadeAhead(_ id: String) throws -> (session: String, church: String) {
+        deleteAccount(id)
+        let session = try token(id, name: "Anna Visser")
+        try requests.change("PATCH", "me", token: session, body: ["ageConfirmed16": true])
+        let made = try requests.change(
+            "POST", "churches", token: session, body: ["name": "New Life Church", "country": "Netherlands", "firstTeamName": "Sunday band"])
+        return (session, try XCTUnwrap((made as? [String: Any])?["id"] as? String))
+    }
+
+    /// A fresh app signed in to the church `churchMadeAhead` made, on the Library.
+    private func leaderOnTheLibrary(_ id: String) -> XCUIApplication {
+        let app = launch(id, reset: true)
+        wait(app.buttons["I have an invite code"], 30, "a fresh app opens on Welcome")
+        app.buttons["I have an invite code"].tap()
+        app.signInFromInviteCode()
+        // On an iPad, `section` brings out the sidebar with the Show Sidebar button of the page on screen, so it waits for that page.
+        wait(app.navigationBars["This Sunday"], 30, "signing in opens the church on This Sunday")
+        let library = app.section("Library")
+        wait(library, 10, "the app offers the Library")
+        library.tap()
         return app
     }
 
@@ -754,22 +779,8 @@ final class LineupServerGroupUITests: UITestCase {
     /// taller than the screen, as only such a list kept the band.
     func testTheLibraryComesBackToItsTopWhenASlowRefreshEnds() throws {
         let id = "lineup-pull-\(UUID().uuidString.prefix(8))"
-        deleteAccount(id)
-        let session = try token(id, name: "Anna Visser")
-        try requests.change("PATCH", "me", token: session, body: ["ageConfirmed16": true])
-        _ = try XCTUnwrap(
-            (try requests.change(
-                "POST", "churches", token: session, body: ["name": "New Life Church", "country": "Netherlands", "firstTeamName": "Sunday band"])
-                as? [String: Any])?["id"] as? String)
-        let app = launch(id, reset: true)
-        wait(app.buttons["I have an invite code"], 30, "a fresh app opens on Welcome")
-        app.buttons["I have an invite code"].tap()
-        app.signInFromInviteCode()
-        // On an iPad, `section` brings out the sidebar with the Show Sidebar button of the page on screen, so it waits for that page.
-        wait(app.navigationBars["This Sunday"], 30, "signing in opens the church on This Sunday")
-        let library = app.section("Library")
-        wait(library, 10, "the app offers the Library")
-        library.tap()
+        _ = try churchMadeAhead(id)
+        let app = leaderOnTheLibrary(id)
         // The Songbook is the library long enough to scroll, which the slow refresh's band needs.
         XCTAssertTrue(app.openLibrary("Starter", timeout: 30), "the Library offers the Songbook")
         let chips = app.buttons["A to Z"].firstMatch
@@ -795,5 +806,182 @@ final class LineupServerGroupUITests: UITestCase {
         let settled = XCTWaiter().wait(for: [back], timeout: 5)
         shoot("library-pull-2-after-the-refresh")
         XCTAssertTrue(settled == .completed, "the Library stayed \(chips.frame.minY - rest) points below its top after the refresh ended")
+    }
+
+    // MARK: A question during a set
+
+    private static let songSave = "PUT /churches/[^/]+/songs/[^/]+$"
+    private static let hymn: [String: Any] = [
+        "title": "Evening Hymn", "writers": "John Newton", "copyright": "Public domain", "key": "G", "tempo": 72, "timeSignature": "3/4",
+        "chordpro": "{title: Evening Hymn}\n{key: G}\n\n{start_of_verse: Verse 1}\nA[G]bide with [G7]me\n{end_of_verse}",
+    ]
+
+    /// A leader on This Sunday, whose one song they have just edited: the proxy holds that save, and a teammate's newer version of the song,
+    /// with another title, is on the server already. Released, the save brings the question about the two versions.
+    private func leaderWhoseSaveMeetsATeammates(_ id: String) throws -> XCUIApplication {
+        deleteAccount(id)
+        let session = try token(id, name: "Anna Visser")
+        func made(_ path: String, _ body: [String: Any]) throws -> [String: Any] {
+            try XCTUnwrap(try requests.change("POST", path, token: session, body: body) as? [String: Any], "the server's answer to \(path) is no object")
+        }
+        try requests.change("PATCH", "me", token: session, body: ["ageConfirmed16": true])
+        let church =
+            "churches/"
+            + (try XCTUnwrap(
+                try made("churches", ["name": "New Life Church", "country": "Netherlands", "firstTeamName": "Sunday band"])["id"] as? String))
+        let song = try made("\(church)/songs", Self.hymn)
+        let songID = try XCTUnwrap(song["id"] as? String)
+        let teams = try XCTUnwrap(try requests.change("GET", "\(church)/teams", token: session) as? [[String: Any]])
+        let sunday = try made(
+            "\(church)/sundays",
+            ["teamID": try XCTUnwrap(teams.first?["id"] as? String), "serviceAt": ISO8601DateFormatter().string(from: .now.addingTimeInterval(3 * 86_400))])
+        let date = "\(church)/sundays/" + (try XCTUnwrap(sunday["id"] as? String))
+        try requests.change("PUT", "\(date)/songs", token: session, body: ["songs": [["songID": songID, "key": "G"]]])
+        try requests.change("POST", "\(date)/publish", token: session)
+
+        let app = launch(id, reset: true)
+        wait(app.buttons["welcome-sign-in"], 30, "a fresh app opens on Welcome")
+        app.buttons["welcome-sign-in"].tap()
+        app.chooseSignIn()
+        let row = element(app, "song-\(songID.uppercased())")
+        wait(row, 30, "signing in opens This Sunday with the hymn")
+        // The first sync goes on after the row shows, and an answer that redraws the page during a tap takes the tap away.
+        app.waitUntilIdle()
+
+        try hold("\(Self.songSave) until-released")
+        row.tap()
+        wait(app.buttons["Edit chart"], 15, "the hymn's chart opens")
+        app.openTextEditor()
+        raiseTheTempoAndSave(app)
+        try waitUntilHeld(Self.songSave, "the edited song's save")
+        // Past the proxy, which would hold it too.
+        let direct = LineupServer(address: try XCTUnwrap(env["PL_SYNC_SERVER"].flatMap(URL.init), "PL_SYNC_SERVER is not set; with_local_server.sh sets it"))
+        let theirs = Self.hymn.merging(["title": Self.theirTitle, "baseVersion": try XCTUnwrap(song["version"] as? Int)]) { $1 }
+        try direct.change("PUT", "\(church)/songs/\(songID)", token: session, body: theirs)
+        if !isPad { app.navigationBars.buttons.firstMatch.tap() }
+        wait(app.buttons["Start stage mode"], 15, "This Sunday offers stage mode")
+        return app
+    }
+    private static let theirTitle = "Evening Hymn for choir"
+
+    private func question(_ app: XCUIApplication) -> XCUIElement { app.alerts["Evening Hymn changed on the server"] }
+
+    /// A question and stage mode's cover exist before they have come up whole, so the picture kept is the first that the next one matches.
+    private func shootAtRest(_ name: String) {
+        var last = Data()
+        for _ in 0..<20 {
+            let now = XCUIScreen.main.screenshot().pngRepresentation
+            if now == last { break }
+            last = now
+        }
+        shoot(name)
+    }
+
+    /// Ends the set the way a person does, then answers the question, which has to come up by itself.
+    private func endTheSetAndAnswer(_ app: XCUIApplication, _ picture: String) {
+        app.buttons["Hold to exit"].press(forDuration: 1.3)
+        let asked = question(app).appears(within: 10)
+        shootAtRest("\(picture)-asked-after-the-set")
+        XCTAssertTrue(asked, "the set ended, and the question it held back was not asked")
+        app.buttons["Keep theirs"].tap()
+        XCTAssertTrue(question(app).waitForNonExistence(timeout: 10), "an answered question stayed on the screen")
+        XCTAssertFalse(question(app).appears(within: 2), "an answered question was asked again")
+        shootAtRest("\(picture)-answered")
+    }
+
+    /// Intent (issue #1591): the question about a song a teammate changed waits while a set plays, and is asked once the set ends.
+    func testAQuestionThatComesDuringASetIsAskedAfterIt() throws {
+        let app = try leaderWhoseSaveMeetsATeammates("lineup-question-\(UUID().uuidString.prefix(8))")
+        app.buttons["Start stage mode"].tap()
+        let stage = app.otherElements["stage-mode"]
+        wait(stage.buttons["Hold to exit"], 10, "stage mode opens")
+        shootAtRest("question-during-1-set-plays")
+
+        try hold("")
+        // The answer to the save puts the teammate's song on the stage, so the question has come up by the time its title shows.
+        let closed = question(app).appears(within: 5)
+        shootAtRest("question-during-2-question-came")
+        XCTAssertFalse(closed, "the question closed stage mode during the set")
+        wait(stage.staticTexts[Self.theirTitle], 15, "the teammate's version did not reach the set")
+        XCTAssertFalse(question(app).appears(within: 3), "the question came up over the set")
+        XCTAssertTrue(stage.buttons["Hold to exit"].isHittable, "the set does not play on")
+        endTheSetAndAnswer(app, "question-during-3")
+    }
+
+    /// The same intent, for a set a widget starts while the question is on the screen: it opens, and the question comes back after it.
+    func testAQuestionASetIsStartedOverIsAskedAgainAfterIt() throws {
+        let app = try leaderWhoseSaveMeetsATeammates("lineup-question-over-\(UUID().uuidString.prefix(8))")
+        try hold("")
+        wait(question(app), 30, "the save's refusal asks whose version to keep")
+        shootAtRest("question-over-1-asked")
+
+        // The widget is on the Home Screen, so the person leaves the app first.
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended, "the app is still in front")
+        XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: "praiselineup://stage")))
+        let leave = app.otherElements["stage-mode"].buttons["Hold to exit"]
+        let opened = leave.appears(within: 15)
+        shootAtRest("question-over-2-set-plays")
+        XCTAssertTrue(opened, "the widget's link did not open stage mode over the question")
+        XCTAssertFalse(question(app).appears(within: 3), "the question shows over the set")
+        XCTAssertTrue(leave.isHittable, "the set does not play on")
+        endTheSetAndAnswer(app, "question-over-3")
+    }
+
+    // MARK: A song brought back after a teammate removed it
+
+    /// Intent: "After Bring mine back on a song a teammate archived, the open song page shows the person's version that came back, not the
+    /// removed song." The teammate archives the song while the leader has a change in Edit chart that is not saved, so Save closes Edit chart
+    /// and asks over the page.
+    func testBringMineBackTurnsTheOpenPageToTheSongThatCameBack() throws {
+        let id = "lineup-back-\(UUID().uuidString.prefix(8))"
+        let (session, church) = try churchMadeAhead(id)
+        let songs = "churches/\(church)/songs"
+        let made = try XCTUnwrap(requests.change("POST", songs, token: session, body: Self.hymn) as? [String: Any])
+        let song = try XCTUnwrap(made["id"] as? String)
+        let app = leaderOnTheLibrary(id)
+        let row = songRows(app, titled: "Evening Hymn").firstMatch
+        wait(row, 30, "the Library lists the hymn")
+        row.tap()
+        wait(app.buttons["song-edit"], 15, "the hymn's chart opens")
+        app.buttons["song-edit"].tap()
+        wait(app.buttons["For everyone"], 5, "the leader is offered the team's chart")
+        app.buttons["For everyone"].tap()
+        let chord = app.staticTexts["chord G7"].firstMatch
+        wait(chord, 5, "the chart shows the chord G7")
+        chord.tap()
+        wait(app.buttons["Change chord"], 5, "the chord's menu opens")
+        app.buttons["Change chord"].tap()
+        // Typed, since the picker's buttons are only the chords the song already has.
+        let field = app.textFields["Any chord, like Dsus4"]
+        wait(field, 5, "the chord picker opens")
+        XCTAssertTrue(app.standsAboveKeys(field, within: 5), "the picker did not come to rest above the keyboard")
+        field.tap()
+        app.type("A", into: field)
+        app.buttons["Use"].tap()
+        wait(app.staticTexts["chord A"].firstMatch, 5, "the chord did not change")
+
+        let archived = made.merging(["baseVersion": try XCTUnwrap(made["version"] as? Int), "archived": true]) { $1 }
+        try requests.change("PUT", "\(songs)/\(song)", token: session, body: archived)
+        // Coming back to the app reads the server at once, not up to 30 seconds later.
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        let told = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "This song was removed while you were editing.")).firstMatch
+        wait(told, 30, "Edit chart says the song was removed")
+        app.buttons["Save"].firstMatch.tap()
+        let back = app.buttons["Bring mine back"]
+        wait(back, 10, "the question says the song was removed")
+        shootAtRest("back-1-the-question")
+        back.tap()
+        func shows(_ chord: String) -> XCUIElement { app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "chord \(chord) ")).firstMatch }
+        let turned = shows("A").appears(within: 10)
+        shootAtRest("back-2-the-page")
+        XCTAssertTrue(turned, "the page did not turn to the song that came back")
+        XCTAssertFalse(shows("G7").exists, "the page still shows the removed song")
+        try waitForServer(session, "one new song with the change, and the removed song as it was") { _ in
+            let held = try XCTUnwrap(requests.change("GET", songs, token: session) as? [[String: Any]])
+            func charts(removed: Bool) -> [String] { held.filter { ($0["id"] as? String == song) == removed }.compactMap { $0["chordpro"] as? String } }
+            return charts(removed: true).map { $0.contains("[G7]me") } == [true] && charts(removed: false).map { $0.contains("[A]me") } == [true]
+        }
     }
 }

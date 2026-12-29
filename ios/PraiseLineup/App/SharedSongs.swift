@@ -10,8 +10,9 @@ enum SharedSongsSnapshot {
     static func make(from store: Store) -> AddToSnapshot {
         let led = groups(of: store)
         let held = ([ShareTarget.mine] + led.map { ShareTarget.group($0.id) }).map { target -> AddToSnapshot.Held in
-            let songs = store.heldSongs(for: target)
-            return AddToSnapshot.Held(target: target, ids: songs.map(\.id).sorted(), ccli: Set(songs.compactMap(SongImport.ccliNumber(of:))).sorted())
+            let songs = store.songs(in: AddTarget(target))
+            return AddToSnapshot.Held(
+                target: target, ids: songs.map { SongImport.sheetID($0.id) }.sorted(), ccli: Set(songs.compactMap(SongImport.ccliNumber(of:))).sorted())
         }
         return AddToSnapshot(libraryName: store.libraryName, groups: led, asksWhere: store.hasSeveralGroups, held: held)
     }
@@ -31,41 +32,38 @@ enum SharedSongsSnapshot {
     }
 }
 
-extension Store {
-    /// The songs a library holds, for the "already held" check: the open group's, this person's own and the starter songs, and for a group that
-    /// is not open its own songs on top of their own and the starter songs. It never opens a group.
-    /// An archived song of their own counts, since a new song can take its id and land on it; a group's archived song does not: the group removed it.
-    func heldSongs(for target: ShareTarget) -> [Song] {
-        guard case .group(let id) = target, state.account?.church?.id != id, let parked = state.parked[id.uuidString] else {
-            return songs + state.customSongs.filter { $0.own == true || $0.archived != true }
+extension AddTarget {
+    init(_ target: ShareTarget) {
+        switch target {
+        case .mine: self = .mine
+        case .group(let id): self = .group(id)
         }
-        return parked.songs.filter { $0.archived != true } + state.customSongs.filter { $0.own == true } + songs.filter(\.starter)
     }
+}
 
+extension Store {
     /// Adds the songs saved in the share panel, each to the library it picked, and deletes their files. It shows nothing: the song is in the Library.
     /// A group the person no longer leads takes the song into their own songs, as Add song does for a member. A song the library already holds
-    /// is not added again, by the import review's rule, because saving it would write over its chart and its edits. A song that could not be
+    /// is not added again, by the import review's rule, because the library would list it twice. A song that could not be
     /// added now (the free limit) stays for the next time. Returns how many songs were added.
     @discardableResult
     func pickUpSharedSongs(in folder: URL? = ShareHandOff.folder()) -> Int {
         var added = 0
         for (url, file) in ShareHandOff.pending(in: folder) {
-            var shareTarget = ShareTarget.mine
-            if case .group(let id) = file.target, groupsToAddTo.contains(where: { $0.church.id == id }) { shareTarget = file.target }
-            let review = SongImport.review([ImportCandidate(url: url, kind: .chordPro, song: file.song)], existing: heldSongs(for: shareTarget))
+            var target = AddTarget(file.target)
+            if case .group(let id) = target, !groupsToAddTo.contains(where: { $0.church.id == id }) { target = .mine }
+            let review = SongImport.review([ImportCandidate(url: url, kind: .chordPro, song: file.song)], existing: songs(in: target))
             if review.alreadyCount == 0 {
-                let target: AddTarget
-                if case .group(let id) = shareTarget { target = .group(id) } else { target = .mine }
-                let previous = addTarget
+                let previous = addPick
                 // A group that is not open takes the song through its own rows, so `add` finds out whether the song is new in the library it
                 // goes to, and the group the person has open stays open: the pickup shows nothing.
                 let saved: Bool
-                if case .group(let id) = shareTarget, state.account?.church?.id != id {
+                if case .group(let id) = target, state.account?.church?.id != id {
                     saved = inGroup(id) { $0.add(file.song, to: target) } ?? false
                 } else {
                     saved = add(file.song, to: target)
                 }
-                addTarget = previous
+                addPick = previous
                 guard saved else { continue }
                 added += 1
             }
@@ -89,12 +87,11 @@ private struct KeepsShareTargetsCurrent: ViewModifier {
     @Environment(Store.self) private var store
     func body(content: Content) -> some View {
         let groups = SharedSongsSnapshot.groups(of: store)
-        let targets = [ShareTarget.mine] + groups.map { ShareTarget.group($0.id) }
+        let held = ([AddTarget.mine] + groups.map { AddTarget.group($0.id) }).map(store.songs(in:))
         let key = SharedSongsKey(
             libraryName: store.libraryName, groups: groups, asksWhere: store.hasSeveralGroups,
-            heldIDs: targets.map { store.heldSongs(for: $0).map(\.id) },
-            heldCredits: targets.reduce(into: Hasher()) { hasher, target in for song in store.heldSongs(for: target) { hasher.combine(song.credits) } }
-                .finalize())
+            heldIDs: held.map { $0.map(\.id) },
+            heldCredits: held.joined().reduce(into: Hasher()) { hasher, song in hasher.combine(song.credits) }.finalize())
         content.task(id: key) { SharedSongsSnapshot.publish(SharedSongsSnapshot.make(from: store)) }
     }
 }

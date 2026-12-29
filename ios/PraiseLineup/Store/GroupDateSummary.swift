@@ -8,7 +8,7 @@ struct GroupDateSummary: Codable, Hashable, Identifiable {
     var date: Date
     /// The part this person plays on that date, if they have one.
     var myPart: String?
-    /// Every part this person plays on that date, in the server's order.
+    /// Every part this person plays on that date, in the group's order.
     var myParts: [String] = []
     /// What the date is; nil is the group's usual kind, which depends on the group and so has no default of its own.
     var kind: DateKind?
@@ -29,5 +29,19 @@ extension GroupDateSummary {
         kind = try c.decodeIfPresent(DateKind.self, forKey: .kind)
         songs = try c.decodeIfPresent(Int.self, forKey: .songs)
         ready = try c.decodeIfPresent(Int.self, forKey: .ready)
+    }
+}
+
+extension ParkedGroup {
+    /// Lists this group's dates for Home and Calendar from its own rows. `person` is who is signed in, for a group saved before it named its owner.
+    mutating func listDates(for person: UUID?) {
+        let me = PersonKey.account(owner ?? person ?? UUID())
+        dates = (rows.services ?? []).map { service in
+            let parts = service.roles(of: me, in: church.parts)
+            let songs = rows.lineups?[service.id]?.songIDs ?? []
+            return GroupDateSummary(
+                id: service.id, groupID: church.id, date: service.date, myPart: parts.first, myParts: parts, kind: service.kind,
+                songs: songs.count, ready: rows.readyMarks.count(of: songs, on: service.id))
+        }
     }
 }

@@ -93,7 +93,7 @@ struct CombineScreen: View {
         }
         .onAppear {
             // The lists hold the open group's songs, and Save opens the group it adds to anyway.
-            if case .group(let id?) = home { store.open(group: id) }
+            if case .group(let id) = home { store.open(group: id) }
             seed()
         }
         .holdsUnsavedWork(.combine, seeded && draftState != seedState, in: gate)

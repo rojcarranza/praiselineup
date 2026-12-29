@@ -22,6 +22,17 @@ final class TeamServer {
 
     var chart: String { song["chordpro"] as! String }
 
+    private var day: [String: Any] {
+        let row: [String: Any] = [
+            "id": Self.place, "songID": Self.song, "position": 0, "key": song["key"]!, "tempo": song["tempo"]!, "timeSignature": "4/4", "notes": "",
+            "links": [String](), "arrangement": [String](),
+        ]
+        return [
+            "id": Self.date, "teamID": Self.team, "title": "", "serviceAt": "2036-11-08T09:00:00Z", "publishedAt": "2026-10-30T10:56:00Z", "notes": "",
+            "scriptNote": "", "roles": [Any](), "songs": [row],
+        ]
+    }
+
     private func user(_ name: String) -> [String: Any] { ["id": Self.people[name]!, "displayName": name, "ageConfirmed16": true] }
 
     /// The answer to one request of `person`'s phone: a status and a body; nil for a route this server does not have.
@@ -36,19 +47,12 @@ final class TeamServer {
             return (200, Self.people.map { ["userID": $1, "displayName": $0, "role": "church_admin", "teamIDs": [Self.team]] as [String: Any] })
         case "GET \(church)/teams":
             return (200, [["id": Self.team, "name": "Band", "archived": false, "memberIDs": Array(Self.people.values)] as [String: Any]])
+        case "GET \(church)/sundays": return (200, [day])
         case "GET \(church)/changes":
-            let row: [String: Any] = [
-                "id": Self.place, "songID": Self.song, "position": 0, "key": song["key"]!, "tempo": song["tempo"]!, "timeSignature": "4/4", "notes": "",
-                "links": [String](), "arrangement": [String](),
-            ]
-            let date: [String: Any] = [
-                "id": Self.date, "teamID": Self.team, "title": "", "serviceAt": "2036-11-08T09:00:00Z", "publishedAt": "2026-10-30T10:56:00Z", "notes": "",
-                "scriptNote": "", "roles": [Any](), "songs": [row],
-            ]
             return (
                 200,
                 [
-                    "serverTime": "2026-10-30T10:55:54Z", "songs": [song], "sundays": [date], "prefs": [Any](), "notes": [Any](), "readyMarks": [Any](),
+                    "serverTime": "2026-10-30T10:55:54Z", "songs": [song], "sundays": [day], "prefs": [Any](), "notes": [Any](), "readyMarks": [Any](),
                 ] as [String: Any]
             )
         case "POST \(church)/invites":

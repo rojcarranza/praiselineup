@@ -56,6 +56,25 @@ final class GroupsUITests: UITestCase {
         shoot("lineup")
     }
 
+    /// Intent (the ask in full): "Nothing saved from a date's page, setlist or Roles sheet ever changes another group than the one the page
+    /// was opened for." The setlist editor of New Life's next date is still up on Home when the band is opened on the Groups tab.
+    func testTheSetlistEditorOfOneGroupDoesNotTurnIntoAnotherGroupsWhenThatOneOpens() {
+        let app = launch("lineup-editor", state: "groups=2,repro=leads")
+        let add = app.buttons["Add from library"]
+        XCTAssertTrue(add.appears(within: 8), "the editor of New Life's next date is open")
+        shoot("setlist-editor-own-group")
+        section("Groups", in: app).tap()
+        let band = app.buttons["group-A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"]
+        XCTAssertTrue(band.appears(within: 5), "Groups lists the band")
+        band.tap()
+        XCTAssertTrue(app.navigationBars["The Wanderers"].appears(within: 5), "the band's page opens")
+        section("Home", in: app).tap()
+        let told = app.staticTexts["Another group is open now, so this can't be saved to New Life Church."]
+        XCTAssertTrue(told.appears(within: 5), "the page says why it saves nothing")
+        XCTAssertFalse(add.exists, "the editor now edits the band's gig")
+        shoot("setlist-editor-other-group")
+    }
+
     /// Intent (the captain: "see the last 2 sundays line up"): Home lists each group's last two past dates under Earlier without a tap, a
     /// tap opens that date's songs as a read-only page, and "All earlier dates" lists every one.
     func testEarlierListsPastDatesAndOpensAReadOnlyPage() {

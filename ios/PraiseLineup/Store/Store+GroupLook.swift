@@ -25,18 +25,17 @@ extension Store {
             }
         }
     }
-
-    /// The group's record from the server with the look this phone already knows put back when the server names none (an older server).
-    func keepingLook(_ church: GroupDTO) -> GroupDTO { state.keepingLook(church) }
 }
 
 extension SavedState {
-    func keepingLook(_ church: GroupDTO) -> GroupDTO {
-        guard church.icon == nil || church.color == nil else { return church }
-        let known = account?.church?.id == church.id ? account?.church : parked[church.id.uuidString]?.church
+    /// The group's record from the server with what this phone knows better put back: the look when the server names none (an older server), and
+    /// the parts while a change of them made here has not reached the server, whose copy is older.
+    func keepingOwn(_ church: GroupDTO) -> GroupDTO {
+        guard let held = groups[church.id.uuidString] else { return church }
         var kept = church
-        if kept.icon == nil { kept.icon = known?.icon }
-        if kept.color == nil { kept.color = known?.color }
+        if kept.icon == nil { kept.icon = held.church.icon }
+        if kept.color == nil { kept.color = held.church.color }
+        if held.rows.sync?.outbox.contains(.parts) == true { kept.parts = held.church.parts }
         return kept
     }
 }

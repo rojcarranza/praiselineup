@@ -1,0 +1,11 @@
+Who serves on a date: one row per part, with the person who plays it. This page adds the row for somebody who served and has left the group since.
+- A row reads, from the left: the part's icon in a 28 point rounded tile, the part, then on the right edge the person's first name with their 24 point avatar. The reader's own row says You on the accent. A part nobody plays says Unassigned in the warning text color.
+- A date that has started keeps everybody who served. Somebody who has left the group since, or whom a leader took off its list, reads Former member in the name's place, in the same weight and color as a name, and never cut to its first word. Their name is not shown.
+- In the avatar's place stands the plain `user` icon, 13 points in secondary text on a 24 point circle of `--surface-sunken`. It has no initials and no avatar tint, so it is not read as a person called Former member. It is not a warning: the part was filled.
+- A date still to come never says Former member: somebody who has left is not on it, their part reads Unassigned, and it counts as open.
+- Two people who have left on one date both read Former member. Nothing tells them apart, as nothing else about them is shown.
+- If they had said they could not come, the row reads Former member can't make it or Former member is away, in the warning text color with no circle, as it does for a member.
+- Edit for a leader: the row opens the same chips as any other. Nobody who has left has a chip, so none is selected. Closing the row without a pick keeps them, saving another part keeps them, and picking a member or Unassigned takes their place.
+- Larger text: the name goes under the part, then the circle under the words, both on the right edge, as for a member. Former member may wrap between its two words.
+- VoiceOver reads the part, then Former member: Drums, Former member.
+- The same row is on the group's Schedule, on the date's page and in Edit. Dutch: Voormalig lid.

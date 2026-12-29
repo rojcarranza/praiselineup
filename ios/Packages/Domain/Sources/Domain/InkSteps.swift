@@ -55,8 +55,8 @@ public struct InkSteps: Equatable, Sendable {
     public var canUndo: Bool { !past.isEmpty }
     public var canRedo: Bool { !future.isEmpty }
 
-    /// The Share setting is not a step, so it is read from the store again before each step. A step keeps the stored setting; only a layer that
-    /// had left the store (a cleared shared drawing whose note was deleted) is shared again as it was.
+    /// The Share setting is not a step, so it is read from the store again before each step. A step keeps the stored setting; only a drawing
+    /// that was cleared, whether or not its note has left the server yet, is shared again as it was.
     public mutating func carry(_ now: InkState) {
         standing.shared = now.shared
         standing.lineupSongID = now.lineupSongID

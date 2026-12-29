@@ -61,13 +61,13 @@ public enum SetlistPhase: String, Codable, Sendable {
         /// A leader changed the setlist, which now holds this many songs. `keptForTeam` is whether a team on the server keeps reading the
         /// earlier setlist meanwhile; with no server there is no team, so the edit makes a draft.
         case edited(songCount: Int, keptForTeam: Bool)
-        /// A tweak to the setlist (a set clamped): a published setlist stays published, since
-        /// the lineup save tells the server to keep it so (`keepsPublishedOnSend`).
-        case tweaked(songCount: Int)
         case publishTapped
+        /// The server took a publish while another, asked for by an edit made since, still waits: the team reads the setlist as it was before
+        /// that edit, and the phone goes on saying Publishing until the last publish is taken.
+        case earlierPublished
         /// The server took the publish, or this group has no server to ask.
         case serverPublished
-        /// The server refused the publish for good.
+        /// The server refused the publish for good, or an edit it was to show the team.
         case publishRefused
         /// The server's copy arrived: when it was published (nil while an edit waits or when it never was), when it was first published
         /// (nil when it never was), and how many songs it holds.
@@ -75,14 +75,15 @@ public enum SetlistPhase: String, Codable, Sendable {
     }
 
     /// The phase after an event. An edit to a published setlist leaves an edit waiting, which the team does not see until the leader publishes
-    /// again; an edit that leaves songs while a publish waits leaves it waiting, since the publish sends the setlist as it stands then.
+    /// again; an edit that leaves songs while a publish waits leaves it waiting, since the edit goes to the team with a publish too.
     public func after(_ event: Event) -> SetlistPhase {
         switch (self, event) {
-        case (_, .edited(let count, let keptForTeam)): changed(count: count, tweak: false, keptForTeam: keptForTeam)
-        case (_, .tweaked(let count)): changed(count: count, tweak: true, keptForTeam: true)
+        case (_, .edited(let count, let keptForTeam)): edited(count: count, keptForTeam: keptForTeam)
         case (.none, .publishTapped): .none
         case (.editWaiting, .publishTapped), (.publishingEdit, .publishTapped): .publishingEdit
         case (_, .publishTapped): .publishing
+        case (.none, .earlierPublished): .none
+        case (_, .earlierPublished): .publishingEdit
         case (_, .serverPublished): .published
         case (.publishing, .publishRefused): .draft
         case (.publishingEdit, .publishRefused): .editWaiting
@@ -102,12 +103,11 @@ public enum SetlistPhase: String, Codable, Sendable {
         }
     }
 
-    /// An edit and a tweak move a setlist alike, except that a tweak leaves a published one published.
-    private func changed(count: Int, tweak: Bool, keptForTeam: Bool) -> SetlistPhase {
+    private func edited(count: Int, keptForTeam: Bool) -> SetlistPhase {
         if count == 0 { return .none }
         switch self {
         case .publishing, .publishingEdit: return self
-        case .published: return tweak ? .published : (keptForTeam ? .editWaiting : .draft)
+        case .published: return keptForTeam ? .editWaiting : .draft
         case .editWaiting: return .editWaiting
         case .none, .draft: return .draft
         }
@@ -119,8 +119,9 @@ public enum SetlistPhase: String, Codable, Sendable {
     /// Whether a publish waits for the server's answer.
     public var isPublishing: Bool { self == .publishing || self == .publishingEdit }
 
-    /// Whether the lineup save tells the server to keep the date published: the phone holds it published, so anything that would make it a
-    /// draft has already moved the phase, and what is left is a tweak.
+    /// Whether the lineup save tells the server to keep the date published: an edit has already moved the phase, so a save sent while the phone
+    /// still holds the setlist published changes nothing the team may not read yet. It is one that only fetches the songs' places for a tempo,
+    /// a key or a ready mark, or a removed set's, queued by a version of the app that sent the setlist with it.
     public var keepsPublishedOnSend: Bool { self == .published }
 }
 
@@ -167,6 +168,17 @@ public struct GigSet: Hashable, Codable, Sendable {
     }
 }
 
+/// Someone without the app who has a part on a date, as the server named them there.
+public struct ServedPerson: Hashable, Codable, Sendable {
+    public var id: UUID
+    public var name: String
+
+    public init(id: UUID, name: String) {
+        self.id = id
+        self.name = name
+    }
+}
+
 /// One Sunday, gig or rehearsal on the schedule: when it is, how far its lineup is, and who plays what (nil means unassigned).
 public struct GroupDate: Identifiable, Hashable, Codable, Sendable {
     /// A service runs an hour and a half (the lineup has no end time).
@@ -181,6 +193,9 @@ public struct GroupDate: Identifiable, Hashable, Codable, Sendable {
     public var place = ""
     /// A gig's sets in order. Empty means one set with no name: a service, or a rehearsal that plays straight through.
     public var sets: [GigSet] = []
+    /// The people without the app the server last named on this date, by part. `assignments` holds only a name, which a removed person may
+    /// share with somebody added since.
+    public var people: [String: ServedPerson] = [:]
 
     /// English dates read the British way (24-hour clock, Sunday 1 November); any other language reads in the phone's own language.
     public static var displayLocale: Locale {
@@ -214,6 +229,16 @@ public struct GroupDate: Identifiable, Hashable, Codable, Sendable {
     public var time: String { Self.clock.string(from: date) }
     public var monthName: String { Self.month.string(from: date) }
 
+    /// Whether the server counts this date as past: it keeps who served on one, and frees one still to start of somebody who goes.
+    public func hasStarted(at now: Date) -> Bool { date < now }
+
+    /// The server's id of the person of this name on this date. One moved to another part here keeps it, unless two there share the name.
+    public func personID(named name: String, for part: String) -> UUID? {
+        if let person = people[part], person.name == name { return person.id }
+        let ids = Set(people.values.filter { $0.name == name }.map(\.id))
+        return ids.count == 1 ? ids.first : nil
+    }
+
     public func member(for part: String) -> PersonKey? { assignments[part] }
     /// Who leads the singing on this date: its Leader, or, where no one leads it (a band has no Leader role), its Vocals player.
     public var lead: PersonKey? { assignments[DateRole.leader.rawValue] ?? assignments[DateRole.vocals.rawValue] }
@@ -241,7 +266,7 @@ public struct GroupDate: Identifiable, Hashable, Codable, Sendable {
 
     public init(
         id: String, date: Date, lineup: SetlistPhase = .none, assignments: [String: PersonKey] = [:], kind: DateKind = .service, place: String = "",
-        sets: [GigSet] = []
+        sets: [GigSet] = [], people: [String: ServedPerson] = [:]
     ) {
         self.id = id
         self.date = date
@@ -250,6 +275,7 @@ public struct GroupDate: Identifiable, Hashable, Codable, Sendable {
         self.kind = kind
         self.place = place
         self.sets = sets
+        self.people = people
     }
 }
 
@@ -328,7 +354,7 @@ extension SampleGroup {
 }
 
 extension GroupDate {
-    /// A date saved before gigs has none of the newer fields.
+    /// A date an earlier version saved has none of the newer fields.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
@@ -336,7 +362,8 @@ extension GroupDate {
             lineup: try c.decodeIfPresent(SetlistPhase.self, forKey: .lineup) ?? .none,
             assignments: try c.decodeIfPresent([String: PersonKey].self, forKey: .assignments) ?? [:],
             kind: try c.decodeIfPresent(DateKind.self, forKey: .kind) ?? .service, place: try c.decodeIfPresent(String.self, forKey: .place) ?? "",
-            sets: try c.decodeIfPresent([GigSet].self, forKey: .sets) ?? [])
+            sets: try c.decodeIfPresent([GigSet].self, forKey: .sets) ?? [],
+            people: try c.decodeIfPresent([String: ServedPerson].self, forKey: .people) ?? [:])
     }
 }
 

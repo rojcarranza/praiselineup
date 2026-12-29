@@ -200,6 +200,31 @@ final class SyncLineNoteTests: SyncTestCase {
         XCTAssertEqual(store.lineNotes(song), [], "deleting at the heading deletes every note it shows")
     }
 
+    /// Intent (PRD 6.6 rule 3): a private note is shown to nobody else until its author shares it.
+    func testAPrivateNotesWordsSavedWithASharedNotesGoUpUnshared() async throws {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        let privateNote = "DDDDDDDD-0000-4000-8000-000000000013"
+        store.mutate {
+            $0.lineNotes[self.song] = [
+                LineNote(section: 0, line: LineNote.heading, text: "build here", noteID: self.note1, lineupSongID: self.lineupSong, shared: true),
+                LineNote(section: 0, line: 2, text: "my wrist hurts", noteID: privateNote),
+            ]
+        }
+        var sent: [(body: String, shared: Bool)] = []
+        SyncStub.routes["PATCH churches/\(church)/notes/\(note1)"] = { body in
+            let json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+            sent.append((json["body"] as! String, json["shared"] as! Bool))
+            return (200, self.stored(from: body, id: self.note1, authorID: self.me, section: 0, line: LineNote.heading, lineupSongID: self.lineupSong))
+        }
+        SyncStub.routes["DELETE churches/\(church)/notes/\(privateNote)"] = { _ in (204, "") }
+        store.setLineNote("build here\nmy wrist hurts", for: song, section: 0, line: LineNote.heading)
+        await engine.syncNow()
+        XCTAssertEqual(sent.map(\.body), ["build here\nmy wrist hurts"])
+        XCTAssertEqual(sent.map(\.shared), [false], "the private note's words went up shared with the team")
+        XCTAssertEqual(store.outbox, [])
+    }
+
     func testANoteDeletedAfterItsFirstSendLostItsAnswerIsDeletedOnTheServer() async throws {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()

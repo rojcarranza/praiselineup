@@ -36,38 +36,39 @@ extension Store {
         lineup(for: dateID).entries.first { $0.songID == songID }.flatMap(lineupSong)
     }
 
-    /// Saves a service's lineup. An edit leaves it a draft, or in a group on the server an edit waiting that the team does not see until the leader publishes again; `publish`
+    /// Saves a service's lineup, each song with the key, tempo and time it is planned with (`LineupEntry.planned`). An edit leaves it a draft, or in a group on the server an edit waiting that the team does not see until the leader publishes again; `publish`
     /// publishes it: at once on this device, and once the server has taken it in a group on the server, until then it reads Publishing.
-    func saveLineup(_ lineup: Lineup, for serviceID: String, publish: Bool = false, tweak: Bool = false) {
+    /// An edit made before the server has taken a publish goes to the team with it (PRD 6.6 rule 22), so it asks for a publish too.
+    /// Nothing is saved for a date the open group does not hold.
+    func saveLineup(_ lineup: Lineup, for serviceID: String, publish: Bool = false) {
+        let serviceID = state.currentServiceID(serviceID)
+        let publishes = publish || outbox.contains(.publish(serviceID))
         var all = fullSchedule
+        guard let i = all.firstIndex(where: { $0.id == serviceID }) else { return }
         // A gig's songs are kept set by set, so the order here is the order the server answers in.
         var lineup = lineup
-        if let service = all.first(where: { $0.id == serviceID }) { lineup.entries = lineup.ordered(bySets: service.setCount) }
-        if let i = all.firstIndex(where: { $0.id == serviceID }) {
-            let count = lineup.entries.count
-            // A tweak to a setlist (a set clamped) leaves a published setlist published, so
-            // it stays visible to the team. Its lineup save then tells the server to keep it published (`keepPublished`, SyncEngine.sendLineup),
-            // so nothing is published again.
-            var phase = all[i].lineup.after(tweak ? .tweaked(songCount: count) : .edited(songCount: count, keptForTeam: isSynced))
-            if publish && !tweak && !lineup.entries.isEmpty {
-                phase = phase.after(.publishTapped)
-                if !isSynced { phase = phase.after(.serverPublished) }
-            }
-            all[i].lineup = phase
+        lineup.entries = lineup.ordered(bySets: all[i].setCount).map { entry in song(entry.songID).map(entry.planned) ?? entry }
+        let count = lineup.entries.count
+        var phase = all[i].lineup.after(.edited(songCount: count, keptForTeam: isSynced))
+        if publishes && !lineup.entries.isEmpty {
+            phase = phase.after(.publishTapped)
+            if !isSynced { phase = phase.after(.serverPublished) }
         }
+        all[i].lineup = phase
+        let date = all[i]
         mutate { state in
-            let date = all.first { $0.id == serviceID }
-            let before = date.map { state.sundayBody($0) }
+            let before = state.sundayBody(date)
             var lineups = state.lineups ?? [:]
             lineups[serviceID] = lineup
             state.lineups = lineups
             state.services = all
-            if let date, let before { state.noteDateEdit(of: serviceID, from: before, to: state.sundayBody(date)) }
+            state.noteDateEdit(of: serviceID, from: before, to: state.sundayBody(date))
         }
         if isSynced {
             enqueue(.sunday(serviceID))
             enqueue(.lineup(serviceID))
-            if publish { enqueue(.publish(serviceID)) }
+            // Behind the edit it shows the team. The server may already have taken a publish that is on its way, so that one is followed by another.
+            if publishes { enqueueLast(.publish(serviceID)) }
         }
     }
 
@@ -75,11 +76,11 @@ extension Store {
     /// The song in the library keeps its own key, and the leader's own key for the song is cleared so the chart shows the team's.
     /// Only the key goes to the server, as a saved tempo does (`writeDateTempo`), and the setlist's phase stays as it is.
     func setLineupKey(_ key: String, for songID: String, on dateID: String) {
+        if inEndedGroup(ofSong: songID, { $0.setLineupKey(key, for: songID, on: dateID) }) != nil { return }
         let serviceID = state.currentServiceID(dateID)
         var current = lineup(for: serviceID)
         guard let i = current.entries.firstIndex(where: { $0.songID == songID }), let library = song(songID) else { return }
-        let played = KeyNames.inMode(key, of: library.key)
-        current.entries[i].key = played == library.key ? nil : played
+        current.entries[i].key = KeyNames.inMode(key, of: library.key)
         update(songID) { $0.key = nil }
         mutate { state in
             var lineups = state.lineups ?? [:]
@@ -113,12 +114,8 @@ extension Store {
         return number
     }
 
-    /// An id for a new typed song: the CCLI number when there is one, else the title, made unique against the library.
+    /// An id for a new typed song: the CCLI number when there is one, else the title, made unique against every library on this phone.
     func newSongID(ccli: String?, title: String) -> String {
-        let base = SongImport.songID(ccli: ccli?.isEmpty == false ? ccli : nil, title: title, prefix: "typed")
-        guard song(base) != nil else { return base }
-        var n = 2
-        while song("\(base)-\(n)") != nil { n += 1 }
-        return "\(base)-\(n)"
+        state.freeSongID(SongImport.songID(ccli: ccli?.isEmpty == false ? ccli : nil, title: title, prefix: "typed"))
     }
 }

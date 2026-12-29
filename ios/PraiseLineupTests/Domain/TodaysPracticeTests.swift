@@ -1,3 +1,4 @@
+import UserNotifications
 import XCTest
 
 @testable import Domain
@@ -182,7 +183,26 @@ final class TodaysPracticeTests: XCTestCase {
         let staging = PracticeReminder.plan(
             now: at("2026-11-11", 9), minutes: 18 * 60, target: target(dateAt: at("2026-11-15", 10)), dates: [],
             log: PracticeLog(), stageRunning: true, timeZone: zone)
-        XCTAssertEqual(staging.first?.id, "practice-reminder-2026-11-12", "today's waits until stage mode ends")
+        XCTAssertEqual(staging.map(\.id), [], "a set can run past midnight, so tomorrow's waits for its end too (issue #1558)")
+    }
+
+    /// Intent (PRD 6.6 rule 16, issue #1557): the 3 hours before a date are checked for the moment a reminder is planned at, so it comes at
+    /// that moment on a phone that travelled since. Apple's own trigger answers when it comes, which it does for days to come only, so this
+    /// test reads the real clock.
+    func testAReminderComesAtTheMomentItWasPlannedForInAnotherTimeZone() throws {
+        let hours = TimeZone.current.secondsFromGMT() / 3600
+        let left = try XCTUnwrap(TimeZone(identifier: hours > 4 ? "America/New_York" : "Asia/Tokyo"), "a zone the phone is not in")
+        let now = Date.now
+        let songs = PracticeTarget(source: .learning, songs: [song("a", "Be Thou My Vision")], total: 1)
+        let planned = PracticeReminder.plan(
+            now: now, minutes: 18 * 60, target: songs, dates: [], log: PracticeLog(), stageRunning: false, timeZone: left)
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = left
+        let lastDay = try XCTUnwrap(calendar.date(byAdding: .day, value: 6, to: now))
+        let evening = try XCTUnwrap(calendar.date(bySettingHour: 18, minute: 0, second: 0, of: lastDay))
+        let trigger = UNCalendarNotificationTrigger(dateMatching: try XCTUnwrap(planned.last).fire, repeats: false)
+        XCTAssertEqual(trigger.nextTriggerDate(), evening)
     }
 
     func testATapOnTheReminderOpensTheFirstTab() {

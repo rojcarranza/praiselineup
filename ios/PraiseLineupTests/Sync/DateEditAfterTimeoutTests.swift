@@ -4,7 +4,7 @@ import XCTest
 @testable import PraiseLineup
 
 /// Whose link, script note, time and place the church and the phone hold once a new date's first save has lost its answer. Each test plays an
-/// order of `docs/state-machines/FirstSave.tla` on the app's own code: LastWordsReach, "What the person typed last is what the phone shows
+/// order of `proofs/tla/FirstSave.tla` on the app's own code: LastWordsReach, "What the person typed last is what the phone shows
 /// and what the server holds once nothing waits", and OthersKept, "A phone whose person typed nothing after the first save left never takes
 /// back what another leader changed", which a date holds for each of its words apart.
 @MainActor
@@ -37,8 +37,8 @@ final class DateEditAfterTimeoutTests: SyncTestCase {
             if server.fields == nil { server.store(storedSunday(from: body, id: id)) }
             return (200, server.json)
         }
-        SyncStub.routes[patch] = { [id, team] body in
-            server.store(storedSunday(from: body, id: id, teamID: team))
+        SyncStub.routes[patch] = { body in
+            server.store(changedSunday(server.json, by: body))
             return (200, server.json)
         }
         SyncStub.routes["PUT churches/\(church)/sundays/\(id)/songs"] = { _ in (200, server.json) }
@@ -62,6 +62,75 @@ final class DateEditAfterTimeoutTests: SyncTestCase {
         XCTAssertEqual(store.state.services?.map(\.id), [id], "the date is there once", line: line)
     }
 
+    /// Makes the church refuse new dates while `refuses` says so, and keeps the key each send carried.
+    private final class FirstSaves {
+        var keys: [String] = []
+        var refuses = false
+    }
+
+    private func countFirstSaves() -> FirstSaves {
+        let sends = FirstSaves()
+        let stored = SyncStub.routes[post]!
+        SyncStub.routes[post] = { body in
+            sends.keys.append((try! JSONSerialization.jsonObject(with: body) as! [String: Any])["clientID"] as! String)
+            return sends.refuses ? (403, #"{"error":true,"reason":"Only a leader can do this."}"#) : stored(body)
+        }
+        return sends
+    }
+
+    /// R1, "A new song, date or event is made once on the server, however often the phone sends it" (docs/ARCHITECTURE.md), in the order
+    /// `proofs/tla/FirstSaves-broken-refusal-forgets-key.cfg` shows: the server knows a repeat only by its key.
+    func testADateRefusedWhenItWasSentAgainKeepsItsKeyForTheNextEdit() async {
+        let (store, engine, server) = await leader()
+        let sends = countFirstSaves()
+        let local = await planWithALostAnswer(store, engine, server)
+        sends.refuses = true
+        await engine.syncNow()
+        sends.refuses = false
+        store.updateDate(local, kind: .service, date: morning, place: "Side hall", sets: [])
+        await engine.syncNow()
+        XCTAssertEqual(sends.keys.count, 4, "lost, refused for the date and for its setlist, then sent with the edit")
+        XCTAssertEqual(Set(sends.keys).count, 1, "all four are one save, so the server makes one date")
+        XCTAssertEqual(server["place"], "Side hall")
+        assertNothingWaits(store)
+    }
+
+    /// The same rule when the phone refuses the repeat itself: a date with no team to go to is not sent.
+    func testADateThePhoneRefusedToSendAgainKeepsItsKeyForTheNextEdit() async {
+        let (store, engine, server) = await leader()
+        let sends = countFirstSaves()
+        let local = await planWithALostAnswer(store, engine, server)
+        store.mutate { $0.account?.teamID = nil }
+        await engine.syncNow()
+        XCTAssertEqual(sends.keys.count, 1, "the phone sent nothing")
+        XCTAssertNotNil(store.lastRefusal)
+        store.mutate { [team] in $0.account?.teamID = UUID(uuidString: team) }
+        store.updateDate(local, kind: .service, date: morning, place: "Side hall", sets: [])
+        await engine.syncNow()
+        XCTAssertEqual(sends.keys.count, 2, "lost, then sent with the edit")
+        XCTAssertEqual(Set(sends.keys).count, 1, "both are one save, so the server makes one date")
+        XCTAssertEqual(server["place"], "Side hall")
+        assertNothingWaits(store)
+    }
+
+    /// Review finding: after a refusal the church's copy stands beside this phone's, and deleting this phone's leaves the church's alone. The
+    /// setlist sent the date last, so its refusal has to count as the date's.
+    func testDeletingARefusedDateLeavesTheCopyTheServerHolds() async {
+        let (store, engine, server) = await leader()
+        let sends = countFirstSaves()
+        let local = await planWithALostAnswer(store, engine, server)
+        sends.refuses = true
+        await engine.syncNow()
+        sends.refuses = false
+        XCTAssertEqual(Set(store.state.services?.map(\.id) ?? []), [local, id], "the church's copy came beside the refused one")
+        store.removeService(local)
+        await engine.syncNow()
+        XCTAssertEqual(sends.keys.count, 3, "nothing is sent for the refused date")
+        XCTAssertFalse(SyncStub.log.contains { $0.key.hasPrefix("DELETE") })
+        XCTAssertNil(store.state.sync?.firstSaves[local])
+        assertNothingWaits(store)
+    }
+
     func testADateNobodyEditedHereKeepsTheLinkAndScriptNoteAnotherLeaderChanged() async {
         let (store, engine, server) = await leader()
         _ = await planWithALostAnswer(store, engine, server)
@@ -75,7 +144,7 @@ final class DateEditAfterTimeoutTests: SyncTestCase {
         XCTAssertEqual(store.lineup(for: id).link, "https://second.example")
     }
 
-    /// A change to the setlist queues the date's own save too, which carries the link and the note with it.
+    /// A change to the setlist queues the date's own save too, which must carry neither the link nor the note then.
     func testASongAddedHereTakesBackNeitherTheLinkNorTheScriptNoteOfAnotherLeader() async {
         let (store, engine, server) = await leader()
         let date = await planWithALostAnswer(store, engine, server)
@@ -90,7 +159,25 @@ final class DateEditAfterTimeoutTests: SyncTestCase {
         XCTAssertEqual(server["notes"], "https://second.example")
     }
 
-    /// The date's change goes whole, so the words nobody edited here must be the server's by then.
+    /// PRD 6.6 rule 22: sent after the publish, the note would wait on the server for the next one.
+    func testAScriptNoteEditedHereReachesTheServerBeforeThePublishTappedAfterIt() async {
+        let (store, engine, server) = await leader()
+        let date = await planWithALostAnswer(store, engine, server)
+        let publish = "POST churches/\(church)/sundays/\(id)/publish"
+        nonisolated(unsafe) var published: [String?] = []
+        SyncStub.routes[publish] = { _ in
+            published.append(server["scriptNote"])
+            return (200, server.json)
+        }
+        var lineup = store.lineup(for: date)
+        lineup.entries = [LineupEntry(songID: song)]
+        lineup.scriptNote = "Pray last"
+        store.saveLineup(lineup, for: date, publish: true)
+        await engine.syncNow()
+        XCTAssertEqual(published, ["Pray last"])
+        assertNothingWaits(store)
+    }
+
     func testAScriptNoteEditedHereReachesTheServerBesideTheLinkAnotherLeaderChanged() async {
         let (closed, engine, server) = await leader()
         let date = await planWithALostAnswer(closed, engine, server)

@@ -388,10 +388,11 @@ final class ChordEditTests: XCTestCase {
     func testMarksTravelWithTheSongsPersonalSettings() throws {
         let mark = ChordMark(anchor: anchor(1, 2, 3), chord: "D/F#", word: "me, fast", kind: .play("D"))
         let (store, _) = makeStore()
-        XCTAssertEqual(store.state.prefBody(SongPrefs()).chordMarks, [], "no marks is sent as none, which clears the server's")
-        var prefs = SongPrefs()
-        prefs.marks = [mark]
-        XCTAssertEqual(store.state.prefBody(prefs).chordMarks, [mark])
+        XCTAssertNil(store.state.prefBody(SongPrefs()).chordMarks, "marks not changed here are left out, which keeps the server's")
+        store.setMarks([mark], for: "holy")
+        XCTAssertEqual(store.state.prefBody(store.prefs("holy")).chordMarks, [mark])
+        store.setMarks([], for: "holy")
+        XCTAssertEqual(store.state.prefBody(store.prefs("holy")).chordMarks, [], "marks taken off here are sent as none, which clears the server's")
 
         // The wire form the server keeps: one address, the chord, its word, the action and the swap.
         let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(mark)) as? [String: Any]

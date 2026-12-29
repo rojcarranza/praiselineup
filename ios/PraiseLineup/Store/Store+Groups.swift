@@ -186,6 +186,8 @@ struct GroupInfo: Identifiable, Hashable {
 struct LineupDate: Identifiable, Hashable {
     var group: GroupInfo
     var date: GroupDateSummary
+    /// The server refused this new date: it stands on this phone alone, marked Not sent.
+    var refused = false
     var id: String { "\(group.id)-\(date.id)" }
     /// What the date is: the kind the date carries, else the group's usual one (a band's gig, a church's service).
     var kind: DateKind { (date.kind ?? DateKind.allowed(in: group.church.kind)[0]) }
@@ -292,6 +294,23 @@ extension SavedState {
     /// A song of this person's own or of the current group's, found without building the list.
     func customSong(_ id: String) -> Song? { ownSongs.first { $0.id == id } ?? currentRows.songs.first { $0.id == id } }
 
+    /// Whether any library on this phone holds a song under this id: the person's own, every group's, one hidden while the sign-in is ended
+    /// too, and the songs kept while there is no group.
+    func holdsSong(_ id: String) -> Bool {
+        ownSongs.contains { $0.id == id } || looseRows.songs.contains { $0.id == id } || groups.values.contains { $0.rows.songs.contains { $0.id == id } }
+    }
+
+    /// `id` for a new song, with the first free number after it when a library on this phone has a song under it. An unsent song's id comes from
+    /// its title or its CCLI number, so one sheet gives two libraries the same one, while a save finds its song by id, and settings, drawings,
+    /// notes and versions are kept by it for every library at once.
+    func freeSongID(_ id: String) -> String {
+        func isTaken(_ id: String) -> Bool { song(id) != nil || holdsSong(id) }
+        guard isTaken(id) else { return id }
+        var n = 2
+        while isTaken("\(id)-\(n)") { n += 1 }
+        return "\(id)-\(n)"
+    }
+
     /// The person and the current group's own fields, as `AccountSnapshot` has always held them together.
     var account: AccountSnapshot? {
         get { snapshot(of: currentKey) }
@@ -372,12 +391,14 @@ extension SavedState {
     mutating func setAsideOpenGroup(keepingSend: Bool = false) {
         guard let id = openGroupID, var group = groups[id.uuidString] else { return }
         if !keepingSend { group.rows.sync?.move(.offline) }
-        let me = PersonKey.account(group.owner ?? person?.user.id ?? UUID())
-        group.dates = (group.rows.services ?? []).compactMap { service in
-            let parts = service.roles(of: me, in: group.church.parts)
-            return GroupDateSummary(id: service.id, groupID: group.church.id, date: service.date, myPart: parts.first, myParts: parts, kind: service.kind)
-        }
+        group.listDates(for: person?.user.id)
         groups[id.uuidString] = group
+    }
+
+    /// Lists the current group's dates for Home and Calendar from its rows, when `inGroup` runs on a group that is not open.
+    mutating func listParkedDates() {
+        guard let focus, focus != openGroupID else { return }
+        groups[focus.uuidString]?.listDates(for: person?.user.id)
     }
 
     /// The groups that are not the current one, by church id: what a person sees listed beside the open group, kept with their rows.
@@ -402,7 +423,7 @@ extension Store {
     /// Every group's schedule for Add my services to Calendar: the open group's and each parked group's, so opening another group
     /// takes none of the first group's events away.
     var calendarGroups: [CalendarGroup] {
-        // A parked group's schedule is the dates sync keeps fresh for it (its saved services are a snapshot from when it was parked).
+        // A parked group's schedule is the list Home shows, which a group this phone read with an older version has without the rows behind it.
         let parkedGroups = contentState.visibleParked.values.sorted { $0.church.id.uuidString < $1.church.id.uuidString }.map { group in
             CalendarGroup(
                 services: group.dates.compactMap { date -> GroupDate? in
@@ -432,7 +453,7 @@ extension Store {
         if let group = parkedGroup(holdingSong: id) {
             inGroup(group) { $0.enqueue(op) }
             onOutboxChange?()
-        } else {
+        } else if inEndedGroup(ofSong: id, { $0.enqueue(op) }) == nil {
             enqueue(op)
         }
     }
@@ -505,7 +526,9 @@ extension Store {
         var all: [LineupDate] = []
         for group in groups {
             let dates: [GroupDateSummary]
+            let sync: SyncState?
             if group.isOpen {
+                sync = contentState.sync
                 dates = (contentState.services ?? []).map { service in
                     let songs = contentState.lineup(for: service.id).entries.compactMap { song($0.songID) }
                     return GroupDateSummary(
@@ -513,9 +536,12 @@ extension Store {
                         songs: songs.count, ready: contentState.readyMarks.count(of: songs.map(\.id), on: service.id))
                 }
             } else {
-                dates = contentState.visibleParked[group.id.uuidString]?.dates ?? []
+                let parked = contentState.visibleParked[group.id.uuidString]
+                sync = parked?.sync
+                dates = parked?.dates ?? []
             }
-            all += dates.map { LineupDate(group: group, date: $0) }
+            let refused = sync?.refusedDates ?? [:]
+            all += dates.map { LineupDate(group: group, date: $0, refused: refused[$0.id] != nil) }
         }
         return all
     }
@@ -534,8 +560,6 @@ extension Store {
         return inGroups + conflicts.count + (awayUnsent ? 1 : 0)
     }
 
-    func applyDates(_ dates: [GroupDateSummary], to id: UUID) { mutate { $0.parked[id.uuidString]?.dates = dates } }
-
     /// The members the server listed for a group, open or parked. Answers that name a group other than the open one belong to
     /// whichever it was when the request was made, so they go to that group's own rows.
     func applyMembers(_ members: [MemberDTO], to id: UUID) {
@@ -548,19 +572,23 @@ extension Store {
                 state.parked[id.uuidString]?.members = members
             }
         }
+        groupRead(id)
     }
 
-    /// A group's new name from the server, for the open group or a parked one. A band's one team carries the band's name, so it is
-    /// renamed with it, as the server does.
+    /// The server's record of one group on this phone, open or parked. A group that has left the phone stays away.
+    func take(_ record: GroupDTO) {
+        mutate { state in
+            let record = state.keepingOwn(record)
+            state.groups[record.id.uuidString]?.take(record)
+        }
+    }
+
+    /// A group's new name from the server, for the open group or a parked one.
     func renameGroup(_ id: UUID, to name: String) {
         mutate { state in
-            if state.account?.church?.id == id {
-                if state.account?.church?.kind == .band, state.account?.teamName == state.account?.church?.name { state.account?.teamName = name }
-                state.account?.church?.name = name
-            } else if let group = state.parked[id.uuidString] {
-                if group.church.kind == .band, group.teamName == group.church.name { state.parked[id.uuidString]?.teamName = name }
-                state.parked[id.uuidString]?.church.name = name
-            }
+            guard var church = state.groups[id.uuidString]?.church else { return }
+            church.name = name
+            state.groups[id.uuidString]?.take(church)
         }
     }
 
@@ -579,21 +607,23 @@ extension Store {
     /// its own rows (sync owns them); a group that has left the list is ignored.
     func applyParkedSongs(_ dtos: [SongDTO], to id: UUID) {
         mutate { state in
-            guard state.parked[id.uuidString] != nil else { return }
-            // An archived song stays, as applyChanges keeps it for the open group: once this group opens, a date that plays it may come without it.
-            let live = dtos.filter { !$0.starter && $0.deletedAt == nil }
+            guard let parked = state.parked[id.uuidString] else { return }
+            var sync = parked.sync ?? SyncState(churchID: id)
             // A song this person changed or removed in the parked group and has not sent yet stays as they left it (and keeps its version).
             let unsent = Set(
-                (state.parked[id.uuidString]?.sync?.outbox ?? []).compactMap { op -> String? in
+                sync.outbox.compactMap { op -> String? in
                     switch op {
                     case .song(let song), .removeSong(let song): song
                     default: nil
                     }
                 })
-            let held = (state.parked[id.uuidString]?.songs ?? []).filter { unsent.contains($0.id) }
+            // An archived song stays, as applyChanges keeps it for the open group: once this group opens, a date that plays it may come without it.
+            let live = sync.takeable(
+                dtos.filter { !$0.starter && $0.deletedAt == nil }, id: \.id, known: Set(parked.songs.map(\.id)), unsent: unsent)
+            // One the server never took is in no list: it stays until it is sent again or deleted, as `applyParkedEvents` keeps an event.
+            let held = parked.songs.filter { unsent.contains($0.id) || !SavedState.isServerID($0.id) }
             var songs = live.filter { !unsent.contains($0.id.uuidString) }.map { state.song(from: $0) }
             songs += held
-            var sync = state.parked[id.uuidString]?.sync ?? SyncState(churchID: id)
             let kept = sync.songVersions.filter { unsent.contains($0.key) }
             sync.songVersions = Dictionary(live.map { ($0.id.uuidString, $0.version) }, uniquingKeysWith: { $1 }).merging(kept) { _, mine in mine }
             state.parked[id.uuidString]?.songs = songs
@@ -604,7 +634,7 @@ extension Store {
     // MARK: Server's list
 
     /// What `GET churches` says: a group the server no longer lists leaves this device; one it lists that this device has not seen is
-    /// parked empty until it is opened.
+    /// parked empty until it is opened; every other one, the open one too, takes the list's record.
     func reconcileGroups(_ churches: [GroupDTO]) {
         let ids = Set(churches.map(\.id))
         let lostOpen = state.account?.church.map { !ids.contains($0.id) } ?? false
@@ -614,18 +644,10 @@ extension Store {
                 state.parked[id] = nil
                 state.groupGuide[id] = nil
             }
-            for church in churches.map { state.keepingLook($0) } {
-                if state.account?.church?.id == church.id {
-                    state.account?.church?.handle(.listed(blocked: church.blocked))
-                    continue
-                }
-                if state.parked[church.id.uuidString] != nil {
-                    state.parked[church.id.uuidString]?.church = church
-                    continue
-                }
-                var all = state.parked
-                all[church.id.uuidString] = ParkedGroup(church: church, owner: state.account?.user.id)
-                state.parked = all
+            for church in churches.map({ state.keepingOwn($0) }) {
+                var group = state.groups[church.id.uuidString] ?? ParkedGroup(church: church, owner: state.account?.user.id)
+                group.take(church)
+                state.groups[church.id.uuidString] = group
             }
             state.move(.groupsRead(hasGroups: !churches.isEmpty))
         }
@@ -655,6 +677,16 @@ extension Store {
     }
 }
 
+extension ParkedGroup {
+    /// The group's record from the server, with what follows from it: a band's one team carries the band's name, so it is renamed with it, as
+    /// the server does, and the invite link leaves with the leader's role.
+    mutating func take(_ record: GroupDTO) {
+        if church.kind == .band, teamName == church.name { teamName = record.name }
+        if !record.role.isLeader { inviteCode = nil }
+        church.take(record)
+    }
+}
+
 extension SavedState {
     /// The open group is gone from the server: its rows leave, and the account stays without a church.
     mutating func forgetOpenGroup() {
@@ -678,11 +710,36 @@ enum AddTarget: Hashable {
 }
 
 extension Store {
-    /// Adds a song to the target a run or editor took when it started. `add(_:)` reads the store's own target, so it is set just before the save.
+    /// Where Add song puts the next new song (PRD L): the pick, or for a person nobody asked, the one group they lead when they are in no
+    /// other, else Mine. A screen that saves later keeps the value it opened with, since the person may leave a group before Save.
+    var addTarget: AddTarget {
+        get {
+            if let addPick { return addPick }
+            guard !hasSeveralGroups, let only = groupsToAddTo.first else { return .mine }
+            return .group(only.id)
+        }
+        set { addPick = newValue }
+    }
+
+    /// Adds a new song to the target a run or editor took when it started. `add(_:)` reads the store's own target, so it is set just before the
+    /// save, and it takes a song whose id the library holds for an edit of that one, so the new song gets an id of its own first.
     @discardableResult
     func add(_ song: Song, to target: AddTarget) -> Bool {
         addTarget = target
+        var song = song
+        song.id = state.freeSongID(song.id)
         return add(song)
+    }
+
+    /// The songs of the library a new song for `target` lands in: that group's while this person leads it, whichever group is open, else
+    /// their own. The import review and the share panel mark a sheet by these alone (PRD 6.1), so a song another library holds, or one in the
+    /// Songbook or the Catalog, keeps nobody from adding the sheet here. An archived song is in no library's list and does not count.
+    func songs(in target: AddTarget) -> [Song] {
+        reading(.songs, .groups) { state in
+            var held = state.ownSongs
+            if case .group(let id) = target, groupsToAddTo.contains(where: { $0.id == id }) { held = state.groups[id.uuidString]?.rows.songs ?? [] }
+            return held.filter { $0.archived != true }
+        }
     }
 }
 
@@ -714,9 +771,9 @@ extension Store {
     /// the group can edit or delete it and the server sends it to every member. Add song's target is left as it was. nil when `add`
     /// refuses it (the limit).
     func addGroupCopy(of song: Song, group id: UUID) -> Song? {
-        let previous = addTarget
+        let previous = addPick
         addTarget = .group(id)
-        defer { addTarget = previous }
+        defer { addPick = previous }
         var copy = song
         copy.id = "copy-\(UUID().uuidString.prefix(8).lowercased())"
         copy.starter = false
@@ -929,16 +986,4 @@ extension Store {
             }
         }
     #endif
-}
-
-extension Store {
-    /// The groups, the open one and each parked one of this person, that hold changes waiting to be sent.
-    var groupsWithWaitingChanges: [UUID] {
-        var ids: [UUID] = []
-        if let open = state.account?.church?.id, state.sync?.outbox.isEmpty == false, !openGroupBlocked { ids.append(open) }
-        for (key, group) in state.visibleParked where group.sync?.outbox.isEmpty == false && !group.church.blocked {
-            if let id = UUID(uuidString: key) { ids.append(id) }
-        }
-        return ids
-    }
 }

@@ -66,10 +66,14 @@ final class SongProgressTests: XCTestCase {
         var state = SavedState()
         let id = UUID()
         var p = SongPrefs()
-        XCTAssertEqual(state.prefBody(p).progress, "", "no mark is sent as a clear")
+        XCTAssertNil(state.prefBody(p).progress, "a mark not picked here is left out, which keeps the server's (PRD 6.6 rule 5)")
         p.progress = .canPlay
-        let body = state.prefBody(p)
-        XCTAssertEqual(body.progress, "can-play")
+        p.noteChanges(since: SongPrefs())
+        XCTAssertEqual(state.prefBody(p).progress, "can-play")
+        let marked = p
+        p.progress = nil
+        p.noteChanges(since: marked)
+        XCTAssertEqual(state.prefBody(p).progress, "", "a mark the person clears is sent as a clear")
 
         func dto(_ progress: String?) -> PrefDTO {
             PrefDTO(

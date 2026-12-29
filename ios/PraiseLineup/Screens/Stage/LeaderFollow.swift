@@ -29,8 +29,10 @@ private struct LiveBody: Encodable {
     var page: Int
     var lead: String
     var tapAge: Double?
+    var run: String?
 
-    init(_ position: LivePosition, lead: LiveLead) {
+    init(_ position: LivePosition, lead: LiveLead, run: LiveRun) {
+        self.run = run.name
         songID = position.songID
         index = position.index
         page = position.page
@@ -45,7 +47,7 @@ private struct LiveBody: Encodable {
 /// that has no such route answers 404 and the date simply has no leader to follow.
 protocol LiveLink: Sendable {
     /// Throws an `APIError` with `leadHeldStatus` when another leader holds the lead.
-    func send(_ position: LivePosition, lead: LiveLead) async throws
+    func send(_ position: LivePosition, lead: LiveLead, run: LiveRun) async throws
     func read() async throws -> LivePosition?
 }
 
@@ -54,8 +56,8 @@ struct ServerLiveLink: LiveLink {
     let path: String
     static let leadHeldStatus = 412
 
-    func send(_ position: LivePosition, lead: LiveLead) async throws {
-        try await api.run(.put, path, body: LiveBody(position, lead: lead))
+    func send(_ position: LivePosition, lead: LiveLead, run: LiveRun) async throws {
+        try await api.run(.put, path, body: LiveBody(position, lead: lead, run: run))
     }
 
     func read() async throws -> LivePosition? {
@@ -75,9 +77,10 @@ final class LeaderFollow {
     typealias Role = FollowState.Role
 
     private(set) var state: FollowState
+    private let run: LiveRun
     private let link: any LiveLink
     /// Queues the end of the set as a change like any other, so it survives no network and a relaunch.
-    private let queueEnd: @MainActor () -> Void
+    private let queueEnd: @MainActor (LiveRun) -> Void
     /// How long a follower waits between asks, and a leader between tries after the network failed.
     var interval: Duration
     /// A position older than this is last service's, not the leader's now.
@@ -104,18 +107,20 @@ final class LeaderFollow {
     var canTakeLead: Bool { state.canTakeLead }
     var isSteppedOut: Bool { state.phase == .steppedOut }
 
-    /// `cancelEnd` takes back the end this phone queued on the same date, and says whether there was one: a leader who reopens stage mode
-    /// before it was sent is the same leader, so followers keep their place.
+    /// `cancelEnd` takes back the end this phone queued on the same date, and says whose end it was: a leader who reopens stage mode before
+    /// it was sent is the same leader, so followers keep their place, and this run goes on as that one, whose position the server holds.
     init(
-        role: Role, link: any LiveLink, interval: Duration = .seconds(2), queueEnd: @escaping @MainActor () -> Void = {},
-        cancelEnd: @MainActor () -> Bool = { false }, now: @escaping @MainActor () -> ContinuousClock.Instant = { .now }
+        role: Role, link: any LiveLink, interval: Duration = .seconds(2), queueEnd: @escaping @MainActor (LiveRun) -> Void = { _ in },
+        cancelEnd: @MainActor () -> LiveRun? = { nil }, now: @escaping @MainActor () -> ContinuousClock.Instant = { .now }
     ) {
         self.now = now
         state = FollowState(role: role)
         self.link = link
         self.interval = interval
         self.queueEnd = queueEnd
-        if role == .leader, cancelEnd() { apply(.resumed) }
+        let resumed = role == .leader ? cancelEnd() : nil
+        run = resumed ?? .new()
+        if resumed != nil { apply(.resumed) }
     }
 
     /// The run's own place for a leader's position: the same place when that song is still there, else the nearest copy of the song,
@@ -151,7 +156,7 @@ final class LeaderFollow {
                 let wait = sendingAtEnd
                 Task {
                     await wait?.value
-                    queueEnd()
+                    queueEnd(run)
                 }
             }
         }
@@ -183,7 +188,7 @@ final class LeaderFollow {
             while let self, !Task.isCancelled, let next = self.latest, next != sent {
                 let lead = self.tappedAt.map { LiveLead.tap(age: (self.now() - $0) / .seconds(1)) } ?? .turn
                 do {
-                    try await self.link.send(next, lead: lead)
+                    try await self.link.send(next, lead: lead, run: self.run)
                     sent = next
                     self.tappedAt = nil
                     self.sendsAccepted += 1

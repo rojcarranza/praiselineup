@@ -136,7 +136,7 @@ struct LibraryScreen: View {
             }
         } else {
             addItem {
-                store.addTarget = .mine
+                store.addPick = nil
                 showAdd = true
             }
         }
@@ -178,7 +178,7 @@ struct LibraryScreen: View {
         ) {
             searchFocused = false
             onOpen(.song(song.id))
-        }.progress(store.shownProgress(song.id))
+        }.progress(store.shownProgress(song.id)).notSent(store.refusal(ofSong: song.id) != nil)
             .accessibilityIdentifier("song-\(song.id)")
             .contextMenu {
                 if removable.contains(song.id) {
@@ -190,7 +190,7 @@ struct LibraryScreen: View {
     /// A Getting started step asked for Add song: it opens on the group the step names, or on the person's own songs.
     private func openPendingAddSong() {
         store.pendingAddSong = false
-        store.addTarget = store.pendingAddGroup.map { .group($0) } ?? .mine
+        store.addPick = store.pendingAddGroup.map { .group($0) }
         store.pendingAddGroup = nil
         showAdd = true
     }
@@ -199,7 +199,7 @@ struct LibraryScreen: View {
     private func importFiles(_ urls: [URL]) {
         let pictures = SongImport.mayHoldPictures(urls)
         imports.start(
-            ImportProgress(pictures: pictures), target: store.addTarget, existing: { store.songs },
+            ImportProgress(pictures: pictures), target: store.addTarget, existing: store.songs(in:),
             work: { stop, progress in
                 SongImport.read(urls, progress: progress, isStopped: { stop.isStopped })
             })
@@ -207,13 +207,13 @@ struct LibraryScreen: View {
 
     /// A picture or a PDF from the clipboard, read as an import of one.
     private func importPasted(_ pasted: PastedClipboard) {
-        imports.start(pasted: pasted, target: store.addTarget, existing: { store.songs })
+        imports.start(pasted: pasted, target: store.addTarget, existing: store.songs(in:))
     }
 
     /// Photos from Photos, each read as its own song. They are read where the picker holds them, in memory, and never saved.
     private func importPhotos(_ items: [PhotosPickerItem]) {
         imports.start(
-            ImportProgress(total: items.count, pictures: true), target: store.addTarget, existing: { store.songs },
+            ImportProgress(total: items.count, pictures: true), target: store.addTarget, existing: store.songs(in:),
             work: { stop, progress in
                 var candidates: [ImportCandidate] = []
                 for (number, item) in items.enumerated() {
@@ -236,7 +236,7 @@ struct LibraryScreen: View {
     /// Pages scanned together with the camera, read as one song. They are held in memory only and never saved.
     private func importScan(_ pages: [CGImage]) {
         imports.start(
-            ImportProgress(total: pages.count, pictures: true, scan: true), target: store.addTarget, existing: { store.songs },
+            ImportProgress(total: pages.count, pictures: true, scan: true), target: store.addTarget, existing: store.songs(in:),
             work: { stop, progress in
                 [
                     SongImport.candidate(

@@ -51,7 +51,8 @@ struct SavedState: Codable {
     var groups: [String: ParkedGroup] = [:]
     /// Which group is open: a key of `groups`, nil while there is none. Moved only by `openGroup(_:)`, beside the decoder in this file.
     fileprivate(set) var openGroupID: UUID?
-    /// The rows while there is no group: the sample church, Just me, and songs typed before a sign-in found a group. The first group to open takes them.
+    /// The rows while there is no group: the sample church, Just me, and songs typed before a sign-in found a group. The first group to open takes them,
+    /// but only until the file is read again: a song still here then becomes the person's own (`claimLooseSongs`).
     var looseRows = GroupRows()
     /// While `Store.inGroup` runs on a group that is not open, the id of that group: the one place the store's reads and writes
     /// go to instead of the open group. Never saved. Moved only by `focus(on:)`.
@@ -71,6 +72,9 @@ struct SavedState: Codable {
     /// Whether the members a store saved before PLS-587 named by name have been moved to their accounts (`keyMembersByAccount`), which
     /// happens once at launch. nil on a store saved before; a new store is moved, with nothing to move, at its first launch.
     var membersByAccount: Bool?
+    /// Whether the chords a store saved before `SongPrefs.unsent` holds have been counted as unsent (`countHeldChords`), which happens once at
+    /// launch: counted again, chords the server has would go over newer ones. False only on a store saved before.
+    var heldChordsCounted = true
 }
 
 extension SavedState {
@@ -80,6 +84,7 @@ extension SavedState {
         case customSongs, deletedOwnSongs, prefs, ready, readyByDate, teamBpm, services, memberName, dismissedAnnouncement, team, lineups, revisions
         case account, sessionState, sync, justMe, plus, setlist, showStarterSongs, songbookPicks, libraryName, libraryNameHintSeen, guide, groupGuide
         case starterSongsUnsent, parked, myAway, starterPrefsUnsent, localParts, ink, sharedInk, lineNotes, sharedLineNotes, membersByAccount
+        case heldChordsCounted
     }
 
     /// Every key keeps its name. A key a file from an earlier build lacks reads as its default; the keys the app has always written stay required,
@@ -118,6 +123,7 @@ extension SavedState {
         ink = try c.decode(.ink, default: [:])
         lineNotes = try c.decode(.lineNotes, default: [:])
         membersByAccount = try c.decodeIfPresent(Bool.self, forKey: .membersByAccount)
+        heldChordsCounted = try c.decode(.heldChordsCounted, default: false)
 
         groups = try c.decode(.parked, default: [:])
         let saved = try c.decodeIfPresent(AccountSnapshot.self, forKey: .account)
@@ -141,6 +147,7 @@ extension SavedState {
             person = account
         }
         looseRows = rows
+        claimLooseSongs()
     }
 
     func encode(to encoder: Encoder) throws {
@@ -181,6 +188,7 @@ extension SavedState {
         try c.encode(lineNotes, forKey: .lineNotes)
         try c.encode(rows.sharedLineNotes, forKey: .sharedLineNotes)
         try c.encodeIfPresent(membersByAccount, forKey: .membersByAccount)
+        try c.encode(heldChordsCounted, forKey: .heldChordsCounted)
     }
 }
 
@@ -343,14 +351,18 @@ final class Store {
     @ObservationIgnored var launchOptions = StoreLaunchOptions()
     /// Called after a song's id changes, so a recording playing under the old id follows it.
     @ObservationIgnored var onSongRenamed: ((_ old: String, _ new: String) -> Void)?
+    /// What was on each own song at its delete since the app opened, here or on the person's other device: an editor open on the song then can
+    /// still save it as a new song, and `forgetSong` has left nothing under its id. In memory only, since that editor goes with the app.
+    @ObservationIgnored var deletedMarkup: [String: SongMarkup] = [:]
     /// Called after this device is erased (`wipe`), so the choices and records kept outside the store forget themselves too (`DeviceErase`).
     @ObservationIgnored var onWiped: (() -> Void)?
     /// Moves each time a sync round ends, for the pages that show when it did; the one screen that reads it is the only one that redraws.
     let syncStamp = SyncStamp()
     /// Called after a change is queued for the server, so sync can send it soon.
     @ObservationIgnored var onOutboxChange: (() -> Void)?
-    /// Where Add song puts the next new song (PRD L); not saved. Mine unless a leader picked one of their groups.
-    var addTarget: AddTarget = .mine
+    /// The library a new song goes to: the last one picked in Add to, or by the plus inside a library, or that a page making a song was opened
+    /// for, which its save sets again. nil until then, and once more when Add song opens with no library named. Not saved.
+    var addPick: AddTarget?
     /// Set by a Getting started step: the Library opens Add song when it next shows. Not saved.
     var pendingAddSong = false
     /// Set with it by a group's Getting started step: the group the new song goes to (nil: the person's own songs). Not saved.
@@ -389,6 +401,7 @@ final class Store {
         held.keyMembersByAccount()
         if held.team == nil { held.team = TeamState(posts: SampleTeam.posts(now: PLClock.now)) }
         held.migrateLegacyAnnouncement()
+        held.countHeldChords()
         settleGuides()
         refreshAreas()
     }
@@ -428,9 +441,25 @@ final class Store {
     func inGroup<T>(_ id: UUID, _ body: (Store) -> T) -> T? {
         if state.account?.church?.id == id { return body(self) }
         guard held.visibleParked[id.uuidString] != nil, held.focus == nil else { return nil }
+        return focused(on: id, body)
+    }
+
+    /// Runs a save on a song in the group it belongs to while that group is hidden, since the server ended the sign-in under a page of the song.
+    /// The save is made as the person the group is hidden for, so it waits in that group's queue for their next sign-in, and leaves the phone
+    /// with the group when somebody else signs in. Answers nil, with nothing run, for any other song. Its answer never shows the group's words.
+    @discardableResult
+    func inEndedGroup<T>(ofSong id: String, openedIn opened: UUID? = nil, _ save: (Store) -> T) -> T? {
+        guard held.focus == nil, let (group, person) = held.endedGroup(ofSong: id, openedIn: opened) else { return nil }
+        return focused(on: group, as: person, save)
+    }
+
+    private func focused<T>(on id: UUID, as person: AccountSnapshot? = nil, _ body: (Store) -> T) -> T {
         held.focus(on: id)
+        if let person { held.person = person }
         wrote = false
         let answer = body(self)
+        // Before the save below: neither the file nor a screen may read somebody as signed in.
+        if person != nil { held.person = nil }
         held.focus(on: nil)
         // A read leaves the rows and the file as they were; a write is saved once and announced once.
         if wrote {
@@ -544,6 +573,15 @@ final class Store {
     func add(_ song: Song) -> Bool {
         var song = song
         let isNew = state.customSong(song.id) == nil
+        if isNew {
+            // An edit from a page that stayed open while another group opened: it goes to the group that holds the song.
+            if song.own != true, let group = state.visibleParked.values.first(where: { $0.songs.contains { $0.id == song.id } })?.church.id {
+                return inGroup(group) { $0.add(song) } ?? false
+            }
+            // Another song has this id, in a group hidden while the sign-in is ended, or of a group while this one is the person's own: under the
+            // same id this one would keep that song from being sent.
+            if state.holdsSong(song.id) { song.id = state.freeSongID(song.id) }
+        }
         // The chosen group opens first, so the limit check reads the group the song goes to.
         if isNew, hasSeveralGroups, case .group(let id) = addTarget { open(group: id) }
         let mine = newSongIsMine
@@ -572,17 +610,18 @@ final class Store {
     func prefs(_ id: String) -> SongPrefs { reading(.prefs) { $0.prefs[id] ?? SongPrefs() } }
 
     /// Changes this person's settings on a song. On a group's song they wait in the group's queue; on a starter song the app carries they
-    /// are marked unsent for the person, in every group, when a value the server keeps changed.
+    /// are marked unsent for the person, in every group and with none open, when a value the server keeps changed.
     func update(_ id: String, _ change: (inout SongPrefs) -> Void) {
         var p = prefs(id)
-        let before = state.prefBody(p)
+        let before = p
         change(&p)
+        p.noteChanges(since: before)
         state.prefs[id] = p
-        let starter = state.isSynced && state.isBundledStarter(id) && state.prefBody(p) != before
+        let starter = state.isBundledStarter(id) && state.prefBody(p) != state.prefBody(before)
         if starter { state.markStarterPrefsUnsent(id) }
         save()
         if SavedState.isServerID(id) { enqueue(.prefs(id), forSong: id) }
-        if starter { onOutboxChange?() }
+        if starter, state.isSynced { onOutboxChange?() }
     }
 
     /// Whether the song is marked ready for This Sunday, the one date a person marks from.
@@ -592,6 +631,7 @@ final class Store {
 
     /// Marks a song ready, or not, for This Sunday.
     func setReady(_ ready: Bool, for id: String) {
+        if inEndedGroup(ofSong: id, { $0.setReady(ready, for: id) }) != nil { return }
         let date = nextDate.id
         state.readyEvent(ready ? .marked(date: date, song: id) : .unmarked(date: date, song: id))
         if ready { offerCanPlay(.ready, for: id) }
@@ -669,7 +709,7 @@ final class Store {
         var all = fullSchedule
         let last = all.last?.date ?? GroupDate.sunday(year: 2026, month: 11, day: 1)
         let date = Calendar.current.date(byAdding: .day, value: 7, to: last) ?? last
-        let service = GroupDate(id: "s-\(Int(date.timeIntervalSince1970))", date: date)
+        let service = GroupDate(id: state.newServiceID(for: date), date: date)
         all.append(service)
         persist(all)
         return service

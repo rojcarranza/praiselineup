@@ -32,6 +32,8 @@ public final class LeaveGate {
     private var kept: [ObjectIdentifier: Tab] = [:]
     /// What happens once the person agrees to lose the work; nil when no question is up.
     public private(set) var pending: (() -> Void)?
+    /// Whether to save, where a song's page asks that instead.
+    public let saveQuestion = SaveQuestion()
 
     public init() {}
 
@@ -77,4 +79,10 @@ public final class LeaveGate {
 
     /// The question was answered with Keep editing.
     public func keepEditing() { pending = nil }
+
+    /// The server ended the sign-in: the pages are about to go, and where they were being left for goes with them.
+    public func signInEnds() {
+        keepEditing()
+        saveQuestion.signInEnds()
+    }
 }

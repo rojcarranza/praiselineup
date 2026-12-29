@@ -9,8 +9,10 @@ import Foundation
 /// the values in a table only `SyncState.firstSave(_:for:)` writes.
 ///
 /// States: waiting (no value yet: nothing was sent), `started`, `editedHere` (an event's or a date's words changed here after it started, so the
-/// server may hold older ones), `deletedHere` (deleted here after it started; the thing is kept so the delete can follow it). The two endings leave no
-/// value: the server answered, or refused it (a refused first save never reached the server, so a later delete only drops the thing here).
+/// server may hold older ones), `deletedHere` (deleted here after it started; the thing is kept so the delete can follow it), `refused` (the last
+/// try was refused: it stays on this phone, marked Not sent, until it is sent again or deleted, and a delete then only drops it here; the key is
+/// kept, since the server may hold the thing from an earlier send). An answer leaves no value, and neither does a refusal of something already
+/// deleted here, or the thing leaving this phone for good.
 struct FirstSave: Codable, Equatable {
     enum Kind: String, Codable { case song, sunday, event }
 
@@ -20,10 +22,11 @@ struct FirstSave: Codable, Equatable {
         case event(GroupEvent)
     }
 
-    enum Phase: Equatable { case started, editedHere, deletedHere }
+    enum Phase: Equatable { case started, editedHere, deletedHere, refused }
 
     enum Event {
-        /// The first save is about to go (or went again). A value that exists keeps its key. A song's says the words this send carries.
+        /// The first save is about to go (or went again). A value that exists keeps its key, a refused one too: an earlier send whose answer was
+        /// lost may have been taken before the refusal. A song's says the words this send carries.
         case start(Kind, key: String, song: SongBody? = nil)
         /// An event was edited here while its first save is not answered. A song sends neither this nor the next: the words each send carried
         /// tell whether it was edited (`isUnedited`).
@@ -34,8 +37,11 @@ struct FirstSave: Codable, Equatable {
         case deletedHere(Leaving)
         /// The server answered the first save.
         case answered
-        /// The server refused the first save, for good.
-        case refused
+        /// The save was refused, in these words, by the server or by the phone before it sent anything. The server may still hold the thing from
+        /// an earlier send whose answer was lost.
+        case refused(String)
+        /// The thing is gone from this phone and no delete follows it. A new song of the same title gets the same local id and is a save of its own.
+        case dropped
     }
 
     let kind: Kind
@@ -50,18 +56,21 @@ struct FirstSave: Codable, Equatable {
     /// The different words a song's sends carried, oldest first; the server may hold any of them. nil on a value saved before these were
     /// kept: whether that song was edited here is then unknown, and stays so.
     private(set) var sentSongs: [SongBody]?
+    /// The server's words when it refused the save, until it is sent again. Optional, and so nil on a value saved before refusals were kept.
+    private(set) var refusal: String?
 
     /// Whether every send of a new song carried these words, so nobody edited it here since the first one left. Words put back as they were
     /// after others went out are an edit: the server may hold the others.
     func isUnedited(_ song: SongBody) -> Bool { sentSongs == [song] }
 
-    var phase: Phase { leaving != nil ? .deletedHere : edited == true ? .editedHere : .started }
+    var phase: Phase { leaving != nil ? .deletedHere : refusal != nil ? .refused : edited == true ? .editedHere : .started }
 
     /// The value after `event`, or nil when the first save is over (or never started).
     static func after(_ event: Event, from current: FirstSave?) -> FirstSave? {
         switch event {
         case .start(let kind, let key, let song):
             guard var current else { return FirstSave(kind: kind, key: key, sentSongs: song.map { [$0] }) }
+            current.refusal = nil
             if let song, current.sentSongs?.contains(song) == false { current.sentSongs?.append(song) }
             return current
         case .editedHere:
@@ -75,17 +84,43 @@ struct FirstSave: Codable, Equatable {
             return current
         case .deletedHere(let leaving):
             guard var current else { return nil }
+            current.refusal = nil
             current.leaving = leaving
             return current
-        case .answered, .refused:
+        case .refused(let words):
+            // The key stays for the next send: with a new one the server would make the thing a second time.
+            guard var current, current.leaving == nil else { return nil }
+            current.refusal = words
+            return current
+        case .answered, .dropped:
             return nil
         }
     }
 }
 
 extension SyncState {
-    /// Whether the first save of this local id started and is not answered.
-    func firstSaveStarted(_ id: String) -> Bool { firstSaves[id] != nil }
+    /// Whether the first save of this local id started and is neither answered nor refused: a delete then has to follow it. After a refusal the
+    /// next pull lists what the server holds as a thing of its own, so a delete here is of this phone's copy alone.
+    func firstSaveStarted(_ id: String) -> Bool { firstSaves[id].map { $0.phase != .refused } ?? false }
+
+    /// The new dates the server refused, each with its words, less those with a change waiting, which sends the date again.
+    var refusedDates: [String: String] { refusals(of: .sunday) { outbox.holdsDate($0) } }
+
+    /// The new group songs the server refused, each with its words, less those waiting to be sent again.
+    var refusedSongs: [String: String] { refusals(of: .song) { outbox.contains(.song($0)) } }
+
+    private func refusals(of kind: FirstSave.Kind, unless waits: (String) -> Bool) -> [String: String] {
+        firstSaves.compactMapValues { $0.kind == kind ? $0.refusal : nil }.filter { !waits($0.key) }
+    }
+
+    /// The rows of the server's list this phone takes for a group that is not open. While the first save of one of `unsent` is not answered,
+    /// the server may already list that thing, under an id only the answer tells: taken now, it would stand beside the one made here. Nothing
+    /// in the list says which row it is, so every row whose id is not `known` here waits for the read after the answer, as in the open group,
+    /// which reads nothing until its own changes are sent.
+    func takeable<Row>(_ rows: [Row], id: (Row) -> UUID, known: Set<String>, unsent: Set<String>) -> [Row] {
+        guard unsent.contains(where: firstSaveStarted) else { return rows }
+        return rows.filter { known.contains(id($0).uuidString) }
+    }
 
     /// An event or a date deleted here after its first save started.
     func leavingEvent(_ id: String) -> GroupEvent? {
@@ -114,12 +149,27 @@ extension SyncState {
         legacyEventsLeaving = nil
         legacySundaysLeaving = nil
     }
+
+    /// An app from before refusals were kept forgot the first save of a date the server refused. Such a date has no id of the server's, no first
+    /// save and nothing waiting, and only this phone holds it. It reads as refused, in no words, so it is marked and its person can delete it.
+    mutating func markDatesRefusedEarlier(_ dates: [GroupDate]) {
+        for date in dates where !SavedState.isServerID(date.id) && firstSaves[date.id] == nil && !outbox.holdsDate(date.id) {
+            firstSave(.start(.sunday, key: UUID().uuidString), for: date.id)
+            firstSave(.refused(""), for: date.id)
+        }
+    }
 }
 
 extension SavedState {
     /// Brings every sync row on the phone, the open group's and each parked group's, to the first-save value.
     mutating func migrateLegacyFirstSaves() {
         sync?.migrateLegacyFirstSaves()
-        for id in (parked).keys { parked[id]?.rows.sync?.migrateLegacyFirstSaves() }
+        let dates = services ?? []
+        sync?.markDatesRefusedEarlier(dates)
+        for id in (parked).keys {
+            parked[id]?.rows.sync?.migrateLegacyFirstSaves()
+            let dates = parked[id]?.rows.services ?? []
+            parked[id]?.rows.sync?.markDatesRefusedEarlier(dates)
+        }
     }
 }

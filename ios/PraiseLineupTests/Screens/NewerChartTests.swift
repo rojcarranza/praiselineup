@@ -1,6 +1,8 @@
-// a newer team chart while Edit chart is open (`NewerChartTests`: Save for everyone on a chart a teammate changed
-// meanwhile asks whose to keep and sends nothing, Use mine goes on the teammate's version, the session's own save
-// answered is no clash, a first save answered during the edit adds no second song, and a person's marks find their
+// a newer team song while Edit chart is open (`NewerChartTests`: Save for everyone on a song a teammate changed
+// meanwhile, its chart or only its tempo, asks whose to keep and sends nothing, a song they archived or deleted is asked
+// about as removed and its page stays while a change is unsaved, Bring mine back keeps what was marked in that edit, Edit
+// chart left open goes on as an edit of the song brought back, Use mine goes on the teammate's version, the session's own
+// save answered is no clash, a first save answered during the edit adds no second song, and a person's marks find their
 // chords on a chart that a pull changed with no page open)
 
 import XCTest
@@ -58,16 +60,22 @@ final class NewerChartTests: SyncTestCase {
 
     // MARK: Through the app
 
-    /// A leader opens Edit chart on version 1; a pull then brings a teammate's version 2.
-    private func editOverAPull(mine: String = "[D]Holy mine") async -> (Store, SyncEngine, ChartEditSession) {
-        let (store, _, engine) = await signedIn()
+    /// A `/changes` answer with one song and no date.
+    private func onlySong(_ json: String) -> String {
+        #"{"notes":[],"serverTime":"2026-10-30T10:56:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(json)]}"#
+    }
+
+    /// A leader opens Edit chart on version 1; a pull then brings a teammate's version 2, which `was` became `now` in. `firstPull` is the
+    /// answer the phone signs in with, by default one with a date that plays the song.
+    private func editOverAPull(
+        firstPull: String? = nil, mine: String = "[D]Holy mine", was: String = "[D]Holy", now: String = "[D]Holy theirs"
+    ) async -> (Store, SyncEngine, ChartEditSession) {
+        let (store, _, engine) = await signedIn(changes: firstPull)
         await engine.syncNow()
         var session = ChartEditSession(song: store.song(song)!, marks: [], scope: .all, base: store.state.sync?.songVersions[song])
         session.restore(Song(id: song, title: "Holy", artist: "", key: "D", time: "4/4", bpm: 92, chordPro: "{title: Holy}\n\(mine)"))
-        let theirs = songJSON.replacingOccurrences(of: #""version":1"#, with: #""version":2"#).replacingOccurrences(of: "[D]Holy", with: "[D]Holy theirs")
-        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
-            (200, #"{"notes":[],"serverTime":"2026-10-30T10:56:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(theirs)]}"#)
-        }
+        let theirs = songJSON.replacingOccurrences(of: #""version":1"#, with: #""version":2"#).replacingOccurrences(of: was, with: now)
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, self.onlySong(theirs)) }
         await engine.syncNow()
         return (store, engine, session)
     }
@@ -93,6 +101,205 @@ final class NewerChartTests: SyncTestCase {
         XCTAssertTrue(store.song(song)!.chordPro.contains("Holy theirs"), "the team's chart stays in the library while the person decides")
         XCTAssertTrue(store.revisions(of: song).contains { $0.song.chordPro.contains("Holy mine") }, "mine is kept in Versions")
         XCTAssertFalse(session.hasChanges, "the draft was handed to the question")
+    }
+
+    /// Intent (issue #1485): a teammate saved a new tempo for the song and left its chart alone, and Save, which sends the song whole, put the
+    /// old tempo back for the team unasked.
+    func testSaveForEveryoneOverATeammatesNewTempoAsksAndSendsNothing() async throws {
+        let (store, engine, first) = await editOverAPull(was: #""tempo":92"#, now: #""tempo":120"#)
+        var session = first
+        XCTAssertEqual(store.song(song)?.bpm, 120, "the tempo came in while Edit chart was open")
+        nonisolated(unsafe) var puts = 0
+        SyncStub.routes["PUT churches/\(church)/songs/\(song)"] = { _ in
+            puts += 1
+            return (200, self.songJSON)
+        }
+
+        XCTAssertEqual(store.saveChart(&session), .asked)
+        await engine.syncNow()
+        XCTAssertEqual(puts, 0, "the teammate's tempo is not replaced unasked")
+        XCTAssertEqual(store.song(song)?.bpm, 120, "their tempo stays in the library while the person decides")
+        let question = try XCTUnwrap(store.conflicts.first)
+        XCTAssertTrue(question.mine.chordPro.contains("Holy mine"))
+        XCTAssertEqual(question.theirs.bpm, 120)
+        XCTAssertEqual(question.theirsVersion, 2)
+    }
+
+    /// Intent (docs/TECH-SPEC.md, section 6): "When a leader deleted the song meanwhile, or archived it while no date uses it, the question
+    /// says it was removed and Bring mine back saves the person's version as a new song".
+    func testSaveForEveryoneOverASongATeammateRemovedSaysSoAndBringsMineBackAsANewSong() async throws {
+        try await removeUnderEditChart(#""archived":true"#)
+    }
+
+    /// The same intent, for a song deleted for good: the phone holds nothing of it any more, and Save once sent it as a new song unasked.
+    func testSaveForEveryoneOverASongATeammateDeletedSaysSoAndBringsMineBackAsANewSong() async throws {
+        try await removeUnderEditChart(Self.deleted)
+    }
+
+    private func removeUnderEditChart(_ removal: String) async throws {
+        let (store, engine, first) = await editOverAPull(firstPull: onlySong(songJSON), was: #""archived":false"#, now: removal)
+        var session = first
+        XCTAssertFalse(store.isUsed(song), "no date uses the song")
+        XCTAssertFalse(store.librarySongs.contains { $0.id == song }, "the teammate's removal took the song out of the library")
+
+        XCTAssertEqual(store.saveChart(&session), .asked)
+        // Read before the next pull: these pulls repeat the removal, which marks the question by itself, and the server's own say it once.
+        let question = try XCTUnwrap(store.conflicts.first)
+        XCTAssertEqual(question.state, .songGone)
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [], "nothing is sent while the person decides")
+        XCTAssertFalse(store.librarySongs.contains { $0.id == song }, "Save alone does not add the song again")
+        store.resolve(question, choosing: .mine)
+        let mine = try XCTUnwrap(store.state.customSongs.first { $0.chordPro.contains("Holy mine") })
+        XCTAssertNotEqual(mine.id, song, "the removed song stays removed")
+        XCTAssertEqual(store.librarySongs.map(\.id).filter { $0 == song || $0 == mine.id }, [mine.id], "the library lists the new song only")
+    }
+
+    /// A teammate deleted the song for good.
+    private static let deleted = #""archived":false,"deletedAt":"2026-10-30T10:56:30Z""#
+
+    /// Intent (docs/TECH-SPEC.md, section 6): a removed song's "page stays open while Edit chart holds a change for everyone that is not saved".
+    func testThePageKeepsARemovedSongUntilItsChangeIsSavedOrDropped() async {
+        let (store, _, session) = await editOverAPull(firstPull: onlySong(songJSON), was: #""archived":false"#, now: Self.deleted)
+        let page = SongPageModel()
+        XCTAssertNil(page.song(song, on: nil, in: store), "the library holds the song no more")
+
+        page.beginEdit(session, in: store.account?.church?.id)
+        XCTAssertEqual(page.song(song, on: nil, in: store)?.chordPro, session.saved.song.chordPro)
+        page.save(in: store)
+        XCTAssertNil(page.song(song, on: nil, in: store), "Save handed the change to the question")
+
+        page.beginEdit(session, in: store.account?.church?.id)
+        page.endEdit()
+        XCTAssertNil(page.song(song, on: nil, in: store), "Discard dropped it")
+    }
+
+    func testThePageKeepsASongRemovedAfterItsFirstSaveWasAnswered() async {
+        let (store, _, _) = await editOverAPull(firstPull: onlySong(songJSON), was: #""archived":false"#, now: Self.deleted)
+        store.mutate { $0.sync?.renamedSongs = ["typed-holy": self.song] }
+        var typed = mine
+        typed.id = "typed-holy"
+        var session = ChartEditSession(song: typed, marks: [], scope: .all)
+        session.restore(Song(id: "x", title: "Holy", artist: "", key: "D", time: "4/4", bpm: 92, chordPro: "[G]Holy edited"))
+        let page = SongPageModel()
+        page.beginEdit(session, in: store.account?.church?.id)
+        XCTAssertEqual(page.song("typed-holy", on: nil, in: store)?.id, song)
+    }
+
+    /// Intent (docs/PRD.md, section 6.6 rule 2: a group's song "is never copied to ... another group"): Save on a page that went on showing
+    /// a song of another group after its library lost it would add it to the group that is open.
+    func testThePageKeepsNoSongThatSaveWouldAddToAnotherGroup() async {
+        let (store, _, session) = await editOverAPull(firstPull: onlySong(songJSON), was: #""archived":false"#, now: Self.deleted)
+        let page = SongPageModel()
+        page.beginEdit(session, in: UUID(uuidString: "0E0E2D0B-6C5C-4B53-9D34-0B9B1B1F2A11"))
+        XCTAssertNil(page.song(song, on: nil, in: store), "a song of another group")
+    }
+
+    /// Intent (docs/TECH-SPEC.md, section 6): Edit chart asks "before anything is sent", a mark made in the same sitting too.
+    func testAMarkOnASongATeammateDeletedIsNotSent() async {
+        let (store, _, first) = await editOverAPull(
+            firstPull: onlySong(songJSON), mine: "Oh [D]Holy", was: #""archived":false"#, now: Self.deleted)
+        var session = first
+        session.setSide(.me)
+        session.setMark(.play("G"), on: ChartChordTarget(anchor: InkAnchor(section: 0, line: 0, segment: 1), chord: "D", mark: nil, offset: 3))
+        XCTAssertTrue(session.marksChanged)
+        XCTAssertEqual(store.saveChart(&session), .asked)
+        XCTAssertEqual(store.outbox, [])
+    }
+
+    /// Intent: "Bring mine back on a removed song gives the new song the person's chord marks, added chords, notes and drawings of the old one",
+    /// the ones made in the edit that asked included.
+    func testBringMineBackKeepsWhatWasMarkedInTheEditThatAsked() async throws {
+        let (store, _, first) = await editOverAPull(
+            firstPull: onlySong(songJSON.replacingOccurrences(of: "[D]Holy", with: "[D]Holy [G]Lord God")), mine: "[D]Ho[A]ly [G]Lord God",
+            was: #""archived":false"#, now: Self.deleted)
+        let onLord = InkGroup(anchor: InkAnchor(section: 0, line: 0, segment: 1), drawing: Data([1]))
+        store.mutate { $0.ink[self.song] = [InkLayer(key: "D", capo: 0, lyricsOnly: false, groups: [onLord])] }
+        var session = first
+        session.setSide(.me)
+        session.setMark(.play("C"), on: ChartChordTarget(anchor: InkAnchor(section: 0, line: 0, segment: 2), chord: "G", mark: nil, offset: 5))
+        session.addPersonalChord("Em", at: ChartWordTarget(anchor: InkAnchor(section: 0, line: 0, segment: 2), offset: 10, text: "God"))
+        XCTAssertEqual(store.saveChart(&session), .asked)
+
+        store.resolve(try XCTUnwrap(store.conflicts.first), choosing: .mine)
+        let new = try XCTUnwrap(store.state.customSongs.first { $0.chordPro.contains("Ho[A]ly") }).id
+        XCTAssertEqual(store.marks(new).map(\.chord), ["G"])
+        XCTAssertEqual(store.marks(new).map(\.kind), [.play("C")])
+        XCTAssertEqual(store.addedChords(new).map(\.chord), ["Em"])
+        XCTAssertEqual(store.inkLayers(new).flatMap(\.groups).map(\.anchor.segment), [2], "the drawing stays by Lord, now the line's third piece")
+        XCTAssertEqual(store.outbox, [.song(new)], "nothing is sent for the removed song")
+    }
+
+    /// A leader whose Edit chart stayed open after a Save the server refused, since a teammate had saved the song and archived it by then. The
+    /// leader brings their version back, and the page turns to the new song (`SongPageHooks`). `opened` is the version Edit chart opened on.
+    private func editLeftOpenOnASongBroughtBack(opened: Int) async throws -> (Store, SyncEngine, SongPageModel, posts: () -> Int) {
+        func version(_ number: Int, _ json: String) -> String { json.replacingOccurrences(of: #""version":1"#, with: #""version":\#(number)"#) }
+        let (store, _, engine) = await signedIn(changes: onlySong(version(opened, songJSON)))
+        await engine.syncNow()
+        let page = SongPageModel()
+        page.beginEdit(
+            ChartEditSession(song: store.song(song)!, marks: [], scope: .all, base: store.state.sync?.songVersions[song]), in: store.account?.church?.id)
+        let chord = ChartChordTarget(anchor: InkAnchor(section: 0, line: 0, segment: 0), chord: "D", mark: nil, offset: 0)
+        page.withEdit { $0.changeChord(chord, to: "A") }
+        page.save(in: store)
+        XCTAssertNotNil(page.edit, "Edit chart stays open after a Save that nothing stood in the way of")
+
+        let archived = version(opened + 1, songJSON).replacingOccurrences(of: #""archived":false"#, with: #""archived":true"#)
+        SyncStub.routes["PUT churches/\(church)/songs/\(song)"] = { _ in
+            (409, #"{"message":"The song changed on the server","server":\#(archived)}"#)
+        }
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, self.onlySong(archived)) }
+        nonisolated(unsafe) var posts = 0
+        SyncStub.routes["POST churches/\(church)/songs"] = { body in
+            posts += 1
+            return (200, storedSong(from: body, id: Self.created))
+        }
+        await engine.syncNow()
+        let question = try XCTUnwrap(store.conflicts.first)
+        XCTAssertEqual(question.state, .songGone)
+        store.resolve(question, choosing: .mine)
+        page.pageTurned(to: try XCTUnwrap(store.librarySongs.first { $0.song.chordPro.contains("[A]Holy") }).id)
+        await engine.syncNow()
+        return (store, engine, page, { posts })
+    }
+
+    private static let created = "BBBBBBBB-0000-4000-8000-000000000001"
+
+    /// Intent: after Bring mine back "the open song page shows the person's version that came back". Edit chart open on that page edits what it
+    /// shows, where the next Save once asked about the removed song again and could bring it back a second time.
+    func testEditChartLeftOpenGoesOnAsAnEditOfTheSongBroughtBack() async throws {
+        let (store, engine, page, posts) = try await editLeftOpenOnASongBroughtBack(opened: 1)
+        nonisolated(unsafe) var sent: [String: Any] = [:]
+        SyncStub.routes["PUT churches/\(church)/songs/\(Self.created)"] = { body in
+            sent = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+            return (200, storedSong(from: body, id: Self.created, version: 2))
+        }
+        page.withEdit { $0.changeChord(ChartChordTarget(anchor: InkAnchor(section: 0, line: 0, segment: 0), chord: "A", mark: nil, offset: 0), to: "E") }
+        page.save(in: store)
+        await engine.syncNow()
+
+        XCTAssertEqual(store.conflicts, [], "nobody else changed the new song")
+        XCTAssertEqual((sent["chordpro"] as? String)?.contains("[E]Holy"), true)
+        XCTAssertEqual(sent["baseVersion"] as? Int, 1)
+        XCTAssertEqual(posts(), 1, "one new song")
+        XCTAssertEqual(store.librarySongs.filter { $0.song.title == "Holy" }.map(\.id), [Self.created])
+        XCTAssertEqual(store.song(song)?.chordPro.contains("[D]Holy"), true, "the removed song, which past dates may play, stays as it was")
+    }
+
+    /// Intent (docs/ARCHITECTURE.md, R3): "A save never replaces a teammate's version of a song that the person who saved was not shown". The new
+    /// song counts its versions from 1 again, so it can reach the number Edit chart opened the removed song on.
+    func testEditChartLeftOpenAsksOverATeammatesChangeToTheSongBroughtBack() async throws {
+        let (store, engine, page, _) = try await editLeftOpenOnASongBroughtBack(opened: 2)
+        let teams = songJSON.replacingOccurrences(of: song, with: Self.created).replacingOccurrences(of: #""version":1"#, with: #""version":2"#)
+            .replacingOccurrences(of: "[D]Holy", with: "[D]Holy theirs")
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, self.onlySong(teams)) }
+        await engine.syncNow()
+        page.withEdit { $0.changeChord(ChartChordTarget(anchor: InkAnchor(section: 0, line: 0, segment: 0), chord: "A", mark: nil, offset: 0), to: "E") }
+        page.save(in: store)
+
+        XCTAssertEqual(store.conflicts.first?.id, Self.created, "the leader was not shown the teammate's words")
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertEqual(store.song(Self.created)?.chordPro.contains("Holy theirs"), true)
     }
 
     func testUseMineAfterThatIsSentOnTheTeammatesVersion() async {

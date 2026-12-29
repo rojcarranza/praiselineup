@@ -32,8 +32,7 @@ public struct LibrarySong: Identifiable, Sendable {
 /// The library a new song is saved in (`Store.newSongHome`).
 public enum SongHome: Hashable, Sendable {
     case mine
-    /// nil is the sample church, which no account holds.
-    case group(UUID?)
+    case group(UUID)
 }
 
 extension LibrarySong {
@@ -43,7 +42,7 @@ extension LibrarySong {
         switch owner {
         case .mine, .starter: true
         case .catalog: false
-        case .group: home == .group(groupID)
+        case .group: groupID.map { home == .group($0) } ?? false
         }
     }
 }

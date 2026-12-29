@@ -57,13 +57,16 @@ enum NotificationKind: String, CaseIterable, Identifiable, Codable {
     }
 }
 
-/// Which kinds this person muted, saved on the device.
+/// Which kinds this person muted, and this phone's push token while they are signed in, saved on the device.
 @Observable
 final class NotificationSettings {
     private let defaults: UserDefaults
     private static let key = "mutedNotificationKinds"
+    private static let tokenKey = "pushToken"
 
     private(set) var muted: Set<NotificationKind>
+    /// Apple's token as the last launch knew it; `PushModel` is its only writer.
+    var pushToken: String? { defaults.string(forKey: Self.tokenKey) }
 
     init(defaults: UserDefaults = DataRoot.defaults) {
         self.defaults = defaults
@@ -77,10 +80,13 @@ final class NotificationSettings {
         defaults.set(muted.map(\.rawValue).sorted(), forKey: Self.key)
     }
 
+    func keepPushToken(_ token: String?) { defaults.set(token, forKey: Self.tokenKey) }
+
     /// This device is erased (`DeviceErase`): no kind is muted, as on a new install. `PushModel.mutesChanged` tells the registration.
     func forget() {
         muted = []
         defaults.removeObject(forKey: Self.key)
+        defaults.removeObject(forKey: Self.tokenKey)
     }
 
     /// The push is shown unless its kind is muted.

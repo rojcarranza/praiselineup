@@ -126,7 +126,7 @@ struct GroupGettingStartedCard: View {
                 store.pendingAddGroup = store.account?.church?.id
             }
         case .choosePlayers, .planDate, .seeSchedule: onRoute(.schedule)
-        case .buildSetlist, .publish: onRoute(.lineupEditor)
+        case .buildSetlist, .publish: onRoute(.lineupEditor(FormGroup(store)))
         case .openSong: if let first = store.lineup.first { onRoute(.song(first.id)) }
         case .markReady: if let song = store.lineup.first(where: { !store.isReady($0.id) }) ?? store.lineup.first { onRoute(.song(song.id)) }
         case .playStage: onStage()

@@ -11,6 +11,12 @@
 (*   R29  A phone with nothing left to send that has read the server since *)
 (*        its last change shows the feed the server holds.                 *)
 (*                                                                         *)
+(* And one the change that waits needs (docs/TECH-SPEC.md, Sync):          *)
+(*                                                                         *)
+(*   MineStays  A date this person changed, whose change waits or is on    *)
+(*              its way, is shown as they left it, also while another      *)
+(*              group is open.                                             *)
+(*                                                                         *)
 (* What the words mean here:                                               *)
 (*                                                                         *)
 (*   Left to send  A change waits or is on its way, or was refused and     *)
@@ -29,16 +35,24 @@
 (*                 purpose and left out.                                   *)
 (*                                                                         *)
 (* It covers SyncEngine.round, flush and pull, Store.refuseSending,        *)
-(* SavedState.applyChanges, applyEvents and applyFeed, Store.remove,       *)
-(* Store.open(group:) and AccountModel.refreshGroups.                      *)
+(* SavedState.applyChanges, applyDateList, applyEvents and applyFeed,      *)
+(* Store.remove, Store.open(group:) and AccountModel.refreshGroups.        *)
+(*                                                                         *)
+(* The app keeps in `DateList` whether the whole date list is due, apart   *)
+(* from the count the next read asks from. Here both are `since`: 0 is due.*)
+(*                                                                         *)
+(* A date made here has an id of the phone's own until the server answers  *)
+(* its first save. When that answer was lost, a read can bring the         *)
+(* server's copy of it, which the phone shows beside its own (`beside`).   *)
 (*                                                                         *)
 (* A row of `Dates` is a date or a church event: the two are sent, refused *)
 (* and read the same way, but an event has no part and no draft.           *)
 (*                                                                         *)
 (* Left out: two groups at once (the group here is the open one or it is   *)
-(* not), a group opened while a round runs, setlists, a marked row the     *)
-(* person then deletes or sends again, a post the server refuses, an       *)
-(* update the app needs, and signing out (SessionGroups).                  *)
+(* not), a group opened while a round runs, setlists, a change made        *)
+(* between the two requests of one read (what changed, then the whole      *)
+(* date list), a post the server refuses, an update the app needs, and     *)
+(* signing out (SessionGroups).                                            *)
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets
 
@@ -71,7 +85,8 @@ VARIABLES
     posts,      \* server: "none", "there" or "gone"
     postsAt,    \* server: the feed's last change
     rows,       \* phone: [is, words, part]; "local" has never been answered by the server, "marked" was refused
-    tried,      \* phone: the words a new date's first save went with, 0 for not tried
+    tried,      \* phone: the words a new date's first save went with, 0 for not tried or once it was answered
+    beside,     \* phone: the server's copy of a date the phone does not know to be its own
     home,       \* phone: Home's own list of this group's dates while another group is open
     feed,       \* phone: "none", "local" or "held" for each post
     removed,    \* phone: posts this person removed here
@@ -88,7 +103,7 @@ VARIABLES
     words,      \* counts edits, so each has words of its own
     spent       \* how often each bounded thing happened
 
-vars == <<clock, dates, group, posts, postsAt, rows, tried, home, feed, removed, queue, sending, knows, since, open, round, full, answer,
+vars == <<clock, dates, group, posts, postsAt, rows, tried, beside, home, feed, removed, queue, sending, knows, since, open, round, full, answer,
           leftOut, read, words, spent>>
 server == <<clock, dates, group, posts, postsAt>>
 
@@ -101,6 +116,7 @@ Init ==
     /\ postsAt = 1
     /\ rows = [d \in Dates |-> IF d = "old" THEN [is |-> "held", words |-> 1, part |-> Nobody] ELSE NoRow]
     /\ tried = [d \in Dates |-> 0]
+    /\ beside = [d \in Dates |-> NoRow]
     /\ home = [d \in Dates |-> NoRow]
     /\ feed = [p \in Posts |-> IF p = "theirs" THEN "held" ELSE "none"]
     /\ removed = {}
@@ -133,12 +149,16 @@ ShownPosts == {p \in Posts : feed[p] /= "none" /\ p \notin removed}
 HeldPosts == {p \in Posts : posts[p] = "there"}
 
 Ops(row) == {op \in queue \cup {sending} : op.row = row}
+\* The date goes by the phone's own id: its first save was not answered, and it may be deleted here meanwhile.
+Own(d) == rows[d].is \in {"local", "marked"} \/ (rows[d].is = "none" /\ tried[d] /= 0)
+SaveWaits(d) == \E op \in queue : op.row = d /\ op.is = "save"
 LeftToSend == queue /= {} \/ sending /= NoSend
 LastDate == CHOOSE at \in {dates[d].at : d \in Dates} : \A d \in Dates : dates[d].at <= at
 
 TypeOK ==
     /\ \A d \in Dates : /\ dates[d].is \in {"none", "there", "gone"} /\ rows[d].is \in {"none", "local", "held", "marked"}
                           /\ home[d].is \in {"none", "local", "held", "marked"} /\ {dates[d].part, rows[d].part} \subseteq {Nobody, Newcomer}
+                          /\ (rows[d].is = "marked" => Ops(d) = {}) /\ (beside[d] /= NoRow => Own(d))
     /\ \A p \in Posts : posts[p] \in {"none", "there", "gone"} /\ feed[p] \in {"none", "local", "held"}
     /\ removed \subseteq Posts
     /\ since \in 0..clock
@@ -147,6 +167,8 @@ TypeOK ==
 R28 ==
     (~LeftToSend /\ (\A d \in Dates : rows[d].is /= "marked") /\ read.dates >= LastDate /\ read.dates >= group.at /\ read.group >= group.at)
         => \A d \in Dates : Shown(d) = Held(d)
+
+MineStays == \A d \in Dates : Ops(d) /= {} => Shown(d) = Seen(rows[d])
 
 R29 ==
     (~LeftToSend /\ open /\ read.feed >= postsAt) => ShownPosts = HeldPosts
@@ -159,7 +181,7 @@ TheirDate(d, row) ==
     /\ Spend("theirs")
     /\ clock' = clock + 1
     /\ dates' = [dates EXCEPT ![d] = [row EXCEPT !.at = clock + 1]]
-    /\ UNCHANGED <<group, posts, postsAt, rows, tried, home, feed, removed, queue, sending, knows, since, open, round, full, answer, leftOut, read>>
+    /\ UNCHANGED <<group, posts, postsAt, rows, tried, beside, home, feed, removed, queue, sending, knows, since, open, round, full, answer, leftOut, read>>
 
 TheirEdit(d) == dates[d].is = "there" /\ words' = words + 1 /\ TheirDate(d, [dates[d] EXCEPT !.words = words + 1])
 TheirAssign(d) == dates[d].is = "there" /\ group.joined /\ dates[d].part = Nobody /\ UNCHANGED words /\ TheirDate(d, [dates[d] EXCEPT !.part = Newcomer])
@@ -175,7 +197,7 @@ TheirGroup(now) ==
     /\ Spend("theirs")
     /\ clock' = clock + 1
     /\ group' = [now EXCEPT !.at = clock + 1]
-    /\ UNCHANGED <<dates, posts, postsAt, rows, tried, home, feed, removed, queue, sending, knows, since, open, round, full, answer, leftOut, read, words>>
+    /\ UNCHANGED <<dates, posts, postsAt, rows, tried, beside, home, feed, removed, queue, sending, knows, since, open, round, full, answer, leftOut, read, words>>
 Join == ~group.joined /\ TheirGroup([group EXCEPT !.joined = TRUE])
 NewRole == TheirGroup([group EXCEPT !.leads = ~group.leads])
 
@@ -185,7 +207,7 @@ TheirPost ==
     /\ \E p \in Posts : posts[p] = "there" /\ posts' = [posts EXCEPT ![p] = "gone"]
     /\ clock' = clock + 1
     /\ postsAt' = clock + 1
-    /\ UNCHANGED <<dates, group, rows, tried, home, feed, removed, queue, sending, knows, since, open, round, full, answer, leftOut, read, words>>
+    /\ UNCHANGED <<dates, group, rows, tried, beside, home, feed, removed, queue, sending, knows, since, open, round, full, answer, leftOut, read, words>>
 
 Theirs == (\E d \in Dates : TheirEdit(d) \/ TheirAssign(d) \/ TheirRemove(d) \/ TheirPublish(d)) \/ TheirDraft \/ Join \/ NewRole \/ TheirPost
 
@@ -193,14 +215,18 @@ Theirs == (\E d \in Dates : TheirEdit(d) \/ TheirAssign(d) \/ TheirRemove(d) \/ 
 (* What the person does, also while a round runs. Only a leader's screens change dates.*)
 
 MyDate == /\ open /\ knows.leads /\ May("mine", MaxMine) /\ Spend("mine")
-          /\ UNCHANGED <<server, tried, home, feed, removed, sending, knows, since, open, round, full, answer, leftOut, read>>
+          /\ UNCHANGED <<server, tried, beside, home, feed, removed, sending, knows, since, open, round, full, answer, leftOut, read>>
 
 Plan == rows["new"].is = "none" /\ dates["new"].is = "none" /\ tried["new"] = 0 /\ Ops("new") = {}
         /\ rows' = [rows EXCEPT !["new"] = [is |-> "local", words |-> words + 1, part |-> Nobody]]
         /\ words' = words + 1 /\ queue' = queue \cup {[is |-> "save", row |-> "new", heard |-> "none"]} /\ MyDate
-Edit(d) == rows[d].is \in {"held", "local"}
-        /\ rows' = [rows EXCEPT ![d].words = words + 1]
+\* An edit of a marked date sends it again, with the key of its first save, and so does Save with nothing edited.
+Edit(d) == rows[d].is /= "none"
+        /\ rows' = [rows EXCEPT ![d].words = words + 1, ![d].is = IF @ = "marked" THEN "local" ELSE @]
         /\ words' = words + 1 /\ queue' = queue \cup {[is |-> "save", row |-> d, heard |-> "none"]} /\ MyDate
+Resend(d) == rows[d].is = "marked"
+        /\ rows' = [rows EXCEPT ![d].is = "local"]
+        /\ UNCHANGED words /\ queue' = queue \cup {[is |-> "save", row |-> d, heard |-> "none"]} /\ MyDate
 \* A new date whose first save never went is only dropped. One whose first save went may be on the server: the save goes on, then the removal.
 Remove(d) == rows[d].is \in {"held", "local"}
         /\ rows' = [rows EXCEPT ![d] = NoRow]
@@ -211,13 +237,19 @@ Remove(d) == rows[d].is \in {"held", "local"}
                           ELSE {[is |-> "save", row |-> d, heard |-> "none"], [is |-> "remove", row |-> d, heard |-> "none"]})
         /\ UNCHANGED words /\ MyDate
 
+\* Whoever made a marked date can delete it, also once they no longer lead. The server's copy of it, where a read brought one, stays.
+Discard(d) == rows[d].is = "marked"
+        /\ rows' = [rows EXCEPT ![d] = beside[d]] /\ beside' = [beside EXCEPT ![d] = NoRow] /\ tried' = [tried EXCEPT ![d] = 0]
+        /\ open /\ May("mine", MaxMine) /\ Spend("mine")
+        /\ UNCHANGED <<server, home, feed, removed, queue, sending, knows, since, open, round, full, answer, leftOut, read, words>>
+
 \* A ready mark or a can't make it answer, which goes with a date and changes nothing of the date itself.
 Mark(d) == rows[d].is = "held" /\ queue' = queue \cup {[is |-> "mark", row |-> d, heard |-> "none"]} /\ UNCHANGED <<rows, words>>
         /\ open /\ May("mine", MaxMine) /\ Spend("mine")
-        /\ UNCHANGED <<server, tried, home, feed, removed, sending, knows, since, open, round, full, answer, leftOut, read>>
+        /\ UNCHANGED <<server, tried, beside, home, feed, removed, sending, knows, since, open, round, full, answer, leftOut, read>>
 
 MyPost == /\ open /\ May("myPosts", MaxMyPosts) /\ Spend("myPosts")
-          /\ UNCHANGED <<server, rows, tried, home, sending, knows, since, open, round, full, answer, leftOut, read, words>>
+          /\ UNCHANGED <<server, rows, tried, beside, home, sending, knows, since, open, round, full, answer, leftOut, read, words>>
 Write == feed["mine"] = "none" /\ posts["mine"] = "none" /\ Ops("mine") = {} /\ "mine" \notin removed
         /\ feed' = [feed EXCEPT !["mine"] = "local"] /\ queue' = queue \cup {[is |-> "post", row |-> "mine", heard |-> "none"]}
         /\ UNCHANGED removed /\ MyPost
@@ -228,20 +260,20 @@ Withdraw(p) == feed[p] /= "none" /\ p \notin removed /\ (p = "mine" \/ knows.lea
               ELSE removed' = removed \cup {p} /\ queue' = queue \cup {[is |-> "removePost", row |-> p, heard |-> "none"]} /\ UNCHANGED feed)
         /\ MyPost
 
-Mine == Plan \/ (\E d \in Dates : Edit(d) \/ Remove(d) \/ Mark(d)) \/ Write \/ \E p \in Posts : Withdraw(p)
+Mine == Plan \/ (\E d \in Dates : Edit(d) \/ Resend(d) \/ Remove(d) \/ Discard(d) \/ Mark(d)) \/ Write \/ \E p \in Posts : Withdraw(p)
 
 \* The person opens another group, or this one again. What Home lists of a group left is what the group showed.
 Switch ==
     /\ round = "none" /\ May("switches", MaxSwitches) /\ Spend("switches")
     /\ open' = ~open
     /\ home' = [d \in Dates |-> IF open THEN rows[d] ELSE NoRow]
-    /\ UNCHANGED <<server, rows, tried, feed, removed, queue, sending, knows, since, round, full, answer, leftOut, read, words>>
+    /\ UNCHANGED <<server, rows, tried, beside, feed, removed, queue, sending, knows, since, round, full, answer, leftOut, read, words>>
 
 -----------------------------------------------------------------------------
 (* A sync round. *)
 
 Start == round = "none" /\ full' \in BOOLEAN /\ round' = (IF ~open /\ full' THEN "home" ELSE "send") /\ leftOut' = FALSE
-    /\ UNCHANGED <<server, rows, tried, home, feed, removed, queue, sending, knows, since, open, answer, read, words, spent>>
+    /\ UNCHANGED <<server, rows, tried, beside, home, feed, removed, queue, sending, knows, since, open, answer, read, words, spent>>
 
 \* The server takes a change or refuses it. A first save sent again is answered with the date it made. A removal of what is gone is done.
 Send ==
@@ -268,9 +300,11 @@ Send ==
                           ELSE IF deletes THEN [dates EXCEPT ![d].is = "gone", ![d].at = clock + 1] ELSE dates
               /\ posts' = IF postsIt THEN [posts EXCEPT ![d] = "there"] ELSE IF takesIt THEN [posts EXCEPT ![d] = "gone"] ELSE posts
               /\ postsAt' = IF postsIt \/ takesIt THEN clock + 1 ELSE postsAt
-    /\ UNCHANGED <<group, rows, home, feed, removed, knows, since, open, round, full, answer, leftOut, read, words, spent>>
+    /\ UNCHANGED <<group, rows, beside, home, feed, removed, knows, since, open, round, full, answer, leftOut, read, words, spent>>
 
 \* The answer to a save sent again can be a date somebody edited since: words edited here since the first save go again, others are taken.
+\* Where a read brought the server's copy of it, that copy goes, and everything is read again: it can hold a newer part than the answer gave.
+\* While another group is open, Home's list is made again from the rows, so it holds the date under the server's id too.
 HearTaken ==
     /\ sending.heard = "taken"
     /\ LET d == sending.row
@@ -280,23 +314,37 @@ HearTaken ==
        IN /\ rows' = IF first THEN [rows EXCEPT ![d] = [is |-> "held", words |-> IF differs /\ ~editedHere THEN dates[d].words ELSE @.words, part |-> @.part]]
                      ELSE rows
           /\ queue' = IF editedHere THEN queue \cup {[is |-> "save", row |-> d, heard |-> "none"]} ELSE queue
+          /\ home' = IF ~open /\ sending.is = "save" /\ Own(d) THEN rows' ELSE home
           /\ feed' = IF sending.is = "post" /\ feed[d] = "local" THEN [feed EXCEPT ![d] = "held"] ELSE feed
-    /\ UNCHANGED <<removed, since>>
+          /\ IF sending.is = "save" /\ Own(d)
+               THEN /\ tried' = [tried EXCEPT ![d] = 0]
+                    /\ beside' = [beside EXCEPT ![d] = NoRow]
+                    /\ since' = IF beside[d] /= NoRow THEN 0 ELSE since
+               ELSE UNCHANGED <<tried, beside, since>>
+    /\ UNCHANGED removed
 
+\* A refused new date is marked, unless an edit made meanwhile sends it again. One deleted here meanwhile is gone, and the server's copy stays:
+\* its removal has no server id to name, so nothing is sent for it.
 HearRefused ==
     /\ sending.heard = "refused"
     /\ since' = IF RereadsRefused THEN 0 ELSE since
-    /\ LET d == sending.row IN
-          /\ rows' = IF sending.is = "save" /\ rows[d].is = "local" /\ MarksRefused THEN [rows EXCEPT ![d].is = "marked"] ELSE rows
+    /\ LET d == sending.row
+           over == sending.is = "save" /\ Own(d) /\ ~SaveWaits(d)
+           gone == over /\ rows[d].is = "none"
+       IN /\ rows' = IF gone THEN [rows EXCEPT ![d] = beside[d]]
+                     ELSE IF over /\ MarksRefused THEN [rows EXCEPT ![d].is = "marked"] ELSE rows
+          /\ beside' = IF gone THEN [beside EXCEPT ![d] = NoRow] ELSE beside
+          /\ tried' = IF gone THEN [tried EXCEPT ![d] = 0] ELSE tried
+          /\ queue' = IF gone THEN {op \in queue : op.row /= d} ELSE queue
           /\ removed' = IF sending.is = "removePost" /\ ShowsPostAgain THEN removed \ {d} ELSE removed
-    /\ UNCHANGED <<queue, feed>>
+    /\ UNCHANGED <<feed, home>>
 
 Hear ==
     /\ sending /= NoSend
     /\ HearTaken \/ HearRefused
     /\ sending' = NoSend
     /\ read' = IF sending.is \in {"save", "remove", "mark"} THEN [read EXCEPT !.dates = 0] ELSE [read EXCEPT !.feed = 0]
-    /\ UNCHANGED <<server, tried, home, knows, open, round, full, answer, leftOut, words, spent>>
+    /\ UNCHANGED <<server, knows, open, round, full, answer, leftOut, words, spent>>
 
 \* A request or its answer is lost, which ends the round: the change on its way waits again.
 Lose ==
@@ -305,12 +353,12 @@ Lose ==
     /\ queue' = IF sending = NoSend THEN queue ELSE queue \cup {[sending EXCEPT !.heard = "none"]}
     /\ sending' = NoSend
     /\ answer' = NoAnswer
-    /\ UNCHANGED <<server, rows, tried, home, feed, removed, knows, since, open, full, leftOut, read, words>>
+    /\ UNCHANGED <<server, rows, tried, beside, home, feed, removed, knows, since, open, full, leftOut, read, words>>
 
 Sent ==
     /\ round = "send" /\ sending = NoSend /\ queue = {}
     /\ round' = (IF ~open THEN "none" ELSE IF full THEN "group" ELSE "ask")
-    /\ UNCHANGED <<server, rows, tried, home, feed, removed, queue, sending, knows, since, open, full, answer, leftOut, read, words, spent>>
+    /\ UNCHANGED <<server, rows, tried, beside, home, feed, removed, queue, sending, knows, since, open, full, answer, leftOut, read, words, spent>>
 
 \* The members and this person's role. The dates this round asks for next are the ones that count as read with them.
 ReadGroup ==
@@ -319,7 +367,7 @@ ReadGroup ==
     /\ read' = [read EXCEPT !.group = clock, !.dates = 0]
     /\ since' = IF ReadsWhole THEN 0 ELSE since
     /\ round' = "ask"
-    /\ UNCHANGED <<server, rows, tried, home, feed, removed, queue, sending, open, full, answer, leftOut, words, spent>>
+    /\ UNCHANGED <<server, rows, tried, beside, home, feed, removed, queue, sending, open, full, answer, leftOut, words, spent>>
 
 \* What changed since the last read, or everything. A date gone is told as gone; a draft is not told to a member at all.
 Ask ==
@@ -328,20 +376,21 @@ Ask ==
        IN answer' = [is |-> "dates", whole |-> since = 0, at |-> clock,
                      rows |-> [d \in Dates |-> IF ~tells(d) THEN NoRow ELSE [is |-> IF dates[d].is = "gone" THEN "gone" ELSE "held",
                                                                             words |-> dates[d].words, part |-> dates[d].part]]]
-    /\ UNCHANGED <<server, rows, tried, home, feed, removed, queue, sending, knows, since, open, round, full, leftOut, read, words, spent>>
+    /\ UNCHANGED <<server, rows, tried, beside, home, feed, removed, queue, sending, knows, since, open, round, full, leftOut, read, words, spent>>
 
 Named(part) == IF part = Newcomer /\ ~knows.joined THEN Nobody ELSE part
 
 TakeDates ==
     /\ answer.is = "dates"
-    /\ LET waits(d) == Ops(d) /= {} \/ rows[d].is = "marked"
+    /\ LET waits(d) == Ops(d) /= {} /\ ~Own(d)
            told(d) == answer.rows[d].is /= "none"
-           drops(d) == answer.rows[d].is = "gone" \/ (~told(d) /\ answer.whole /\ ReadsWhole /\ rows[d].is = "held")
+           drops(d) == answer.rows[d].is = "gone" \/ (~told(d) /\ answer.whole /\ ReadsWhole)
            out == \E d \in Dates : told(d) /\ waits(d)
-       IN /\ rows' = [d \in Dates |-> IF waits(d) THEN rows[d]
-                                      ELSE IF drops(d) THEN NoRow
-                                      ELSE IF told(d) THEN [is |-> "held", words |-> answer.rows[d].words, part |-> Named(answer.rows[d].part)]
-                                      ELSE rows[d]]
+           after(d, row) == IF drops(d) THEN NoRow
+                            ELSE IF told(d) THEN [is |-> "held", words |-> answer.rows[d].words, part |-> Named(answer.rows[d].part)]
+                            ELSE row
+       IN /\ rows' = [d \in Dates |-> IF waits(d) \/ Own(d) THEN rows[d] ELSE after(d, rows[d])]
+          /\ beside' = [d \in Dates |-> IF Own(d) THEN after(d, beside[d]) ELSE NoRow]
           /\ leftOut' = out
           \* A light round ends here.
           /\ since' = IF full \/ (out /\ AsksAgain) THEN since ELSE answer.at
@@ -357,20 +406,24 @@ AskFeed ==
     /\ round' = "takeFeed"
     /\ read' = [read EXCEPT !.feed = clock]
     /\ feed' = [p \in Posts |-> IF feed[p] = "local" /\ posts[p] = "none" THEN "local" ELSE IF posts[p] = "there" THEN "held" ELSE "none"]
-    /\ UNCHANGED <<server, rows, tried, home, removed, queue, sending, knows, since, open, full, leftOut, words, spent>>
+    /\ UNCHANGED <<server, rows, tried, beside, home, removed, queue, sending, knows, since, open, full, leftOut, words, spent>>
 
 EndRound ==
     /\ round = "takeFeed"
     /\ since' = IF leftOut /\ AsksAgain THEN since ELSE answer.at
     /\ round' = "none"
     /\ answer' = NoAnswer
-    /\ UNCHANGED <<server, rows, tried, home, feed, removed, queue, sending, knows, open, full, leftOut, read, words, spent>>
+    /\ UNCHANGED <<server, rows, tried, beside, home, feed, removed, queue, sending, knows, open, full, leftOut, read, words, spent>>
+
+HomeTakes(d) == IF Ops(d) /= {} \/ Own(d) THEN home[d] ELSE Held(d)
 
 \* A full round while another group is open reads this one's members and whole date list for Home.
 ReadHome ==
     /\ round = "home"
-    /\ home' = [d \in Dates |-> IF Ops(d) /= {} \/ rows[d].is = "marked" THEN home[d] ELSE Held(d)]
-    /\ rows' = IF KeepsHomesRead THEN [d \in Dates |-> IF Ops(d) /= {} \/ rows[d].is = "marked" THEN rows[d] ELSE Held(d)] ELSE rows
+    /\ LET stays(d) == Ops(d) /= {} \/ Own(d) IN
+          /\ home' = [d \in Dates |-> HomeTakes(d)]
+          /\ rows' = IF KeepsHomesRead THEN [d \in Dates |-> IF stays(d) THEN rows[d] ELSE Held(d)] ELSE rows
+          /\ beside' = IF KeepsHomesRead THEN [d \in Dates |-> IF Own(d) THEN Held(d) ELSE NoRow] ELSE beside
     /\ knows' = [joined |-> group.joined, leads |-> group.leads]
     /\ read' = [read EXCEPT !.dates = clock, !.group = clock]
     /\ since' = IF ReadsWhole THEN 0 ELSE since

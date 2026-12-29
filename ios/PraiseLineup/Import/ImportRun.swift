@@ -129,9 +129,10 @@ final class ImportRunHost {
     @ObservationIgnored private var stopper: ImportStop?
 
     /// Starts a run unless one is going; says whether it started. `work` reads off the main thread, hearing progress and the stop.
+    /// `existing` answers with a library's songs, and the run asks it for its own target's.
     @discardableResult
     func start(
-        _ progress: ImportProgress, target: AddTarget, existing: @escaping @MainActor () -> [Song],
+        _ progress: ImportProgress, target: AddTarget, existing: @escaping @MainActor (AddTarget) -> [Song],
         work: @escaping @Sendable (ImportStop, @escaping @Sendable (Int, Int) -> Void) async -> [ImportCandidate]
     ) -> Bool {
         let id = UUID()
@@ -147,7 +148,7 @@ final class ImportRunHost {
             await MainActor.run { [weak self] in
                 guard let self else { return }
                 // The marks "In library" come from the songs held now, so a song that arrived by sync during the read is not offered as new.
-                send(.finished(id: id, review: SongImport.review(candidates, existing: existing()), opensNow: opensNow()))
+                send(.finished(id: id, review: SongImport.review(candidates, existing: existing(target)), opensNow: opensNow()))
             }
         }
         return true

@@ -3,7 +3,7 @@
 // values kept on the phone through an offline relaunch until a sign-out; a switch reads off in an app older than its
 // minimum version, for a group set apart too; empty and whitespace-only config values are trimmed and sent as nil to
 // clear them; a save after a failed config read sends nothing, the owner's page reads the minimum the server applies
-// again after a save, and a failed counts read says so)
+// again after a save, a failed counts read says so, and an older status that comes last is dropped)
 
 import XCTest
 
@@ -68,6 +68,22 @@ final class AppStatusTests: XCTestCase {
         let (_, again) = await signedIn(owner: false)
         await again.refresh()
         XCTAssertTrue(again.visibleAnnouncements.isEmpty, "a closed announcement stays closed on the next launch")
+    }
+
+    /// Intent (#1575): of two reads on their way at once, the phone keeps what the newer one says. Signing in and coming back to the app each read.
+    func testAnOlderStatusThatComesLastIsDropped() async {
+        let (_, model) = await signedIn(owner: false, status: status(maintenance: "Saving is off until 6 PM."))
+        let older = StubServer.routes["GET app-status"]
+        StubServer.hold("GET app-status")
+        let first = Task { await model.refresh() }
+        await StubServer.waitUntilHeld("GET app-status")
+        StubServer.stopHolding("GET app-status")
+        StubServer.routes["GET app-status"] = (200, status())
+        await model.refresh()
+        StubServer.routes["GET app-status"] = older
+        StubServer.release("GET app-status")
+        await first.value
+        XCTAssertNil(model.maintenanceMessage)
     }
 
     func testAnAnnouncementThatHasEndedIsNotShown() async {

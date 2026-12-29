@@ -2,25 +2,29 @@
 
 A spec here describes one part of the app as a set of moves: a tap, a request that leaves, an answer that comes, comes late or is lost, a second phone, a sign-out.
 The checker TLC then plays every order of those moves within small bounds, such as two leaders and three edits, and tries to break the rules the spec states.
-A spec moves to `proofs/tla/` with the first [build plan](../BUILD-PLAN.md) piece that proves one of its rules, as [SongSync](../../proofs/tla/SongSync.tla), [SessionGroups](../../proofs/tla/SessionGroups.tla), [PushRegistration](../../proofs/tla/PushRegistration.tla), [GroupContent](../../proofs/tla/GroupContent.tla), [DatesAndFeed](../../proofs/tla/DatesAndFeed.tla), [SoundSession](../../proofs/tla/SoundSession.tla), [TaskSimulators](../../proofs/tla/TaskSimulators.tla) and [AddSongIntake](../../proofs/tla/AddSongIntake.tla) did; [StageOffline](../../proofs/tla/StageOffline.tla) and [StageQuiet](../../proofs/tla/StageQuiet.tla) were written there, and the others are in this folder.
+A spec moves to `proofs/tla/` with the first [build plan](../BUILD-PLAN.md) piece that proves one of its rules, as [SongSync](../../proofs/tla/SongSync.tla), [FollowTheLeader](../../proofs/tla/FollowTheLeader.tla), [SetlistSync](../../proofs/tla/SetlistSync.tla), [FirstSave](../../proofs/tla/FirstSave.tla), [SessionGroups](../../proofs/tla/SessionGroups.tla), [PushRegistration](../../proofs/tla/PushRegistration.tla), [GroupContent](../../proofs/tla/GroupContent.tla), [DatesAndFeed](../../proofs/tla/DatesAndFeed.tla), [SoundSession](../../proofs/tla/SoundSession.tla), [TaskSimulators](../../proofs/tla/TaskSimulators.tla) and [AddSongIntake](../../proofs/tla/AddSongIntake.tla) did; [StageOffline](../../proofs/tla/StageOffline.tla) and [StageQuiet](../../proofs/tla/StageQuiet.tla) were written there, and the others are in this folder.
 There, `R<n>.cfg` and `R<n>.broken.cfg` belong to `scripts/proofs.sh`, and `ios/Tools/check_specs.py` leaves them to it.
 Each `.tla` file opens with its rules in plain words, where each comes from, the code it covers and what it leaves out.
 
 A spec checks the design, not the code.
 A rule that holds here can still be broken by code that does something else than the spec says, so each order that breaks a rule is also played on the app's own code before it counts as a fault.
+A spec in `proofs/tla/` is tied closer: `scripts/proofs.sh` checks its rules and plays its orders on the app's own code, step by step.
 
 ## Run them
 
 ```sh
 python3 ios/Tools/check_specs.py            # every run
 python3 ios/Tools/check_specs.py SongSync   # one spec
+sh scripts/proofs.sh R7 R8                  # the rules proved with FollowTheLeader
 ```
 
 It needs Java 11 or later, and downloads the version of TLC it pins once.
-Every run together takes about 20 minutes, most of it two large runs of `AddSongIntake`; `DatesAndFeed` about five, `SessionGroups` about two, `GroupContent` one to three, and any other spec under a minute.
-`TaskSimulators` took about five before its two runs with two simulators for one task, of 0.9 and 1.5 million states, were added.
-Its two runs with stopped commands (`TaskSimulators-rules-stops*`) are the largest, of 2.2 and 2.9 million states, and take about eight minutes each.
-On a Mac full of builds its largest runs can pass the script's limit of 20 minutes for one run, which it reports as no answer: run those again once the Mac is quieter.
+Every run together took 33 minutes on a busy Mac, four at a time, with two of them stopped by the limit below; most of that is `AddSongIntake`, with four runs of ten minutes or more, and `SetlistSync`, with two.
+Those two, `planned-with-member-two-edits` and `planned-two-leaders-two-edits`, make two changes to the songs beside a tempo, a key and a Ready, which the other runs try with one; they took 6 to 11 and 12 to 17 minutes.
+`TaskSimulators` took about five minutes before its runs with two simulators for one task, of 0.9 and 1.5 million states, and with stopped commands (`TaskSimulators-rules-stops*`), of 2.2 and 2.9 million states, were added.
+The two with stopped commands take about eight minutes each.
+The script stops a run after 20 minutes and fails it.
+On a busy Mac that can happen to the largest ones, `AddSongIntake-planned-two-things` and `AddSongIntake-planned-two-things-links`, which take about 12 minutes on a quiet one and took 23 on a busy one: run a stopped run again by name once the Mac is quiet.
 Each `<Spec>-<run>.cfg` is one run, and its first line says what the run must answer; the script fails on any other answer and on no answer.
 
 | The run's name starts with | What it shows |
@@ -42,32 +46,42 @@ The replay needs Xcode and no simulator: `proofs/cases/app/` is a Swift package 
 ## What the specs found
 
 Each order below broke a rule in the spec and was then played on the app's own code in a unit test or a replay with a stand-in server, where it broke the same rule.
-Each has an issue that holds the test or the order.
+Each has an issue that holds the test or the order, or stands in the file of orders its row names.
 
 | Spec and rule | What happens | Issue |
 | --- | --- | --- |
 | `SongSync`, AsksAboutOthers | Fixed: a save reached the server and its answer was lost, and the app asked the leader to choose between their own words and their own words. | [#1348](https://github.com/rojcarranza/praiselineup/issues/1348) |
 | `SongSync`, RemovedSongLeaves | Fixed: a leader removed a song after the answer to their last save of it was lost, a date their phone had not read played it, and the song came back. | [#1390](https://github.com/rojcarranza/praiselineup/issues/1390) |
 | `SongSync`, PhonesAgree | Fixed: a leader removed a song that a teammate had just changed and a date their phone had not read played: the removal ended, and the song was missing on that leader's phone until somebody changed it again. | [#1392](https://github.com/rojcarranza/praiselineup/issues/1392) |
-| `SongSync`, NoUnseenOverwrite | A leader saves a chord in Edit chart after a teammate saved a new tempo for the song: nothing is asked, and the old tempo comes back for the team. | [#1485](https://github.com/rojcarranza/praiselineup/issues/1485) |
-| `SessionGroups`, R9 | A person who saved a group's song signs out and keeps their own songs: the song's saved versions stay on the phone. | [#1496](https://github.com/rojcarranza/praiselineup/issues/1496) |
-| `SessionGroups`, R11 | Another person of that group then signs in on the phone: the song's Versions shows what the first person saved, and it opens with the first person's capo. | [#1496](https://github.com/rojcarranza/praiselineup/issues/1496) |
+| `SongSync`, NoUnseenOverwrite | Fixed: a leader saved a chord in Edit chart after a teammate saved a new tempo for the song: nothing was asked, and the old tempo came back for the team. | [#1485](https://github.com/rojcarranza/praiselineup/issues/1485) |
+| `SongSync`, R3 | Fixed: a leader saved an order in the Song order sheet after a teammate saved another one while it was open: nothing was said, and the teammate's order was lost. | None; the order is in [`R3.sh`](../../proofs/cases/R3.sh) |
+| `SessionGroups`, R9 | Fixed: a person who saved a group's song signed out and kept their own songs, and the song's saved versions stayed on the phone. | [#1496](https://github.com/rojcarranza/praiselineup/issues/1496) |
+| `SessionGroups`, R11 | Fixed: another person of that group then signed in on the phone, which still held what the first person had saved of the song, and the song opened with the first person's capo. | [#1496](https://github.com/rojcarranza/praiselineup/issues/1496) |
+| `OwnSongsStay`, R30 | Fixed: a person picked Mine for a new song and left one of their two groups before Save: the song went into the other group, and off the phone when they left that one too. | [#1508](https://github.com/rojcarranza/praiselineup/issues/1508) |
+| `OwnSongsStay`, R30 | Fixed: a person saved a song to Mine from the share panel while the server had ended their sign-in: the song went into the first group that opened after they signed in again, and off the phone when they left it. | [#1508](https://github.com/rojcarranza/praiselineup/issues/1508) |
 | `SetlistSync`, TeamSaveKeepsEdits | Fixed: a leader saved a tempo for the team before their phone had read another leader's setlist edit, and that edit was taken back. | [#1349](https://github.com/rojcarranza/praiselineup/issues/1349) |
 | `SetlistSync`, TeamSaveKeepsEdits | Fixed: the same for a key saved for the team. | [#1367](https://github.com/rojcarranza/praiselineup/issues/1367) |
 | `SetlistSync`, PhonesAgree | Fixed: a person taps Ready while a leader's change to that date is on its way, and their phone did not show that change until somebody changed the date again. | [#1350](https://github.com/rojcarranza/praiselineup/issues/1350) |
-| `PushRegistration`, R10 | A person signs out while the connection drops for a moment: the unregister is lost, the sign-in is ended all the same, and their pushes keep coming. | [#1498](https://github.com/rojcarranza/praiselineup/issues/1498) |
-| `PushRegistration`, R10 | A person opens the app again and signs out before Apple has given it the push token: no unregister is ever sent, and their pushes keep coming. | [#1498](https://github.com/rojcarranza/praiselineup/issues/1498) |
-| `GroupContent`, R16 | A new week of practice reminders is on its way to the system when the person leaves the group: the older plan overtakes the newer one, and its last reminders name the group's songs. | [#1523](https://github.com/rojcarranza/praiselineup/issues/1523) |
-| `GroupContent`, R16 | A leader removes a person while they play the group's set: stage mode empties, and the Lock Screen goes on showing the group's song. | [#1524](https://github.com/rojcarranza/praiselineup/issues/1524) |
+| `SetlistSync`, PublishCarriesEdits | Fixed: a leader changed the script note or the link while the setlist said Publishing, after the publish had left or its answer was lost: the team did not get it, and the badge went to Edited. | [`R4.txt`](../../proofs/cases/R4.txt) |
+| `SetlistSync`, AtOnce | Fixed: a leader changed the sets of a published setlist before their phone had read another leader's publish of a note or a link: the server took the old note back and kept the new sets from the team. | [`R4.txt`](../../proofs/cases/R4.txt) |
+| `SetlistSync`, AtOnce | Fixed: a leader changed the sets and the script note with no connection: both went in one request, and the team did not get the sets until the next publish. | [`R4.txt`](../../proofs/cases/R4.txt) |
+| `SetlistRefused`, EditReachesServer | Fixed: a leader changed a setlist before their phone had read that another leader took a song out: the server refused the save, and the change was gone from the phone at the next read. | The orders from `ben remove Holy` on in [`R4.txt`](../../proofs/cases/R4.txt) |
+| `SetlistRefused`, PublishCarriesEdits | Fixed: a publish went on after the server refused the edit before it, so the setlist said Published without the leader's change. | The same orders, and those with `refused` |
+| `GroupContent`, R16 | Fixed: a new week of practice reminders was on its way to the system when the person left the group: the older plan overtook the newer one, and its last reminders named the group's songs. | [#1523](https://github.com/rojcarranza/praiselineup/issues/1523) |
+| `GroupContent`, R16 | Fixed: a leader removed a person while they played the group's set: stage mode emptied, and the Lock Screen went on showing the group's song. | [#1524](https://github.com/rojcarranza/praiselineup/issues/1524) |
 | `GroupContent`, R16 | Fixed: a person signed out, or left a group, on a phone with no free space: the new lists for the widget, the share panel and the reminder could not be written, and the old ones went on naming the group's songs. Reading the code showed it; the spec left a full phone out, and now has one. | [#1593](https://github.com/rojcarranza/praiselineup/issues/1593) |
-| `StageOffline`, R25 | Home lists a new date of a group that is not open; stage mode has no songs to play for it, also with no connection. | [#1542](https://github.com/rojcarranza/praiselineup/issues/1542) |
-| `StageQuiet`, R26 | A sync during a set finds a teammate's newer version of a song the person edited: the question about it closes stage mode and shows in its place. | [#1591](https://github.com/rojcarranza/praiselineup/issues/1591) |
-| `StageQuiet`, AskedAfterwards | Siri starts a set over that question: the set puts it away, and the app does not ask it again after the set. | [#1591](https://github.com/rojcarranza/praiselineup/issues/1591) |
-| `DatesAndFeed`, R28 | A person joins the group and gets a part; the phone reads the date before the members, and the part goes on showing nobody. | [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) |
-| `DatesAndFeed`, R28 | A person is made a leader: a date another leader has not published yet never shows on their phone. Made a member again, they go on seeing it. | [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) |
-| `DatesAndFeed`, R28 | A leader plans a date with no connection and loses the role first: the server refuses the date, and it stays with no Not sent mark. | [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) |
-| `DatesAndFeed`, R28 | Home reads a new time for a date of a group that is not open; opened with no connection, the group shows the old time. | [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) |
-| `DatesAndFeed`, R29 | A leader removes a post with no connection and loses the role first: the server refuses, and the post stays hidden on that phone. | [#1511](https://github.com/rojcarranza/praiselineup/issues/1511) |
+| `StageOffline`, R25 | Fixed: Home listed a new date of a group that was not open; stage mode had no songs to play for it, also with no connection. | [#1542](https://github.com/rojcarranza/praiselineup/issues/1542) |
+| `StageQuiet`, R26 | Fixed: a sync during a set found a teammate's newer version of a song the person edited: the question about it closed stage mode and showed in its place. | [#1591](https://github.com/rojcarranza/praiselineup/issues/1591) |
+| `StageQuiet`, AskedAfterwards | Fixed: Siri started a set over that question. In one try on an iPhone simulator iOS did not put the question back after the set, in later ones it did; the app now asks it again whatever iOS does. | [#1591](https://github.com/rojcarranza/praiselineup/issues/1591) |
+| `DatesAndFeed`, R28 | Fixed: a person joined the group and got a part; the phone read the date before the members, and the part went on showing nobody. | [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) |
+| `DatesAndFeed`, R28 | Fixed: a person was made a leader, and a date another leader had not published yet never showed on their phone. Made a member again, they went on seeing it. | [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) |
+| `DatesAndFeed`, R28 | Fixed: a leader planned a date with no connection and lost the role first: the server refused the date, and it stayed with no Not sent mark. | [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) |
+| `DatesAndFeed`, R28 | Fixed: Home read a new time for a date of a group that is not open; opened with no connection, the group showed the old time. | [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) |
+| `DatesAndFeed`, R29 | Fixed: a leader removed a post with no connection and lost the role first: the server refused, and the post stayed hidden on that phone. | [#1511](https://github.com/rojcarranza/praiselineup/issues/1511) |
+| `DatesAndFeed`, MineStays | Fixed: a person changed their part on a date and opened another group before the change was sent; the read of the first group put the old part back on Home and in Calendar. | [#1581](https://github.com/rojcarranza/praiselineup/issues/1581) |
+| `FollowTheLeader`, R7 | Fixed in the app, and the server's part is still to come: a leader left, opened stage mode again and tapped Lead the team while their exit was still on its way: the exit arrived, and nobody led. | [#1505](https://github.com/rojcarranza/praiselineup/issues/1505) |
+| `PushRegistration`, R10 | Fixed: a person signed out while the connection dropped for a moment: the unregister was lost, the sign-in was ended all the same, and their pushes kept coming. | [#1498](https://github.com/rojcarranza/praiselineup/issues/1498) |
+| `PushRegistration`, R10 | Fixed: a person opened the app again and signed out before Apple had given it the push token: no unregister was ever sent, and their pushes kept coming. | [#1498](https://github.com/rojcarranza/praiselineup/issues/1498) |
 | `PushRegistration`, PushesFollowPerson | Fixed: a second person signed in while the first one's register was on its way, and the phone went on getting the first person's pushes. | [#1351](https://github.com/rojcarranza/praiselineup/issues/1351) |
 | `PushRegistration`, R10 | Fixed: two people signed in and out within one slow register, and the first person's pushes kept coming to a signed-out phone. | [#1352](https://github.com/rojcarranza/praiselineup/issues/1352) |
 | `SessionGroups`, OnlyTheirOwn | Fixed: an answer the last person asked for arrived after the next person signed in, and its groups, role and song settings became theirs. | [#1356](https://github.com/rojcarranza/praiselineup/issues/1356) |
@@ -77,6 +91,10 @@ Each has an issue that holds the test or the order.
 | `AwayDates`, Kept and Reaches | Fixed: a person signed in with no group open, or before the list of their groups was read, changed their away dates; the first sync once a group opened put the older list back, and the change never reached the server. | [#1588](https://github.com/rojcarranza/praiselineup/issues/1588) |
 | `AwayDates`, Kept and Reaches | Fixed: the server ended a person's sign-in and their away dates were changed before they signed in again: the change was filed under nobody and took the kept list's place, so it was gone after signing in, days still waiting to be sent among them. | [#1544](https://github.com/rojcarranza/praiselineup/issues/1544) |
 | `AwayFirstRead`, NeverReplaces | Fixed: a person signed in on a new phone and added an away day before that phone had read their list; the phone sent its own list whole, and the days marked on another phone left the server. | [#1592](https://github.com/rojcarranza/praiselineup/issues/1592) |
+| `SessionGroups`, NewerListStays | Fixed: a leader took a person out of a group while two lists of their groups were on their way, and the older one, coming last, put the group back until the next full sync. | [#1575](https://github.com/rojcarranza/praiselineup/issues/1575) |
+| `SongbookSettings`, Kept | Fixed: a person who began as Just me set another capo on a Songbook song after the server had ended their sign-in; the next sign-in put the older one back. The same for every setting, and while signed in with no group open. | [#1554](https://github.com/rojcarranza/praiselineup/issues/1554) |
+| `SongbookSettings`, Reaches | Fixed: the same with no settings of theirs on the server yet: the capo stayed on that phone and never reached their other devices. | [#1554](https://github.com/rojcarranza/praiselineup/issues/1554) |
+| `SongbookSettings`, OnlyOwn | Fixed: a person set a capo with no connection, their sign-in ended and somebody else signed in: at the first person's next sign-in, the other person's capo went to the server as theirs. | [#1554](https://github.com/rojcarranza/praiselineup/issues/1554) |
 | `SoundSession`, R12 | Fixed: a person left the Tuner page in the moment before its listen began, and the microphone opened with the page gone. | [#1504](https://github.com/rojcarranza/praiselineup/issues/1504) |
 | `SoundSession`, R12 | Fixed: a person put the app behind another one or locked the phone on the Tuner page, and the microphone stayed open, or opened when a call ended there. | [#1504](https://github.com/rojcarranza/praiselineup/issues/1504) |
 | `SoundSession`, R12 | Fixed: a widget or Siri started stage mode over the Tuner page, and the microphone stayed open under it. The spec closed it there and the app did not; a test of the page showed it. | [#1504](https://github.com/rojcarranza/praiselineup/issues/1504) |
@@ -86,24 +104,44 @@ Each has an issue that holds the test or the order.
 | `FirstSave`, AsksAboutEdits | Fixed: a new song's first save lost its answer and another leader changed the song; the phone, where nobody edited it, asked its leader whose words to keep. | [#1399](https://github.com/rojcarranza/praiselineup/issues/1399) |
 | `FirstSave`, RemovalReaches | Fixed: a leader removed a new song a setlist uses before its first save was answered, the answer was still in the library, and the song came back for the whole team. | [#1405](https://github.com/rojcarranza/praiselineup/issues/1405) |
 | `AddSongIntake`, R14 | Fixed: a PDF with one page of text and one page that is a picture of the sheet was read as a whole song, and saved without the picture page's chords. So was a page the reader could make nothing of, and a document's picture. | [#1476](https://github.com/rojcarranza/praiselineup/issues/1476) |
+| `FirstSaves`, R1 | Fixed: a new song or date reached the server and its answer was lost, the server refused it when it was sent again, and the next edit made it there a second time. | [#1484](https://github.com/rojcarranza/praiselineup/issues/1484) |
+| `SetlistSongChange`, R6 | Fixed: a leader changed a song's own key, tempo or time signature after a date was planned with it, and phones that had read the date played the new one while the server, and every phone that read the date later, kept the planned one. | The orders with `songtempo`, `songkey` and `songtime` in [R6.txt](../../proofs/cases/R6.txt) |
+| `NewInAClosedGroup`, StandsOnce | Fixed: a new song or church event lost the answer to its first save and its leader opened another group; the read of the first group put the server's copy beside it. A song kept both rows after the answer. | [#1538](https://github.com/rojcarranza/praiselineup/issues/1538) |
+| `NewInAClosedGroup`, RemovedStaysAway | Fixed: a new song or church event removed on the phone after that lost answer came back with the same read, until the removal was sent. | [#1538](https://github.com/rojcarranza/praiselineup/issues/1538) |
+| `NewInAClosedGroup`, RefusedStays | Fixed: the server refused a new song and its leader opened another group; the read of the first group took the song off the phone, and what they had typed was lost. | [#1550](https://github.com/rojcarranza/praiselineup/issues/1550) |
 
 `AddSongIntake` came with the change that built what it plans, so its `today` runs show Add song as it was before.
 `SoundSession` broke none of its rules until it held the app going behind another one and the wait before a listen starts; the faults it then showed ([#1504](https://github.com/rojcarranza/praiselineup/issues/1504)) are fixed, and its runs `broken-start-waits` and `broken-open-behind` are the app before that.
 It also left out a note played during a call: `broken-note-lets-go` is the app before that was fixed ([#1528](https://github.com/rojcarranza/praiselineup/issues/1528)).
-The three faults `FollowTheLeader` found ([#1353](https://github.com/rojcarranza/praiselineup/issues/1353), [#1354](https://github.com/rojcarranza/praiselineup/issues/1354), [#1355](https://github.com/rojcarranza/praiselineup/issues/1355)) are fixed in the app and the server's live route: the spec now shows them as `broken-*` runs, each with a guard taken out.
-So does `SessionGroups` for [#1356](https://github.com/rojcarranza/praiselineup/issues/1356), [#1357](https://github.com/rojcarranza/praiselineup/issues/1357), [#1358](https://github.com/rojcarranza/praiselineup/issues/1358) and [#1391](https://github.com/rojcarranza/praiselineup/issues/1391): the app drops an answer asked with a sign-in the phone no longer holds, and a list of groups asked for before a join or a leave.
+`FollowTheLeader-today-tap-on-its-way` shows that a tap on Lead the team that is slow on its way counts as made later than it was, so it can take the lead from a later tap; it does so on the app's own code too.
+The three faults `FollowTheLeader` found ([#1353](https://github.com/rojcarranza/praiselineup/issues/1353), [#1354](https://github.com/rojcarranza/praiselineup/issues/1354), [#1355](https://github.com/rojcarranza/praiselineup/issues/1355)) are fixed in the app and the server's live route: the spec now shows them as `R7.broken`, `R8.broken` and `broken-*` runs, each with a guard taken out.
+So does `SessionGroups` for [#1356](https://github.com/rojcarranza/praiselineup/issues/1356), [#1357](https://github.com/rojcarranza/praiselineup/issues/1357), [#1358](https://github.com/rojcarranza/praiselineup/issues/1358), [#1391](https://github.com/rojcarranza/praiselineup/issues/1391) and [#1575](https://github.com/rojcarranza/praiselineup/issues/1575): the app drops an answer asked with a sign-in the phone no longer holds, and a list of groups asked for before a join or a leave, or before another list it already kept.
+`R9.broken.cfg` and `R11.broken.cfg` show it for [#1496](https://github.com/rojcarranza/praiselineup/issues/1496): the app that left what a person made of a group's songs on the phone.
+So does `PushRegistration` for [#1498](https://github.com/rojcarranza/praiselineup/issues/1498): the phone has the server end a sign-in only once no unregister is owed for it, and an app opened again still knows its push token.
 `FirstSave` shows [#1359](https://github.com/rojcarranza/praiselineup/issues/1359) the same way, and a second `broken-*` run for the fix itself: an event's words go again only when they were edited on this phone after its first save left, so a phone nobody edited never takes back what another leader changed.
-A date does the same for each of its words ([#1396](https://github.com/rojcarranza/praiselineup/issues/1396)): `FirstSave-broken-answer-not-adopted` shows why the words nobody edited must become the server's, since a date is sent whole.
+A date does the same for each of its words ([#1396](https://github.com/rojcarranza/praiselineup/issues/1396)): `FirstSave-broken-answer-not-adopted` is the app before that, which also sent a date whole, so an edit to one word sent the others over another leader's.
+Now the words nobody edited become the server's, and a change to a date carries only the ones edited on the phone; either is enough for the rule.
+`SetlistRefused` shows its two the same way: `broken-no-second-try` drops a save the server refuses over a removed song, and `broken-publish-goes-on` leaves the publish behind a refused edit.
+`SetlistSync` shows its last three the same way: `broken-publish-leaves-edit` sends no publish after an edit made while Publishing, and `broken-sets-wait-with-note` and `broken-note-with-sets` send a date whole.
+`DatesAndFeed` shows two of the faults of [#1510](https://github.com/rojcarranza/praiselineup/issues/1510) the same way; the guards of the others and of [#1511](https://github.com/rojcarranza/praiselineup/issues/1511) are taken out in `proofs/tla/R28.broken.cfg` and `R29.broken.cfg`.
+Its run `broken-closed-date` is the app before [#1581](https://github.com/rojcarranza/praiselineup/issues/1581), where Home took the server's list whole while a change of this phone's waited.
 A song takes the answer whole when nobody edited it on the phone ([#1399](https://github.com/rojcarranza/praiselineup/issues/1399)): `FirstSave-broken-song-asks-unedited` is the app before that, and an edit made there still goes or is asked about.
 A song removed there before the answer came goes as an edit does ([#1405](https://github.com/rojcarranza/praiselineup/issues/1405)): `FirstSave-broken-removal-not-seen` is the app that compared only the words.
+A refused save, by the server or by the phone itself, keeps its key, since the server may hold the thing from an earlier send: `FirstSaves-broken-refusal-forgets-key` is the app that forgot it. `FirstSaves` runs `FirstSave` as a song, a date and an event, each as it is built.
+A replay on the app's own code found the first of the two faults of `NewInAClosedGroup` ([#1538](https://github.com/rojcarranza/praiselineup/issues/1538)), and the spec was written with the fix: its runs `broken-takes-all` and `broken-takes-all-removed` are the app before it.
+Its run `broken-drops-refused` is the app before [#1550](https://github.com/rojcarranza/praiselineup/issues/1550).
+R2's replay holds one fault its spec, which has one group, cannot show ([#1573](https://github.com/rojcarranza/praiselineup/issues/1573)): a leader made a song from one sheet for each of two libraries before anything was sent, and the second replaced the first or kept it from being sent.
+It holds another, which the spec takes for a phone with no network ([#1583](https://github.com/rojcarranza/praiselineup/issues/1583)): a leader saved from a song's page after the server ended their sign-in, and the change went to no group.
 
 These orders look like faults and are not:
 
 - An edit made while a setlist says Publishing goes to the team with that publish.
-- Two leaders who edit one setlist at the same time: the last save wins, and no document says otherwise.
+- Two leaders who edit one setlist at the same time: the last save wins, as R3 says ([Rules to prove](../ARCHITECTURE.md#rules-to-prove)).
+  So a song one leader took out comes back with the next save of a leader whose phone still showed it.
 - An unregister that waits for the network is lost when the app is closed, since the old sign-in is kept in memory only, on purpose.
 - An edit to a song another leader deleted is dropped, and Settings says so.
 - Two leaders who open stage mode in the same moment both hear that nobody leads, and the later one gets the lead.
+- A new song or event whose answer was lost and whose save sent again is refused stands beside the server's copy until it is sent again or deleted: no list says that the two are one.
 - A tuner opened during a call reads No microphone until its page is left and shown again.
 
 ## Which state machines have a spec
@@ -114,21 +152,27 @@ The names are the ones in the map files (`ios/PraiseLineup/.architecture.json` a
 | Spec | Machines |
 | --- | --- |
 | `SongSync` | outbox, song conflict, edit chart newer chart |
-| `SetlistSync` | setlist, ready marks, team tempo and key, and the outbox for one date |
+| `SetlistSync`, in `proofs/tla/` | setlist, ready marks, team tempo and key, and the outbox for one date |
 | `FirstSave` | first save |
-| `SessionGroups`, in `proofs/tla/` | session, group rows, and the copies kept of a group's songs |
+| `SetlistSongChange`, in `proofs/tla/` | the same with a change of the song itself, which a planned date does not follow |
+| `SetlistRefused`, in `proofs/tla/` | the same as `SetlistSync` with saves the server refuses, over a song another leader took out or for a reason of its own |
+| `NewInAClosedGroup` | first save, for what the phone lists while its group is read and not open |
+| `SessionGroups`, in `proofs/tla/` | session, group rows, and what the phone keeps of songs beside them: saved versions, settings, drawings and notes |
+| `SongbookSettings` | session, for a Songbook song's settings on the phone and on the server |
 | `PushRegistration`, in `proofs/tla/` | push device, and when the server ends a sign-in |
 | `GroupContent`, in `proofs/tla/` | group rows, stage run, and every place outside the app's pages that shows a group |
 | `StageOffline`, in `proofs/tla/` | stage run, for a set with no connection, and the songs and setlists a phone keeps of each group |
 | `StageQuiet`, in `proofs/tla/` | stage run, for what the app holds back during a set, and song conflict, for when it asks |
-| `DatesAndFeed`, in `proofs/tla/` | outbox, for dates, church events and posts, and what a read brings |
-| `FollowTheLeader` | follow the leader |
+| `DatesAndFeed`, in `proofs/tla/` | date list, first save once refused, and the outbox for dates, church events and posts |
+| `FollowTheLeader`, in `proofs/tla/` | follow the leader |
 | `SoundSession`, in `proofs/tla/` | audio session, audio run, tuner microphone, click owner |
 | `AddSongIntake` | import run, picture check walk |
 | `ChordTimingStays`, in `proofs/tla/` | chord timing, for where a timing may go |
+| `OwnSongsStay`, in `proofs/tla/` | session and group rows, for where a new song goes and what leaving takes |
 
 `AwayDates` and `AwayFirstRead` cover no machine of the map files: they are the marks that say a person's away dates still wait to be sent, and that a phone has not read them yet.
-`TaskSimulators`, in `proofs/tla/`, covers no machine of the app: it is the sharing of simulators between tasks on one Mac, in `ios/Tools/task_simulator.sh`.
+`ProgressMark`, in `proofs/tla/`, covers no machine of the app: it is a person's progress mark on a song, which goes to their other phones with their song settings (rule R20).
+`TaskSimulators`, in `proofs/tla/`, covers none either: it is the sharing of simulators between tasks on one Mac, in `ios/Tools/task_simulator.sh`.
 
 The others have none, and unit tests pin their moves:
 

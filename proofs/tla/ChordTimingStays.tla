@@ -25,7 +25,8 @@
 (* day, and how a chart is fitted (none of them moves a timing); who may   *)
 (* change a group's song; and what the server does with a chart.  A save   *)
 (* here may always replace the server's chart, although the app asks       *)
-(* first: that gives a timing more ways out, not fewer.                    *)
+(* first, and refuses a Song order when the order changed after the sheet  *)
+(* opened: that gives a timing more ways out, not fewer.                   *)
 (***************************************************************************)
 EXTENDS Naturals
 

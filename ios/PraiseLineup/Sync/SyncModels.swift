@@ -24,13 +24,23 @@ struct SongBody: Codable, Equatable {
     /// A new song's first save only: the key that says a send repeated after a timeout or a kill is the same save (`SyncState.firstSaves`).
     var clientID: String?
 
-    /// Whether the server's copy says what this body says. The server trims the words and fills in what a body leaves out.
-    func isSaved(in dto: SongDTO) -> Bool {
+    /// The server's copy once it took this body: it trims the words and fills in what a body leaves out. Its id and version are the server's
+    /// to give, so they mean nothing here.
+    var kept: SongDTO {
         func words(_ s: String?) -> String { (s ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
-        return words(title) == dto.title && words(artist) == dto.artist && words(writers) == dto.writers && words(copyright) == dto.copyright
-            && words(publisher) == dto.publisher && ccliSongNumber == dto.ccliSongNumber && chordpro == dto.chordpro && key == dto.key && tempo == dto.tempo
-            && (timeSignature ?? "4/4") == dto.timeSignature && (stageNote ?? "") == dto.stageNote && (feel ?? "") == dto.feel
-            && (countIn ?? true) == dto.countIn
+        return SongDTO(
+            id: UUID(), starter: false, title: words(title), artist: words(artist), writers: words(writers), copyright: words(copyright),
+            publisher: words(publisher), ccliSongNumber: ccliSongNumber, chordpro: chordpro, key: key, tempo: tempo, timeSignature: timeSignature ?? "4/4",
+            stageNote: stageNote ?? "", feel: feel ?? "", countIn: countIn ?? true, archived: archived ?? false, version: 0)
+    }
+
+    /// Whether the server's copy says what this body says.
+    func isSaved(in dto: SongDTO) -> Bool {
+        let kept = kept
+        return kept.title == dto.title && kept.artist == dto.artist && kept.writers == dto.writers && kept.copyright == dto.copyright
+            && kept.publisher == dto.publisher && kept.ccliSongNumber == dto.ccliSongNumber && kept.chordpro == dto.chordpro && kept.key == dto.key
+            && kept.tempo == dto.tempo && kept.timeSignature == dto.timeSignature && kept.stageNote == dto.stageNote && kept.feel == dto.feel
+            && kept.countIn == dto.countIn
     }
 
     /// Whether the server's copy can be what this save left there: the same words, and the same place in or out of the library.
@@ -84,13 +94,14 @@ struct PrefBody: Encodable, Equatable {
     var columns: String?
     var showNotes: Bool?
     var practiceTempo: Int?
-    /// This person's chord marks (PLS-112); the server keeps the saved ones when it is left out, so an empty list is sent to clear them.
+    /// This person's chord marks (PLS-112); the server keeps the saved ones when it is left out, so an empty list is sent to clear them and
+    /// nothing is sent when they were not changed here (`SongPrefs.unsent`).
     var chordMarks: [ChordMark]?
-    /// This person's added chords (PLS-171); a server that does not know the field ignores it.
+    /// This person's added chords (PLS-171), left out as `chordMarks` is; a server that does not know the field ignores it.
     var addedChords: [AddedChord]?
     /// The diagram strip switch; a server that does not know the field ignores it.
     var showDiagrams: Bool?
-    /// The person's progress mark (PLS-975), "" for none so a clear reaches their other devices; a server that does not know the field ignores it.
+    /// The person's progress mark (PLS-975), "" for a clear so it reaches their other devices, and left out as `chordMarks` is; a server that does not know the field ignores it.
     var progress: String?
 }
 
@@ -186,7 +197,25 @@ extension DateBody {
 }
 
 /// The words of a date a leader edits and `DateBody` sends. The setlist and the parts go on their own.
-enum DateWord: String, Codable { case link, scriptNote, kind, time, place, sets }
+enum DateWord: String, Codable, CaseIterable { case link, scriptNote, kind, time, place, sets }
+
+/// A change to a date on the server: the words edited here, out of the date as it stood when the change was built. The server leaves a word it is
+/// not sent as it is, so a phone that has not read another leader's change to the others puts nothing back.
+struct DateChange {
+    var words: Set<DateWord>
+    var date: DateBody
+
+    var body: DateBody {
+        var body = date
+        if !words.contains(.link) { body.notes = nil }
+        if !words.contains(.scriptNote) { body.scriptNote = nil }
+        if !words.contains(.kind) { body.kind = nil }
+        if !words.contains(.time) { body.serviceAt = nil }
+        if !words.contains(.place) { body.place = nil }
+        if !words.contains(.sets) { body.sets = nil }
+        return body
+    }
+}
 
 struct SetBody: Codable, Hashable {
     var name: String
@@ -205,9 +234,8 @@ struct LineupSongBody: Encodable {
 
 struct LineupBody: Encodable {
     var songs: [LineupSongBody]
-    /// True for a save that keeps a published setlist published: one the phone still holds as published, because the change is songs
-    /// moved by a removed set. Without it, a save that changes a published setlist makes
-    /// it a draft on the server until a leader publishes again. Left out (nil) otherwise.
+    /// True for a save of a setlist the phone still holds as published (`SetlistPhase.keepsPublishedOnSend`). Without it, a save that changes a
+    /// published setlist makes it a draft on the server until a leader publishes again. Left out (nil) otherwise.
     var keepPublished: Bool?
 }
 
@@ -300,17 +328,7 @@ struct DateDTO: Codable, Hashable {
 
 struct TempoBody: Encodable { var tempo: Int }
 
-struct KeyBody: Encodable {
-    var key: String?
-
-    private enum CodingKeys: CodingKey { case key }
-
-    /// Written by hand so the song's own key goes as `"key": null`, which the server reads as no key of the setlist's own.
-    func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(key, forKey: .key)
-    }
-}
+struct KeyBody: Encodable { var key: String }
 
 /// A song note (`POST churches/{id}/songs/{songID}/notes`, `PATCH churches/{id}/notes/{noteID}`): a drawing's body is an
 /// `InkLayer` as JSON (`InkLayer.noteBody`), a typed note's body is its text, with its section and line. The server keeps a note private to its author; a leader may share one that names a lineup song.
@@ -464,9 +482,18 @@ enum OutboxOp: Codable, Hashable {
     case event(String)
     /// A church event a leader deleted: its id, sent as a delete. Queued so a pull cannot bring the event back before it is sent.
     case removeEvent(String)
-    /// A leader's stage mode ended on a published date: its server id, sent as a delete of the live position, so followers stop following.
+    /// A leader's stage mode ended on a published date: its server id and the run that ended (`LiveRun`), sent as a delete of that run's live
+    /// position, so followers stop following. An app from before the runs had names saved it with none.
     /// Queued so it survives no network and a relaunch; a new run on the date takes it back (PLS-492 change 25).
-    case liveEnd(String)
+    case liveEnd(String, run: String?)
+}
+
+/// One run of stage mode, as a leader's positions and the end of their set both name it: an end that is slow on its way must not end the set
+/// of the run after it. `name` is nil only for an end an app from before the names queued.
+struct LiveRun: Equatable, Sendable {
+    var name: String?
+
+    static func new() -> LiveRun { LiveRun(name: UUID().uuidString) }
 }
 
 /// My version and the server's, kept side by side until the person picks one (tech spec 6: "your version or theirs").
@@ -476,18 +503,22 @@ struct SongConflict: Codable, Hashable, Identifiable {
     var theirs: Song
     /// The version of the server's copy the person was shown: Use mine is sent as a change on it.
     var theirsVersion: Int
+    /// The chord marks and added chords the person has on `mine`. Theirs is in the library while the question is up, so the song's own are
+    /// matched to that one meanwhile.
+    var myChords: MyChords
     private(set) var standing: State
     var id: String { mine.id }
     var state: State { standing }
 
-    init(mine: Song, theirs: Song, theirsVersion: Int) {
+    init(mine: Song, theirs: Song, theirsVersion: Int, myChords: MyChords = MyChords()) {
         self.mine = mine
         self.theirs = theirs
         self.theirsVersion = theirsVersion
+        self.myChords = myChords
         standing = .open
     }
 
-    private enum CodingKeys: String, CodingKey { case mine, theirs, theirsVersion, standing }
+    private enum CodingKeys: String, CodingKey { case mine, theirs, theirsVersion, myChords, standing }
 
     /// A field added to `SongConflict` must be read here too: a field left out still compiles, then is lost at the next launch and save.
     init(from decoder: Decoder) throws {
@@ -495,6 +526,7 @@ struct SongConflict: Codable, Hashable, Identifiable {
         mine = try c.decode(Song.self, forKey: .mine)
         theirs = try c.decode(Song.self, forKey: .theirs)
         theirsVersion = try c.decode(Int.self, forKey: .theirsVersion)
+        myChords = try c.decode(.myChords, default: MyChords())
         standing = try c.decode(.standing, default: State.open)
     }
 
@@ -570,6 +602,12 @@ struct SyncState: Codable, Equatable {
     /// The saves of each church song that went to the server and whose answer has not come, by song id. One of them may be the version the
     /// server holds (`SavedState.takeOwnSave`). Written only through `songSent` and `songHeard`.
     private(set) var unheardSongSaves: [String: [SongBody]] = [:]
+    /// The words of each date on the server that were edited here and that the server has not taken yet, by date id. A date that has some has its
+    /// `.sunday` change queued. Written only through `dateEdited` and `dateHeard`.
+    private(set) var unsentDateWords: [String: Set<DateWord>] = [:]
+    /// The fewest sets a date on the server was left with here since the server last took its sets, by date id, while a removed set is still to be
+    /// told: the server moves its songs only when it hears of fewer sets, also when one was added again since.
+    private(set) var fewestSets: [String: Int] = [:]
     /// Everyone's ready marks: lineup song id, then person id.
     var readyMarks: [String: [String: Bool]] = [:]
     /// The dates this person told the leader they cannot make.
@@ -598,20 +636,23 @@ struct SyncState: Codable, Equatable {
     /// The dates removed here or by the server, so a page that holds one of their ids says it was removed, where an id this phone has not
     /// pulled yet reads as still arriving.
     var removedServices: Set<String> = []
-    /// Whether this phone has read the group's whole date list once, to hold the past dates it dropped before they were kept (Home's
-    /// Earlier list).
-    var pastDatesRead = false
+    /// Whether the dates here are the group's whole list as this person is given it now. Written only through `dateList(_:)`.
+    private(set) var dateList = DateList.due
     /// Whether this phone has read the church's whole event list once, to hold the events added before it pulled them with `/changes`
     /// (a phone updated from a version without events asks only for what changed since).
     var eventsRead = false
     /// Whether this phone has read the whole group once with an app that keeps every removed song. An older app dropped a removed song no date
     /// here played, and the server sends a song again only when it changes, so until then a pull leaves `since` out.
     var removedSongsRead = false
-    /// Each new song's, date's or event's first save that started and is not answered, by local id: the key it goes with (a song's local id
-    /// comes from its title and a date's from its day, so neither can be the key itself) and, after a delete here, what is deleted. Written
-    /// only through `firstSave(_:for:)`.
+    /// Whether this phone has read the whole group once with an app that keeps a date's key, tempo and time as the server has them. An older
+    /// app kept one that was the song's own as nothing, which follows the song, and the server sends a date again only when the date changes.
+    /// The same reading brings back who served on a started date and has left, whom an older app dropped.
+    var plannedValuesRead = false
+    /// Each new song's, date's or event's first save that started and is not answered, or was refused, by local id: the
+    /// key it goes with (a song's local id comes from its title and a date's from its day, so neither can be the key itself) and, after a
+    /// delete here, what is deleted. Written only through `firstSave(_:for:)`.
     private(set) var firstSaves: [String: FirstSave] = [:]
-    /// The people without the app, as the server last said (linked ones stay, so their dates can still be named).
+    /// The people without the app, as the server last said. Linked and removed ones stay, so the dates they served on can still name them.
     var people: [PersonDTO] = []
     /// For a leader: the open reports on the group's posts, as the server last said, less the ones decided here.
     var reports: [ReportDTO] = []
@@ -631,10 +672,11 @@ struct SyncState: Codable, Equatable {
     var legacySundaysLeaving: [String: GroupDate]?
 
     private enum CodingKeys: String, CodingKey {
-        case churchID, since, lastSyncedAt, outbox, songVersions, unheardSongSaves, readyMarks, cantMake, unavailable, away, conflicts, starters, catalog,
-            adopted, lastRefusal
-        case renamedSongs, renamedServices, renamedPosts, removedServices, pastDatesRead, eventsRead, removedSongsRead, firstSaves, people, reports, events,
+        case churchID, since, lastSyncedAt, outbox, songVersions, unheardSongSaves, unsentDateWords, fewestSets, readyMarks, cantMake, unavailable, away,
+            conflicts, starters, catalog, adopted, lastRefusal
+        case renamedSongs, renamedServices, renamedPosts, removedServices, dateList, eventsRead, removedSongsRead, firstSaves, people, reports, events,
             renamedEvents, removedEvents
+        case plannedValuesRead
         case legacySongClientIDs = "songClientIDs"
         case legacySundayClientIDs = "sundayClientIDs"
         case legacyEventsTried = "eventsTried"
@@ -653,6 +695,9 @@ extension SyncState {
         outbox = try c.decode(Outbox.self, forKey: .outbox)
         songVersions = try c.decode([String: Int].self, forKey: .songVersions)
         unheardSongSaves = try c.decode(.unheardSongSaves, default: [:])
+        // A version before this field sent a date whole and did not keep which words were edited, so a change it left waiting still goes whole.
+        unsentDateWords = try c.decode(.unsentDateWords, default: Self.wholeDates(in: outbox))
+        fewestSets = try c.decode(.fewestSets, default: [:])
         readyMarks = try c.decode([String: [String: Bool]].self, forKey: .readyMarks)
         cantMake = try c.decode(.cantMake, default: [])
         unavailable = try c.decode(.unavailable, default: [:])
@@ -666,9 +711,10 @@ extension SyncState {
         renamedServices = try c.decode(.renamedServices, default: [:])
         renamedPosts = try c.decodeIfPresent([String: String].self, forKey: .renamedPosts)
         removedServices = try c.decode(.removedServices, default: [])
-        pastDatesRead = try c.decode(.pastDatesRead, default: false)
+        dateList = try c.decode(.dateList, default: .due)
         eventsRead = try c.decode(.eventsRead, default: false)
         removedSongsRead = try c.decode(.removedSongsRead, default: false)
+        plannedValuesRead = try c.decode(.plannedValuesRead, default: false)
         firstSaves = try c.decode(.firstSaves, default: [:])
         people = try c.decode(.people, default: [])
         reports = try c.decode(.reports, default: [])
@@ -682,6 +728,9 @@ extension SyncState {
         legacySundaysLeaving = try c.decodeIfPresent([String: GroupDate].self, forKey: .legacySundaysLeaving)
     }
 
+    /// Whether a pull may ask only for what changed since the last one: the whole group was read once with an app that keeps all of the answer.
+    var readsOnlyChanges: Bool { removedSongsRead && plannedValuesRead }
+
     /// A change to a church song is about to go. Kept before it goes, so closing the app before the answer loses nothing.
     mutating func songSent(_ body: SongBody, for id: String) {
         if unheardSongSaves[id]?.contains(body) != true { unheardSongSaves[id, default: []].append(body) }
@@ -692,6 +741,31 @@ extension SyncState {
         songVersions[id] = version
         unheardSongSaves[id] = nil
     }
+
+    /// These words of a date on the server were edited here.
+    mutating func dateEdited(_ words: Set<DateWord>, for id: String) {
+        if !words.isEmpty { unsentDateWords[id, default: []].formUnion(words) }
+    }
+
+    /// A date on the server was left with this many sets here, fewer than it had. Its sets are among the edited words.
+    mutating func setsRemoved(leaving count: Int, for id: String) { fewestSets[id] = min(count, fewestSets[id] ?? count) }
+
+    /// These words of a date need no sending any more. `sets` is how many sets went, when they did. Sets that went before one was removed leave the
+    /// removal to be told.
+    mutating func dateHeard(_ words: Set<DateWord>, sets: Int?, for id: String) {
+        if let sets, let fewest = fewestSets[id], fewest >= sets { fewestSets[id] = nil }
+        guard let left = unsentDateWords[id]?.subtracting(fewestSets[id] == nil ? words : words.subtracting([.sets])) else { return }
+        unsentDateWords[id] = left.isEmpty ? nil : left
+    }
+
+    private static func wholeDates(in outbox: Outbox) -> [String: Set<DateWord>] {
+        outbox.reduce(into: [:]) { dates, op in
+            if case .sunday(let id) = op, SavedState.isServerID(id) { dates[id] = Set(DateWord.allCases) }
+        }
+    }
+
+    /// The one move of the date list.
+    mutating func dateList(_ event: DateList.Event) { dateList = dateList.after(event) }
 
     /// The one move of a first save. Answers the key a first save goes with after `.start`.
     @discardableResult

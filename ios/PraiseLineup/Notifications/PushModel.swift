@@ -136,9 +136,11 @@ final class PushModel: NSObject, UNUserNotificationCenterDelegate {
     /// Runs when a push arrives or is tapped: fetches what changed.
     var onPush: (() async -> Void)?
 
-    init(settings: NotificationSettings = NotificationSettings()) {
+    /// `signedIn`: the app is opened with a sign-in it already held. Only then is the token kept from an earlier launch this phone's own: a
+    /// backup carries the app's settings to another phone, and never the sign-in.
+    init(settings: NotificationSettings = NotificationSettings(), signedIn: Bool = false) {
         self.settings = settings
-        device = PushDevice(muted: settings.muted.map(\.rawValue).sorted())
+        device = PushDevice(muted: settings.muted.map(\.rawValue).sorted(), token: signedIn ? settings.pushToken : nil)
         super.init()
         UNUserNotificationCenter.current().delegate = self
     }
@@ -172,29 +174,32 @@ final class PushModel: NSObject, UNUserNotificationCenterDelegate {
     /// The muted kinds as the server takes them.
     func mutesChanged() async { await handle(.mutesChanged(settings.muted.map(\.rawValue).sorted())) }
 
-    /// The calls on their way, with every call their answers lead to.
-    private var running: Task<Void, Never>?
-
-    /// Moves the registration one step and makes the calls that step asks for, one after another. A sign-out returns only once
-    /// the calls on their way, and the unregister they lead to, have been tried, so the session it ends is still live for them.
+    /// Moves the registration one step and makes the calls that step asks for, one after another, with every call their answers lead to.
     func handle(_ event: PushDevice.Event) async {
         let (next, calls) = device.after(event)
         device = next
-        guard !calls.isEmpty else {
-            if case .signedOut = event, let running { await running.value }
-            return
-        }
-        let task = Task { for call in calls { await handle(await run(call)) } }
-        running = task
-        await task.value
-        if running == task { running = nil }
+        keepToken(after: event)
+        guard !calls.isEmpty else { return }
+        // In a task of their own: SwiftUI cancels the root view's task when the app leaves the front, and a call on its way must not stop with it.
+        await Task { for call in calls { if let answer = await run(call) { await handle(answer) } } }.value
     }
 
-    private func run(_ call: PushDevice.Call) async -> PushDevice.Event {
+    /// A sign-out in an app just opened again needs the token before Apple has given it to this launch.
+    private func keepToken(after event: PushDevice.Event) {
+        switch event {
+        case .signedIn, .token: if device.signedIn { settings.keepPushToken(device.token) }
+        case .signedOut, .sessionGone: settings.keepPushToken(nil)
+        case .mutesChanged, .appActive, .putDone, .putFailed, .deleteDone, .deleteFailed: break
+        }
+    }
+
+    /// Makes one call; the event is the server's answer, for a call the registration waits on.
+    private func run(_ call: PushDevice.Call) async -> PushDevice.Event? {
         guard let client = client?() else {
             switch call {
             case .put(let token, let muted): return .putFailed(token: token, muted: muted)
             case .delete: return .deleteFailed(retry: true)
+            case .endSession: return nil
             }
         }
         switch call {
@@ -204,7 +209,7 @@ final class PushModel: NSObject, UNUserNotificationCenterDelegate {
                 return .putDone(token: token, muted: muted)
             } catch { return .putFailed(token: token, muted: muted) }
         case .delete(let token, let session):
-            // The old person's session, kept in memory only for this one request.
+            // The old person's session, kept in memory only until this request lands.
             var ending = client
             ending.token = { session }
             do {
@@ -214,6 +219,9 @@ final class PushModel: NSObject, UNUserNotificationCenterDelegate {
                 // A refusal means the session is gone or the row is: sending it again cannot help.
                 return .deleteFailed(retry: error.isOffline || (error.status ?? 500) >= 500)
             } catch { return .deleteFailed(retry: true) }
+        case .endSession(let session):
+            await client.endSession(session)
+            return nil
         }
     }
 

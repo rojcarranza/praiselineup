@@ -16,6 +16,8 @@ final class PlayersPhone {
     private var inFront = true
     /// The dates the phone has heard of, by their names in the case.
     private var dates: [String: (id: String, start: Date)] = [:]
+    /// The band's dates that have a setlist, by their names in the case.
+    private var bandSetlists: Set<String> = []
     /// What the person saw or heard of the app's own, in the order it came.
     private(set) var arrived: [(kind: Character, time: Date)] = []
 
@@ -36,7 +38,10 @@ final class PlayersPhone {
         push = PushModel(settings: NotificationSettings(defaults: settings))
         store.mutate {
             $0.services = []
-            for id in $0.parked.keys { $0.parked[id]?.dates = [] }
+            for id in $0.parked.keys {
+                $0.parked[id]?.dates = []
+                $0.parked[id]?.rows.services = []
+            }
         }
         store.setProgress(.learning, for: own)
         center.removePendingNotificationRequests(withIdentifiers: await center.pendingNotificationRequests().map(\.identifier))
@@ -61,13 +66,8 @@ final class PlayersPhone {
             store.saveLineup(Lineup(entries: entries), for: id)
             dates[name] = (id, start)
         } else {
-            let id = known ?? name
-            dates[name] = (id, start)
-            let band = band.uuidString
-            store.mutate {
-                let entries = songs ? [LineupEntry(songID: $0.parked[band]!.songs[0].id)] : []
-                $0.parked[band]!.rows.lineups = ($0.parked[band]!.rows.lineups ?? [:]).merging([id: Lineup(entries: entries)]) { $1 }
-            }
+            dates[name] = (known ?? UUID().uuidString, start)
+            if songs { bandSetlists.insert(name) } else { bandSetlists.remove(name) }
             applyBandDates()
         }
         await redraw()
@@ -81,8 +81,25 @@ final class PlayersPhone {
 
     /// `SyncEngine`, once the server listed the dates of a group that is not open.
     private func applyBandDates() {
-        let listed = dates.filter { $0.key.hasPrefix("H") }.values.sorted { $0.start < $1.start }
-        store.applyDates(listed.map { GroupDateSummary(id: $0.id, groupID: band, date: $0.start) }, to: band)
+        let song = store.state.parked[band.uuidString]!.songs[0].id
+        let listed = dates.filter { $0.key.hasPrefix("H") }.map { name, date in
+            bandDate(date.id, at: date.start, songs: bandSetlists.contains(name) ? [song] : [])
+        }
+        store.applyParkedDates(listed, to: band)
+    }
+
+    /// A date of the band as the server lists it.
+    private func bandDate(_ id: String, at start: Date, songs: [String]) -> DateDTO {
+        let rows = songs.enumerated().map { place, song in
+            ["id": UUID().uuidString, "songID": song, "position": place, "key": "Am", "timeSignature": "4/4", "notes": ""]
+        }
+        let date: [String: Any] = [
+            "id": id, "teamID": UUID().uuidString, "serviceAt": APIClient.iso(start), "title": "", "notes": "", "scriptNote": "", "kind": "gig", "place": "",
+            "sets": [], "songs": rows, "roles": [], "publishedAt": APIClient.iso(start),
+        ]
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try! decoder.decode(DateDTO.self, from: JSONSerialization.data(withJSONObject: date))
     }
 
     func remind(_ minute: Int?) async {

@@ -91,9 +91,35 @@ class SyncTestCase: XCTestCase {
 
     let sam = "5E1B7A3C-0000-4000-8000-0000000000A2"
 
+    /// An answer of `/changes` with nothing in it.
+    var nothingNew: String { #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"# }
+
+    /// This person joins a band as well and opens it, which leaves the church as it was last read.
+    func openABand(_ store: Store, _ account: AccountModel) async throws {
+        let band = UUID(uuidString: "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A")!
+        SyncStub.routes["GET churches"] = { _ in
+            (
+                200,
+                #"[{"name":"Probe Church","id":"\#(self.church)","role":"church_admin","country":"NL"},{"name":"The Wanderers","id":"\#(band)","role":"member","country":"","kind":"band"}]"#
+            )
+        }
+        for (list, answer) in ["members": "[]", "teams": "[]", "changes": nothingNew] {
+            SyncStub.routes["GET churches/\(band)/\(list)"] = { _ in (200, answer) }
+        }
+        try await account.refreshGroupList()
+        store.open(group: band)
+        XCTAssertEqual(store.state.account?.church?.id, band)
+    }
+
+    /// The date of `changesWithPeople`, with Drums on Daniel and Keys on whom the server holds for it, if anybody.
+    func dateWithPeople(keys: (id: String, name: String)?) -> String {
+        let keysRole = keys.map { #"{"personID":"\#($0.id)","personName":"\#($0.name)","roleName":"Keys"},"# } ?? ""
+        return
+            #"{"notes":"","updatedAt":"2026-10-30T10:55:56Z","roles":[\#(keysRole){"userID":"\#(other)","roleName":"Drums"}],"teamID":"\#(team)","id":"\#(self.sunday)","title":"","serviceAt":"2036-11-08T09:00:00Z","scriptNote":"","songs":[]}"#
+    }
+
     func changesWithPeople() -> String {
-        let sunday =
-            #"{"notes":"","updatedAt":"2026-10-30T10:55:56Z","roles":[{"personID":"\#(maya)","personName":"Maya Keys","roleName":"Keys"},{"userID":"\#(other)","roleName":"Drums"}],"teamID":"\#(team)","id":"\#(self.sunday)","title":"","serviceAt":"2036-11-08T09:00:00Z","scriptNote":"","songs":[]}"#
+        let sunday = dateWithPeople(keys: (maya, "Maya Keys"))
         let people =
             #"[{"id":"\#(maya)","displayName":"Maya Keys","updatedAt":"2026-10-30T10:55:56Z"},{"id":"\#(sam)","displayName":"Sam Drums","updatedAt":"2026-10-30T10:55:56Z"}]"#
         return #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(sunday)],"readyMarks":[],"songs":[],"people":\#(people)}"#
@@ -166,7 +192,14 @@ func storedSong(from body: Data, id: String, version: Int = 1) -> String {
     return String(decoding: try! JSONSerialization.data(withJSONObject: json), as: UTF8.self)
 }
 
-/// The server's answer to a Sunday's save, in the live server's shape: the body it was sent, stored under its own id.
+/// The server's answer to a change of a Sunday it holds, as the backend's `updateSunday` stores it: a word the body leaves out stays as it was.
+func changedSunday(_ stored: String, by body: Data) -> String {
+    let held = try! JSONSerialization.jsonObject(with: Data(stored.utf8)) as! [String: Any]
+    let change = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+    return String(decoding: try! JSONSerialization.data(withJSONObject: held.merging(change) { $1 }), as: UTF8.self)
+}
+
+/// The server's answer to a new Sunday's save, in the live server's shape: the body it was sent, stored under its own id.
 func storedSunday(from body: Data, id: String, teamID: String? = nil) -> String {
     var json = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
     json["id"] = id
@@ -178,7 +211,8 @@ func storedSunday(from body: Data, id: String, teamID: String? = nil) -> String 
     return String(decoding: try! JSONSerialization.data(withJSONObject: json), as: UTF8.self)
 }
 
-/// A server for sync tests: answers from a table of closures keyed "METHOD path", keeps each request, and can drop off the network.
+/// A server for sync tests: answers from a table of closures keyed "METHOD path", keeps each request, and can drop off the network. A group's
+/// whole date list (`GET churches/<id>/sundays`), which every full round reads, needs no route: it holds the dates the other answers gave.
 ///
 /// A test sets the table and reads the log on the main actor while URL loading threads answer requests, so everything here sits behind
 /// one lock. A request that a test left running can still start after the next test's `reset`; until November 2026 nothing ordered the
@@ -198,6 +232,8 @@ final class SyncStub: URLProtocol {
         var lostAnswers: Set<String> = []
         var pictures: [String: Data] = [:]
         var duringPicture: (@MainActor () -> Void)?
+        /// Each group's dates by id, as the answers so far gave them.
+        var dates: [String: [String: Any]] = [:]
     }
     // The routes are the tests' main-actor closures, which are not Sendable: the lock only hands them to a loading thread, which runs
     // each on the main actor.
@@ -267,7 +303,9 @@ final class SyncStub: URLProtocol {
         }
         // The routes are closures of the tests' main-actor classes, so each runs on the main actor while this loading thread waits for it.
         let route = found.route
-        let (status, text) = DispatchQueue.main.sync { MainActor.assumeIsolated { route?(body) } } ?? (404, #"{"error":true,"reason":"Not found"}"#)
+        let (status, text) =
+            DispatchQueue.main.sync { MainActor.assumeIsolated { route?(body) } } ?? Self.dateList(key) ?? (404, #"{"error":true,"reason":"Not found"}"#)
+        if status == 200 || status == 204 { Self.noteDates(key, text) }
         if Self.state.withLockUnchecked({ $0.lostAnswers.remove(key) != nil }) {
             client?.urlProtocol(self, didFailWithError: URLError(.timedOut))
             return
@@ -278,4 +316,25 @@ final class SyncStub: URLProtocol {
         client?.urlProtocolDidFinishLoading(self)
     }
     override func stopLoading() {}
+
+    /// Keeps the dates an answer carries, so a group's whole date list agrees with what `/changes` and the saves said.
+    private static func noteDates(_ key: String, _ text: String) {
+        let parts = key.split(separator: "/").map(String.init)
+        guard parts.count >= 3, parts[0].hasSuffix(" churches"), parts[2] == "changes" || parts[2] == "sundays" else { return }
+        let json = try? JSONSerialization.jsonObject(with: Data(text.utf8))
+        let answer = json as? [String: Any]
+        let rows = answer?["sundays"] as? [[String: Any]] ?? [answer].compactMap { $0?["serviceAt"] == nil ? nil : $0 }
+        state.withLockUnchecked { state in
+            if key.hasPrefix("DELETE "), parts.count == 4 { state.dates[parts[1]]?[parts[3]] = nil }
+            for row in rows { state.dates[parts[1], default: [:]][row["id"] as! String] = row["deletedAt"] == nil ? row : nil }
+        }
+    }
+
+    /// The answer to a group's whole date list where a test routes none.
+    private static func dateList(_ key: String) -> (Int, String)? {
+        let parts = key.split(separator: "/").map(String.init)
+        guard parts.count == 3, parts[0] == "GET churches", parts[2] == "sundays" else { return nil }
+        let rows = state.withLockUnchecked { ($0.dates[parts[1]] ?? [:]).sorted { $0.key < $1.key }.map(\.value) }
+        return (200, String(decoding: try! JSONSerialization.data(withJSONObject: rows), as: UTF8.self))
+    }
 }

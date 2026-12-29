@@ -55,6 +55,8 @@ struct Outbox: Equatable {
         case .offline:
             if let op = sending {
                 next.sending = nil
+                // A publish asked for again waits behind the edit it shows the team, so that one stands for both.
+                if case .publish = op, waiting.contains(op) { break }
                 next.waiting.removeAll { $0 == op }
                 next.waiting.insert(op, at: 0)
             }
@@ -65,6 +67,18 @@ struct Outbox: Equatable {
             next.waiting = waiting.map(transform)
         }
         return next
+    }
+}
+
+extension Outbox {
+    /// Whether a change of this date waits or is on its way.
+    func holdsDate(_ id: String) -> Bool {
+        contains { op in
+            switch op {
+            case .sunday(id), .lineup(id), .roles(id), .publish(id), .tempo(id, _), .key(id, _), .ready(id, _), .removeService(id), .cantMake(id): true
+            default: false
+            }
+        }
     }
 }
 

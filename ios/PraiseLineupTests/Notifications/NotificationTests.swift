@@ -168,7 +168,7 @@ final class NotificationTests: XCTestCase {
 
     func testThePhoneIsGivenToTheServerWithItsMutedKindsAgainWhenTheyChangeAndRemovedOnSignOut() async throws {
         let token = String(repeating: "ab", count: 32)
-        StubServer.routes = ["PUT devices/\(token)": (204, ""), "DELETE devices/\(token)": (204, "")]
+        StubServer.routes = ["PUT devices/\(token)": (204, ""), "DELETE devices/\(token)": (204, ""), "DELETE me/session": (204, "")]
         let settings = NotificationSettings(defaults: suite)
         let push = PushModel(settings: settings)
         push.client = { self.api() }
@@ -191,7 +191,7 @@ final class NotificationTests: XCTestCase {
         XCTAssertEqual(second?["muted"] as? [String], ["announcement", "rota"])
 
         await push.handle(.signedOut(session: "tok"))
-        XCTAssertEqual(StubServer.log.last, "DELETE devices/\(token)")
+        XCTAssertEqual(StubServer.log.dropFirst(2), ["DELETE devices/\(token)", "DELETE me/session"])
         XCTAssertEqual(push.device.phase, .unsent)
     }
 
@@ -205,20 +205,26 @@ final class NotificationTests: XCTestCase {
             session: URLSession(configuration: config))
     }
 
-    /// The device is removed with the session that is ending, before the server is told to end that session.
-    func testSigningOutStopsPushForThePersonWhoWasSignedInBeforeTheSessionEnds() async throws {
-        let device = String(repeating: "cd", count: 32)
+    /// A phone with somebody signed in, its sign-in and push registration joined as the app joins them.
+    private func signedInPhone(sinceLaunch: Bool = false) -> (AccountModel, PushModel) {
         let account = signedInAccount()
-        let push = PushModel(settings: NotificationSettings(defaults: suite))
+        let push = PushModel(settings: NotificationSettings(defaults: suite), signedIn: sinceLaunch)
         push.client = { account.api }
-        StubServer.routes = ["PUT devices/\(device)": (204, ""), "DELETE devices/\(device)": (204, ""), "DELETE me/session": (204, "")]
-        await push.handle(.token(device))
-        await push.handle(.signedIn)
         account.onSessionEnd = { end in
             Task {
                 if case .signedOut(let session) = end { await push.handle(.signedOut(session: session)) }
             }
         }
+        return (account, push)
+    }
+
+    /// The device is removed with the session that is ending, before the server is told to end that session.
+    func testSigningOutStopsPushForThePersonWhoWasSignedInBeforeTheSessionEnds() async throws {
+        let device = String(repeating: "cd", count: 32)
+        let (account, push) = signedInPhone()
+        StubServer.routes = ["PUT devices/\(device)": (204, ""), "DELETE devices/\(device)": (204, ""), "DELETE me/session": (204, "")]
+        await push.handle(.token(device))
+        await push.handle(.signedIn)
         await account.signOut(.keepSongs)
         XCTAssertEqual(StubServer.log, ["PUT devices/\(device)", "DELETE devices/\(device)", "DELETE me/session"])
         XCTAssertEqual(push.device.phase, .unsent)
@@ -227,15 +233,8 @@ final class NotificationTests: XCTestCase {
     /// A sign-out while the register is on its way unregisters once it lands, still before the server is told to end the session.
     func testSigningOutWhileARegisterIsOnItsWayUnregistersBeforeTheSessionEnds() async throws {
         let device = String(repeating: "ab", count: 32)
-        let account = signedInAccount()
-        let push = PushModel(settings: NotificationSettings(defaults: suite))
-        push.client = { account.api }
+        let (account, push) = signedInPhone()
         StubServer.routes = ["PUT devices/\(device)": (204, ""), "DELETE devices/\(device)": (204, ""), "DELETE me/session": (204, "")]
-        account.onSessionEnd = { end in
-            Task {
-                if case .signedOut(let session) = end { await push.handle(.signedOut(session: session)) }
-            }
-        }
         StubServer.hold("PUT devices/\(device)")
         await push.handle(.token(device))
         let registering = Task { await push.handle(.signedIn) }
@@ -251,6 +250,54 @@ final class NotificationTests: XCTestCase {
         XCTAssertEqual(push.device.phase, .unsent)
     }
 
+    /// Intent (issue #1498): an unregister the server failed to answer goes again when the app comes back, and the server takes it only with
+    /// the old session, so that session is ended after it and not before.
+    func testAnUnregisterThatFailedGoesAgainBeforeTheSessionEnds() async throws {
+        let device = String(repeating: "ab", count: 32)
+        let (account, push) = signedInPhone()
+        StubServer.routes = ["PUT devices/\(device)": (204, ""), "DELETE devices/\(device)": (503, ""), "DELETE me/session": (204, "")]
+        await push.handle(.token(device))
+        await push.handle(.signedIn)
+        await account.signOut(.keepSongs)
+        XCTAssertEqual(StubServer.log, ["PUT devices/\(device)", "DELETE devices/\(device)"], "the session stays live for the second try")
+        StubServer.routes["DELETE devices/\(device)"] = (204, "")
+        await push.handle(.appActive)
+        XCTAssertEqual(
+            StubServer.log, ["PUT devices/\(device)", "DELETE devices/\(device)", "DELETE devices/\(device)", "DELETE me/session"])
+    }
+
+    /// Intent (issue #1498): the app was just opened again, and Apple has not given this launch the token yet.
+    func testSigningOutInAnAppJustOpenedAgainStopsPush() async throws {
+        let device = String(repeating: "cd", count: 32)
+        StubServer.routes = ["PUT devices/\(device)": (204, ""), "DELETE devices/\(device)": (204, ""), "DELETE me/session": (204, "")]
+        let (_, closed) = signedInPhone()
+        await closed.handle(.token(device))
+        await closed.handle(.signedIn)
+        let (account, push) = signedInPhone(sinceLaunch: true)
+        await push.handle(.signedIn)
+        StubServer.log = []
+        await account.signOut(.keepSongs)
+        XCTAssertEqual(StubServer.log, ["DELETE devices/\(device)", "DELETE me/session"])
+        XCTAssertNil(NotificationSettings(defaults: suite).pushToken, "a signed-out phone keeps no token")
+    }
+
+    /// Intent (issue #1498): a backup carries the app's settings to another phone and never the sign-in, so a phone opened signed out does not
+    /// take the kept token for its own: registering it would move the first phone's pushes.
+    func testAPhoneOpenedSignedOutWaitsForItsOwnToken() async throws {
+        let first = String(repeating: "ab", count: 32)
+        let own = String(repeating: "ef", count: 32)
+        StubServer.routes = ["PUT devices/\(first)": (204, ""), "PUT devices/\(own)": (204, "")]
+        let (_, before) = signedInPhone()
+        await before.handle(.token(first))
+        await before.handle(.signedIn)
+        let (_, push) = signedInPhone(sinceLaunch: false)
+        StubServer.log = []
+        await push.handle(.signedIn)
+        await push.handle(.token(own))
+        XCTAssertEqual(StubServer.log, ["PUT devices/\(own)"])
+        XCTAssertEqual(NotificationSettings(defaults: suite).pushToken, own)
+    }
+
     /// A 401 sign-out has no live session: nothing is sent, and a new sign-in registers the phone again.
     func testAnEndedSessionSendsNoDeleteAndTheNextSignInRegistersThePhone() async throws {
         let device = String(repeating: "ef", count: 32)
@@ -260,6 +307,7 @@ final class NotificationTests: XCTestCase {
         await push.handle(.token(device))
         await push.handle(.signedIn)
         await push.handle(.sessionGone)
+        XCTAssertNil(NotificationSettings(defaults: suite).pushToken, "a signed-out phone keeps no token")
         await push.handle(.signedIn)
         XCTAssertEqual(StubServer.log, ["PUT devices/\(device)", "PUT devices/\(device)"], "no DELETE, and the second sign-in sends its own PUT")
     }
@@ -485,6 +533,7 @@ final class NotificationTests: XCTestCase {
             "GET churches/\(churchID)/changes": (
                 200, #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(sunday)],"readyMarks":[],"songs":[]}"#
             ),
+            "GET churches/\(churchID)/sundays": (200, "[\(sunday)]"),
             "GET starter-songs": (200, "[]"),
             "GET churches/\(churchID)/teams/\(teamID)/posts": (200, "[]"),
             "GET blocks": (200, "[]"),

@@ -7,7 +7,9 @@ enum DateRoute: Hashable {
     /// A song's chart as a setlist plays it, This Sunday's or another date's; nil for a song on no setlist, such as one of Practice.
     case song(String, from: SongScreen.Setlist? = .nextDate)
     case schedule
-    case lineupEditor
+    /// The setlist editor of a group's next date. The place names the group, since an iPad makes the page again each time its section is
+    /// chosen: a page made again after another group opened would take that group's date.
+    case lineupEditor(FormGroup)
     /// A date's own page, which a tapped "Schedule changed" push opens.
     case date(String)
     /// A church event's page, which a tapped "New event" push opens.
@@ -45,6 +47,7 @@ struct NextDateScreen: View {
                     if store.showsGroupGuide { GroupGettingStartedCard(onRoute: onOpen, onStage: onStage) }
                 } else {
                     Text(service.whenLine).plText(.overline, color: PLColor.accent)
+                    NotSentDate(dateID: service.id)
                     if store.showsGroupGuide { GroupGettingStartedCard(onRoute: onOpen, onStage: onStage) }
                     if service.kind != .service { DateFacts(service: service) }
                     if case .updateRequired = sync.status.outcome {
@@ -210,7 +213,7 @@ struct NextDateScreen: View {
                     .foregroundStyle(PLColor.textSecondary).accessibilityAddTraits(.isHeader).frame(maxWidth: .infinity, alignment: .leading)
                 if store.isLeader && !songs.isEmpty {
                     Button {
-                        onOpen(.lineupEditor)
+                        onOpen(.lineupEditor(FormGroup(store)))
                     } label: {
                         HStack(spacing: 4) {
                             PLIcon(name: "pencil", size: 14, color: PLColor.accent)
@@ -228,7 +231,7 @@ struct NextDateScreen: View {
                     VStack(alignment: .leading, spacing: PLSpace.s4) {
                         Text("No setlist yet").plText(.headline)
                         Text(emptyLineupText).plText(.subhead, color: PLColor.textSecondary)
-                        if store.isLeader { PLButton(title: "Build setlist", variant: .tinted, icon: "plus") { onOpen(.lineupEditor) } }
+                        if store.isLeader { PLButton(title: "Build setlist", variant: .tinted, icon: "plus") { onOpen(.lineupEditor(FormGroup(store))) } }
                     }
                 }
             } else if service.sets.isEmpty {

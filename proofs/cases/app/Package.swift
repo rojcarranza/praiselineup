@@ -40,6 +40,7 @@ let package = Package(
             name: "OutsideGroupReplay",
             dependencies: ["PraiseLineup", "UserNotifications", .product(name: "Domain", package: "Domain")]),
         .executableTarget(name: "PushReplay", dependencies: ["PraiseLineup"]),
+        .executableTarget(name: "MarkCases", dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
         .executableTarget(
             name: "R21Cases",
             dependencies: ["PraiseLineup", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain")]),
@@ -53,6 +54,9 @@ let package = Package(
         .executableTarget(
             name: "R24Replay",
             dependencies: ["PraiseLineup", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain")]),
+        .executableTarget(
+            name: "R18Cases",
+            dependencies: [.product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain")]),
         .executableTarget(name: "R19Cases", dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
         .executableTarget(
             name: "R27Cases",
@@ -63,13 +67,19 @@ let package = Package(
             dependencies: ["PraiseLineup", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain")]),
         .executableTarget(
             name: "SessionGroupsReplay",
-            dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
+            dependencies: ["PraiseLineup", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain")]),
         .executableTarget(name: "StageReplay", dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
         .executableTarget(name: "SoundReplay", dependencies: [.product(name: "PracticeAudio", package: "PracticeAudio")]),
         .executableTarget(
             name: "SongSyncCases",
             dependencies: ["PraiseLineup", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain")]),
         .executableTarget(name: "SongCases", dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
+        .executableTarget(name: "R1Orders", dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
+        .executableTarget(
+            name: "SetlistCases",
+            dependencies: ["PraiseLineup", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain")]),
+        .executableTarget(name: "R30Replay", dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
+        .executableTarget(name: "FollowReplay", dependencies: ["PraiseLineup"]),
     ],
     swiftLanguageModes: [.v6]
 )

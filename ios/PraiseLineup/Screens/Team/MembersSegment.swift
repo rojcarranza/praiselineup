@@ -71,7 +71,7 @@ struct MembersSegment: View {
             }
         }
         .plSheet(isPresented: $showingRoles, detent: .large, takesTyping: store.isLeader) {
-            GroupForm(store, onLost: { showingRoles = false }) { _ in PartsListSheet(readOnly: !store.isLeader, onClose: { showingRoles = false }) }
+            PartsListSheet(readOnly: !store.isLeader, onClose: { showingRoles = false })
         }
         .plSheet(isPresented: $leaving) { LeaveGroupSheet { leaving = false } }
     }

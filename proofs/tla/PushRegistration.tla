@@ -48,9 +48,9 @@ CONSTANTS
                    \* register takes the token over
     WaitsItsTurn,  \* TRUE: an unregister never goes beside a register (as built)
     EndsLast,      \* TRUE: the phone has the server end a sign-in only once no unregister is
-                   \* owed for it; FALSE: once the unregister has been tried (as built, #1498)
-    KeepsToken     \* TRUE: the phone still knows its token when the app is opened again;
-                   \* FALSE: only once Apple gives it again (as built, #1498)
+                   \* owed for it (as built); FALSE: once the unregister has been tried
+    KeepsToken     \* TRUE: an app opened again with somebody signed in still knows its token
+                   \* (as built); FALSE: only once Apple gives it again
 
 Nobody == "nobody"
 SignIns == 1..MaxSignIns
@@ -142,19 +142,19 @@ AppActive ==
     /\ Settle(IF phase = "failed" THEN "unsent" ELSE phase, now, muted, removal, put, del)
     /\ UNCHANGED <<now, owner, muted, row, alive, ending, let, drops, reopens>>
 
-\* The app is closed and opened again: the phone holds its sign-in, and forgets what was only in memory.
+\* The app is closed and opened again: the phone holds its sign-in, and the token with it, and forgets what was only in memory.
 Reopen ==
     /\ Still /\ reopens < MaxReopens /\ phase # "noToken"
     /\ reopens' = reopens + 1 /\ ending' = {}
     /\ let' = (let \/ \E s \in removal.for \cap alive : owner[s] = row.who)
-    /\ IF KeepsToken THEN Settle("unsent", now, muted, NoRemoval, NoCall, del)
+    /\ IF KeepsToken /\ now # 0 THEN Settle("unsent", now, muted, NoRemoval, NoCall, del)
        ELSE phase' = "noToken" /\ removal' = NoRemoval /\ put' = NoCall /\ del' = del
     /\ UNCHANGED <<now, owner, muted, row, alive, drops>>
 
 (***************************************************************************)
 (* The server.                                                             *)
 (***************************************************************************)
-\* A register asked with a sign-in that ended is refused; the phone ends none with a register on its way.
+\* A register asked with a sign-in that ended is refused; the phone ends none whose register is on its way.
 ServerPut ==
     /\ put.is = "sent"
     /\ row' = [who |-> owner[put.by], muted |-> put.muted] /\ let' = FALSE
@@ -170,11 +170,11 @@ ServerDelete(s) ==
        ELSE del' = [del EXCEPT ![s] = "refused"] /\ UNCHANGED <<row, let>>
     /\ UNCHANGED <<phase, now, owner, muted, removal, put, alive, ending, drops, reopens>>
 
-\* AccountModel.signOut waits for the push calls on their way, then has the server end the sign-in, once. That request may
-\* never get there, so nothing says this step must happen.
+\* The phone has the server end a sign-in, once, also while another person's register is on its way. That request may never get
+\* there, so nothing says this step must happen.
 ServerEnds(s) ==
-    /\ s \in ending /\ Still
-    /\ EndsLast => s \notin removal.for
+    /\ s \in ending
+    /\ IF EndsLast THEN s \notin removal.for /\ del[s] = "none" /\ put.by # s ELSE Still
     /\ alive' = alive \ {s} /\ ending' = ending \ {s}
     /\ UNCHANGED <<phase, now, owner, muted, removal, put, del, row, let, drops, reopens>>
 

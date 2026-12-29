@@ -31,6 +31,7 @@ extension Store {
 
     /// Save for team, from a chart, the drummer's panel or Tools: writes where `tempoTarget` says, and does nothing when it offers nothing.
     func saveTeamTempo(_ bpm: Int, for songID: String, from place: TempoPlace) {
+        if inEndedGroup(ofSong: songID, { $0.saveTeamTempo(bpm, for: songID, from: place) }) != nil { return }
         switch tempoTarget(for: songID, from: place) {
         case .date: writeDateTempo(bpm, for: songID, on: place.dateID ?? nextDate.id)
         case .groupSong, .ownSong, .thisPhone: writeSongTempo(bpm, for: songID)
@@ -46,7 +47,7 @@ extension Store {
         let serviceID = state.currentServiceID(dateID)
         var current = lineup(for: serviceID)
         guard let i = current.entries.firstIndex(where: { $0.songID == songID }) else { return }
-        current.entries[i].bpm = bpm == song(songID)?.bpm ? nil : bpm
+        current.entries[i].bpm = bpm
         update(songID) { $0.practiceBpm = nil }
         mutate { state in
             var lineups = state.lineups ?? [:]

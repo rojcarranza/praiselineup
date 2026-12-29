@@ -52,10 +52,13 @@ struct ImportSong: Identifiable, Hashable {
     var alreadyInLibrary = false
     /// Set when the song editor saved it from the check page: it is in the library, but it was not there before this import.
     var savedByEditor = false
+    /// Set when Save added it and the free limit held others back, so the next Save adds only those.
+    var savedHere = false
     /// Set when the song was read off a picture: it opens on the check page before it can be saved.
     var picture: PictureCheck?
 
     var id: String { song.id }
+    var isNew: Bool { !alreadyInLibrary && !savedByEditor && !savedHere }
 }
 
 struct ImportReview: Hashable {
@@ -65,9 +68,19 @@ struct ImportReview: Hashable {
 
     /// The songs read off pictures, which the check page shows before the review.
     var pictureSongs: [ImportSong] { songs.filter { $0.picture != nil && !$0.alreadyInLibrary && !$0.savedByEditor } }
-    var newSongs: [Song] { songs.filter { !$0.alreadyInLibrary && !$0.savedByEditor }.map(\.song) }
+    var newSongs: [Song] { songs.filter(\.isNew).map(\.song) }
     var alreadyCount: Int { songs.filter(\.alreadyInLibrary).count }
     var savedByEditorCount: Int { songs.filter(\.savedByEditor).count }
+
+    /// Hands each new song to `add` and marks the ones it took, which it answers. A song `add` refused stays new.
+    mutating func save(with add: (Song) -> Bool) -> [Song] {
+        var saved: [Song] = []
+        for i in songs.indices where songs[i].isNew && add(songs[i].song) {
+            songs[i].savedHere = true
+            saved.append(songs[i].song)
+        }
+        return saved
+    }
 
     /// The line at the top of the review: what was read, what is left to save, what was in the library and what the editor saved.
     var summary: String {
@@ -206,6 +219,9 @@ extension SongImport {
         CCLINumber.find(in: song.credits) ?? song.chart.meta["ccli"].flatMap(CCLINumber.plain)
     }
 
+    /// The id a song's sheet gave it, without the number `SavedState.freeSongID` put after it because another library held that id.
+    static func sheetID(_ id: String) -> String { id.replacing(/^((?:cho|pdf|ccli)-[^-]+)-\d+$/) { String($0.1) } }
+
     /// Whether the library already holds this song: the same id, or the same CCLI number (a synced song has a server id, so the number matches it).
     /// The share panel asks this of the ids and numbers the app handed over, so it counts a held song the way the review does.
     static func isHeld(_ song: Song, ids: Set<String>, ccli: Set<String>) -> Bool {
@@ -215,7 +231,7 @@ extension SongImport {
     /// Groups the readable files into songs, one per CCLI number, and names what could not be read. Nothing is saved.
     static func review(_ candidates: [ImportCandidate], existing: [Song]) -> ImportReview {
         var review = ImportReview(fileCount: candidates.count)
-        let existingIDs = Set(existing.map(\.id))
+        let existingIDs = Set(existing.map { sheetID($0.id) })
         let existingCCLI = Set(existing.compactMap(ccliNumber))
         var index: [String: Int] = [:]
         for candidate in candidates.sorted(by: { $0.fileName.localizedStandardCompare($1.fileName) == .orderedAscending }) {

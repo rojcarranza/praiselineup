@@ -606,7 +606,7 @@ ui_lane() { # $1 iphone or ipad, $2 udid, $3 derived data, $4 pid to wait for
     # lane_rows stops a lane with a TERM when the run is stopped: its xcodebuild, its watchdog and its slow proxy end with it.
     proxy_pid=""
     trap '[ -n "$xpid" ] && killtree "$xpid"; [ -n "$wd" ] && killtree "$wd"; [ -n "$proxy_pid" ] && kill "$proxy_pid" 2> /dev/null; exit 1' HUP TERM
-    # The nine slow-connection tests of LineupServerGroupUITests need slow_proxy.py in front of the server, with a rules file they write
+    # The slow-connection tests of LineupServerGroupUITests need slow_proxy.py in front of the server, with a rules file they write
     # their holds to. Each stage has its own, so a hold one stage's test sets never delays the other's requests; with no rule the proxy
     # forwards every request unchanged, so the suite's other tests run through it too.
     if [ -n "$server_url" ]; then

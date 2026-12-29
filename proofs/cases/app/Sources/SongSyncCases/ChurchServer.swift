@@ -3,7 +3,8 @@ import Foundation
 
 @testable import PraiseLineup
 
-/// One church's server with one song, one date and one event, shared by two leaders. It answers as the backend does: a save of the song made on
+/// One church's server with one song, one date and one event, shared by two leaders. A can also lead a second church, Hope, which starts with
+/// no songs. It answers as the backend does: a save of the song made on
 /// an older version is refused with the song it holds (409), and a save of a date, a setlist or an event is taken as it comes. What the real
 /// server does with a request is in its own repository and is not checked here.
 @MainActor
@@ -11,6 +12,7 @@ final class ChurchServer {
     static let church = "E880D9ED-9385-4F35-9923-A58B20F4C554", team = "43E725AC-5216-4FA2-8EBD-2C5382BEFE75"
     static let song = "4A0DB1BB-1B66-40CF-BFFC-636ED1A59F03", other = "5B1EC2CC-2C77-41D0-8000-747FE2B60A14"
     static let date = "14F4D73A-BD66-42E5-A0E4-0F10380D4F0E", event = "6C2FD3DD-3D88-42E1-9111-8580F3C71B25"
+    static let hope = "C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A", hopeTeam = "7E0481C8-C4FA-45E4-A5F3-32083E14130E"
     static let people = ["A": "EC277D58-82DD-4585-A5C4-BBCAE641B7B6", "B": "7C0AAD52-6C53-4F1B-8A5B-3D6D6B0C5E11"]
     static var now = ChurchServer()
 
@@ -18,6 +20,8 @@ final class ChurchServer {
     private(set) var date: [String: Any]
     private(set) var event: [String: Any]
     private(set) var gone = false
+    /// Hope's songs; nil until A leads it.
+    private(set) var hopeSongs: [[String: Any]]?
     /// Counts every change. A phone asks only for what changed after the last one it read, so a change it read past is not sent again.
     private(set) var changes = 1
     private(set) var readUpTo: [String: Int] = [:]
@@ -28,7 +32,7 @@ final class ChurchServer {
     /// Every save of the song refused because the song is gone.
     private(set) var refused: [(who: String, words: Words)] = []
 
-    /// Whose next answer to a save of the song never arrives, though the server did what it asked.
+    /// Whose next answer to a save never arrives, though the server did what it asked.
     var losesAnswerOf: String?
     /// What a person does while their next request of a kind is on its way: the server has answered, the phone has not heard it yet.
     var meanwhile: [String: () -> Void] = [:]
@@ -54,9 +58,16 @@ final class ChurchServer {
 
     /// The song as the team's library has it; nil once it is deleted, or archived for the setlists that play it.
     var held: Words? { gone || songs[Self.song]!["archived"] as! Bool ? nil : Words(songs[Self.song]!) }
+    /// The songs the phones added.
+    var added: [Words] { songs.filter { $0.key != Self.song && $0.key != Self.other }.map { Words($0.value) } }
     var eventTitle: String { event["title"] as! String }
     var place: String { date["place"] as? String ?? "" }
     var setlist: [String] { (date["songs"] as! [[String: Any]]).map { $0["songID"] as! String } }
+
+    func startHope() { hopeSongs = [] }
+
+    /// The words of a church's songs that the phones added.
+    func added(to church: String) -> [Words] { church == Self.hope ? (hopeSongs ?? []).map { Words($0) } : added }
 
     func delete() {
         gone = true
@@ -83,7 +94,21 @@ final class ChurchServer {
         switch request {
         case "POST auth/test": return .body(["user": user(body["appleUserID"] as! String), "token": body["appleUserID"]!])
         case "GET me": return .body(user(person))
-        case "GET churches": return .body([["id": Self.church, "name": "Church", "role": "church_admin", "country": "NL"]])
+        case "GET churches":
+            let hope = hopeSongs != nil && person == "A" ? [["id": Self.hope, "name": "Hope", "role": "church_admin", "country": "NL"]] : []
+            return .body([["id": Self.church, "name": "Church", "role": "church_admin", "country": "NL"]] + hope)
+        case "GET churches/\(Self.hope)/members":
+            return .body([["userID": Self.people["A"]!, "displayName": "A", "role": "church_admin", "teamIDs": [Self.hopeTeam]] as [String: Any]])
+        case "GET churches/\(Self.hope)/teams":
+            return .body([["id": Self.hopeTeam, "name": "Band", "archived": false, "memberIDs": [Self.people["A"]!]] as [String: Any]])
+        case "GET churches/\(Self.hope)/changes":
+            return .body([
+                "serverTime": APIClient.iso(Self.start), "songs": hopeSongs!, "sundays": [Any](), "events": [Any](), "prefs": [Any](), "notes": [Any](),
+                "readyMarks": [Any](),
+            ])
+        case "POST churches/\(Self.hope)/songs":
+            hopeSongs!.append(Self.stored(body))
+            return .body(hopeSongs!.last!)
         case "GET \(church)/members":
             return .body(Self.people.map { ["userID": $1, "displayName": $0, "role": "church_admin", "teamIDs": [Self.team]] as [String: Any] })
         case "GET \(church)/teams":
@@ -103,9 +128,16 @@ final class ChurchServer {
             ]
             meanwhile.removeValue(forKey: "\(person) pull")?()
             return .body(answer)
+        case "GET \(church)/sundays": return .body([self.date])
         case "GET \(church)/events": return .body([event])
-        case "POST \(church)/invites":
+        case "POST \(church)/invites", "POST churches/\(Self.hope)/invites":
             return .body(["expiresAt": "2036-11-06T08:51:17Z", "code": "RT4MWL", "role": "member", "usedCount": 0, "teamID": Self.team] as [String: Any])
+        case "POST \(church)/songs":
+            let song = Self.stored(body)
+            let id = song["id"] as! String
+            songs[id] = song
+            note(id)
+            return .body(song)
         case "PUT \(church)/songs/\(Self.song)": return save(body, from: person)
         case "DELETE \(church)/songs/\(Self.song)":
             // A song a setlist plays is not deleted; the phone then saves it as archived.
@@ -115,7 +147,7 @@ final class ChurchServer {
         case "PATCH \(date)":
             self.date.merge(body) { $1 }
             note(Self.date)
-            return .body(self.date)
+            return deliver(.body(self.date), to: person)
         case "PUT \(date)/songs":
             self.date["songs"] = (body["songs"] as! [[String: Any]]).enumerated().map { i, row in
                 [
@@ -124,11 +156,11 @@ final class ChurchServer {
                 ] as [String: Any]
             }
             note(Self.date)
-            return .body(self.date)
+            return deliver(.body(self.date), to: person)
         case "PATCH \(church)/events/\(Self.event)":
             event.merge(body) { $1 }
             note(Self.event)
-            return .body(event)
+            return deliver(.body(event), to: person)
         default:
             // A change with no answer above would end as a refusal the case never meant.
             precondition(request.hasPrefix("GET ") || request.hasSuffix("/prefs"), "the server has no answer to \(request)")
@@ -136,9 +168,17 @@ final class ChurchServer {
         }
     }
 
+    /// A new song as the server keeps it. What a body leaves out is filled in, as the phone's reading of the answer needs every field.
+    private static func stored(_ body: [String: Any]) -> [String: Any] {
+        let blank: [String: Any] = [
+            "artist": "", "writers": "", "publisher": "", "stageNote": "", "feel": "", "timeSignature": "4/4", "countIn": true, "archived": false,
+        ]
+        return blank.merging(body) { $1 }.merging(["id": UUID().uuidString, "version": 1, "starter": false]) { $1 }
+    }
+
     private func save(_ body: [String: Any], from person: String) -> Answer {
         let old = songs[Self.song]!
-        var answer: Answer
+        let answer: Answer
         if gone {
             answer = .refused(404, ["error": true, "reason": "Not found"])
             refused.append((person, Words(old.merging(body) { $1 })))
@@ -152,12 +192,15 @@ final class ChurchServer {
             taken.append((person, Words(old), Words(new)))
             answer = .body(new)
         }
-        if losesAnswerOf == person {
-            losesAnswerOf = nil
-            answer = .lost
-        }
+        return deliver(answer, to: person)
+    }
+
+    /// The answer to a save, once what its phone's person does meanwhile is done.
+    private func deliver(_ answer: Answer, to person: String) -> Answer {
+        let lost = losesAnswerOf == person
+        if lost { losesAnswerOf = nil }
         meanwhile.removeValue(forKey: "\(person) save")?()
-        return answer
+        return lost ? .lost : answer
     }
 
     private func user(_ name: String) -> [String: Any] { ["id": Self.people[name]!, "displayName": name, "ageConfirmed16": true] }
@@ -179,7 +222,8 @@ struct Words: Hashable, CustomStringConvertible {
     }
     var description: String {
         let chords = chart.matches(of: /\[([^\]]+)\]/).map { String($0.1) }.joined(separator: ",")
-        return "\(title) \(tempo) \(chords)\(chart.contains("{x_order") ? " reordered" : "")"
+        let order = chart.firstMatch(of: /\{x_order: ([^}]+)\}/).map { " as " + $0.1.replacing("; ", with: "+").replacing(" ", with: "_") }
+        return "\(title) \(tempo) \(chords)\(order ?? "")"
     }
 }
 

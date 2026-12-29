@@ -60,12 +60,12 @@ import Foundation
     /// The id a song goes by now: the chart can open just before the song's first save is answered, and the answer renames it.
     func currentSongID(_ id: String) -> String { store.reading(.songs, .groups, .practice) { $0.currentSongID(id) } }
 
-    /// Whether this person may delete the song: their own, or a group song when they lead the group. Starter songs and a parked group's songs never.
+    /// Whether this person may delete the song (`SavedState.mayRemove`). A parked group's songs never.
     func canRemove(_ id: String) -> Bool {
         let leader = store.isLeader
         return store.reading(.songs, .groups) { s in
             guard let song = s.customSongs.first(where: { $0.id == id }) else { return false }
-            return store.canRemove(song, leader: leader)
+            return s.mayRemove(song, leader: leader)
         }
     }
 

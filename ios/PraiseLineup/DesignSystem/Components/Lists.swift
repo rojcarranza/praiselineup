@@ -386,6 +386,8 @@ struct PLSongRow: View {
     var keyLabel: String?
     /// The person's own progress mark on the song (PLS-975), shown under its line; nil shows nothing.
     var progress: PLProgressLabel?
+    /// The server refused this new song, so the group does not have it.
+    var notSent = false
     /// The library the song is from, whose tile ends the row in a list that mixes libraries (issue #1260).
     var library: PLLibraryMark?
     var action: (() -> Void)?
@@ -401,6 +403,12 @@ struct PLSongRow: View {
     func progress(_ label: PLProgressLabel?) -> PLSongRow {
         var row = self
         row.progress = label
+        return row
+    }
+
+    func notSent(_ refused: Bool) -> PLSongRow {
+        var row = self
+        row.notSent = refused
         return row
     }
     var body: some View {
@@ -452,6 +460,7 @@ struct PLSongRow: View {
                     if !subtitle.isEmpty { PLWholeWords(subtitle).plText(.subhead, color: PLColor.textSecondary) }
                     if let lastUsed { PLBadge(text: lastUsed, tone: lastUsedRecent ? .warning : .neutral, compact: true) }
                     if let progress { PLProgressBadge(progress: progress) }
+                    if notSent { PLBadge(text: "Not sent", tone: .danger, compact: true) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: PLSpace.s5) {

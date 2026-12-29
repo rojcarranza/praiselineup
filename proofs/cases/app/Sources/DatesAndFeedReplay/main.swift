@@ -6,10 +6,12 @@ import Foundation
 // of proofs/tla/DatesAndFeed.tla after every step. One order a line, its steps parted by ";":
 //
 //   they <add|edit|remove> <date|event|post>   somebody else changes the last one; "hope" at the end names the group that is not open first
-//   they <assign|draft|join|promote|demote>    they give the last date's keys to the newest member, plan a date they do not publish, bring
-//                                              in a member, or change Anna's role
+//   they <assign|fill|publish|draft>           they give the last date's keys to the newest member, add a song to its setlist, publish it, or
+//                                              plan a date they do not publish
+//   they <join|leave|promote|demote>           they bring in a member, the newest member leaves, or they change Anna's role
 //   I <add|edit|remove> <date|event|post>      Anna does so on her phone; also "I assign date", and "I miss date" when she
-//                                              answers that she cannot make it
+//                                              answers that she cannot make it, and "I resend date" or "I discard date" for a date marked
+//                                              Not sent
 //   light, full                                the phone's sync rounds
 //   reopen, switch                             she closes the app and opens it again, or opens her other group
 //   offline, online                            her phone's connection

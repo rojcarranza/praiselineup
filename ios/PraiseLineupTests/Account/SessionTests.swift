@@ -10,6 +10,7 @@ import XCTest
 @MainActor
 final class SessionTests: XCTestCase {
     private var dir: URL!
+    private var practiceDefaults: UserDefaults!
     private let userID = "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A"
     private let otherUserID = "9DA417F8-4019-42AF-B2B2-5CA463ED2D9A"
     private let churchID = "E982D215-C45E-4CA3-89E8-7E19F253B3B7"
@@ -18,16 +19,21 @@ final class SessionTests: XCTestCase {
 
     override func setUp() async throws {
         dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-session-\(UUID().uuidString)", isDirectory: true)
+        practiceDefaults = try XCTUnwrap(UserDefaults(suiteName: dir.lastPathComponent))
         StubServer.reset()
     }
-    override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
+    override func tearDown() async throws {
+        practiceDefaults.removePersistentDomain(forName: dir.lastPathComponent)
+        try? FileManager.default.removeItem(at: dir)
+    }
 
-    private func model(token: String? = nil) -> (AccountModel, Store, MemorySessionStorage) {
+    private func model(token: String? = nil, practice: PracticeModel? = nil) -> (AccountModel, Store, MemorySessionStorage) {
         let store = Store(directory: dir)
         let storage = MemorySessionStorage(token: token)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
-        let account = AccountModel(store: store, storage: storage, baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
+        let account = AccountModel(
+            store: store, practice: practice, storage: storage, baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: config))
         return (account, store, storage)
     }
 
@@ -282,6 +288,54 @@ final class SessionTests: XCTestCase {
         XCTAssertEqual(store.lineNotes("group-song").map(\.text), ["Anna's"])
     }
 
+    /// Issue #1521: when another person signs in on a phone, after Sign out with the songs kept or after the server ended the sign-in, the
+    /// last person's practice days are gone; when the same person signs in again they stay.
+    func testPracticeDaysStayForTheSamePersonAndLeaveWhenAnotherSignsIn() async throws {
+        let wednesday = try XCTUnwrap(PracticeDay(key: "2026-11-11"))
+        let ways: [(name: String, leave: (AccountModel) async -> Void)] = [
+            ("Sign out, keep my songs", { await $0.signOut(.keepSongs) }),
+            ("a sign-in the server ended", { $0.signOut() }),
+        ]
+        for way in ways {
+            let practice = PracticeModel(defaults: practiceDefaults)
+            let (account, _, _) = model(practice: practice)
+            stubServer()
+            await account.signInForTest(id: "anna", name: "Anna Visser")
+            practice.send(.played(song: "abide", seconds: PracticeLog.practisedSeconds, day: wednesday))
+            await way.leave(account)
+            await account.signInForTest(id: "anna", name: "Anna Visser")
+            XCTAssertTrue(practice.log.isPractiseDay(wednesday), "Anna's day is there when she comes back after \(way.name)")
+
+            await way.leave(account)
+            stubServer(as: otherUserID, name: "Daniel Bakker")
+            await account.signInForTest(id: "daniel", name: "Daniel Bakker")
+            XCTAssertTrue(account.isSignedIn)
+            XCTAssertFalse(practice.log.isPractiseDay(wednesday), "Daniel sees Anna's day after \(way.name)")
+        }
+    }
+
+    /// The same words of issue #1521 on a phone whose app is updated while Anna is signed in, or after the server ended her sign-in: the days
+    /// it holds name nobody, and are still hers when Daniel signs in.
+    func testPracticeDaysFromBeforeTheUpdateLeaveWhenAnotherSignsIn() async throws {
+        let wednesday = try XCTUnwrap(PracticeDay(key: "2026-11-11"))
+        for endsFirst in [false, true] {
+            stubServer()
+            let (before, _, _) = model()
+            await before.signInForTest(id: "anna", name: "Anna Visser")
+            if endsFirst { before.signOut() }
+            let practice = PracticeModel(defaults: practiceDefaults)
+            practice.forget()
+            practice.send(.played(song: "abide", seconds: PracticeLog.practisedSeconds, day: wednesday))
+
+            let (account, _, _) = model(token: endsFirst ? nil : "tok", practice: practice)
+            XCTAssertTrue(practice.log.isPractiseDay(wednesday), "the update keeps Anna's day")
+            if !endsFirst { await account.signOut(.keepSongs) }
+            stubServer(as: otherUserID, name: "Daniel Bakker")
+            await account.signInForTest(id: "daniel", name: "Daniel Bakker")
+            XCTAssertFalse(practice.log.isPractiseDay(wednesday), "Daniel sees Anna's day, signed out first: \(!endsFirst)")
+        }
+    }
+
     /// Fault 4 of PLS-399 and the owner's answer `landing: just-me`.
     func testAJustMePlayerWhoJoinedAGroupLandsOnJustMeWithTheirSongsAfterSignOutAndAfterAnEndedSession() async {
         stubServer()
@@ -319,6 +373,26 @@ final class SessionTests: XCTestCase {
         XCTAssertTrue(store.state.sharedLineNotes.isEmpty)
         XCTAssertTrue(store.state.sharedInk.isEmpty)
         XCTAssertEqual(Set(store.state.lineNotes.keys), ["mine"])
+    }
+
+    /// Intent (issue #1496): a phone where somebody signed out with 0.7 or earlier still holds their settings and saved versions of the group's
+    /// songs, and nobody who signs in there after the update sees them. What a Just me player made of their own and the starter songs stays.
+    func testTheFirstSignInAfterASignOutByAnOlderVersionClearsWhatThatLeft() async throws {
+        stubServer()
+        let (account, store, _) = model()
+        let groupSong = "4A0DB1BB-1B66-40CF-BFFC-602ED1A59F03"
+        let starter = try XCTUnwrap(SampleGroup.bundled.first).id
+        store.startJustMe()
+        store.mutate {
+            $0.customSongs.append(self.song("mine", own: true))
+            for (id, capo) in ["mine": 1, starter: 2, groupSong: 3] { $0.prefs[id, default: SongPrefs()].capo = capo }
+            $0.revisions = ["mine": [SongRevision(song: self.song("mine", own: true))], groupSong: [SongRevision(song: self.song(groupSong, own: false))]]
+            $0.ink = [starter: [InkLayer(key: "D", capo: 2, lyricsOnly: false)]]
+        }
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        XCTAssertEqual(store.state.prefs.mapValues(\.capo), ["mine": 1, starter: 2])
+        XCTAssertEqual(store.state.revisions?.keys.sorted(), ["mine"])
+        XCTAssertNotNil(store.state.ink[starter])
     }
 
     // MARK: Groups
@@ -392,6 +466,106 @@ final class SessionTests: XCTestCase {
         await account.signInForTest(id: "anna", name: "Anna Visser")
         XCTAssertEqual(store.state.session, .noGroups(user: UUID(uuidString: userID)!))
         XCTAssertFalse(account.isLoadingGroups)
+    }
+
+    // MARK: A song saved while no group is open
+
+    /// Saves a song to Mine in the share panel, and the app picks it up as it comes to the front, which it also does on the Welcome pages.
+    private func shareToMine(_ song: Song, _ store: Store) throws {
+        let folder = dir.appendingPathComponent("shared", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try ShareHandOff.write(SharedSongFile(song: song, target: .mine, savedAt: Date(timeIntervalSince1970: 1)), in: folder)
+        XCTAssertEqual(store.pickUpSharedSongs(in: folder), 1)
+    }
+
+    /// Signs Anna in with the server's list of groups answering `list`, saves one song from the share panel and one through Add song, and
+    /// opens her church with `open`. Both songs must be hers, now and after a relaunch, and the church's server must hear of neither.
+    private func saveSongsThenOpenAGroup(
+        list: (Int, String), as state: Session, _ open: (AccountModel) async -> Bool, line: UInt = #line
+    ) async throws {
+        stubServer()
+        let listed = StubServer.routes["GET churches"]
+        StubServer.routes["GET churches"] = list
+        let (account, store, _) = model()
+        await account.signInForTest(id: "anna", name: "Anna Visser")
+        XCTAssertEqual(store.state.session, state, line: line)
+        try shareToMine(song("shared", own: false), store)
+        XCTAssertTrue(store.add(song("typed", own: false)), line: line)
+
+        StubServer.routes["GET churches"] = listed
+        let opened = await open(account)
+        XCTAssertTrue(opened, account.failure ?? "", line: line)
+        XCTAssertEqual(store.state.session, .inGroup(user: UUID(uuidString: userID)!, open: UUID(uuidString: churchID)!), line: line)
+        for (when, held) in [("once the group is open", store), ("after a relaunch", Store(directory: dir))] {
+            for id in ["shared", "typed"] {
+                XCTAssertEqual(held.song(id)?.chordPro, "{title: \(id)}\n[D]La", "the \(id) song, \(when)", line: line)
+                XCTAssertEqual(held.song(id)?.own, true, "the \(id) song is theirs, \(when)", line: line)
+                XCTAssertFalse(held.outbox.contains(.song(id)), "the \(id) song is not sent to the group, \(when)", line: line)
+            }
+        }
+    }
+
+    /// Intent (docs/ARCHITECTURE.md rule R30, "every song of your own"): a song saved by a signed-in person in no group was lost at the relaunch after
+    /// the server listed a group for them, such as one they joined on another device.
+    func testSongsSavedInNoGroupAreKeptWhenTheServerListsAGroup() async throws {
+        try await saveSongsThenOpenAGroup(list: (200, "[]"), as: .noGroups(user: UUID(uuidString: userID)!)) { account in
+            await account.restore()
+            return account.failure == nil
+        }
+    }
+
+    /// Intent (R30): the same person joins a group with a code on this phone, and the group took the song.
+    func testSongsSavedInNoGroupStayTheirOwnWhenTheyJoinOne() async throws {
+        try await saveSongsThenOpenAGroup(list: (200, "[]"), as: .noGroups(user: UUID(uuidString: userID)!)) { account in
+            StubServer.routes["POST invites/RT4MWL/accept"] = (
+                200, #"{"name":"New Life Church","id":"\#(self.churchID)","role":"church_admin","country":"NL"}"#
+            )
+            return await account.join(code: "RT4-MWL")
+        }
+    }
+
+    /// Intent (R30): the same while the list of groups could not be read yet, and Try again then finds their group.
+    func testSongsSavedBeforeTheGroupsAreReadStayTheirOwn() async throws {
+        try await saveSongsThenOpenAGroup(
+            list: (503, #"{"error":true,"reason":"Try again later"}"#), as: .loadingGroups(user: UUID(uuidString: userID)!)
+        ) { await $0.loadGroups() }
+    }
+
+    /// Leaves a file as version 0.7.0 left it, with a shared song saved as nobody's (`own` nil), then opens it as the first launch after the
+    /// update does, and `open` brings Anna's church. The song must be hers, now and after a relaunch.
+    private func updateWithASongOfNobodys(signedIn: Bool, _ open: (AccountModel) async -> Void, line: UInt = #line) async throws {
+        stubServer()
+        let listed = StubServer.routes["GET churches"]
+        StubServer.routes["GET churches"] = (200, "[]")
+        let (before, old, storage) = model()
+        if signedIn { await before.signInForTest(id: "anna", name: "Anna Visser") }
+        XCTAssertNil(old.identity, "the Welcome pages show", line: line)
+        var saved = song("shared", own: false)
+        saved.addedAt = Date(timeIntervalSince1970: 1_800_000_000.5)
+        old.mutate { $0.customSongs.append(saved) }
+
+        StubServer.routes["GET churches"] = listed
+        let (account, store, _) = model(token: storage.token)
+        await open(account)
+        XCTAssertEqual(store.state.session, .inGroup(user: UUID(uuidString: userID)!, open: UUID(uuidString: churchID)!), line: line)
+        for (when, held) in [("once the group is open", store), ("after a relaunch", Store(directory: dir))] {
+            XCTAssertEqual(held.song("shared")?.chordPro, "{title: shared}\n[D]La", when, line: line)
+            XCTAssertEqual(held.song("shared")?.own, true, when, line: line)
+            XCTAssertFalse(held.outbox.contains(.song("shared")), "it is not sent to the group, \(when)", line: line)
+        }
+        XCTAssertEqual(
+            store.ownSongsForSync().first { $0.id == "shared" }?.updatedAt, Date(timeIntervalSince1970: 1_800_000_000), "a send dates it by its save",
+            line: line)
+    }
+
+    /// Intent (R30, the same loss after an update): the file of a signed-in person in no group still held such a song to lose.
+    func testASongVersion070SavedInNoGroupIsTheirsAfterTheUpdate() async throws {
+        try await updateWithASongOfNobodys(signedIn: true) { await $0.restore() }
+    }
+
+    /// Intent (R30): the same for a person who had not signed in yet when they shared the song.
+    func testASongVersion070SavedBeforeTheSignInIsTheirsAfterTheUpdate() async throws {
+        try await updateWithASongOfNobodys(signedIn: false) { await $0.signInForTest(id: "anna", name: "Anna Visser") }
     }
 
     /// Fault 6 of PLS-399: a token the Keychain kept across a reinstall counted as signed in for diagnostics and analytics.

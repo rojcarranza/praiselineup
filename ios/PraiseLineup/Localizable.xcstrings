@@ -2675,6 +2675,16 @@
         }
       }
     },
+    "Former member": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voormalig lid"
+          }
+        }
+      }
+    },
     "Found by title · %@": {
       "localizations": {
         "nl": {
@@ -7927,6 +7937,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dit evenement bevat een woord dat niet is toegestaan. Pas het aan en probeer het opnieuw."
+          }
+        }
+      }
+    },
+    "Not sent. The team has not seen this date.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niet verzonden. Het team heeft deze datum niet gezien."
           }
         }
       }
@@ -15545,6 +15565,16 @@
         }
       }
     },
+    "It is only on this device. This can't be undone.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ze staat alleen op dit apparaat. Dit kan niet ongedaan worden gemaakt."
+          }
+        }
+      }
+    },
     "Edit church event": {
       "localizations": {
         "nl": {
@@ -15986,12 +16016,22 @@
         }
       }
     },
-    "The team's chart changed while you were editing. Saving for everyone asks which one to keep.": {
+    "The team's song changed while you were editing. Saving for everyone asks which one to keep.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Het akkoordenblad van het team is veranderd terwijl je bewerkte. Voor iedereen opslaan vraagt welke je houdt."
+            "value": "Het nummer van het team is veranderd terwijl je bewerkte. Voor iedereen opslaan vraagt welke je houdt."
+          }
+        }
+      }
+    },
+    "This song was removed while you were editing. Saving for everyone asks whether to bring it back.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit nummer is verwijderd terwijl je bewerkte. Voor iedereen opslaan vraagt of je het terug wilt."
           }
         }
       }

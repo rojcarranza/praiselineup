@@ -141,7 +141,7 @@ final class ImportRunTests: XCTestCase {
         let ended = expectation(description: "work returned")
         let counted = Counter()
         XCTAssertTrue(
-            host.start(ImportProgress(total: 100), target: .mine, existing: { [] }) { stop, progress in
+            host.start(ImportProgress(total: 100), target: .mine, existing: { _ in [] }) { stop, progress in
                 var done: [ImportCandidate] = []
                 for n in 1...100 where !stop.isStopped {
                     progress(n, 100)
@@ -153,7 +153,7 @@ final class ImportRunTests: XCTestCase {
                 ended.fulfill()
                 return done
             })
-        XCTAssertFalse(host.start(ImportProgress(total: 1), target: .mine, existing: { [] }) { _, _ in [] }, "a second run is refused while one reads")
+        XCTAssertFalse(host.start(ImportProgress(total: 1), target: .mine, existing: { _ in [] }) { _, _ in [] }, "a second run is refused while one reads")
         await fulfillment(of: [started], timeout: 5)
         host.send(.cancel)
         await fulfillment(of: [ended], timeout: 5)
@@ -174,7 +174,7 @@ final class ImportRunTests: XCTestCase {
         let song = Song(id: "arrived", title: "Arrived", artist: "Trad", key: "G", time: "4/4", bpm: 70, chordPro: "[G]Hello")
         let held = Held()
         host.start(
-            ImportProgress(total: 1), target: .mine, existing: { held.songs },
+            ImportProgress(total: 1), target: .mine, existing: { _ in held.songs },
             work: { _, _ in
                 held.songs = [song]  // sync brings the song in while the file is read
                 var c = ImportCandidate(url: URL(fileURLWithPath: "/arrived.cho"), kind: .chordPro)

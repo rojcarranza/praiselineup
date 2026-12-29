@@ -97,6 +97,8 @@ final class AppStatusModel {
     private let defaults: UserDefaults
     private let now: () -> Date
     private let appVersion: AppVersion?
+    /// Signing in and coming back to the app can each start a read, and the older answer can come last.
+    @ObservationIgnored private var reads = ReadOrder()
     /// Switches a test launch turns on whatever the server says (`AppDependencies` sets it at start-up).
     var forcedOn: Set<String> = []
 
@@ -181,13 +183,16 @@ final class AppStatusModel {
         }
         let api = account.api
         do {
+            let asked = reads.ask()
             let status: AppStatusDTO = try await api.value(.get, "app-status")
             guard stillSignedIn(as: me) else { return }
-            announcements = status.announcements
-            maintenanceMessage = status.maintenanceMessage
-            flags = status.flags
-            groupFlags = status.groupFlags
-            keepSwitches()
+            if reads.keep(.status, asked: asked) {
+                announcements = status.announcements
+                maintenanceMessage = status.maintenanceMessage
+                flags = status.flags
+                groupFlags = status.groupFlags
+                keepSwitches()
+            }
         } catch let error as APIError where error.isNotFound {
             guard stillSignedIn(as: me) else { return }
             clearStatus()

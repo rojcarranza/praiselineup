@@ -15,6 +15,8 @@ final class GroupServer {
         var kind: Kind, id: String, words: String, hour: Int
         /// The member who plays keys on the date.
         var part: String?
+        /// How many songs the date's setlist has.
+        var songs = 0
         var author = "ben", draft = false, gone = false, changed = 0
         /// The key its first save came with.
         var key: String?
@@ -55,19 +57,28 @@ final class GroupServer {
     // MARK: What a teammate does on their own phone
 
     func they(_ verb: String, _ kind: Kind?, in g: Int) {
-        guard ["add", "draft", "join", "promote", "demote"].contains(verb) || held(kind ?? .date, in: g).isEmpty == false else { return }
+        guard ["add", "draft", "join", "leave", "promote", "demote"].contains(verb) || held(kind ?? .date, in: g).isEmpty == false else { return }
         switch verb {
         case "add": add(kind!, "Theirs", in: g)
         case "draft": add(.date, "Draft", in: g, draft: true)
+        case "publish": change(last(.date, in: g), in: g) { $0.draft = false }
         case "edit":
             change(last(kind!, in: g), in: g) {
                 $0.words += "+"
                 $0.hour += 1
             }
         case "assign": change(last(.date, in: g), in: g) { $0.part = groups[g].members.last }
+        case "fill": change(last(.date, in: g), in: g) { $0.songs += 1 }
         case "remove": change(last(kind!, in: g), in: g) { $0.gone = true }
         case "join":
             groups[g].members.append("cas")
+            changes += 1
+            groups[g].membersChanged = changes
+        case "leave":
+            // The server frees the parts they had on coming dates, and sends those dates again.
+            guard groups[g].members.count > 2 else { return }
+            let who = groups[g].members.removeLast()
+            for i in groups[g].rows.indices where groups[g].rows[i].part == who { change(i, in: g) { $0.part = nil } }
             changes += 1
             groups[g].membersChanged = changes
         case "promote", "demote":
@@ -125,9 +136,18 @@ final class GroupServer {
     }
 
     static let start = Date(timeIntervalSince1970: 1_793_357_754)
+    static func songID(_ g: Int) -> String { "4A0DB1BB-1B66-40CF-BFFC-636ED1A59F0\(g)" }
+    /// The one song of each group, which its setlists play.
+    private static func hymn(_ g: Int) -> [String: Any] {
+        [
+            "id": songID(g), "title": "Holy, Holy, Holy", "artist": "", "writers": "Reginald Heber", "copyright": "Public domain", "publisher": "",
+            "chordpro": "{title: Holy, Holy, Holy}\n[D]Holy, [A]holy, [D]holy", "key": "D", "tempo": 92, "timeSignature": "4/4", "stageNote": "", "feel": "",
+            "countIn": true, "starter": false, "archived": false, "version": 1,
+        ]
+    }
     static func time(_ hour: Int) -> String { "2036-11-08T\(String(format: "%02d", hour)):00:00Z" }
 
-    /// `open` is the group open on the phone, whose dates and events it takes from `/changes`; the other's it takes from their lists.
+    /// `open` is the group open on the phone, whose events it takes from `/changes`; the other's it takes from their list.
     func answer(_ request: String, since: Date?, open: String?, _ body: [String: Any]) -> Answer {
         if offline { return .lost }
         switch request {
@@ -188,11 +208,11 @@ final class GroupServer {
             }
             return .body(
                 [
-                    "serverTime": APIClient.iso(Self.start.addingTimeInterval(Double(changes))), "songs": [Any](), "sundays": unread(.date),
+                    "serverTime": APIClient.iso(Self.start.addingTimeInterval(Double(changes))), "songs": [Self.hymn(g)], "sundays": unread(.date),
                     "events": unread(.event), "prefs": [Any](), "notes": [Any](), "readyMarks": [Any](),
                 ] as [String: Any])
-        // The open group's phone reads these two lists once more, for rows an older app dropped: only `/changes` counts as its read.
-        case "GET /sundays": return .body(open ? held(.date, in: g).map { json($0, g) } : rows(.date))
+        case "GET /sundays": return .body(rows(.date))
+        // The open group's phone reads this list once more, for events an older app dropped: only `/changes` counts as its read.
         case "GET /events": return .body(open ? held(.event, in: g).map { json($0, g) } : rows(.event))
         case "GET /posts": return .body(rows(.post))
         default: return .body([Any]())
@@ -238,7 +258,14 @@ final class GroupServer {
         case .date:
             json.merge([
                 "teamID": groups[g].team, "title": "", "serviceAt": Self.time(row.hour), "notes": "", "scriptNote": "", "place": row.words,
-                "roles": row.part.map { [["userID": Self.people[$0]!, "roleName": "Keys"]] } ?? [], "songs": [Any](),
+                "roles": row.part.map { [["userID": Self.people[$0]!, "roleName": "Keys"]] } ?? [],
+                "songs": (0..<row.songs).map { n in
+                    [
+                        "id": "913C3D93-A2A2-43B3-A868-7169\(row.id.suffix(2))\(String(format: "%06d", n))", "songID": Self.songID(g), "position": n,
+                        "key": "D",
+                        "tempo": 92, "timeSignature": "4/4", "notes": "", "arrangement": [Any](), "links": [Any](),
+                    ] as [String: Any]
+                },
             ]) { $1 }
             if !row.draft { (json["publishedAt"], json["firstPublishedAt"]) = ("2026-10-30T10:56:00Z", "2026-10-30T10:56:00Z") }
         case .event: json.merge(["title": row.words, "startsAt": Self.time(row.hour), "place": "", "note": ""]) { $1 }

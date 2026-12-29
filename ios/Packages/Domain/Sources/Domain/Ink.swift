@@ -45,6 +45,9 @@ public struct InkLayer: Codable, Hashable, Sendable {
     public func shows(key: String, capo: Int, lyricsOnly: Bool) -> Bool {
         KeyNames.index(of: self.key) == KeyNames.index(of: key) && self.capo == capo && self.lyricsOnly == lyricsOnly
     }
+    /// This layer on another song that takes the place of this one; nil for one that was erased. It starts unsent and private, for the
+    /// reasons `LineNote.onNewSong` names.
+    public var onNewSong: InkLayer? { groups.isEmpty ? nil : InkLayer(key: key, capo: capo, lyricsOnly: lyricsOnly, groups: groups) }
     public func matches(_ other: InkLayer) -> Bool { matches(key: other.key, capo: other.capo, lyricsOnly: other.lyricsOnly) }
 
     /// The author's first name, for the badge over a teammate's drawing.
@@ -144,4 +147,89 @@ extension Array where Element == ChartSectionModel {
             return s
         }
     }
+}
+
+/// One way of showing a chart that ink belongs to, and what a person's changes there do to their layers.
+public struct InkView: Hashable, Sendable {
+    public var key: String
+    public var capo: Int
+    public var lyricsOnly: Bool
+
+    public init(key: String, capo: Int, lyricsOnly: Bool) {
+        self.key = key
+        self.capo = capo
+        self.lyricsOnly = lyricsOnly
+    }
+
+    /// This person's drawing in this view: the layer their changes go to, with the groups of any other layer of theirs in the same view after
+    /// its own, so a drawing kept under "G" and one kept under "Gm" on a song in Em both show. It reads as shared while teammates see any of
+    /// it, so the leader can stop sharing; what a change keeps shared is `staysShared`.
+    public func shown(in layers: [InkLayer]) -> InkLayer? {
+        guard let kept = target(in: layers) else { return nil }
+        var layer = layers[kept]
+        for i in layers.indices where i != kept && shows(layers[i]) { layer.groups += layers[i].groups }
+        layer.shared = inked(in: layers).contains { $0.shared == true }
+        return layer
+    }
+
+    /// The layers after this person drew or erased, `groups` being all the view now holds. Its other layers fold into one and are left empty,
+    /// so their notes leave the server.
+    public func drawn(_ groups: [InkGroup], in layers: [InkLayer]) -> [InkLayer] {
+        guard let i = target(in: layers) else {
+            return groups.isEmpty ? layers : layers + [InkLayer(key: key, capo: capo, lyricsOnly: lyricsOnly, groups: groups)]
+        }
+        // Read from the layers with ink, so an erased one still waiting for the server brings no shared mark back to a new drawing.
+        let stays = staysShared(in: layers)
+        var out = folded(into: i, layers)
+        out[i].shared = stays
+        out[i].groups = groups
+        return out
+    }
+
+    /// The layers after the Share switch for this view. A note that named no lineup song, or another one, is made again, since the server
+    /// cannot change which one a note names.
+    public func sharing(_ shared: Bool, in layers: [InkLayer], lineupSongID: String) -> [InkLayer] {
+        guard let i = target(in: layers) else { return layers }
+        var out = folded(into: i, layers)
+        out[i].shared = shared
+        if shared && out[i].lineupSongID != lineupSongID {
+            out[i].replacesNoteID = out[i].noteID ?? out[i].replacesNoteID
+            out[i].noteID = nil
+            out[i].lineupSongID = lineupSongID
+        }
+        return out
+    }
+
+    private func shows(_ layer: InkLayer) -> Bool { layer.shows(key: key, capo: capo, lyricsOnly: lyricsOnly) }
+
+    /// Whether the one drawing made of all this view shows stays shared.
+    public func staysShared(in layers: [InkLayer]) -> Bool { NoteSharing.stays(inked(in: layers).map(\.shared)) }
+
+    private func inked(in layers: [InkLayer]) -> [InkLayer] { layers.filter { shows($0) && !$0.groups.isEmpty } }
+
+    /// The layer a person's changes go to: one with ink before an erased one, since only it may name the lineup song a shared drawing needs,
+    /// and among those the one kept under this very key.
+    private func target(in layers: [InkLayer]) -> Int? {
+        let here = layers.indices.filter { shows(layers[$0]) }
+        let inked = here.filter { !layers[$0].groups.isEmpty }
+        let among = inked.isEmpty ? here : inked
+        return among.first { layers[$0].key == key } ?? among.first
+    }
+
+    private func folded(into i: Int, _ layers: [InkLayer]) -> [InkLayer] {
+        var out = layers
+        for o in out.indices where o != i && shows(out[o]) {
+            out[i].groups += out[o].groups
+            out[o].groups = []
+        }
+        return out
+    }
+}
+
+/// What a note or a drawing made of several keeps of their shared marks. `proofs/Rules/R18.lean` proves the rule for the design, and
+/// `proofs/cases/R18.sh` runs its cases through this code.
+public enum NoteSharing: Sendable {
+    /// Whether the one item made of these stays shared: only when the author shared every one of them, so what is private never goes out with
+    /// what is shared (PRD 6.6 rule 3). Nothing there makes a private one.
+    public static func stays(_ marks: [Bool?]) -> Bool { !marks.isEmpty && marks.allSatisfy { $0 == true } }
 }

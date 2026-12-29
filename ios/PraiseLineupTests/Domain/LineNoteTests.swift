@@ -1,11 +1,13 @@
 // typed notes on a line or a section's heading (`LineNoteTests`: a note shows on its line or heading after a
 // `{comment}` already there, a teammate's shared note carries their first name, a note whose line is gone moves to
 // its section's heading and one whose section is gone leaves, a note never unfolds the repeats, at most 300
-// characters, kept across a relaunch; `SyncLineNoteTests`: a note goes up at its place and comes back on this
+// characters, kept across a relaunch, and Save leaves a place's note shared only when every note typed into it was;
+// `SyncLineNoteTests`: a note goes up at its place and comes back on this
 // person's other device, a leader shares it on a lineup song and a teammate sees it with the leader's name until it
 // is unshared, a note deleted while its first send is under way or after that send lost its answer is deleted on the
 // server too, a moved note found and deleted on its heading, a heading with its own note and a moved one keeping one
-// note on Save, and a note on a song only this device knows sending nothing)
+// note on Save, a private note's words saved with a shared note's sent unshared, and a note on a song only this
+// device knows sending nothing)
 
 import XCTest
 
@@ -87,6 +89,32 @@ final class LineNoteTests: XCTestCase {
         XCTAssertTrue(
             LineNotes.tooLong(String(repeating: "a", count: 200) + "\n" + String(repeating: "b", count: 150)),
             "a heading note and a moved one together can be too long, and then Save waits for the person to shorten it")
+    }
+
+    /// Intent (PRD 6.6 rule 3): a private note is shown to nobody else until its author shares it. Save writes every note a place shows into one,
+    /// so that one stays shared only when all of them were. Every mix of a heading's own note and three notes whose lines are gone, each
+    /// missing, private, shared, or deleted and waiting for the server to hear it.
+    func testSaveLeavesAPlacesNoteSharedOnlyWhenEveryNoteItShowedWasShared() {
+        let store = store()
+        XCTAssertNotNil(store.song("grace"), "the notes move only on a song the store knows")
+        let kinds: [(shared: Bool, deleted: Bool)?] = [nil, (false, false), (true, false), (false, true), (true, true)]
+        let lines = [LineNote.heading, 90, 91, 92]
+        for number in 0..<625 {
+            let picks = [number % 5, number / 5 % 5, number / 25 % 5, number / 125].map { kinds[$0] }
+            let notes = zip(lines, picks).compactMap { line, kind in
+                kind.map {
+                    LineNote(
+                        section: 0, line: line, text: "note \(line)", noteID: "id \(line)", shared: $0.shared ? true : nil, deleted: $0.deleted ? true : nil)
+                }
+            }
+            store.mutate { $0.lineNotes["grace"] = notes }
+            store.setLineNote("everything the field held", for: "grace", section: 0, line: LineNote.heading)
+            let live = picks.compactMap { $0 }.filter { !$0.deleted }
+            let expected = !live.isEmpty && !live.contains { !$0.shared }
+            let left = store.lineNotes("grace")
+            XCTAssertEqual(left.map(\.text), ["everything the field held"], "\(notes)")
+            XCTAssertEqual(left.first?.shared == true, expected, "\(notes)")
+        }
     }
 
     func testANoteIsKeptOnThisDeviceAcrossARelaunch() {

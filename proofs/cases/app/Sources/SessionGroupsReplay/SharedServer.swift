@@ -1,3 +1,4 @@
+import ChordKit
 import Domain
 import Foundation
 
@@ -8,12 +9,14 @@ import Foundation
 /// what one phone asks: a sign-in it has ended gets a 401. What the real server does is in its own repository and is not checked here.
 @MainActor
 final class SharedServer {
-    struct Group { var id: String, name: String, song: String, date: String, post: String, team: String, place: String }
+    struct Group { var id: String, name: String, song: String, date: String, post: String, team: String, place: String, drawing: String }
     static let groups = ["Grace", "Hope", "Zion", "Choir"].enumerated().map { n, name in
         func id(_ kind: Int) -> String { "4A0DB1BB-1B66-40CF-BFFC-6\(n)\(kind)ED1A59F03" }
-        return Group(id: id(1), name: name, song: id(2), date: id(3), post: id(4), team: id(5), place: id(6))
+        return Group(id: id(1), name: name, song: id(2), date: id(3), post: id(4), team: id(5), place: id(6), drawing: id(7))
     }
     static let people = ["anna": "EC277D58-82DD-4585-A5C4-BBCAE641B7B6", "ben": "7C0AAD52-6C53-4F1B-8A5B-3D6D6B0C5E11"]
+    /// How every id of a group and of what it holds starts, and no other id.
+    static func ids(of name: String) -> String { String(groups.first { $0.name == name }!.id.dropLast(10)) }
     /// Each person's own capo on every song; Ben has set none.
     static let capo = ["anna": 3]
     /// A song the app carries itself, whose settings are the person's in every group.
@@ -133,17 +136,23 @@ final class SharedServer {
         case "POST \(path)/invites":
             return ["expiresAt": "2036-11-06T08:51:17Z", "code": "RT4MWL", "role": "member", "usedCount": 0, "teamID": g.team] as [String: Any]
         case "GET \(path)/changes":
-            let prefs = Self.capo[person].map {
-                [["songID": g.song, "capo": $0, "lyricsOnly": false, "fitOn": true, "columns": "auto", "showNotes": true] as [String: Any]]
+            func own(_ song: String) -> [[String: Any]] {
+                guard let capo = Self.capo[person] else { return [] }
+                return [["songID": song, "capo": capo, "lyricsOnly": false, "fitOn": true, "columns": "auto", "showNotes": true]]
             }
             let note: [String: Any] = [
                 "id": g.place, "songID": g.song, "authorID": Self.people[person]!, "sectionIndex": 0, "lineIndex": 0, "body": "Softly \(mark)",
                 "shared": false,
             ]
+            // Anna has drawn on the song too; Ben has not.
+            var drawing = note
+            drawing["id"] = g.drawing
+            let strokes = InkGroup(anchor: InkAnchor(section: 0, line: 0, segment: 0), drawing: Data("strokes".utf8))
+            drawing["body"] = InkLayer(key: "D", capo: 0, lyricsOnly: false, groups: [strokes]).noteBody!
             return [
-                "serverTime": "2026-10-30T10:55:54Z", "songs": [song("Holy")], "sundays": [date], "events": [event], "prefs": prefs ?? [], "notes": [note],
-                "readyMarks": [Any](),
-                "starterPrefs": (Self.capo[person].map { [["songID": Self.starter, "capo": $0, "lyricsOnly": false, "fitOn": true, "columns": "auto", "showNotes": true] as [String: Any]] }) ?? [],
+                "serverTime": "2026-10-30T10:55:54Z", "songs": [song("Holy")], "sundays": [date], "events": [event], "prefs": own(g.song),
+                "notes": person == "anna" ? [note, drawing] : [note], "readyMarks": [Any](),
+                "starterPrefs": own(Self.starter),
             ]
         case "GET \(path)/sundays": return [date]
         case "GET \(path)/events": return [event]

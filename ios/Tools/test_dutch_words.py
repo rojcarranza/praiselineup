@@ -46,12 +46,18 @@ ALLOWED_ENGLISH = {
     "It Is Well with My Soul", "John Newton", "Wayfaring Stranger", "Scarborough Fair", "Down to the River to Pray",
     "Hillsong Worship", "Who You Say I Am", "Hillsong UNITED", "Oceans (Where Feet May Fail)", "Living Hope", "Phil Wickham, Brian Johnson", "New Mercies", "Older Songs", "Demo recording", "Linked recording", "Demo backing tracks", "Demo instrumentals",
     "\\(\u2022) (Low Key - E - Performance Backing Track)", "\\(\u2022) (Medium Key - G - Performance Backing Track)", "\\(\u2022) (Instrumental)", "New Life Church", "The Wanderers", "De Kroeg, Utrecht",
+    # The song the server refused in the test launch (`-plState notSent=1`).
+    "Abide with Me", "Henry Francis Lyte",
     # The note the sample band's rehearsal setlist (`-plState band=1,rehearsalSetlist=1`) gives Be Thou My Vision.
     "Try it in E for Lotte. Brushes all the way through.",
     # The light theme picker's type sample: two letters that show the theme's ink, not a word.
     "Aa",
     # The same-name test launch's two sample posts (`repro=same-name`), each written by a teammate in the test group.
     "See you Sunday", "Thank you all for tonight",
+    # The moved-note test launch's two sample notes (`seedMovedNote`), each written by the person on the phone.
+    "build here", "watch my left hand",
+    # The church event the server refused in the test launch (`-plState events=solo-refused-member`).
+    "Prayer night", "Side chapel",
     # The debug-only `-plTimingReadout` element's label (`settled:...|charts:...`), which only a UI test reads.
     "settled:",
     "typed", "verse", "pdf", "My song \\(\u2022)", "cho", "Terms of Use", "open.spotify.com/track/\u2026",

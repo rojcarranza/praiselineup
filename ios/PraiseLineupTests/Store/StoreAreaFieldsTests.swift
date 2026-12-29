@@ -83,6 +83,7 @@ final class StoreAreaFieldsTests: XCTestCase {
             "SavedState.ink": { $0.ink["f"] = [layer] },
             "SavedState.lineNotes": { $0.lineNotes["f"] = [note] },
             "SavedState.membersByAccount": { $0.membersByAccount = !($0.membersByAccount ?? false) },
+            "SavedState.heldChordsCounted": { $0.heldChordsCounted.toggle() },
 
             "GroupRows.songs": { $0.currentRows.songs.append(song) },
             "GroupRows.services": { s in
@@ -122,6 +123,8 @@ final class StoreAreaFieldsTests: XCTestCase {
             "SyncState.outbox": { $0.sync?.move(.enqueue(.song("f"))) },
             "SyncState.songVersions": { $0.sync?.songVersions["f"] = 1 },
             "SyncState.unheardSongSaves": { $0.sync?.songSent(SongBody(title: "f", copyright: "c", chordpro: "[C]f", key: "C"), for: "f") },
+            "SyncState.unsentDateWords": { $0.sync?.dateEdited([.link], for: "f") },
+            "SyncState.fewestSets": { $0.sync?.setsRemoved(leaving: 1, for: "f") },
             "SyncState.readyMarks": { $0.sync?.readyMarks["f"] = ["g": true] },
             "SyncState.cantMake": { $0.sync?.cantMake.insert("f") },
             "SyncState.unavailable": { $0.sync?.unavailable["f"] = ["g"] },
@@ -135,9 +138,10 @@ final class StoreAreaFieldsTests: XCTestCase {
             "SyncState.renamedServices": { $0.sync?.renamedServices["f"] = "g" },
             "SyncState.renamedPosts": { $0.sync?.renamedPosts = ["f": "g"] },
             "SyncState.removedServices": { $0.sync?.removedServices.insert("f") },
-            "SyncState.pastDatesRead": { $0.sync?.pastDatesRead.toggle() },
+            "SyncState.dateList": { $0.sync?.dateList(.asked) },
             "SyncState.eventsRead": { $0.sync?.eventsRead.toggle() },
             "SyncState.removedSongsRead": { $0.sync?.removedSongsRead.toggle() },
+            "SyncState.plannedValuesRead": { $0.sync?.plannedValuesRead.toggle() },
             "SyncState.firstSaves": { _ = $0.sync?.firstSave(.start(.song, key: "k"), for: "f") },
             "SyncState.people": { $0.sync?.people.append(PersonDTO(id: someone, displayName: "f")) },
             "SyncState.reports": {

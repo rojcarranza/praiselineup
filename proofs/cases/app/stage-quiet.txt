@@ -11,3 +11,7 @@ full ; offline ; save ; edit choir ; start choir ; online ; light ; exit => clos
 full ; offline ; save ; edit choir ; start choir ; online ; full => plays Holy+
 full ; offline ; save ; edit choir ; online ; light ; start choir => plays Holy+
 full ; offline ; save ; edit choir ; online ; light ; start choir ; exit => closed, and shows the question about Holy, Anna's words
+full ; offline ; save ; edit choir ; start choir ; online ; light ; exit ; start choir ; full ; exit => closed, and shows the question about Holy, Anna's words
+full ; offline ; save ; edit choir ; start choir ; online ; light ; exit ; answer ; start choir => plays Holy+
+full ; offline ; save ; edit choir ; start choir ; online ; light ; reopen => closed, and shows the question about Holy, Anna's words
+full ; offline ; save ; edit choir ; online ; light ; start band ; exit ; open choir => closed, and shows the question about Holy, Anna's words

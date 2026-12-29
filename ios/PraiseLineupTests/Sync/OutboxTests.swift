@@ -32,6 +32,16 @@ final class OutboxMovesTests: XCTestCase {
         XCTAssertEqual(box.waiting, [.song("a"), .song("b")], "back to the front; its follow-up merged into it")
     }
 
+    /// Intent (PRD 6.6 rule 22, an edit made while it says Publishing goes to the team with that publish): a publish asked for again by an edit
+    /// goes behind it, also when the first one's answer is lost. Back at the front, it would leave the edit waiting for the next tap on Publish.
+    func testAPublishWhoseAnswerIsLostGoesBehindTheEditThatAskedForItAgain() {
+        let edits: [OutboxOp] = [.sunday("a"), .lineup("a"), .publish("a")]
+        let box = edits.reduce(Outbox().after(.enqueue(.publish("a"))).after(.begin)) { $0.after(.enqueue($1)) }
+        XCTAssertEqual(box.after(.offline).waiting, edits)
+        let alone = Outbox().after(.enqueue(.publish("a"))).after(.enqueue(.sunday("b"))).after(.begin)
+        XCTAssertEqual(alone.after(.offline).waiting, [.publish("a"), .sunday("b")], "with no edit since, it goes first again")
+    }
+
     func testDiscardingNeverDropsTheChangeOnItsWayAndRenamingRewritesIt() {
         var box = Outbox().after(.enqueue(.song("a"))).after(.enqueue(.ink("a"))).after(.begin)
         box = box.after(.discard { $0 == .song("a") || $0 == .ink("a") })
@@ -122,22 +132,22 @@ final class OutboxStoreTests: SyncTestCase {
         XCTAssertNil(store.outbox.sending)
     }
 
-    /// Review finding: a refused first save never reached the server, so a later delete only drops the item here.
-    func testARefusedFirstSaveForgetsItWasStarted() async {
+    /// Review finding: after a refused first save a later delete only drops the item here. The save keeps its key, since the server may have the
+    /// item from a send before: `SongEditAfterTimeoutTests`, and the same for a date and an event.
+    func testARefusedFirstSaveNoLongerCountsAsStarted() async {
         let (store, _, engine) = await signedIn(changes: unusedChanges)
         await engine.syncNow()
-        let typed = Song(id: "local-song", title: "Holy", artist: "", key: "D", time: "4/4", bpm: 92, credits: [], chordPro: "[D]Holy")
-        let words = store.state.songBody(typed, baseVersion: nil)
-        _ = store.songClientID(for: "local-song", sending: words)
-        store.enqueue(.song("local-song"))
-        XCTAssertEqual(store.beginSending(), .song("local-song"))
-        store.refuseSending(because: "no")
-        XCTAssertFalse(store.state.sync?.firstSaveStarted("local-song") ?? false)
+        for things in ["songs", "events"] { SyncStub.routes["POST churches/\(church)/\(things)"] = { _ in (403, #"{"error":true,"reason":"no"}"#) } }
+        store.add(Song(id: "local-song", title: "Holy", artist: "", key: "D", time: "4/4", bpm: 92, credits: [], chordPro: "[D]Holy"))
         store.enqueue(.event("local-event"))
-        XCTAssertEqual(store.beginSending(), .event("local-event"))
-        XCTAssertEqual(store.state.sync?.firstSaves["local-event"]?.kind, .event)
-        store.refuseSending(because: "no")
-        XCTAssertFalse(store.state.sync?.firstSaveStarted("local-event") ?? false)
+        store.mutate { $0.sync?.events = [GroupEvent(id: "local-event", title: "Picnic", startsAt: .now, endsAt: nil, place: "", note: "")] }
+        await engine.syncNow()
+        let sent = SyncStub.log.map(\.key).filter { ["POST churches/\(church)/songs", "POST churches/\(church)/events"].contains($0) }
+        XCTAssertEqual(sent.count, 2, "each went once and was refused")
+        for id in ["local-song", "local-event"] {
+            XCTAssertEqual(store.state.sync?.firstSaves[id]?.phase, .refused)
+            XCTAssertEqual(store.state.sync?.firstSaveStarted(id), false, "a delete has nothing to follow")
+        }
     }
 
     /// Review finding: changes that waited behind a removal must not go to the song the server no longer has.

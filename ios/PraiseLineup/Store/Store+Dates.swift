@@ -40,15 +40,6 @@ struct LastUsed: Equatable {
 
 /// A band's gigs and rehearsals (PRD M): the leader plans a date with a place and sets, each with a length.
 extension Store {
-    /// An id for a date made here: the time it starts, made unique against the schedule, since a rehearsal and a gig can start together.
-    func newServiceID(for date: Date) -> String {
-        let base = "s-\(Int(date.timeIntervalSince1970))"
-        guard services.contains(where: { $0.id == base }) else { return base }
-        var n = 2
-        while services.contains(where: { $0.id == "\(base)-\(n)" }) { n += 1 }
-        return "\(base)-\(n)"
-    }
-
     /// One date by the id a page was opened with, which follows the date to the server's id.
     func service(_ id: String) -> GroupDate? { lineupStore.service(id) }
 
@@ -85,6 +76,10 @@ extension Store {
         return stored + services.filter { shown in !stored.contains { $0.id == shown.id } }
     }
 
+    /// Whether the open group holds this date, by the id it goes by now. A page or sheet can outlive its group, so a write that takes a
+    /// date's id asks this first: a date of another group must leave nothing in this one, neither in its rows nor in its queue.
+    func holdsDate(_ id: String) -> Bool { fullSchedule.contains { $0.id == id } }
+
     /// The one way to change a date: the id may be the local one a page opened before the server answered, so it is resolved first and
     /// the change is queued under the id the date goes by now. False, with nothing changed, when the date is not on the schedule.
     @discardableResult
@@ -108,7 +103,7 @@ extension Store {
     func planDate(kind: DateKind, date: Date, place: String, sets: [GigSet], assignments: [String: PersonKey]) -> GroupDate {
         var all = state.services ?? []
         let service = GroupDate(
-            id: newServiceID(for: date), date: date, assignments: assignments, kind: kind,
+            id: state.newServiceID(for: date), date: date, assignments: assignments, kind: kind,
             place: place.trimmingCharacters(in: .whitespacesAndNewlines), sets: sets)
         all.append(service)
         persist(all.sorted { $0.date < $1.date })
@@ -116,23 +111,19 @@ extension Store {
         return service
     }
 
-    /// Saves a date's kind, time, place and sets. A song in a set that is gone moves into the last set left.
+    /// Saves a date's kind, time, place and sets. A song in a set that is gone moves into the last set left. The server moves it too when it takes
+    /// the sets, so the setlist is not sent: a phone that has not read another leader's publish would take it back from the team with its own copy.
     func updateDate(_ id: String, kind: DateKind, date: Date, place: String, sets: [GigSet]) {
         let id = state.currentServiceID(id)
-        var count = 0
         let changed = changeDate(id) {
             $0.kind = kind
             $0.date = date
             $0.place = place.trimmingCharacters(in: .whitespacesAndNewlines)
             $0.sets = sets
-            count = $0.setCount
         }
         guard changed else { return }
-        var lineup = lineup(for: id)
-        let clamped = lineup.entries.contains { ($0.set ?? 0) >= count }
-        for j in lineup.entries.indices where (lineup.entries[j].set ?? 0) >= count { lineup.entries[j].set = count - 1 > 0 ? count - 1 : nil }
+        mutate { $0.keepSongsInSets(of: id) }
         enqueue(.sunday(id))
-        if clamped { saveLineup(lineup, for: id, tweak: true) }
     }
 
     /// The most roles a group can have; the server takes the same.

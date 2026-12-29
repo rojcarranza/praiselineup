@@ -1,14 +1,16 @@
 // `SyncLiveTests` (a leader and a member through the real engine against a local server named by `PL_SYNC_SERVER`, a
 // tempo and key a leader saves for the team from a chart keeping the date published on the server with its publish
 // time and reaching the member, a tempo a member saves for the team from a chart reaching the leader with nothing
-// refused, people without the app added, assigned, linked by a leader, linked on joining by an exact name and
+// refused, the sets of a published setlist reaching the member at once and its script note with the publish, people without the app added, assigned, linked by a leader, linked on joining by an exact name and
 // removed, a removal after a service started earlier today leaving the name on it on the leader's phone, on the
 // server and on a member's phone, a drawing over 16 KB following the leader to another device and reaching a member
 // when shared until unshared, and a member's report reaching the leader's review list, where Keep and Remove reach
 // the server, and two people who sign in without a name each seeing their own part, only their own post as theirs and
-// a block for the other account alone, and three leaders in stage mode on one date, where a late page turn, tap or exit neither takes over nor
-// ends the next leader's set; skipped when no local server is named or it is unreachable; it never uses the
-// shared test server)
+// a block for the other account alone, and three leaders in stage mode on one date, where a page turn or tap that waited on the phone,
+// or another leader's late exit, neither takes over nor
+// ends the next leader's set, and a date keeping the key, tempo and time it was planned with after its songs change, and a leader's setlist, tempo, note
+// and parts reaching the server after another leader removed what they name; skipped when no local server is named or it is unreachable; it never
+// uses the shared test server)
 
 import PencilKit
 import StarterSongs
@@ -48,12 +50,14 @@ final class SyncLiveTests: XCTestCase {
     private var dirs: [URL] = []
     override func tearDown() async throws { for dir in dirs { try? FileManager.default.removeItem(at: dir) } }
 
+    /// Each phone's clock stands still, so it syncs only when a test says so. On the real clock the round an edit asks for 1.5 seconds later
+    /// can come while another phone saves on a busy Mac, and the phone has then read a change the test says it has not.
     private func person(_ tag: String) -> Person {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-live-\(UUID().uuidString)", isDirectory: true)
         dirs.append(dir)
         let store = Store(directory: dir)
         let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: Self.server)
-        return Person(store: store, account: account, engine: SyncEngine(store: store, account: account))
+        return Person(store: store, account: account, engine: SyncEngine(store: store, account: account, clock: ManualClock()))
     }
 
     /// One phone's way to the live route, which can lose its network.
@@ -62,15 +66,16 @@ final class SyncLiveTests: XCTestCase {
         var offline = false
         private let server: ServerLiveLink
         init(_ server: ServerLiveLink) { self.server = server }
-        func send(_ position: LivePosition, lead: LiveLead) async throws {
+        func send(_ position: LivePosition, lead: LiveLead, run: LiveRun) async throws {
             if offline { throw APIError(status: nil, message: "offline") }
-            try await server.send(position, lead: lead)
+            try await server.send(position, lead: lead, run: run)
         }
         func read() async throws -> LivePosition? { try await server.read() }
     }
 
-    /// Intent (docs/state-machines/FollowTheLeader.tla, issues #1353, #1354 and #1355): a late page turn, tap or exit never takes over or
-    /// ends the next leader's set, and two phones never both say they lead. Three phones signed in as one leader are three leaders to the
+    /// Intent (proofs/tla/FollowTheLeader.tla, issues #1353, #1354 and #1355): a page turn or tap that waited on the phone never takes
+    /// over from the next leader, another leader's late exit never ends their set, and two phones do not both say they lead once both
+    /// heard from the server. A tap that is slow on its way counts as made later, so it can take the lead. Three phones signed in as one leader are three leaders to the
     /// server, which tells them apart by sign-in.
     func testALateTurnTapOrExitLeavesTheNextLeaderLeading() async throws {
         try await requireLocalServer()
@@ -96,7 +101,7 @@ final class SyncLiveTests: XCTestCase {
         func stage(_ phone: Person) -> (follow: LeaderFollow, network: Network, session: StageSession) {
             let network = Network(ServerLiveLink(api: phone.account.api, path: "churches/\(church)/sundays/\(date)/live"))
             let follow = LeaderFollow(
-                role: .leader, link: network, interval: .milliseconds(50), queueEnd: { phone.store.enqueue(.liveEnd(date)) })
+                role: .leader, link: network, interval: .milliseconds(50), queueEnd: { phone.store.enqueue(.liveEnd(date, run: $0.name)) })
             return (follow, network, StageSession(count: songs.count))
         }
         func place(_ index: Int) -> LivePosition { LivePosition(songID: songs[index], index: index, page: 0) }
@@ -142,7 +147,7 @@ final class SyncLiveTests: XCTestCase {
 
         // An end that is sent after the next leader took the lead.
         c.follow.stop()
-        while !cara.store.outbox.contains(.liveEnd(date)) { await Task.yield() }
+        while !cara.store.outbox.contains(where: { if case .liveEnd(date, _) = $0 { true } else { false } }) { await Task.yield() }
         await b.follow.pollOnce(b.session, songIDs: songs)
         b.follow.takeLead(session: b.session, songIDs: songs)
         await b.follow.settled()
@@ -211,6 +216,174 @@ final class SyncLiveTests: XCTestCase {
         _ = await member.account.deleteAccount()
     }
 
+    /// Intent (PRD 6.6 rule 22): a change to the sets of a published setlist reaches the team at once, also from a phone that has not read the
+    /// last publish; a script note waits for a publish, and one written while the setlist says Publishing goes with that publish. It holds the
+    /// server to what the phone counts on: a word of a date it is not sent stays as it is.
+    func testSetsReachTheMemberAtOnceAndANoteWithThePublishOnTheServer() async throws {
+        try await requireLocalServer()
+        let run = UUID().uuidString.prefix(8)
+        let leader = person("leader")
+        let otherPhone = person("leader")
+        let member = person("member")
+        await leader.account.signInForTest(id: "sets-leader-\(run)", name: "Lea Leader")
+        let created = await leader.account.createBand(name: "Sets check \(run)", part: "Keys")  // Only a band's gig has sets.
+        XCTAssertTrue(created, leader.account.failure ?? "")
+        await leader.engine.syncNow()
+        let gig = leader.store.planDate(kind: .gig, date: PLClock.now.addingTimeInterval(3 * 86_400), place: "Town hall", sets: [], assignments: [:])
+        leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy"), LineupEntry(songID: "grace")]), for: gig.id, publish: true)
+        await leader.engine.syncNow()
+        await otherPhone.account.signInForTest(id: "sets-leader-\(run)", name: "Lea Leader")
+        await otherPhone.engine.syncNow()
+        let code = try XCTUnwrap(leader.account.snapshot?.inviteCode)
+        await member.account.signInForTest(id: "sets-member-\(run)", name: "Dan Member")
+        let joined = await member.account.join(code: code)
+        XCTAssertTrue(joined, member.account.failure ?? "")
+        let date = leader.store.nextDate.id
+
+        func saveSets(_ count: Int, on phone: Person) {
+            let held = phone.store.nextDate
+            let sets = (1...count).map { GigSet(name: "Set \($0)", minutes: 40) }
+            phone.store.updateDate(date, kind: held.kind, date: held.date, place: held.place, sets: sets)
+        }
+        func saveNote(_ note: String, publish: Bool = false) {
+            var lineup = leader.store.lineup(for: date)
+            lineup.scriptNote = note
+            leader.store.saveLineup(lineup, for: date, publish: publish)
+        }
+
+        // Both made before the phone reaches the server.
+        saveSets(2, on: leader)
+        saveNote("Pray later")
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.nextDate.lineup, .editWaiting)
+        await member.engine.syncNow()
+        XCTAssertEqual(member.store.nextDate.setCount, 2, "the sets are with the team at once")
+        XCTAssertEqual(member.store.lineup(for: date).scriptNote ?? "", "", "the note waits for the publish")
+
+        // The note is changed again while the publish is on its way.
+        saveNote("Pray later", publish: true)
+        async let round: Void = leader.engine.syncNow()
+        while leader.store.outbox.sending != .publish(date), !leader.store.outbox.isEmpty { await Task.yield() }
+        XCTAssertEqual(leader.store.outbox.sending, .publish(date))
+        saveNote("Pray last")
+        await round
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.outbox, [], leader.store.lastRefusal ?? "")
+        XCTAssertEqual(leader.store.nextDate.lineup, .published)
+        await member.engine.syncNow()
+        XCTAssertEqual(member.store.lineup(for: date).scriptNote, "Pray last")
+
+        // The leader's other phone has read neither the note nor the publish.
+        XCTAssertEqual(otherPhone.store.lineup(for: date).scriptNote ?? "", "")
+        saveSets(3, on: otherPhone)
+        await otherPhone.engine.syncNow()
+        await member.engine.syncNow()
+        XCTAssertEqual(member.store.nextDate.setCount, 3)
+        XCTAssertEqual(member.store.nextDate.lineup, .published)
+        XCTAssertEqual(member.store.lineup(for: date).scriptNote, "Pray last", "the older note did not come back")
+
+        _ = await member.account.deleteAccount()
+        _ = await leader.account.deleteAccount()
+    }
+
+    /// Intent (PRD 6.6 rule 21): the last save of a setlist wins, also when it was made on a phone that had not read that another leader took a
+    /// song out. The server refuses every change that names something it no longer has, and this holds it to the answers the phone counts on.
+    /// (`RemovedMeanwhileTests` owns what the phone sends.)
+    func testALeadersChangesReachTheServerAfterAnotherLeaderRemovedWhatTheyName() async throws {
+        try await requireLocalServer()
+        let run = UUID().uuidString.prefix(8)
+        let anna = person("anna")
+        let ben = person("ben")
+        let member = person("member")
+        await anna.account.signInForTest(id: "removed-leader-\(run)", name: "Anna Leader")
+        let created = await anna.account.createGroup(name: "Removed check \(run)", country: "NL", ccli: "", team: "Band")
+        XCTAssertTrue(created, anna.account.failure ?? "")
+        await anna.engine.syncNow()
+        for name in ["Maya Keys", "Sam Drums"] {
+            let added = await anna.account.addPerson(named: name)
+            XCTAssertTrue(added, anna.account.failure ?? "")
+        }
+        let planned = anna.store.planDate(kind: .service, date: PLClock.now.addingTimeInterval(3 * 86_400), place: "", sets: [], assignments: [:]).id
+        anna.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy"), LineupEntry(songID: "grace")]), for: planned, publish: true)
+        await anna.engine.syncNow()
+        let sunday = anna.store.state.currentServiceID(planned)
+        let songs = anna.store.lineup(for: sunday).songIDs
+        XCTAssertEqual(songs.count, 2, anna.store.lastRefusal ?? "")
+        // Ben is a leader too: the same account on a phone of its own, which the server cannot tell from another leader's.
+        await ben.account.signInForTest(id: "removed-leader-\(run)", name: "Anna Leader")
+        await ben.engine.syncNow()
+        let code = try XCTUnwrap(anna.account.snapshot?.inviteCode)
+        await member.account.signInForTest(id: "removed-member-\(run)", name: "Dan Member")
+        let joined = await member.account.join(code: code)
+        XCTAssertTrue(joined, member.account.failure ?? "")
+
+        func benSaves(_ change: (inout [LineupEntry]) -> Void) async {
+            var lineup = ben.store.lineup(for: sunday)
+            change(&lineup.entries)
+            ben.store.saveLineup(lineup, for: sunday, publish: true)
+            await ben.engine.syncNow()
+            XCTAssertNil(ben.store.lastRefusal)
+        }
+        func annaSyncs() async {
+            await anna.engine.syncNow()
+            XCTAssertEqual(anna.store.outbox, [])
+            XCTAssertNil(anna.store.lastRefusal)
+        }
+
+        // Ben takes the first song out; Anna, who has not read that, adds one and publishes.
+        await benSaves { $0.removeFirst() }
+        var lineup = anna.store.lineup(for: sunday)
+        lineup.entries.append(LineupEntry(songID: "all-hail"))
+        anna.store.saveLineup(lineup, for: sunday, publish: true)
+        await annaSyncs()
+        XCTAssertEqual(anna.store.service(sunday)?.lineup, .published)
+        let all = anna.store.lineup(for: sunday).songIDs
+        XCTAssertEqual(all.count, 3)
+        XCTAssertEqual(Array(all.prefix(2)), songs)
+        await member.engine.syncNow()
+        XCTAssertEqual(member.store.lineup(for: sunday).songIDs, all, "the team has the song Anna added")
+
+        // Ben takes the first song out and puts it back, so it has a new place; Anna saves its tempo for the team.
+        await ben.engine.syncNow()
+        await benSaves { $0.removeFirst() }
+        await benSaves { $0.insert(LineupEntry(songID: songs[0]), at: 0) }
+        anna.store.saveTeamTempo(101, for: songs[0], from: .date(sunday))
+        await annaSyncs()
+        await member.engine.syncNow()
+        XCTAssertEqual(member.store.lineup(for: sunday).entries.first?.bpm, 101)
+
+        // Anna's note on that song is shared with the team; Ben takes the song out, and Anna changes the words.
+        let place = try XCTUnwrap(anna.store.lineup(for: sunday).entries.first?.lineupSongID)
+        anna.store.setLineNote("softly", for: songs[0], section: 0, line: 0)
+        anna.store.setLineNoteShared(true, for: songs[0], section: 0, line: 0, lineupSongID: place)
+        await annaSyncs()
+        await ben.engine.syncNow()
+        await benSaves { $0.removeFirst() }
+        anna.store.setLineNote("softly here", for: songs[0], section: 0, line: 0)
+        await annaSyncs()
+        XCTAssertEqual(anna.store.lineNote(songs[0], section: 0, line: 0)?.text, "softly here")
+
+        // Anna has read that Dan is a member and Maya has no app. Then Maya joins, and Ben removes Dan; Anna gives all three a part.
+        await anna.account.refreshMembers()
+        let maya = person("maya")
+        await maya.account.signInForTest(id: "removed-maya-\(run)", name: "Maya Keys")
+        let mayaJoined = await maya.account.join(code: code)
+        XCTAssertTrue(mayaJoined, maya.account.failure ?? "")
+        await ben.account.refreshMembers()
+        let dan = try XCTUnwrap(ben.store.account?.members.first { $0.displayName == "Dan Member" })
+        let removed = await ben.account.remove(dan)
+        XCTAssertTrue(removed, ben.account.failure ?? "")
+        anna.store.assign(["Keys": "Maya Keys", "Drums": "Sam Drums", "Bass": member.store.me.key], to: sunday)
+        await annaSyncs()
+        await maya.engine.syncNow()
+        let parts = maya.store.service(sunday)?.assignments.compactMapValues(maya.store.name(of:))
+        XCTAssertEqual(parts, ["Keys": "Maya Keys", "Drums": "Sam Drums"])
+
+        _ = await maya.account.deleteAccount()
+        _ = await member.account.deleteAccount()
+        _ = await anna.account.deleteAccount()
+    }
+
     /// Intent (the follow-up to the server's rule that an edited published setlist returns to draft, PLSB-74): a leader's tempo and key
     /// saved for the team from a chart are tweaks, not edits. What the app sends keeps the date published on the server through the save,
     /// with its publish time as it was, and a member reads the new tempo and key after one sync. (`SetlistPhaseTests` owns that the app
@@ -262,6 +435,65 @@ final class SyncLiveTests: XCTestCase {
         XCTAssertEqual(member.store.nextDate.lineup, .published)
         XCTAssertEqual(member.store.lineup.map(\.bpm), [84, 72], "the member reads the tempo saved for the team")
         XCTAssertEqual(member.store.lineup.map(\.key), ["D", "A"], "and the key")
+
+        _ = await member.account.deleteAccount()
+        _ = await leader.account.deleteAccount()
+    }
+
+    /// Intent (PRD 6.1 D and 6.6 rule 23): a date keeps the key, tempo and time it was planned with after a leader changes the song in the
+    /// library, and everyone reads the same. That rests on the server keeping the three on the date and taking a key such as B♭, so the
+    /// real one is asked. (`PlannedDateTests` owns what a phone does with each answer.)
+    func testADateKeepsItsPlanOnTheServerAndEveryPhoneAfterItsSongChanges() async throws {
+        try await requireLocalServer()
+        let run = UUID().uuidString.prefix(8)
+        let leader = person("leader")
+        let member = person("member")
+        await leader.account.signInForTest(id: "plan-leader-\(run)", name: "Lea Leader")
+        let created = await leader.account.createGroup(name: "Planned date check \(run)", country: "NL", ccli: "", team: "Band")
+        XCTAssertTrue(created, leader.account.failure ?? "")
+        await leader.engine.syncNow()
+        leader.store.saveLineup(Lineup(entries: [LineupEntry(songID: "holy"), LineupEntry(songID: "grace")]), for: leader.store.nextDate.id, publish: true)
+        await leader.engine.syncNow()
+        let songs = leader.store.lineup.map(\.id)
+        leader.store.setLineupKey("B♭", for: songs[0], on: leader.store.nextDate.id)
+        await leader.engine.syncNow()
+        XCTAssertNil(leader.store.lastRefusal)
+
+        let code = try XCTUnwrap(leader.account.snapshot?.inviteCode)
+        await member.account.signInForTest(id: "plan-member-\(run)", name: "Dan Member")
+        let joined = await member.account.join(code: code)
+        XCTAssertTrue(joined, member.account.failure ?? "")
+        await member.engine.syncNow()
+        let planned = ["B♭ 92 4/4", "G 72 3/4"]
+        XCTAssertEqual(member.store.lineup.map { "\($0.key) \($0.bpm) \($0.time)" }, planned)
+
+        // What the server answers starts a little before a phone's last read, so for the first seconds it sends the date again with the changed
+        // songs, and a phone that lets the date follow them would look right.
+        let saved = Date.now
+        for phone in [leader, member] {
+            for _ in 0..<40 where try XCTUnwrap(phone.store.since) <= saved {
+                try await Task.sleep(for: .milliseconds(250))
+                await phone.engine.syncNow()
+            }
+            XCTAssertGreaterThan(try XCTUnwrap(phone.store.since), saved)
+        }
+
+        for id in songs {
+            var song = try XCTUnwrap(leader.store.song(id))
+            (song.key, song.bpm, song.time) = ("E", 120, "6/8")
+            leader.store.saveEdited(song)
+        }
+        await leader.engine.syncNow()
+        XCTAssertEqual(leader.store.outbox, [], leader.store.lastRefusal ?? "")
+        await member.engine.syncNow()
+        for (who, store) in [("leader", leader.store), ("member", member.store)] {
+            let own = songs.compactMap { store.song($0) }.map { "\($0.key) \($0.bpm) \($0.time)" }
+            XCTAssertEqual(own, ["E 120 6/8", "E 120 6/8"], "\(who): the songs changed")
+            XCTAssertEqual(store.lineup.map { "\($0.key) \($0.bpm) \($0.time)" }, planned, "\(who): the date did not")
+        }
+        let church = try XCTUnwrap(leader.store.state.account?.church?.id.uuidString)
+        let date: DateDTO = try await leader.account.api.value(.get, "churches/\(church)/sundays/\(leader.store.nextDate.id)")
+        XCTAssertEqual(date.songs.sorted { $0.position < $1.position }.map { "\($0.key) \($0.tempo ?? 0) \($0.timeSignature)" }, ["Bb 92 4/4", "G 72 3/4"])
 
         _ = await member.account.deleteAccount()
         _ = await leader.account.deleteAccount()

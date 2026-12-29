@@ -56,6 +56,7 @@
     { "from": "Sync", "to": "Store", "why": "applies pulled rows and reads waiting changes" },
     { "from": "Sync", "to": "server", "why": "sends changes and pulls" },
     { "from": "Account", "to": "server", "why": "signs in and reads groups" },
+    { "from": "Account", "to": "Domain", "why": "clears the last person's practice days when somebody else signs in" },
     { "from": "Notifications", "to": "Store", "why": "reads dates to remind about and write" },
     { "from": "Notifications", "to": "Calendar", "why": "writes services as events" },
     { "from": "Listen", "to": "Spotify and Apple Music", "why": "starts and stops a recording" },
@@ -139,7 +140,7 @@
         { "from": "sending", "to": "idle", "why": "the server took the change, or refused it for good, and nothing else waits", "by": "Sync" },
         { "from": "sending", "to": "waiting", "why": "the server took or refused it and more waits, or the send stopped (offline, a fault, update required) and the change goes back first", "by": "Sync" },
         { "from": "sending with a follow-up", "to": "waiting", "why": "the answer finishes the change on its way and the follow-up waits for the next round", "by": "Sync" },
-        { "from": "sending with a follow-up", "to": "waiting", "why": "the send stopped offline, and the follow-up merges back into the change, which goes back first", "by": "Sync" }
+        { "from": "sending with a follow-up", "to": "waiting", "why": "the send stopped offline, and the follow-up merges back into the change, which goes back first; a publish stays behind the edit that asked for it again", "by": "Sync" }
       ]
     },
     {
@@ -211,14 +212,18 @@
     {
       "name": "edit chart newer chart",
       "in": "Song page",
-      "about": "Whether the team's chart moved on while Edit chart was open. ChartEditSession keeps the server version it opened on; ChartEditSession.save is the one rule for what Save does, and Store.saveChart carries it out.",
-      "states": ["clean", "changed", "behind", "asked"],
+      "about": "Whether a teammate changed the song, or it was deleted, while Edit chart was open. ChartEditSession keeps the song and the server version it opened on; ChartEditSession.save is the one rule for what Save does, and Store.saveChart carries it out.",
+      "states": ["clean", "changed", "behind", "asked", "gone"],
       "moves": [
         { "from": "clean", "to": "changed", "why": "the person changes the chart", "by": "Song page" },
-        { "from": "clean", "to": "behind", "why": "a pull brings a teammate's newer chart while the editor is open", "by": "Sync" },
-        { "from": "changed", "to": "behind", "why": "a pull brings a teammate's newer chart while the editor is open", "by": "Sync" },
+        { "from": "clean", "to": "behind", "why": "a pull brings a teammate's change to the song, such as its chart or its tempo, while the editor is open", "by": "Sync" },
+        { "from": "changed", "to": "behind", "why": "a pull brings a teammate's change to the song, such as its chart or its tempo, or their removal of it, while the editor is open", "by": "Sync" },
         { "from": "changed", "to": "clean", "why": "Save for everyone on the version the editor opened on, or Revert", "by": "Song page" },
-        { "from": "behind", "to": "asked", "why": "Save for everyone hands both charts to the question of whose to keep, and nothing is sent", "by": "Song page" }
+        { "from": "behind", "to": "asked", "why": "Save for everyone hands both versions of the song to the question of whose to keep, and nothing is sent", "by": "Song page" },
+        { "from": "behind", "to": "clean", "why": "the person brings back the song a teammate removed while the editor stays open, which goes on as an edit of the new song", "by": "Song page" },
+        { "from": "changed", "to": "gone", "why": "a song the server never held, the person's own or a group's not sent yet, is deleted here or on their other device; the page stays, and Save asks", "by": "Sync" },
+        { "from": "gone", "to": "changed", "why": "their other device saved the song again", "by": "Sync" },
+        { "from": "gone", "to": "clean", "why": "Save as a new song", "by": "Song page" }
       ]
     },
     {
@@ -399,13 +404,13 @@
     {
       "name": "song conflict",
       "in": "Sync",
-      "about": "A song changed on the server while the phone edited it: whose version to keep. SongConflict.after(_:) is the only place a move is decided; SyncState.record, songDeleted and choose are the only writers of the list.",
+      "about": "A song changed on the server while the phone edited it: whose version to keep. SongConflict.after(_:) is the only place a move is decided; SyncState.record, songDeleted and choose are the only writers of the list. Save in Edit chart over a song already removed records the question and moves it to song gone at once. While a set plays the question waits: it is asked once stage run is closed.",
       "states": ["open", "song gone", "answered"],
       "moves": [
         { "from": "open", "to": "open", "why": "a pull brings a teammate's newer copy; Use mine still goes on the version the person was shown, so the newer copy answers 409 and asks again", "by": "Sync" },
         { "from": "open", "to": "song gone", "why": "a pull finds a leader deleted the song, or archived it while no date uses it", "by": "Sync" },
-        { "from": "open", "to": "answered", "why": "Use mine is sent on the version shown, or Keep theirs drops mine", "by": "Sync" },
-        { "from": "song gone", "to": "answered", "why": "Bring mine back saves it as a new song, or Let it go drops it", "by": "Sync" }
+        { "from": "open", "to": "answered", "why": "Use mine is sent on the version shown, with the chord marks and added chords the question kept, or Keep theirs drops mine", "by": "Sync" },
+        { "from": "song gone", "to": "answered", "why": "Bring mine back saves it as a new song, with the chord marks and added chords the question kept, or Let it go drops it", "by": "Sync" }
       ]
     },
     {
@@ -563,7 +568,7 @@
     {
       "name": "push device",
       "in": "Notifications",
-      "about": "What the server knows of this phone's push registration. PushDevice.after is the one function every move goes through; PushModel holds the value and runs its calls one at a time. A register's answer counts only for the sign-in it was sent for. A sign-out's unregister keeps the old session in memory only and goes before the server is told to end that session; each stays owed until it lands or a later register takes the token over.",
+      "about": "What the server knows of this phone's push registration. PushDevice.after is the one function every move goes through; PushModel holds the value and runs its calls: registers and unregisters one at a time, while the end of an old sign-in may go beside either. A register's answer counts only for the sign-in it was sent for. A sign-out's unregister keeps the old session in memory only and stays owed until it lands or a later register takes the token over; the server is told to end that session only then. While a person is signed in the phone keeps its token, so an app opened again starts at unsent.",
       "states": ["no token", "unsent", "sending", "sent", "failed", "removing"],
       "moves": [
         { "from": "no token", "to": "unsent", "why": "Apple gives the phone a token, with nobody signed in", "by": "Notifications" },
@@ -577,7 +582,7 @@
         { "from": "sent", "to": "removing", "why": "the person signs out with a live session: the unregister goes before the session ends", "by": "Account" },
         { "from": "sending", "to": "removing", "why": "the person signs out; the unregister goes once the register lands", "by": "Account" },
         { "from": "removing", "to": "removing", "why": "the unregister could not reach the server: it is queued until the app is active again", "by": "Notifications" },
-        { "from": "removing", "to": "unsent", "why": "the unregister is taken or refused for good, or a sign-in registers instead", "by": "Notifications" },
+        { "from": "removing", "to": "unsent", "why": "the unregister is taken or refused for good, and the server is told to end the old session, or a sign-in registers instead", "by": "Notifications" },
         { "from": "sent", "to": "unsent", "why": "the server ended the session or the account was deleted: nothing can be unregistered", "by": "Account" }
       ]
     },
@@ -596,15 +601,33 @@
       "name": "first save",
       "in": "Sync",
       "about": "Where the first save of one new song, date or event stands, by its local id. FirstSave.after is the one function every move goes through; SyncState.firstSaves is written only by SyncState.firstSave(_:for:).",
-      "states": ["waiting", "started", "edited here", "deleted here"],
+      "states": ["waiting", "started", "edited here", "refused", "deleted here"],
       "moves": [
         { "from": "waiting", "to": "started", "why": "the first save is about to go: its key is kept so a repeat is the same save", "by": "Sync" },
         { "from": "started", "to": "deleted here", "why": "the thing is deleted here before the server answered: it is kept so the delete follows the save", "by": "Store" },
-        { "from": "started", "to": "waiting", "why": "the server answered or refused the first save", "by": "Sync" },
+        { "from": "started", "to": "waiting", "why": "the server answered the first save", "by": "Sync" },
         { "from": "started", "to": "edited here", "why": "an event or a date is edited here before the server answered: the answer may hold older words", "by": "Store" },
-        { "from": "edited here", "to": "waiting", "why": "the server answered, and words edited here that it does not hold go as a change, or it refused the save", "by": "Sync" },
+        { "from": "edited here", "to": "waiting", "why": "the server answered, and words edited here that it does not hold go as a change", "by": "Sync" },
         { "from": "edited here", "to": "deleted here", "why": "the event or date is deleted here before the server answered", "by": "Store" },
+        { "from": "started", "to": "refused", "why": "the server or the phone itself refused it: it stays on the phone, marked Not sent, and its key stays, since the server may hold the thing from an earlier send", "by": "Sync" },
+        { "from": "edited here", "to": "refused", "why": "the same, for one whose words were edited here", "by": "Sync" },
+        { "from": "refused", "to": "started", "why": "a later change sends it again with the same key", "by": "Sync" },
+        { "from": "refused", "to": "edited here", "why": "the same, for an event or a date whose words were edited here", "by": "Sync" },
+        { "from": "refused", "to": "waiting", "why": "the thing is deleted here: only this phone's copy goes, and the server's stays", "by": "Store" },
         { "from": "deleted here", "to": "waiting", "why": "the server answered, then the delete was sent, or the server refused the save", "by": "Sync" }
+      ]
+    },
+    {
+      "name": "date list",
+      "in": "Sync",
+      "about": "Whether the phone holds a group's date list as the server gives it to this person now. DateList.after is the one function every move goes through; SyncState.dateList is written only by SyncState.dateList(_:).",
+      "states": ["due", "asked", "read"],
+      "moves": [
+        { "from": "due", "to": "asked", "why": "a pull, or the refresh of a group that is not open, asks for the whole list", "by": "Sync" },
+        { "from": "asked", "to": "read", "why": "the list was taken whole", "by": "Sync" },
+        { "from": "asked", "to": "due", "why": "a date with a change waiting was left out, or the members or the role were read again while the list was on its way", "by": "Sync" },
+        { "from": "read", "to": "due", "why": "the members or the person's role were read, which can change what they are given of a date", "by": "Account" },
+        { "from": "read", "to": "due", "why": "the answer to a date's first save took the place of the copy the list had brought, which can hold newer parts and songs", "by": "Sync" }
       ]
     },
     {
@@ -677,6 +700,7 @@
         { "from": "first tab", "to": "song open", "why": "the person taps a song of a setlist or of Practice", "by": "App shell" },
         { "from": "song the iPad picked", "to": "song open", "why": "the person taps its row, or Next or Previous", "by": "App shell" },
         { "from": "song open", "to": "song open", "why": "Next or Previous moves the page to another song, or the person taps another row", "by": "Song page" },
+        { "from": "song open", "to": "song open", "why": "the person brings back their version of the removed song the page shows, and the page turns to the new song it was saved as", "by": "App shell" },
         { "from": "song open", "to": "first tab", "why": "the person goes back, or taps a push for a date", "by": "App shell" },
         { "from": "song open", "to": "first tab", "why": "the song leaves the setlist it was opened from with no unsaved edits on it, on screen or under another tab, or another group opens with none on screen", "by": "Store" },
         { "from": "song the iPad picked", "to": "first tab", "why": "the song leaves the setlist, or another group opens", "by": "Store" },

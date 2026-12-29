@@ -9,8 +9,10 @@ struct LineNoteSheet: View {
     let existing: String
     /// Notes teammates' shared here, as the chart shows them.
     let shared: [LineNote]
-    /// Whether this note is already shared with the team.
+    /// Whether everything in the field is already shared with the team.
     let wasShared: Bool
+    /// Whether the team sees any of it. Save then stops the sharing even with nothing typed.
+    let teamSees: Bool
     /// The words for who is told; nil when this person cannot share (a member, or a song not on a lineup the server has).
     let shareTitle: String?
     var onSave: (_ text: String, _ shared: Bool) -> Void
@@ -21,13 +23,14 @@ struct LineNoteSheet: View {
     @FocusState private var typing: Bool
 
     init(
-        place: String, existing: String, shared: [LineNote], wasShared: Bool, shareTitle: String?,
+        place: String, existing: String, shared: [LineNote], wasShared: Bool, teamSees: Bool, shareTitle: String?,
         onSave: @escaping (String, Bool) -> Void, onDelete: @escaping () -> Void, onClose: @escaping () -> Void
     ) {
         self.place = place
         self.existing = existing
         self.shared = shared
         self.wasShared = wasShared
+        self.teamSees = teamSees
         self.shareTitle = shareTitle
         self.onSave = onSave
         self.onDelete = onDelete
@@ -38,7 +41,8 @@ struct LineNoteSheet: View {
 
     private var cleaned: String { LineNotes.cleaned(text) }
     private var tooLong: Bool { LineNotes.tooLong(text) }
-    private var canSave: Bool { !cleaned.isEmpty && !tooLong && (cleaned != existing || share != wasShared) }
+    private var stopsSharing: Bool { shareTitle != nil && teamSees && !share }
+    private var canSave: Bool { !cleaned.isEmpty && !tooLong && (cleaned != existing || share != wasShared || stopsSharing) }
 
     var body: some View {
         PLSheetContent(title: String(localized: "Note on \(place)"), onClose: onClose) {

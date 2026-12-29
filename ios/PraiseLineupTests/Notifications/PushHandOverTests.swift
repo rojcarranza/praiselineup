@@ -42,6 +42,7 @@ final class PushHandOverTests: XCTestCase {
             let person = request.value(forHTTPHeaderField: "Authorization")?.replacingOccurrences(of: "Bearer ", with: "")
             Self.state.withLockUnchecked { s in
                 s.log.append("\(request.httpMethod ?? "") as \(person ?? "nobody")")
+                guard request.url!.path.hasPrefix("/devices/") else { return }
                 if request.httpMethod == "PUT" { s.owner = person } else if s.owner == person { s.owner = nil }
             }
             let response = HTTPURLResponse(url: request.url!, statusCode: 204, httpVersion: nil, headerFields: nil)!
@@ -73,37 +74,32 @@ final class PushHandOverTests: XCTestCase {
         return (push, who, first)
     }
 
-    /// A sign-out waits for a register on its way, so it runs beside the test; this returns once the phone has taken it in.
-    private func signOut(_ push: PushModel, _ who: Who) async throws -> Task<Void, Never> {
+    /// With a register on its way the unregister goes later, so there is no call to wait for here.
+    private func signOut(_ push: PushModel, _ who: Who) async {
         let old = who.token
         who.token = nil
-        let task = Task { await push.handle(.signedOut(session: old)) }
-        while push.device.signedIn { try await Task.sleep(for: .milliseconds(5)) }
-        return task
+        await push.handle(.signedOut(session: old))
     }
 
     func testASecondPersonWhoSignsInDuringTheFirstRegisterGetsTheirOwnPushes() async throws {
         let (push, who, first) = try await registering()
-        let out = try await signOut(push, who)
+        await signOut(push, who)
         who.token = "ben"
         await push.handle(.signedIn)
         DeviceServer.release()
         await first.value
-        await out.value
         XCTAssertEqual(push.device.phase, .sent, "the phone holds that it is registered")
         XCTAssertEqual(DeviceServer.owner, "ben", "requests: \(DeviceServer.log)")
     }
 
     func testTwoQuickSignOutsStopBothPersonsPushes() async throws {
         let (push, who, first) = try await registering()
-        let annaOut = try await signOut(push, who)
+        await signOut(push, who)
         who.token = "ben"
         await push.handle(.signedIn)
-        let benOut = try await signOut(push, who)
+        await signOut(push, who)
         DeviceServer.release()
         await first.value
-        await annaOut.value
-        await benOut.value
         XCTAssertNil(DeviceServer.owner, "nobody is signed in, so nobody's pushes come here; requests: \(DeviceServer.log)")
     }
 }

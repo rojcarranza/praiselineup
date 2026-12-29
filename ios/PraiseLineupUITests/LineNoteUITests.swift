@@ -1,6 +1,7 @@
 // typed notes (`LineNoteUITests`: a note on a section's heading shows on the chart and Show notes hides it, a tap
 // beside a section's heading or in the gap above it opens that heading's note, tapping a line adds a note that can be
-// edited and deleted, and a leader opening a song from the lineup can share a note)
+// edited and deleted, a leader opening a song from the lineup can share a note, and a private note that moved to a
+// shared note's heading is not shared by saving there)
 
 import XCTest
 
@@ -101,5 +102,30 @@ final class LineNoteUITests: UITestCase {
         XCTAssertTrue(heading.appears(within: 10))
         heading.tap()
         XCTAssertTrue(app.switches["Share with the team"].appears(within: 5), "the leader was not offered Share with the team")
+    }
+
+    /// Intent (PRD 6.6 rule 3): a private note is shown to nobody else until its author shares it. Verse 1's heading shows a shared note and a
+    /// private one whose line is gone, both in the one field, so Share with the team starts off and Save leaves it off. The team still sees the shared one, so Save works with nothing typed, to stop that.
+    func testAPrivateNoteThatMovedToASharedNotesHeadingIsNotSharedBySavingThere() {
+        let app = launch(route: "lineup-song-grace", state: "sharedInk=1,movedNote=1")
+        let heading = app.chartHeading("Verse 1")
+        XCTAssertTrue(heading.appears(within: 10))
+        shot(app, "moved-note-chart")
+        heading.tap()
+        let share = app.switches["Share with the team"]
+        XCTAssertTrue(share.appears(within: 5), "the leader was not offered Share with the team")
+        let field = app.textViews["line-note-field"].exists ? app.textViews["line-note-field"] : app.textFields["line-note-field"]
+        XCTAssertTrue(app.standsAboveKeys(field, within: 5), "the note sheet did not open with the keyboard")
+        XCTAssertEqual(field.value as? String, "build here\nwatch my left hand", "the field does not hold both notes")
+        shot(app, "moved-note-sheet")
+        XCTAssertEqual(share.value as? String, "0", "the switch says the private note is shared")
+        let save = app.buttons["line-note-save"]
+        XCTAssertTrue(save.isEnabled, "the leader cannot stop sharing the note the team sees")
+        write(" softly", in: app)
+        heading.tap()
+        XCTAssertTrue(share.appears(within: 5), "the heading's note did not open again")
+        shot(app, "moved-note-saved")
+        XCTAssertEqual(share.value as? String, "0", "saving shared the private note")
+        XCTAssertFalse(save.isEnabled, "the sheet still says the team sees a note here")
     }
 }

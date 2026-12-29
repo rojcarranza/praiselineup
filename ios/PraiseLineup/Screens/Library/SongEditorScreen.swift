@@ -13,8 +13,8 @@ struct SongEditorScreen: View {
     var starting: Song?
     /// Text the editor opens with, as Paste in Add song hands it over: a new song whose chart box already holds it, read.
     var pasted: String?
-    /// Where a new song goes: where Add to stood when the page was opened. nil for a saved song, which stays where it is; saved again as a
-    /// new song, once it was removed, it goes where Add to stood when the editor opened (`startedFor`).
+    /// Where a new song goes: where Add to stood when the page was opened. nil for a saved song, which stays where it is, also
+    /// when it was removed and is saved again as a new song (`Store.editorTarget`).
     var target: AddTarget?
     /// Where a new song goes once saved (its chart); an edited song goes back to where it was opened.
     var onSaved: (Song) -> Void = { _ in }
@@ -50,6 +50,8 @@ struct SongEditorScreen: View {
     /// A field took the keyboard: the bar's Back that asks is put up then, while the keyboard comes up, so the first key does not pay for it.
     @State private var tookKeys = false
     @State private var reveal = SongEditorChartReveal()
+    /// What this sitting holds unsaved, for the question asked once the server ended the sign-in and this page is gone.
+    @State private var held = HeldDraft()
     /// The chart text the last key already read (`chartText`), so the change it makes is not read a second time.
     @State private var typedText: String?
 
@@ -120,6 +122,8 @@ struct SongEditorScreen: View {
             .sharedBackgroundVisibility(.hidden)
         }
         .onAppear(perform: seed)
+        .onAppear { [store] in gate.saveQuestion.follow(held) { $0.left(in: store) } }
+        .onChange(of: typedTag) { held.tag = typedTag }
         // A key has told the sitting already, in the same write as the draft (`chartText`, `field`).
         .onChange(of: draft) { _, now in if now != session.draft { send(.changed(now)) } }
         .holdsUnsavedWork(.songEditor, session.hasUnsavedWork && cancelsWith == nil, in: gate)
@@ -151,10 +155,11 @@ struct SongEditorScreen: View {
     private func seed() {
         guard !seeded else { return }
         seeded = true
-        startedFor = target ?? store.addTarget
+        startedFor = store.editorTarget(editing: existing, picked: target)
         otherTags = store.library.tags(in: .listed(besides: existing.map { [$0.id] } ?? []))
         if let existing {
             opened = store.editorOpening(existing)
+            held.opened = opened
             draft = SongEditorDraft(song: existing)
         } else if let starting {
             draft = SongEditorDraft(song: starting)
@@ -185,6 +190,7 @@ struct SongEditorScreen: View {
             case .write(let asNew): write(asNew: asNew)
             }
         }
+        held.draft = session.hasUnsavedWork ? session.draft : nil
     }
 
     /// Only the person's tap reads the page, and the song replaces the address only while the box still holds it (`SongEditorDraft.fill`).
@@ -225,6 +231,14 @@ struct SongEditorScreen: View {
 
     private func save() {
         typing = false
+        if let opened {
+            var whole = draft
+            whole.addTag(typedTag)
+            if store.saveHidden(whole, openedOn: opened) {
+                send(.written)
+                return dismiss()
+            }
+        }
         send(.save(songThere: existing != nil))
     }
 
@@ -234,9 +248,13 @@ struct SongEditorScreen: View {
         let target = asNew ? nil : existing
         let id = target?.id ?? store.newSongID(ccli: draft.ccli, title: draft.title)
         let song = draft.song(existing: target, id: id)
-        // A new song goes where the person picked when the editor opened; an edited one keeps its place.
+        // Set again here, since a plus tap beside the open editor changes the store's target.
         if songID == nil || asNew { store.addTarget = startedFor }
-        if target != nil, let opened { store.saveFromEditor(song, openedOn: opened) } else { store.saveEdited(song) }
+        switch (opened, target) {
+        case (let opened?, .some): store.saveFromEditor(song, openedOn: opened)
+        case (let opened?, nil): store.saveAgain(song, openedOn: opened)
+        case (nil, _): store.saveEdited(song)
+        }
         send(.written)
         if asNew {
             onSaved(song)

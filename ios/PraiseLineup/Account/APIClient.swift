@@ -72,6 +72,12 @@ struct APIError: Error, Equatable, LocalizedError {
     var isUpdateRequired: Bool { status == Self.updateRequiredStatus }
     /// The owner blocked the group this request was about.
     var isGroupBlocked: Bool { code == Self.groupBlockedCode }
+    /// The change may name something another leader has just removed (a song in a setlist, a set, a person with a part), which the server
+    /// answers in one of these two ways for the whole change.
+    var mayNameWhatIsGone: Bool { status == 404 || status == 400 }
+    /// A refusal of the change that was sent, for good. Offline, a server fault, an ended sign-in, an app too old and a blocked group are not:
+    /// the change waits.
+    var refusesChange: Bool { !isOffline && !isUnauthorized && !isUpdateRequired && !isGroupBlocked && (400..<500).contains(status ?? 0) }
     /// The oldest version the server still serves, when it named one with the 426.
     var minimumAppVersion: String? {
         guard isUpdateRequired, let body else { return nil }
@@ -147,6 +153,13 @@ struct APIClient: Sendable {
     /// A request whose answer has no body.
     func run(_ method: Method, _ path: String, body: (any Encodable)? = nil) async throws {
         _ = try await raw(method, path, body)
+    }
+
+    /// Has the server end `session`, asked with that session. Asked once: when the server is not reached, the session runs out on its own.
+    func endSession(_ session: String) async {
+        var ending = self
+        ending.token = { session }
+        try? await ending.run(.delete, "me/session")
     }
 
     /// A request whose answer is the bytes themselves, such as a profile photo.

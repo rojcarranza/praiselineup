@@ -9,7 +9,8 @@
 // drawing gives the tab bar its whole width back, the top bar reads Undo, Redo, Clear drawing and Done, Undo and Redo
 // step one line at a time and survive the phone turning, and Clear drawing asks first and Undo brings the drawing
 // back; a leader's Share drawing with the team switch on a song opened from This Sunday, the page saying Shared with
-// the team, and a teammate seeing Anna's drawing under their own with no switch of their own)
+// the team, and a teammate seeing Anna's drawing under their own with no switch of their own; a shared drawing
+// beside a private one stops being shared from the switch or by drawing)
 
 import XCTest
 
@@ -339,6 +340,38 @@ final class InkUITests: UITestCase {
         XCTAssertFalse(app.switches["Share drawing with the team"].exists, "only a leader shares")
         app.buttons["Close"].tap()
         app.terminate()
+    }
+
+    /// Intent (PRD 6.6 rule 3): the view shows a drawing shared with the team and a private one. The page says shared while the team sees any of
+    /// it, so the leader can stop that in one tap; a new line leaves one private drawing.
+    func testASharedDrawingBesideAPrivateOneStopsBeingSharedFromTheSwitchOrByDrawing() {
+        for stop in ["switch", "drawing"] {
+            let app = launch(route: "lineup-song-grace", state: "sharedInk=1,mixedInk=1", reset: true)
+            let badge = app.descendants(matching: .any).matching(identifier: "song-ink-shared-badge").firstMatch
+            XCTAssertTrue(badge.appears(within: 10), "the page does not say the team sees a drawing")
+            XCTAssertEqual(strokeCount(app), "2 strokes")
+            shot(app, "ink-mixed-before-\(stop)")
+            if stop == "switch" {
+                app.buttons["Display"].firstMatch.tap()
+                let share = app.switches["Share drawing with the team"]
+                XCTAssertTrue(share.appears(within: 5))
+                XCTAssertEqual(share.value as? String, "1", "the switch is off while the team sees a drawing")
+                app.buttons["Close"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(
+                    forDuration: 0.3, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
+                XCTAssertTrue(app.staticTexts["Everyone playing this Sunday sees it"].appears(within: 5))
+                shot(app, "ink-mixed-switch")
+                share.tap()
+                app.buttons["Close"].firstMatch.tap()
+            } else {
+                app.buttons["song-draw"].tap()
+                scribble(app, from: CGVector(dx: 0.2, dy: 0.6), to: CGVector(dx: 0.5, dy: 0.62))
+                app.buttons["song-draw"].tap()
+            }
+            XCTAssertTrue(badge.waitForNonExistence(timeout: 5), "the team still sees the drawing after the \(stop)")
+            XCTAssertEqual(strokeCount(app), stop == "switch" ? "2 strokes" : "3 strokes")
+            shot(app, "ink-mixed-after-\(stop)")
+            app.terminate()
+        }
     }
 
     // MARK: Undo, Redo and Clear (PLS-461)

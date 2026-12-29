@@ -32,5 +32,33 @@ extension LaunchState {
             }
             if let song = self["played"] { practice.send(.played(song: song, seconds: PracticeLog.practisedSeconds, day: today)) }
         }
+
+        /// `-plState notSent=1`, after `groups=2` or `events=...`: the server refused a new date of every group and a new song of the open one, as
+        /// it does when this person planned them offline and no longer leads. The group that is not open has the soonest.
+        @MainActor func seedNotSent(in store: Store) {
+            let why = "Your role cannot do this"
+            for group in store.groups {
+                let kind = DateKind.allowed(in: group.church.kind)[0]
+                let day = Calendar.current.date(byAdding: .day, value: group.isOpen ? 8 : 1, to: PLClock.now) ?? PLClock.now
+                let date = GroupDate(id: "not-sent", date: day, kind: kind, place: group.isOpen ? "Chapel" : "The Old Mill")
+                store.inGroup(group.id) { store in
+                    store.mutate { state in
+                        state.services = ((state.services ?? []) + [date]).sorted { $0.date < $1.date }
+                        state.sync?.firstSave(.start(.sunday, key: UUID().uuidString), for: date.id)
+                        state.sync?.firstSave(.refused(why), for: date.id)
+                    }
+                }
+                guard !group.isOpen else { continue }
+                store.mutate { $0.parked[group.id.uuidString]?.dates.append(GroupDateSummary(id: date.id, groupID: group.id, date: date.date, kind: kind)) }
+            }
+            let song = Song(
+                id: "not-sent-song", title: "Abide with Me", artist: "Henry Francis Lyte", key: "Eb", time: "4/4", bpm: 70,
+                chordPro: "{start_of_verse: Verse 1}\n[Eb]Abide with [Bb]me, fast [Cm]falls the [Ab]eventide\n{end_of_verse}")
+            store.mutate { state in
+                state.customSongs.append(song)
+                state.sync?.firstSave(.start(.song, key: UUID().uuidString), for: song.id)
+                state.sync?.firstSave(.refused(why), for: song.id)
+            }
+        }
     }
 #endif

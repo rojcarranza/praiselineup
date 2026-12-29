@@ -10,6 +10,10 @@ extension Store {
     /// Whether this person may add, change and delete the open church's events: leaders and church admins.
     var canEditEvents: Bool { hasEvents && isLeader }
 
+    /// Whether this person may delete the event, by the id it goes by now: a leader or church admin any of them, anyone one with a local id.
+    /// The server never took that one and only this phone holds it, so nobody else could delete it once its person no longer leads.
+    func canDeleteEvent(_ id: String) -> Bool { hasEvents && (isLeader || !GroupEvent.isServerID(id)) }
+
     /// The open church's events, soonest first; none for a band or a group that is not on the server.
     var churchEvents: [GroupEvent] {
         guard hasEvents else { return [] }
@@ -73,12 +77,13 @@ extension Store {
         return true
     }
 
-    /// Deletes an event for good: it leaves now, and the delete is queued so a sync cannot bring it back. An event the server never heard of
-    /// is only dropped. One whose first save was started may have reached the server without the answer reaching the phone: that save goes on
-    /// (a copy is kept for it) and the delete follows it to the server's id.
+    /// Deletes an event for good: it leaves now, and the delete is queued so a sync cannot bring it back. A new event that was never
+    /// sent, or whose last send was refused, is only dropped here. One whose first save is not answered may have reached the server without
+    /// the answer reaching the phone: that save goes on (a copy is kept for it) and the delete follows it to the server's id. An event the
+    /// open church does not hold, as when its page outlived its church, is left alone: the delete would be queued for the open one.
     func deleteGroupEvent(_ id: String) {
-        guard canEditEvents else { return }
         let id = state.sync?.renamedEvents[id] ?? id
+        guard canDeleteEvent(id), state.sync?.events.contains(where: { $0.id == id }) == true else { return }
         let started = !GroupEvent.isServerID(id) && (state.sync?.firstSaveStarted(id) == true || outbox.sending == .event(id))
         mutate { state in
             if started, let event = state.sync?.events.first(where: { $0.id == id }) {
@@ -87,7 +92,10 @@ extension Store {
             }
             state.sync?.events.removeAll { $0.id == id }
             state.noteRemoved(event: id)
-            if !started { state.sync?.move(.discard { $0 == .event(id) }) }
+            if !started {
+                state.sync?.firstSave(.dropped, for: id)
+                state.sync?.move(.discard { $0 == .event(id) })
+            }
         }
         if GroupEvent.isServerID(id) || started {
             // The first save is still to go when the answer was lost: it stays queued, behind it the delete.
@@ -114,8 +122,8 @@ extension Store {
     }
 
     /// The server's list of a church that is not open, kept in that church's own sync rows so Home, Calendar and its event page read one copy;
-    /// the open church's come with `/changes`. An event added, changed or deleted there and not sent yet stays as it was left, and so does one
-    /// the server never took, such as a refused one.
+    /// the open church's come with `/changes`. An event added, changed or deleted there and not sent yet stays as it was left, and so does a
+    /// refused one, beside the server's copy when an earlier send did reach it.
     func applyParkedEvents(_ dtos: [GroupEventDTO], to group: UUID) {
         mutate { state in
             guard let parked = state.parked[group.uuidString] else { return }
@@ -127,8 +135,9 @@ extension Store {
                     default: nil
                     }
                 })
+            let live = sync.takeable(dtos.filter { $0.deletedAt == nil }, id: \.id, known: Set(sync.events.map(\.id)), unsent: unsent)
             let held = (sync.events).filter { unsent.contains($0.id) || !$0.isOnServer }
-            sync.events = dtos.filter { $0.deletedAt == nil && !unsent.contains($0.id.uuidString) }.map(GroupEvent.init) + held
+            sync.events = live.filter { !unsent.contains($0.id.uuidString) }.map(GroupEvent.init) + held
             state.parked[group.uuidString]?.sync = sync
         }
     }
@@ -144,11 +153,12 @@ extension Store {
     }
 }
 
-/// Church events for pictures and tests (`-plState events=member|leader|admin|solo-member|solo-leader|solo-admin`).
+/// Church events for pictures and tests (`-plState events=member|leader|admin|solo-member|solo-leader|solo-admin|solo-refused-member|solo-refused-leader`).
 extension Store {
     #if DEBUG
         /// Gives New Life Church two coming events and this person the role the state names. `solo-*` makes a church of its own to open, with no other
-        /// group; the others go after `groups=2`, which already holds New Life Church. Sync stays off, as there is no server behind it.
+        /// group; the others go after `groups=2`, which already holds New Life Church. `solo-refused-*` adds an event of theirs the server turned
+        /// down. Sync stays off, as there is no server behind it.
         func seedGroupEvents(_ seed: String, now: Date = PLClock.now) {
             let role: ServerRole = seed.hasSuffix("admin") ? .churchAdmin : seed.hasSuffix("leader") ? .leader : .member
             let calendar = Calendar.current
@@ -156,13 +166,19 @@ extension Store {
                 let day = calendar.date(byAdding: .day, value: days, to: now) ?? now
                 return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
             }
-            let events = [
+            var events = [
                 GroupEvent(
                     id: "AAAAAAAA-0000-4000-8000-000000000001", title: "Christmas Eve service", startsAt: at(5, 19), endsAt: at(5, 20, 30),
                     place: "Main hall", note: "Doors open at 18:15. Bring a friend."),
                 GroupEvent(
                     id: "AAAAAAAA-0000-4000-8000-000000000002", title: "Volunteer thank-you lunch", startsAt: at(12, 12, 30), place: "Church garden", note: ""),
             ]
+            if seed.contains("refused") {
+                var refused = GroupEvent(id: "local-prayer-night", title: "Prayer night", startsAt: at(3, 19, 30), place: "Side chapel", note: "")
+                refused.move(.sendStarted)
+                refused.move(.refused("Your role cannot do this"))
+                events.append(refused)
+            }
             mutate { state in
                 if seed.hasPrefix("solo") {
                     let user = UserDTO(id: UUID(), displayName: "Ruth Jansen", ageConfirmed16: true)

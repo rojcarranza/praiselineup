@@ -99,12 +99,12 @@ struct RootView: View {
                 // First run: Welcome, then Just me, or sign in to join or create a church.
                 WelcomeScreen(page: firstRun.page, send: send)
             } else if layout == .phone {
-                PhoneShell(onStage: startStage, onGroups: { send(.opened($0)) })
+                PhoneShell(onStage: startStage, onGroups: { send(.opened($0)) }).id(nav.signOuts)
             } else {
                 // An iPad has no tab bar, so a held import review waits under the whole shell, which stops above it: a safe area inset would not
                 // reach the split view's columns, and Edit chart's bar would sit under it (`PhoneShell` uses the tab bar's accessory).
                 VStack(spacing: 0) {
-                    PadShell(onStage: startStage, onGroups: { send(.opened($0)) })
+                    PadShell(onStage: startStage, onGroups: { send(.opened($0)) }).id(nav.signOuts)
                     ImportReviewBar()
                 }
             }
@@ -159,6 +159,8 @@ struct RootView: View {
             } message: {
                 Text("What you changed on this screen is not saved.")
             }
+            // Never over a running set: it waits until the set ends.
+            .saveQuestionAlerts(leaveGate.saveQuestion, waits: { run.isPlaying })
             .environment(\.startStage, actions.startStage)
             .environment(\.openFirstRun, actions.openFirstRun)
             .environment(\.openSection, actions.openSection)
@@ -253,7 +255,7 @@ struct RootView: View {
             ) {
                 calendar.refresh(from: store)
             }
-            .songConflictAlert()
+            .songConflictAlert(duringSet: { run.isPlaying }, answer: { nav.answer($0, with: $1, in: store) })
     }
 
     /// Asks for stage mode. A person on first run, or a date with no songs, has nothing to play, so the request ends there.
@@ -278,8 +280,8 @@ struct RootView: View {
         let link = ServerLiveLink(api: account.api, path: "churches/\(church.id.uuidString)/sundays/\(id)/live")
         return LeaderFollow(
             role: church.role.isLeader ? .leader : .follower, link: link,
-            queueEnd: { [store] in store.enqueue(.liveEnd(id)) },
-            cancelEnd: { [store] in store.cancel(.liveEnd(id)) }
+            queueEnd: { [store] in store.enqueue(.liveEnd(id, run: $0.name)) },
+            cancelEnd: { [store] in store.takeBackLiveEnd(on: id) }
         )
     }
 
@@ -412,6 +414,8 @@ struct LaunchRoute {
     var settingsPath: [SettingsRoute] = []
     var libraryPath: [LibraryRoute] = []
     var sundayPath: [DateRoute] = []
+    /// Not in `sundayPath`: the editor's page names the open group, which only the store knows.
+    var opensLineupEditor = false
     var stage = false
     var toolSegment: ToolSegment?
     var teamSegment: TeamSegment?
@@ -440,7 +444,7 @@ struct LaunchRoute {
         if raw.hasPrefix("gallery-"), let g = GalleryGroup(rawValue: String(raw.dropFirst(8))) {
             return LaunchRoute(section: .settings, settingsPath: [.gallery, .group(g)])
         }
-        if raw == "lineup-editor" { return LaunchRoute(section: .lineup, sundayPath: [.lineupEditor]) }
+        if raw == "lineup-editor" { return LaunchRoute(section: .lineup, opensLineupEditor: true) }
         if raw == "song-editor" { return LaunchRoute(section: .library, libraryPath: [.newSong(.mine)]) }
         if raw.hasPrefix("song-editor-") { return LaunchRoute(section: .library, libraryPath: [.songEditor(String(raw.dropFirst(12)))]) }
         if raw.hasPrefix("date-") { return LaunchRoute(section: .lineup, sundayPath: [.date(String(raw.dropFirst(5)))]) }

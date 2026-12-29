@@ -139,6 +139,12 @@ struct LibraryPages: Equatable {
         }
     }
 
+    /// The song the song page shows, by the id it was opened or moved with; nil with no song page.
+    fileprivate var shown: String? {
+        guard case .song(let opened)? = routes.last(where: \.isSong) else { return nil }
+        return moved ?? opened
+    }
+
     /// Whether the last page is this one, showing the song it names.
     @MainActor func shows(_ route: LibraryRoute, _ facts: NavFacts) -> Bool {
         guard let last = stack(facts).last else { return false }
@@ -159,9 +165,11 @@ struct ToolsPlace: Equatable {
 /// `after(_:_:)` makes every move. What each section keeps when it is left, and what sends it back to its first page:
 /// - The first tab keeps its pages and its song. A song goes when it leaves the setlist it was opened from, unless Edit chart or the text
 ///   editor holds unsaved changes on it, also on an iPhone while another tab or Settings is in front. Another first page (a second group
-///   joined, the last group left) starts with no page open.
+///   joined, the last group left) starts with no page open. A setlist editor stays the one of the
+///   group it was opened for.
 /// - Library keeps its pages. A song page goes when no group on this phone holds the song, unless it holds unsaved changes in the same way.
 ///   An import review opened over a page closes alone, and opened from another tab it never takes the place of a song with unsaved changes.
+/// - A song page of either that shows a removed song the person brings back turns to the new song it is saved as.
 /// - Tools keeps Metronome or Tuner and the metronome's song.
 /// - A group's page stays open and shows whichever group is open. The iPad goes back to the list when another section is chosen.
 /// - Settings opens over the first tab. The iPhone keeps it there under another tab; the iPad closes it when another section is chosen.
@@ -217,6 +225,8 @@ struct AppPlace: Equatable {
         case libraryMoved(String)
         /// The import review was saved or left: it alone closes, and the page it was opened over shows again with the work left on it.
         case reviewClosed
+        /// The person brought their version of a removed song back, which saved it as a new song.
+        case songBroughtBack(removed: String, as: String)
         case toolSegment(ToolSegment)
         case walk(MetronomeWalk)
         /// A page that was open no longer shows. It is let go for good, so a song that comes back to the setlist opens no page by itself.
@@ -279,6 +289,9 @@ struct AppPlace: Equatable {
             next.library.routes = routes
         case .libraryMoved(let id): next.library.moved = id
         case .reviewClosed: next.library.routes.removeAll(where: \.isImportReview)
+        case .songBroughtBack(let removed, let new):
+            if let song = next.lineup.song, facts.currentSongID(song.shown) == removed { next.lineup.song?.shown = new }
+            if let shown = next.library.shown, facts.currentSongID(shown) == removed { next.library.moved = new }
         case .toolSegment(let segment): next.tools.segment = segment
         case .walk(let walk): next.tools.walk = walk
         case .pagesLeft: break
