@@ -162,7 +162,7 @@ final class LibraryPagesOrdersTests: XCTestCase {
         for (page, tab, works, isUp) in [
             (Self.homePage, LeaveGate.Tab.home, now.homeWork, now.place.tab == .lineup), (Self.libraryPage, .library, now.libraryWork != nil, songIsUp),
         ] where works {
-            if isUp { gate.hold(.chartEdit, true, by: ObjectIdentifier(page)) } else { gate.keep(ObjectIdentifier(page), in: tab) }
+            if isUp { gate.hold(.chartEdit, true, by: ObjectIdentifier(page)) } else { gate.keep(.chartEdit, in: tab, by: ObjectIdentifier(page)) }
         }
         return gate
     }
