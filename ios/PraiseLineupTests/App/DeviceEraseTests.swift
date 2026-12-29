@@ -65,6 +65,7 @@ final class DeviceEraseTests: XCTestCase {
         metronome.volume = 0.3
         TunerChoice(kind: .ukulele, tuning: TunerKind.ukulele.standardTuning).store(in: defaults)
         TunerReference.store(432, in: defaults)
+        TunerSound.store(false, in: defaults)
         let focus = StageFocusState(defaults: defaults)
         focus.turnOn(opensStage: false, hidesBadges: true)
         let calendar = CalendarSync(writer: NoCalendarAccess(), defaults: defaults)
@@ -135,6 +136,7 @@ final class DeviceEraseTests: XCTestCase {
         XCTAssertEqual(metronome.volume, 0.8)
         XCTAssertNil(TunerChoice.stored(in: defaults))
         XCTAssertEqual(TunerReference.stored(in: defaults), 440)
+        XCTAssertTrue(TunerSound.stored(in: defaults))
         XCTAssertFalse(focus.isOn)
         XCTAssertEqual(focus.badge(3), 3, "feed badges show")
         XCTAssertEqual(calendar.link, .off)

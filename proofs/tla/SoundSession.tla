@@ -11,6 +11,9 @@
 (*                     shows, and never during a call.  The page does not  *)
 (*                     show while stage mode covers it or the app is       *)
 (*                     behind another one or the lock screen.              *)
+(*   ChimeFits         The sound of a finished string plays only while the *)
+(*                     tuner listens: never with its page gone, with the   *)
+(*                     app behind another one or in a call.                *)
 (*   SessionFits       The session is held for playing while a sound       *)
 (*                     plays and for recording while the microphone is     *)
 (*                     open, and is let go only when the last is done.     *)
@@ -21,8 +24,11 @@
 (*                                                                         *)
 (* It covers PlaybackSession, AudioRun, ListenPhase, ClickState, and what  *)
 (* MetronomeEngine, PadEngine, Tuner, ToolsScreen and StageView do with    *)
-(* them.  proofs/cases/R12.sh plays the broken orders of R12 and of        *)
-(* TunerComesBack on the app's own tuner and audio session.                *)
+(* them.  proofs/cases/R12.sh plays the broken orders of R12, of           *)
+(* ChimeFits and of TunerComesBack on the app's own tuner and audio        *)
+(* session.  The chime plays inside the tuner's listening session, set to  *)
+(* play and record, so it holds nothing of its own; what the tuner hears   *)
+(* meanwhile it drops, which this spec leaves out.                         *)
 (*                                                                         *)
 (* It takes from iOS that no microphone opens during a call.               *)
 (*                                                                         *)
@@ -41,6 +47,7 @@ CONSTANTS
     HearsLeave,    \* TRUE: leaving the page during the microphone question ends the listen (as built)
     WantsAtOnce,   \* TRUE: the tuner is asking from the moment its page shows (as built); FALSE: from when a waiting task runs
     ClosesBehind,  \* TRUE: the microphone closes when the app goes behind another one (as built)
+    ChimeEnds,     \* TRUE: whatever closes the microphone ends the chime (as built)
     KeepsHold      \* TRUE: a note that ends while the tuner waits for iOS, or opens again after it, leaves the tuner its hold on the session (as built)
 
 VARIABLES
@@ -53,6 +60,7 @@ VARIABLES
     pad,        \* AudioRun of the pad
     mic,        \* ListenPhase of the tuner: "off", "asking", "listening", "note" (closed while
                 \* Hear the note plays), "suspended" or "unavailable"
+    chime,      \* the sound of a finished string plays
     extra,      \* a note tapped while the tuner did not listen has not ended
     holders, listeners,
     session,    \* what the phone's session is set to: "none", "playing" or "recording"
@@ -60,11 +68,11 @@ VARIABLES
     taps, calls, pages,
     unasked     \* only a rule reads it: a suspended sound started again with no offer and no tap
 
-vars == <<page, front, waiting, under, click, owner, pad, mic, extra, holders, listeners, session, call, taps, calls, pages, unasked>>
+vars == <<page, front, waiting, under, click, owner, pad, mic, chime, extra, holders, listeners, session, call, taps, calls, pages, unasked>>
 
 Init ==
     /\ page = "metronome" /\ under = "metronome" /\ front = TRUE /\ waiting = FALSE
-    /\ click = "stopped" /\ owner = "none" /\ pad = "stopped" /\ mic = "off" /\ extra = FALSE
+    /\ click = "stopped" /\ owner = "none" /\ pad = "stopped" /\ mic = "off" /\ chime = FALSE /\ extra = FALSE
     /\ holders = {} /\ listeners = {} /\ session = "none" /\ call = FALSE
     /\ taps = 0 /\ calls = 0 /\ pages = 0 /\ unasked = FALSE
 
@@ -214,12 +222,26 @@ CallEnds(offer) ==
        /\ IF letsGo THEN Set(sounds \ Tuner, listeners \ Tuner) ELSE Set(sounds, listeners)
     /\ UNCHANGED <<page, front, waiting, under, taps, calls, pages>>
 
-Next ==
+\* A string finishes while the tuner listens, and its chime plays; a finish while the last one still plays starts it anew.
+Finish ==
+    /\ mic = "listening" /\ ~chime /\ chime' = TRUE
+    /\ UNCHANGED <<page, front, waiting, under, click, owner, pad, mic, extra, holders, listeners, session, call, taps, calls, pages, unasked>>
+
+ChimeIsOver ==
+    /\ chime /\ chime' = FALSE
+    /\ UNCHANGED <<page, front, waiting, under, click, owner, pad, mic, extra, holders, listeners, session, call, taps, calls, pages, unasked>>
+
+\* What every other step does to the chime.
+WithMic == chime' = (chime /\ (~ChimeEnds \/ mic' = "listening"))
+
+Step ==
     \/ TapClick \/ TapPad \/ NextSong \/ ShowTuner \/ LeaveTuner \/ OpenStage \/ CloseStage \/ StartRuns \/ Granted
     \/ GoesBehind \/ ComesInFront \/ PlayNote \/ NoteEnds \/ PlayExtra \/ ExtraEnds
     \/ CallBegins \/ \E offer \in BOOLEAN : CallEnds(offer)
 
-Fair == WF_vars(Granted) /\ WF_vars(\E offer \in BOOLEAN : CallEnds(offer))
+Next == (Step /\ WithMic) \/ Finish \/ ChimeIsOver
+
+Fair == WF_vars(Granted /\ WithMic) /\ WF_vars((\E offer \in BOOLEAN : CallEnds(offer)) /\ WithMic)
 
 Spec == Init /\ [][Next]_vars /\ Fair
 
@@ -241,13 +263,18 @@ CarriesOnIfAsked == ~unasked
 
 R12 == mic = "listening" => page = "tuner" /\ front /\ ~call
 
+ChimeFits == chime => page = "tuner" /\ front /\ ~call /\ session = "recording"
+
 TunerComesBack == [](mic = "suspended" => <>(mic = "listening" \/ page # "tuner" \/ ~front))
 
 (***************************************************************************)
 (* The good outcome can happen: the click and the pad carry on after a     *)
-(* call, and the tuner listens again once the app is back in front.        *)
+(* call, and the tuner listens again once the app is back in front, and    *)
+(* chimes again after a call.                                              *)
 (***************************************************************************)
 NotBackInFront == ~(pages = 2 /\ page = "tuner" /\ front /\ mic = "listening")
+
+NotChimeAfterACall == ~(calls = 1 /\ chime)
 
 NotAllBack == ~(calls = 1 /\ ~call /\ click = "running" /\ pad = "running" /\ taps = 2)
 =============================================================================

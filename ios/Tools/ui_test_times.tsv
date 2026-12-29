@@ -508,6 +508,7 @@ TunerUITests/testHeldDemoSaysLastReadingAndLiveDoesNot	11	15
 TunerUITests/testMicrophoneIsAskedForWhenTheTunerOpensNotAtLaunch	9	9
 TunerUITests/testTheLargeTickSaysTheStringIsInTuneAndNamesTheNext	12	9
 TunerUITests/testTheLastStringEndsTheRoundAndOffersTheStrumCheck	15	12
+TunerUITests/testTheSpeakerButtonTurnsTheSoundOffAndIsRemembered	18	13
 TunerUITests/testToolsStaysOnTheTunerAfterATripToTheLibrary	13	11
 TwoDeviceJourney/testPhaseALeaderCreatesTheChurchPublishesTheLineupAndTurnsOnNotifications	273	-	one phase of the two-person journey, on a real server
 TwoDeviceJourney/testPhaseBMemberJoinsByLinkSeesTheLineupMarksReadyPostsAndTurnsOnNotifications	171	-	one phase of the two-person journey, on a real server

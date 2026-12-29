@@ -42,7 +42,8 @@ struct AudioRunTests {
 
     @Test func oneInterruptionReachesEveryHolderAndListener() {
         var calls: [String] = []
-        let session = PlaybackSession(activate: { _ in calls.append("play") }, deactivate: { calls.append("inactive") }, listen: { calls.append("record") })
+        let session = PlaybackSession(
+            activate: { _ in calls.append("play") }, deactivate: { calls.append("inactive") }, listen: { _ in calls.append("record") })
         let click = NSObject()
         let tuner = NSObject()
         var clickSaw: [AudioRunEvent] = []

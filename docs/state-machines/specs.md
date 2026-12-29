@@ -170,7 +170,7 @@ The names are the ones in the map files (`ios/PraiseLineup/.architecture.json` a
 | `StageQuiet`, in `proofs/tla/` | stage run, for what the app holds back during a set, and song conflict, for when it asks |
 | `DatesAndFeed`, in `proofs/tla/` | date list, first save once refused, and the outbox for dates, church events and posts |
 | `FollowTheLeader`, in `proofs/tla/` | follow the leader |
-| `SoundSession`, in `proofs/tla/` | audio session, audio run, tuner microphone, click owner |
+| `SoundSession`, in `proofs/tla/` | audio session, audio run, tuner microphone, chime, click owner |
 | `AddSongIntake` | import run, picture check walk |
 | `ChordTimingStays`, in `proofs/tla/` | chord timing, for where a timing may go |
 | `OwnSongsStay`, in `proofs/tla/` | session and group rows, for where a new song goes and what leaving takes |

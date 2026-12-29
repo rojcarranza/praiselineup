@@ -19598,6 +19598,16 @@
           }
         }
       }
+    },
+    "Tuner sound": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geluid van de stemmer"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -216,3 +216,14 @@ public enum TunerReference: Sendable {
 
     public static func forget(in defaults: UserDefaults = PracticeDefaults.current) { defaults.removeObject(forKey: key) }
 }
+
+/// Whether the tuner's chime sounds when a string finishes; on until the person turns it off.
+public enum TunerSound: Sendable {
+    private static let key = "tunerSoundOn"
+
+    public static func stored(in defaults: UserDefaults = PracticeDefaults.current) -> Bool { defaults.object(forKey: key) as? Bool ?? true }
+
+    public static func store(_ isOn: Bool, in defaults: UserDefaults = PracticeDefaults.current) { defaults.set(isOn, forKey: key) }
+
+    public static func forget(in defaults: UserDefaults = PracticeDefaults.current) { defaults.removeObject(forKey: key) }
+}

@@ -12,9 +12,9 @@ import Testing
 @testable import PracticeAudio
 
 @MainActor @Suite(.serialized) struct TuningRoundRecordingTests {
-    private static let rate = 48_000.0
+    static let rate = 48_000.0
     /// The app's tap brings about a tenth of a second at a time.
-    private static let burst = 4_800
+    static let burst = 4_800
 
     /// A recorded note and its own pitch, in cents above MIDI note 0: the middle of what the tuner reads over its first four seconds.
     struct Note: Sendable {
@@ -136,13 +136,13 @@ import Testing
     }
 
     /// One burst of `samples` from `seconds` on, silent outside them.
-    private static func slice(_ samples: [Float], from seconds: Double) -> [Float] {
+    static func slice(_ samples: [Float], from seconds: Double) -> [Float] {
         let start = Int((seconds * rate).rounded())
         return (start..<(start + burst)).map { samples.indices.contains($0) ? samples[$0] : 0 }
     }
 
     /// The recording at the app's rate, moved to `cents` and to `loudness`: by default the level the tuner's own fixture tests call quiet (-30 dBFS).
-    private static func samples(_ note: Note, at cents: Double, loudness: Float = 0.0316) throws -> [Float] {
+    static func samples(_ note: Note, at cents: Double, loudness: Float = 0.0316) throws -> [Float] {
         let folder = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../../PraiseLineupTests/Fixtures/Tuner").standardizedFileURL
         let file = try AVAudioFile(forReading: folder.appending(path: note.file + ".wav"))
         let buffer = try #require(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)))
