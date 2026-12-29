@@ -83,7 +83,7 @@ final class AddSong {
         guard !pages.isEmpty, pages.count + (hasFooter ? 1 : 0) == words.count else { throw Broken(what: "there is no such sheet") }
         file = ("grace.pdf", zip(pages, writtenChords).flatMap { page, chords in page == .blank ? [] : chords })
         let sheet = try pastedPDF(pages, footerOnFirst: hasFooter)
-        guard host.start(pasted: .pdf(sheet), target: .mine, existing: { [] }) else { throw Broken(what: "the paste was refused") }
+        guard host.start(pasted: .pdf(sheet), target: .mine, existing: { _ in [] }) else { throw Broken(what: "the paste was refused") }
         try await readEnds()
     }
 
@@ -99,7 +99,7 @@ final class AddSong {
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
         file = (url.lastPathComponent, writtenChords.flatMap(\.self))
         let started = host.start(
-            ImportProgress(pictures: false), target: .mine, existing: { [] },
+            ImportProgress(pictures: false), target: .mine, existing: { _ in [] },
             work: { stop, progress in SongImport.read([url], progress: progress, isStopped: { stop.isStopped }) })
         guard started else { throw Broken(what: "the pick was refused") }
         try await readEnds()
