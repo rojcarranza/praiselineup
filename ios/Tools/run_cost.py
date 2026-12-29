@@ -7,6 +7,7 @@
 It reads every 2 seconds, ps for processor time and top for memory, and prints one line per group when it ends:
 
     sim:<udid>   everything under that simulator's launchd_sim
+    simless:<slot>  the app and its tests run with no simulator (no_simulator_tests.sh), all hosts of one working copy
     simhost      CoreSimulator's helpers on the Mac, shared by every simulator
     build        compilers, linkers, Xcode's build service and test hosts on the Mac, with what they start
     otherbuild   with --match, build tools whose command line does not name that path and that no build above started
@@ -88,10 +89,14 @@ def classify(processes, match=""):
         parent, _, name, args = processes[pid]
         device = re.search(r"Devices/([0-9A-F-]{36})", args) if name == "launchd_sim" else None
         above = None if device else group(parent, depth + 1)
+        # A working copy's hosts are <bundle id>.simless<n> for looks and <bundle id>.simless<n>-test<m> for tests.
+        host = re.search(r"/Library/Caches/simless/slots/[^/]*\.(simless\d+)(?:-\w+)?/", args)
         if device:
             found = "sim:" + device.group(1)
         elif above.startswith("sim:"):
             found = above
+        elif host and name not in BUILD:
+            found = "simless:" + host.group(1)
         elif name in SIM_HOST:
             found = "simhost"
         elif name in BUILD and match in args:

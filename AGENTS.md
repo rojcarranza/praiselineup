@@ -64,6 +64,18 @@ The slowest unit tests run only when the branch changes the code they cover, and
 To run one by name, or all of them, set `TEST_RUNNER_PL_SLOW_TESTS=all`.
 A new slow test takes `try SlowTests.<group>.skipUnlessAsked()`, and its code's paths go in that script.
 
+While building, run the unit tests on the Mac with no simulator, all of them or those named:
+
+```sh
+infinitary-load-axi run --processors 4 --memory-mib 6000 -- sh ios/Tools/no_simulator_tests.sh test [PraiseLineupTests/<Suite>[/<test>]]
+```
+
+It waits for no simulator place and takes about a quarter of the memory, but is no faster than a booted simulator (`docs/IOS-RUNS.md`), and `ios/README.md`, "Unit tests with no simulator", says how it works.
+It never replaces the simulator: the whole unit command above still runs before a merge, and `.simless.json`, `tests.simulatorOnly`, lists the tests this run leaves out, each with its reason.
+When a test passes on the simulator and fails here for a reason of the Mac's, add it to that list with the reason; `ios/Tools/check_no_simulator.py` checks the list.
+When a test passes here and fails on the simulator, the simulator is right: list the test and say so in the report.
+UI tests do not run this way.
+
 UI tests use the same command with `-only-testing:PraiseLineupUITests`, or one suite, on an iPhone 18 Pro; read the `ios-tests` skill before running them.
 An edited UI test runs three times in a row on each device, with no retries, not ten.
 A speed journey in `PerformanceUITests` is not repeated this way.

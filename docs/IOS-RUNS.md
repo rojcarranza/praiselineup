@@ -21,7 +21,18 @@ The figures describe PraiseLineup on that Mac: measure again with `ios/Tools/run
 | A simulator while a UI test runs | | | | 2.3 GB |
 | Package tests, no simulator | 184 s | 262 | | 3.9 GB at the peak |
 
-What follows from them, and what `ios/Tools/task_simulator.sh` does about each:
+What the app's unit tests cost with no simulator (`no_simulator_tests.sh`), measured on 29 December 2026 on a MacBook Air (10 cores, 24 GB), app already built, the second run of each:
+
+| Run | Time | Processor-seconds | Cores | Memory |
+| --- | --- | --- | --- | --- |
+| On a booted simulator | 144 s | 262 | 6.8 at the peak | 3.6 GB at the peak |
+| With no simulator | 226 s | 135, and about 110 of macOS's own | 6.1 at the peak | 0.8 GB at the peak |
+
+- The gain is memory, no boot, and no wait for one of the places task simulators share: the run itself is slower than on a booted simulator and saves little processor time.
+- The 110 are the Mac preparing its text recognition for the Neural Engine, which it does again for each new hidden app; `run_cost.py` counts them under `other`.
+- From a clean start on the Mac of the first table, not quiet that day, the build took 45 s, 172 processor-seconds and 4.1 GB at the peak, and the tests 237 s, 207 processor-seconds and 0.8 GB.
+
+What follows from the first table, and what `ios/Tools/task_simulator.sh` does about each:
 
 - A boot costs more processor time than most builds, so a run leaves its simulator booted for the next one.
 - A waiting simulator holds memory, so only a few run at once, of all the apps that use the script on the Mac together, one that has waited is shut down, and every waiting one is while a run waits for processors or memory.

@@ -1,0 +1,55 @@
+{
+  "appTarget": "PraiseLineup",
+  "device": "iphone",
+  "kitDir": "ios/PraiseLineup/Simless",
+  "packages": [
+    "ios/Packages/ChordKit",
+    "ios/Packages/ChordDiagrams",
+    "ios/Packages/PracticeAudio",
+    "ios/Packages/Domain"
+  ],
+  "project": "ios/PraiseLineup.xcodeproj",
+  "scheme": "PraiseLineup",
+  "sourceDirs": [
+    "ios/PraiseLineup"
+  ],
+  "testTarget": "PraiseLineupTests",
+  "tests": {
+    "hosts": 3,
+    "simulatorOnly": {
+      "PraiseLineupTests/ChartFitTests/testAWordWiderThanItsColumnWrapsInsideIt": "text is measured a little wider or narrower on the Mac",
+      "PraiseLineupTests/ChartFitTests/testAWordWiderThanItsColumnWrapsInsideItOnA2xScreen": "text is measured a little wider or narrower on the Mac",
+      "PraiseLineupTests/ChartPageDotsTests/testTheFitLeavesTheCreditsTheRoomTheChartDrawsThemIn": "text is measured a little wider or narrower on the Mac",
+      "PraiseLineupTests/ChartPlanInkFrameTests/testAPlannedChartReportsTheInkFramesTheChartWithoutAPlanDoes": "text is measured a little wider or narrower on the Mac",
+      "PraiseLineupTests/FlatSignTests/testTheFitMeasuresAFlatChordAsWideAsTheChartDrawsIt": "text is measured a little wider or narrower on the Mac",
+      "PraiseLineupTests/IdleAfterLastAnimationTests/testALostStopNoLongerHoldsXCTestOnceTheLastAnimationEnds": "the code it tests is compiled for a simulator only",
+      "PraiseLineupTests/IdleAfterLastAnimationTests/testXCTestStillWaitsForAnAnimationStillRunning": "the code it tests is compiled for a simulator only",
+      "PraiseLineupTests/KeepKeysOnScreenTests/testTheKeyboardStopsMinimizingTheKeysOnItsOwn": "the code it tests is compiled for a simulator only",
+      "PraiseLineupTests/NotificationTests/testEachKindIsMutedOnItsOwnAndTheChoiceSurvivesARelaunch": "simless keeps settings saved under a fixed name from one test to the next",
+      "PraiseLineupTests/NotificationTests/testThePhoneIsGivenToTheServerWithItsMutedKindsAgainWhenTheyChangeAndRemovedOnSignOut": "simless keeps settings saved under a fixed name from one test to the next",
+      "PraiseLineupTests/PastedPDFCleanupTests/testTheCopyIsGoneOnceTheReadEnds": "each new hidden app prepares the Mac's text recognition first, 14 to 19 s of the test's 20 s limit",
+      "PraiseLineupTests/PictureSheetHandwritingTests/aHandwrittenPageReadsItsChordsDashRunsAndRepeatNotes(hand:)": "the Mac's text recognition reads the picture differently",
+      "PraiseLineupTests/PictureSheetMacReadingTests/testALineReadAcrossThreeRowsIsReadAgainRowByRow": "the Mac's text recognition reads the picture differently",
+      "PraiseLineupTests/PictureSheetTests/testPagesScannedTogetherAreReadAsOneSong": "macOS keeps a program without permission out of the iCloud Drive song folder, so it would always skip",
+      "PraiseLineupTests/PictureSheetTests/testThePhotoWithHandwrittenChordsReadsWithoutInventingChords": "macOS keeps a program without permission out of the iCloud Drive song folder, so it would always skip",
+      "PraiseLineupTests/PictureSheetTests/testTheScannedSheetsLyricLinesKeepTheSpacesBetweenWords": "macOS keeps a program without permission out of the iCloud Drive song folder, so it would always skip",
+      "PraiseLineupTests/PictureSheetTests/testTheScannedSheetsTitleIsItsWholeHeadingLine": "macOS keeps a program without permission out of the iCloud Drive song folder, so it would always skip",
+      "PraiseLineupTests/PictureSheetTests/testTheTypedChordSheetSavedAsPicturesReadsAsOneSongWithNoWrongChord": "macOS keeps a program without permission out of the iCloud Drive song folder, so it would always skip",
+      "PraiseLineupTests/PlusTests": "StoreKit gives a test session no products outside a simulator",
+      "PraiseLineupTests/SongEditorTests/testASheetImportedWithoutCreditsSavesANewTitle": "macOS keeps a program without permission out of the iCloud Drive song folder, so it would always skip",
+      "PraiseLineupTests/SongEditorTests/testEditingAnImportedSongSelectSongKeepsEveryChordWhereItWas": "macOS keeps a program without permission out of the iCloud Drive song folder, so it would always skip",
+      "PraiseLineupTests/SongImportTests/testAFolderSongAlreadySyncedUnderAServerIDIsReportedAsInTheLibraryAndSavedOnce": "macOS keeps a program without permission out of the iCloud Drive song folder, so it would always skip",
+      "PraiseLineupTests/SongImportTests/testASongImportedThenRenamedBySyncIsInTheLibraryWhenImportedAgain": "macOS keeps a program without permission out of the iCloud Drive song folder, so it would always skip",
+      "PraiseLineupTests/SongImportTests/testEverySheetInTheOtherSourcesFolderImportsWithoutCCLIOrCopyright": "macOS keeps a program without permission out of the iCloud Drive song folder, so it would always skip",
+      "PraiseLineupTests/SongImportTests/testEverySongSelectFileInPlaceBecomesACompleteChart": "macOS keeps a program without permission out of the iCloud Drive song folder, so it would always skip",
+      "PraiseLineupTests/SongImportTests/testImportingTheWholeFolderGivesOneSongPerCCLINumberAndImportingAgainAddsNone": "macOS keeps a program without permission out of the iCloud Drive song folder, so it would always skip",
+      "PraiseLineupTests/SongImportTests/testReadingAFolderSeveralFilesAtOnceGivesEachFileAsReadingThemOneAtATimeAndCountsThemInOrder": "macOS keeps a program without permission out of the iCloud Drive song folder, so it would always skip",
+      "PraiseLineupTests/ToolsTunerPageTests/testStageModeOverToolsClosesTheMicrophone": "the Mac's audio session warns about the main thread, which counts as a failure",
+      "PraiseLineupTests/ToolsTunerPageTests/testTheAppBehindAnotherOneClosesTheMicrophone": "the Mac's audio session warns about the main thread, which counts as a failure",
+      "PraiseLineupTests/ToolsTunerPageTests/testTheMetronomeSideClosesTheMicrophone": "the Mac's audio session warns about the main thread, which counts as a failure",
+      "PraiseLineupTests/TunerInstrumentTests/testACallDuringTheNoteEndsTheNoteAndTheTunerListensAgainWhenIOSGivesTheAudioBack": "the Mac's audio session warns about the main thread, which counts as a failure"
+    }
+  },
+  "hostIdleMinutes": 5,
+  "standbyIdleMinutes": 5
+}
