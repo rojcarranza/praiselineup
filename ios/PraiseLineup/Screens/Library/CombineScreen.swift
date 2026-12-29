@@ -31,16 +31,26 @@ struct CombineScreen: View {
     private var draftState: String { "\(name)|\(firstID)|\(secondID)|\(key)|\(picks)" }
     @State private var width: CGFloat = 0
 
-    private var first: Song? { store.song(firstID) }
-    private var second: Song? { store.song(secondID) }
+    private var home: SongHome { store.newSongHome(for: target) }
+    private var first: Song? { mixSong(firstID) }
+    private var second: Song? { mixSong(secondID) }
+    private func mixSong(_ id: String) -> Song? { store.mixSong(id, for: target) }
+    /// Said where this person's groups are kept out, so nobody searches for a song that is not there.
+    private var groupsKeptOut: String? {
+        guard home == .mine, !store.groups.isEmpty else { return nil }
+        return String(localized: "A group's songs stay in that group, so a song of your own cannot use them.")
+    }
     /// Two columns only when the screen is really wide: the iPad's detail column beside the Library is not.
     private var wide: Bool { sizeClass == .regular && width >= 700 }
 
     var body: some View {
         ScrollView {
-            if store.songs.count < 2 {
+            if store.library.rows(in: store.mixScope(for: target), query: "", limit: 0).count < 2 {
                 PLCard(variant: .tint) {
-                    Text("Combine songs needs two songs. Add a song in the Library, or pick some from the Songbook.").plText(.body)
+                    VStack(alignment: .leading, spacing: PLSpace.s4) {
+                        Text("Combine songs needs two songs. Add a song in the Library, or pick some from the Songbook.").plText(.body)
+                        if let groupsKeptOut { Text(verbatim: groupsKeptOut).plText(.body) }
+                    }
                 }
                 .padding(.horizontal, PLLayout.screenMargin)
             } else if wide {
@@ -74,14 +84,18 @@ struct CombineScreen: View {
             .sharedBackgroundVisibility(.hidden)
         }
         .plSheet(item: $picking, detent: .large, takesTyping: true, smokeItems: [.first]) { slot in
-            CombineSongSheet(title: slot == .first ? "First song" : "Second song") { id in
+            CombineSongSheet(title: slot == .first ? "First song" : "Second song", scope: store.mixScope(for: target), footer: groupsKeptOut) { id in
                 if slot == .first { firstID = id } else { secondID = id }
                 picking = nil
             } onClose: {
                 picking = nil
             }
         }
-        .onAppear(perform: seed)
+        .onAppear {
+            // The lists hold the open group's songs, and Save opens the group it adds to anyway.
+            if case .group(let id?) = home { store.open(group: id) }
+            seed()
+        }
         .holdsUnsavedWork(.combine, seeded && draftState != seedState, in: gate)
     }
 
@@ -90,7 +104,7 @@ struct CombineScreen: View {
         guard !seeded else { return }
         seeded = true
         defer { seedState = draftState }
-        let songs = store.songs
+        let songs = store.library.songs(in: store.mixScope(for: target), query: "").rows.map(\.song)
         guard songs.count >= 2 else { return }
         let grace = songs.first { $0.id == "grace" } ?? songs[0]
         let well = songs.first { $0.id == "well" } ?? songs[1]
@@ -106,14 +120,12 @@ struct CombineScreen: View {
     }
 
     private func save() {
-        guard let first, let second else { return }
-        let song = Store.combined(name: name, first: first, second: second, picks: picks, key: key)
-        store.add(song, to: target)
+        guard let song = store.saveMix(name: name, first: firstID, second: secondID, picks: picks, key: key, to: target) else { return }
         onSaved(song)
     }
 
     private func label(_ pick: Store.CombinePick) -> (section: String, song: String) {
-        guard let song = store.song(pick.songID), song.chart.sections.indices.contains(pick.sectionIndex) else { return ("", "") }
+        guard let song = mixSong(pick.songID), song.chart.sections.indices.contains(pick.sectionIndex) else { return ("", "") }
         let s = song.chart.sections[pick.sectionIndex]
         return (s.label ?? s.repeatOf.map { String(localized: "\($0) again") } ?? String(localized: "Section \(pick.sectionIndex + 1)"), song.title)
     }
@@ -166,7 +178,7 @@ struct CombineScreen: View {
             } label: {
                 HStack(spacing: 6) {
                     // A long title wraps to a second line rather than being cut ("It Is Well with My…" beside another picker on iPhone).
-                    Text(verbatim: store.song(id)?.title ?? String(localized: "Choose")).plText(.subhead).lineLimit(2).multilineTextAlignment(
+                    Text(verbatim: mixSong(id)?.title ?? String(localized: "Choose")).plText(.subhead).lineLimit(2).multilineTextAlignment(
                         .leading
                     )
                     .fixedSize(horizontal: false, vertical: true)
@@ -215,13 +227,13 @@ struct CombineScreen: View {
                 let i = item.id
                 let pick = item.pick
                 let l = label(pick)
-                let timeDiffers = store.song(pick.songID)?.time != first?.time
+                let time = mixSong(pick.songID)?.time
                 HStack(spacing: PLSpace.s4) {
                     Text("\(i + 1)").font(PLText.mono.font).foregroundStyle(PLColor.textTertiary).frame(width: 20)
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 6) {
                             Text(l.section).plText(.body)
-                            if timeDiffers, let t = store.song(pick.songID)?.time { PLBadge(text: t, tone: .warning, compact: true) }
+                            if let time, time != first?.time { PLBadge(text: time, tone: .warning, compact: true) }
                         }
                         Text(l.song).plText(.footnote, color: PLColor.textSecondary)
                     }
@@ -280,17 +292,19 @@ struct CombineScreen: View {
     }
 }
 
-/// Which song a Combine slot takes: every listed song, each library's together, drawn lazily, since a church can list thousands and a menu would
-/// build a button for each.
+/// Which song a Combine slot takes: every listed song that may go where the new song goes, each library's together, drawn lazily, since a church
+/// can list thousands and a menu would build a button for each.
 private struct CombineSongSheet: View {
     let title: String
+    let scope: SongScope
+    let footer: String?
     var onPick: (String) -> Void
     var onClose: () -> Void
     @State private var source: String?
 
     var body: some View {
         PLSheetContent(title: title, onClose: onClose) {
-            SongPickerList(scope: .listed(), source: $source) { song, library in
+            SongPickerList(scope: scope, source: $source, footer: footer) { song, library in
                 PLSongRow(title: song.title, artist: song.artist, keyName: song.key, tempo: song.bpm, time: song.time, library: library) {
                     onPick(song.id)
                 }

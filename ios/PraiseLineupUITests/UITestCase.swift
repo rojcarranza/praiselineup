@@ -57,6 +57,22 @@ extension XCUIApplication {
         return false
     }
 
+    /// Opens Combine songs' First song sheet from the page's plus, for a song added to the group picked under Add to, or else to the library that
+    /// is open, or to Mine on Library's home.
+    func openFirstSongOfCombine(addingTo group: String? = nil) {
+        for step in ["Add song"] + (group.map { ["add-to-\($0)"] } ?? []) + ["add-song-create", "add-song-combine"] {
+            let button = buttons[step].firstMatch
+            XCTAssertTrue(button.appears(within: 10), "no \(step) on the way to Combine songs")
+            for _ in 0..<4 where !button.isHittable { swipeUp() }
+            button.tap()
+        }
+        // Tapped without a swipe: it stands at the top of a page that is still coming in, where a swipe would scroll it away.
+        let first = buttons["First song"].firstMatch
+        XCTAssertTrue(first.appears(within: 10), "Combine songs did not open")
+        first.tap()
+        XCTAssertTrue(buttons["source-all"].appears(within: 10), "the song sheet shows no source buttons")
+    }
+
     /// Types `text` into the open library's search once its keyboard is up, as a tap that has not yet focused the field drops the keys.
     func searchLibrary(_ text: String) {
         let field = librarySearch

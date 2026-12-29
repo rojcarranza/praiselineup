@@ -29,7 +29,7 @@ How to move a spec and write its proof is in the new-project skill's page on a p
 | [x] | 15 | Prove R14: add the rule's two configs and replay it on the shipped code | 14 | R14 | `sh scripts/proofs.sh R14` | independent | the check passes |
 | [x] | 16 | Prove R15: move `TaskSimulators` into `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R15 | `sh scripts/proofs.sh R15` | independent | the check passes |
 | [ ] | 17 | Prove R16: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R16 | `sh scripts/proofs.sh R16` | independent | the check passes |
-| [ ] | 18 | Prove R17: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R17 | `sh scripts/proofs.sh R17` | independent | the check passes |
+| [x] | 18 | Prove R17: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R17 | `sh scripts/proofs.sh R17` | independent | the check passes |
 | [ ] | 19 | Prove R18: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R18 | `sh scripts/proofs.sh R18` | independent | the check passes |
 | [ ] | 20 | Prove R19: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R19 | `sh scripts/proofs.sh R19` | independent | the check passes |
 | [ ] | 21 | Prove R20: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R20 | `sh scripts/proofs.sh R20` | independent | the check passes |
@@ -45,7 +45,7 @@ How to move a spec and write its proof is in the new-project skill's page on a p
 | [ ] | 31 | Prove R30: write its spec in `proofs/tla/`, add the rule's two configs and replay it on the shipped code | 1 | R30 | `sh scripts/proofs.sh R30` | independent | the check passes |
 | [x] | 32 | Prove R31: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R31 | `sh scripts/proofs.sh R31` | independent | the check passes |
 | [ ] | 33 | Prove R32: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R32 | `sh scripts/proofs.sh R32` | independent | the check passes |
-| [ ] | 34 | Prove R33: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R33 | `sh scripts/proofs.sh R33` | independent | the check passes |
+| [x] | 34 | Prove R33: write its Lean proof in `proofs/Rules/` and run its cases through the shipped code | 1 | R33 | `sh scripts/proofs.sh R33` | independent | the check passes |
 
 A piece that moves a spec also points `ios/Tools/check_specs.py` and the links to the spec at its new place, in the same change.
 A piece is done only if the check on each push, timed with its proof in, still takes under six minutes.

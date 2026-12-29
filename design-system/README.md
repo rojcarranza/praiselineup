@@ -169,6 +169,7 @@ These files are ahead of the Claude Design page, which still has to be brought i
 - Combine songs' song pickers (the songs read model task): the app opens a large sheet with one search and every listed song as song rows, drawn lazily, instead of a dropdown with an entry for every song.
   `delivered/components/lists/combine-song-sheet.card.html` draws the sheet, and `ui_kits/ios/MergeScreen.jsx`'s `SongPick` opens it, built from the kit's own `Sheet` (large, grabber, X), `SearchField`, `ListGroup` and `SongRow`.
   A row reads title, then artist, time signature and tempo, with the key as a chip, and the list includes the song in the other slot, as in the app.
+  The sheet lists only songs that may go where the new song goes, with a footer line for a song added to Mine; that was built in the app first and recorded in this export, and the Claude Design page does not have it yet.
   Both were sent to the Claude Design page through its Ask Claude, whose own report says it ran the kit (open, search, no match, pick, close) and viewed the card at 780 x 900.
   Unverified: nobody on the crew has looked at the page itself, so whether the page matches these files, including `MergeScreen.jsx`'s `key={n}` and no-`exclude` edits, is not checked; the repo files were rendered locally only.
   The page keeps the kit's namespace under its earlier name, as the rest of this export does (see the first paragraph).
