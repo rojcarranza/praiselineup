@@ -599,6 +599,7 @@ final class Store {
             song.addedAt = existing?.addedAt
         }
         if song.own == true { song.changedAt = Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down)) }
+        let named = isNew ? [] : songsNamedByKey()
         // Through `mutate`, which refreshes the songs area: Library builds its list again after that change, and playing alone or
         // before sign-in no sync write follows the save to show it (issue #1000).
         mutate { state in
@@ -607,6 +608,7 @@ final class Store {
             state.customSongs.append(song)
         }
         if song.own != true { enqueue(.song(song.id)) }
+        followKeyNames(from: named)
         return true
     }
 

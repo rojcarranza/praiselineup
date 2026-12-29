@@ -606,6 +606,8 @@ extension Store {
     /// The songs the server lists for a group that is not open, so Library shows them without opening the group. An open group keeps
     /// its own rows (sync owns them); a group that has left the list is ignored.
     func applyParkedSongs(_ dtos: [SongDTO], to id: UUID) {
+        let named = inGroup(id) { $0.songsNamedByKey() } ?? []
+        defer { inGroup(id) { $0.followKeyNames(from: named) } }
         mutate { state in
             guard let parked = state.parked[id.uuidString] else { return }
             var sync = parked.sync ?? SyncState(churchID: id)

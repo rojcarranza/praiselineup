@@ -29,14 +29,15 @@ final class CorrectedKeyNameTests: SyncTestCase {
     private struct Phone {
         let name: String, person: String
         let store: Store
+        let account: AccountModel
         let engine: SyncEngine
     }
 
     private func phone(_ name: String, of person: String) async -> Phone {
         server.reader = person
-        let (store, _, engine) = await device(at: dir.appendingPathComponent("\(name)-\(UUID().uuidString)"))
+        let (store, account, engine) = await device(at: dir.appendingPathComponent("\(name)-\(UUID().uuidString)"))
         await engine.syncNow()
-        return Phone(name: name, person: person, store: store, engine: engine)
+        return Phone(name: name, person: person, store: store, account: account, engine: engine)
     }
 
     private func sync(_ phone: Phone) async {
@@ -363,6 +364,52 @@ final class CorrectedKeyNameTests: SyncTestCase {
         }
     }
 
+    /// Anna has her band open when the corrected name is read, so the church's song is replaced while the church is not open. Her drawing and
+    /// the one a teammate shared are both from an older app: only the song held until then says which chart they were made on.
+    func testDrawingsFromAnOlderAppStayOnTheirChordsWhileAnotherGroupIsOpen() async throws {
+        let iPad = await phone("Anna's iPad", of: me)
+        draw(iPad)
+        await sync(iPad)
+        let leader = await phone("the leader's phone", of: other)
+        draw(leader)
+        leader.store.setInkShared(true, for: song, key: "G", capo: 0, lyricsOnly: false, lineupSongID: lineupSong)
+        await sync(leader)
+        server.forgetCharts()
+        let anna = await phone("Anna's phone", of: me)
+        XCTAssertEqual(shown(on: anna, "before the correction").count, 2)
+        correct(leader, to: "D")
+        await sync(leader)
+        try await openABand(anna.store, anna.account)
+        await sync(anna)
+        let hers = try XCTUnwrap(server.held.first { $0["authorID"] as? String == me }?["body"] as? String)
+        XCTAssertNotNil(InkLayer.note(in: hers)?.chart, "her drawing's note says which chart, for her other devices")
+        SyncStub.offline = true
+        anna.store.open(group: try XCTUnwrap(UUID(uuidString: church)))
+        XCTAssertEqual(anna.store.song(song)?.key, "D", "read while the band was open")
+        XCTAssertEqual(anna.store.ink(song, key: "D", capo: 0, lyricsOnly: false)?.groups.count, 1)
+        XCTAssertEqual(anna.store.sharedInk(song, key: "D", capo: 0, lyricsOnly: false).flatMap(\.groups).count, 1)
+        shown(on: anna, "corrected while another group was open")
+    }
+
+    /// The leader's song editor stays open while another group opens under it, so Save corrects the song in the church that is not open.
+    func testALeadersOlderDrawingStaysWhenTheEditorSavesAfterAnotherGroupOpened() async throws {
+        let iPad = await phone("the leader's iPad", of: me)
+        draw(iPad)
+        await sync(iPad)
+        server.forgetCharts()
+        let leader = await phone("the leader's phone", of: me)
+        let opened = leader.store.editorOpening(leader.store.song(song)!)
+        try await openABand(leader.store, leader.account)
+        var draft = SongEditorDraft(song: opened.song)
+        draft.key = "D"
+        leader.store.saveFromEditor(draft.song(existing: opened.song, id: song), openedOn: opened)
+        SyncStub.offline = true
+        leader.store.open(group: try XCTUnwrap(UUID(uuidString: church)))
+        XCTAssertEqual(leader.store.song(song)?.key, "D")
+        XCTAssertEqual(leader.store.ink(song, key: "D", capo: 0, lyricsOnly: false)?.groups.count, 1)
+        shown(on: leader, "saved while another group was open")
+    }
+
     /// An older app hides the drawing after the correction, as before, so Anna draws again there, which makes a second note for the same view.
     /// Her phone shows both, and her next stroke folds them into one. Before that both are sent again, with a drawing on her lyrics, and the
     /// connection drops before she reads them back: each answer must go to its own drawing, or folding deletes the one that was kept.
@@ -457,8 +504,9 @@ final class CorrectedKeyNameTests: SyncTestCase {
         let mine = Song(id: song, title: "Holy", artist: "", key: "G", time: "4/4", bpm: 80, chordPro: "{title: Holy}\n{key: G}\n[D]Holy [G]holy [A]holy")
         store.add(mine)
         store.update(song) { $0.choose("A", on: mine) }
-        let engine = SyncEngine(store: store, account: AccountModel(store: store, storage: MemorySessionStorage(token: nil)), clock: clock)
-        let phone = Phone(name: "Anna's phone", person: me, store: store, engine: engine)
+        let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil))
+        let phone = Phone(
+            name: "Anna's phone", person: me, store: store, account: account, engine: SyncEngine(store: store, account: account, clock: clock))
         draw(phone)
         var corrected = mine
         corrected.key = "D"
