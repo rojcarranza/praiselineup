@@ -17,7 +17,9 @@ final class TeamServer {
     static var byHost: [String: TeamServer] = [:]
 
     private var song: [String: Any] = [
-        "id": TeamServer.song, "title": "Holy", "artist": "", "writers": "", "copyright": "Public domain", "publisher": "", "chordpro": "[C]La",
+        "id": TeamServer.song, "title": "Holy", "artist": "", "writers": "", "copyright": "Public domain", "publisher": "",
+        // The app writes a song's credits into its chart, so a chart without them would not be the one a phone holds.
+        "chordpro": "{copyright: Public domain}\n[C]La",
         "key": "C", "tempo": 80, "timeSignature": "4/4", "stageNote": "", "feel": "", "countIn": true, "starter": false, "source": "public_domain",
         "archived": false, "version": 1,
     ]
