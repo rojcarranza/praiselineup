@@ -37,6 +37,7 @@ A test ends only after its own requests have: one still running when the next te
 It is slower than the unit tests.
 Under it, one test takes a sample: `ChartFitTests.testAutoNeverNeedsMorePagesThanOneColumnAndNeverBreaksAWordOnEveryMeasuredScreen` fits one bundled song in five, evenly spread, since it took 892 s of the stage's 35.5 minutes on every song.
 It asks the loaded process for the sanitizer, so an ordinary run always fits every song, and the full run runs it once more that way (below); no other test is narrowed.
+`PictureSheetTests.testALongScannedPDFTakesLittleMoreMemoryThanOnePage` skips under it, since the sanitizer's own records count as the app's memory.
 Xcode's sanitizer can crash by a bug of its own, in `MetaMap::AllocBlock`, which ended the stage on 24 December 2026 (issue #1318); LLVM fixed it in [llvm-project pull request 210716](https://github.com/llvm/llvm-project/pull/210716), which Xcode 27.3 does not have.
 A run that failed only by that crash, as the stack in its log or its crash report shows (`ios/Tools/sanitizer_crash.py`), is run again whole, three runs at most, and the last one's result counts; a race report, any other failed test, any other crash and a crash that left no stack fail it (`python3 ios/Tools/test_sanitizer_crash.py` checks both rules).
 That holds for a run xcodebuild passes too: when the app's process dies before xcodebuild heard which test had started, it runs that test again and fails none.
@@ -47,7 +48,7 @@ The unit test command (`AGENTS.md`, "Build and test") sets `TEST_RUNNER_PL_SLOW_
 
 - `chart`: the fits over every bundled song in `ChartFitTests` and all of `ChartPlanPageHeightTests`; brought back by the chart fit, the chart component, the design tokens and fonts, `ChordKit`, the song, ink and sample models and the starter songs.
 - `tuner`: the runs over every tuning and recording in `TunerFixtureTests` and `TunerInstrumentTests`; brought back by `PracticeAudio`, `ChordKit`, the tuner tests and their recordings.
-- `imports`: the picture-only PDF in `SongImportTests`; brought back by the importer, `ChordKit`, the song and CCLI number models and that suite.
+- `imports`: the picture-only PDF in `SongImportTests` and the long scan in `PictureSheetTests`, which the full run leaves out, as it skips under the Thread Sanitizer; brought back by the importer, `ChordKit`, the song and CCLI number models and those suites.
 
 The script holds the exact paths; a change to it or to `Support/SlowTests.swift` brings every group back.
 A skipped test shows as skipped, not passed.

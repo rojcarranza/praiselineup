@@ -49,6 +49,7 @@ GROUPS = {
         "ios/Packages/ChordKit/",
         "ios/Packages/Domain/Sources/Domain/Song.swift",
         "ios/Packages/Domain/Sources/Domain/CCLINumber.swift",
+        "ios/PraiseLineupTests/Import/PictureSheetTests.swift",
         "ios/PraiseLineupTests/Import/SongImportTests.swift",
         "ios/PraiseLineupTests/Support/ImportSampleFiles.swift",
     ],
