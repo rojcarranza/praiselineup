@@ -161,7 +161,7 @@ struct ToolsPlace: Equatable {
 ///   editor holds unsaved changes on it, also on an iPhone while another tab or Settings is in front. Another first page (a second group
 ///   joined, the last group left) starts with no page open.
 /// - Library keeps its pages. A song page goes when no group on this phone holds the song, unless it holds unsaved changes in the same way.
-///   An import review opened over a page closes alone.
+///   An import review opened over a page closes alone, and opened from another tab it never takes the place of a song with unsaved changes.
 /// - Tools keeps Metronome or Tuner and the metronome's song.
 /// - A group's page stays open and shows whichever group is open. The iPad goes back to the list when another section is chosen.
 /// - Settings opens over the first tab. The iPhone keeps it there under another tab; the iPad closes it when another section is chosen.
@@ -210,7 +210,7 @@ struct AppPlace: Equatable {
         case stack([PageRoute], on: Shell)
         /// The iPad's This Sunday column, as the system left it.
         case column([PageRoute])
-        /// A page opened from the Library's list: over what is there, or in its place.
+        /// A page opened from the Library's list: over what is there, or in its place, unless a song there has unsaved changes out of sight.
         case libraryOpened(LibraryRoute, onTop: Bool)
         /// The Library's pages, as the system or a page that saved left them.
         case libraryStack([LibraryRoute])
@@ -269,9 +269,11 @@ struct AppPlace: Equatable {
             next.lineup.pages = routes.compactMap(\.lineup)
         case .libraryOpened(let route, let onTop):
             guard !library.shows(route, facts) else { break }
+            // The question that lets a page take the others' place is about work on screen, so a song with unsaved work out of sight stays.
+            let isOver = onTop || facts.keepsSongWork(.library)
             // The song page under a new page keeps the song Next or Previous moved it to, as its unsaved work is on that song.
             next.library = LibraryPages(
-                routes: onTop ? next.library.routes + [route] : [route], moved: onTop && !route.isSong ? library.moved : nil, opens: library.opens + 1)
+                routes: isOver ? next.library.routes + [route] : [route], moved: isOver && !route.isSong ? library.moved : nil, opens: library.opens + 1)
         case .libraryStack(let routes):
             if routes.first(where: \.isSong) != library.routes.first(where: \.isSong) { next.library.moved = nil }
             next.library.routes = routes
