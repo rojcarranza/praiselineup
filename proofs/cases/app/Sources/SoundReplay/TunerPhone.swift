@@ -3,6 +3,27 @@ import Foundation
 
 @testable import PracticeAudio
 
+/// A speaker that makes no sound and plays until it is told to stop.
+@MainActor
+final class SilentSpeaker: ChimeSpeaker {
+    private var waiting: CheckedContinuation<Void, Never>?
+    var sounds: Bool { waiting != nil }
+    /// Ended chimes the app has not yet gone on from.
+    private(set) var goingOn = 0
+
+    func play(_ chime: FinishChime) async {
+        await withCheckedContinuation { waiting = $0 }
+        goingOn -= 1
+    }
+
+    func stop() {
+        guard let waiting else { return }
+        self.waiting = nil
+        goingOn += 1
+        waiting.resume()
+    }
+}
+
 /// One phone with the app's own tuner and audio session. Only the microphone, the speaker and iOS are stand-ins: iOS refuses a microphone during
 /// a call, and tells the app when a call begins and ends.
 @MainActor
@@ -20,12 +41,17 @@ final class TunerPhone {
     /// Answered questions and ended notes the app has not yet gone on from: Swift may bring those back through its thread pool, at any time.
     private var goingOn = 0
     private let tuner = Tuner()
+    private let speaker = SilentSpeaker()
     private var tuning = false
     /// A call closed this tuner's microphone, and it has not listened since, with its page showing all the while.
     private var waitsForTheCall = false
 
     /// What rule R12 of proofs/tla/SoundSession.tla says.
     var keepsR12: Bool { !isOpen || (shows && inFront && !call) }
+    /// What rule ChimeFits says.
+    var keepsChimeFits: Bool { !speaker.sounds || (isOpen && shows && inFront && !call && PlaybackSession.shared.state == .listening) }
+    /// A chime sounded at some moment of this order.
+    private(set) var everSounded = false
 
     init() {
         Tuner.microphone = TunerMicrophone(
@@ -45,6 +71,7 @@ final class TunerPhone {
                 everOpen = true
             },
             stop: { [unowned self] _ in isOpen = false })
+        tuner.chimeSpeaker = speaker
         tuner.tonePlayer = { [unowned self] _ in
             await withCheckedContinuation { self.tones.append($0) }
             goingOn -= 1
@@ -59,6 +86,7 @@ final class TunerPhone {
         if !questions.isEmpty { steps += ["allow"] }
         if !tones.isEmpty { steps += ["note ends"] }
         if shows && inFront { steps += ["note", "retune"] }
+        if isOpen { steps += [speaker.sounds ? "chime ends" : "finish", "headphones"] }
         return steps
     }
 
@@ -89,6 +117,9 @@ final class TunerPhone {
             goingOn += tones.count
             for tone in tones { tone.resume() }
             tones = []
+        case "finish": tuner.playFinish(ofString: 0, isLast: false)
+        case "chime ends": speaker.stop()
+        case "headphones": NotificationCenter.default.post(name: .AVAudioEngineConfigurationChange, object: tuner.engine)
         case "retune":
             tuning.toggle()
             tuner.use(tuning ? Tuning.named("guitar.dropD")! : .guitarStandard)
@@ -101,11 +132,12 @@ final class TunerPhone {
     func rest() {
         var drained = false
         DispatchQueue.main.async { drained = true }
-        while !drained || goingOn > 0 { CFRunLoopRunInMode(.defaultMode, 0.01, true) }
+        while !drained || goingOn + speaker.goingOn > 0 { CFRunLoopRunInMode(.defaultMode, 0.01, true) }
         noteTheWait()
     }
 
     private func noteTheWait() {
+        if speaker.sounds { everSounded = true }
         if tuner.phase == .suspended { waitsForTheCall = true }
         if isOpen || !shows || !inFront { waitsForTheCall = false }
     }
@@ -122,7 +154,7 @@ final class TunerPhone {
     }
 
     var ending: String {
-        isOpen ? "listening" : "not listening, \(tuner.phase)"
+        isOpen ? speaker.sounds ? "listening, chiming" : "listening" : "not listening, \(tuner.phase)"
     }
 
     /// Leaves the page and lets every waiting question and note go, so the next order starts on a phone with nothing waiting. False when the tuner
@@ -134,6 +166,6 @@ final class TunerPhone {
         make("refuse")
         make("note ends")
         rest()
-        return !isOpen && PlaybackSession.shared.state == .inactive
+        return !isOpen && !speaker.sounds && PlaybackSession.shared.state == .inactive
     }
 }

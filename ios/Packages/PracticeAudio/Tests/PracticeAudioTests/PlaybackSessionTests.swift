@@ -18,7 +18,7 @@ struct PlaybackSessionTests {
         let session = PlaybackSession(
             activate: { log.calls.append($0 ? "play-mixed" : "play") },
             deactivate: { log.calls.append("inactive") },
-            listen: { log.calls.append("record") })
+            listen: { log.calls.append($0 ? "record-and-play" : "record") })
         return (session, log)
     }
 
@@ -50,6 +50,24 @@ struct PlaybackSessionTests {
         session.stopListening(by: listener)
         #expect(log.calls == ["play", "record", "play"])
         #expect(session.state == .playing)
+    }
+
+    /// Source: the owner's yes to the finish sound in Silent Mode, which only the tuner asked for: the key finder's session stays the recording one,
+    /// and a call gives each back what it had.
+    @Test func onlyAListenerThatPlaysASoundOpensTheSessionForBoth() {
+        let (session, log) = make()
+        let tuner = NSObject()
+        let keyFinder = NSObject()
+        session.startListening(by: tuner, playsSound: true)
+        session.interruptionBegan()
+        session.interruptionEnded(shouldResume: true)
+        session.stopListening(by: tuner)
+        #expect(log.calls == ["record-and-play", "record-and-play", "inactive"])
+        log.calls = []
+        session.startListening(by: keyFinder)
+        session.interruptionBegan()
+        session.interruptionEnded(shouldResume: true)
+        #expect(log.calls == ["record", "record"])
     }
 
     @Test func aListenAloneLetsTheSessionGoWhenItEnds() {

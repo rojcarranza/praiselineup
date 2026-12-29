@@ -46,6 +46,7 @@ struct DeviceErase {
         metronome.forgetChoices()
         TunerChoice.forget(in: defaults)
         TunerReference.forget(in: defaults)
+        TunerSound.forget(in: defaults)
         stageFocus.forget()
         calendar.forget()
         // As Disconnect Spotify does: the recording stops before the sign-in is forgotten.

@@ -33,9 +33,17 @@ public final class PlaybackSession {
             deactivate: {
                 try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
             },
-            listen: {
+            listen: { playsSound in
                 let session = AVAudioSession.sharedInstance()
-                try? session.setCategory(.record, mode: .measurement, options: [])
+                if playsSound {
+                    // To the loud speaker, not the one at the ear, and to Bluetooth headphones without taking their microphone. This category
+                    // sounds in Silent Mode.
+                    try? session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowBluetoothA2DP])
+                } else {
+                    try? session.setCategory(.record, mode: .measurement, options: [])
+                }
+                // iOS keeps the phone from tapping while an app records, unless it asks.
+                try? session.setAllowHapticsAndSystemSoundsDuringRecording(playsSound)
                 try? session.setActive(true)
             }, observesInterruptions: true)
     #else
@@ -45,17 +53,20 @@ public final class PlaybackSession {
 
     /// Each playing holder, and whether it lets other apps' audio play along (the click does; the tuner's reference tone does not).
     private var holders: [ObjectIdentifier: Bool] = [:]
-    private var listeners: Set<ObjectIdentifier> = []
+    /// Each listener, and whether it also plays a sound of its own while it listens (the tuner does; the key finder does not).
+    private var listeners: [ObjectIdentifier: Bool] = [:]
     /// What each holder and listener does when iOS stops or gives back the audio.
     private var onSystemEvent: [ObjectIdentifier: (AudioRunEvent) -> Void] = [:]
     private var interrupted = false
     private nonisolated(unsafe) var interruptionObserver: NSObjectProtocol?
     private let activate: (_ mixesWithOthers: Bool) -> Void
     private let deactivate: () -> Void
-    private let listen: () -> Void
+    private let listen: (_ playsSound: Bool) -> Void
 
     /// `observesInterruptions` is true for the app's own session only; a test sends the two moves itself.
-    public init(activate: @escaping (Bool) -> Void, deactivate: @escaping () -> Void, listen: @escaping () -> Void = {}, observesInterruptions: Bool = false) {
+    public init(
+        activate: @escaping (Bool) -> Void, deactivate: @escaping () -> Void, listen: @escaping (Bool) -> Void = { _ in }, observesInterruptions: Bool = false
+    ) {
         self.activate = activate
         self.deactivate = deactivate
         self.listen = listen
@@ -102,23 +113,25 @@ public final class PlaybackSession {
     public func release(by holder: AnyObject) {
         let id = ObjectIdentifier(holder)
         let held = holders.removeValue(forKey: id) != nil
-        if !listeners.contains(id) { onSystemEvent[id] = nil }
+        if !listeners.keys.contains(id) { onSystemEvent[id] = nil }
         guard held, listeners.isEmpty else { return }
         if holders.isEmpty { deactivate() } else { activate(holders.values.allSatisfy { $0 }) }
     }
 
-    /// Opens the session for recording, for `listener`.
-    public func startListening(by listener: AnyObject, onSystemEvent: ((AudioRunEvent) -> Void)? = nil) {
-        listeners.insert(ObjectIdentifier(listener))
+    /// Opens the session for recording, for `listener`; also for its own sound when it `playsSound`.
+    public func startListening(by listener: AnyObject, playsSound: Bool = false, onSystemEvent: ((AudioRunEvent) -> Void)? = nil) {
+        listeners[ObjectIdentifier(listener)] = playsSound
         interrupted = false
         if let onSystemEvent { self.onSystemEvent[ObjectIdentifier(listener)] = onSystemEvent }
-        listen()
+        openForListening()
     }
+
+    private func openForListening() { listen(listeners.values.contains(true)) }
 
     /// `listener` is done. The session goes once nobody holds it; under a holder still playing, its playback category comes back.
     public func stopListening(by listener: AnyObject) {
         let id = ObjectIdentifier(listener)
-        let listened = listeners.remove(id) != nil
+        let listened = listeners.removeValue(forKey: id) != nil
         if !holders.keys.contains(id) { onSystemEvent[id] = nil }
         guard listened, listeners.isEmpty else { return }
         if holders.isEmpty { deactivate() } else { activate(holders.values.allSatisfy { $0 }) }
@@ -139,7 +152,7 @@ public final class PlaybackSession {
         // Always sent, even when a claim cleared `interrupted` meanwhile: each sound acts only if it is `suspended`, so a late notice is harmless.
         interrupted = false
         if shouldResume {
-            if !listeners.isEmpty { listen() } else if !holders.isEmpty { activate(holders.values.allSatisfy { $0 }) }
+            if !listeners.isEmpty { openForListening() } else if !holders.isEmpty { activate(holders.values.allSatisfy { $0 }) }
         }
         send(.systemResumed(shouldResume: shouldResume))
     }

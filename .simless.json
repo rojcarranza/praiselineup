@@ -47,7 +47,10 @@
       "PraiseLineupTests/ToolsTunerPageTests/testStageModeOverToolsClosesTheMicrophone": "the Mac's audio session warns about the main thread, which counts as a failure",
       "PraiseLineupTests/ToolsTunerPageTests/testTheAppBehindAnotherOneClosesTheMicrophone": "the Mac's audio session warns about the main thread, which counts as a failure",
       "PraiseLineupTests/ToolsTunerPageTests/testTheMetronomeSideClosesTheMicrophone": "the Mac's audio session warns about the main thread, which counts as a failure",
-      "PraiseLineupTests/TunerInstrumentTests/testACallDuringTheNoteEndsTheNoteAndTheTunerListensAgainWhenIOSGivesTheAudioBack": "the Mac's audio session warns about the main thread, which counts as a failure"
+      "PraiseLineupTests/TunerInstrumentTests/testACallDuringTheNoteEndsTheNoteAndTheTunerListensAgainWhenIOSGivesTheAudioBack": "the Mac's audio session warns about the main thread, which counts as a failure",
+      "PraiseLineupTests/TunerSessionTests/testTheKeyFinderOnlyRecords": "the Mac's audio session warns about the main thread, which counts as a failure",
+      "PraiseLineupTests/TunerSessionTests/testTheMicrophoneOpensAgainWhenHeadphonesComeOrGo": "the Mac's audio session warns about the main thread, which counts as a failure",
+      "PraiseLineupTests/TunerSessionTests/testTheTunersSessionPlaysToTheSpeakerInSilentModeAndLetsThePhoneTap": "the Mac's audio session warns about the main thread, which counts as a failure"
     }
   },
   "hostIdleMinutes": 5,

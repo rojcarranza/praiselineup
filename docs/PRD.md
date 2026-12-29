@@ -1004,6 +1004,9 @@ Their numbers stay unused.
     After a picked string the tuner goes on to the next one by itself: it listens for all strings and holds to the next one once that is heard, not while the finished one still rings.
     In Auto the strings can be tuned in any order.
     A tick goes only when that string later reads more than 6 cents off for half a second.
+    Each string that is done sounds a short bell on its own note and taps the phone; the last string gets a longer bell and a stronger tap.
+    The sound plays in Silent Mode too, and a string that is done sounds again only after it was out of tune.
+    The speaker button beside Auto turns the sound off, never the tap, and the device remembers it.
     VoiceOver says "Low E in tune, next, the A string", and with Reduce Motion each step is a still page.
     The row at the top of the card names what is tuned (an instrument and its tuning, with A4) and opens a sheet: a headstock choice for a guitar (acoustic 3+3, electric 6-in-line), one row per instrument with its strings as chips (acoustic and electric guitar, bass with 4 or 5 strings, ukulele, Chromatic, which names any note and has no headstock), then that instrument's fixed tunings (guitar: Standard, Drop D, Half step down, Whole step down, DADGAD, Open D, Open G; bass 4: Standard, Drop D, Half step down; bass 5: Standard; ukulele: Standard with the high G, Low G).
     The sheet also holds the reference pitch (A4 from 430 to 450 Hz, tap the value to reset to 440) and Hear the note (a speaker on each string; listening pauses while it plays).

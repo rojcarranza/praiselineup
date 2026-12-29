@@ -32,6 +32,30 @@ struct TunerPickerRow: View {
     }
 }
 
+/// The finish sound's switch: a speaker with waves is on, one with a cross is off. It changes the sound alone, never the tap or the pictures.
+struct TunerSoundButton: View {
+    let isOn: Bool
+    let toggle: () -> Void
+
+    var body: some View {
+        Button(action: toggle) {
+            Image(systemName: isOn ? "speaker.wave.2" : "speaker")
+                .overlay(alignment: .trailing) {
+                    // SF Symbols has a speaker with a stroke through it and none with the design's cross.
+                    if !isOn { Image(systemName: "xmark").imageScale(.small).fontWeight(.bold).offset(x: 9) }
+                }
+                .font(PLFont.sans(500, 18, relativeTo: .body))
+                .foregroundStyle(isOn ? PLColor.textPrimary : PLColor.textSecondary)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Tuner sound")
+        .accessibilityValue(isOn ? Text("On") : Text("Off"))
+        .accessibilityIdentifier("tuner-sound")
+    }
+}
+
 /// Auto, or the picked string by name, in a button of one width so nothing beside it moves. A menu with Auto and Strum all strings; while the
 /// strum check shows, an Auto and Strum switch takes its place.
 struct TunerModeControl: View {

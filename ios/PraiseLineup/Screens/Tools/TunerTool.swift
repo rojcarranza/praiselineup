@@ -14,7 +14,12 @@ struct TunerTool: View {
     @State private var round: TuningRound
     @State private var ear = TunerEar()
     @State private var demo: TunerDemo?
+    /// Finished strings, each of which taps the phone twice, and the last strings of a round, each of which adds a third tap.
+    @State private var finishes = 0
+    @State private var lastFinishes = 0
 
+    /// How long after the first of the two taps the third one comes.
+    private static let thirdTapSeconds = 0.28
     /// The large tick's second (the design's `finish_seconds`).
     private static let finishSeconds = 1.0
 
@@ -47,7 +52,8 @@ struct TunerTool: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .sensoryFeedback(.impact(weight: .light), trigger: tuner.inTuneCount)
+            .sensoryFeedback(.success, trigger: finishes)
+            .sensoryFeedback(.impact(weight: .heavy), trigger: lastFinishes)
             .plSheet(isPresented: $picking, detent: .large) { TunerPickerSheet(tuner: tuner) { picking = false } }
             if tuner.status == .denied {
                 PLBanner(tone: .danger, title: "Microphone is off", message: "Allow the microphone for PraiseLineup in Settings to tune.") {
@@ -73,18 +79,21 @@ struct TunerTool: View {
     }
 
     @ViewBuilder private var header: some View {
-        let mode = TunerModeControl(tuner: tuner, round: round, auto: { send(.auto) }, strum: openStrum)
+        let controls = HStack(spacing: 2) {
+            TunerSoundButton(isOn: tuner.isSoundOn) { tuner.setSound(on: !tuner.isSoundOn) }
+            TunerModeControl(tuner: tuner, round: round, auto: { send(.auto) }, strum: openStrum)
+        }
         if typeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 4) {
                 TunerPickerRow(tuner: tuner) { picking = true }
-                mode
+                controls
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             HStack {
                 TunerPickerRow(tuner: tuner) { picking = true }
                 Spacer()
-                mode
+                controls
             }
         }
     }
@@ -127,8 +136,21 @@ struct TunerTool: View {
             case .listenToAll: tuner.useAuto()
             case .hold(let string): tuner.lock(to: string)
             case .finished(let string, let next):
+                let isLast = next == nil && !tuner.tuning.isChromatic
+                tuner.playFinish(ofString: string, isLast: isLast)
+                tap(isLast: isLast)
                 AccessibilityNotification.Announcement(TunerWords.finished(string, next: next, tuning: tuner.tuning)).post()
             }
+        }
+    }
+
+    /// An iPhone taps with each finish, whether or not the sound is on; an iPad cannot.
+    private func tap(isLast: Bool) {
+        finishes += 1
+        guard isLast else { return }
+        Task {
+            try? await Task.sleep(for: .seconds(Self.thirdTapSeconds))
+            lastFinishes += 1
         }
     }
 

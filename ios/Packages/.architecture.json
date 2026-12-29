@@ -100,7 +100,7 @@
     {
       "name": "tuner microphone",
       "in": "Practice audio",
-      "about": "When the tuner's microphone is open. ListenPhase.after is the one function; Tools tells the tuner whether its page shows and whether the app is in front; it wants the microphone only while both hold, and the phase moves to asking at once, so a page left before the listen starts or during the permission question is not lost. A call closes the microphone, and the tuner opens it again when iOS says it may. Hear the note closes the microphone and keeps the phase at listening, the tuner holding the session for the note so a call still reaches it: the call ends the note and moves to suspended, the tuner keeps its claim through the call so it still hears iOS give the audio back, and the end of a note or the audio coming back opens the microphone again.",
+      "about": "When the tuner's microphone is open. ListenPhase.after is the one function; Tools tells the tuner whether its page shows and whether the app is in front; it wants the microphone only while both hold, and the phase moves to asking at once, so a page left before the listen starts or during the permission question is not lost. A call closes the microphone, and the tuner opens it again when iOS says it may. Hear the note closes the microphone and keeps the phase at listening, the tuner holding the session for the note so a call still reaches it: the call ends the note and moves to suspended, the tuner keeps its claim through the call so it still hears iOS give the audio back, and the end of a note or the audio coming back opens the microphone again. Headphones that come or go stop its engine; it opens again without a change of phase.",
       "states": ["off", "asking", "listening", "suspended", "denied", "unavailable"],
       "moves": [
         { "from": "off", "to": "asking", "why": "the Tuner page is shown, or the app is back in front of it", "by": "Practice audio" },
@@ -117,6 +117,20 @@
         { "from": "listening", "to": "unavailable", "why": "the engine failed", "by": "Practice audio" },
         { "from": "denied", "to": "asking", "why": "the Tuner page is shown again", "by": "Practice audio" },
         { "from": "unavailable", "to": "off", "why": "the page is left, or the app goes behind another one", "by": "Practice audio" }
+      ]
+    },
+    {
+      "name": "chime",
+      "in": "Practice audio",
+      "about": "Whether the sound of a finished string plays, and with it whether the tuner drops what the microphone brings, so it never takes its own sound for a string. ChimePhase.after is the one function; Tuner.chime is private(set). The microphone stays open through it. When it is silent again the note follower starts anew.",
+      "states": ["silent", "sounding", "fading"],
+      "moves": [
+        { "from": "silent", "to": "sounding", "why": "a string finished while the tuner listens with its sound on", "by": "Practice audio" },
+        { "from": "sounding", "to": "sounding", "why": "another string finished: the first sound is cut and the new one starts", "by": "Practice audio" },
+        { "from": "fading", "to": "sounding", "why": "another string finished while the room still rang", "by": "Practice audio" },
+        { "from": "sounding", "to": "fading", "why": "the sound was heard to its end, or the person turned it off", "by": "Practice audio" },
+        { "from": "sounding", "to": "silent", "why": "the microphone closed (the page left, the app behind another one, a call, Hear the note), or the player never said it was done", "by": "Practice audio" },
+        { "from": "fading", "to": "silent", "why": "the room has stopped ringing, or the microphone closed", "by": "Practice audio" }
       ]
     },
     {

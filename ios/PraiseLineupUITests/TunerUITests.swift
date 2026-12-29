@@ -113,6 +113,22 @@ final class TunerUITests: UITestCase {
         XCTAssertFalse(app.descendants(matching: .any)["tuner-note"].exists, "the reading under the tick is hidden from VoiceOver")
     }
 
+    /// Intent (the goal's "A speaker button beside Auto turns the sound off and is remembered on the device"; VoiceOver's words from the design
+    /// `TunerFinish`).
+    func testTheSpeakerButtonTurnsTheSoundOffAndIsRemembered() {
+        let sound = launchTuner("demo").buttons["tuner-sound"]
+        XCTAssertTrue(sound.appears(within: 5))
+        XCTAssertEqual(sound.label, "Tuner sound")
+        XCTAssertEqual(sound.value as? String, "On", "a new install starts with the sound on")
+        sound.tap()
+        XCTAssertEqual(sound.value as? String, "Off")
+        let again = launch(LaunchScenario(route: "tools-tuner", state: "tuner=demo", arguments: ["-plSilentAudio"], freshRoot: false)).buttons["tuner-sound"]
+        XCTAssertTrue(again.appears(within: 5))
+        XCTAssertEqual(again.value as? String, "Off", "the next launch keeps it off")
+        again.tap()
+        XCTAssertEqual(again.value as? String, "On")
+    }
+
     /// Intent (the goal's "until all strings are done"): the last string ends the round, and the page offers the strum check.
     func testTheLastStringEndsTheRoundAndOffersTheStrumCheck() {
         let app = launchTuner("demo-last")

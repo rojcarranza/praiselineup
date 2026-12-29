@@ -145,7 +145,7 @@ public final class Tuner {
     public private(set) var plucks = 0
     /// Counts the times the page was left or covered, which forgets the lock: what goes with the lock starts again then too.
     public private(set) var sessionsEnded = 0
-    /// Counts each arrival in tune, for the haptic tap.
+    /// Counts each arrival in tune.
     public private(set) var inTuneCount = 0
     /// The reading VoiceOver's line is made from, refreshed at most once a second so that a line is not cut off by the next one.
     public private(set) var spoken: StringReading?
@@ -153,6 +153,8 @@ public final class Tuner {
     public private(set) var strum = StrumState.off
     /// The string whose note "Hear the note" is playing; listening is paused while it is.
     public private(set) var playingString: Int?
+    /// Whether a finished string sounds (`playFinish`). The person's choice, kept on the device.
+    public private(set) var isSoundOn: Bool
 
     /// `-plState tuner=demo` (live), `demo-held` (the string went quiet) or `demo-intune` show the design's readings (the A string) without asking for
     /// the microphone: pictures and the audit. The page's other demos are `TunerDemo`'s.
@@ -188,11 +190,18 @@ public final class Tuner {
 
     /// The microphone every tuner opens.
     static var microphone = TunerMicrophone.device
-    @ObservationIgnored private let engine = AVAudioEngine()
+    @ObservationIgnored let engine = AVAudioEngine()
+    @ObservationIgnored private nonisolated(unsafe) var configurationObserver: NSObjectProtocol?
     @ObservationIgnored private var follower: NoteFollower
     @ObservationIgnored private var noteTask: Task<Void, Never>?
     /// Plays a note's frequency and returns when it ends; a unit test puts one that does not make sound in its place.
     @ObservationIgnored var tonePlayer: @MainActor (Double) async -> Void = { await ReferenceTone.play(frequency: $0) }
+    @ObservationIgnored var chimeSpeaker: any ChimeSpeaker = DeviceChimeSpeaker()
+    @ObservationIgnored private var chimeTask: Task<Void, Never>?
+    /// While it is not `silent` the tuner drops what it hears: left to listen, it takes its own chime for another string.
+    @ObservationIgnored private(set) var chime = ChimePhase.silent
+    /// The time of the last window from the tap that is on now.
+    @ObservationIgnored private var lastHeard: TimeInterval = 0
     /// Which tap's windows count: one still queued from a tap that was replaced or closed carries the old listener's clock and is dropped.
     @ObservationIgnored private(set) var tapGeneration = 0
     @ObservationIgnored private var tapSource: (node: AVAudioNode, format: AVAudioFormat)?
@@ -205,17 +214,26 @@ public final class Tuner {
     @ObservationIgnored private var inFront = true
 
     /// `kind` is the instrument; left out it follows the tuning's instrument (a guitar is the acoustic one).
-    public init(kind: TunerKind? = nil, tuning: Tuning = .guitarStandard, referenceA: Double = TunerReference.standard) {
+    public init(kind: TunerKind? = nil, tuning: Tuning = .guitarStandard, referenceA: Double = TunerReference.standard, isSoundOn: Bool = true) {
         self.kind = kind ?? TunerKind(instrument: tuning.instrument)
+        self.isSoundOn = isSoundOn
         self.tuning = tuning
         self.referenceA = referenceA
         follower = NoteFollower(strings: tuning.isChromatic ? [] : Self.frequencies(of: tuning, a4: referenceA))
+        configurationObserver = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) {
+            [weak self] _ in
+            MainActor.assumeIsolated { self?.engineConfigurationChanged() }
+        }
     }
 
-    /// The tuner as the person left it: their kept instrument, tuning and A4.
+    deinit { if let configurationObserver { NotificationCenter.default.removeObserver(configurationObserver) } }
+
+    /// The tuner as the person left it: their kept instrument, tuning, A4 and sound.
     public static func restored() -> Tuner {
         let choice = TunerChoice.stored()
-        return Tuner(kind: choice?.kind, tuning: choice?.tuning ?? .guitarStandard, referenceA: TunerReference.stored())
+        return Tuner(
+            kind: choice?.kind, tuning: choice?.tuning ?? .guitarStandard, referenceA: TunerReference.stored(),
+            isSoundOn: TunerSound.stored())
     }
 
     private static func frequencies(of tuning: Tuning, a4: Double) -> [Double] {
@@ -324,7 +342,7 @@ public final class Tuner {
 
     /// Takes the audio session for listening and puts the tap on the microphone; false when it could not, with the session given back.
     private func openMicrophone() -> Bool {
-        PlaybackSession.shared.startListening(by: self, onSystemEvent: { [weak self] in self?.systemEvent($0) })
+        PlaybackSession.shared.startListening(by: self, playsSound: true, onSystemEvent: { [weak self] in self?.systemEvent($0) })
         // The claim a call kept through a note ends here: the tuner is a listener again, and its handler stays with that.
         PlaybackSession.shared.release(by: self)
         let input = Self.microphone.input(engine)
@@ -372,6 +390,16 @@ public final class Tuner {
         }
     }
 
+    /// Headphones that come or go stop the engine, because the session plays as well as records; the tap goes on again in the new input's format.
+    private func engineConfigurationChanged() {
+        guard phase == .listening, playingString == nil, !engine.isRunning else { return }
+        closeInput()
+        if !openMicrophone() {
+            closeMicrophone()
+            phase = phase.after(.failed)
+        }
+    }
+
     private func closeMicrophone() {
         tapGeneration += 1
         closeInput()
@@ -382,6 +410,8 @@ public final class Tuner {
     /// audio unit: a tuner that never opened the microphone, as in the unit tests, must make none, since in a dark wake a made one aborts the app
     /// 9 seconds later (ios/README.md).
     private func closeInput() {
+        silenceChime()
+        chime = chime.after(.microphoneClosed)
         tapSource?.node.removeTap(onBus: 0)
         Self.microphone.stop(engine)
     }
@@ -389,6 +419,9 @@ public final class Tuner {
     /// Puts the tap on `node`: the microphone's input in `openMicrophone()`, and an engine that plays a recording in the unit tests.
     public func listen(to node: AVAudioNode, format: AVAudioFormat) throws {
         tapSource = (node, format)
+        // The new tap's clock starts at nothing.
+        lastHeard = 0
+        silenceChime()
         restart()
         node.removeTap(onBus: 0)
         tapGeneration += 1
@@ -509,6 +542,38 @@ public final class Tuner {
         if phase != .suspended, phase != .asking { PlaybackSession.shared.release(by: self) }
     }
 
+    /// A string has just finished: its chime, once. The microphone stays open and what it hears is dropped until the chime has died away. Nothing
+    /// sounds unless the tuner listens, so not for the page's demos.
+    public func playFinish(ofString string: Int, isLast: Bool) {
+        guard isSoundOn, phase == .listening, playingString == nil, tuning.isChromatic || tuning.notes.indices.contains(string) else { return }
+        silenceChime()
+        // Chromatic has no strings: its round counts by MIDI number.
+        let sound = FinishChime(note: tuning.isChromatic ? string : tuning.notes[string], strings: isLast ? tuning.notes : nil, a4: referenceA)
+        chime = chime.after(.started(seconds: sound.seconds, at: lastHeard))
+        chimeTask = Task { [weak self, chimeSpeaker] in
+            // Silenced before this task ran.
+            guard !Task.isCancelled else { return }
+            await chimeSpeaker.play(sound)
+            guard !Task.isCancelled, let self else { return }
+            self.chime = self.chime.after(.ended(at: self.lastHeard))
+        }
+    }
+
+    /// Cuts a chime short; the room still rings with what was heard of it.
+    private func silenceChime() {
+        chimeTask?.cancel()
+        chimeTask = nil
+        chimeSpeaker.stop()
+        chime = chime.after(.ended(at: lastHeard))
+    }
+
+    /// The person's own choice from the page's speaker button: used now and kept on the device.
+    public func setSound(on isOn: Bool) {
+        isSoundOn = isOn
+        TunerSound.store(isOn)
+        if !isOn { silenceChime() }
+    }
+
     public func useAuto() {
         guard lockedString != nil else { return }
         lockedString = nil
@@ -529,6 +594,13 @@ public final class Tuner {
 
     func ingest(_ heard: Heard) {
         guard status == .listening, playingString == nil else { return }
+        lastHeard = heard.at
+        if chime != .silent {
+            chime = chime.after(.heard(at: heard.at))
+            guard chime == .silent else { return }
+            // What was settled before the chime says nothing of what sounds after it.
+            restart()
+        }
         if strum.isOpen {
             if let strummed = heard.strum { strum = strum.after(.strummed(strummed)) }
             return
