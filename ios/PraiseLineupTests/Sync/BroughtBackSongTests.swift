@@ -174,6 +174,7 @@ final class BroughtBackSongTests: SyncTestCase {
                         await remove(theirs(key: team), by: .deleted, engine)
                         store.saveAgain(draft.song(existing: nil, id: store.newSongID(ccli: draft.ccli, title: draft.title)), openedOn: opening)
                     }
+                    SyncStub.log.removeAll()
                     await engine.syncNow()
                     XCTAssertEqual(store.song(created)?.key, mine, way)
                     XCTAssertEqual(store.ink(created, key: mine, capo: 0, lyricsOnly: false)?.groups, [pen], "the drawing is hidden, \(way)")
@@ -359,7 +360,7 @@ final class BroughtBackSongTests: SyncTestCase {
         let library = store.state
         let removed = library.customSongs.first { $0.id == song }!
         let note = LineNote(section: 0, line: 0, text: "softly here")
-        let layer = InkLayer(key: "E", capo: 2, lyricsOnly: false, groups: [pen])
+        let layer = InkLayer(key: "E", capo: 2, lyricsOnly: false, groups: [pen], chart: KeyedChart(removed))
         var mixes = 0
         for (marked, adds) in [(false, false), (false, true), (true, false), (true, true)] {
             for noted in Held.allCases {
