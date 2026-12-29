@@ -164,7 +164,7 @@ struct PadShell: View {
         let section = nav.section(on: .pad)
         if section == .library {
             library
-        } else if section == .lineup && LineupHome(store) == .thisSunday {
+        } else if section == .lineup && nav.lineupHome == .thisSunday {
             thisSunday
         } else {
             NavigationSplitView {

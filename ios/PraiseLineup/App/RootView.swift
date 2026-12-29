@@ -92,6 +92,10 @@ struct RootView: View {
         }
     }
 
+    /// First run takes the place of every screen, so work in Home goes with it, also when the person closes it again.
+    private func openFirstRun(_ step: FirstRunStep) { leaveGate.request(closing: .home) { send(.opened(step)) } }
+    private func openInvite(_ code: String) { leaveGate.request(closing: .home) { send(.inviteLink(code)) } }
+
     private var shell: some View {
         let startStage = { self.startStage(on: nil) }
         return Group {
@@ -99,12 +103,12 @@ struct RootView: View {
                 // First run: Welcome, then Just me, or sign in to join or create a church.
                 WelcomeScreen(page: firstRun.page, send: send)
             } else if layout == .phone {
-                PhoneShell(onStage: startStage, onGroups: { send(.opened($0)) }).id(nav.signOuts)
+                PhoneShell(onStage: startStage, onGroups: openFirstRun).id(nav.signOuts)
             } else {
                 // An iPad has no tab bar, so a held import review waits under the whole shell, which stops above it: a safe area inset would not
                 // reach the split view's columns, and Edit chart's bar would sit under it (`PhoneShell` uses the tab bar's accessory).
                 VStack(spacing: 0) {
-                    PadShell(onStage: startStage, onGroups: { send(.opened($0)) }).id(nav.signOuts)
+                    PadShell(onStage: startStage, onGroups: openFirstRun).id(nav.signOuts)
                     ImportReviewBar()
                 }
             }
@@ -144,26 +148,33 @@ struct RootView: View {
 
     var body: some View {
         let _ = actions.bind(
-            startStage: { startStage(on: $0) }, openFirstRun: { send(.opened($0)) },
+            startStage: { startStage(on: $0) }, openFirstRun: openFirstRun,
             openSection: { next, arrive in
                 leave(to: next) {
                     arrive()
                     show(next)
                 }
-            })
+            }, askBeforeLosingGroup: { leaveGate.request(closing: nav.openGroupHoldsHiddenWork ? .home : nil, $0) })
         shell
             .environment(imports).environment(\.plPresentationCarry, outerCarry.adding(carry))
             .alert("Discard your changes?", isPresented: Binding(get: { leaveGate.isAsking }, set: { if !$0 { leaveGate.keepEditing() } })) {
                 Button("Discard changes", role: .destructive) { leaveGate.discard() }
-                Button("Keep editing", role: .cancel) {}
+                Button("Keep editing", role: .cancel) { if leaveGate.asksAboutHiddenWork == .home, !leaveGate.holdsWork { nav.send(.backToSong) } }
             } message: {
-                Text("What you changed on this screen is not saved.")
+                if leaveGate.asksAboutHiddenWork == nil {
+                    Text("What you changed on this screen is not saved.")
+                } else if leaveGate.holdsWork {
+                    Text("What you changed on this screen and in the song open in Home is not saved.")
+                } else {
+                    Text("What you changed in the song open in Home is not saved.")
+                }
             }
             // Never over a running set: it waits until the set ends.
             .saveQuestionAlerts(leaveGate.saveQuestion, waits: { run.isPlaying })
             .environment(\.startStage, actions.startStage)
             .environment(\.openFirstRun, actions.openFirstRun)
             .environment(\.openSection, actions.openSection)
+            .environment(\.askBeforeLosingGroup, actions.askBeforeLosingGroup)
             .alert("No songs to play yet", isPresented: $nothingToPlay) {
                 Button("OK") {}
             } message: {
@@ -193,7 +204,7 @@ struct RootView: View {
                 if StageRequest.matches($0) {
                     StageRequest.shared.request()
                 } else if let code = ServerConfig.inviteCode(in: $0) {
-                    send(.inviteLink(code))
+                    openInvite(code)
                 } else {
                     playback.handle(url: $0)
                 }
@@ -208,9 +219,13 @@ struct RootView: View {
             .keepsReminderSongsCurrent()
             .keepsShareTargetsCurrent()
             // Songs saved in the share panel are added on launch and each time the app comes back, with nothing shown.
-            .onChange(of: scenePhase, initial: true) { _, phase in if phase == .active { store.pickUpSharedSongs() } }
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                guard phase == .active else { return }
+                store.pickUpSharedSongs()
+                if let payload = LaunchState.openPush(on: nav.tab) { push.open(userInfo: payload) }
+            }
             .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) {
-                if let code = $0.webpageURL.flatMap(ServerConfig.inviteCode(in:)) { send(.inviteLink(code)) }
+                if let code = $0.webpageURL.flatMap(ServerConfig.inviteCode(in:)) { openInvite(code) }
             }
             // Sign-in is restored and the church synced on launch and each time the app comes back; while it is open, every half minute (a light round; a full refresh every 5 minutes).
             .task(id: scenePhase) {
@@ -311,13 +326,13 @@ struct RootView: View {
     }
 
     /// On iPad a change of section or group takes down the screen that holds work, so it asks first; iPhone tabs keep theirs. A page a push
-    /// opens replaces its section's stack on either, so that asks too.
+    /// opens replaces its section's stack on either, so that asks too, also about a song in Home that another tab hides.
     private func leave(to next: AppSection, changesGroup: Bool = false, opensPage: Bool = false, _ proceed: @escaping () -> Void) {
         guard opensPage || (sizeClass != .compact && (next != section || changesGroup)) else {
             proceed()
             return
         }
-        leaveGate.request(proceed)
+        leaveGate.request(closing: opensPage && next == .lineup ? .home : nil, proceed)
     }
 
     /// The songs of the next lineup, the charts they have and what names their recording (a pick, else their links), while the app is open.
@@ -358,20 +373,22 @@ struct RootView: View {
     }
 }
 
-/// The three actions the screens reach through the environment. The closures handed to the environment never change; `bind` points them at the
+/// The four actions the screens reach through the environment. The closures handed to the environment never change; `bind` points them at the
 /// current view each time it redraws. Nothing observes the properties, so binding redraws nothing.
 @MainActor final class ShellActions {
     private var startStageNow: (String?) -> Void = { _ in }
     private var openFirstRunNow: (FirstRunStep) -> Void = { _ in }
     private var openSectionNow: (AppSection, @escaping @MainActor () -> Void) -> Void = { _, _ in }
+    private var askBeforeLosingGroupNow: (@escaping () -> Void) -> Void = { _ in }
 
     func bind(
         startStage: @escaping (String?) -> Void, openFirstRun: @escaping (FirstRunStep) -> Void,
-        openSection: @escaping (AppSection, @escaping @MainActor () -> Void) -> Void
+        openSection: @escaping (AppSection, @escaping @MainActor () -> Void) -> Void, askBeforeLosingGroup: @escaping (@escaping () -> Void) -> Void
     ) {
         startStageNow = startStage
         openFirstRunNow = openFirstRun
         openSectionNow = openSection
+        askBeforeLosingGroupNow = askBeforeLosingGroup
     }
 
     private(set) lazy var startStage = StartStageAction { [unowned self] id in self.startStageNow(id) }
@@ -379,6 +396,7 @@ struct RootView: View {
     private(set) lazy var openSection: @MainActor (AppSection, @escaping @MainActor () -> Void) -> Void = { [unowned self] section, arrive in
         self.openSectionNow(section, arrive)
     }
+    private(set) lazy var askBeforeLosingGroup: @MainActor (@escaping () -> Void) -> Void = { [unowned self] proceed in self.askBeforeLosingGroupNow(proceed) }
 }
 
 /// Tells the place that a page under it is gone. A modifier of its own: it alone is drawn again as setlists and songs change.

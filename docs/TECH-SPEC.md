@@ -1080,8 +1080,10 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
   Every read checks the open song (`LineupPages.resolve`): it shows only while the setlist of the date it was opened from holds it, in the group it was opened in, by the id it goes by now, or while Edit chart or the text editor holds unsaved changes.
   A song opened from no date, as Practice's are, and a Library song page show while a group on this phone holds the song, or while they hold unsaved changes in the same way.
   On an iPhone those changes also count while another tab or a page is in front of them: `holdsUnsavedWork` (`Screens/HoldsUnsavedWork.swift`) tells `LeaveGate` of them, by tab (`keptTab`), until they are saved or their page is gone, so a teammate's change to a setlist closes no page with unsaved work under another tab.
-  Home's page still goes with them when another group opens, since a save there would add the song to that group.
-  `LeaveGate` asks only about work on screen.
+  Home's page waits with them while another of the person's groups is open, and its own group opens again when it comes back to the front (`AppPlace.groupOfWork`), since a save goes to the group that is open; it goes with a group the person is no longer in.
+  Another first page of Home (a second group joined, the last one left) waits for them too (`AppNav.lineupHome`).
+  What closes Home's page by the person's own hand asks first, over whichever tab is in front: a tapped push for a date or an event, first run opened from inside the app or by an invite link, and leaving the group the song belongs to.
+  Those name the tab they close (`LeaveGate.request(closing:_:)`), and Keep editing goes back to the song; every other question is only about work on screen.
   A page that no longer shows is then let go (`pagesLeft`), so a song put back on the setlist opens no page by itself.
   The song the iPad fills its chart column with is not pushed on an iPhone, since nobody opened it.
   A page that makes songs (Combine, a new song, an import review) carries the library it adds to in its route.

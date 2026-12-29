@@ -15875,6 +15875,26 @@
         }
       }
     },
+    "What you changed in the song open in Home is not saved.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wat je hebt gewijzigd in het nummer dat open is in Home, is niet bewaard."
+          }
+        }
+      }
+    },
+    "What you changed on this screen and in the song open in Home is not saved.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wat je hebt gewijzigd op dit scherm en in het nummer dat open is in Home, is niet bewaard."
+          }
+        }
+      }
+    },
     "What you changed on this screen is not saved.": {
       "localizations": {
         "nl": {

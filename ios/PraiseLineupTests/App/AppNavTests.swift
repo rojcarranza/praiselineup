@@ -1,6 +1,6 @@
 // `AppNavTests` (a song taken out of its setlist leaves the iPhone's stack and the iPad's column, on this Sunday and on a date's page, and
 // does not come back by itself; unsaved edits keep it, also under another tab of the iPhone, and a song that is deleted; Next and Previous,
-// a renamed song and another group; a trip through the sidebar keeps Tools' pick and the pages; Combine keeps where it opened to add to;
+// a renamed song and another group; unsaved edits wait for their group and hold back another first page; a trip through the sidebar keeps Tools' pick and the pages; Combine keeps where it opened to add to;
 // Settings and the pages read the same on both layouts; a launch route; sign-out)
 
 import XCTest
@@ -190,6 +190,71 @@ final class AppNavTests: XCTestCase {
 
         XCTAssertNil(nav.openSong)
         XCTAssertEqual(nav.phonePath, [])
+    }
+
+    /// Issue #1549: "An unsaved change in Edit chart in the first tab is still there ... when another tab is in front and the person ... opens
+    /// another group." A save goes to the open group, so the song's own is open again when the person is back.
+    func testUnsavedEditsUnderAnotherTabWaitWhileAnotherGroupIsOpen() {
+        let (store, nav) = twoGroups()
+        let page = openUnsaved(in: store, nav)
+
+        store.open(group: band)
+
+        XCTAssertEqual(nav.phonePath, pages(.song(churchSong, from: .date("sun-1"))), "the unsaved change waits")
+        XCTAssertFalse(nav.hasPagesThatLeft)
+        XCTAssertFalse(nav.openGroupHoldsHiddenWork, "leaving the band would not close it")
+        nav.send(.tab(.library))
+        XCTAssertEqual(store.account?.church?.id, band, "another tab reads the group the person chose")
+        nav.send(.tab(.lineup))
+        XCTAssertEqual(store.account?.church?.id, church)
+        withExtendedLifetime(page) {}
+    }
+
+    /// The rows of a group the person left are gone from the phone, and a save would have nowhere to go.
+    func testUnsavedEditsGoWithAGroupThePersonLeft() {
+        let (store, nav) = twoGroups()
+        let page = openUnsaved(in: store, nav)
+        XCTAssertTrue(nav.openGroupHoldsHiddenWork, "so leaving it asks first")
+
+        store.removeGroup(church)
+
+        XCTAssertEqual(nav.phonePath, [])
+        nav.send(.pagesLeft)
+        nav.send(.tab(.lineup))
+        XCTAssertEqual(store.account?.church?.id, band)
+        withExtendedLifetime(page) {}
+    }
+
+    /// Issue #1549: "... or the first tab gets another first page", which its stack is made again for: here the person's other group is gone.
+    func testAnotherFirstPageWaitsForUnsavedEdits() {
+        for isHidden in [true, false] {
+            let gate = LeaveGate()
+            let store = Store(directory: dir.appendingPathComponent("\(isHidden)", isDirectory: true))
+            store.seedTwoGroups()
+            let nav = AppNav(facts: NavFacts(store: store, gate: gate))
+            let page = NSObject()
+            setlist([churchSong], on: "sun-1", store)
+            nav.send(.opened(.song(churchSong, from: .date("sun-1"))))
+            if isHidden { gate.keep(ObjectIdentifier(page), in: .home) } else { gate.hold(.chartEdit, true, by: ObjectIdentifier(page)) }
+
+            store.removeGroup(band)
+
+            XCTAssertEqual(nav.lineupHome, .severalGroups, "hidden: \(isHidden)")
+            XCTAssertEqual(nav.phonePath, pages(.song(churchSong, from: .date("sun-1"))), "hidden: \(isHidden)")
+            if isHidden { gate.keep(ObjectIdentifier(page), in: nil) } else { gate.hold(.chartEdit, false, by: ObjectIdentifier(page)) }
+            XCTAssertEqual(nav.lineupHome, .thisSunday, "hidden: \(isHidden)")
+            XCTAssertEqual(nav.phonePath, [], "hidden: \(isHidden)")
+        }
+    }
+
+    /// A song of the church's Sunday with an unsaved change, and Groups in front of it. The caller keeps the page it returns.
+    private func openUnsaved(in store: Store, _ nav: AppNav) -> NSObject {
+        let page = NSObject()
+        setlist([churchSong], on: "sun-1", store)
+        nav.send(.opened(.song(churchSong, from: .date("sun-1"))))
+        nav.send(.tab(.team))
+        gate.keep(ObjectIdentifier(page), in: .home)
+        return page
     }
 
     // MARK: Sections

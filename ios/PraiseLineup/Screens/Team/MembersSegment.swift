@@ -9,6 +9,7 @@ struct MembersSegment: View {
 
     @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
+    @Environment(\.askBeforeLosingGroup) private var askBeforeLosingGroup
     @State private var leaving = false
     @State private var showingRoles = false
 
@@ -16,6 +17,11 @@ struct MembersSegment: View {
     private var footer: String? {
         guard let snapshot = store.account, snapshot.church != nil else { return String(localized: "Invite with a link or the code \(SampleTeam.inviteCode).") }
         return snapshot.inviteCode.map { String(localized: "Invite with a link or the code \(InviteCode.format($0)).") }
+    }
+
+    /// The group's songs close with it, so unsaved changes on one under this tab are asked about first. The only admin cannot leave yet.
+    private func leave() {
+        if LeaveRule.of(store.account) == .handOverFirst { leaving = true } else { askBeforeLosingGroup { leaving = true } }
     }
 
     var body: some View {
@@ -50,7 +56,7 @@ struct MembersSegment: View {
             }
             if store.canEditEvents { CalendarLinkSection() }
             if store.isSynced {
-                PLButton(title: String(localized: "Leave \(store.churchName)"), variant: .plain, full: true) { leaving = true }
+                PLButton(title: String(localized: "Leave \(store.churchName)"), variant: .plain, full: true, action: leave)
                     .tint(PLColor.danger).foregroundStyle(PLColor.danger).accessibilityIdentifier("leave-group")
             }
             if store.isLeader, !store.reportedPosts.isEmpty {
@@ -198,5 +204,15 @@ struct CalendarLinkSection: View {
         if let failure = link.failure { return failure }
         if case .linkUnchecked = link.shown { return String(localized: "Could not check the link just now. It may still work.") }
         return String(localized: "People who add the link see this church's events in their own calendar. It holds no songs, setlists, parts or names.")
+    }
+}
+
+/// Goes on at once, or asks the person first when leaving the open group would lose unsaved changes on one of its songs.
+private struct AskBeforeLosingGroupKey: EnvironmentKey { static let defaultValue: @MainActor (@escaping () -> Void) -> Void = { $0() } }
+
+extension EnvironmentValues {
+    var askBeforeLosingGroup: @MainActor (@escaping () -> Void) -> Void {
+        get { self[AskBeforeLosingGroupKey.self] }
+        set { self[AskBeforeLosingGroupKey.self] = newValue }
     }
 }

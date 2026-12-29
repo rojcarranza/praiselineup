@@ -32,7 +32,10 @@ final class AppNav {
 
     /// Every move goes through here. A section the move left as it was is not written, since writing it would redraw what reads it.
     func send(_ event: AppPlace.Event) {
-        let next = place.after(event, facts)
+        let last = place
+        let next = last.after(event, facts)
+        // Before the place is written, so the song is never drawn as another group's.
+        if let group = next.groupOfWork(comingFrom: last, facts) { facts.openGroup(group) }
         if tab != next.tab { tab = next.tab }
         if settings != next.settings { settings = next.settings }
         if lineup != next.lineup { lineup = next.lineup }
@@ -63,12 +66,16 @@ final class AppNav {
     var lineupStack: [PageRoute] { lineup.stack(facts) }
     var padColumns: (pages: [PageRoute], song: OpenSong?) { lineup.padColumns(facts) }
     var openSong: OpenSong? { lineup.resolve(facts) }
+    /// What the first tab opens on: the person's groups say it, but a page with unsaved changes stays over the one it was opened on.
+    var lineupHome: LineupHome { lineup.settled(facts).home }
     var libraryStack: [LibraryRoute] { library.stack(facts) }
     var openGroup: UUID? { AppPlace(groupPage: groupPage).openGroup(facts) }
     /// A page that was open shows no more; the root view answers with `pagesLeft`.
     var hasPagesThatLeft: Bool { lineup.settled(facts) != lineup || libraryStack.count != library.routes.count || (groupPage && openGroup == nil) }
 
     func showsSong(_ id: String, from setlist: SongScreen.Setlist?) -> Bool { lineup.shows(id, from: setlist, facts) }
+    /// Whether leaving the open group would close a song page out of sight with unsaved changes.
+    var openGroupHoldsHiddenWork: Bool { facts.keepsSongWork(.home) && openSong?.origin?.group == facts.group() }
     func showsInLibrary(_ route: LibraryRoute) -> Bool { library.shows(route, facts) }
 
     /// What a page of the first tab calls to open the next one: the same value on every redraw, as `ShellActions` has it.
@@ -100,7 +107,8 @@ extension NavFacts {
                 case .here, .ended: store.lineup(for: dateID).entries.contains { store.currentSongID($0.songID) == songID }
                 }
             },
-            holdsSongWork: { gate.holdsChartEdit || gate.holdsSongEditor }, keepsSongWork: { gate.keepsSongWork(in: $0) })
+            holdsSongWork: { gate.holdsChartEdit || gate.holdsSongEditor }, keepsSongWork: { gate.keepsSongWork(in: $0) },
+            isInGroup: { id in store.groups.contains { $0.id == id } }, openGroup: { store.open(group: $0) })
     }
 }
 
