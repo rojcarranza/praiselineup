@@ -54,20 +54,21 @@ extension SavedState {
     }
 
     /// Puts the names the server sent on the copies held here and corrects the keys it could not, after the rest of the answer is in place.
-    /// `lineups` and `prefs` are this phone's from before the answer.
+    /// `lineups` and `prefs` are this phone's from before the answer. Which songs are offered changes only on a full refresh (`applyCatalog`,
+    /// proofs/Rules/R32.lean), so a copy keeps its licence and whether it is listed.
     mutating func takeCatalogNames(
         _ songs: [SongDTO], in answer: ChangesDTO, over lineups: [String: Lineup], and prefs: [String: SongPrefs]
     ) {
         let dates = Dictionary(answer.sundays.map { ($0.id.uuidString, $0) }, uniquingKeysWith: { $1 })
         for dto in songs {
             let id = dto.id.uuidString
-            var theirs = song(from: dto)
+            let theirs = song(from: dto)
             let elsewhere = visibleParked.values.compactMap { $0.rows.sync?.catalog.first { $0.id == id } }
             let index = sync?.catalog.firstIndex { $0.id == id }
             let mine = index.flatMap { sync?.catalog[$0] }
             if let index, let mine {
-                if mine.archived == true { theirs.archived = true }
-                sync?.catalog[index] = theirs
+                sync?.catalog[index].key = theirs.key
+                sync?.catalog[index].chordPro = theirs.chordPro
                 if let steps = KeyCorrection.steps(from: mine, to: theirs), steps != 0 {
                     for date in lineups.keys { correctCatalogKey(of: id, on: date, by: steps, in: theirs.key, read: dates[date], over: lineups[date]) }
                 }

@@ -581,15 +581,17 @@ final class SyncEngine {
     /// The catalog of a group that is not open. A name corrected there comes with the rest of that group, whose keys count from it, and so do
     /// the dates its list left out for a key that may count from another name (`Store.applyParkedDates`).
     private func pullClosedCatalog(_ g: GroupScope) async throws {
-        let catalog = try await readCatalog(g)
-        let isListLeftOut = g.on { $0.state.sync?.dateList == .asked } == true
-        if isListLeftOut || g.on({ SavedState.movesCatalogName(catalog ?? [], from: $0.state.catalogKeyNames) }) == true {
+        func isMoved(_ catalog: [SongDTO]?) -> Bool { g.on { SavedState.movesCatalogName(catalog ?? [], from: $0.state.catalogKeyNames) } == true }
+        var catalog = try await readCatalog(g)
+        if g.on({ $0.state.sync?.dateList == .asked }) == true || isMoved(catalog) {
             try await pull(g, full: false, needsCatalog: true)
             if g.isSignInCurrent() { store.mutate { $0.listParkedDates() } }
-        } else {
-            let switchOn = catalogSwitch(g.id)
-            g.on { $0.applyCatalog(catalog, switchOn: switchOn) }
+            catalog = try await readCatalog(g)
+            // Corrected once more since: its keys are not here yet, so the next full refresh takes both.
+            guard !isMoved(catalog) else { return }
         }
+        let switchOn = catalogSwitch(g.id)
+        g.on { $0.applyCatalog(catalog, switchOn: switchOn) }
     }
 
     /// Reads this person's away dates, so a change made on another phone shows here, and for a leader the group's members', for the
@@ -915,7 +917,7 @@ final class SyncEngine {
             g.on { $0.applyStarters(starters) }
         }
         // After the dates, which may hold a song no list offers.
-        if let catalog {
+        if full, let catalog {
             let switchOn = catalogSwitch(g.id)
             g.on { $0.applyCatalog(catalog, switchOn: switchOn) }
         }
