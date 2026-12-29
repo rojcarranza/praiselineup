@@ -16160,6 +16160,46 @@
         }
       }
     },
+    "What you changed in the Library is not saved.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wat je hebt gewijzigd in de bibliotheek, is niet bewaard."
+          }
+        }
+      }
+    },
+    "What you changed on this screen, in the song open in Home and in the Library is not saved.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wat je hebt gewijzigd op dit scherm, in het nummer dat open is in Home en in de bibliotheek, is niet bewaard."
+          }
+        }
+      }
+    },
+    "What you changed on this screen and in the Library is not saved.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wat je hebt gewijzigd op dit scherm en in de bibliotheek, is niet bewaard."
+          }
+        }
+      }
+    },
+    "What you changed in the song open in Home and in the Library is not saved.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wat je hebt gewijzigd in het nummer dat open is in Home en in de bibliotheek, is niet bewaard."
+          }
+        }
+      }
+    },
     "What you changed on this screen is not saved.": {
       "localizations": {
         "nl": {

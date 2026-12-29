@@ -356,6 +356,7 @@ The UI test classes in `ios/PraiseLineupUITests`:
 - `TunerUITests`
 - `TwoDeviceJourney`
 - `UITestCase`
+- `UnsavedLibraryUITests`
 - `WelcomeSignInUITests`
 - `WelcomeStatusBarUITests`
 <!-- /generated:ui-suites -->

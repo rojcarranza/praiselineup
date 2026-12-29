@@ -1103,7 +1103,8 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
   Home's page waits with them while another of the person's groups is open, and its own group opens again when it comes back to the front (`AppPlace.groupOfWork`), since a save goes to the group that is open; it goes with a group the person is no longer in.
   Another first page of Home (a second group joined, the last one left) waits for them too (`AppNav.lineupHome`).
   What closes Home's page by the person's own hand asks first, over whichever tab is in front: a tapped push for a date or an event, first run opened from inside the app or by an invite link, and leaving the group the song belongs to.
-  Those name the tab they close (`LeaveGate.request(closing:_:)`), and Keep editing goes back to the song; every other question is only about work on screen.
+  First run takes the place of every tab, so it asks about the Library's pages as well: Edit chart, a song's text, Combine songs and an import review.
+  Those name the tabs they close (`LeaveGate.request(closing:_:)`), and Keep editing goes back to the work, Home's first when both tabs hold some; every other question is only about work on screen.
   A page that no longer shows is then let go (`pagesLeft`), so a song put back on the setlist opens no page by itself.
   The song the iPad fills its chart column with is not pushed on an iPhone, since nobody opened it.
   A page that makes songs (Combine, a new song, an import review) carries the library it adds to in its route.
