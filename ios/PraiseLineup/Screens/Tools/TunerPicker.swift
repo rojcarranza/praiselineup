@@ -1,3 +1,4 @@
+import Domain
 import PracticeAudio
 import SwiftUI
 
@@ -31,9 +32,16 @@ struct TunerPickerRow: View {
     }
 }
 
-/// The Auto pill. A menu with Auto and Strum all strings; while the strum check shows, an Auto and Strum switch takes its place.
+/// Auto, or the picked string by name, in a button of one width so nothing beside it moves. A menu with Auto and Strum all strings; while the
+/// strum check shows, an Auto and Strum switch takes its place.
 struct TunerModeControl: View {
     let tuner: Tuner
+    let round: TuningRound
+    let auto: () -> Void
+    let strum: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var name: String? { round.modeString.map { TunerWords.sentenceName($0, tuning: tuner.tuning) } }
 
     var body: some View {
         if tuner.strum.isOpen {
@@ -43,42 +51,41 @@ struct TunerModeControl: View {
             }
             .padding(.horizontal, 3).background(PLColor.surfaceSunken, in: Capsule())
         } else if tuner.tuning.isChromatic {
-            pill.accessibilityIdentifier("tuner-auto").accessibilityValue("On")
+            pill.accessibilityElement(children: .ignore).accessibilityLabel("Tuner mode").accessibilityValue("Auto").accessibilityIdentifier("tuner-auto")
         } else {
-            let isAuto = tuner.lockedString == nil
             Menu {
-                Button {
-                    tuner.useAuto()
-                } label: {
-                    Label("Auto", systemImage: isAuto ? "checkmark" : "")
+                Button(action: auto) {
+                    if name == nil { Label("Auto", systemImage: "checkmark") } else { Text("Auto") }
                 }
                 .accessibilityIdentifier("tuner-auto-item")
-                Button {
-                    tuner.openStrum()
-                } label: {
-                    Label("Strum all strings", systemImage: "guitars")
-                }
-                .accessibilityIdentifier("tuner-strum-open")
+                Button(action: strum) { Label("Strum all strings", systemImage: "guitars") }
+                    .accessibilityIdentifier("tuner-strum-open")
             } label: {
                 pill
             }
-            .accessibilityLabel("Auto")
-            .accessibilityValue(isAuto ? "On" : "Off")
+            .accessibilityLabel("Tuner mode")
+            .accessibilityValue(name ?? String(localized: "Auto"))
             .accessibilityHint("Listens for any string, or checks all strings in one strum")
             .accessibilityIdentifier("tuner-auto")
         }
     }
 
     private var pill: some View {
-        let isAuto = tuner.lockedString == nil
-        return HStack(spacing: 5) {
-            Text("Auto").font(PLFont.sans(600, 13, relativeTo: .footnote))
+        HStack(spacing: 5) {
+            if name != nil { Image(systemName: "pin").font(PLFont.sans(700, 12, relativeTo: .footnote)) }
+            if let name {
+                PLFont.sansText(name, 600, 14, relativeTo: .footnote, typeSize: typeSize)
+            } else {
+                Text("Auto").font(PLFont.sans(600, 14, relativeTo: .footnote))
+            }
             if !tuner.tuning.isChromatic { Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)) }
         }
-        .foregroundStyle(isAuto ? PLColor.textOnAccent : PLColor.textSecondary)
-        .padding(.horizontal, 14).frame(minHeight: 44)
-        .background { Capsule().fill(isAuto ? PLColor.accentFill : Color.clear).frame(height: 30) }
-        .overlay { Capsule().stroke(PLColor.borderStrong, lineWidth: isAuto ? 0 : 1).frame(height: 30) }
+        .lineLimit(1)
+        .foregroundStyle(name == nil ? PLColor.textOnAccent : PLColor.accentSoftText)
+        .padding(.horizontal, 10).padding(.vertical, 6).frame(minWidth: 118, minHeight: 32)
+        .background(name == nil ? PLColor.accentFill : PLColor.accentSoft, in: Capsule())
+        .overlay { if name != nil { Capsule().strokeBorder(PLColor.accent, lineWidth: 1.5) } }
+        .frame(minHeight: 44)
         .contentShape(Rectangle())
     }
 
@@ -99,6 +106,7 @@ struct TunerModeControl: View {
 /// Each string of the tuning with how far it sat in the last strum, after "Strum all strings".
 struct StrumResultsView: View {
     let tuner: Tuner
+    let pick: (Int) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -136,7 +144,7 @@ struct StrumResultsView: View {
             return cents < 0 ? String(localized: "\(peg) string, \(count) cents flat") : String(localized: "\(peg) string, \(count) cents sharp")
         }()
         return Button {
-            tuner.lock(to: index)
+            pick(index)
         } label: {
             let large = typeSize.isAccessibilitySize
             let letter = PLFont.sansText(tuning.noteName(ofString: index), 700, 15, relativeTo: .subheadline, typeSize: typeSize)
@@ -179,7 +187,7 @@ struct StrumResultsView: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
-        .accessibilityHint("Tunes this string only")
+        .accessibilityHint("Tunes this string, then goes on to the next")
         .accessibilityIdentifier("tuner-strum-\(index)")
     }
 }

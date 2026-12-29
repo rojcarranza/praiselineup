@@ -93,7 +93,7 @@ The delivered files sit one folder down so that this README stays the project's 
 - Tuner, a finished string: `delivered/components/music/tuner-finish.card.html` draws the tuner card and plays it: the ring that closes over the half-second hold, the large tick, the call to the next string, every string done, the sound button, the mode button with a picked string, the cents beside the note and the last reading.
   It shows light and dark, iPhone and iPad, the largest text, Reduce Motion, and guitar, bass, ukulele and Chromatic; its rules are in `TunerFinish.prompt.md` beside it.
   It is on the Claude Design page as the TunerFinish component (group Music, `components/TunerFinish`), with the same drawing and the same rules.
-  The app does not follow it yet: it still shows the cents at 64 points under the note, a small tick on the meter, and Auto on the mode button when a string is picked.
+  The app builds it in `Screens/Tools/TunerTool.swift` and `TunerHeadstock.swift`, except the sound, its button and the stronger haptic, which it does not have yet.
 - Tuner, instrument picker and strum check (PLS-844 piece 3): `delivered/components/music/tuner.card.html` draws the instrument and tuning sheet (acoustic 3+3, electric 6-in-line, bass 4 and 5, ukulele 2+2 headstocks, Chromatic), the fixed tunings, the reference pitch stepper (430 to 450 Hz), hear the note, and strum check.
   Ahead of the Claude Design page (its standalone product is closing), which still has to be brought in line.
   The app builds all of it.

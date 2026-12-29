@@ -6937,12 +6937,12 @@
         }
       }
     },
-    "Tunes this string only": {
+    "Tunes this string, then goes on to the next": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stemt alleen deze snaar"
+            "value": "Stemt deze snaar en gaat daarna door naar de volgende"
           }
         }
       }
@@ -10225,16 +10225,6 @@
         }
       }
     },
-    "Tuning the %@ string": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Je stemt de %@-snaar"
-          }
-        }
-      }
-    },
     "No reading": {
       "localizations": {
         "nl": {
@@ -10261,16 +10251,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alle zes de snaren zijn gestemd"
-          }
-        }
-      }
-    },
-    "Play the next string": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Speel de volgende snaar"
           }
         }
       }
@@ -17178,12 +17158,12 @@
         }
       }
     },
-    "Strum all strings, then tap a string to tune it on its own.": {
+    "Strum all strings, then tap a string to start tuning from it.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sla alle snaren aan en tik daarna op een snaar om die apart te stemmen."
+            "value": "Sla alle snaren aan en tik daarna op een snaar om vanaf die snaar te stemmen."
           }
         }
       }
@@ -19080,6 +19060,146 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pagina gelezen. De titel en het akkoordenblad zijn ingevuld."
+          }
+        }
+      }
+    },
+    "Play the %@ string": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speel de %@-snaar"
+          }
+        }
+      }
+    },
+    "Bring the marker into the green": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breng de markering in het groen"
+          }
+        }
+      }
+    },
+    "Start with any string": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Begin met een snaar naar keuze"
+          }
+        }
+      }
+    },
+    "Let it ring": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laat klinken"
+          }
+        }
+      }
+    },
+    "Next, the %@ string": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hierna de %@-snaar"
+          }
+        }
+      }
+    },
+    "Now play the %@ string": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speel nu de %@-snaar"
+          }
+        }
+      }
+    },
+    "Or any other string": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Of een andere snaar"
+          }
+        }
+      }
+    },
+    "%lld of %lld strings done": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld van %lld snaren klaar"
+          }
+        }
+      }
+    },
+    "%@ is in tune": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is gestemd"
+          }
+        }
+      }
+    },
+    "Strum them once to check them together": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sla ze één keer aan om ze samen te controleren"
+          }
+        }
+      }
+    },
+    "%@ in tune": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ gestemd"
+          }
+        }
+      }
+    },
+    "%@ in tune, next, the %@ string": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ gestemd, hierna de %@-snaar"
+          }
+        }
+      }
+    },
+    "%@ string, next": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-snaar, volgende"
+          }
+        }
+      }
+    },
+    "Tuner mode": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stemmodus"
           }
         }
       }

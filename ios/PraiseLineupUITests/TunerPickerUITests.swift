@@ -154,8 +154,9 @@ final class TunerPickerUITests: UITestCase {
         XCTAssertEqual(element(app, "tuner-strum-1").label, "A string, waiting for a strum")
         XCTAssertTrue(app.buttons["tuner-strum"].exists, "an Auto and Strum switch takes the pill's place")
         element(app, "tuner-strum-1").tap()
-        XCTAssertFalse(element(app, "tuner-strum-results").exists, "tapping a string tunes it on its own")
+        XCTAssertFalse(element(app, "tuner-strum-results").exists, "tapping a string ends the strum check")
         XCTAssertEqual(app.buttons["tuner-string-1"].value as? String, "Locked")
+        XCTAssertEqual(app.buttons["tuner-auto"].value as? String, "A", "the mode button names the picked string")
     }
 
     /// Intent (PLS-844 piece 3, the captain's strum check, "see which are off"): the strum check with a result shows each string's distance in whole

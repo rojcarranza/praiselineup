@@ -16,19 +16,21 @@
     { "name": "Account", "about": "Sign-in, the session and the server client; a folder of the app", "path": "ios/PraiseLineup/Account" },
     { "name": "Store", "about": "The store of the church's songs, dates and settings; a folder of the app", "path": "ios/PraiseLineup/Store" },
     { "name": "Sync", "about": "Sends waiting changes and pulls the server's; a folder of the app", "path": "ios/PraiseLineup/Sync" },
-    { "name": "Song page", "about": "A song's chart, drawing, Edit chart and the click beside it; a folder of the app", "path": "ios/PraiseLineup/Screens/Song" }
+    { "name": "Song page", "about": "A song's chart, drawing, Edit chart and the click beside it; a folder of the app", "path": "ios/PraiseLineup/Screens/Song" },
+    { "name": "Tools", "about": "The Tools page: the metronome and the tuner; a folder of the app", "path": "ios/PraiseLineup/Screens/Tools" }
   ],
   "links": [
     { "from": "ChordDiagrams", "to": "ChordKit", "why": "reads a chord's notes and quality" },
     { "from": "Practice audio", "to": "ChordKit", "why": "reads the chart's chords for the band" },
     { "from": "Practice audio", "to": "iOS audio", "why": "claims and releases the audio session" },
     { "from": "Domain", "to": "ChordKit", "why": "reads and writes a song's chart" },
-    { "from": "Domain", "to": "Practice audio", "why": "keeps a song's band choices in the band's own styles and parts" },
+    { "from": "Domain", "to": "Practice audio", "why": "keeps a song's band choices in the band's own styles and parts, and reads the tuner for the tuning round" },
     { "from": "App shell", "to": "Domain", "why": "opens first run and asks before the song editor loses typed work" },
     { "from": "Account", "to": "Domain", "why": "ends first run when sign-in or a join finds a group" },
     { "from": "Store", "to": "Domain", "why": "holds the models and rules it saves and changes" },
     { "from": "Sync", "to": "Domain", "why": "moves a setlist, the drawing steps, the ready marks, who can make it and a post's or event's delivery as the server answers" },
-    { "from": "Song page", "to": "Domain", "why": "records the drawing steps and the ready marks" }
+    { "from": "Song page", "to": "Domain", "why": "records the drawing steps and the ready marks" },
+    { "from": "Tools", "to": "Domain", "why": "shows the tuning round and does what it asks of the tuner" }
   ],
   "machines": [
     {
@@ -139,8 +141,52 @@
         { "from": "off", "to": "waiting", "why": "the person chose Strum all strings", "by": "Practice audio" },
         { "from": "waiting", "to": "result", "why": "the microphone heard a strum and its ring was read", "by": "Practice audio" },
         { "from": "result", "to": "result", "why": "a new strum replaces the result", "by": "Practice audio" },
-        { "from": "waiting", "to": "off", "why": "Auto was chosen, a string was tapped to tune on its own, another tuning or instrument was chosen, or the page was left", "by": "Practice audio" },
-        { "from": "result", "to": "off", "why": "Auto was chosen, a string was tapped to tune on its own, another tuning or instrument was chosen, or the page was left", "by": "Practice audio" }
+        { "from": "waiting", "to": "off", "why": "Auto was chosen, a string was tapped to tune, another tuning or instrument was chosen, or the page was left", "by": "Practice audio" },
+        { "from": "result", "to": "off", "why": "Auto was chosen, a string was tapped to tune, another tuning or instrument was chosen, or the page was left", "by": "Practice audio" }
+      ]
+    },
+    {
+      "name": "tuning round",
+      "in": "Domain",
+      "about": "Where the tuner's page stands going round the strings: which one is tuned, which has just finished and which is called next. TuningRound.handle is the one function every move goes through; phase, the ticks and the picked string are private(set), and it returns what the tuner has to do. After a finish the tuner listens for all strings and holds to the next one only when a pitch more than 80 cents from the finished string is heard, its 1.5, 2, 3 and 4 times counted as that string unless a new pluck sits at the next string's own pitch.",
+      "states": ["waiting", "tuning", "holding", "finished", "calling", "again", "all done"],
+      "moves": [
+        { "from": "waiting", "to": "tuning", "why": "a string is heard outside the green zone", "by": "Domain" },
+        { "from": "waiting", "to": "holding", "why": "a string is heard inside the green zone", "by": "Domain" },
+        { "from": "waiting", "to": "finished", "why": "the first reading the page takes is of a string already in tune, and another string has no tick yet, or the note is a Chromatic one", "by": "Domain" },
+        { "from": "waiting", "to": "all done", "why": "the first reading the page takes is of the last string without a tick, already in tune", "by": "Domain" },
+        { "from": "waiting", "to": "again", "why": "a string that has its tick is in tune", "by": "Domain" },
+        { "from": "waiting", "to": "calling", "why": "the next string is heard after the finished one was read off and went quiet", "by": "Domain" },
+        { "from": "tuning", "to": "holding", "why": "the string is inside the green zone, its half second not over", "by": "Domain" },
+        { "from": "tuning", "to": "finished", "why": "the string is in tune before the page saw it in the green zone, and another string has no tick yet, or the note is a Chromatic one", "by": "Domain" },
+        { "from": "tuning", "to": "all done", "why": "the last string without a tick is in tune before the page saw it in the green zone, or a string is quiet again and every string has its tick", "by": "Domain" },
+        { "from": "tuning", "to": "again", "why": "a string that has its tick is back in tune", "by": "Domain" },
+        { "from": "tuning", "to": "calling", "why": "the string went quiet and others are done, the person chose Auto or Strum all strings then, or the next string is heard over the finished one", "by": "Domain" },
+        { "from": "tuning", "to": "waiting", "why": "the string went quiet and none is done or the person picked it, or the person picked a string, Auto, Strum all strings or another tuning, or left the page", "by": "Tools" },
+        { "from": "holding", "to": "tuning", "why": "the string left the green zone before its half second was over", "by": "Domain" },
+        { "from": "holding", "to": "finished", "why": "the string held in tune for half a second and another string has no tick yet, or the note is a Chromatic one", "by": "Domain" },
+        { "from": "holding", "to": "all done", "why": "the last string without a tick held in tune for half a second, or a string is quiet again and every string has its tick", "by": "Domain" },
+        { "from": "holding", "to": "again", "why": "a string that has its tick held in tune for half a second again", "by": "Domain" },
+        { "from": "holding", "to": "calling", "why": "the string went quiet and others are done, the person chose Auto or Strum all strings then, or the next string is heard over the finished one", "by": "Domain" },
+        { "from": "holding", "to": "waiting", "why": "the string went quiet and none is done or the person picked it, or the person picked a string, Auto, Strum all strings or another tuning, or left the page", "by": "Tools" },
+        { "from": "finished", "to": "calling", "why": "the large tick has shown for its second", "by": "Tools" },
+        { "from": "finished", "to": "waiting", "why": "the person picked a string or another tuning, or left the page", "by": "Tools" },
+        { "from": "calling", "to": "tuning", "why": "a string is heard outside the green zone: in Auto any but the ringing finished one, after a picked string the next one, or the finished one plucked again", "by": "Domain" },
+        { "from": "calling", "to": "holding", "why": "such a string is heard inside the green zone", "by": "Domain" },
+        { "from": "calling", "to": "finished", "why": "such a string is in tune at the first reading the page takes, and another string has no tick yet, or the note is a Chromatic one", "by": "Domain" },
+        { "from": "calling", "to": "all done", "why": "the last string without a tick is in tune at the first reading the page takes", "by": "Domain" },
+        { "from": "calling", "to": "again", "why": "a string that has its tick is plucked and is in tune", "by": "Domain" },
+        { "from": "calling", "to": "waiting", "why": "the person picked a string or another tuning, or left the page", "by": "Tools" },
+        { "from": "again", "to": "tuning", "why": "the string moved out of the green zone; its tick goes once it has read more than 6 cents off for half a second", "by": "Domain" },
+        { "from": "again", "to": "holding", "why": "the string moved out of tune and back into the green zone", "by": "Domain" },
+        { "from": "again", "to": "finished", "why": "another string is in tune, or on Chromatic another note", "by": "Domain" },
+        { "from": "again", "to": "calling", "why": "the string went quiet and another one has no tick, the person chose Auto or Strum all strings then, or the next string is heard over it", "by": "Domain" },
+        { "from": "again", "to": "all done", "why": "the string went quiet and every string has its tick, or another string took the last tick", "by": "Domain" },
+        { "from": "again", "to": "waiting", "why": "the string the person picked went quiet, a Chromatic note went quiet, or the person picked a string or another tuning, or left the page", "by": "Tools" },
+        { "from": "all done", "to": "tuning", "why": "a string is played again outside the green zone", "by": "Domain" },
+        { "from": "all done", "to": "holding", "why": "a string is played again inside the green zone", "by": "Domain" },
+        { "from": "all done", "to": "again", "why": "a string is played again and is in tune", "by": "Domain" },
+        { "from": "all done", "to": "waiting", "why": "the person chose Strum all strings, a string or another tuning, or left the page", "by": "Tools" }
       ]
     },
     {

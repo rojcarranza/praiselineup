@@ -58,13 +58,80 @@ final class TunerUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["Tighten"].exists, "a flat string says Tighten")
         XCTAssertTrue(app.staticTexts["12 cents flat"].exists)
         XCTAssertEqual(app.descendants(matching: .any)["tuner-status"].label, "A string, tighten, 12 cents flat")
-        XCTAssertEqual(app.buttons["tuner-auto"].value as? String, "On")
+        XCTAssertEqual(app.buttons["tuner-auto"].value as? String, "Auto")
         app.buttons["tuner-string-0"].tap()
-        XCTAssertEqual(app.buttons["tuner-auto"].value as? String, "Off", "tapping a string locks it")
+        XCTAssertEqual(app.buttons["tuner-auto"].value as? String, "Low E", "tapping a string locks it, and the mode button names it")
         XCTAssertEqual(app.buttons["tuner-string-0"].value as? String, "Locked")
         app.buttons["tuner-auto"].tap()
         app.buttons["tuner-auto-item"].tap()
-        XCTAssertEqual(app.buttons["tuner-auto"].value as? String, "On", "Auto is a menu: its Auto item goes back to listening for any string")
+        XCTAssertEqual(app.buttons["tuner-auto"].value as? String, "Auto", "Auto is a menu: its Auto item goes back to listening for any string")
+    }
+
+    /// Launches the tuner on one of its demos (`TunerDemo`), which need no microphone.
+    private func launchTuner(_ state: String, plays: String? = nil) -> XCUIApplication {
+        launch(
+            LaunchScenario(
+                route: "tools-tuner", state: "tuner=\(state)",
+                arguments: ["-myPart", "Chords", "-smallestTextSize", "14", "-plSilentAudio"] + (plays.map { ["-myPartPlays", $0] } ?? []), freshRoot: true))
+    }
+
+    /// Waits until the element's label is `label`.
+    private func reads(_ element: XCUIElement, _ label: String, within timeout: TimeInterval = 20) -> Bool {
+        let gets = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", label), object: element)
+        return XCTWaiter().wait(for: [gets], timeout: timeout) == .completed
+    }
+
+    /// Intent (the owner's ask: see that a string is done, "so i know when to move to other string to tune"; design `TunerFinish`): after a
+    /// picked string has held in tune, the page keeps its tick, calls the next string without one, says what VoiceOver says, and picks it by itself.
+    /// `demo-one` plays the low E and stays on the call.
+    func testAFinishedStringKeepsItsTickAndThePageCallsTheNextOne() {
+        let app = launchTuner("demo-one")
+        let status = app.descendants(matching: .any)["tuner-status"]
+        XCTAssertTrue(reads(status, "Now play the A string, 1 of 6 strings done"), "the page calls the A: \(status.label)")
+        XCTAssertEqual(app.buttons["tuner-string-0"].label, "low E string, in tune", "the low E keeps a tick")
+        XCTAssertEqual(app.buttons["tuner-string-1"].label, "A string, next")
+        XCTAssertEqual(app.buttons["tuner-auto"].value as? String, "A", "the mode button goes on to the A by itself")
+    }
+
+    /// Intent (the goal's "until all strings are done"): from the low E, picked once, every string follows without another tap.
+    func testEveryStringFollowsTheOneBeforeUntilAllAreDone() {
+        let app = launchTuner("demo-run")
+        let status = app.descendants(matching: .any)["tuner-status"]
+        XCTAssertTrue(reads(status, "All 6 strings in tune, Strum them once to check them together", within: 60), "all six get done: \(status.label)")
+        for (string, name) in ["low E", "A", "D", "G", "B", "high E"].enumerated() {
+            XCTAssertEqual(app.buttons["tuner-string-\(string)"].label, "\(name) string, in tune")
+        }
+    }
+
+    /// Intent (the goal's "VoiceOver says Low E in tune, next, the A string"): the large tick's words, read as one element.
+    func testTheLargeTickSaysTheStringIsInTuneAndNamesTheNext() {
+        let app = launchTuner("demo-finish")
+        let status = app.descendants(matching: .any)["tuner-status"]
+        XCTAssertTrue(status.appears(within: 5))
+        XCTAssertEqual(status.label, "Low E in tune, next, the A string")
+        XCTAssertEqual(app.buttons["tuner-string-1"].label, "A string, next")
+        XCTAssertFalse(app.descendants(matching: .any)["tuner-note"].exists, "the reading under the tick is hidden from VoiceOver")
+    }
+
+    /// Intent (the goal's "until all strings are done"): the last string ends the round, and the page offers the strum check.
+    func testTheLastStringEndsTheRoundAndOffersTheStrumCheck() {
+        let app = launchTuner("demo-last")
+        let status = app.descendants(matching: .any)["tuner-status"]
+        XCTAssertTrue(reads(status, "All 6 strings in tune, Strum them once to check them together"), "the page says all are done: \(status.label)")
+        app.buttons["tuner-strum-check"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["tuner-strum-results"].appears(within: 5), "the strum check opens")
+        app.buttons["tuner-auto"].tap()
+        XCTAssertEqual(app.buttons["tuner-string-0"].label, "low E string, in tune", "the ticks are still there after it")
+    }
+
+    /// Intent (the goal's "A tick goes only when that string later reads more than 6 cents off for half a second").
+    func testATickGoesWhenItsStringSlipsOutOfTune() {
+        let app = launchTuner("demo-slip")
+        let low = app.buttons["tuner-string-0"]
+        XCTAssertTrue(reads(app.descendants(matching: .any)["tuner-status"], "Now play the A string, 1 of 6 strings done"))
+        XCTAssertEqual(low.label, "low E string, in tune", "the low E has its tick")
+        low.tap()
+        XCTAssertTrue(reads(low, "low E string"), "played again it reads 9 cents sharp for longer than half a second, and the tick goes: \(low.label)")
     }
 
     /// Intent (issue #998): Tools opens again on the Tuner a person picked after they leave for another section and come back, through an
@@ -89,9 +156,6 @@ final class TunerUITests: UITestCase {
 
     /// Piece 2 of PLS-844: the live demo shows the number in a fixed slot and no Last reading tag; the held demo's status line, which VoiceOver reads, starts with Last reading.
     func testHeldDemoSaysLastReadingAndLiveDoesNot() {
-        func launchTuner(_ state: String) -> XCUIApplication {
-            launch(LaunchScenario(route: "tools-tuner", state: "tuner=\(state)", arguments: ["-myPart", "Chords", "-smallestTextSize", "14"], freshRoot: true))
-        }
         let live = launchTuner("demo")
         let status = live.descendants(matching: .any)["tuner-status"]
         XCTAssertTrue(status.appears(within: 5))

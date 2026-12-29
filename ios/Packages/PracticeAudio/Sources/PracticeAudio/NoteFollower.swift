@@ -91,15 +91,23 @@ public struct NoteFollower: Sendable {
     public private(set) var state = State.idle
     /// Open-string pitches the note may be one of; one string while the person has locked the tuner to it.
     public let strings: [Double]
-    private var lastFresh: Float = 0
+    /// Nil before the first window.
+    private var lastFresh: Float?
+    /// How many notes that a pluck began are settled. A string that already sounds when the follower starts is no pluck, though its first window
+    /// looks like one.
+    public private(set) var plucks = 0
+    private var isPlucked = false
 
     init(strings: [Double]) { self.strings = strings }
 
     /// Moves to the next state for one window and returns what to show: nil until a first note settles.
     public mutating func handle(_ heard: Heard) -> FollowedNote? {
-        let plucked = heard.isSounding && heard.fresh > max(lastFresh * Self.pluckRatio, heard.floor)
+        let plucked = heard.isSounding && heard.fresh > max((lastFresh ?? 0) * Self.pluckRatio, heard.floor)
+        if plucked {
+            state = .settling(since: heard.at, readings: [], kept: shown)
+            isPlucked = lastFresh != nil
+        }
         lastFresh = heard.fresh
-        if plucked { state = .settling(since: heard.at, readings: [], kept: shown) }
         let reading = heard.isClear ? heard.frequency : nil
         if let reading {
             state = after(reading, level: heard.level, at: heard.at)
@@ -108,6 +116,10 @@ public struct NoteFollower: Sendable {
             state = .following(
                 recent: recent, stray: stray, peak: ring.peak, trough: ring.trough, arriving: ring.arriving,
                 sharedUntil: ring.arriving == 0 ? sharedUntil : -.infinity)
+        }
+        if isPlucked, case .following = state {
+            isPlucked = false
+            plucks += 1
         }
         guard let shown else { return nil }
         let evidence: FollowedNote.Evidence

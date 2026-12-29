@@ -173,6 +173,9 @@ final class AccessibilityAuditTests: UITestCase {
         // a contrast reading with no element or one below the screen is taken as one under the bar (captain, PRE-27).
         let unplacedUnderBar = UIDevice.current.userInterfaceIdiom == .phone && !barBand.isNull
         let screenBottom = app.frame.maxY
+        // The tuner's note letter is 70 points at every text size, by design, so its row never moves (`TunerFinish`, "Accessibility text sizes").
+        let note = route.contains("tuner") ? app.descendants(matching: .any)["tuner-note"] : nil
+        let noteLetter = note.map { $0.exists ? $0.frame.insetBy(dx: -4, dy: -4) : .null } ?? .null
         var findings: [String] = []
         let judge: (XCUIAccessibilityAuditIssue) -> Bool = { issue in
             // On a song's chart a section's name and a note chip take the tap that adds a typed note (PLS-293), and the hit-area check
@@ -198,6 +201,7 @@ final class AccessibilityAuditTests: UITestCase {
             if issue.auditType == .contrast, issue.element?.label == "Start stage mode" { return true }
             if issue.auditType == .contrast, let frame = issue.element?.frame, frame.intersects(barBand) { return true }
             if issue.auditType == .contrast, unplacedUnderBar, issue.element.map({ $0.frame.minY >= screenBottom }) ?? true { return true }
+            if issue.auditType == .dynamicType, let frame = issue.element?.frame, noteLetter.contains(frame) { return true }
             if let frame = issue.element?.frame, besidePage.contains(frame) { return true }
             let element = issue.element.map { "\($0.elementType.rawValue) '\($0.label)' \($0.frame)" } ?? "nil"
             findings.append("\(issue.auditType) \(issue.detailedDescription) element=\(element)")
@@ -285,6 +289,29 @@ final class AccessibilityAuditTests: UITestCase {
             try XCTContext.runActivity(named: "Audit \(name)") { _ in
                 // On the iPad at accessibility XL the sidebar's name card reads as text that does not grow, as in
                 // testEveryPagePassesTheAuditAtAccessibilityTextSize; only the Dynamic Type check is left out, and only there.
+                let sidebarCard = UIDevice.current.userInterfaceIdiom == .pad && !size.isEmpty
+                let types: XCUIAccessibilityAuditType =
+                    sidebarCard ? .all.subtracting([.contrast, .textClipped, .dynamicType]) : .all.subtracting([.contrast, .textClipped])
+                let findings = try Self.audit(app, route: name, types: types)
+                XCTAssertTrue(findings.isEmpty, "\(name): \(findings.joined(separator: "; "))")
+            }
+            app.terminate()
+        }
+    }
+
+    /// Intent (the tuner's finished string, design `TunerFinish`): the large tick, the call to the next string and the all-done page pass the audit
+    /// every page passes, each in the look where it is hardest: the call in light, the tick in dark, the all-done page at accessibility XL.
+    func testTheTunersFinishedStringPassesTheAccessibilityAudit() throws {
+        continueAfterFailure = true
+        for (state, look, size) in [("demo-call", "Light", ""), ("demo-finish", "Dark", ""), ("demo-all", "Light", "AccessibilityXL")] {
+            let app = launch(
+                route: "tools-tuner",
+                extra: ["-plState", "tuner=\(state)", "-appearance", look]
+                    + (size.isEmpty ? [] : ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(size)"]))
+            XCTAssertTrue(app.descendants(matching: .any)["tuner-status"].appears(within: 10), "\(state) did not show")
+            let name = "tuner \(state) in \(look)" + (size.isEmpty ? "" : " at accessibility XL")
+            try XCTContext.runActivity(named: "Audit \(name)") { _ in
+                // As in testTheTunerStrumResultPassesTheAccessibilityAudit.
                 let sidebarCard = UIDevice.current.userInterfaceIdiom == .pad && !size.isEmpty
                 let types: XCUIAccessibilityAuditType =
                     sidebarCard ? .all.subtracting([.contrast, .textClipped, .dynamicType]) : .all.subtracting([.contrast, .textClipped])

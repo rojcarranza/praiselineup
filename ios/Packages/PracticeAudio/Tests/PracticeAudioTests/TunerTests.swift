@@ -58,8 +58,8 @@ final class TunerTests: XCTestCase {
         XCTAssertFalse(hold.update(cents: 6.5, at: t0.addingTimeInterval(0.9)))
     }
 
-    /// Readings arrive from the microphone as PitchReading; the Tuner steadies them and tracks check marks.
-    func testTunerSteadiesTheReadingAndMarksTheStringTuned() {
+    /// Readings arrive from the microphone as PitchReading; the Tuner steadies them.
+    func testTunerSteadiesTheReadingAndCountsTheStringInTuneOnce() {
         let tuner = Tuner()
         tuner.markListeningForTests()
         let t0 = Date(timeIntervalSince1970: 1_000)
@@ -69,8 +69,44 @@ final class TunerTests: XCTestCase {
         }
         XCTAssertEqual(tuner.target?.string, 2)
         XCTAssertTrue(tuner.isInTune)
-        XCTAssertEqual(tuner.tuned, [2])
         XCTAssertEqual(tuner.inTuneCount, 1)
+    }
+
+    /// After a finish the tuner starts to listen for all strings while the finished one still rings. Taken for a pluck, that ring could pass for the next
+    /// string, which "a new pluck at the next strings own pitch" is.
+    func testAStringStillRingingWhenTheTunerListensForAllAgainIsNoPluck() {
+        let tuner = Tuner()
+        tuner.markListeningForTests()
+        tuner.lock(to: 1)
+        func ring(_ windows: Range<Int>, pluckedAt pluck: Int) {
+            for i in windows {
+                tuner.ingest(Heard(frequency: hz(1, cents: 1), level: 0.02, fresh: i == pluck ? 0.06 : 0.02, floor: 0.001, at: Double(i) * 0.01))
+            }
+        }
+        tuner.ingest(Heard(frequency: nil, level: 0.0002, fresh: 0.0002, floor: 0.001, at: -0.01))
+        ring(0..<70, pluckedAt: 0)
+        XCTAssertEqual(tuner.plucks, 1)
+        tuner.useAuto()
+        ring(70..<140, pluckedAt: -1)
+        XCTAssertEqual(tuner.target?.string, 1)
+        XCTAssertEqual(tuner.plucks, 1, "it only rings on")
+        ring(140..<180, pluckedAt: 140)
+        XCTAssertEqual(tuner.plucks, 2)
+    }
+
+    /// Tech spec 8: VoiceOver's line changes at most once a second, so it is read to its end. The string goes from 40 cents flat to in tune in 4 s.
+    func testTheReadingVoiceOverSpeaksChangesAtMostOnceASecond() {
+        let tuner = Tuner()
+        tuner.markListeningForTests()
+        var changes: [Double] = []
+        for i in 0..<400 {
+            let at = Double(i) * 0.01
+            let before = tuner.spoken
+            tuner.ingest(Heard(frequency: hz(1, cents: -40 + at * 10), level: 0.02, fresh: i == 0 ? 0.05 : 0.02, floor: 0.001, at: at))
+            if tuner.spoken != before { changes.append(at) }
+        }
+        XCTAssertEqual(changes.count, 4, "\(changes)")
+        XCTAssertTrue(zip(changes, changes.dropFirst()).allSatisfy { $1 - $0 > 0.99 }, "\(changes)")
     }
 
     func testOneStrayWindowDoesNotMoveTheMiddleOfFive() {
@@ -140,7 +176,6 @@ final class TunerTests: XCTestCase {
         XCTAssertEqual(tuner.target?.cents ?? 0, -20, accuracy: 0.5)
         XCTAssertEqual(tuner.target?.instruction, "Tighten")
         XCTAssertFalse(tuner.isInTune)
-        XCTAssertEqual(tuner.tuned, [0])
         XCTAssertEqual(tuner.inTuneCount, 1)
     }
 
