@@ -31,7 +31,7 @@ final class GroupLookTests: XCTestCase {
         let looks = GroupLook.resolve([church(a, "New Life"), church(b, "Praise"), church(c, "The Wanderers", kind: .band)])
         XCTAssertEqual(looks[UUID(uuidString: a)!], GroupLook(icon: .church, color: .green))
         XCTAssertEqual(looks[UUID(uuidString: c)!], GroupLook(icon: .wave, color: .gold))
-        XCTAssertEqual(looks[UUID(uuidString: b)!]?.color, .teal, "the second church takes the next free colour after green and gold")
+        XCTAssertEqual(looks[UUID(uuidString: b)!]?.color, .named(.teal), "the second church takes the next free colour after green and gold")
         XCTAssertEqual(Set(looks.values.map(\.color)).count, 3, "no two groups share a colour")
     }
 
@@ -41,13 +41,22 @@ final class GroupLookTests: XCTestCase {
         XCTAssertEqual(before, after)
     }
 
+    /// Issue #1270: gray is Mine's until someone picks another, and a picked colour of their own takes none of the eight.
+    func testAutomaticColoursNeverIncludeGrayAndAColourOfTheirOwnTakesNoneOfThem() {
+        let many = (1...9).map { church("00000000-0000-0000-0000-00000000000\($0)", "Church \($0)", color: $0 == 9 ? "#26713b" : nil) }
+        let looks = GroupLook.resolve(many)
+        XCTAssertEqual(Set(looks.values.map(\.color)).count, 9)
+        XCTAssertFalse(looks.values.contains { $0.color == .named(.gray) })
+        XCTAssertEqual(looks[many[0].id]?.color, .named(.green), "a colour of their own near green leaves green for the first church")
+    }
+
     // MARK: What the server sends
 
     func testAGroupTakesTheIconAndColourItsRecordCarriesAndFallsBackForOnesThisVersionDoesNotKnow() {
         let looks = GroupLook.resolve([church(a, "New Life", icon: "dove", color: "sky"), church(b, "Praise", icon: "hologram", color: "ultraviolet")])
         XCTAssertEqual(looks[UUID(uuidString: a)!], GroupLook(icon: .dove, color: .sky))
         XCTAssertEqual(looks[UUID(uuidString: b)!]?.icon, .church, "an icon from a newer server shows today's icon for the kind")
-        XCTAssertNotEqual(looks[UUID(uuidString: b)!]?.color, .sky, "an unknown colour is given a free one, not another group's")
+        XCTAssertNotEqual(looks[UUID(uuidString: b)!]?.color, .named(.sky), "an unknown colour is given a free one, not another group's")
     }
 
     func testAGroupFromAnOlderServerDecodesWithoutALookAndOneWithALookKeepsIt() throws {
@@ -177,7 +186,7 @@ final class GroupLookTests: XCTestCase {
     }
 
     func testEveryIconIsAnAppleSymbolThisSystemHasOrTheDrawnCross() {
-        XCTAssertEqual(GroupIcon.allCases.count, 18)
+        XCTAssertEqual(GroupIcon.allCases.count, 24, "the eighteen of PLS-89 and the six for libraries (issue #1270)")
         XCTAssertEqual(GroupIcon.allCases.filter { $0.symbol == nil }, [.cross], "only the cross is drawn")
         for icon in GroupIcon.allCases { if let symbol = icon.symbol { XCTAssertNotNil(UIImage(systemName: symbol), "\(icon) \(symbol)") } }
     }

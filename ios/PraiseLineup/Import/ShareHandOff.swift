@@ -19,13 +19,15 @@ struct AddToSnapshot: Codable, Equatable {
         var id: UUID
         var name: String
         var isBand: Bool
-        /// The group's own icon and colour for this person, by `GroupIcon` and `GroupColor` raw value.
+        /// The group's own icon and colour for this person, by key (`GroupIcon`, `LookColor`).
         var icon: String
         var color: String
     }
 
     /// The name this person gave their own songs, such as Mine.
     var libraryName: String
+    /// The icon and colour this person gave their own songs, by key; nil while they wear the original one.
+    var libraryLook: LibraryLookKeys?
     /// The groups this person leads: only a leader adds to a group's songs.
     var groups: [Group]
     /// Whether Add to shows at all: a person in one group, or none, has one library.

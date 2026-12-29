@@ -178,6 +178,8 @@ These files are ahead of the Claude Design page, which still has to be brought i
   The app builds them in `Screens/Library/SongPickerList.swift`.
 - Sign-in rows (issue #1269): the rule in `components/lists/ListRow.prompt.md` for Apple's and Google's own marks comes from the Claude Design page, which holds it in ListRow's guidelines and draws the rows in ListRow's preview; `sign-in-rows.card.html` is the same drawing for this export.
   The app draws the tile with `PLSignInTile` in `DesignSystem/Components/Lists.swift` and shows it in Settings, Sign-ins.
+- Icons and colors for every library (issue #1270): `components/groups/LibraryLook.prompt.md`, `library-look.card.html` and the gray look tokens in `tokens/colors.css` and `tokens.json` come from the Claude Design page, where they were designed first.
+  The app builds them in `Screens/Library/LookSheet.swift` and `Screens/Library/LibraryLooksScreen.swift`; a color of the person's own is worked out in `ios/Packages/Domain/Sources/Domain/LookColor.swift`, since no token can hold it.
 - Combine songs' song pickers (the songs read model task): the app opens a large sheet with one search and every listed song as song rows, drawn lazily, instead of a dropdown with an entry for every song.
   `delivered/components/lists/combine-song-sheet.card.html` draws the sheet, and `ui_kits/ios/MergeScreen.jsx`'s `SongPick` opens it, built from the kit's own `Sheet` (large, grabber, X), `SearchField`, `ListGroup` and `SongRow`.
   A row reads title, then artist, time signature and tempo, with the key as a chip, and the list includes the song in the other slot, as in the app.

@@ -14,7 +14,14 @@ enum SharedSongsSnapshot {
             return AddToSnapshot.Held(
                 target: target, ids: songs.map { SongImport.sheetID($0.id) }.sorted(), ccli: Set(songs.compactMap(SongImport.ccliNumber(of:))).sorted())
         }
-        return AddToSnapshot(libraryName: store.libraryName, groups: led, asksWhere: store.hasSeveralGroups, held: held)
+        return AddToSnapshot(
+            libraryName: store.libraryName, libraryLook: look(of: store), groups: led, asksWhere: store.hasSeveralGroups, held: held)
+    }
+
+    /// The look this person gave their own songs; nil while they wear the original one.
+    @MainActor
+    static func look(of store: Store) -> LibraryLookKeys? {
+        store.pickedLook(of: .mine).map { LibraryLookKeys(library: LookLibrary.mine.rawValue, icon: $0.icon.rawValue, color: $0.color.key) }
     }
 
     @MainActor
@@ -22,7 +29,7 @@ enum SharedSongsSnapshot {
         store.groupsToAddTo.map { group in
             let look = store.look(of: group.church.id)
             return AddToSnapshot.Group(
-                id: group.church.id, name: group.church.name, isBand: group.church.kind == .band, icon: look.icon.rawValue, color: look.color.rawValue)
+                id: group.church.id, name: group.church.name, isBand: group.church.kind == .band, icon: look.icon.rawValue, color: look.color.key)
         }
     }
 
@@ -76,6 +83,7 @@ extension Store {
 /// What changes the share panel's Add to list or its "already held" check; the full snapshot is built only when this changes, since it reads every song's credits.
 private struct SharedSongsKey: Hashable {
     var libraryName: String
+    var libraryLook: LibraryLookKeys?
     var groups: [AddToSnapshot.Group]
     var asksWhere: Bool
     var heldIDs: [[String]]
@@ -89,7 +97,7 @@ private struct KeepsShareTargetsCurrent: ViewModifier {
         let groups = SharedSongsSnapshot.groups(of: store)
         let held = ([AddTarget.mine] + groups.map { AddTarget.group($0.id) }).map(store.songs(in:))
         let key = SharedSongsKey(
-            libraryName: store.libraryName, groups: groups, asksWhere: store.hasSeveralGroups,
+            libraryName: store.libraryName, libraryLook: SharedSongsSnapshot.look(of: store), groups: groups, asksWhere: store.hasSeveralGroups,
             heldIDs: held.map { $0.map(\.id) },
             heldCredits: held.joined().reduce(into: Hasher()) { hasher, song in hasher.combine(song.credits) }.finalize())
         content.task(id: key) { SharedSongsSnapshot.publish(SharedSongsSnapshot.make(from: store)) }

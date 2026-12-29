@@ -3,13 +3,14 @@ import StarterSongs
 import SwiftUI
 
 enum SettingsRoute: Hashable {
-    case root, profile, notifications, stageFocus, contactAndPrivacy, privacyPolicy, ownerAdmin, gallery
+    case root, profile, libraryLooks, notifications, stageFocus, contactAndPrivacy, privacyPolicy, ownerAdmin, gallery
     case group(GalleryGroup)
 
     @MainActor @ViewBuilder static func destination(_ route: SettingsRoute) -> some View {
         switch route {
         case .root: SettingsScreen()
         case .profile: ProfileScreen()
+        case .libraryLooks: LibraryLooksScreen()
         case .notifications: NotificationsScreen()
         case .stageFocus: StageFocusSetupScreen()
         case .contactAndPrivacy: ContactPrivacyScreen()
@@ -35,7 +36,6 @@ struct SettingsScreen: View {
     @State private var handingOver = false
     @State private var renaming = false
     @State private var namingLibrary = false
-    @State private var changingLook = false
     @State private var removing = false
     @State private var signingOut = false
     @State private var confirmingDelete = false
@@ -204,18 +204,26 @@ struct SettingsScreen: View {
                     .accessibilityIdentifier("language-row")
                 }
                 PLListGroup(header: "Library", footer: songbookFooter) {
-                    PLListRow(icon: "file-music", tile: .dawn, title: "Songbook") {
+                    let songbook = store.mark(of: .songbook)
+                    PLListRow(icon: songbook.icon, tile: songbook.tile, look: songbook.look, title: "Songbook") {
                         PLSwitch(isOn: Binding(get: { store.showStarterSongs }, set: { on in Task { await account.setStarterSongs(on) } }), label: "Songbook")
                     }
                     .accessibilityIdentifier("starter-songs")
                     // Wherever the Mine tab can show: in one group it shows only while the person has a song of their own (PLS-493).
                     if store.isJustMe || store.hasSeveralGroups || store.hasOwnSongs {
+                        let mine = store.mark(of: .mine)
                         PLListRow(
-                            icon: "library", tile: .sky, title: plLocalizedString("Your library"), detail: store.libraryName, accessory: .chevron,
+                            icon: mine.icon, tile: mine.tile, look: mine.look, title: plLocalizedString("Your library"), detail: store.libraryName,
+                            accessory: .chevron,
                             verbatim: true
                         ) { namingLibrary = true }
                         .accessibilityIdentifier("library-name-row")
                     }
+                    NavigationLink(value: PageRoute.settings(.libraryLooks)) {
+                        PLListRow(icon: "palette", tile: .sky, title: "Icons and colors", accessory: .chevron)
+                    }
+                    .buttonStyle(PLRowPressStyle())
+                    .accessibilityIdentifier("library-looks-row")
                 }
                 PLListGroup(header: "Sunday") {
                     NavigationLink(value: PageRoute.settings(.stageFocus)) {
@@ -284,13 +292,6 @@ struct SettingsScreen: View {
                     }
                 }
                 PLListGroup(header: store.isJustMe ? "Account" : store.words.nounTitle, footer: churchFooter) {
-                    if let id = store.account?.church?.id {
-                        PLListRow(
-                            look: store.look(of: id), title: "Icon and color", subtitle: String(localized: "How \(store.churchName) looks to you"),
-                            accessory: .chevron, action: { changingLook = true }
-                        )
-                        .accessibilityIdentifier("group-look")
-                    }
                     if store.account?.church?.role == .churchAdmin {
                         PLListRow(
                             title: store.words.isBand ? String(localized: "Rename the band") : String(localized: "Rename the church"), accessory: .chevron,
@@ -373,9 +374,6 @@ struct SettingsScreen: View {
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.large)
         .plSheet(isPresented: $handingOver) { HandOverSheet { handingOver = false } }
-        .plSheet(isPresented: $changingLook, detent: .large) {
-            if let id = store.account?.church?.id { GroupLookSheet(groupID: id) { changingLook = false } }
-        }
         .plSheet(isPresented: $namingLibrary, takesTyping: true) { LibraryNameSheet { namingLibrary = false } }
         .plSheet(isPresented: $renaming, takesTyping: true) { RenameGroupSheet { renaming = false } }
         .plSheet(isPresented: $removing) { RemoveMemberSheet { removing = false } }

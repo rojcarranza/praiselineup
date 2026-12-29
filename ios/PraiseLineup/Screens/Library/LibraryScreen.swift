@@ -20,6 +20,7 @@ struct LibraryScreen: View {
     @State private var showPlus = false
     @State private var removing: Song?
     @State private var showName = false
+    @State private var changingLook: LookTarget?
     @State private var showSongbook = false
     /// The one import run, held by the shell: its overlay and its review outlive this screen.
     @Environment(ImportRunHost.self) private var imports
@@ -27,6 +28,9 @@ struct LibraryScreen: View {
     var body: some View {
         list(store.libraryEntries, removable: store.removableSongIDs).removeSongDialog($removing, store: store)
             .plSheet(isPresented: $showName, detent: .auto, takesTyping: true) { LibraryNameSheet { showName = false } }
+            .plSheet(item: $changingLook, detent: .large, smokeItems: [.library(.mine)]) { target in
+                LookSheet(target: target, store: store) { changingLook = nil }
+            }
     }
 
     /// `entries` is the person's libraries and `removable` the songs they may delete, each read once per redraw.
@@ -110,7 +114,7 @@ struct LibraryScreen: View {
                     onOpenLibrary: { entry, carried in
                         nav.carriedQuery = carried
                         nav.place = .library(entry.id)
-                    }, onRename: { showName = true }, searchFocused: $searchFocused
+                    }, onRename: { showName = true }, onChangeLook: { changingLook = $0 }, searchFocused: $searchFocused
                 ) { songRow($0, removable: removable, tileFrom: entries) }
             }
             .navigationTitle("Library")
@@ -283,8 +287,12 @@ struct AddSongSheet: View {
     /// Add to: Mine or a group this person leads, asked first when they are in two or more groups (PRD L).
     private var addTo: some View {
         PLListGroup(header: "Add to", inset: false) {
-            PLListRow(title: store.libraryName, accessory: store.addTarget == .mine ? .check : .none, verbatim: true) { store.addTarget = .mine }
-                .accessibilityIdentifier("add-to-mine")
+            let mine = store.mark(of: .mine)
+            PLListRow(
+                icon: mine.icon, tile: mine.tile, look: mine.look, title: store.libraryName, accessory: store.addTarget == .mine ? .check : .none,
+                verbatim: true
+            ) { store.addTarget = .mine }
+            .accessibilityIdentifier("add-to-mine")
             ForEach(store.groupsToAddTo) { group in
                 PLListRow(
                     look: store.look(of: group.id), title: group.church.name, subtitle: group.church.kind == .band ? "Band" : "Church",
@@ -316,9 +324,11 @@ struct AddSongSheet: View {
             PLListGroup(inset: false, separatorInset: 58) {
                 if offersSongbook {
                     let subtitle = "Free songs, ready to play: hymns and more"
-                    PLListRow(icon: "file-music", tile: .sky, title: "Pick from the Songbook", subtitle: subtitle, accessory: .chevron) {
-                        showSongbook = true
-                    }
+                    let songbook = store.mark(of: .songbook)
+                    PLListRow(
+                        icon: songbook.icon, tile: songbook.tile, look: songbook.look, title: "Pick from the Songbook", subtitle: subtitle,
+                        accessory: .chevron
+                    ) { showSongbook = true }
                     .accessibilityIdentifier("add-song-songbook")
                 }
                 opener(

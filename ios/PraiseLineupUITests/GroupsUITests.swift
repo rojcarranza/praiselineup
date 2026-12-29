@@ -339,17 +339,17 @@ final class GroupsUITests: UITestCase {
         band.press(forDuration: 1.2)
         app.buttons["Icon and color"].firstMatch.tap()
         XCTAssertEqual(app.buttons["look-color-gold"].appears(within: 3) && app.buttons["look-color-gold"].isSelected, true, "Cancel changed nothing")
-        app.buttons["look-color-berry"].tap()
-        app.buttons["look-icon-cross"].tap()
+        app.buttons["look-color-gray"].tap()
+        app.buttons["look-icon-folder"].tap()
         app.buttons["look-save"].tap()
         XCTAssertTrue(app.buttons["Start a group"].appears(within: 3), "Save closes the sheet")
         shoot("look-groups-after")
         band.press(forDuration: 1.2)
         app.buttons["Icon and color"].firstMatch.tap()
         XCTAssertEqual(
-            app.buttons["look-color-berry"].appears(within: 3) && app.buttons["look-color-berry"].isSelected, true,
-            "the saved colour is the one shown")
-        XCTAssertEqual(app.buttons["look-icon-cross"].isSelected, true, "and the saved icon")
+            app.buttons["look-color-gray"].appears(within: 3) && app.buttons["look-color-gray"].isSelected, true,
+            "the saved colour is the one shown, gray for a group too (issue #1270)")
+        XCTAssertEqual(app.buttons["look-icon-folder"].isSelected, true, "and the saved icon")
     }
 
     /// A library's row on Library's home, found by the name it carries.

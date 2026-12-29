@@ -28,7 +28,7 @@ struct PLIcon: View {
         // This Sunday, the schedule and stage mode (SF Symbols has no drum; a cylinder stands in).
         "flag": "flag", "piano": "pianokeys", "drum": "cylinder", "clock": "clock", "list-music": "music.note.list",
         "user-round-x": "person.crop.circle.badge.xmark", "pencil": "pencil", "pen-tool": "pencil.tip", "lock": "lock", "lock-open": "lock.open",
-        "scroll-text": "scroll", "file-music": "music.pages", "church": "building.columns", "sticky-note": "note.text",
+        "scroll-text": "scroll", "palette": "paintpalette", "file-music": "music.pages", "church": "building.columns", "sticky-note": "note.text",
         "map-pin": "mappin.and.ellipse", "truck": "box.truck", "trash": "trash", "grip": "line.3.horizontal",
         // Stage mode's pad (PLS-329): a held sound.
         "audio-waveform": "waveform.path",

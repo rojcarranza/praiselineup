@@ -57,7 +57,7 @@ final class AccessibilityAuditTests: UITestCase {
     // editor and the lineup editor (song-editor, lineup-editor).
     private static let routes = [
         "sunday", "schedule", "lineup-editor", "stage", "stage-drums", "library", "song-grace", "song-holy", "song-edit", "combine", "song-editor", "tools",
-        "tools-tuner", "team", "team-schedule", "team-members", "settings", "profile", "notifications", "welcome", "join", "gallery",
+        "tools-tuner", "team", "team-schedule", "team-members", "settings", "profile", "library-looks", "notifications", "welcome", "join", "gallery",
         "gallery-foundations", "gallery-core", "gallery-forms", "gallery-lists",
         "gallery-navigation", "gallery-music", "gallery-feedback", "gallery-feed",
     ]
@@ -160,6 +160,9 @@ final class AccessibilityAuditTests: UITestCase {
         }
     }
 
+    /// The iPad's bottom safe area in points, the strip the system keeps for its home indicator.
+    private static let homeIndicatorHeight: CGFloat = 20
+
     /// Runs the audit and returns every finding on the page, so a page fails once with the whole list.
     /// `besidePage` is the frame of another page drawn beside the audited one, as the Library is beside a song on the iPad; a finding on an
     /// element wholly inside it is left to that page's own audit and its rules.
@@ -168,6 +171,11 @@ final class AccessibilityAuditTests: UITestCase {
         // after a scroll; a contrast reading inside the bar's band is ignored.
         let bar = app.tabBars.firstMatch
         let barBand = bar.exists ? CGRect(x: 0, y: bar.frame.minY, width: app.frame.width, height: app.frame.maxY - bar.frame.minY) : .null
+        // The iPad has no tab bar at its foot, so a page scrolls under the system's home indicator, whose line crosses the text there.
+        // The page keeps its last row above that strip, so text in it is text a scroll brings clear.
+        let homeIndicator =
+            UIDevice.current.userInterfaceIdiom == .pad
+            ? CGRect(x: 0, y: app.frame.maxY - homeIndicatorHeight, width: app.frame.width, height: homeIndicatorHeight) : .null
         // On iOS 27.0 the audit can report text it read under the bar with no element (the teammates' initials on This Sunday at
         // accessibility XL), or where it sat before the scroll, below the screen (the lineup editor's last hint). On the iPhone,
         // a contrast reading with no element or one below the screen is taken as one under the bar (captain, PRE-27).
@@ -199,7 +207,7 @@ final class AccessibilityAuditTests: UITestCase {
             // Start stage mode is dark text on the light theme's fill (13.62:1 on Volt by day; LightThemeReadabilityTests holds the pair at 4.5:1
             // for every theme). The audit's sample reads the glow and the card around the button, as it already did on the iPad at about 6:1.
             if issue.auditType == .contrast, issue.element?.label == "Start stage mode" { return true }
-            if issue.auditType == .contrast, let frame = issue.element?.frame, frame.intersects(barBand) { return true }
+            if issue.auditType == .contrast, let frame = issue.element?.frame, frame.intersects(barBand) || frame.intersects(homeIndicator) { return true }
             if issue.auditType == .contrast, unplacedUnderBar, issue.element.map({ $0.frame.minY >= screenBottom }) ?? true { return true }
             if issue.auditType == .dynamicType, let frame = issue.element?.frame, noteLetter.contains(frame) { return true }
             if let frame = issue.element?.frame, besidePage.contains(frame) { return true }
@@ -535,7 +543,7 @@ final class AccessibilityAuditTests: UITestCase {
             Page(
                 name: "settings", route: "settings", extra: ["-plDesignSystem", "1"], open: { row($0, "Smallest text size") },
                 rows: [
-                    "Smallest text size", "Songbook", "Stage Focus setup", "Add my services to Calendar", "Notifications",
+                    "Smallest text size", "Songbook", "Icons and colors", "Stage Focus setup", "Add my services to Calendar", "Notifications",
                     "Design system",
                 ], scrolls: true),
             // Add song shows one list at a time under its row, so each list is read on its own page.

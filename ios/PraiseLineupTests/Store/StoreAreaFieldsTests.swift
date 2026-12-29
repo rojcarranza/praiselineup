@@ -70,6 +70,7 @@ final class StoreAreaFieldsTests: XCTestCase {
             "SavedState.songbookPicks": { $0.songbookPicks.append("f") },
             "SavedState.libraryName": { $0.libraryName = "F" },
             "SavedState.libraryNameHintSeen": { $0.libraryNameHintSeen.toggle() },
+            "SavedState.libraryLooks": { $0.libraryLooks.pick(GroupLook(icon: .dove, color: .gray), for: .mine, by: someone) },
             "SavedState.guide": { $0.guide.hidden = !($0.guide.hidden ?? false) },
             "SavedState.groupGuide": { $0.groupGuide["f"] = GettingStartedState() },
             "SavedState.starterSongsUnsent": { $0.starterSongsUnsent = !($0.starterSongsUnsent ?? false) },

@@ -4,7 +4,7 @@ import SwiftUI
 // A group's mark (PLS-89): the icon and colour a person gave it. Colour never stands alone: the icon and the name always sit with it,
 // and VoiceOver reads the name and skips the mark.
 
-/// One of the eighteen group icons: Apple's symbol, or the drawn cross.
+/// One of the look icons: Apple's symbol, or the drawn cross.
 struct PLGroupGlyph: View {
     var icon: GroupIcon
     var size: CGFloat
@@ -81,6 +81,37 @@ struct PLLibraryMark: Hashable {
     /// The library's name, which reads the tile aloud.
     let name: String
     let drawing: Drawing
+}
+
+extension PLLibraryMark.Drawing {
+    /// The picked look, or the original mark.
+    init(_ picked: GroupLook?, original: Self) { self = picked.map { .group($0) } ?? original }
+
+    /// The three parts `PLListRow` draws a mark from.
+    var look: GroupLook? { if case .group(let look) = self { look } else { nil } }
+    var icon: String? { if case .icon(let name, _) = self { name } else { nil } }
+    var tile: PLRowTile { if case .icon(_, let tile) = self { tile } else { .accent } }
+}
+
+extension LookLibrary {
+    /// What the library wears until this person picks a look.
+    var original: PLLibraryMark.Drawing {
+        switch self {
+        case .mine: .icon("user", .secondary)
+        case .catalog: .icon("book-open", .night)
+        case .songbook: .icon("file-music", .sky)
+        }
+    }
+
+    /// The icon and colour of the sheet that stand for the original. The catalog's night is none of the nine, so it is a colour of its own.
+    var originalLook: GroupLook {
+        switch self {
+        case .mine: GroupLook(icon: .person, color: .gray)
+        case .catalog:
+            GroupLook(icon: .openbook, color: DesignTokens.palette["night-500"].map { .custom(CustomLookColor($0.uiColor)) } ?? .named(.gray))
+        case .songbook: GroupLook(icon: .sheet, color: .sky)
+        }
+    }
 }
 
 struct PLLibraryTile: View {

@@ -145,6 +145,16 @@ final class ContractAnswersTests: XCTestCase {
         for (name, reader) in Self.readers.sorted(by: { $0.key < $1.key }) where Self.files[name] != nil { try reader(self, name) }
     }
 
+    /// Every look in an account answer is one the app can draw (issue #1270).
+    func testAnAccountAnswerCarriesTheLibrariesLooks() throws {
+        for name in ["me", "library-look-put"] {
+            let looks = try XCTUnwrap(try read(UserDTO.self, name).libraryLooks)
+            XCTAssertEqual(looks.map(\.library).sorted(), ["mine", "songbook"], name)
+            XCTAssertEqual(looks.first { $0.library == "songbook" }.flatMap { GroupLook(iconKey: $0.icon, colorKey: $0.color) }?.color.key, "#3a7bd5", name)
+            XCTAssertTrue(looks.allSatisfy { GroupLook(iconKey: $0.icon, colorKey: $0.color) != nil }, name)
+        }
+    }
+
     /// The changes answer carries the church's events, which the app reads into its own event (a tombstone's shape is in `GroupEventTests`).
     func testChangesCarryGroupEvents() throws {
         let changes = try read(ChangesDTO.self, "changes-events")

@@ -54,9 +54,9 @@ struct GroupsScreen: View {
                             look: store.look(of: group.id), title: group.church.name, subtitle: group.summary,
                             accessory: .chevron
                         ) { onOpen(group.id) }
-                        .contextMenu { Button("Icon and color", systemImage: "paintpalette") { changingLook = LookTarget(id: group.id) } }
+                        .contextMenu { Button("Icon and color", systemImage: "paintpalette") { changingLook = .group(group.id) } }
                         .accessibilityIdentifier("group-\(group.id)")
-                        .accessibilityAction(named: "Icon and color") { changingLook = LookTarget(id: group.id) }
+                        .accessibilityAction(named: "Icon and color") { changingLook = .group(group.id) }
                     }
                 }
                 PlayWithOthersCard(onGroups: onGroups)
@@ -67,15 +67,12 @@ struct GroupsScreen: View {
         .plScreenBackground()
         .navigationTitle("Groups")
         .plSheet(
-            item: $changingLook, detent: .large, smokeItems: store.groups.prefix(1).map { LookTarget(id: $0.id) }
+            item: $changingLook, detent: .large, smokeItems: store.groups.prefix(1).map { .group($0.id) }
         ) { target in
-            GroupLookSheet(groupID: target.id) { changingLook = nil }
+            LookSheet(target: target, store: store) { changingLook = nil }
         }
     }
 }
-
-/// A group picked for its Icon and color sheet.
-struct LookTarget: Identifiable { var id: UUID }
 
 /// Leave a group (PRD screen 33): what stays and what goes. The only leader hands the group over first.
 struct LeaveGroupSheet: View {

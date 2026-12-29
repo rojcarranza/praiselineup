@@ -1,7 +1,7 @@
 import Domain
 import SwiftUI
 
-/// A library's tile: a group's own mark, or the icon of Mine, the catalog and the Songbook, read aloud by the library's name.
+/// A library's tile: the mark this person sees for it, read aloud by the library's name.
 struct LibraryTile: View {
     let entry: LibraryEntry
     var size: CGFloat = 30
@@ -15,11 +15,41 @@ extension LibraryEntry {
         let drawing: PLLibraryMark.Drawing =
             switch kind {
             case .group(let id): .group(store.look(of: id))
-            case .mine: .icon("user", .secondary)
-            case .catalog: .icon("book-open", .night)
-            case .songbook: .icon("file-music", .sky)
+            case .mine: store.mark(of: .mine)
+            case .catalog: store.mark(of: .catalog)
+            case .songbook: store.mark(of: .songbook)
             }
         return PLLibraryMark(name: name, drawing: drawing)
+    }
+}
+
+extension Store {
+    /// The look this person picked for a library that is no group's, else its original mark.
+    func mark(of library: LookLibrary) -> PLLibraryMark.Drawing { PLLibraryMark.Drawing(pickedLook(of: library), original: library.original) }
+}
+
+/// One library in a list of them: its tile, its name and how many songs it holds.
+struct LibraryRow: View {
+    let entry: LibraryEntry
+
+    var body: some View {
+        let subtitle: String =
+            switch entry.kind {
+            case .catalog: String(localized: "\(entry.count) songs licensed for churches")
+            case .songbook: String(localized: "\(entry.count) songs anyone may play")
+            default: String(localized: "\(entry.count) songs")
+            }
+        HStack(spacing: PLSpace.s5) {
+            LibraryTile(entry: entry)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: entry.name).plText(.body, color: PLColor.textPrimary)
+                Text(verbatim: subtitle).plText(.subhead, color: PLColor.textSecondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            PLIcon(name: "chevron-right", size: 18, color: PLColor.textTertiary)
+        }
+        .padding(.horizontal, PLSpace.s6).padding(.vertical, PLSpace.s4).frame(minHeight: PLLayout.hitMin)
+        .contentShape(Rectangle())
     }
 }
 
@@ -28,6 +58,7 @@ struct LibraryHomeView<Row: View>: View {
     let entries: [LibraryEntry]
     var onOpenLibrary: (LibraryEntry, String) -> Void
     var onRename: () -> Void
+    var onChangeLook: (LookTarget) -> Void
     var searchFocused: FocusState<Bool>.Binding
     /// One song's row, with the tile of its library at its end when it sits in a list that mixes libraries.
     @ViewBuilder var row: (LibrarySong) -> Row
@@ -47,7 +78,10 @@ struct LibraryHomeView<Row: View>: View {
     @ViewBuilder private var browse: some View {
         let yours = entries.filter { $0.kind != .catalog && $0.kind != .songbook }
         let more = entries.filter { $0.kind == .catalog || $0.kind == .songbook }
-        PLListGroup(header: store.isJustMe ? "Your songs" : "Your groups", footer: "Hold Mine to give it your own name.", inset: false, separatorInset: 58) {
+        PLListGroup(
+            header: store.isJustMe ? "Your songs" : "Your groups", footer: "Hold a library to change its icon and color, or to rename Mine.", inset: false,
+            separatorInset: 58
+        ) {
             ForEach(yours) { libraryRow($0) }
         }
         if !more.isEmpty {
@@ -56,29 +90,18 @@ struct LibraryHomeView<Row: View>: View {
         shelf
     }
 
-    @ViewBuilder private func libraryRow(_ entry: LibraryEntry) -> some View {
-        let subtitle: String =
-            switch entry.kind {
-            case .catalog: String(localized: "\(entry.count) songs licensed for churches")
-            case .songbook: String(localized: "\(entry.count) songs anyone may play")
-            default: String(localized: "\(entry.count) songs")
+    private func libraryRow(_ entry: LibraryEntry) -> some View {
+        let changeLook = { onChangeLook(entry.lookTarget) }
+        return LibraryRow(entry: entry)
+            .onTapGesture { onOpenLibrary(entry, "") }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("library-\(entry.id)")
+            .contextMenu {
+                Button("Icon and color", systemImage: "paintpalette", action: changeLook)
+                if entry.kind == .mine { Button("Rename", systemImage: "pencil", action: onRename) }
             }
-        HStack(spacing: PLSpace.s5) {
-            LibraryTile(entry: entry)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: entry.name).plText(.body, color: PLColor.textPrimary)
-                Text(verbatim: subtitle).plText(.subhead, color: PLColor.textSecondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            PLIcon(name: "chevron-right", size: 18, color: PLColor.textTertiary)
-        }
-        .padding(.horizontal, PLSpace.s6).padding(.vertical, PLSpace.s4).frame(minHeight: PLLayout.hitMin)
-        .contentShape(Rectangle())
-        .onTapGesture { onOpenLibrary(entry, "") }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier("library-\(entry.id)")
-        .contextMenu { if entry.kind == .mine { Button("Rename", systemImage: "pencil", action: onRename) } }
+            .accessibilityAction(named: "Icon and color", changeLook)
     }
 
     /// Recently opened: the charts opened last, newest first, each by the id it has now (a new group song takes the server's id once

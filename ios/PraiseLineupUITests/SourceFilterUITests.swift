@@ -42,7 +42,8 @@ final class SourceFilterUITests: UITestCase {
     private func openAddFromLibrary(forADateOf group: String, in app: XCUIApplication) {
         let date = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lineup-date-' AND label CONTAINS %@", group)).firstMatch
         XCTAssertTrue(date.appears(within: 20), "Home shows no date of \(group)")
-        for _ in 0..<6 where !date.isHittable { app.swipeUp() }
+        // Home draws only the rows near the screen, so after a swipe that coasts past the first date, `date` is another row above the top.
+        app.reveal(date)
         date.tap()
         let edit = app.buttons["edit-setlist"]
         XCTAssertTrue(edit.appears(within: 10), "a leader cannot edit the setlist of \(group)'s date")
@@ -97,6 +98,8 @@ final class SourceFilterUITests: UITestCase {
         // Another group's date: that group's button in the first place, All picked, and no song of the church.
         // Back from the editor to the date's page, and from there to Home.
         for _ in 0..<2 where !app.buttons["lineup-date-gig-perf-100"].appears(within: 3) { app.buttons["BackButton"].firstMatch.tap() }
+        // Lineup's rows exist while the date's page still slides off them, and a tap sent then is lost.
+        XCTAssertTrue(app.buttons["edit-setlist"].waitForNonExistence(timeout: 5), "Back did not leave the date's page")
         openAddFromLibrary(forADateOf: "The Wanderers", in: app)
         XCTAssertEqual(sources(in: app).names, ["All", "The Wanderers", "Mine", "Songbook"])
         XCTAssertEqual(sources(in: app).picked, ["All"], "another date starts on All")

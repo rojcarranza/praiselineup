@@ -1,6 +1,6 @@
 import Foundation
 
-/// `PUT churches/{id}/look`: this person's own icon and colour for a group.
+/// `PUT churches/{id}/look` and `PUT me/library-looks/{library}`: this person's own icon and colour for a group or a library.
 public struct GroupLookBody: Encodable, Sendable {
     public var icon: String
     public var color: String

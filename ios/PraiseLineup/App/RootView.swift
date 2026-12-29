@@ -457,6 +457,7 @@ struct LaunchRoute {
         if raw.hasPrefix("team-") { return LaunchRoute(section: .team, teamSegment: TeamSegment(rawValue: String(raw.dropFirst(5)).capitalized)) }
         if raw == "profile" { return LaunchRoute(section: .settings, settingsPath: [.profile]) }
         if raw == "notifications" { return LaunchRoute(section: .settings, settingsPath: [.notifications]) }
+        if raw == "library-looks" { return LaunchRoute(section: .settings, settingsPath: [.libraryLooks]) }
         if raw == "stageFocus" { return LaunchRoute(section: .settings, settingsPath: [.stageFocus]) }
         if raw == "gallery" { return LaunchRoute(section: .settings, settingsPath: [.gallery]) }
         if raw.hasPrefix("gallery-"), let g = GalleryGroup(rawValue: String(raw.dropFirst(8))) {
