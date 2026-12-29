@@ -99,6 +99,9 @@ final class Phone {
                 $0.sync?.plannedValuesRead = false
             }
         case "ready": store.setReady(true, for: song)
+        case "ownkey": store.update(song) { $0.key = change[1] }  // The song's page, Key for me
+        case "owncapo": store.update(song) { $0.capo = Int(change[1])! }  // The song's page, Capo
+        case "owner": SetlistServer.now.ownerSaves(Array(change.dropFirst()))
         default: fatalError("no change is named \(change[0])")
         }
     }
@@ -111,6 +114,11 @@ final class Phone {
     }
 
     var waits: Int { store.outbox.count }
+    /// This person's own key on the date's first song and the chords it makes of the chart, in the server's words.
+    var own: String? {
+        guard let id = SetlistServer.songs["Holy"], let key = store.prefs(id).key, let song = store.song(id) else { return nil }
+        return SetlistServer.own(key, on: song.chordPro, in: song.key)
+    }
     var phase: SetlistPhase { store.fullSchedule.first { $0.id == date }!.lineup }
 
     /// The date's setlist as this phone shows it, in the server's words; nil when it shows no such date.

@@ -58,7 +58,52 @@ final class SetlistServer {
     /// The next request whose name ends so is refused for what it says, as a note that is too long is.
     var refusesNext: String?
 
-    init(published: Bool = true) { seen = published }
+    /// Whether Holy is a song of the licensed catalog, which no answer about the group carries and only the owner changes.
+    private let catalog: Bool
+    /// Each person's own settings on a song, as their phones sent them.
+    private var prefs: [String: (songID: String, body: [String: Any], at: Int)] = [:]
+
+    init(published: Bool = true, catalog: Bool = false) {
+        seen = published
+        self.catalog = catalog
+    }
+
+    /// The owner gives the catalog song's key another name ("keyname"), or another key with its chords ("songkey"). A corrected name goes to
+    /// every key that counts from it in the same save: the date's, the one in the copy members read, and each person's own.
+    func ownerSaves(_ change: [String]) {
+        guard catalog, let old = library["Holy"] else { fatalError("the owner changes only a catalog song") }
+        clock += 1
+        library["Holy"]!.key = change[1]
+        library["Holy"]!.changedAt = clock
+        library["Holy"]!.version += 1
+        let steps = KeyNames.index(of: change[1]) - KeyNames.index(of: old.key)
+        guard change[0] == "keyname" else {
+            let moved = Transposition(from: KeyNames.note(old.key), to: KeyNames.note(change[1]))
+            library["Holy"]!.chart = ChordPro.write(ChordPro.transposed(ChordPro.parse(old.chart), by: moved))
+            return
+        }
+        func corrected(_ key: String) -> String { KeyNames.chordPro(KeyNames.corrected(key, by: steps, in: change[1])) }
+        for i in setlist.rows.indices where setlist.rows[i].songID == old.id { setlist.rows[i].key = corrected(setlist.rows[i].key) }
+        for i in (copy?.rows ?? []).indices where copy!.rows[i].songID == old.id { copy!.rows[i].key = corrected(copy!.rows[i].key) }
+        for (person, pref) in prefs where pref.songID == old.id {
+            guard let key = pref.body["viewKey"] as? String else { continue }
+            prefs[person]!.body["viewKey"] = corrected(key)
+            prefs[person]!.at = clock
+        }
+        if (setlist.rows + (copy?.rows ?? [])).contains(where: { $0.songID == old.id }) { dateChangedAt = clock }
+    }
+
+    /// The key a person chose for themselves on Holy and the chords it makes of the chart; nil when they chose none.
+    func own(of person: String) -> String? {
+        guard let key = prefs[person]?.body["viewKey"] as? String else { return nil }
+        let song = library["Holy"]!
+        return Self.own(key, on: song.chart, in: song.key)
+    }
+
+    static func own(_ key: String, on chart: String, in songKey: String) -> String {
+        let moved = Transposition(from: KeyNames.note(songKey), to: KeyNames.note(key))
+        return "\(KeyNames.chordPro(key)) plays \(chords(ChordPro.write(ChordPro.transposed(ChordPro.parse(chart), by: moved))))"
+    }
 
     /// The setlist this person reads; nil when the server shows them no such date.
     func reads(_ person: String) -> Setlist? {
@@ -126,6 +171,7 @@ final class SetlistServer {
             "chordpro": song.chart, "key": song.key, "tempo": song.tempo, "timeSignature": song.time, "stageNote": "", "feel": "",
             "countIn": true, "starter": false, "archived": false, "version": song.version,
         ]
+        if catalog, title == "Holy" { dto["licensor"] = "PraiseCharts" }
         if song.deleted { dto["deletedAt"] = "2026-10-30T10:57:00Z" }
         return dto
     }
@@ -164,13 +210,14 @@ final class SetlistServer {
             return (200, [["id": Self.team, "name": "Band", "archived": false, "memberIDs": Self.people.values.map(\.id)] as [String: Any]])
         case "GET \(church)/changes":
             func changed(_ at: Int) -> Bool { since.map { Self.iso(at) > $0 } ?? true }
-            let songs = library.keys.sorted().filter { changed(library[$0]!.changedAt) }.map(songDTO)
+            let songs = library.keys.sorted().filter { changed(library[$0]!.changedAt) && !(catalog && $0 == "Holy") }.map(songDTO)
+            let settings = prefs[person].flatMap { changed($0.at) ? [$0.body] : nil } ?? []
             let marks = ready.filter { changed($0.at) }.map { ["lineupSongID": $0.row, "userID": $0.user, "ready": $0.on] as [String: Any] }
             return (
                 200,
                 [
                     "serverTime": Self.iso(clock), "songs": songs, "sundays": changed(dateChangedAt) ? [dateDTO(for: person)].compactMap(\.self) : [],
-                    "prefs": [Any](), "notes": [Any](), "readyMarks": marks,
+                    "prefs": settings, "notes": [Any](), "readyMarks": marks,
                 ] as [String: Any]
             )
         case _ where request.hasPrefix("DELETE \(church)/songs/") && words.count == 4:
@@ -199,7 +246,11 @@ final class SetlistServer {
             library[title]!.changedAt = clock
             return (200, songDTO(title))
         case _ where request.hasSuffix("/prefs"):
-            return (200, ["capo": 0, "lyricsOnly": false, "fitOn": true, "columns": "auto", "showNotes": true, "songID": words[3]].merging(body) { $1 })
+            clock += 1
+            let settings = ["capo": 0, "lyricsOnly": false, "fitOn": true, "columns": "auto", "showNotes": true, "songID": words[3]].merging(body) { $1 }
+            prefs[person] = (words[3], settings, clock)
+            return (200, settings)
+        case "GET \(church)/catalog-songs" where catalog: return (200, [songDTO("Holy")])
         case "GET \(church)/sundays": return (200, [dateDTO(for: person)].compactMap(\.self))
         case "GET \(date)": return dateDTO(for: person).map { (200, $0) } ?? (404, [:])
         case "PATCH \(date)":
