@@ -75,11 +75,11 @@ class TwoSimulators(sims.ScratchSimulators):
         self.mac()
 
     def mac(self, others=0):
-        """This task's two simulators, shut down, with this many other tasks' simulators running."""
+        """This task's two stock simulators, shut down, with this many other tasks' simulators running."""
         text = f"""== Devices ==
 -- iOS 27.0 --
-    {sims.NAME} ({sims.UDID}) (Shutdown)
-    {sims.NAME} 2 ({SECOND_UDID}) (Shutdown)
+    {sims.NAME} stock ({sims.UDID}) (Shutdown)
+    {sims.NAME} stock 2 ({SECOND_UDID}) (Shutdown)
 """
         if others:
             text += f"    PL-{sims.BUSY_ID} iPhone 18 Pro ({OTHER_UDID}) (Booted)\n"
@@ -192,6 +192,24 @@ class TwoSimulators(sims.ScratchSimulators):
         # AGENTS.md, "Build and test": a build with -jobs 4, and a run that boots a simulator.
         self.assertEqual(declared, [
             "line --processors 4 --memory-mib 4000", "line --processors 4 --memory-mib 4000", "line --processors 4 --memory-mib 6000"])
+
+    def test_a_simulator_without_every_service_is_refused(self):
+        # The owner's plan for slim task simulators: "The approved pictures ... stay stock".
+        slim = "7F1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D"
+        gate = "834A1AC5-C8C5-4557-BAE7-C074F6A24F18"
+        self.reads(f"""== Devices ==
+-- iOS 27.0 --
+    {sims.NAME} ({slim}) (Booted)
+    {sims.NAME} stock ({sims.UDID}) (Booted)
+    {sims.NAME} stock 2 ({SECOND_UDID}) (Booted)
+    PL-gate iPhone 18 Pro ({gate}) (Booted)
+""")
+        for udid, status in ((slim, 2), (sims.UDID, 0), (SECOND_UDID, 0), (gate, 0)):
+            with self.subTest(udid=udid):
+                open(self.marks, "w").close()
+                result = subprocess.run(["sh", self.script, "check", udid], env=self.env, capture_output=True, text=True, timeout=60)
+                self.assertEqual(result.returncode, status, result.stderr)
+                self.assertEqual(len(self.builds()), 0 if status else 1)
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 # Boots, shuts down and deletes the simulator a crewmate's task uses, and keeps it booted between runs while no one else
 # needs its place.
 #
-#   task_simulator.sh run    [--task <id>] [--device <type>] [--second] [--no-udid] [--processors <n> --memory-mib <n>] -- <program> [arguments]
+#   task_simulator.sh run    [--task <id>] [--device <type>] [--second] [--stock] [--no-udid] [--processors <n> --memory-mib <n>] -- <program> [arguments]
 #                                                              create PL-<id> <type> if missing, boot it, run the program with
 #                                                              every {udid} in its arguments replaced by the simulator's id, leave
 #                                                              the simulator booted when the program ends, and exit with its
@@ -21,6 +21,8 @@
 #
 # --second is the task's second simulator of that device, "PL-<id> <type> 2", for a task that runs on two at once
 # (compare_screenshots.sh --two). It takes one of the Mac's places like any other, and up, down and delete take --second too.
+# --stock is a simulator of the task's own with every iOS service on, "PL-<id> <type> stock": all others boot without the services no
+# test needs (slim_simulators.sh). up, down and delete take it too.
 # --task defaults to the id in this working copy's folder name (Infinitary's <worktrees>/<8 hex digits>), else its branch
 # (fm/task-<id>). --device is a device type name as
 # `xcrun simctl list devicetypes` prints it, or iphone or ipad for the devices ios_project.sh names; the default is iphone.
@@ -76,6 +78,8 @@ root=$(cd "$here/../.." && pwd)
 . "$here/one_place_per_task.sh"
 # shellcheck source=ios/Tools/unused_simulators.sh disable=SC1091
 . "$here/unused_simulators.sh"
+# shellcheck source=ios/Tools/slim_simulators.sh disable=SC1091
+. "$here/slim_simulators.sh"
 # Each booted simulator holds gigabytes of the Mac's memory.
 most_running=2
 # Seconds a simulator a run left booted waits before the next run or up of any task shuts it down.
@@ -116,8 +120,8 @@ freer=""
 
 usage() {
   cat >&2 <<'EOF'
-usage: task_simulator.sh run [--task <id>] [--device <type>] [--second] [--no-udid] [--processors <n> --memory-mib <n>] -- <program> [arguments]
-       task_simulator.sh up|down|delete [--task <id>] [--device <type>] [--second]
+usage: task_simulator.sh run [--task <id>] [--device <type>] [--second] [--stock] [--no-udid] [--processors <n> --memory-mib <n>] -- <program> [arguments]
+       task_simulator.sh up|down|delete [--task <id>] [--device <type>] [--second] [--stock]
        task_simulator.sh sweep | expire | list
        task_simulator.sh runtime [--device <type>] [--ios <version>]
 EOF
@@ -377,6 +381,14 @@ prune_closed_tasks() {
   done
 }
 
+# Deletes the simulator with id $1 when this command made it: it was never set up for tests, and the next command would take it for
+# one that was.
+discard_new() {
+  [ -n "$new" ] || return 0
+  xcrun simctl shutdown "$1" 2> /dev/null || true
+  xcrun simctl delete "$1" && udid=""
+}
+
 # Boots the simulator with id $1, named $2, and boots it again after a pause when that fails, keeping this command's turn, its
 # simulator and its memory. After $boot_tries tries it ends the command with simctl's status. simctl also fails on a simulator that is
 # booted already, as when a person opened it in the Simulator app meanwhile: that one needs no other try.
@@ -389,11 +401,7 @@ boot() {
     ! read_list 2> /dev/null || [ "$(state_of "$1")" != Booted ] || return 0
     if [ "$tries" -ge "$boot_tries" ]; then
       echo "$2 did not boot in $boot_tries tries, so nothing was started on it" >&2
-      # A new one was never set up for tests, and the next command would take it for one that was.
-      if [ -n "$new" ]; then
-        xcrun simctl shutdown "$1" 2> /dev/null || true
-        xcrun simctl delete "$1" && udid=""
-      fi
+      discard_new "$1"
       leave_line
       exit "$failure"
     fi
@@ -675,6 +683,7 @@ boot_named() {
   if [ -n "$new" ] || [ "$(state_of "$udid")" != Booted ]; then
     # At each boot and not only for a new simulator, so one made without a stored look gets it too.
     sh "$here/store_look.sh" "$udid"
+    slim_down "$udid" "$name"
     boot "$udid" "$name"
   fi
   leave_line
@@ -767,7 +776,7 @@ run_in_line() {
     status=0
     task_simulator_ticket="${keeper:+$ticket $keeper $$}" task_simulator_bounced="$bounced" TEST_RUNNER_PL_TEST_PROCESSORS="$processors" \
       infinitary-load-axi run --processors "$processors" --memory-mib "$memory" -- \
-      sh "$here/task_simulator.sh" run --task "$task" --device "$device" $second --placed -- "$@" || status=$?
+      sh "$here/task_simulator.sh" run --task "$task" --device "$device" $second $stock --placed -- "$@" || status=$?
     stop_freeing "$waits"
     [ -e "$bounced" ] || exit "$status"
     rm -f "${bounced:?}"
@@ -890,6 +899,7 @@ esac
 task=""
 device=iphone
 second=""
+stock=""
 no_udid=""
 program=""
 ios=""
@@ -898,6 +908,7 @@ while [ $# -gt 0 ]; do
     --task) task=$2; shift 2 ;;
     --device) device=$2; shift 2 ;;
     --second) second=--second; shift ;;
+    --stock) stock=--stock; shift ;;
     --no-udid) [ "$cmd" = run ] || usage; no_udid=1; shift ;;
     --ios) [ "$cmd" = runtime ] && [ -n "${2:-}" ] || usage; ios=$2; shift 2 ;;
     --processors) [ "$cmd" = run ] || usage; processors=$2; shift 2 ;;
@@ -945,7 +956,7 @@ if [ "$cmd" = run ] || [ "$cmd" = up ] || [ "$cmd" = down ] || [ "$cmd" = delete
     echo "pass --task <8-character id>: this working copy's folder is not named by a task id and its branch is not fm/task-<id>" >&2
     exit 2
   fi
-  name="$prefix-$task $device${second:+ 2}"
+  name="$prefix-$task $device${stock:+ stock}${second:+ 2}"
 fi
 
 case $cmd in

@@ -32,12 +32,42 @@ What the app's unit tests cost with no simulator (`no_simulator_tests.sh`), meas
 - The 110 are the Mac preparing its text recognition for the Neural Engine, which it does again for each new hidden app; `run_cost.py` counts them under `other`.
 - From a clean start on the Mac of the first table, not quiet that day, the build took 45 s, 172 processor-seconds and 4.1 GB at the peak, and the tests 237 s, 207 processor-seconds and 0.8 GB.
 
+What a simulator costs with every iOS service on (stock) and as `task_simulator.sh` boots it (slim), measured on 29 December 2026 on the Mac of the first table, an iPhone 18 Pro on iOS 27.3, not quiet that day:
+
+| | Stock | Slim |
+| --- | --- | --- |
+| Memory while idle, after a first boot (average of 5) | 2.1 GB | 1.0 GB |
+| Memory while idle, after a later boot (average of 6) | 1.6 GB | 0.8 GB |
+| Memory in the full unit run (median) | 2.4 GB | 1.4 GB |
+| Memory in six UI suites (median) | 2.7 GB | 1.6 GB |
+| Processor-seconds until a first boot is quiet (average of 5) | 287 | 101 |
+| Processor-seconds until a later boot is quiet (average of 5) | 200 | 75 |
+
+- Every test gave the same result on both: 1,604 unit tests and 40 UI tests passed.
+- The tests run no faster on a slim simulator; it saves memory and the processor time of its boots.
+
 What follows from the first table, and what `ios/Tools/task_simulator.sh` does about each:
 
 - A boot costs more processor time than most builds, so a run leaves its simulator booted for the next one.
 - A waiting simulator holds memory, so only a few run at once, of all the apps that use the script on the Mac together, one that has waited is shut down, and every waiting one is while a run waits for processors or memory.
 - A simulator that starts with no stored light or dark look ignores a UI test's first switch until its next start, so the script stores one before the boot (`store_look.sh`).
 - A simulator that was never booted costs about twice a later boot the first time, so a new one is a copy of a settled base simulator.
+- About 1 GB of a booted simulator's memory goes to services no test uses, so the script turns them off before each boot.
+
+## Slim simulators
+
+`ios/Tools/slim_simulators.sh` turns off iOS's background services in a task simulator with [SimSlim](https://github.com/MobAI-App/simslim), except those `ios/Tools/slim_profile.json` keeps: what push, StoreKit, widgets, Live Activities, links, the photo and file pickers, the calendar and Apple sign-in need.
+SimSlim itself keeps Game Center's service on, without which each launch in a UI test takes about 10 seconds longer.
+It sets this in the simulator's own settings while it is shut down, and at every boot, as a copy of a simulator does not carry it.
+
+- `.simslim.json` pins the release and the SHA-256 of the program inside its archive.
+  The first boot on a Mac downloads it into `~/Library/Caches/praiselineup/simslim`; a program with another SHA-256 never runs, and a boot whose services could not be turned off starts nothing.
+- `task_simulator.sh run --stock` and `up --stock` take a simulator of the task's own with every service on, `PL-<task id> <device> stock`.
+  `compare_screenshots.sh` and `app_store_screenshots.sh` use those.
+  The base simulators, `gate_unit_tests.sh` and the full run, its speed stage included, stay stock.
+- A feature that needs a service the profile turns off fails or does nothing on a slim simulator only.
+  Try it with `--stock`; when it works there, add the service's label to `keep` in the profile (`simslim profiles <category>` lists the labels, and `simslim doctor <udid> --requires <feature>` checks a feature).
+- To move to another release, change both values in `.simslim.json`, then run the unit tests and a UI suite on a stock and a slim simulator: they must give the same results.
 
 ## What a run asks of the line
 
@@ -71,8 +101,9 @@ Size a line request from it, not from the line's peak-memory reading, which miss
 
 The scripts need Xcode, `python3` and macOS's `lockf`, and find the checkout two folders above themselves.
 
-1. Copy these files from `ios/Tools/` into the new project's `ios/Tools/`, unchanged: `task_simulator.sh`, `one_place_per_task.sh`, `simulator_line.sh`, `unused_simulators.sh`, `build_in_checkout.sh`, `remove_app.sh`, `store_look.sh`, `close_pasteboard_link.sh`, `keep_keys_on_screen.sh`, `settle_simulator.py`, `run_cost.py`, `test_run_cost.py` and `ios_project.sh`.
+1. Copy these files from `ios/Tools/` into the new project's `ios/Tools/`, unchanged: `task_simulator.sh`, `one_place_per_task.sh`, `simulator_line.sh`, `unused_simulators.sh`, `slim_simulators.sh`, `build_in_checkout.sh`, `remove_app.sh`, `store_look.sh`, `close_pasteboard_link.sh`, `keep_keys_on_screen.sh`, `settle_simulator.py`, `run_cost.py`, `test_run_cost.py` and `ios_project.sh`.
    Leave `ui_minutes.py` and `limited/` out: they hold a change of this app to its limit of UI test minutes, and without them `run` counts none.
+   For slim simulators copy `slim_profile.json` too, and `.simslim.json` to the checkout's root, then keep in the profile the services that app needs; without `.simslim.json` the simulators stay stock.
 2. Edit `ios_project.sh`, the one file that names the app: each setting says what it is in the comment above it.
    Give every app its own `prefix`.
    The Xcode project can sit anywhere in the checkout; `project` is its path from the root.

@@ -5,7 +5,7 @@
 #
 # App Store Connect needs, for an app on iPhone and iPad: iPhone with Dynamic Island (medium display), and either the large display
 # with Dynamic Island or the large display with Face ID, and iPad 13-inch. Smaller sizes are scaled from these. For each size this
-# boots the task's own simulator of that device (task_simulator.sh), sets the status bar to 9:41 with full signal and battery,
+# boots the task's own stock simulator of that device (task_simulator.sh), sets the status bar to 9:41 with full signal and battery,
 # runs PraiseLineupUITests/AppStoreScreenshots once per language, shuts the simulator down, and checks every picture has the size
 # App Store Connect takes and no alpha channel. The pictures land in <folder>/<language>/<size>/, named in the listing's order:
 #
@@ -14,7 +14,7 @@
 #   ipad-13      iPad Pro 13-inch (M5)    2064 x 2752   iPad 13-inch display
 #
 # PL_STORE_SIZES=iphone-6.3,ipad-13 and PL_STORE_LANGUAGES=nl narrow a run. Outside a task's working copy (branch fm/task-<id>),
-# PL_SIM_TASK=<8 hex digits> names the simulators, PL-<id> <device>; delete them when done with task_simulator.sh delete.
+# PL_SIM_TASK=<8 hex digits> names the simulators, PL-<id> <device> stock; delete them when done with task_simulator.sh delete --stock.
 # Upload the folders as docs/app-store/screenshots.md says. Never point the folder at the repository: the pictures are not kept there.
 set -eu
 
@@ -45,8 +45,8 @@ pixels_for() {
   esac
 }
 
-# task_simulator.sh takes the task id from the branch, or from --task.
-sim() { if [ -n "${PL_SIM_TASK:-}" ]; then sh "$here/task_simulator.sh" "$@" --task "$PL_SIM_TASK"; else sh "$here/task_simulator.sh" "$@"; fi; }
+# task_simulator.sh takes the task id from the branch, or from --task. The pictures are of an iPhone with every iOS service on.
+sim() { if [ -n "${PL_SIM_TASK:-}" ]; then sh "$here/task_simulator.sh" "$@" --stock --task "$PL_SIM_TASK"; else sh "$here/task_simulator.sh" "$@" --stock; fi; }
 
 failed=0
 for size in $(echo "$sizes" | tr ',' ' '); do
