@@ -150,8 +150,8 @@ bin="$(cd "$backend" && swift build --product Run --scratch-path "$scratch" --sh
 
 # A free port, asked of the system, so two runs never share one. --env staging is the one that has the test-only sign-in.
 port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
-# OwnerAdminUITests and LicensedCatalogUITests sign in as the owner: TEST_RUNNER_PL_OWNER_ID, when set, is the id the server treats as the owner
-# (the test sign-in stores "test:<id>"), and the command still gets it for the tests.
+# OwnerAdminUITests, LicensedCatalogUITests and the catalog key test of SyncLiveTests sign in as the owner: TEST_RUNNER_PL_OWNER_ID, when set,
+# is the id the server treats as the owner (the test sign-in stores "test:<id>"), and the command still gets it for the tests.
 owner_env=""
 [ -z "${TEST_RUNNER_PL_OWNER_ID:-}" ] || owner_env="OWNER_APPLE_USER_ID=test:$TEST_RUNNER_PL_OWNER_ID"
 database="postgres://pl:pl@localhost:55432/$db"
