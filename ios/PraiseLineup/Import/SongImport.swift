@@ -282,7 +282,17 @@ extension SongImport {
     /// The RTF text of a file or a package, which has it in TXT.rtf, usually with its pictures as files beside it. Nil too when the end of a picture
     /// stored as raw bytes cannot be told.
     private static func richText(url: URL, format: Format) -> Data? {
-        (try? Data(contentsOf: format == .rtfd ? url.appendingPathComponent("TXT.rtf") : url)).flatMap(RTFRawBytes.writtenAsDigits)
+        let read = try? Data(contentsOf: format == .rtfd ? url.appendingPathComponent("TXT.rtf") : url)
+        guard var file = read.flatMap(RTFRawBytes.writtenAsDigits) else { return nil }
+        // The system's reader never comes back from an `expandedcolortbl` group whose last color has no `;` after it, as in a file cut off there.
+        // The import needs no colors, and the reader passes over a group whose name it does not know.
+        let colors = Data(#"\expandedcolortbl"#.utf8)
+        var rest = file.startIndex
+        while let name = file.range(of: colors, in: rest..<file.endIndex) {
+            file[name.upperBound - 1] = UInt8(ascii: "x")
+            rest = name.upperBound
+        }
+        return file
     }
 
     /// The words of an RTF or RTFD file (Word text comes from `classify`); the chords are read from where they sit in the text.

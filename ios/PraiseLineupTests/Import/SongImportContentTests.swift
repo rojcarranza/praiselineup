@@ -1,12 +1,14 @@
 // Add song reads a file by what is inside it, never by its name (PLS-1190, part read-by-content; spec proofs/tla/AddSongIntake.tla, rules 1, 3 and 8):
 // the same sheet reads the same under any file name and in any folder, a file that is no chord sheet is named and never saved, a Word file over
-// 25 MB is named without being opened, an RTF file with a picture stored as raw bytes keeps the words after it, a folder's files are all counted,
-// the Files picker offers every file, and the reading overlay tells a PDF, a picture or a folder from a text file by its first bytes. One sheet,
-// Amazing Grace, is written as each kind of file (`Support/ImportSampleFiles.swift`); the readers of each kind keep their own tests in SongImportTests.
+// 25 MB is named without being opened, an RTF file with a picture stored as raw bytes keeps the words after it, one that was cut off is named and
+// never holds up the rest, a folder's files are all counted, the Files picker offers every file, and the reading overlay tells a PDF, a picture or a
+// folder from a text file by its first bytes. One sheet, Amazing Grace, is written as each kind of file (`Support/ImportSampleFiles.swift`); the
+// readers of each kind keep their own tests in SongImportTests.
 
 import Foundation
 import Testing
 import UniformTypeIdentifiers
+import os
 
 @testable import PraiseLineup
 
@@ -74,6 +76,19 @@ private struct Scratch: ~Copyable {
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }
+}
+
+/// What `SongImport.read` gives, or nil when it has not ended after two minutes: a reader that never comes back cannot be stopped, so it gets a
+/// thread of its own, which is left behind.
+private func readInTime(_ picked: [URL]) -> [ImportCandidate]? {
+    let ended = DispatchSemaphore(value: 0)
+    let read = OSAllocatedUnfairLock<[ImportCandidate]?>(initialState: nil)
+    Thread.detachNewThread {
+        let candidates = SongImport.read(picked)
+        read.withLock { $0 = candidates }
+        ended.signal()
+    }
+    return ended.wait(timeout: .now() + 120) == .success ? read.withLock { $0 } : nil
 }
 
 /// The lines the review shows, as the approved design draws them (design-system add-song card).
@@ -390,6 +405,47 @@ private struct NotSheet: Sendable {
             #expect(c.song == nil, "\(label)")
             #expect(c.problems == [NotSaved.unreadable], "\(label)")
         }
+    }
+
+    // MARK: An RTF file that was cut off
+
+    /// Intent (issue #1546): "Importing an RTF file that was cut off partway ends with the file named as not readable, and the other files in
+    /// the same import are still offered." The system's reader never came back from one that ends inside its table of colors. Every cut of the
+    /// file is tried, from the first that still reads as RTF, beside one whole sheet, as a half-finished download leaves them in a folder.
+    @Test(arguments: [false, true])
+    func anRTFFileCutOffAnywhereIsNamedAndTheOtherFilesAreStillOffered(_ isPackage: Bool) throws {
+        let scratch = try Scratch()
+        let folder = try scratch.folder("Sunday")
+        let whole = isPackage ? try #require(ImportSampleFiles.rtfd.fileWrappers?["TXT.rtf"]?.regularFileContents) : ImportSampleFiles.rtf
+        #expect(whole.range(of: Data("expandedcolortbl".utf8)) != nil, "the sample has the table whose cut the reader never came back from")
+        let cuts = Array(#"{\rtf"#.count..<whole.count)
+        for cut in cuts {
+            if isPackage {
+                try scratch.write(whole.prefix(cut), named: "TXT.rtf", in: folder.appendingPathComponent("cut-\(cut).rtfd"))
+            } else {
+                try scratch.write(whole.prefix(cut), named: "cut-\(cut).rtf", in: folder)
+            }
+        }
+        try scratch.write(Sheet.rtf.data, named: "whole.rtf", in: folder)
+
+        let candidates = try #require(readInTime([folder]), "the import did not end")
+        let review = SongImport.review(candidates, existing: [])
+        #expect(review.songs.map(\.song.title) == ["Amazing Grace"])
+        #expect(review.songs.first?.files == ["whole.rtf"])
+        #expect(review.unreadable.count == cuts.count)
+        #expect(review.unreadable.allSatisfy { $0.problems == [NotSaved.unreadable] })
+    }
+
+    /// The same fault in a file that is not cut off: with the last color's `;` damaged, the reader never came back either.
+    @Test
+    func anRTFFileWhoseTableOfColorsIsDamagedIsReadForItsChords() throws {
+        let scratch = try Scratch()
+        var damaged = ImportSampleFiles.rtf
+        let table = try #require(damaged.range(of: Data("expandedcolortbl".utf8)))
+        let end = try #require(damaged.range(of: Data(";}".utf8), in: table.upperBound..<damaged.endIndex))
+        damaged[end.lowerBound] = UInt8(ascii: ":")
+        let candidates = try #require(readInTime([try scratch.write(damaged, named: "grace.rtf")]), "the import did not end")
+        #expect(candidates.first?.song?.chart.chords == ImportSampleFiles.chords)
     }
 
     // MARK: Rule 3: nothing brought is lost without a word
