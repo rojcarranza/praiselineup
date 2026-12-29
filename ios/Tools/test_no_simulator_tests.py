@@ -25,7 +25,7 @@ import check_no_simulator
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 
 SIMLESS = """#!/bin/sh
-echo "simless $* in=$PWD mode=$SIMLESS_MODE ask=$SIMLESS_PERMISSIONS team=${SIMLESS_TEAM:-none} disk=$SIMLESS_DISK_LIMIT_GB" >> "$PL_MARKS"
+echo "simless $* in=$PWD mode=$SIMLESS_MODE ask=$SIMLESS_PERMISSIONS team=${SIMLESS_TEAM:-none} disk=$SIMLESS_DISK_LIMIT_GB cache=$SIMLESS_COMPILATION_CACHE" >> "$PL_MARKS"
 case $1 in
   current) exit "${PL_STALE:-0}" ;;
   up) exit "${PL_BUILD_STATUS:-0}" ;;
@@ -109,7 +109,7 @@ class LauncherTests(unittest.TestCase):
         return done.returncode, marks, done.stderr
 
     def ran(self, words, disk="12"):
-        return f"simless {words} in={self.copy} mode=native ask=deny team=none disk={disk}"
+        return f"simless {words} in={self.copy} mode=native ask=deny team=none disk={disk} cache=worktree"
 
     def test_the_pinned_commit_is_built_once_though_a_newer_one_exists(self):
         status, marks, errors = self.run_script("test")
@@ -126,6 +126,10 @@ class LauncherTests(unittest.TestCase):
     def test_settings_from_outside_cannot_turn_signing_or_macos_questions_on(self):
         status, marks, errors = self.run_script("test", SIMLESS_MODE="dfi", SIMLESS_TEAM="ABCDE12345", SIMLESS_PERMISSIONS="ask")
         self.assertEqual((status, marks[-1]), (0, self.ran("test --no-build PraiseLineupTests")), errors)
+
+    def test_a_setting_from_outside_cannot_bring_back_the_compile_cache_that_clean_leaves(self):
+        status, marks, errors = self.run_script("test", PL_STALE="1", SIMLESS_COMPILATION_CACHE="shared")
+        self.assertEqual((status, marks[-2]), (0, self.ran("up --no-tests")), errors)
 
     def test_a_failed_test_run_fails_the_script(self):
         status, _, errors = self.run_script("test", PL_SIMLESS_STATUS="1")

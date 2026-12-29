@@ -27,6 +27,7 @@
       "PraiseLineupTests/KeepKeysOnScreenTests/testTheKeyboardStopsMinimizingTheKeysOnItsOwn": "the code it tests is compiled for a simulator only",
       "PraiseLineupTests/NotificationTests/testEachKindIsMutedOnItsOwnAndTheChoiceSurvivesARelaunch": "simless keeps settings saved under a fixed name from one test to the next",
       "PraiseLineupTests/NotificationTests/testThePhoneIsGivenToTheServerWithItsMutedKindsAgainWhenTheyChangeAndRemovedOnSignOut": "simless keeps settings saved under a fixed name from one test to the next",
+      "PraiseLineupTests/PastedPDFCleanupTests/testTheCopyIsGoneOnceTheReadEnds": "each new hidden app prepares the Mac's text recognition first, 14 to 19 s of the test's 20 s limit",
       "PraiseLineupTests/PictureSheetHandwritingTests/aHandwrittenPageReadsItsChordsDashRunsAndRepeatNotes(hand:)": "the Mac's text recognition reads the picture differently",
       "PraiseLineupTests/PictureSheetMacReadingTests/testALineReadAcrossThreeRowsIsReadAgainRowByRow": "the Mac's text recognition reads the picture differently",
       "PraiseLineupTests/PictureSheetTests/testPagesScannedTogetherAreReadAsOneSong": "macOS keeps a program without permission out of the iCloud Drive song folder, so it would always skip",

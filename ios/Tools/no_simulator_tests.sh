@@ -40,6 +40,8 @@ case $command in test | results | clean) ;; *) usage ;; esac
 export SIMLESS_MODE=native
 # Letting requests through would show macOS's own microphone and notification questions on the person's screen.
 export SIMLESS_PERMISSIONS=deny
+# Its default is one compile cache for all working copies, which its clean leaves behind. This one goes with the working copy's builds.
+export SIMLESS_COMPILATION_CACHE=worktree
 unset SIMLESS_ROOT SIMLESS_TEAM SIMLESS_COVERAGE_DIR
 
 # Everything simless keeps for all working copies together. Over it, the least recently used one's builds go first.

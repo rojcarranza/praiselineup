@@ -63,13 +63,14 @@ It uses [simless](https://github.com/abacusai/simless), which marks the app's iO
 The first run on a Mac fetches the one commit the script pins and builds it into `~/Library/Caches/praiselineup/simless`.
 
 - It signs ad hoc, so it uses no signing identity and no keychain; the script fixes that mode, and refuses the app's permission questions so none shows on the Mac's screen.
-- `.simless.json` holds the settings, and under `tests.simulatorOnly` each test that needs a simulator, with its reason: chart text widths, picture reading, purchases, the tuner's audio session, settings kept under a fixed name, code compiled for a simulator only, and songs read from iCloud Drive.
+- `.simless.json` holds the settings, and under `tests.simulatorOnly` each test that needs a simulator, with its reason: chart text widths, picture reading and how long it takes to start, purchases, the tuner's audio session, settings kept under a fixed name, code compiled for a simulator only, and songs read from iCloud Drive.
   `ios/Tools/check_no_simulator.py` fails a row that names no test or gives no reason.
 - The slow unit tests always skip, since the settings that ask for them do not reach a unit test there; the script says so when the branch touches their code.
 - A test that fails among the others and passes when run alone is reported as `flaky` and does not fail the run.
 - On a busy Mac, macOS can hold a hidden app in the background band until the run ends with "timed out waiting for response".
   `ios/Tools/wake_test_apps.py` runs beside the tests and lifts this working copy's apps out of it.
 - simless keeps its builds in `~/Library/Caches/simless`, at most 12 GB for all working copies together (`PL_SIMLESS_DISK_GB` sets another limit), where the least recently used go first.
+  Each working copy has its own compile cache there, not simless's shared one, so its builds and cache go together.
   `no_simulator_tests.sh clean` stops this working copy's apps and deletes its builds, and a task's first run registers that to happen when the task closes.
 - Run simless through the script, never `simless up` or `simless test all` by hand: those also build the packages' own tests, which leaves a copy of each package's module that later app builds read and do not renew, so the app stops compiling after a package changes.
   `clean` removes it.
