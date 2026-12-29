@@ -71,7 +71,7 @@ extension Store {
         let id = state.currentSongID(session.song.id)
         session.follow(id: id)
         let own = session.saved.song.own == true
-        guard session.isGone(stored: song(id)), var mine = own ? deletedMarkup[id] : state.markup(on: id, removed: session.opening.song) else { return false }
+        guard session.isGone(stored: song(id)), var mine = own ? deletedMarkup[id] : state.markup(on: id) else { return false }
         addTarget = editorTarget(editing: session.saved.song, picked: nil)
         guard canAddNewSong else { return false }
         var settings = mine.prefs ?? SongPrefs()
