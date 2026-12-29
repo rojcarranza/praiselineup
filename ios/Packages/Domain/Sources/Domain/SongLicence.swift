@@ -11,6 +11,9 @@ public struct SongLicence: Codable, Hashable, Sendable {
     public var licensor: String
     /// When the licence ends; nil while it runs until the owner ends it.
     public var until: Date?
+    /// Which saved version of the song this copy is. A key sent for the song names it, so the server can tell a key that counts from a name
+    /// corrected since. nil on a copy an older app saved.
+    public var version: Int?
 
     /// The feature switch the catalog follows (TECH-SPEC section 13): off until the owner turns it on, for their own church first.
     public static let switchKey = "licensed-catalog"
@@ -25,9 +28,10 @@ public struct SongLicence: Codable, Hashable, Sendable {
         return String(localized: "Licensed from \(licensor) for churches using PraiseLineup until \(day)")
     }
 
-    public init(licensor: String, until: Date? = nil) {
+    public init(licensor: String, until: Date? = nil, version: Int? = nil) {
         self.licensor = licensor
         self.until = until
+        self.version = version
     }
 }
 

@@ -145,7 +145,7 @@ extension SavedState {
     static func song(from dto: SongDTO, keeping local: Song? = nil) -> Song {
         var credits = [dto.writers, dto.copyright, dto.publisher].filter { !$0.isEmpty }
         if let n = dto.ccliSongNumber, !n.isEmpty { credits.append("CCLI Song #\(n)") }
-        let licence = dto.licensor.flatMap { $0.isEmpty ? nil : SongLicence(licensor: $0, until: dto.licensedUntil) }
+        let licence = dto.licensor.flatMap { $0.isEmpty ? nil : SongLicence(licensor: $0, until: dto.licensedUntil, version: dto.version) }
         if let licence { credits.append(licence.creditLine) }
         return Song(
             id: dto.id.uuidString, title: dto.title, artist: dto.artist.isEmpty ? dto.writers : dto.artist,
@@ -405,10 +405,11 @@ extension SavedState {
     /// `id` is the song's where it may have a corrected key name the server does not have yet.
     func prefBody(_ p: SongPrefs, of id: String? = nil) -> PrefBody {
         PrefBody(
-            viewKey: id.map { id in p.key.map { serverKey($0, of: id) } } ?? p.key, capo: p.capo, lyricsOnly: p.lyricsOnly, textSize: p.size, fitOn: p.fit,
-            columns: p.columns == 0 ? "auto" : String(p.columns), showNotes: p.showNotes, practiceTempo: p.practiceBpm,
-            chordMarks: p.isUnsent(.marks) ? p.marks ?? [] : nil, addedChords: p.isUnsent(.addedChords) ? p.addedChords ?? [] : nil,
-            showDiagrams: p.showDiagrams, progress: p.isUnsent(.progress) ? p.progress?.rawValue ?? "" : nil)
+            viewKey: id.map { id in p.key.map { serverKey($0, of: id) } } ?? p.key, songVersion: p.key == nil ? nil : id.flatMap(ownCatalogKeyVersion),
+            capo: p.capo, lyricsOnly: p.lyricsOnly, textSize: p.size, fitOn: p.fit, columns: p.columns == 0 ? "auto" : String(p.columns),
+            showNotes: p.showNotes, practiceTempo: p.practiceBpm, chordMarks: p.isUnsent(.marks) ? p.marks ?? [] : nil,
+            addedChords: p.isUnsent(.addedChords) ? p.addedChords ?? [] : nil, showDiagrams: p.showDiagrams,
+            progress: p.isUnsent(.progress) ? p.progress?.rawValue ?? "" : nil)
     }
 
     mutating func applyPref(_ dto: PrefDTO) { applyPref(dto, to: dto.songID.uuidString) }

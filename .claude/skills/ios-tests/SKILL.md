@@ -35,7 +35,7 @@ UI tests use the unit test command with `-only-testing:PraiseLineupUITests`, or 
   It runs the backend at the commit `ios/Tools/backend-commit` pins, checked out into a scratch clone of its own, so the source clone's branch does not matter; raise the pin in the pull request that needs a newer backend.
   With `PL_BACKEND_DIR` set it uses that checkout as it is, and stops when it is on a branch behind its `origin/main`, since such a clone lacks routes the tests need: update the clone, or set `PL_ALLOW_STALE_BACKEND=1` to test it as it is.
   They never use the shared test server, which holds the church's songs.
-  For `OwnerAdminUITests` and `LicensedCatalogUITests`, also set `TEST_RUNNER_PL_OWNER_ID=<test id>` and start the server with `OWNER_APPLE_USER_ID=test:<test id>`.
+  For `OwnerAdminUITests`, `LicensedCatalogUITests` and the catalog key test of `SyncLiveTests`, also set `TEST_RUNNER_PL_OWNER_ID=<test id>`: the script starts the server with `OWNER_APPLE_USER_ID=test:<test id>`.
   `PushDeliveryUITests` needs its environment variables, and `TwoDeviceJourney` needs its phases.
   Without them they skip, which is not a pass.
 - Screenshot harnesses (`ChartStateScreenshots`, `SundayStageScreenshots`, `TeamToolsScreenshots`, `EditorScreenshots`) run in one of three modes: `PL_SHOTS_DIR=<folder>` to photograph each state once into that folder; `PL_SHOTS_BASELINES=check` to photograph each steady state in four looks (light and dark, default and largest text sizes) and compare with approved pictures in `ios/ShotBaselines`; `PL_SHOTS_BASELINES=record` to write new approved pictures there.

@@ -8,8 +8,9 @@
 // their own part, only their own post as theirs and a block for the other account alone, and three leaders in stage mode on one date, where
 // a page turn or tap that waited on the phone, or another leader's late exit, neither takes over nor ends the next leader's set, and a date
 // keeping the key, tempo and time it was planned with after its songs change, and its chords after the name of a song's key is corrected,
-// and a leader's setlist, tempo, note and parts reaching the server after another leader removed what they name; skipped when no local
-// server is named or it is unreachable; it never uses the shared test server)
+// and a leader's setlist, tempo, note and parts reaching the server after another leader removed what they name, and, in
+// `SyncLiveTests+CatalogKeys`, a licensed song's key keeping its chords when the owner corrects its name while the key is on its way, which
+// needs an owner's id too; skipped when no local server is named or it is unreachable; it never uses the shared test server)
 
 import PencilKit
 import StarterSongs
@@ -24,7 +25,7 @@ import XCTest
 /// when no local server is named or it cannot be reached, and each run uses its own people and church.
 @MainActor
 final class SyncLiveTests: XCTestCase {
-    private struct Person {
+    struct Person {
         var store: Store
         var account: AccountModel
         var engine: SyncEngine
@@ -36,7 +37,7 @@ final class SyncLiveTests: XCTestCase {
         ProcessInfo.processInfo.environment["PL_SYNC_SERVER"].flatMap(URL.init(string:)) ?? URL(string: "http://127.0.0.1:1")!
     }
 
-    private func requireLocalServer() async throws {
+    func requireLocalServer() async throws {
         let address = ProcessInfo.processInfo.environment["PL_SYNC_SERVER"] ?? ""
         try XCTSkipIf(address.isEmpty, "PL_SYNC_SERVER is not set; run these through ios/Tools/with_local_server.sh")
         var health = URLRequest(url: Self.server.appendingPathComponent("health"), timeoutInterval: 25)
@@ -51,11 +52,11 @@ final class SyncLiveTests: XCTestCase {
 
     /// Each phone's clock stands still, so it syncs only when a test says so. On the real clock the round an edit asks for 1.5 seconds later
     /// can come while another phone saves on a busy Mac, and the phone has then read a change the test says it has not.
-    private func person(_ tag: String) -> Person {
+    func person(_ tag: String, session: URLSession = .shared) -> Person {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-live-\(UUID().uuidString)", isDirectory: true)
         dirs.append(dir)
         let store = Store(directory: dir)
-        let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: Self.server)
+        let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: Self.server, session: session)
         return Person(store: store, account: account, engine: SyncEngine(store: store, account: account, clock: ManualClock()))
     }
 

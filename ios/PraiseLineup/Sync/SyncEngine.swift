@@ -209,8 +209,8 @@ final class SyncEngine {
             // The dates' keys follow a corrected name out, so they are read right before it goes: a key a teammate saved meanwhile is corrected,
             // not taken back (KeyNameCorrection.tla, TeammatesKeyStays).
             if g.on({ $0.state.sendsCorrectedNameNext }) == true { try await pull(g, full: false) }
-            // A key on a catalog song may count from a name the owner corrected since, so the name is read before the first one goes. A
-            // correction that comes after that is put right by the pull that ends the round.
+            // A key on a catalog song may count from a name the owner corrected since, so the name is read before the first one goes. The
+            // server puts right a key that a later correction crosses (`songVersion`).
             if !readCatalog, g.on({ $0.state.sendsCatalogKeyNext }) == true {
                 try await pull(g, full: false, needsCatalog: true)
                 readCatalog = true
@@ -244,10 +244,7 @@ final class SyncEngine {
             guard SavedState.isServerID(id), let (sent, body) = g.on({ ($0.prefs(id), $0.state.prefBody($0.prefs(id), of: id)) }) else { return }
             do {
                 let _: PrefDTO = try await api.value(.put, "\(path)/songs/\(id)/prefs", body: body)
-                g.on {
-                    $0.prefsSettled(id, sent)
-                    if body.viewKey != nil { $0.ownKeySent(for: id) }
-                }
+                g.on { $0.prefsSettled(id, sent) }
             } catch let error as APIError where error.refusesChange {
                 g.on { $0.prefsSettled(id, sent) }
                 throw error
@@ -292,7 +289,7 @@ final class SyncEngine {
                 guard let key else { return }
                 // This route refuses a key written with ♭ or ♯, and a refused change is dropped.
                 guard let named = g.on({ $0.state.serverKey(key, of: songID) }) else { return }
-                let body = KeyBody(key: KeyNames.chordPro(named))
+                let body = KeyBody(key: KeyNames.chordPro(named), songVersion: g.on { $0.state.catalogVersion(of: songID) } ?? nil)
                 let _: LineupSongDTO = try await api.value(.put, "\(date)/songs/\(lineupSongID)/key", body: body)
                 g.on { $0.keysSent(on: id) }
             }
@@ -555,7 +552,7 @@ final class SyncEngine {
 
     /// Asks for what changed, and for the catalog on a full refresh or where the answer holds a catalog song's key: the key counts from a name
     /// that only the catalog has (`SavedState+CatalogKeys`). A name corrected between the two requests would put one of them before the
-    /// correction and the other after, so both are asked again until the name stays. `catalog` is nil where it was not read. A read that
+    /// correction and the other after, so both are asked again until the version stays. `catalog` is nil where it was not read. A read that
     /// fails keeps what the phone holds, unless a key needs it: then the round stops, as it does for `/changes`.
     private func readChanges(_ g: GroupScope, at path: String, full: Bool, needsCatalog: Bool) async throws -> (changes: ChangesDTO, catalog: [SongDTO]??) {
         var changes: ChangesDTO = try await api.value(.get, path)
@@ -566,32 +563,37 @@ final class SyncEngine {
             if needsCatalog || brings { throw error }
             return (changes, nil)
         }
-        var names = g.on { $0.state.catalogKeyNames } ?? [:]
-        while let read = catalog, SavedState.movesCatalogName(read, from: names) {
-            for song in read { names[song.id.uuidString] = KeyNames.normalized(song.key) }
+        var versions = g.on { $0.state.catalogVersions } ?? [:]
+        // A song this phone never held matters only where the answer holds a key on it.
+        func changedMeanwhile(_ read: [SongDTO]) -> Bool {
+            let withKeys = changes.songsWithKeys
+            return read.contains { song in versions[song.id.uuidString].map { $0 != song.version } ?? withKeys.contains(song.id.uuidString) }
+        }
+        while let read = catalog, changedMeanwhile(read) {
+            for song in read { versions[song.id.uuidString] = song.version }
             changes = try await api.value(.get, path)
             catalog = try await readCatalog(g)
         }
         return (changes, .some(catalog))
     }
 
-    /// Whether the owner corrected the name of a catalog song's key since this phone took it.
-    private func isCatalogNameMoved(_ g: GroupScope) async throws -> Bool {
+    /// Whether the owner saved a catalog song since this phone took it, which may have corrected its key's name.
+    private func isCatalogSaved(_ g: GroupScope) async throws -> Bool {
         guard let catalog = try await readCatalog(g) else { return false }
-        return g.on { SavedState.movesCatalogName(catalog, from: $0.state.catalogKeyNames) } == true
+        return g.on { SavedState.isCatalogSaved(catalog, since: $0.state.catalogVersions) } == true
     }
 
     /// The catalog of a group that is not open. A name corrected there comes with the rest of that group, whose keys count from it, and so do
     /// the dates its list left out for a key that may count from another name (`Store.applyParkedDates`).
     private func pullClosedCatalog(_ g: GroupScope) async throws {
-        func isMoved(_ catalog: [SongDTO]?) -> Bool { g.on { SavedState.movesCatalogName(catalog ?? [], from: $0.state.catalogKeyNames) } == true }
+        func isSaved(_ catalog: [SongDTO]?) -> Bool { g.on { SavedState.isCatalogSaved(catalog ?? [], since: $0.state.catalogVersions) } == true }
         var catalog = try await readCatalog(g)
-        if g.on({ $0.state.sync?.dateList == .asked }) == true || isMoved(catalog) {
+        if g.on({ $0.state.sync?.dateList == .asked }) == true || isSaved(catalog) {
             try await pull(g, full: false, needsCatalog: true)
             if g.isSignInCurrent() { store.mutate { $0.listParkedDates() } }
             catalog = try await readCatalog(g)
-            // Corrected once more since: its keys are not here yet, so the next full refresh takes both.
-            guard !isMoved(catalog) else { return }
+            // Saved once more since: its keys are not here yet, so the next full refresh takes both.
+            guard !isSaved(catalog) else { return }
         }
         let switchOn = catalogSwitch(g.id)
         g.on { $0.applyCatalog(catalog, switchOn: switchOn) }
@@ -830,8 +832,8 @@ final class SyncEngine {
                     guard let song = UUID(uuidString: e.songID) else { return nil }
                     return LineupSongBody(
                         id: e.lineupSongID.flatMap { UUID(uuidString: $0) }, songID: song, setIndex: e.set ?? 0,
-                        key: e.key.map { s.state.serverKey($0, of: e.songID) }, tempo: e.bpm,
-                        timeSignature: e.time, notes: ReferenceLink.serverNotes(note: e.note, links: e.links))
+                        key: e.key.map { s.state.serverKey($0, of: e.songID) }, songVersion: e.key == nil ? nil : s.state.catalogVersion(of: e.songID),
+                        tempo: e.bpm, timeSignature: e.time, notes: ReferenceLink.serverNotes(note: e.note, links: e.links))
                 }
                 return (songs, s.state.services?.first { $0.id == sid }?.lineup.keepsPublishedOnSend == true)
             })
@@ -903,7 +905,7 @@ final class SyncEngine {
             let asked = account.reads.ask()
             let sundays: [DateDTO] = try await api.value(.get, "\(g.path)/sundays")
             // A catalog song's key in the list counts from the name the catalog has by now: one corrected since `/changes` is read with it again.
-            if g.on({ $0.state.bringsCatalogKeys(in: sundays) }) == true, try await isCatalogNameMoved(g) {
+            if g.on({ $0.state.bringsOtherCatalogKeys(in: sundays) }) == true, try await isCatalogSaved(g) {
                 return try await pull(g, full: full, keepsSince: keepsSince, needsCatalog: true)
             }
             // An answer overtaken by a newer one is left out, and the list stays due unless that one brought it.

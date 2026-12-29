@@ -432,9 +432,10 @@ The orders with `keyname` correct the name of the song's key, and compare the ch
 `KeyNameCorrection` holds that for two leaders' phones and a member's, one or two corrections, a lost answer, a change of the date's setlist or its key, a change of the chords, and a teammate's save that asks whose version to keep, also where a phone reads the group while another one is open.
 It does not hold while a correction is on its way: the song and each date's key are separate saves, so between the two, a leader's phone that reads and then changes the date's setlist sends the key by its old name (the run `KeyNameCorrection-today-read-between`).
 `CatalogKeyName` states the same for a song of the licensed catalog, whose name only the owner corrects, and where the server moves every date's key and every person's own key in the same save.
-It holds for two phones, one or two corrections, a key picked and a setlist changed at any moment, and a lost answer, on two conditions, since a request does not say which name its key counts from.
-When a key crossed a correction on its way and its phone has not put it right yet, no other leader's phone may read that key and send a setlist changed there after it was put right, and the owner may not correct the name once more (the runs `CatalogKeyName-today-setlist-sent-whole` and `CatalogKeyName-today-corrected-again`).
+It holds for two phones, up to two corrections, up to two picked keys and one setlist change at any moment, and in a run of its own a lost answer.
+It rests on each sent key naming the version of the song it counts from, which the server moves by every correction since (`songVersion`); a key an older app sends names none, and the server keeps it as sent.
 The orders in `R6.txt` that start with `catalog` tie it to the app, for a date's key and a person's own.
+The full run asks the real server, in `SyncLiveTests.testACatalogKeyOnItsWayThroughACorrectionKeepsItsChordsOnTheServer`.
 The spec leaves out the group's whole date list and a group that is not open, which those orders play too.
 A leader whose app is older still sends a setlist's song without the values that were the song's own when that phone read it, and the server fills in the song's new ones, so a date is sure to keep its plan only once every leader has updated and synced once.
 The replay makes the calls the screens make, and does not reach the screens' own lines or the real server's code.

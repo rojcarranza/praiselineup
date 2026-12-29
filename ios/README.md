@@ -222,7 +222,7 @@ If a finding is not a secret, put `secret-scan:allow` on its line or add `<rule>
   Suites that need set-up:
   - `MicrophoneListenUITests` listens through the Mac's microphone, so it runs only with `TEST_RUNNER_PL_LIVE_MICROPHONE=1` and skips otherwise.
   - `PushDeliveryUITests` runs on request and needs `PL_PUSH_SERVER` (`TEST_RUNNER_PL_PUSH_SERVER` for `xcodebuild`), a server that has Apple's key.
-  - `OwnerAdminUITests` and `LicensedCatalogUITests` run with `TEST_RUNNER_PL_OWNER_ID=<test id>` through `ios/Tools/with_local_server.sh`, against a server started with `OWNER_APPLE_USER_ID=test:<test id>`; the catalog one needs a server that has the catalog routes.
+  - `OwnerAdminUITests`, `LicensedCatalogUITests` and the catalog key test of `SyncLiveTests` run with `TEST_RUNNER_PL_OWNER_ID=<test id>` through `ios/Tools/with_local_server.sh`, which starts the server with `OWNER_APPLE_USER_ID=test:<test id>`; the catalog ones need a server that has the catalog routes.
   - The unit suites that read the church's real SongSelect folder take its path from `PL_WORSHIP_CHORDS` and skip where the folder is absent or the run cannot list it within 30 seconds (macOS has not allowed it iCloud Drive), as does `ScanChordSheetUITests` for the Other Sources folder. `RealSheetFoldersTests` fails on the owner's Mac where either folder has moved.
   The Shortcut and widget: see the comment at the top of `StageShortcutTests.swift`.
 

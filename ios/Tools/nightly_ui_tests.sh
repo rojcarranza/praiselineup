@@ -701,7 +701,7 @@ need_server=""
 for st in phones ipad live journey; do wanted $st && need_server=1; done
 if [ -n "$need_server" ]; then
   log "starting the local server"
-  # OwnerAdminUITests and LicensedCatalogUITests need the server to treat this id as its owner (with_local_server.sh reads it).
+  # OwnerAdminUITests, LicensedCatalogUITests and a live sync test need the server to treat this id as its owner (with_local_server.sh reads it).
   export TEST_RUNNER_PL_OWNER_ID="nightly-owner-$$-$(date +%s)"
   serve server
   spid=$!
