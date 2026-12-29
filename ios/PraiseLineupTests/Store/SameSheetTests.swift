@@ -197,14 +197,14 @@ final class SameSheetTests: SyncTestCase {
     /// The song as the server keeps it, with its CCLI number, or as a sheet left it that the server has not taken yet.
     private func heldSong(numbered: Bool, archived: Bool = false) -> Song {
         var song = sheet(numbered ? "4A0DB1BB-1B66-40CF-BFFC-636ED1A59F03" : "cho-eveningsong", first)
-        if numbered { song.credits = ["CCLI Song #22025"] }
+        if numbered { song.chordPro = "{ccli: 22025}\n" + song.chordPro }
         if archived { song.archived = true }
         return song
     }
 
     private func incoming(numbered: Bool) -> Song {
         var song = sheet(numbered ? "ccli-22025" : "cho-eveningsong", second)
-        if numbered { song.credits = ["CCLI Song #22025"] }
+        if numbered { song.chordPro = "{ccli: 22025}\n" + song.chordPro }
         return song
     }
 
