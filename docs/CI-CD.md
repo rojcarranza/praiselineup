@@ -100,6 +100,8 @@ Tests of the scripts:
 - `python3 ios/Tools/test_compare_screenshots.py`
 - `python3 ios/Tools/test_booted_simulators.py`
 - `python3 ios/Tools/test_one_place_per_task.py`
+- `python3 ios/Tools/test_unused_simulators.py`
+- `python3 ios/Tools/test_simulator_stand_ins.py`
 - `python3 ios/Tools/test_run_without_udid.py`
 - `python3 ios/Tools/test_project_settings.py`
 - `python3 ios/Tools/test_run_cost.py`

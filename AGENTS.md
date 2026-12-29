@@ -106,7 +106,8 @@ Each task runs on its own simulator, named `PL-<task id> <device>`, so parallel 
 The prefix, devices and other names the scripts use are in `ios/Tools/ios_project.sh`; measured costs and the steps another app takes are in `docs/IOS-RUNS.md`.
 The approved-picture check's `compare_screenshots.sh --two` also uses a second one, which counts toward the two below.
 It stays booted after a run, since a boot costs several cores for most of a minute and a booted simulator that waits costs almost no processor time, though it holds its memory.
-The next `run` or `up` of any task, or the full run's speed stage before it measures, shuts down a simulator that has waited 10 minutes.
+The next `run` or `up` of any task, or the full run's speed stage before it measures, shuts down a simulator that has waited 10 minutes, and a run that waits in the Mac's line for processors or memory shuts down every simulator that only waits after about 30 seconds.
+A task simulator that no `run` or `up` has used for 24 hours is deleted at the next `run` or `up` of any task, though its own task is open; that task's next run makes a new one.
 At most two task simulators run at once on a Mac, those of other apps that use these scripts included: a third `run` or `up` shuts down the one that has waited longest, or, when none waits, waits in line.
 While another task waits in that line, a task keeps one simulator, and its next run joins the end of the line even when its simulator is still booted.
 `ios/Tools/task_simulator.sh` does the work:
@@ -119,6 +120,8 @@ While another task waits in that line, a task keeps one simulator, and its next 
 2. A run that needs the Mac's processors and memory line gives `run` its sizes, and is never put inside `infinitary-load-axi run` itself: `sh ios/Tools/task_simulator.sh run --processors <n> --memory-mib <n> -- xcodebuild ...`.
    The script waits for a simulator place first and only then in the line, so it holds no memory there while another task has the place.
    The sizes are those of the table in "Build and test", which count the simulator.
+   Put a time limit on the test, never around the wait: give the shell command that holds `run` its longest limit, in the background, and limit the tests after the `--` (`-test-timeouts-enabled YES -default-test-execution-time-allowance <seconds>`).
+   A run's end wakes the task, so do not look again and again: a waiting run prints how many live runs are ahead, and one later look, set by that number, is enough.
 3. Leave the simulator when the task finishes; it goes once it has waited 10 minutes and another run starts or the full run measures a speed, and a later task deletes it.
    The script never shuts down or deletes a simulator a build or test is using, and never shuts down one `up` booted to make room: run `down` when the work by hand is done.
    Never shut down, delete or run tests on `PL-gate iPhone 18 Pro` or the stock simulators.

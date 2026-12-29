@@ -113,12 +113,41 @@ at_front() {
   [ -z "$ahead" ]
 }
 
+# Says how many live runs this command waits for, when that changed: those that came before it, and the one at the front when this one
+# took its place back ahead of that. A stopped command's ticket says so in place of its process, which sh's own kill -0 would take for one
+# that runs; an ended command's names a process that is gone.
+say_ahead() {
+  count=0
+  lock
+  for waiting in "$line"/[0-9]*; do
+    number=${waiting##*/}
+    [ "$number" -lt "$ticket" ] || [ "$number" = "$ahead" ] || continue
+    read -r id where < "$waiting" || continue
+    if [ "$id" != stopped ] && kill -0 "$id" 2> /dev/null; then
+      count=$((count + 1))
+    fi
+  done
+  unlock
+  # The one to wait for may have ended since at_front found it.
+  if [ "$count" -le 1 ]; then
+    say_waiting "1 run is ahead"
+  else
+    say_waiting "$count runs are ahead"
+  fi
+}
+
 # Returns once this command is at the front of the line.
 wait_for_turn() {
+  # lockf takes whole seconds.
+  look=${poll%.*}
+  [ "${look:-0}" -ge 1 ] || look=1
   until at_front; do
-    say_waiting "another run is ahead"
+    say_ahead
     if [ "$ahead" -lt "$ticket" ]; then
-      lockf -k -n -s "$line/$ahead" true 8>&- || true
+      # Goes on at once when the nearest one ahead ends, and counts again meanwhile, as another may end first.
+      until lockf -k -n -s -t "$look" "$line/$ahead" true 8>&- || [ ! -e "$line/$ahead" ]; do
+        say_ahead
+      done
     else
       # That one may step back and keep its ticket.
       sleep "$poll" 8>&-

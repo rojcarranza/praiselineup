@@ -217,7 +217,7 @@ class PlaceBeforeTheMacsLine(LineOfRuns):
         self.shuts_down(OPEN_UDID)
         self.wait_for_asks(2, second)
         open(first_ends, "w").close()
-        self.assertIn("another run is ahead", first.stderr.readline())
+        self.assertIn("1 run is ahead", first.stderr.readline())
         open(second_in, "w").close()
         for run in (first, second):
             self.assert_ends(run)
@@ -237,7 +237,7 @@ class PlaceBeforeTheMacsLine(LineOfRuns):
         front = self.start("run", TASK, *self.SIZES, *self.PROGRAM)
         self.assertIn("these are running", front.stderr.readline())
         behind = self.start("run", LAST_ID, *self.PROGRAM)
-        self.assertIn("another run is ahead", behind.stderr.readline())
+        self.assertIn("1 run is ahead", behind.stderr.readline())
         self.shuts_down(OPEN_UDID)
         self.assertEqual(front.wait(timeout=60), 143)
         self.assertEqual(behind.stdout.readline(), "started\n")
@@ -251,7 +251,7 @@ class PlaceBeforeTheMacsLine(LineOfRuns):
         self.assertIn("these are running", front.stderr.readline())
         self.env["INFINITARY_LOAD_HOLD"] = HOLD
         inside = self.start("run", LAST_ID, *self.PROGRAM)
-        self.assertIn("another run is ahead", inside.stderr.readline())
+        self.assertIn("1 run is ahead", inside.stderr.readline())
         self.shuts_down(OPEN_UDID)
         self.assertEqual(inside.stdout.readline(), "started\n")
         self.assertEqual(self.boots(), [LAST_UDID])
@@ -319,7 +319,7 @@ class OneRunOnASimulator(LineOfRuns):
         first = self.start("run", TASK, *self.PROGRAM)
         self.assertIn("these are running", first.stderr.readline())
         second = self.start("run", TASK, *self.PROGRAM)
-        self.assertIn("another run is ahead", second.stderr.readline())
+        self.assertIn("1 run is ahead", second.stderr.readline())
         self.shuts_down(OPEN_UDID)
         self.assertEqual(first.stdout.readline(), "started\n")
         self.assertEqual(second.stderr.readline(), self.USING)
@@ -352,7 +352,7 @@ class StoppedWaits(LineOfRuns):
         os.killpg(process.pid, sent)
         process.wait(timeout=60)
 
-    def waits(self, command, task, *options, says="another run is ahead"):
+    def waits(self, command, task, *options, says="1 run is ahead"):
         process = self.start(command, task, *options)
         self.assertIn(says, process.stderr.readline())
         return process
@@ -365,7 +365,7 @@ class StoppedWaits(LineOfRuns):
                 program = () if command == "up" else self.PROGRAM
                 front = self.waits("run", CLOSED_ID, *self.PROGRAM, says="these are running")
                 first_try = self.waits(command, TASK, *sizes, *program)
-                behind = self.waits("run", LAST_ID, *self.PROGRAM)
+                behind = self.waits("run", LAST_ID, *self.PROGRAM, says="2 runs are ahead")
                 self.stopped(first_try, sent)
                 again = self.start(command, TASK, *sizes, *program)
                 again.stderr.readline()  # it stands in the line now
@@ -436,7 +436,7 @@ class StoppedWaits(LineOfRuns):
             time.sleep(0.05)
         again = self.start("run", TASK, *self.PROGRAM)
         self.assertEqual(again.stderr.readline(), self.PLACE_BACK)
-        self.assertIn("another run is ahead", again.stderr.readline())
+        self.assertIn("1 run is ahead", again.stderr.readline())
         open(boots, "w").close()
         self.assertEqual(behind.stdout.readline(), "started\n")
         self.assertEqual(self.boots(), [LAST_UDID])
@@ -520,7 +520,7 @@ class TwoApps(LineOfRuns):
         self.assertEqual(ours.stdout.readline(), "started\n")
         third = self.start("run", TASK, *self.PROGRAM)
         self.assertEqual(third.stderr.readline(),
-                         "waiting in line: at most 2 task simulators run at once on this Mac, and these are running: "
+                         "waiting in line: no run is ahead, but at most 2 task simulators run at once on this Mac, and these are running: "
                          f"PL-{BUSY_ID} iPhone 18 Pro, DEMO-{self.DEMO_ONE} iPhone 18 Pro\n")
         self.assertEqual(self.boots(), [self.ONE_UDID, BUSY_UDID])
         self.assert_ends(demo)
@@ -537,7 +537,7 @@ class TwoApps(LineOfRuns):
         front = self.demo(self.start, "run", self.DEMO_ONE, *self.PROGRAM)
         self.assertIn("these are running", front.stderr.readline())
         behind = self.start("run", TASK, *self.PROGRAM)
-        self.assertEqual(behind.stderr.readline(), "waiting in line: another run is ahead\n")
+        self.assertEqual(behind.stderr.readline(), "waiting in line: 1 run is ahead\n")
         self.shuts_down(OPEN_UDID)
         self.assertEqual(front.stdout.readline(), "started\n")
         self.assertIn(f"DEMO-{self.DEMO_ONE} iPhone 18 Pro", behind.stderr.readline())

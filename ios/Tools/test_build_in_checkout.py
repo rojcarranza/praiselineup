@@ -20,6 +20,7 @@ import unittest
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = ("build_in_checkout.sh", "gate_unit_tests.sh", "make_gate_simulator.sh", "task_simulator.sh", "one_place_per_task.sh", "simulator_line.sh",
+           "unused_simulators.sh",
            "remove_app.sh", "close_pasteboard_link.sh", "keep_keys_on_screen.sh", "ios_project.sh", "store_look.sh", "compare_screenshots.sh",
            "with_share_page.sh", "with_local_server.sh")
 UDID = "8103A495-CFBE-40FF-89D0-418FE5CE2685"

@@ -158,6 +158,9 @@ The first `start` of a release downloads it into `~/Library/Caches/praiselineup/
   Between `run`s without `up`, another task may shut the simulator down to make room, so never do work by hand on one only `run` left booted.
 - `run` leaves the simulator booted and records when it ended, in `~/Library/Caches/praiselineup/booted-simulators`.
   The next `run` or `up` of any task, another app's included, shuts down one that has waited 10 minutes, and one that finds both places taken shuts down the longest-waiting one at once.
+  While a run with sizes waits in the Mac's line, it shuts down every simulator that only waits, its own too, from about 30 seconds after it joined, since each holds gigabytes that a waiting run needs (`ios/Tools/unused_simulators.sh`).
+  It looks again every few seconds, so one whose run ends meanwhile goes too; one a build, test or `up` uses never does.
+  A run put inside `infinitary-load-axi run` by hand, or a heavy run that uses no simulator, frees none while it waits.
   Otherwise only `expire`, which the full run's speed stage runs before it measures (`mac_quiet.py`), shuts down one that has waited that long, so the last one stays booted until the next start or such a look; `sweep` frees it.
   A booted simulator carries over what the last run left in it: when tests fail in a way that looks like that, run `down` and try again.
 - One `run` at a time uses a simulator: a second one for it prints `waiting in line: another run is using` and its name, and starts once the first has ended, so it never removes the app the first is testing.
@@ -171,17 +174,27 @@ The first `start` of a release downloads it into `~/Library/Caches/praiselineup/
   The script reads the task id from the working copy's folder name, else from an `fm/task-<id>` branch.
 - A simulator counts as in use only while an xcodebuild, xctest or UI test runner program runs on it, or while a `task_simulator.sh run` holds it, from before its boot until the run ends, steps between programs included, or an `up` is still booting it, and the script never shuts down or deletes one that is.
   A run that only waits in a line does not count, though its command line already names the simulator, so `down` and `sweep` shut its simulator down.
+- `run` and `up` also delete a `PL-<task id>` simulator that no `run` or `up` has used for 24 hours, though its task is still open, and print `deleted` with its name; its task's next run makes a new one from the base, about a minute's work.
+  The time counts from when it last booted or shut down.
+  They never delete one that is in use or that `up` booted, the simulator they are about to use, a base, a `PL-gate` or a stock simulator.
+  So keep nothing in a simulator that a later day needs.
 - When the script cannot read the simulator list, or the list leaves out a simulator the Mac's device set holds, `run`, `up`, `down` and `delete` stop with an error and change nothing: run the command again once the simulator service answers (`python3 ios/Tools/test_task_simulator.py` tests this).
 - `expire` shuts down the simulators that runs left booted 10 minutes ago or longer; `mac_quiet.py` runs it before it counts the booted ones.
 - `sweep` shuts down every booted `PL-<task id>` simulator that no run is using, and `list` shows them.
 - `--second` names the task's second simulator of a device, `PL-<task id> <device> 2`, which `compare_screenshots.sh --two` uses; it takes a place like any other.
 - At most two task simulators run at once on a Mac, all tasks of all apps that use the script together (`docs/IOS-RUNS.md`); the simulators of `gate_unit_tests.sh` and the full run do not count.
   A third `run` or `up` that finds none waiting prints `waiting in line:` with the names of the running ones, waits first come, first served, and boots once one is free; one whose own simulator is already booted does not wait, unless another task does.
-  A command stopped while it waits, as by its own time limit, keeps its place for an hour: run it again for the same simulator, and it prints `taking back the place in the line` and stands ahead of everything that joined after it.
+  One with others before it prints `waiting in line: 3 runs are ahead` when it joins, and again each time that number changes; a stopped command does not count.
+- Put a time limit on the test, never around the wait.
+  A wait can take many hours, and a limit on the whole command ends the run while it still stands in line, or seconds after its turn came.
+  Start `run` in the background with your shell's longest limit, and limit the tests after the `--`: `-test-timeouts-enabled YES -default-test-execution-time-allowance <seconds>` ends a test that hangs, and a UI test has a limit of 10 minutes already.
+- A run's end wakes the task that started it, so a look before then only finds that it still waits.
+  Set one later look by the number of runs ahead, for the case that the line does not move, never repeated short ones, and do not report that a run still waits.
+- A command stopped while it waits, as by a time limit after all, keeps its place for an hour: run it again for the same simulator, and it prints `taking back the place in the line` and stands ahead of everything that joined after it.
   Nobody waits for a stopped command meanwhile, so the ones behind may start before it is back.
   While a command of another task waits in that line, a task keeps one place: its next `run` joins the end of the line though the last one left its simulator booted, and a command for its second simulator prints `another task waits for a simulator, and this task has one` and goes back to the end each time a place comes free.
   A `run` on a simulator `up` booted, such as a hot reload session's, still starts at once, as the task has that place anyway.
-  So a task that tests on two devices while others wait gets them one after the other: give a run that waits in line a time limit of hours, not 30 minutes, and never start a run on a second simulator inside a run on the first.
+  So a task that tests on two devices while others wait gets them one after the other; never start a run on a second simulator inside a run on the first.
   `run --processors <n> --memory-mib <n>` waits there before it takes the Mac's line, and keeps its turn there until its simulator has booted, so the runs behind it wait for the Mac's line too.
   When its place was taken meanwhile, or another run uses its simulator, it leaves the Mac's line and waits again, for a place where it stood: the inner run exits with 75 and leaves a file in `booted-simulators` that only its own outer run reads, and 75 without that file is the program's own status.
   A simulator that does not boot, as on an overloaded Mac, is booted again while the command keeps its turn, `boot_tries` times in all; each time prints `did not boot (try`.

@@ -31,7 +31,7 @@ import unittest
 import uuid
 from datetime import datetime, timezone
 
-from simulator_stand_ins import LOAD_AXI, PS, XCODEBUILD, XCRUN
+from simulator_stand_ins import LOAD_AXI, PS, XCODEBUILD, XCRUN, end_with_test
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 
@@ -114,6 +114,7 @@ class ScratchSimulators(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
+        end_with_test(self, self.tmp.name)
         bins = os.path.join(self.tmp.name, "bin")
         os.mkdir(bins)
         for name, text in (("xcrun", XCRUN), ("ps", PS), ("xcodebuild", XCODEBUILD), ("infinitary-load-axi", LOAD_AXI)):
@@ -200,8 +201,8 @@ class ScratchSimulators(unittest.TestCase):
     def copy_scripts(self, tools):
         """Copies the script and the ones it runs to tools; returns the script's path there."""
         os.makedirs(tools)
-        for script in ("task_simulator.sh", "build_in_checkout.sh", "close_pasteboard_link.sh", "keep_keys_on_screen.sh", "remove_app.sh",
-                       "settle_simulator.py", "store_look.sh", "ios_project.sh", "one_place_per_task.sh", "simulator_line.sh"):
+        for script in ("task_simulator.sh", "build_in_checkout.sh", "close_pasteboard_link.sh", "keep_keys_on_screen.sh", "ios_project.sh",
+                       "remove_app.sh", "settle_simulator.py", "store_look.sh", "one_place_per_task.sh", "simulator_line.sh", "unused_simulators.sh"):
             shutil.copy(os.path.join(TOOLS, script), tools)
         return os.path.join(tools, "task_simulator.sh")
 
@@ -215,7 +216,7 @@ class TaskWorkingCopy(ScratchSimulators):
 
     def run_command(self, *words, **options):
         return subprocess.run(["sh", self.script, *words], env=self.env, capture_output=True, text=True, timeout=60,
-                              **options)
+                              start_new_session=True, **options)
 
     def run_script(self, command, *options):
         return self.run_command(command, "--task", TASK, *options)
@@ -411,8 +412,7 @@ class RunsOnTheSimulator(TaskWorkingCopy):
         # A task stopped mid-run: the load line passes the stop to the run's whole process group.
         self.env["PL_XCODEBUILD_SIGNAL"] = "TERM"
         self.reads(LIST_SHUT_DOWN)
-        result = self.run_program("xcodebuild", "-destination", "platform=iOS Simulator,id={udid}", "test",
-                                  start_new_session=True)
+        result = self.run_program("xcodebuild", "-destination", "platform=iOS Simulator,id={udid}", "test")
         self.assertEqual(result.returncode, 143, result.stderr)
         self.assertNotIn("simctl shutdown", self.changes())
         self.assertTrue(os.path.exists(self.waiting_record(UDID)))
@@ -727,7 +727,7 @@ class TwoAtOnce(LineOfRuns):
         self.assertEqual(second.stdout.readline(), "started\n")
         third = self.start("run", TASK, *self.PROGRAM)
         self.assertEqual(third.stderr.readline(),
-                         "waiting in line: at most 2 task simulators run at once on this Mac, and these are running: "
+                         "waiting in line: no run is ahead, but at most 2 task simulators run at once on this Mac, and these are running: "
                          f"PL-{OPEN_ID} iPad Pro 11-inch (M5), PL-{BUSY_ID} iPhone 18 Pro\n")
         self.assertEqual(self.boots(), [OPEN_UDID, BUSY_UDID])
         self.assert_ends(first)
@@ -743,9 +743,9 @@ class TwoAtOnce(LineOfRuns):
         front = self.start("run", TASK, *self.PROGRAM)
         self.assertIn("these are running", front.stderr.readline())
         line = [front]
-        for task_id in (CLOSED_ID, LAST_ID):
+        for task_id, ahead in ((CLOSED_ID, "1 run is ahead"), (LAST_ID, "2 runs are ahead")):
             line.append(self.start("run", task_id, *self.PROGRAM))
-            self.assertEqual(line[-1].stderr.readline(), "waiting in line: another run is ahead\n")
+            self.assertEqual(line[-1].stderr.readline(), f"waiting in line: {ahead}\n")
         # Two places come free one after the other, the third when the run at the front ends.
         for place, frees in enumerate((OPEN_UDID, BUSY_UDID, None)):
             if frees:
@@ -764,7 +764,7 @@ class TwoAtOnce(LineOfRuns):
         front = self.start("run", TASK, *self.SIZES, *self.PROGRAM)
         self.assertIn("these are running", front.stderr.readline())
         behind = self.start("run", LAST_ID, *self.PROGRAM)
-        self.assertIn("another run is ahead", behind.stderr.readline())
+        self.assertIn("1 run is ahead", behind.stderr.readline())
         self.taken_in_the_macs_line(OPEN_UDID)
         self.shuts_down(OPEN_UDID)
         self.assertIn("leaving the Mac's line", front.stderr.readline())
@@ -825,7 +825,7 @@ class TwoAtOnce(LineOfRuns):
         front = self.start("run", TASK, *self.PROGRAM)
         self.assertIn("these are running", front.stderr.readline())
         behind = self.start("up", CLOSED_ID)
-        self.assertIn("another run is ahead", behind.stderr.readline())
+        self.assertIn("1 run is ahead", behind.stderr.readline())
         os.killpg(front.pid, signal.SIGTERM)
         self.assertEqual(front.wait(timeout=60), -signal.SIGTERM)
         self.assertEqual(self.changes(), "")
@@ -918,7 +918,7 @@ class FailedBoot(LineOfRuns):
         front = self.start("run", TASK, *sizes, *self.PROGRAM)
         self.assertIn("these are running", front.stderr.readline())
         behind = self.start("run", LAST_ID, *self.PROGRAM)
-        self.assertIn("another run is ahead", behind.stderr.readline())
+        self.assertIn("1 run is ahead", behind.stderr.readline())
         self.shuts_down(OPEN_UDID)
         return front, behind
 
