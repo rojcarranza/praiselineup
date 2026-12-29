@@ -39,15 +39,20 @@ struct TunerSoundButton: View {
 
     var body: some View {
         Button(action: toggle) {
-            Image(systemName: isOn ? "speaker.wave.2" : "speaker")
-                .overlay(alignment: .trailing) {
-                    // SF Symbols has a speaker with a stroke through it and none with the design's cross.
-                    if !isOn { Image(systemName: "xmark").imageScale(.small).fontWeight(.bold).offset(x: 11) }
+            // Both are laid out and one is seen, so the button keeps its width.
+            ZStack(alignment: .leading) {
+                Image(systemName: "speaker.wave.2").opacity(isOn ? 1 : 0)
+                // SF Symbols has a speaker with a stroke through it and none with the design's cross.
+                HStack(spacing: 1) {
+                    Image(systemName: "speaker")
+                    Image(systemName: "xmark").imageScale(.small).fontWeight(.bold)
                 }
-                .font(PLFont.sans(500, 18, relativeTo: .body))
-                .foregroundStyle(isOn ? PLColor.textPrimary : PLColor.textSecondary)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
+                .opacity(isOn ? 0 : 1)
+            }
+            .font(PLFont.sans(500, 18, relativeTo: .body))
+            .foregroundStyle(isOn ? PLColor.textPrimary : PLColor.textSecondary)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Tuner sound")

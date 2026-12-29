@@ -6,7 +6,8 @@ public enum AudioSessionState: Equatable, Sendable {
     case inactive
     /// The click or the pad sounds.
     case playing
-    /// The microphone is open for the tuner or the key finder. The session records then, which silences any playback.
+    /// The microphone is open for the tuner or the key finder. For the key finder alone the session only records,
+    /// which silences any playback; for the tuner it also plays, so its chime sounds.
     case listening
     /// iOS took the audio (a call, Siri, an alarm) and has not given it back. Every holder has been told (`AudioRun.systemStopped`).
     case interrupted

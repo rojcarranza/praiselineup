@@ -154,13 +154,17 @@ struct FinishChimeTests {
         let clock = ContinuousClock()
         let whole = await clock.measure { await player.play(FinishChime(note: 40, a4: 440)) }
         #expect(whole > .seconds(0.5))
-        let last = FinishChime(note: 64, strings: [40, 45, 50, 55, 59, 64], a4: 440)
-        let cut = await clock.measure {
-            async let played: Void = player.play(last)
-            try? await Task.sleep(for: .milliseconds(200))
-            player.stop()
-            await played
+        let engine = SilentAudioEngine()
+        let stopped = DeviceChimeSpeaker { engine }
+        var isOver = false
+        let playing = Task {
+            await stopped.play(FinishChime(note: 64, strings: [40, 45, 50, 55, 59, 64], a4: 440))
+            isOver = true
         }
-        #expect(cut < .seconds(1.5), "the last string's chime lasts 1.7 seconds")
+        while !engine.attachedNodes.contains(where: { ($0 as? AVAudioPlayerNode)?.isPlaying == true }) { await Task.yield() }
+        #expect(!isOver)
+        stopped.stop()
+        #expect(!engine.isRunning, "silent by the time stop returns")
+        await playing.value
     }
 }
