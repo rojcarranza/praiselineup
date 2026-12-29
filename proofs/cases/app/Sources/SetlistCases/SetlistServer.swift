@@ -10,6 +10,8 @@ import Foundation
 @MainActor
 final class SetlistServer {
     static let church = "E880D9ED-9385-4F35-9923-A58B20F4C554", team = "43E725AC-5216-4FA2-8EBD-2C5382BEFE75"
+    /// A second group, which has nothing in it.
+    static let band = "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"
     static let date = "14F4D73A-BD66-42E5-A0E4-0F10380D4F0E"
     static let songs = [
         "Holy": "4A0DB1BB-1B66-40CF-BFFC-636ED1A59F03", "Grace": "0B8E3D53-5C0B-4F0E-9E0B-0B0C7C3E8A11", "Worthy": "6F1D1F3E-93E7-4C5B-8B43-2F6F5E4A7C22",
@@ -50,6 +52,7 @@ final class SetlistServer {
     /// Whether a leader ever published the date; members do not see one that never was.
     private var seen: Bool
     private var clock = 1, dateChangedAt = 1
+    var bandMembers: Set<String> = []
     /// People the server refuses a leader's change of, as after they lost the role.
     var refuses: Set<String> = []
     /// The next request whose name ends so is refused for what it says, as a note that is too long is.
@@ -109,7 +112,7 @@ final class SetlistServer {
         var dto: [String: Any] = [
             "id": Self.date, "teamID": Self.team, "title": "", "serviceAt": "2036-11-08T09:00:00Z",
             "notes": reads.link, "scriptNote": reads.scriptNote, "kind": "gig", "place": place, "sets": reads.sets, "roles": [Any](),
-            "songs": reads.rows.enumerated().map { dto($1, at: $0) },
+            "songs": reads.rows.enumerated().map { dto($1, at: $0) }, "updatedAt": Self.iso(dateChangedAt),
         ]
         if seen { dto["firstPublishedAt"] = "2026-10-30T10:56:00Z" }
         if phase(for: person) == .published { dto["publishedAt"] = "2026-10-30T10:56:00Z" }
@@ -148,7 +151,13 @@ final class SetlistServer {
         switch request {
         case "POST auth/test": return (200, ["user": user(body["appleUserID"] as! String), "token": body["appleUserID"]!])
         case "GET me": return (200, user(person))
-        case "GET churches": return (200, [["id": Self.church, "name": "Church", "role": Self.people[person]!.role, "country": "NL"]])
+        case "GET churches":
+            let church = ["id": Self.church, "name": "Church", "role": Self.people[person]!.role, "country": "NL"]
+            let band = ["id": Self.band, "name": "Band", "role": "member", "country": "", "kind": "band"]
+            return (200, bandMembers.contains(person) ? [church, band] : [church])
+        case "GET churches/\(Self.band)/changes":
+            return (200, ["serverTime": Self.iso(clock), "songs": [Any](), "sundays": [Any](), "prefs": [Any](), "readyMarks": [Any]()] as [String: Any])
+        case "GET churches/\(Self.band)/members", "GET churches/\(Self.band)/teams", "GET churches/\(Self.band)/sundays": return (200, [Any]())
         case "GET \(church)/members":
             return (200, Self.people.map { ["userID": $1.id, "displayName": $0, "role": $1.role, "teamIDs": [Self.team]] as [String: Any] })
         case "GET \(church)/teams":

@@ -303,6 +303,8 @@ struct DateDTO: Codable, Hashable {
     var cantMake: Bool?
     var songs: [LineupSongDTO]
     var roles: [RoleAssignmentDTO]
+    /// In whole seconds, so one equal to the time of the last read may be from after it.
+    var updatedAt: Date?
     var deletedAt: Date?
 
     init(from decoder: Decoder) throws {
@@ -322,6 +324,7 @@ struct DateDTO: Codable, Hashable {
         cantMake = try c.decodeIfPresent(Bool.self, forKey: .cantMake)
         songs = try c.decode([LineupSongDTO].self, forKey: .songs)
         roles = try c.decode([RoleAssignmentDTO].self, forKey: .roles)
+        updatedAt = try c.decodeIfPresent(Date.self, forKey: .updatedAt)
         deletedAt = try c.decodeIfPresent(Date.self, forKey: .deletedAt)
     }
 }

@@ -6,9 +6,11 @@ import Foundation
 
 // Reads orders of changes to one setlist, one a line, and plays each on two leaders' phones (anna, ben) and a member's (ruth). The setlist
 // starts published, or never published when the line starts with "draft". A step is "<who> <change>", "<who> syncs", "<who> offline",
-// "<who> online", "<who> refused" (the server refuses what only leaders do), "<who> refused <request>" (it refuses the next such request,
-// whoever sends it), "<who> loses <request>" (the server takes it and its answer is lost), "<who> during <request> <change> + <change>" (made
-// after the server took the request and before the phone hears so) or "<who> says <badge>", which the leader's phone must show at that moment.
+// "<who> online", "<who> opens band" or "<who> opens church" (their other group, and back), "<who> refreshes" (a whole round, which also
+// reads the group that is not open, where "syncs" reads the open one), "<who> refused" (the server refuses what only leaders do), "<who>
+// refused <request>" (it refuses the next such request, whoever sends it), "<who> loses <request>" (the server takes it and its answer is
+// lost), "<who> during <request> <change> + <change>" (made after the server took the request and before the phone hears so) or "<who> says
+// <badge>", which the leader's phone must show at that moment.
 // Printed: what the team reads, whether an edit waits, and each badge that was another; a tab; whether each phone with nothing left to send
 // shows what the server holds for that person.
 
@@ -55,6 +57,8 @@ while let line = readLine() {
         let phone = phones[step[0]]!
         switch step[1] {
         case "syncs": await phone.engine.syncLight()
+        case "refreshes": await phone.engine.syncNow()
+        case "opens": try await phone.open(step[2])
         case "online": SetlistServerLink.offline.remove(step[0])
         case "loses": SetlistServerLink.loses = step[2]
         case "refused" where step.count == 3: SetlistServer.now.refusesNext = step[2]

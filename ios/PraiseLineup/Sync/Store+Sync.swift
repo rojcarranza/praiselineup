@@ -354,7 +354,10 @@ extension Store {
     func applyCatalog(_ dtos: [SongDTO]?, switchOn: Bool, now: Date = Date()) { mutate { $0.applyCatalog(dtos, switchOn: switchOn, now: now) } }
 
     /// The server took the keys of a date's songs from this phone, which has not read the date since.
-    func keysSent(on date: String) { mutate { $0.sync?.keysSentUnread.insert($0.currentServiceID(date)) } }
+    func keysSent(on date: String) {
+        let date = state.currentServiceID(date)
+        mutate { $0.sync?.keysSentUnread.insert(date) }
+    }
 
     func songSent(_ body: SongBody, for id: String) { mutate { $0.sync?.songSent(body, for: id) } }
 
@@ -403,6 +406,20 @@ extension Store {
         return true
     }
     func applyDateList(_ dtos: [DateDTO]) { mutate { $0.applyDateList(dtos) } }
+    /// The whole of `/changes` for a group that is not open: its songs, and what a corrected key name among them does to the dates and keys held
+    /// here (`KeyCorrection`). A change waiting there is sent before the group opens, so it takes the name now.
+    func applyParkedChanges(_ answer: ChangesDTO, to id: UUID) {
+        // Opened while the answer was on its way: sync reads it from here on.
+        guard state.parked[id.uuidString] != nil else { return }
+        // Hardly any read brings a corrected name, and each write below saves everything on the phone.
+        guard inGroup(id, { group in answer.songs.contains { group.state.movesKeyName($0) } }) == true else {
+            return applyParkedSongs(answer.songs, to: id)
+        }
+        var moves: [String: KeyNameMove] = [:]
+        inGroup(id) { $0.mutate { moves = $0.readKeyNames(of: answer.songs) } }
+        applyParkedSongs(answer.songs, to: id)
+        inGroup(id) { $0.mutate { $0.takeKeyNames(moves, inWhole: answer) } }
+    }
     /// The server's whole date list for a group that is not open. The group's own rows take it, as the open group's do, and Home's list is made
     /// from them, so opening the group offline shows what Home showed (issue #1510).
     func applyParkedDates(_ dtos: [DateDTO], to id: UUID) {

@@ -1,17 +1,15 @@
-// `SyncLiveTests` (a leader and a member through the real engine against a local server named by `PL_SYNC_SERVER`, a
-// tempo and key a leader saves for the team from a chart keeping the date published on the server with its publish
-// time and reaching the member, a tempo a member saves for the team from a chart reaching the leader with nothing
-// refused, the sets of a published setlist reaching the member at once and its script note with the publish, people without the app added, assigned, linked by a leader, linked on joining by an exact name and
-// removed, a removal after a service started earlier today leaving the name on it on the leader's phone, on the
-// server and on a member's phone, a drawing over 16 KB following the leader to another device and reaching a member
-// when shared until unshared, and a member's report reaching the leader's review list, where Keep and Remove reach
-// the server, and two people who sign in without a name each seeing their own part, only their own post as theirs and
-// a block for the other account alone, and three leaders in stage mode on one date, where a page turn or tap that waited on the phone,
-// or another leader's late exit, neither takes over nor
-// ends the next leader's set, and a date keeping the key, tempo and time it was planned with after its songs change, and its chords after the
-// name of a song's key is corrected, and a leader's setlist, tempo, note
-// and parts reaching the server after another leader removed what they name; skipped when no local server is named or it is unreachable; it never
-// uses the shared test server)
+// `SyncLiveTests` (a leader and a member through the real engine against a local server named by `PL_SYNC_SERVER`, a tempo and key a leader
+// saves for the team from a chart keeping the date published on the server with its publish time and reaching the member, a tempo a member
+// saves for the team from a chart reaching the leader with nothing refused, the sets of a published setlist reaching the member at once and
+// its script note with the publish, people without the app added, assigned, linked by a leader, linked on joining by an exact name and
+// removed, a removal after a service started earlier today leaving the name on it on the leader's phone, on the server and on a member's
+// phone, a drawing over 16 KB following the leader to another device and reaching a member when shared until unshared, and a member's
+// report reaching the leader's review list, where Keep and Remove reach the server, and two people who sign in without a name each seeing
+// their own part, only their own post as theirs and a block for the other account alone, and three leaders in stage mode on one date, where
+// a page turn or tap that waited on the phone, or another leader's late exit, neither takes over nor ends the next leader's set, and a date
+// keeping the key, tempo and time it was planned with after its songs change, and its chords after the name of a song's key is corrected,
+// and a leader's setlist, tempo, note and parts reaching the server after another leader removed what they name; skipped when no local
+// server is named or it is unreachable; it never uses the shared test server)
 
 import PencilKit
 import StarterSongs

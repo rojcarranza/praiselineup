@@ -427,7 +427,7 @@ Among them are the order that breaks the rule in the spec, the same for a key an
 The pretend server keeps a date's key, tempo and time signature when the song changes, as the real one's code does; R6 rests on it.
 The full run asks the real one, in `SyncLiveTests.testADateKeepsItsPlanOnTheServerAndEveryPhoneAfterItsSongChanges`.
 The orders with `keyname` correct the name of the song's key, and compare the chords the date then plays as well as its key.
-`KeyNameCorrection` holds that for two leaders' phones and a member's, one or two corrections, a lost answer, a change of the date's setlist or its key, a change of the chords, and a teammate's save that asks whose version to keep.
+`KeyNameCorrection` holds that for two leaders' phones and a member's, one or two corrections, a lost answer, a change of the date's setlist or its key, a change of the chords, and a teammate's save that asks whose version to keep, also where a phone reads the group while another one is open.
 It does not hold while a correction is on its way: the song and each date's key are separate saves, so between the two, a leader's phone that reads and then changes the date's setlist sends the key by its old name (the run `KeyNameCorrection-today-read-between`).
 A leader whose app is older still sends a setlist's song without the values that were the song's own when that phone read it, and the server fills in the song's new ones, so a date is sure to keep its plan only once every leader has updated and synced once.
 The replay makes the calls the screens make, and does not reach the screens' own lines or the real server's code.

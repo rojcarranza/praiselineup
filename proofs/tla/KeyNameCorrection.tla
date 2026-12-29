@@ -19,7 +19,8 @@
 (*                                                                         *)
 (* It covers KeyCorrection (ios/Packages/Domain), SavedState+KeyNames      *)
 (* (ios/PraiseLineup/Sync), and what SyncEngine.flush, sendSong and        *)
-(* sendLineup and SavedState.applyChanges do with a corrected name.        *)
+(* sendLineup, SavedState.applyChanges and Store.applyParkedChanges do     *)
+(* with a corrected name.                                                  *)
 (*                                                                         *)
 (* A key is a number of half steps, and so is the song's name. The chords  *)
 (* a date plays are its key counted from the song's name, since the        *)
@@ -35,6 +36,10 @@
 (* cannot tell: a setlist edit made on it before its next read sends the   *)
 (* old key back (KeyNameCorrection-today-read-between). The runs that hold *)
 (* and have ReadsBetween FALSE leave that reading out.                     *)
+(*                                                                         *)
+(* A phone also reads a group that is not open, at any time and with       *)
+(* changes of the group still waiting. That read brings the whole group,   *)
+(* and the phone goes on asking for what changed since the one before.     *)
 (*                                                                         *)
 (* Left out: a key changed together with the chords, which leaves the      *)
 (* dates as they are (SetlistSongChange); a refused song; and a ready mark *)
@@ -54,7 +59,9 @@ CONSTANTS
     WaitingFollows,  \* TRUE: a setlist that waits on a phone takes a teammate's corrected name (as built)
     SentFollows,     \* TRUE: so does one the phone sent before it read that name (as built)
     HeldFollows,     \* TRUE: a leader's phone that reads a corrected name corrects a date the server has not changed since (as built)
-    ReadsBetween     \* TRUE: a phone can read while the server's date still goes by the name before (as built)
+    ReadsBetween,    \* TRUE: a phone can read while the server's date still goes by the name before (as built)
+    ReadsClosed,     \* TRUE: a phone reads the group while it is not open too (as built)
+    ClosedFollows    \* TRUE: the keys on a phone take a corrected name from that read too (as built)
 
 People == Leaders \cup Members
 None == -1000
@@ -84,7 +91,7 @@ vars == <<server, names, picks, edits, words, drops, nameOn, version, keyOn, shi
 
 NoPick == [chords |-> 0, at |-> 1000]
 Idle == [is |-> "idle", op |-> "none", name |-> 0, version |-> 0, by |-> "", key |-> 0, chords |-> 0, own |-> FALSE,
-         song |-> FALSE, date |-> FALSE, now |-> 0]
+         song |-> FALSE, date |-> FALSE, now |-> 0, closed |-> FALSE]
 
 Init ==
     /\ server = [name |-> 0, version |-> 1, by |-> "", key |-> 0, songAt |-> 1, dateAt |-> 1, now |-> 1]
@@ -237,7 +244,8 @@ LoseAnswer(p) ==
                    between, started, planned, undone, refused>>
 
 (***************************************************************************)
-(* Reading: after the queue is sent, and right before a corrected name.    *)
+(* Reading: after the queue is sent, right before a corrected name, and    *)
+(* while the group is not open.                                            *)
 (***************************************************************************)
 Read(p) ==
     /\ wire[p].is = "idle"
@@ -250,31 +258,44 @@ Read(p) ==
     /\ UNCHANGED <<server, names, picks, edits, words, drops, nameOn, version, keyOn, shift, mine, asked, unheard, queue, since, unread, fresh,
                    picked, between, planned, undone, refused>>
 
+\* The group is not open. Songs come whole, and a date counts as changed when the server changed it since the read before.
+ReadClosed(p) ==
+    /\ ReadsClosed /\ wire[p].is = "idle" /\ refused[p].is = "idle"
+    /\ ReadsBetween \/ between \in {"", p}
+    /\ since[p] < server.now
+    /\ wire' = [wire EXCEPT ![p] = [Idle EXCEPT !.is = "read", !.name = server.name, !.version = server.version, !.by = server.by,
+                    !.key = server.key, !.song = TRUE, !.date = server.dateAt > since[p], !.now = server.now, !.closed = TRUE]]
+    /\ UNCHANGED <<server, names, picks, edits, words, drops, nameOn, version, keyOn, shift, mine, asked, unheard, queue, since, unread, fresh,
+                   picked, between, started, planned, undone, refused>>
+
 HearRead(p) ==
     LET w == wire[p]
         songWaits == Waits(p, "song") \/ refused[p].is = "newer"
         \* How far the server's name moved under this phone, and how far this phone's own is from it now.
-        moved == IF ~w.song THEN 0 ELSE IF songWaits THEN shift[p] - (nameOn[p] - w.name) ELSE w.name - nameOn[p]
-        left == IF songWaits /\ w.song THEN nameOn[p] - w.name ELSE shift[p]
+        moved == IF ~w.song \/ (w.closed /\ ~ClosedFollows) THEN 0 ELSE IF songWaits THEN shift[p] - (nameOn[p] - w.name) ELSE w.name - nameOn[p]
+        left == IF songWaits /\ w.song /\ (ClosedFollows \/ ~w.closed) THEN nameOn[p] - w.name ELSE shift[p]
         held == IF songWaits \/ ~DateWaits(p) \/ ~WaitingFollows THEN keyOn[p] ELSE keyOn[p] + moved
         \* The date still has the key this phone sent before it knew the new name.
         stale == SentFollows /\ unread[p] /\ moved # 0 /\ w.key = keyOn[p] - shift[p]
         \* The server's date still goes by the name before, whoever corrected it.
         behind == HeldFollows /\ p \in Leaders /\ moved # 0 /\ ~DateWaits(p)
         follows == IF w.date THEN stale ELSE behind
+        \* The date comes with its key: it changed, or the whole list came and no change of it waits here now.
+        listed == w.date \/ (w.closed /\ ~DateWaits(p) /\ ~follows)
     IN
     /\ w.is = "read"
     /\ wire' = [wire EXCEPT ![p] = Idle]
-    /\ fresh' = [fresh EXCEPT ![p] = TRUE]
+    /\ fresh' = [fresh EXCEPT ![p] = @ \/ ~w.closed]
     /\ shift' = [shift EXCEPT ![p] = left]
     /\ nameOn' = [nameOn EXCEPT ![p] = IF w.song /\ ~songWaits THEN w.name ELSE @]
     /\ version' = [version EXCEPT ![p] = IF w.song /\ ~songWaits THEN w.version ELSE @]
     /\ IF w.date /\ DateWaits(p)
        THEN /\ keyOn' = [keyOn EXCEPT ![p] = held]
             /\ UNCHANGED <<since, unread, queue, started>>
-       ELSE /\ since' = [since EXCEPT ![p] = w.now]
-            /\ unread' = [unread EXCEPT ![p] = @ /\ ~w.date]
-            /\ keyOn' = [keyOn EXCEPT ![p] = IF w.date THEN w.key + left + (IF stale THEN moved ELSE 0)
+       ELSE /\ since' = [since EXCEPT ![p] = IF w.closed THEN @ ELSE w.now]
+            \* A read of the group while it is not open looks at the dates' keys only when a name moved.
+            /\ unread' = [unread EXCEPT ![p] = @ /\ ~(w.date /\ (w.closed => moved # 0 \/ shift[p] # 0))]
+            /\ keyOn' = [keyOn EXCEPT ![p] = IF listed THEN w.key + left + (IF stale THEN moved ELSE 0)
                                                        ELSE held + (IF behind /\ ~songWaits THEN moved ELSE 0)]
             /\ queue' = [queue EXCEPT ![p] = IF follows THEN Add(@, "key") ELSE @]
             /\ started' = [started EXCEPT ![p] = IF follows THEN w.now ELSE @]
@@ -282,7 +303,7 @@ HearRead(p) ==
 
 Next == \E p \in People :
     \/ Correct(p) \/ SaveWords(p) \/ Pick(p) \/ EditSetlist(p) \/ ChooseMine(p) \/ ChooseTheirs(p)
-    \/ Send(p) \/ ServerTakes(p) \/ Hear(p) \/ Ask(p) \/ LoseAnswer(p) \/ Read(p) \/ HearRead(p)
+    \/ Send(p) \/ ServerTakes(p) \/ Hear(p) \/ Ask(p) \/ LoseAnswer(p) \/ Read(p) \/ ReadClosed(p) \/ HearRead(p)
 
 Spec == Init /\ [][Next]_vars
 

@@ -13,10 +13,18 @@ final class CorrectedKeyTests: SyncTestCase {
     private let passed = "2B6F0E51-7C1D-4E0B-9F43-0D1C5A7E9B22"
     private let passedRow = "6D0A4C9E-52B7-4B0F-8C55-3A1E7F60D9C4"
 
-    /// The song in D. The coming date plays it in D and the passed one in A.
-    private var passedJSON: String {
-        sundayJSON().replacingOccurrences(of: sunday, with: passed).replacingOccurrences(of: lineupSong, with: passedRow)
-            .replacingOccurrences(of: "2036-11-08", with: "2026-05-10").replacingOccurrences(of: #""key":"D""#, with: #""key":"A""#)
+    /// The song is in D.
+    private var planned: [String: String] { [sunday: "D", passed: "A"] }
+    /// The key of each date as the server holds it now, where a change comes after the phone's first read.
+    private var datesPlay: [String: String] = [:]
+    private var datesJSON: [String] {
+        let coming = sundayJSON()
+        let before = coming.replacingOccurrences(of: sunday, with: passed).replacingOccurrences(of: lineupSong, with: passedRow)
+            .replacingOccurrences(of: "2036-11-08", with: "2026-05-10")
+        return [(coming, sunday), (before, passed)].map { json, date in
+            json.replacingOccurrences(of: #""key":"D""#, with: #""key":"\#(datesPlay[date]!)""#)
+                .replacingOccurrences(of: "10:55:56Z", with: datesPlay[date] == planned[date] ? "10:55:56Z" : "11:05:00Z")
+        }
     }
     /// The song after a leader corrected its key to B minor, the relative minor its chords belong to.
     private var correctedJSON: String {
@@ -31,13 +39,15 @@ final class CorrectedKeyTests: SyncTestCase {
     }
 
     /// A phone that has read the group, against a server with nothing newer from then on.
-    private func phone(role: String = "church_admin") async -> (Store, SyncEngine) {
-        let (store, _, engine) = await signedIn(role: role, changes: answer(songs: [songJSON], dates: [sundayJSON(), passedJSON], prefs: [ownKeyJSON]))
+    private func phone(role: String = "church_admin") async -> (Store, AccountModel, SyncEngine) {
+        datesPlay = planned
+        let (store, account, engine) = await signedIn(role: role, changes: answer(songs: [songJSON], dates: datesJSON, prefs: [ownKeyJSON]))
+        SyncStub.routes["GET churches/\(church)/sundays"] = { _ in (200, "[\(self.datesJSON.joined(separator: ","))]") }
         await engine.syncNow()
         XCTAssertEqual(shown(store), ["D [D]Holy", "A [A]Holy", "own E plays E"], "before the correction")
         changes(answer())
         stubSaves()
-        return (store, engine)
+        return (store, account, engine)
     }
 
     private func changes(_ json: String) { SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, json) } }
@@ -47,6 +57,7 @@ final class CorrectedKeyTests: SyncTestCase {
         for (date, row) in [(sunday, lineupSong), (passed, passedRow)] {
             SyncStub.routes["PUT churches/\(church)/sundays/\(date)/songs/\(row)/key"] = { [song] body in
                 let key = (try! JSONSerialization.jsonObject(with: body) as! [String: Any])["key"] as! String
+                self.datesPlay[date] = key
                 return (
                     200,
                     #"{"notes":"","tempo":80,"songID":"\#(song)","id":"\#(row)","links":[],"key":"\#(key)","arrangement":[],"position":0,"timeSignature":"4\/4"}"#
@@ -83,7 +94,7 @@ final class CorrectedKeyTests: SyncTestCase {
 
     /// The app may be closed before the correction is sent: what is owed to the server is kept with it.
     func testACorrectedNameGoesToEveryDateAndEachKeepsItsChords() async {
-        let (store, _) = await phone()
+        let (store, _, _) = await phone()
         let opened = store.editorOpening(store.song(song)!)
         var draft = SongEditorDraft(song: opened.song)
         draft.key = "Bm"
@@ -101,7 +112,7 @@ final class CorrectedKeyTests: SyncTestCase {
 
     /// An older app sends the corrected name alone. The next leader's phone that reads it corrects the dates.
     func testALeadersPhoneCorrectsTheDatesASaveFromAnOlderAppLeft() async {
-        let (store, engine) = await phone()
+        let (store, _, engine) = await phone()
         changes(answer(songs: [correctedJSON]))
         await engine.syncNow()
         changes(answer())
@@ -113,14 +124,9 @@ final class CorrectedKeyTests: SyncTestCase {
 
     /// A member's phone may not save a date's key, and takes it from the server. Their own key is theirs to send.
     func testAMembersPhoneSendsOnlyTheirOwnKey() async {
-        let (store, engine) = await phone(role: "member")
-        changes(
-            answer(
-                songs: [correctedJSON],
-                dates: [
-                    sundayJSON().replacingOccurrences(of: #""key":"D""#, with: #""key":"Bm""#),
-                    passedJSON.replacingOccurrences(of: #""key":"A""#, with: #""key":"F#m""#),
-                ]))
+        let (store, _, engine) = await phone(role: "member")
+        datesPlay = [sunday: "Bm", passed: "F#m"]
+        changes(answer(songs: [correctedJSON], dates: datesJSON))
         await engine.syncNow()
         XCTAssertEqual(shown(store), corrected)
         changes(answer())
@@ -131,14 +137,46 @@ final class CorrectedKeyTests: SyncTestCase {
 
     /// A person's other device already moved their own key: the one in the answer is not moved again.
     func testAnOwnKeyAlreadyCorrectedOnAnotherDeviceIsTakenAsItIs() async {
-        let (store, engine) = await phone(role: "member")
-        changes(
-            answer(
-                songs: [correctedJSON], dates: [sundayJSON().replacingOccurrences(of: #""key":"D""#, with: #""key":"Bm""#)],
-                prefs: [ownKeyJSON.replacingOccurrences(of: #""E""#, with: #""C♯m""#)]))
+        let (store, _, engine) = await phone(role: "member")
+        datesPlay = [sunday: "Bm", passed: "F#m"]
+        changes(answer(songs: [correctedJSON], dates: datesJSON, prefs: [ownKeyJSON.replacingOccurrences(of: #""E""#, with: #""C♯m""#)]))
         await engine.syncNow()
         XCTAssertEqual(shown(store).last, corrected.last)
         XCTAssertEqual(store.outbox, [])
+    }
+
+    /// A leader picks a key for the coming date with no connection and opens their band. An older app corrects the name meanwhile, and the round
+    /// that sends the leader's change reads the church first, which is not open then.
+    func testAKeyThatWaitsInAClosedGroupKeepsItsChords() async throws {
+        let (store, account, engine) = await phone()
+        SyncStub.offline = true
+        store.setLineupKey("E", for: song, on: sunday)
+        SyncStub.offline = false
+        try await openABand(store, account)
+        changes(answer(songs: [correctedJSON], dates: datesJSON))
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertEqual(keysSent, ["own none", "coming C#m", "passed F#m"], "a key picked for the team takes the leader's own away")
+        SyncStub.offline = true
+        store.open(group: UUID(uuidString: church)!)
+        XCTAssertEqual(shown(store), ["C♯m [E]Holy", "F♯m [A]Holy", "own Bm plays D"])
+    }
+
+    /// A member has their band open when the corrected name and the dates' keys reach the church. The whole of it is read, and nothing in the
+    /// answer says that their own key was chosen under the name before.
+    func testAnOwnKeyInAClosedGroupKeepsItsChords() async throws {
+        let (store, account, engine) = await phone(role: "member")
+        try await openABand(store, account)
+        let groups = SyncStub.routes["GET churches"]!
+        SyncStub.routes["GET churches"] = { body in (200, groups(body).1.replacingOccurrences(of: "church_admin", with: "member")) }
+        datesPlay = [sunday: "Bm", passed: "F#m"]
+        changes(answer(songs: [correctedJSON], dates: datesJSON, prefs: [ownKeyJSON]))
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        XCTAssertEqual(keysSent, ["own C♯m"])
+        SyncStub.offline = true
+        store.open(group: UUID(uuidString: church)!)
+        XCTAssertEqual(shown(store), corrected)
     }
 
     /// A song of the person's own, corrected on their iPad, keeps its chords in the key they chose for it on the iPhone.

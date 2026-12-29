@@ -103,6 +103,13 @@ final class Phone {
         }
     }
 
+    /// Groups: a band this person is in as well, or their church again. The group they leave stays on the phone as it was last read.
+    func open(_ group: String) async throws {
+        SetlistServer.now.bandMembers.insert(name)
+        try await account.refreshGroupList()
+        store.open(group: UUID(uuidString: group == "band" ? SetlistServer.band : SetlistServer.church)!)
+    }
+
     var waits: Int { store.outbox.count }
     var phase: SetlistPhase { store.fullSchedule.first { $0.id == date }!.lineup }
 

@@ -67,6 +67,17 @@ extension SavedState {
         return move
     }
 
+    /// Reads the names in the whole group's songs, right before they replace the ones held here. Answers what moved, by song id.
+    mutating func readKeyNames(of songs: [SongDTO]) -> [String: KeyNameMove] {
+        var moves: [String: KeyNameMove] = [:]
+        for dto in songs where !dto.starter && dto.deletedAt == nil {
+            let id = dto.id.uuidString
+            let mine = customSong(id)
+            moves[id] = readKeyName(of: song(from: dto, keeping: mine), over: mine, waits: hasPending(.song(id)) || hasPending(.removeSong(id)))
+        }
+        return moves.filter { $0.value.here != 0 || $0.value.server != 0 }
+    }
+
     /// Whether a teammate's newer copy of a song names its key other than this phone knew, or ends a correction made here.
     func movesKeyName(_ theirs: SongDTO) -> Bool {
         let id = theirs.id.uuidString
@@ -126,6 +137,16 @@ extension SavedState {
         for date in sync?.keysSentUnread ?? [] where answered[date] != nil && !queue.contains(where: { $0.sendsKey(on: date) }) {
             sync?.keysSentUnread.remove(date)
         }
+    }
+
+    /// Takes the names in the whole group's answer (`readKeyNames`) once its songs are in place. A whole answer lists every date, so one the server
+    /// has not changed since this phone last asked for changes is told by its time: it still counts from the name before.
+    mutating func takeKeyNames(_ moves: [String: KeyNameMove], inWhole answer: ChangesDTO) {
+        var changed = answer
+        if let since = sync?.since { changed.sundays.removeAll { $0.updatedAt.map { $0 < since } ?? false } }
+        let heldPrefs = prefs
+        for dto in answer.prefs where moves[dto.songID.uuidString] != nil && !hasPendingPrefs(dto.songID.uuidString) { applyPref(dto) }
+        takeKeyNames(moves, in: changed, over: lineups ?? [:], and: heldPrefs)
     }
 
     /// Whether the server's key is the one held here from before the move.
