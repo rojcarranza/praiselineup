@@ -2,6 +2,16 @@
   "sourceLanguage": "en",
   "strings": {
     "": {},
+    "Another group is open now, so this can't be saved to %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er is nu een andere groep open, dus dit kan niet worden opgeslagen in %@."
+          }
+        }
+      }
+    },
     "Cookies": {
       "localizations": {
         "nl": {
@@ -7189,6 +7199,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Schrijvers"
+          }
+        }
+      }
+    },
+    "You are no longer in %@, so this can't be saved.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je zit niet meer in %@, dus dit kan niet worden opgeslagen."
           }
         }
       }

@@ -123,7 +123,7 @@ struct ScheduleList: View {
         }
         .plSheet(isPresented: $addingEvent, detent: .large, takesTyping: true) { GroupEventFormSheet(editing: nil, onClose: { addingEvent = false }) }
         .plSheet(isPresented: $planning, detent: .large, takesTyping: true) {
-            DateFormSheet(editing: nil, onClose: { planning = false }, onPlanned: { planned = $0 })
+            GroupForm(store) { _ in DateFormSheet(editing: nil, onClose: { planning = false }, onPlanned: { planned = $0 }) }
         }
         .navigationDestination(item: $planned) { LineupEditorScreen(serviceID: $0.id) }
         .plSheet(isPresented: $markingAway, detent: .large) { AwayDatesSheet(onClose: { markingAway = false }) }
@@ -466,12 +466,14 @@ struct AssignSheet: View {
         _assignments = State(initialValue: service.assignments)
     }
 
-    var body: some View {
+    var body: some View { GroupForm(store) { form($0) } }
+
+    private func form(_ group: FormGroup) -> some View {
         PLSheetContent(title: service.longDate, onClose: onClose) {
             VStack(spacing: PLSpace.s4) {
                 AwayLine(date: service.date)
                 PartsPicker(assignments: $assignments, date: service.date, cantMake: store.isLeader ? store.unavailable(service) : [])
-                AddRoleRow()
+                AddRoleRow(group: group)
                 if onRemove != nil {
                     PLButton(title: store.words.removeThis(service.kind), variant: .destructive, icon: "trash", full: true) { confirmingRemove = service }
                         .accessibilityIdentifier("remove-service").padding(.top, PLSpace.s4)
@@ -481,12 +483,12 @@ struct AssignSheet: View {
         } footer: {
             VStack(spacing: PLSpace.s4) {
                 PLButton(title: store.words.isBand ? String(localized: "Save and notify the band") : String(localized: "Save and notify team"), full: true) {
-                    onSave(assignments)
+                    group.save(in: store) { onSave(assignments) }
                 }
                 if !captionScrolls { caption }
             }
         }
-        .removeServiceDialog(service: $confirmingRemove) { _ in onRemove?() }
+        .removeServiceDialog(service: $confirmingRemove) { _ in group.save(in: store) { onRemove?() } }
     }
 
     private var caption: some View {
@@ -497,6 +499,7 @@ struct AssignSheet: View {
 
 /// The last row of the assign sheet: a leader names a role the list lacks, such as Devotion, and it joins every date, unassigned until filled.
 struct AddRoleRow: View {
+    let group: FormGroup
     @Environment(Store.self) private var store
     @State private var open = false
     @State private var name = ""
@@ -522,12 +525,13 @@ struct AddRoleRow: View {
                 PLBesideOrUnder(spacing: PLSpace.s4, underSpacing: PLSpace.s3) {
                     PLTextField(placeholder: store.words.isBand ? "Such as Sax" : "Such as Devotion", text: $name).focused($focused)
                     PLButton(title: "Add", variant: .tinted, size: .sm, icon: "plus") {
-                        if store.addRole(name) {
+                        if group.save(in: store, { store.addRole(name) }) == true {
                             name = ""
                             open = false
                         }
                     }
-                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty).accessibilityIdentifier("add-role-confirm")
+                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !group.isOpen(in: store))
+                    .accessibilityIdentifier("add-role-confirm")
                 }
                 .padding(.horizontal, 12)
                 Text("Every date gets this role, unassigned until you fill it.").plText(.caption, color: PLColor.textTertiary).padding(.horizontal, 12)

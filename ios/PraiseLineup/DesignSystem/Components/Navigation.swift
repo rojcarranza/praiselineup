@@ -125,6 +125,7 @@ struct PLSheetContent<Content: View, Footer: View>: View {
     @ViewBuilder var content: () -> Content
     @ViewBuilder var footer: () -> Footer
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.plSheetLock) private var lock
 
     var body: some View {
         VStack(spacing: 0) {
@@ -133,16 +134,20 @@ struct PLSheetContent<Content: View, Footer: View>: View {
                     PLFont.sansText(plLocalizedString(title), .title3, typeSize: typeSize).plText(.title3)
                         .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
                 }
-                if footerInTitleRow { footer() }
+                if footerInTitleRow { footer().disabled(lock != nil) }
                 if let onClose { PLIconButton(icon: "x", variant: .secondary, size: 32, label: "Close", action: onClose) }
             }
             .padding(.leading, PLLayout.sheetMargin).padding(.trailing, PLSpace.s5).padding(.top, footerInTitleRow ? PLSpace.s5 : PLSpace.s8).padding(
                 .bottom, footerInTitleRow ? PLSpace.s2 : PLSpace.s4)
+            if let lock {
+                Text(lock).plText(.subhead, color: PLColor.danger).frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, PLLayout.sheetMargin).padding(.bottom, PLSpace.s4).accessibilityIdentifier("sheet-lock")
+            }
             ScrollView {
                 content().padding(.horizontal, PLLayout.sheetMargin).padding(.top, PLSpace.s2).padding(.bottom, PLSpace.s4)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            let f = footer()
+            let f = footer().disabled(lock != nil)
             if Footer.self != EmptyView.self, !footerInTitleRow { f.padding(.horizontal, PLLayout.sheetMargin).padding(.top, PLSpace.s4) }
         }
         .padding(.bottom, footerInTitleRow ? 0 : PLSpace.s4)
@@ -154,6 +159,11 @@ extension PLSheetContent where Footer == EmptyView {
     init(title: String, onClose: (() -> Void)? = nil, @ViewBuilder content: @escaping () -> Content) {
         self.init(title: title, onClose: onClose, content: content, footer: { EmptyView() })
     }
+}
+
+extension EnvironmentValues {
+    /// Why a sheet's footer cannot be used now, shown under its title; nil leaves the sheet as it is.
+    @Entry var plSheetLock: String?
 }
 
 enum PLSheetDetent { case auto, tall, medium, large }

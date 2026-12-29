@@ -12,7 +12,6 @@ struct NewPostSheet: View {
     @State private var keyboardTop: CGFloat?
     @FocusState private var focused: Bool
 
-    private var kinds: [PostKind] { store.isLeader ? [.post, .announcement] : [.post] }
     private var ready: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     private var height: CGFloat { PLSheetDetent.height(clearOfKeyboardTop: keyboardTop) }
@@ -22,11 +21,14 @@ struct NewPostSheet: View {
     /// up beside the title, small, and the gaps close. The system's higher floor would not help: a turn takes it away on the mini too.
     private var postInTitleRow: Bool { height < 255 }
 
-    var body: some View {
-        PLSheetContent(title: store.words.isBand ? "New note" : "New post", onClose: onDone, footerInTitleRow: postInTitleRow) {
+    var body: some View { GroupForm(store) { form($0) } }
+
+    private func form(_ group: FormGroup) -> some View {
+        let kinds: [PostKind] = group.isLeader(in: store) ? [.post, .announcement] : [.post]
+        return PLSheetContent(title: group.words.isBand ? "New note" : "New post", onClose: onDone, footerInTitleRow: postInTitleRow) {
             VStack(alignment: .leading, spacing: postInTitleRow ? PLSpace.s4 : PLSpace.s5) {
-                if kinds.count > 1 { PLSegmentedControl(options: kinds.map { PLOption(value: $0, label: store.words.title(of: $0)) }, selection: $kind) }
-                PLTextField(placeholder: store.words.postPrompt, text: $text, error: held ? WordFilter.message : nil, multiline: true, rows: rows)
+                if kinds.count > 1 { PLSegmentedControl(options: kinds.map { PLOption(value: $0, label: group.words.title(of: $0)) }, selection: $kind) }
+                PLTextField(placeholder: group.words.postPrompt, text: $text, error: held ? WordFilter.message : nil, multiline: true, rows: rows)
                     .focused($focused)
                     .accessibilityIdentifier("post-text")
                     .onChange(of: text) { held = false }
@@ -35,28 +37,27 @@ struct NewPostSheet: View {
             if postInTitleRow {
                 // Beside the title, a long team name or a large text size leaves room only for the one word.
                 ViewThatFits(in: .horizontal) {
-                    postButton(String(localized: "Post to \(store.teamName)"), size: .sm)
-                    postButton("Post", size: .sm)
+                    postButton(String(localized: "Post to \(group.teamName)"), group, size: .sm)
+                    postButton("Post", group, size: .sm)
                 }
             } else {
-                postButton(String(localized: "Post to \(store.teamName)"), size: .lg, full: true)
+                postButton(String(localized: "Post to \(group.teamName)"), group, size: .lg, full: true)
             }
         }
         .onAppear { focused = true }
         .onKeyboardTop { keyboardTop = $0 }
     }
 
-    private func postButton(_ title: String, size: PLButtonSize, full: Bool = false) -> some View {
+    private func postButton(_ title: String, _ group: FormGroup, size: PLButtonSize, full: Bool = false) -> some View {
         PLButton(title: title, size: size, full: full) {
             // PRD 6.1 G: a post with a filtered word is held back with a plain message, never sent.
             guard !WordFilter.isFiltered(text) else {
                 held = true
                 return
             }
-            store.post(kind, body: text.trimmingCharacters(in: .whitespacesAndNewlines))
-            onDone()
+            if group.save(in: store, { store.post(kind, body: text.trimmingCharacters(in: .whitespacesAndNewlines)) }) != nil { onDone() }
         }
-        .accessibilityLabel("Post to \(store.teamName)")
+        .accessibilityLabel("Post to \(group.teamName)")
         .disabled(!ready)
     }
 }

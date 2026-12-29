@@ -1,0 +1,51 @@
+import Domain
+import Foundation
+
+/// The group a form was opened for, kept from that moment: what the form calls its group, and the one group it may save to.
+/// `Store` and `AccountModel` write to whichever group is open when they are called. That group can change under a form that is up: the
+/// person is removed, leaves on another device, or taps a notification about another group. So a form saves only through `save` or `ask`.
+struct FormGroup: Equatable {
+    /// nil when no group was open: the sample church.
+    let id: UUID?
+    let name: String
+    let teamName: String
+    let words: GroupWords
+    private let ledAtOpen: Bool
+
+    @MainActor init(_ store: Store) {
+        id = store.account?.church?.id
+        name = store.churchName
+        teamName = store.teamName
+        words = store.words
+        ledAtOpen = store.isLeader
+    }
+
+    @MainActor func isOpen(in store: Store) -> Bool { store.account?.church?.id == id }
+
+    /// Whether the person leads this group: as the store has it while the group is open, since an admin can change that under the form.
+    @MainActor func isLeader(in store: Store) -> Bool { isOpen(in: store) ? store.isLeader : ledAtOpen }
+
+    /// Runs `write` while this group is the open one, and otherwise runs nothing and answers nil. There is no await between the check and
+    /// the write, so no answer from the server can open another group in between.
+    @MainActor @discardableResult
+    func save<Saved>(in store: Store, _ write: @MainActor () -> Saved) -> Saved? {
+        guard isOpen(in: store) else { return nil }
+        return write()
+    }
+
+    /// `save` for a request the server answers. Call it inside the button's `Task`, which may start after the group has changed.
+    /// `request` has to read the open group before its first await, as every `AccountModel` call does.
+    @MainActor
+    func ask(in store: Store, _ request: @MainActor () async -> Bool) async -> Bool {
+        guard isOpen(in: store) else { return false }
+        return await request()
+    }
+
+    /// Why the form cannot save now; nil while its group is open.
+    @MainActor func lock(in store: Store) -> String? {
+        if isOpen(in: store) { return nil }
+        return store.groups.contains { $0.church.id == id }
+            ? String(localized: "Another group is open now, so this can't be saved to \(name).")
+            : String(localized: "You are no longer in \(name), so this can't be saved.")
+    }
+}

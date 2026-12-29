@@ -62,7 +62,9 @@ private struct AddPersonSheet: View {
 
     private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    var body: some View {
+    var body: some View { GroupForm(store, onLost: done) { form($0) } }
+
+    private func form(_ group: FormGroup) -> some View {
         PLSheetContent(title: "Add a person", onClose: done) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
                 PLTextField(
@@ -77,7 +79,7 @@ private struct AddPersonSheet: View {
             }
         } footer: {
             PLButton(title: "Add", size: .lg, full: true) {
-                Task { if await account.addPerson(named: trimmed) { done() } }
+                Task { if await group.ask(in: store, { await account.addPerson(named: trimmed) }) { done() } }
             }
             .disabled(!store.canAddPerson(trimmed) || account.busy).accessibilityIdentifier("add-person-confirm")
         }
@@ -101,14 +103,16 @@ private struct EditPersonSheet: View {
         return (store.account?.members ?? []).filter { !linked.contains($0.userID) }
     }
 
-    var body: some View {
+    var body: some View { GroupForm(store, onLost: done) { form($0) } }
+
+    private func form(_ group: FormGroup) -> some View {
         PLSheetContent(title: person.displayName, onClose: done) {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 VStack(alignment: .leading, spacing: PLSpace.s4) {
                     PLTextField(label: "Name", placeholder: person.displayName, text: $name).autocorrectionDisabled().submitLabel(.done)
                         .accessibilityIdentifier("person-rename")
                     PLButton(title: "Save name", variant: .secondary, size: .sm) {
-                        Task { if await account.rename(person, to: trimmed) { done() } }
+                        Task { if await group.ask(in: store, { await account.rename(person, to: trimmed) }) { done() } }
                     }
                     .disabled(trimmed.isEmpty || trimmed == person.displayName || !store.canAddPerson(trimmed, excluding: person.displayName) || account.busy)
                 }
@@ -123,7 +127,7 @@ private struct EditPersonSheet: View {
                         }
                         if let picked {
                             PLButton(title: String(localized: "Link to \(picked.displayName)"), variant: .tinted, size: .sm) {
-                                Task { if await account.link(person, to: picked) { done() } }
+                                Task { if await group.ask(in: store, { await account.link(person, to: picked) }) { done() } }
                             }
                             .disabled(account.busy).accessibilityIdentifier("link-person")
                         }
@@ -133,7 +137,7 @@ private struct EditPersonSheet: View {
             }
         } footer: {
             PLButton(title: "Remove from coming dates", variant: .destructive, full: true) {
-                Task { if await account.remove(person) { done() } }
+                Task { if await group.ask(in: store, { await account.remove(person) }) { done() } }
             }
             .disabled(account.busy).accessibilityIdentifier("remove-person")
         }

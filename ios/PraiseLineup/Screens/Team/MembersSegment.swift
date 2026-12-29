@@ -71,7 +71,7 @@ struct MembersSegment: View {
             }
         }
         .plSheet(isPresented: $showingRoles, detent: .large, takesTyping: store.isLeader) {
-            PartsListSheet(readOnly: !store.isLeader, onClose: { showingRoles = false })
+            GroupForm(store, onLost: { showingRoles = false }) { _ in PartsListSheet(readOnly: !store.isLeader, onClose: { showingRoles = false }) }
         }
         .plSheet(isPresented: $leaving) { LeaveGroupSheet { leaving = false } }
     }
@@ -84,9 +84,10 @@ struct CalendarLinkSection: View {
     @Environment(AccountModel.self) private var account
     @State private var link = CongregationLink()
     @State private var confirming: Confirm?
-    private enum Confirm: String, Identifiable {
-        case renew, off
-        var id: String { rawValue }
+    /// The change a church admin is asked to confirm, and the church it was asked for.
+    private struct Confirm {
+        let change: CongregationLink.Change
+        let group: FormGroup
     }
 
     private var isAdmin: Bool { store.account?.church?.role == .churchAdmin }
@@ -104,13 +105,13 @@ struct CalendarLinkSection: View {
                 }
                 if isAdmin {
                     Button {
-                        confirming = .renew
+                        confirming = Confirm(change: .renew, group: FormGroup(store))
                     } label: {
                         PLListRow(title: "Make a new link", subtitle: "The old link stops working", accessory: .chevron)
                     }
                     .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("renew-calendar-link").disabled(link.isChanging)
                     Button {
-                        confirming = .off
+                        confirming = Confirm(change: .turnOff, group: FormGroup(store))
                     } label: {
                         PLListRow(title: "Turn off the link", accessory: .chevron)
                     }
@@ -137,21 +138,22 @@ struct CalendarLinkSection: View {
             }
         }
         .accessibilityIdentifier("calendar-link-section")
-        .task(id: churchID) { send(.opened(churchID)) }
+        .task(id: churchID) {
+            confirming = nil
+            send(.opened(churchID))
+        }
         .confirmationDialog(
-            confirming == .off ? "Turn off the calendar link?" : "Make a new calendar link?",
+            confirming?.change == .turnOff ? "Turn off the calendar link?" : "Make a new calendar link?",
             isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
-            titleVisibility: .visible
-        ) {
-            if confirming == .off {
-                Button("Turn off", role: .destructive) { send(.changeTapped(.turnOff)) }
-            } else {
-                Button("Make a new link", role: .destructive) { send(.changeTapped(.renew)) }
+            titleVisibility: .visible, presenting: confirming
+        ) { asked in
+            Button(asked.change == .turnOff ? "Turn off" : "Make a new link", role: .destructive) {
+                asked.group.save(in: store) { send(.changeTapped(asked.change)) }
             }
             Button("Cancel", role: .cancel) {}
-        } message: {
+        } message: { asked in
             Text(
-                confirming == .off
+                asked.change == .turnOff
                     ? "Calendars that added the link stop updating. You can turn it on again later."
                     : "Calendars that added the old link stop updating. Share the new one.")
         }
@@ -165,6 +167,8 @@ struct CalendarLinkSection: View {
     }
 
     private func run(_ effect: CongregationLink.Effect) async {
+        // The account's calls go to the open church, which can have changed since the effect was made.
+        guard effect.church == churchID else { return send(.opened(churchID)) }
         switch effect {
         case .read(_, let generation):
             switch await account.readCalendarLink() {

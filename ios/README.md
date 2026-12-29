@@ -286,6 +286,7 @@ The UI test classes in `ios/PraiseLineupUITests`:
 - `LineupServerTests`
 - `LineupStageUITests`
 - `ListenStripUITests`
+- `LostGroupFormUITests`
 - `MetronomeSoundUITests`
 - `MetronomeToolUITests`
 - `MicrophoneListenUITests`
