@@ -5,10 +5,10 @@ import XCTest
 @testable import Domain
 @testable import PraiseLineup
 
-/// Drawings and a person's own key after a leader corrects the name of a song's key: in every order of drawing, correcting and syncing on
-/// three phones, in a key of the person's own, on a date in another key, from an app before drawings named their chart, while a drawing is on
-/// its way to the server, for a new song whose first save is answered late, and for a song of the person's own. The rule for the key's name
-/// alone is `KeyedChartTests` in the Domain package.
+/// Drawings after a leader corrects the name of a song's key: in every order of drawing, correcting and syncing on three phones, in a key of
+/// the person's own, on a date in another key, from an app before drawings named their chart, also in a group that is not open, while a
+/// drawing is on its way to the server, for a new song whose first save is answered late, and for a song of the person's own. The rule for the
+/// key's name alone is `KeyedChartTests` in the Domain package, and the one for a person's own key `CorrectedKeyTests`.
 ///
 /// Intent (the bug: "Drawings hide when a song's key name is corrected"): "When a leader corrects only the name of a song's key and no chord
 /// moves, every drawing on that chart, private or shared, still shows on it, in the library and on the song's dates, on every phone."
@@ -207,21 +207,6 @@ final class CorrectedKeyNameTests: SyncTestCase {
         }
     }
 
-    /// A key the reader picked on another phone after the correction, which arrives with it, is theirs and is left alone.
-    func testAKeyPickedAfterTheCorrectionIsLeftAlone() async throws {
-        let anna = await phone("Anna's phone", of: me)
-        anna.store.update(song) { $0.choose("A", on: anna.store.song(song)!) }
-        await sync(anna)
-        let iPad = await phone("Anna's iPad", of: me)
-        let leader = await phone("the leader's phone", of: other)
-        correct(leader, to: "D")
-        await settle([leader, anna])
-        anna.store.update(song) { $0.choose("C", on: anna.store.song(song)!) }
-        await sync(anna)
-        await sync(iPad)
-        XCTAssertEqual(iPad.store.prefs(song).key, "C")
-    }
-
     /// The date is played in A, a step up from the library's G: E A B. Corrected with the song, its key is E and its chords are the same.
     func testADrawingOnADatePlayedInAnotherKeyStaysOnItsChords() async throws {
         server.dateKey = "A"
@@ -264,34 +249,6 @@ final class CorrectedKeyNameTests: SyncTestCase {
             XCTAssertEqual(anna.store.ink(song, key: "D", capo: 0, lyricsOnly: false)?.groups.count, 2)
             XCTAssertEqual(anna.store.ink(song, key: "A", capo: 0, lyricsOnly: false)?.groups.count, 1, "refused: \(refused)")
             XCTAssertEqual(shown(on: anna, "the name D went to another view").count, 3)
-        }
-    }
-
-    /// Anna leads the song herself. Without a connection she picks A and then corrects the name, and the connection drops again after the first
-    /// change is sent. Her iPad must not read the key's new name while the song still has its old one, or it names the key twice.
-    func testAReadersOwnKeyArrivesAfterTheCorrectedSong() async throws {
-        let anna = await phone("Anna's phone", of: me)
-        let iPad = await phone("Anna's iPad", of: me)
-        anna.store.update(song) { $0.choose("A", on: anna.store.song(song)!) }
-        correct(anna, to: "D")
-        let puts = ["PUT churches/\(church)/songs/\(song)", "PUT churches/\(church)/songs/\(song)/prefs"]
-        let routes = SyncStub.routes
-        for path in puts {
-            let put = try XCTUnwrap(routes[path])
-            SyncStub.routes[path] = { body in
-                SyncStub.offline = true
-                return put(body)
-            }
-        }
-        await anna.engine.syncNow()
-        XCTAssertTrue(SyncStub.offline, "nothing was sent")
-        SyncStub.offline = false
-        SyncStub.routes = routes
-        await sync(iPad)
-        await settle([anna, iPad])
-        for phone in [anna, iPad] {
-            XCTAssertEqual(phone.store.song(song)?.key, "D", phone.name)
-            XCTAssertEqual(phone.store.prefs(song).key, "E", phone.name)
         }
     }
 

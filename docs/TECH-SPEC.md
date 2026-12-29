@@ -832,7 +832,7 @@ Only the account and sync code call `APIClient`.
     When a leader corrects only the name of the song's key, no chord moves, so the drawing stays on the chart under the new name: each layer carries the `KeyedChart` it was last named on, and every reader names it for the song as it is now (`InkLayer.named(on:)`), in whatever order a phone reads the song and the drawing.
     `KeyedChart` holds the key's name and how many chords stand on each of the 12 notes, and takes the move that keeps the most chords, so a drawing on another phone needs no copy of the old chart.
     When the chords move with the key, the drawing keeps its name and hides like any drawing made in another key.
-    A layer kept or sent by an app from before this carries no chart: the phone that holds it when the corrected song arrives names it then (`Store.followKeyNames`), and its author's phone sends it again with the chart.
+    A layer kept or sent by an app from before this carries no chart: the phone that holds it when the corrected song arrives names it then, also in a group that is not open (`Store.followKeyNames`), and its author's phone sends it again with the chart.
     Such an app still hides the drawing after the correction; when its person draws again there, the view has two notes, which show together until their next change folds them into one.
     A removed song that comes back as a new one takes the drawings and the person's own key under the name its own key has (`SavedState.takeMyPart`).
     Kept in `church.json` under `ink`, by song id.
