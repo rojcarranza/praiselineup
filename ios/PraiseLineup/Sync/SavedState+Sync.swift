@@ -392,7 +392,7 @@ extension SavedState {
             var song = conflict.mine
             song.id = newID
             customSongs.append(song)
-            takeMyPart(from: id, to: newID)
+            takeMyPart(from: id, removed: conflict.theirs, to: newID)
             takeBack(conflict.myChords, on: newID)
             return newID
         }
@@ -730,15 +730,29 @@ extension SavedState {
         var mine = ink[songID] ?? []
         var theirs = sharedInk[songID] ?? []
         let pendingMine = hasPending(.ink(songID))
+        let song = song(songID)
+        let held = (mine + theirs).first { $0.noteID == noteID }
+        func received(author: String?) -> InkLayer? {
+            guard var layer = InkLayer(note: n, author: author) else { return nil }
+            // An app from before drawings named their chart sends the key the note was first made in, whatever a leader calls it since.
+            if layer.chart == nil, let held, held.chart != nil {
+                layer.key = held.key
+                layer.chart = held.chart
+            }
+            return layer
+        }
+        func named(_ layer: InkLayer) -> InkLayer { song.map { layer.named(on: $0) } ?? layer }
         theirs.removeAll { $0.noteID == noteID }
         if n.isGone {
             if !pendingMine { mine.removeAll { $0.noteID == noteID } }
         } else if n.authorID == account?.user.id {
-            if !pendingMine, let layer = InkLayer(note: n, author: nil) {
-                mine.removeAll { $0.noteID == noteID || $0.matches(layer) }
+            if !pendingMine, let layer = received(author: nil) {
+                // A layer with a note of its own stays: after a corrected name one view can have two, such as one an older app made anew
+                // when it hid the first. They show together until the person's next change folds them (`InkView.drawn`).
+                mine.removeAll { $0.noteID == noteID || ($0.noteID == nil && named($0).matches(named(layer))) }
                 mine.append(layer)
             }
-        } else if let author = n.authorID, let layer = InkLayer(note: n, author: name(of: author) ?? String(localized: "A teammate")) {
+        } else if let author = n.authorID, let layer = received(author: name(of: author) ?? String(localized: "A teammate")) {
             theirs.append(layer)
         }
         var all = ink

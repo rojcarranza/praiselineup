@@ -82,7 +82,7 @@ final class MinorKeyNamesTests: XCTestCase {
 
     /// Earlier versions kept a drawing under "G" and another under "Gm" on the same chart apart: both show, and the person's next change
     /// folds them into one layer whose old note the outbox then deletes.
-    func testDrawingsKeptUnderBothNamesOfOneKeyShowTogetherAndFoldIntoOne() {
+    func testDrawingsKeptUnderBothNamesOfOneKeyShowTogetherAndFoldIntoOne() throws {
         let store = Store(directory: nil)
         let first = drawing(0)
         let second = drawing(20)
@@ -105,7 +105,7 @@ final class MinorKeyNamesTests: XCTestCase {
         XCTAssertEqual(layers.first { $0.key == "G" }?.groups, [], "the drawing under G is not folded into the one under Gm")
         XCTAssertEqual(layers.first { $0.key == "G" }?.noteID, "note-g", "the note under G is forgotten before the server deletes it")
 
-        store.forgetInkNote(for: "three-kings", key: "G", capo: 0, lyricsOnly: false)
+        store.forgetInkNote(for: "three-kings", sent: try XCTUnwrap(layers.first { $0.key == "G" }))
         XCTAssertEqual(store.inkLayers("three-kings").map(\.key), ["Gm"])
         XCTAssertEqual(store.inkLayers("three-kings").first?.noteID, "note-gm", "forgetting the note under G touched the layer under Gm")
     }

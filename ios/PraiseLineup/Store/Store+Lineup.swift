@@ -109,7 +109,9 @@ extension Store {
             state.revisions = all
         }
         let charts = chartsWithMarks()
+        let named = songsNamedByKey()
         add(song)
+        followKeyNames(from: named)
         matchMarks(to: charts)
         return number
     }

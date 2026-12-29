@@ -347,6 +347,7 @@ Stage mode keeps only what is needed while playing.
     Ink takes no room in the fit.
   - A drawing belongs to the key, capo and view (chords or lyrics only) it was drawn in.
     In another key the chart shows a "Drawn in G · back to G" badge that returns in one tap.
+    When a leader corrects only the name of the song's key and no chord moves, the drawing stays on the chart.
   - The Show notes switch hides drawings with the typed notes, and shows them again; Draw brings them up to draw on meanwhile.
   - Stage mode shows drawings and never draws, so taps and pedals still turn pages.
   - In a group, a drawing follows the person to their other devices: it goes to the server as a song note, private to them.

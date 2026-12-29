@@ -38,6 +38,9 @@ public struct InkLayer: Codable, Hashable, Sendable {
     public var replacesNoteID: String?
     /// On a teammate's shared layer, who drew it. This person's own layers have none.
     public var author: String?
+    /// The song's chart when `key` was last named, so the drawing stays with its chords when a leader corrects the name of the song's key
+    /// (`named(on:)`). A layer kept or sent by an app from before this has none.
+    public var chart: KeyedChart?
 
     public func matches(key: String, capo: Int, lyricsOnly: Bool) -> Bool { self.key == key && self.capo == capo && self.lyricsOnly == lyricsOnly }
     /// The key's tonic names the view: a chart keeps its song's mode in every key, and a drawing on a minor song made in a key saved as a
@@ -47,7 +50,7 @@ public struct InkLayer: Codable, Hashable, Sendable {
     }
     /// This layer on another song that takes the place of this one; nil for one that was erased. It starts unsent and private, for the
     /// reasons `LineNote.onNewSong` names.
-    public var onNewSong: InkLayer? { groups.isEmpty ? nil : InkLayer(key: key, capo: capo, lyricsOnly: lyricsOnly, groups: groups) }
+    public var onNewSong: InkLayer? { groups.isEmpty ? nil : InkLayer(key: key, capo: capo, lyricsOnly: lyricsOnly, groups: groups, chart: chart) }
     public func matches(_ other: InkLayer) -> Bool { matches(key: other.key, capo: other.capo, lyricsOnly: other.lyricsOnly) }
 
     /// The author's first name, for the badge over a teammate's drawing.
@@ -62,12 +65,15 @@ public struct InkLayer: Codable, Hashable, Sendable {
         public var capo: Int
         public var lyricsOnly: Bool
         public var groups: [InkGroup]
+        public var chart: KeyedChart?
     }
 
     /// The body that carries this layer in a song note (the drawings as base64; a photo-like drawing is about 70 KB, under the server's 512 KB).
     public var noteBody: String? {
         do {
-            return String(decoding: try JSONEncoder().encode(Note(ink: InkNote(key: key, capo: capo, lyricsOnly: lyricsOnly, groups: groups))), as: UTF8.self)
+            return String(
+                decoding: try JSONEncoder().encode(Note(ink: InkNote(key: key, capo: capo, lyricsOnly: lyricsOnly, groups: groups, chart: chart))),
+                as: UTF8.self)
         } catch {
             // Another target compiles this file without `PLLog`, so the logger is made here.
             Logger(subsystem: "com.rojcarranza.praiselineup", category: "sync").error(
@@ -82,7 +88,7 @@ public struct InkLayer: Codable, Hashable, Sendable {
 
     public init(
         key: String, capo: Int, lyricsOnly: Bool, groups: [InkGroup] = [], noteID: String? = nil, lineupSongID: String? = nil, shared: Bool? = nil,
-        replacesNoteID: String? = nil, author: String? = nil
+        replacesNoteID: String? = nil, author: String? = nil, chart: KeyedChart? = nil
     ) {
         self.key = key
         self.capo = capo
@@ -93,6 +99,38 @@ public struct InkLayer: Codable, Hashable, Sendable {
         self.shared = shared
         self.replacesNoteID = replacesNoteID
         self.author = author
+        self.chart = chart
+    }
+}
+
+extension InkLayer {
+    /// The layer under the name its key goes by on the song as it is now: the one that shows the chords it was drawn on.
+    public func named(on song: Song) -> InkLayer {
+        guard let chart, KeyNames.index(of: chart.key) != KeyNames.index(of: song.key) else { return self }
+        let now = KeyedChart(song)
+        var layer = self
+        layer.key = chart.key(key, on: now)
+        layer.chart = now
+        return layer
+    }
+
+    /// The layer as it is kept or sent after a change here: named on the song as it is now, and saying so.
+    public func kept(on song: Song) -> InkLayer {
+        var layer = named(on: song)
+        layer.chart = KeyedChart(song)
+        return layer
+    }
+}
+
+extension InkLayer.InkNote {
+    /// A chart this app cannot read is left out: the drawing still shows, under the key the note names.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        key = try c.decode(String.self, forKey: .key)
+        capo = try c.decode(Int.self, forKey: .capo)
+        lyricsOnly = try c.decode(Bool.self, forKey: .lyricsOnly)
+        groups = try c.decode([InkGroup].self, forKey: .groups)
+        chart = try? c.decode(KeyedChart.self, forKey: .chart)
     }
 }
 

@@ -137,6 +137,8 @@ extension Store {
 
     /// Takes the server's songs that are newer than ours, or that this device has never seen. Plus has no limit, so none is refused.
     func mergeOwnSongs(_ remote: [OwnSongDTO]) {
+        let named = songsNamedByKey()
+        defer { followKeyNames(from: named) }
         mutate { state in
             for item in remote {
                 let local = state.customSongs.firstIndex { $0.id == item.id && $0.own == true }
