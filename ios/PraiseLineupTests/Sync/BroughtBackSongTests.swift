@@ -164,7 +164,7 @@ final class BroughtBackSongTests: SyncTestCase {
                     let opening = store.editorOpening(store.song(song)!)
                     var draft = SongEditorDraft(song: opening.song)
                     draft.key = mine
-                    draft.artist = "Mine"
+                    draft.writers = "Mine"
                     if let removal {
                         store.saveFromEditor(draft.song(existing: opening.song, id: song), openedOn: opening)
                         store.resolve(try await askedAboutARemovedSong(store, engine, removal, theirs: theirs(key: team)), choosing: .mine)
