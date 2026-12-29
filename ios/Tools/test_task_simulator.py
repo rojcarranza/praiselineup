@@ -148,7 +148,8 @@ class ScratchSimulators(unittest.TestCase):
             PL_SIM_BOOT_PAUSE="0.1",
         )
         for name in ("PL_LIST_STATUS", "PL_XCODEBUILD_STATUS", "PL_XCODEBUILD_SIGNAL", "PL_PS_REAL", "PL_SIM_RUNTIME",
-                     "PL_LINE_SECONDS", "PL_LINE_STATUS", "PL_LINE_UNTIL", "PL_LINE_ENDS", "INFINITARY_LOAD_HOLD"):
+                     "PL_LINE_SECONDS", "PL_LINE_STATUS", "PL_LINE_UNTIL", "PL_LINE_ENDS", "INFINITARY_LOAD_HOLD",
+                     "TEST_RUNNER_PL_TEST_PROCESSORS"):
             self.env.pop(name, None)
 
     def reads(self, text):

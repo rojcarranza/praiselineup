@@ -1,11 +1,13 @@
-// BoundedParallel, the helper heavy tests fan out with (every iteration once, at most cores minus 2 at a time, utility priority)
+// BoundedParallel, the helper heavy tests fan out with (every iteration once, on no more workers than the
+// run declared processors and never more than cores minus 2, utility priority)
 
 import Foundation
 import Testing
 
 @testable import PraiseLineup
 
-/// Intent (SCR-1577, the freeze): "run its parallel work at utility priority on at most the core count minus 2".
+/// Intent (SCR-1577, the freeze): "run its parallel work at utility priority on at most the core count minus 2"; and the chart fit test
+/// "uses no more processors than the run declared to the Mac's line (4 by default)".
 struct BoundedParallelTests {
     /// Each worker's first iteration holds until `meet` workers are inside, then for a short window in which a worker beyond `meet`
     /// would arrive. So `peak` and `threads` are the number of workers that really ran, and exceed `meet` when `perform` starts too many workers that each get an iteration.
@@ -34,9 +36,22 @@ struct BoundedParallelTests {
         }
     }
 
-    @Test(arguments: [(12, 10), (10, 8), (3, 1), (2, 1), (1, 1)])
-    func theWidthIsTheCoreCountMinusTwoAndNeverUnderOne(cores: Int, width: Int) {
-        #expect(BoundedParallel.width(cores: cores) == width)
+    @Test(
+        arguments: [
+            (12, "4", 4), (12, "2", 2), (12, "8", 8), (12, "12", 10), (10, "12", 8), (12, nil, 4), (12, "", 4), (5, nil, 3), (3, "4", 1), (2, "4", 1),
+            (1, nil, 1),
+        ] as [(Int, String?, Int)])
+    func theWidthIsWhatTheRunDeclaredOrFourAndLeavesTwoCoresButNeverUnderOne(cores: Int, declared: String?, width: Int) {
+        #expect(BoundedParallel.width(cores: cores, declared: declared) == width)
+    }
+
+    /// The chart fit test names no width, so this is the limit it runs under, read from this very run's environment.
+    @Test func aCallThatNamesNoWidthRunsOnNoMoreWorkersThanThisRunDeclared() {
+        let limit = ProcessInfo.processInfo.environment["PL_TEST_PROCESSORS"].flatMap(Int.init) ?? 4
+        let probe = Probe(meet: min(limit, BoundedParallel.width()))
+        BoundedParallel.perform(iterations: 64, probe.run)
+        #expect(probe.seen.sorted() == Array(0..<64))
+        #expect(probe.threads.count <= limit)
     }
 
     @Test func everyIterationRunsOnceAtUtilityPriorityOnNoMoreWorkersThanTheWidth() {
