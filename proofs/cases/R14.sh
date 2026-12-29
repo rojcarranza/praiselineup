@@ -39,5 +39,6 @@ pick textWithAPicture; save; rule only => the rule holds
 pick richTextWithAPicture; save; rule only => the rule holds
 pick pictureOfTwoPages; save; rule only => the rule holds
 pick richTextWithARawPicture; save; rule only => the rule holds
+pick packageWithARawPicture; save; rule only => the rule holds
 pick richTextGoingOnAfterARawPicture; save => saved whole
 ORDERS

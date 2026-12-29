@@ -266,12 +266,11 @@ extension SongImport {
     private static func hasPictureWithChords(url: URL, format: Format) -> Bool {
         switch format {
         case .word: return WordDocument.hasPicture(url: url, where: UnreadPages.holdsUnreadChords)
-        case .rtfd:
-            let inside = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)) ?? []
+        case .rtf, .rtfd:
+            let inside = format == .rtfd ? (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)) ?? [] : []
             return inside.contains {
                 $0.pathExtension.lowercased() != "rtf" && (try? Data(contentsOf: $0)).map(UnreadPages.holdsUnreadChords) ?? false
-            }
-        case .rtf: return richText(url: url, format: format).map { RTFPictures.contains(in: $0, where: UnreadPages.holdsUnreadChords) } ?? false
+            } || richText(url: url, format: format).map { RTFPictures.contains(in: $0, where: UnreadPages.holdsUnreadChords) } ?? false
         case .pdf, .picture, .text, .folder, .unreadable: return false
         }
     }
@@ -280,8 +279,8 @@ extension SongImport {
         (try? Data(contentsOf: url)).flatMap(decodedText)
     }
 
-    /// The RTF text of a file or a package, which has it in TXT.rtf with its pictures as files beside it. Nil too when the end of a picture stored
-    /// as raw bytes cannot be told.
+    /// The RTF text of a file or a package, which has it in TXT.rtf, usually with its pictures as files beside it. Nil too when the end of a picture
+    /// stored as raw bytes cannot be told.
     private static func richText(url: URL, format: Format) -> Data? {
         (try? Data(contentsOf: format == .rtfd ? url.appendingPathComponent("TXT.rtf") : url)).flatMap(RTFRawBytes.writtenAsDigits)
     }
