@@ -16,6 +16,7 @@ import Foundation
 //                              she leaves, signs out, or the server ends her sign-in, which the phone hears at its next request
 //   late, stall                a request of the next step is held, answered before it is let go or only then: each one in turn, on a new phone
 //   go                         the held request goes on
+//   full                       the phone has no room left: the folder it shares with its widget and extensions refuses every new file
 //   slow <n>, added            the n-th practice reminder handed to the system from now on waits there, until "added"
 //
 // It prints "kept", or the step and place where the rule broke.

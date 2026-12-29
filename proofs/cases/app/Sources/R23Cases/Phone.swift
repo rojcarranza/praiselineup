@@ -140,9 +140,9 @@ final class Phone {
             if !setlist.songIDs.contains(value) { setlist.songIDs.append(value) }
             app.store.saveSetlist(setlist)
         case "publish" where value == "full":
-            refuseNewFiles(true, in: group)
+            FileManager.refuseNewFiles(true, in: group)
             for list in publish() where (try? list.get()) != nil { fatalError("a phone with no room took a list") }
-            refuseNewFiles(false, in: group)
+            FileManager.refuseNewFiles(false, in: group)
         case "publish": for list in publish() { try! list.get() }
         case "note": app.store.setLineNote("softly", for: value, section: 0, line: 0)
         case "choose": await choose(value)
@@ -165,9 +165,9 @@ final class Phone {
             try! Data("no store".utf8).write(to: home.appendingPathComponent("store/church.json"))
             relaunch()
         case "erase" where value == "full":
-            refuseNewFiles(true, in: home.appendingPathComponent("store"))
+            FileManager.refuseNewFiles(true, in: home.appendingPathComponent("store"))
             app.store.wipe()
-            refuseNewFiles(false, in: home.appendingPathComponent("store"))
+            FileManager.refuseNewFiles(false, in: home.appendingPathComponent("store"))
         case "erase": app.store.wipe()
         default: fatalError("no step reads \(step)")
         }
@@ -186,19 +186,6 @@ final class Phone {
             Result { try WidgetSnapshot.make(from: app.store).write(in: group) },
             Result { try SharedSongsSnapshot.make(from: app.store).write(in: group) },
         ]
-    }
-
-    /// Has a folder answer as on a phone with no room: a new file is refused, so an atomic save is too, and a delete works. A folder nobody may
-    /// write to refuses deletes as well, so it takes an access control list.
-    private func refuseNewFiles(_ refused: Bool, in folder: URL) {
-        // To a folder, this list's word for a new file is write.
-        let rule = refused ? "group:ABCDEFAB-CDEF-ABCD-EFAB-CDEF0000000C:everyone:12:deny:write\n" : ""
-        guard let list = acl_from_text("!#acl 1\n\(rule)") else { fatalError("no access control list: errno \(errno)") }
-        defer { acl_free(UnsafeMutableRawPointer(list)) }
-        guard acl_set_file(folder.path, ACL_TYPE_EXTENDED, list) == 0 else { fatalError("the folder took no list: errno \(errno)") }
-        let written = (try? Data().write(to: folder.appendingPathComponent("probe"), options: .atomic)) != nil
-        guard written != refused else { fatalError("the folder \(refused ? "still takes" : "takes no") new files") }
-        if written { try? FileManager.default.removeItem(at: folder.appendingPathComponent("probe")) }
     }
 
     private func relaunch() {

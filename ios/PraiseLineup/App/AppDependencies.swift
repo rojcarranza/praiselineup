@@ -102,6 +102,7 @@ struct AppDependencies {
             metronome: .shared, stageFocus: .shared, calendar: calendar,
             push: push, spotify: spotify, playback: playback, appStatus: appStatus, analytics: .shared)
         store.onWiped = { erase.run() }
+        AppGroupLists().follow(store)
         let leaveGate = LeaveGate()
         let facts = NavFacts(store: store, gate: leaveGate)
         return AppDependencies(
