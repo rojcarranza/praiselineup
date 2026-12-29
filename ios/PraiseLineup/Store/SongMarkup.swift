@@ -5,10 +5,13 @@ struct SongMarkup {
     var prefs: SongPrefs?
     var lineNotes: [LineNote] = []
     var ink: [InkLayer] = []
+    /// The song it was put on: the one it goes to next can call the same chords by another key name.
+    var song: Song?
 }
 
 extension SavedState {
-    func markup(on id: String) -> SongMarkup {
-        SongMarkup(prefs: prefs[id], lineNotes: lineNotes[id] ?? [], ink: ink[id] ?? [])
+    /// `removed` is the song as this phone last knew it, for one the library no longer holds.
+    func markup(on id: String, removed: Song? = nil) -> SongMarkup {
+        SongMarkup(prefs: prefs[id], lineNotes: lineNotes[id] ?? [], ink: ink[id] ?? [], song: customSong(id) ?? removed)
     }
 }

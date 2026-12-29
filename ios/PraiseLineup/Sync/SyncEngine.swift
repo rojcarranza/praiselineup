@@ -376,13 +376,16 @@ final class SyncEngine {
     /// capo and view, whose body is a drawing.
     private func sendInk(_ songID: String, in g: GroupScope) async throws {
         let kind = NoteCopyKind<InkLayer>(
-            rows: g.on({ $0.inkLayers(songID) }) ?? [],
-            isCopy: { layer, note in InkLayer.note(in: note.body).map { layer.matches(key: $0.key, capo: $0.capo, lyricsOnly: $0.lyricsOnly) } == true },
+            rows: g.on({ $0.inkToSend(songID) }) ?? [],
+            isCopy: { [g] layer, note in
+                guard let copy = InkLayer(note: note, author: nil) else { return false }
+                return g.on { store in store.named([copy], on: songID).contains { $0.matches(layer) } } == true
+            },
             body: { $0.noteBody },
             place: { _ in (nil, nil) },
-            clearReplacement: { [g] layer in g.on { $0.clearInkReplacement(for: songID, key: layer.key, capo: layer.capo, lyricsOnly: layer.lyricsOnly) } },
-            record: { [g] layer, dto in g.on { $0.recordInkNote(dto, for: songID, key: layer.key, capo: layer.capo, lyricsOnly: layer.lyricsOnly) } },
-            forget: { [g] layer in g.on { $0.forgetInkNote(for: songID, key: layer.key, capo: layer.capo, lyricsOnly: layer.lyricsOnly) } })
+            clearReplacement: { [g] layer in g.on { $0.clearInkReplacement(for: songID, sent: layer) } },
+            record: { [g] layer, dto in g.on { $0.recordInkNote(dto, for: songID, sent: layer) } },
+            forget: { [g] layer in g.on { $0.forgetInkNote(for: songID, sent: layer) } })
         try await sendNoteCopies(kind, songID: songID, in: g)
     }
 

@@ -92,7 +92,7 @@ extension Store {
             guard let mine = deletedMarkup[old] else { return }
             mutate { $0.takeMyPart(mine, to: song.id) }
         } else {
-            mutate { $0.takeMyPart(from: old, to: song.id) }
+            mutate { $0.takeMyPart(from: old, removed: opening.song, to: song.id) }
         }
         mutate { $0.takeBack(opening.chords, on: song.id) }
         reconcileMarks(song.id)
@@ -103,17 +103,23 @@ extension SavedState {
     /// A removed song saved again has a new id: this person's settings, chord marks, added chords, typed notes and drawings go along. They are
     /// copied, since an archived song still stands on the dates that played it. A teammate's shared notes and drawings stay behind: they are
     /// shared on the old song only.
-    mutating func takeMyPart(from old: String, to new: String) {
+    /// `removed` is the old song as this phone last knew it.
+    mutating func takeMyPart(from old: String, removed: Song, to new: String) {
         guard old != new else { return }
-        takeMyPart(markup(on: old), to: new)
+        takeMyPart(markup(on: old, removed: removed), to: new)
     }
 
     mutating func takeMyPart(_ mine: SongMarkup, to new: String) {
         // A full library takes no new song, and then there is none to give anything to.
-        guard customSong(new) != nil else { return }
+        guard let song = customSong(new) else { return }
         // The new song's first save gives it the server's id, and `renameSong` then counts its marks as unsent.
         if let settings = mine.prefs { prefs[new] = settings }
-        let drawn = mine.ink.compactMap(\.onNewSong)
+        if let old = mine.song { correctKeyName(from: old, to: song) }
+        let drawn = mine.ink.compactMap(\.onNewSong).map { layer -> InkLayer in
+            var layer = layer
+            layer.chart = layer.chart ?? mine.song.map(KeyedChart.init)
+            return layer
+        }
         if !drawn.isEmpty { ink[new] = drawn }
         let noted = mine.lineNotes.compactMap(\.onNewSong)
         if !noted.isEmpty { lineNotes[new] = noted }

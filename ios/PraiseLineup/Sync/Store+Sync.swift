@@ -293,8 +293,10 @@ extension Store {
 
     /// The server's copy of a song just saved; a new song's local id becomes the server's.
     func applySaved(_ dto: SongDTO, replacing localID: String) {
+        let named = songsNamedByKey()
         mutate { $0.applySaved(dto, replacing: localID) }
         if localID != dto.id.uuidString { songIDChanged(localID, to: dto.id.uuidString) }
+        followKeyNames(from: named)
     }
 
     /// The one place a song's id change reaches what the state does not hold: Listen's device keys and a recording playing under the old id.
@@ -332,8 +334,10 @@ extension Store {
             // The person's own marks sit on the chart as it was.
             reconcileMarks(id)
         } else {
+            let named = songsNamedByKey()
             mutate { $0.keepEdit(mine, over: dto) }
             enqueue(.song(id))
+            followKeyNames(from: named)
         }
     }
 
@@ -373,7 +377,11 @@ extension Store {
         return own
     }
 
-    func recordConflict(mine: Song, theirs: SongDTO) { mutate { $0.recordConflict(mine: mine, theirs: theirs) } }
+    func recordConflict(mine: Song, theirs: SongDTO) {
+        let named = songsNamedByKey()
+        mutate { $0.recordConflict(mine: mine, theirs: theirs) }
+        followKeyNames(from: named)
+    }
 
     /// The person picked: Theirs drops my edit; Mine is sent as a change on the version they were shown, and when a leader deleted the song
     /// meanwhile it comes back as a new song, with what this person put on the old one. Answers the new song's id then, for the page that is
@@ -382,10 +390,12 @@ extension Store {
     func resolve(_ conflict: SongConflict, choosing choice: SongConflict.Choice) -> String? {
         let newID = newSongID(ccli: nil, title: conflict.mine.title)
         var queued: String?
+        let named = songsNamedByKey()
         mutate { queued = $0.resolve(songID: conflict.id, choosing: choice, newID: newID) }
         reconcileMarks(queued ?? conflict.id)
         guard let queued else { return nil }
         enqueue(.song(queued))
+        followKeyNames(from: named)
         // The chords go after the song: this person's other device, still on the teammate's chart, would match them to it and send back what
         // is left. A new song's go once its first save is answered (`renameSong`).
         let mine = prefs(queued)
@@ -396,9 +406,11 @@ extension Store {
     @discardableResult
     func applyChanges(_ changes: ChangesDTO, catalog: [SongDTO]? = nil) -> Bool {
         let charts = chartsWithMarks()
+        let named = songsNamedByKey()
         var leftOutDate = false
         let waiting = outbox.count
         mutate { leftOutDate = $0.applyChanges(changes, catalog: catalog) }
+        followKeyNames(from: named)
         matchMarks(to: charts)
         // A corrected key name gave this phone the dates' keys to send.
         if outbox.count > waiting { onOutboxChange?() }
