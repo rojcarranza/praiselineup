@@ -20,6 +20,10 @@ The figures describe PraiseLineup on that Mac: measure again with `ios/Tools/run
 | A booted simulator that waits | | | 0.02 | 1.7 GB |
 | A simulator while a UI test runs | | | | 2.3 GB |
 | Package tests, no simulator | 184 s | 262 | | 3.9 GB at the peak |
+| Unit tests with no simulator, app already built (`no_simulator_tests.sh`) | 199 to 250 s | 152 to 166 | 2.3 to 4.3 at the peak | 0.7 GB at the peak |
+| The same from a clean start, build included | 299 s | 302 | | 3.7 GB at the peak |
+
+The two rows with no simulator are from 29 December 2026, on the same Mac while it was busy (load average 54 to 335), so a quiet Mac may be faster; the clean start still had simless's compile cache from earlier builds.
 
 What follows from them, and what `ios/Tools/task_simulator.sh` does about each:
 
