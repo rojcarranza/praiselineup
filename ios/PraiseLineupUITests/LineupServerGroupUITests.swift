@@ -87,6 +87,30 @@ final class LineupServerGroupUITests: UITestCase {
         return app
     }
 
+    /// A leader's church on the server, made before the phone signs in to it.
+    private func churchMadeAhead(_ id: String) throws -> (session: String, church: String) {
+        deleteAccount(id)
+        let session = try token(id, name: "Anna Visser")
+        try requests.change("PATCH", "me", token: session, body: ["ageConfirmed16": true])
+        let made = try requests.change(
+            "POST", "churches", token: session, body: ["name": "New Life Church", "country": "Netherlands", "firstTeamName": "Sunday band"])
+        return (session, try XCTUnwrap((made as? [String: Any])?["id"] as? String))
+    }
+
+    /// A fresh app signed in to the church `churchMadeAhead` made, on the Library.
+    private func leaderOnTheLibrary(_ id: String) -> XCUIApplication {
+        let app = launch(id, reset: true)
+        wait(app.buttons["I have an invite code"], 30, "a fresh app opens on Welcome")
+        app.buttons["I have an invite code"].tap()
+        app.signInFromInviteCode()
+        // On an iPad, `section` brings out the sidebar with the Show Sidebar button of the page on screen, so it waits for that page.
+        wait(app.navigationBars["This Sunday"], 30, "signing in opens the church on This Sunday")
+        let library = app.section("Library")
+        wait(library, 10, "the app offers the Library")
+        library.tap()
+        return app
+    }
+
     private func add(_ id: String, titled title: String, _ app: XCUIApplication) {
         app.buttons["Add from library"].tap()
         app.searchSongSheet(title)
@@ -755,22 +779,8 @@ final class LineupServerGroupUITests: UITestCase {
     /// taller than the screen, as only such a list kept the band.
     func testTheLibraryComesBackToItsTopWhenASlowRefreshEnds() throws {
         let id = "lineup-pull-\(UUID().uuidString.prefix(8))"
-        deleteAccount(id)
-        let session = try token(id, name: "Anna Visser")
-        try requests.change("PATCH", "me", token: session, body: ["ageConfirmed16": true])
-        _ = try XCTUnwrap(
-            (try requests.change(
-                "POST", "churches", token: session, body: ["name": "New Life Church", "country": "Netherlands", "firstTeamName": "Sunday band"])
-                as? [String: Any])?["id"] as? String)
-        let app = launch(id, reset: true)
-        wait(app.buttons["I have an invite code"], 30, "a fresh app opens on Welcome")
-        app.buttons["I have an invite code"].tap()
-        app.signInFromInviteCode()
-        // On an iPad, `section` brings out the sidebar with the Show Sidebar button of the page on screen, so it waits for that page.
-        wait(app.navigationBars["This Sunday"], 30, "signing in opens the church on This Sunday")
-        let library = app.section("Library")
-        wait(library, 10, "the app offers the Library")
-        library.tap()
+        _ = try churchMadeAhead(id)
+        let app = leaderOnTheLibrary(id)
         // The Songbook is the library long enough to scroll, which the slow refresh's band needs.
         XCTAssertTrue(app.openLibrary("Starter", timeout: 30), "the Library offers the Songbook")
         let chips = app.buttons["A to Z"].firstMatch
@@ -916,5 +926,62 @@ final class LineupServerGroupUITests: UITestCase {
         XCTAssertFalse(question(app).appears(within: 3), "the question shows over the set")
         XCTAssertTrue(leave.isHittable, "the set does not play on")
         endTheSetAndAnswer(app, "question-over-3")
+    }
+
+    // MARK: A song brought back after a teammate removed it
+
+    /// Intent: "After Bring mine back on a song a teammate archived, the open song page shows the person's version that came back, not the
+    /// removed song." The teammate archives the song while the leader has a change in Edit chart that is not saved, so Save closes Edit chart
+    /// and asks over the page.
+    func testBringMineBackTurnsTheOpenPageToTheSongThatCameBack() throws {
+        let id = "lineup-back-\(UUID().uuidString.prefix(8))"
+        let (session, church) = try churchMadeAhead(id)
+        let songs = "churches/\(church)/songs"
+        let made = try XCTUnwrap(requests.change("POST", songs, token: session, body: Self.hymn) as? [String: Any])
+        let song = try XCTUnwrap(made["id"] as? String)
+        let app = leaderOnTheLibrary(id)
+        let row = songRows(app, titled: "Evening Hymn").firstMatch
+        wait(row, 30, "the Library lists the hymn")
+        row.tap()
+        wait(app.buttons["song-edit"], 15, "the hymn's chart opens")
+        app.buttons["song-edit"].tap()
+        wait(app.buttons["For everyone"], 5, "the leader is offered the team's chart")
+        app.buttons["For everyone"].tap()
+        let chord = app.staticTexts["chord G7"].firstMatch
+        wait(chord, 5, "the chart shows the chord G7")
+        chord.tap()
+        wait(app.buttons["Change chord"], 5, "the chord's menu opens")
+        app.buttons["Change chord"].tap()
+        // Typed, since the picker's buttons are only the chords the song already has.
+        let field = app.textFields["Any chord, like Dsus4"]
+        wait(field, 5, "the chord picker opens")
+        XCTAssertTrue(app.standsAboveKeys(field, within: 5), "the picker did not come to rest above the keyboard")
+        field.tap()
+        app.type("A", into: field)
+        app.buttons["Use"].tap()
+        wait(app.staticTexts["chord A"].firstMatch, 5, "the chord did not change")
+
+        let archived = made.merging(["baseVersion": try XCTUnwrap(made["version"] as? Int), "archived": true]) { $1 }
+        try requests.change("PUT", "\(songs)/\(song)", token: session, body: archived)
+        // Coming back to the app reads the server at once, not up to 30 seconds later.
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        let told = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "This song was removed while you were editing.")).firstMatch
+        wait(told, 30, "Edit chart says the song was removed")
+        app.buttons["Save"].firstMatch.tap()
+        let back = app.buttons["Bring mine back"]
+        wait(back, 10, "the question says the song was removed")
+        shootAtRest("back-1-the-question")
+        back.tap()
+        func shows(_ chord: String) -> XCUIElement { app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "chord \(chord) ")).firstMatch }
+        let turned = shows("A").appears(within: 10)
+        shootAtRest("back-2-the-page")
+        XCTAssertTrue(turned, "the page did not turn to the song that came back")
+        XCTAssertFalse(shows("G7").exists, "the page still shows the removed song")
+        try waitForServer(session, "one new song with the change, and the removed song as it was") { _ in
+            let held = try XCTUnwrap(requests.change("GET", songs, token: session) as? [[String: Any]])
+            func charts(removed: Bool) -> [String] { held.filter { ($0["id"] as? String == song) == removed }.compactMap { $0["chordpro"] as? String } }
+            return charts(removed: true).map { $0.contains("[G7]me") } == [true] && charts(removed: false).map { $0.contains("[A]me") } == [true]
+        }
     }
 }
