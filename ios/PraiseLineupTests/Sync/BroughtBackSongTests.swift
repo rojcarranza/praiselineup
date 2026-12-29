@@ -99,11 +99,14 @@ final class BroughtBackSongTests: SyncTestCase {
         XCTAssertEqual(notes.filter { $0["shared"] as? Bool == false }.count, 2, "private, \(way)", line: line)
     }
 
-    /// The question the leader is asked once the server refused their save, since a teammate had changed the tempo, and the teammate then removed
-    /// the song.
-    private func askedAboutARemovedSong(_ store: Store, _ engine: SyncEngine, _ removal: Removal) async throws -> SongConflict {
-        let theirs = teamSong.replacingOccurrences(of: #""version":1"#, with: #""version":2"#)
-            .replacingOccurrences(of: #""tempo":92"#, with: #""tempo":70"#)
+    /// A teammate's version of the song, whose key they may have given another name.
+    private func theirs(key: String = "D") -> String {
+        teamSong.replacingOccurrences(of: #""version":1"#, with: #""version":2"#).replacingOccurrences(of: #""tempo":92"#, with: #""tempo":70"#)
+            .replacingOccurrences(of: #""key":"D""#, with: #""key":"\#(key)""#)
+    }
+
+    /// The question the leader is asked once the server refused their save over `theirs`, and the teammate then removed the song.
+    private func askedAboutARemovedSong(_ store: Store, _ engine: SyncEngine, _ removal: Removal, theirs: String) async throws -> SongConflict {
         SyncStub.routes["PUT churches/\(church)/songs/\(song)"] = { _ in (409, #"{"message":"The song changed on the server","server":\#(theirs)}"#) }
         SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, self.changes(theirs)) }
         await engine.syncNow()
@@ -119,7 +122,7 @@ final class BroughtBackSongTests: SyncTestCase {
             var mine = store.song(song)!
             mine.chordPro += "\n[G]Mine"
             store.saveEdited(mine)
-            let question = try await askedAboutARemovedSong(store, engine, removal)
+            let question = try await askedAboutARemovedSong(store, engine, removal, theirs: theirs())
 
             store.resolve(question, choosing: .mine)
             await assertServerHearsOfTheNewSongOnly(engine, "\(removal)")
@@ -142,39 +145,44 @@ final class BroughtBackSongTests: SyncTestCase {
     }
 
     /// Intent (the bug: "Drawings hide when a song's key name is corrected"): "When a leader corrects only the name of a song's key and no chord
-    /// moves, every drawing on that chart, private or shared, still shows on it". A teammate removed the song while the leader corrected D to
-    /// G, so the corrected song is a new one, and what was put on the old one goes from the old name to the new. `older` is a drawing from an
-    /// app before drawings named their chart.
-    func testADrawingShowsOnASongThatComesBackWithItsKeyNameCorrected() async throws {
+    /// moves, every drawing on that chart, private or shared, still shows on it". A teammate removed the song meanwhile, so the leader's version
+    /// is a new song, and what was put on the old one goes from the name it had there to the name here: the leader corrected D to G and the
+    /// teammate had not, or the other way round. `older` is a drawing from an app before drawings named their chart.
+    func testADrawingShowsOnASongThatComesBackUnderAnotherKeyName() async throws {
         for removal in [Removal.deleted, .archived, nil] {
-            for older in [false, true] {
-                let way = "\(removal.map { "\($0), brought back" } ?? "deleted, saved as a new song"), an older app's drawing: \(older)"
-                let (store, engine) = await leader()
-                store.update(song) { $0.choose("E", on: store.song(song)!) }
-                await engine.syncNow()
-                if older {
-                    store.mutate { state in
-                        state.ink[song] = state.ink[song]?.map { InkLayer(key: $0.key, capo: 0, lyricsOnly: false, groups: $0.groups, noteID: $0.noteID) }
+            for (mine, team) in [("G", "D"), ("D", "G")] {
+                for older in [false, true] {
+                    let way = "\(removal.map { "\($0), brought back" } ?? "deleted, saved as a new song") in \(mine), older app: \(older)"
+                    let (store, engine) = await leader()
+                    store.update(song) { $0.choose("E", on: store.song(song)!) }
+                    await engine.syncNow()
+                    if older {
+                        store.mutate { state in
+                            state.ink[song] = state.ink[song]?.map { InkLayer(key: $0.key, capo: 0, lyricsOnly: false, groups: $0.groups, noteID: $0.noteID) }
+                        }
                     }
+                    let opening = store.editorOpening(store.song(song)!)
+                    var draft = SongEditorDraft(song: opening.song)
+                    draft.key = mine
+                    draft.artist = "Mine"
+                    if let removal {
+                        store.saveFromEditor(draft.song(existing: opening.song, id: song), openedOn: opening)
+                        store.resolve(try await askedAboutARemovedSong(store, engine, removal, theirs: theirs(key: team)), choosing: .mine)
+                    } else {
+                        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, self.changes(self.theirs(key: team))) }
+                        await engine.syncNow()
+                        await remove(theirs(key: team), by: .deleted, engine)
+                        store.saveAgain(draft.song(existing: nil, id: store.newSongID(ccli: draft.ccli, title: draft.title)), openedOn: opening)
+                    }
+                    await engine.syncNow()
+                    XCTAssertEqual(store.song(created)?.key, mine, way)
+                    XCTAssertEqual(store.ink(created, key: mine, capo: 0, lyricsOnly: false)?.groups, [pen], "the drawing is hidden, \(way)")
+                    if mine == "G" { XCTAssertEqual(store.prefs(created).key, "A", "the leader's own key plays other chords, \(way)") }
+                    let notes = SyncStub.log.filter { $0.key == "POST churches/\(church)/songs/\(created)/notes" }
+                        .compactMap { (try? JSONSerialization.jsonObject(with: $0.body) as? [String: Any])?["body"] as? String }
+                    XCTAssertEqual(notes.compactMap { InkLayer.note(in: $0)?.key }, [mine], "the server's copy goes by another key, \(way)")
+                    try FileManager.default.removeItem(at: dir)
                 }
-                let opening = store.editorOpening(store.song(song)!)
-                var draft = SongEditorDraft(song: opening.song)
-                draft.key = "G"
-                if let removal {
-                    store.saveFromEditor(draft.song(existing: opening.song, id: song), openedOn: opening)
-                    store.resolve(try await askedAboutARemovedSong(store, engine, removal), choosing: .mine)
-                } else {
-                    await remove(teamSong, by: .deleted, engine)
-                    store.saveAgain(draft.song(existing: nil, id: store.newSongID(ccli: draft.ccli, title: draft.title)), openedOn: opening)
-                }
-                await engine.syncNow()
-                XCTAssertEqual(store.song(created)?.key, "G", way)
-                XCTAssertEqual(store.ink(created, key: "G", capo: 0, lyricsOnly: false)?.groups, [pen], "the drawing is hidden, \(way)")
-                XCTAssertEqual(store.prefs(created).key, "A", "the leader's own key plays other chords, \(way)")
-                let notes = SyncStub.log.filter { $0.key == "POST churches/\(church)/songs/\(created)/notes" }
-                    .compactMap { (try? JSONSerialization.jsonObject(with: $0.body) as? [String: Any])?["body"] as? String }
-                XCTAssertEqual(notes.compactMap { InkLayer.note(in: $0)?.key }, ["G"], "the server's copy names the old key, \(way)")
-                try FileManager.default.removeItem(at: dir)
             }
         }
     }
