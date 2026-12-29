@@ -96,6 +96,7 @@ class FullRunOnThePicturesVersion(stop.ScratchCheckouts):
                  "ios/Tools/one_place_per_task.sh": source("one_place_per_task.sh"),
                  "ios/Tools/simulator_line.sh": source("simulator_line.sh"),
                  "ios/Tools/unused_simulators.sh": source("unused_simulators.sh"),
+                 "ios/Tools/slim_simulators.sh": source("slim_simulators.sh"),
                  "ios/Tools/build_in_checkout.sh": source("build_in_checkout.sh"), "ios/ShotBaselines/ios-version": "27.3\n"}
 
     def on_a_mac_with(self, runtimes):
