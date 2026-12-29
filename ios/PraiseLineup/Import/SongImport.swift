@@ -271,7 +271,7 @@ extension SongImport {
             return inside.contains {
                 $0.pathExtension.lowercased() != "rtf" && (try? Data(contentsOf: $0)).map(UnreadPages.holdsUnreadChords) ?? false
             }
-        case .rtf: return (try? Data(contentsOf: url)).map { RTFPictures.contains(in: $0, where: UnreadPages.holdsUnreadChords) } ?? false
+        case .rtf: return richText(url: url, format: format).map { RTFPictures.contains(in: $0, where: UnreadPages.holdsUnreadChords) } ?? false
         case .pdf, .picture, .text, .folder, .unreadable: return false
         }
     }
@@ -280,12 +280,16 @@ extension SongImport {
         (try? Data(contentsOf: url)).flatMap(decodedText)
     }
 
+    /// The RTF text of a file or a package, which has it in TXT.rtf with its pictures as files beside it. Nil too when the end of a picture stored
+    /// as raw bytes cannot be told.
+    private static func richText(url: URL, format: Format) -> Data? {
+        (try? Data(contentsOf: format == .rtfd ? url.appendingPathComponent("TXT.rtf") : url)).flatMap(RTFRawBytes.writtenAsDigits)
+    }
+
     /// The words of an RTF or RTFD file (Word text comes from `classify`); the chords are read from where they sit in the text.
     private static func documentText(url: URL, format: Format) -> String? {
-        // The text is in the package's TXT.rtf, and its pictures are files beside it.
-        guard let file = try? Data(contentsOf: format == .rtfd ? url.appendingPathComponent("TXT.rtf") : url),
-            let readable = RTFRawBytes.writtenAsDigits(in: file),
-            let text = try? NSAttributedString(data: readable, options: [.documentType: NSAttributedString.DocumentType.rtf], documentAttributes: nil)
+        guard let file = richText(url: url, format: format),
+            let text = try? NSAttributedString(data: file, options: [.documentType: NSAttributedString.DocumentType.rtf], documentAttributes: nil)
         else { return nil }
         return text.string.replacingOccurrences(of: "\u{2028}", with: "\n").replacingOccurrences(of: "\u{2029}", with: "\n")
     }

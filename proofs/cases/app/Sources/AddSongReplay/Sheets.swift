@@ -104,6 +104,10 @@ func pastedPDF(_ verse: SecondVerse) throws -> URL {
 /// A file of more than one part picked in Files: its first page as text with a picture of its second, or one picture file of both.
 enum SheetFile: String, Sendable {
     case textWithAPicture, richTextWithAPicture, pictureOfTwoPages
+    /// The picture stands in the file as raw bytes, not as digits.
+    case richTextWithARawPicture
+    /// Both pages as text, with a raw picture that holds no chords between them.
+    case richTextGoingOnAfterARawPicture
 }
 
 func pickedFile(_ kind: SheetFile) throws -> URL {
@@ -125,6 +129,19 @@ func pickedFile(_ kind: SheetFile) throws -> URL {
         let digits = png.enumerated().map { ($0.offset % 64 == 0 ? "\n" : "") + String(format: "%02x", $0.element) }.joined()
         let words = verses[0].joined(separator: "\\par\n")
         try Data("{\\rtf1\\ansi \(words)\\par\n{\\pict\\pngblip\\picw1836\\pich2376\(digits)}}".utf8).write(to: url)
+        return url
+    case .richTextWithARawPicture, .richTextGoingOnAfterARawPicture:
+        let url = try folder().appendingPathComponent("grace.rtf")
+        let goesOn = kind == .richTextGoingOnAfterARawPicture
+        // The system's reader takes braces among the raw bytes for the file's own, so these end the text at the picture.
+        let bytes =
+            goesOn
+            ? Data(repeating: UInt8(ascii: "}"), count: 64)
+            : NSBitmapImageRep(cgImage: picture(of: verses[1])).representation(using: .png, properties: [:])!
+        let words = verses.map { $0.joined(separator: "\\par\n") }
+        var file = Data("{\\rtf1\\ansi \(words[0])\\par\n{\\pict\\\(goesOn ? "wmetafile8" : "pngblip")\\bin\(bytes.count) ".utf8)
+        file += bytes + Data("}\\par\n\(goesOn ? words[1] : "")}".utf8)
+        try file.write(to: url)
         return url
     case .pictureOfTwoPages:
         let url = try folder().appendingPathComponent("grace.tiff")
