@@ -6,10 +6,11 @@
 #
 # Harnesses are ChartStateScreenshots, SundayStageScreenshots, TeamToolsScreenshots and EditorScreenshots, all four by default.
 # Every steady state is taken at the default and the largest text size, in light and dark, one test for each of these four looks.
-# <udid> takes all four looks one after the other on that simulator. --two builds once and takes the light looks and the dark looks
-# at the same time, on the task's two simulators through task_simulator.sh, so it is not run inside task_simulator.sh or
-# infinitary-load-axi: it waits in both lines itself. The two halves run one after the other
-# when one simulator place is free or another task waits for one.
+# <udid> takes all four looks one after the other on that simulator, which task_simulator.sh run makes with --stock: the approved
+# pictures are of a simulator with every iOS service on, so one the script slimmed is refused.
+# --two builds once and takes the light looks and the dark looks at the same time, on the task's two stock simulators through
+# task_simulator.sh, so it is not run inside task_simulator.sh or infinitary-load-axi: it waits in both lines itself. The two halves
+# run one after the other when one simulator place is free or another task waits for one.
 # PL_SHOTS_ONLY=<name>,<name> narrows it to those states. PL_SHOTS_DIR=<folder> keeps the pictures that failed.
 # Approved pictures are per device (iPhone 18 Pro, iPad Pro 11-inch); a device with none fails with "no approved picture".
 set -u
@@ -21,6 +22,13 @@ shift 2
 [ $# -gt 0 ] || set -- ChartStateScreenshots SundayStageScreenshots TeamToolsScreenshots EditorScreenshots
 
 cd "$(dirname "$0")/../.." || exit 1
+if [ "$udid" != --two ]; then
+  name=$(xcrun simctl list devices | sed -n "s/^    \(.*\) ($udid) .*/\1/p")
+  if printf '%s\n' "$name" | grep -E '^[A-Za-z0-9]+-[0-9a-f]{8} ' | grep -qvE ' stock( 2)?$'; then
+    echo "refused: $name runs without some iOS services; give task_simulator.sh run --stock for the approved pictures" >&2
+    exit 2
+  fi
+fi
 # The -only-testing options for the looks named in $1, in every harness asked for.
 only() {
   looks=$1
@@ -60,7 +68,7 @@ half() {
   log=$logs/$1.log second=$2 looks=$3
   shift 3
   # shellcheck disable=SC2046,SC2086
-  sh ios/Tools/task_simulator.sh run $second ${line:+--processors 4 --memory-mib 4000} -- \
+  sh ios/Tools/task_simulator.sh run --stock $second ${line:+--processors 4 --memory-mib 4000} -- \
     xcodebuild -project ios/PraiseLineup.xcodeproj -scheme PraiseLineup -destination "platform=iOS Simulator,id={udid}" \
     -parallel-testing-enabled NO $(only "$looks" "$@") test-without-building > "$log" 2>&1
 }

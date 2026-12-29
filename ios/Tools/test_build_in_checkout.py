@@ -20,10 +20,11 @@ import unittest
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = ("build_in_checkout.sh", "gate_unit_tests.sh", "make_gate_simulator.sh", "task_simulator.sh", "one_place_per_task.sh", "simulator_line.sh",
-           "unused_simulators.sh",
+           "unused_simulators.sh", "slim_simulators.sh",
            "remove_app.sh", "close_pasteboard_link.sh", "keep_keys_on_screen.sh", "ios_project.sh", "store_look.sh", "compare_screenshots.sh",
            "with_share_page.sh", "with_local_server.sh")
 UDID = "8103A495-CFBE-40FF-89D0-418FE5CE2685"
+STOCK_UDID = "2B7E0C64-91D3-4F58-A6E2-5C0D8F3B1A97"
 
 # One target with nothing to compile: Xcode picks and makes the build folder as it does for the app, in about a second.
 PROJECT = """// !$*UTF8*$!
@@ -51,7 +52,8 @@ case "$*" in
   "simctl list devices"*)
     echo "== Devices =="
     echo "    PL-gate iPhone 18 Pro ({UDID}) (Shutdown) "
-    echo "    PL-5ca1ab1e iPhone 18 Pro ({UDID}) (Shutdown) " ;;
+    echo "    PL-5ca1ab1e iPhone 18 Pro ({UDID}) (Shutdown) "
+    echo "    PL-5ca1ab1e iPhone 18 Pro stock ({STOCK_UDID}) (Shutdown) " ;;
   "simctl clone"*) echo {UDID} ;;
   "simctl list -j runtimes available") echo '{{"runtimes": []}}' ;;
   "simctl list -j devices available") echo '{{"devices": {{}}}}' ;;
@@ -108,7 +110,7 @@ class BuildsStayInTheCheckout(unittest.TestCase):
         commands = {
             "the gate": ["sh", "ios/Tools/gate_unit_tests.sh", "-only-testing:PraiseLineupTests"],
             "a task's run": ["sh", "ios/Tools/task_simulator.sh", "run", "--task", "5ca1ab1e", "--no-udid", "--", *BUILD, "test"],
-            "the picture comparison": ["sh", "ios/Tools/compare_screenshots.sh", "check", UDID],
+            "the picture comparison": ["sh", "ios/Tools/compare_screenshots.sh", "check", STOCK_UDID],
             "the share page's run": ["sh", "ios/Tools/with_share_page.sh", *BUILD, "test"],
         }
         for name, command in commands.items():

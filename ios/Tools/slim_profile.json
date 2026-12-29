@@ -1,0 +1,14 @@
+{
+  "name": "praiselineup-tests",
+  "description": "Services PraiseLineup's task simulators keep: push, StoreKit, widgets and Live Activities, links, the photo and file pickers, the calendar and Apple sign-in. SimSlim itself always keeps com.apple.gamed on.",
+  "except": [],
+  "keep": [
+    "com.apple.apsd",
+    "com.apple.storekitd", "com.apple.itunesstored", "com.apple.amsaccountsd", "com.apple.amsengagementd",
+    "com.apple.amsondevicestoraged", "com.apple.passd", "com.apple.financed",
+    "com.apple.chronod", "com.apple.liveactivitiesd", "com.apple.navd", "com.apple.linkd",
+    "com.apple.swcd",
+    "com.apple.assetsd", "com.apple.photoanalysisd", "com.apple.searchd",
+    "com.apple.calaccessd", "com.apple.akd"
+  ]
+}

@@ -116,7 +116,9 @@ A heavy run that waits in the Mac's line declares its size from this table, with
 
 Each task runs on its own simulator, named `PL-<task id> <device>`, so parallel runs never share one.
 The prefix, devices and other names the scripts use are in `ios/Tools/ios_project.sh`; measured costs and the steps another app takes are in `docs/IOS-RUNS.md`.
-The approved-picture check's `compare_screenshots.sh --two` also uses a second one, which counts toward the two below.
+It runs without the iOS services no test needs, which `ios/Tools/slim_profile.json` leaves out and [SimSlim](https://github.com/MobAI-App/simslim) turns off before each boot (`docs/IOS-RUNS.md`, "Slim simulators").
+`--stock` takes a simulator of the task's own with every service on, for the approved pictures, and to ask of a failure whether the missing services cause it: a test that fails only on the slim one is a fault of the profile, so report it.
+The approved-picture check's `compare_screenshots.sh --two` uses two stock ones, which count toward the two below.
 It stays booted after a run, since a boot costs several cores for most of a minute and a booted simulator that waits costs almost no processor time, though it holds its memory.
 The next `run` or `up` of any task, or the full run's speed stage before it measures, shuts down a simulator that has waited 10 minutes, and a run that waits in the Mac's line for processors or memory shuts down every simulator that only waits after about 30 seconds.
 A task simulator that no `run` or `up` has used for 24 hours is deleted at the next `run` or `up` of any task, though its own task is open; that task's next run makes a new one.
