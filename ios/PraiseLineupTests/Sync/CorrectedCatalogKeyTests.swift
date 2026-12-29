@@ -155,16 +155,18 @@ final class CorrectedCatalogKeyTests: SyncTestCase {
     }
 
     /// The owner takes a correction back. The first church has not read the song since before both, so its copy has the name the song has again.
+    /// Light rounds, because a full one reads the church that is not open too.
     func testAnOwnKeyInTwoChurchesFollowsACorrectionTakenBack() async {
         let (store, _, engine) = await phoneInTwoChurches()
         store.update(song) { $0.capo = 2 }
         version = 2
-        await engine.syncNow()
+        await engine.syncLight()
         XCTAssertEqual(ownChart(store), "C♯m plays E")
+        XCTAssertEqual(store.state.visibleParked[church]?.sync?.catalog.map(\.key), ["G"], "the first church has not read the correction")
         store.update(song) { $0.capo = 3 }
         version = 3
         SyncStub.log.removeAll()
-        await engine.syncNow()
+        await engine.syncLight()
         XCTAssertEqual(ownChart(store), "E plays E")
         XCTAssertEqual(keysSent, ["own E from 3"])
     }
