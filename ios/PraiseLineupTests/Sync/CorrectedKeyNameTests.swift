@@ -231,7 +231,7 @@ final class CorrectedKeyNameTests: SyncTestCase {
         let leader = await phone("the leader's phone", of: other)
         correct(leader, to: "D")
         await sync(leader)
-        server.dateKey = "E"
+        XCTAssertEqual(server.dateKey, "E")
         await sync(anna)
         let played = try XCTUnwrap(anna.store.lineupSong(song, on: sunday))
         XCTAssertEqual(chords(played, in: played.key), ["E", "A", "B"])
@@ -642,6 +642,10 @@ private final class OneSongServer {
             row.merge(read(body)) { $1 }
             prefs[reader] = (row, tick())
             return (200, text(row))
+        }
+        SyncStub.routes["PUT \(church)/sundays/\(test.sunday)/songs/\(test.lineupSong)/key"] = { [self] body in
+            dateKey = read(body)["key"] as! String
+            return (200, text((date["songs"] as! [[String: Any]])[0]))
         }
         SyncStub.routes["GET \(path)/notes"] = { [self] _ in (200, text(notes.map(seen).filter { $0["deletedAt"] == nil })) }
         SyncStub.routes["POST \(path)/notes"] = { [self] body in

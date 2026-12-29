@@ -113,13 +113,11 @@ extension SavedState {
         // A full library takes no new song, and then there is none to give anything to.
         guard let song = customSong(new) else { return }
         // The new song's first save gives it the server's id, and `renameSong` then counts its marks as unsent.
-        if var settings = mine.prefs {
-            if let chart = mine.chart, let key = settings.key { settings.key = chart.key(key, on: KeyedChart(song)) }
-            prefs[new] = settings
-        }
+        if let settings = mine.prefs { prefs[new] = settings }
+        if let old = mine.song { correctKeyName(from: old, to: song) }
         let drawn = mine.ink.compactMap(\.onNewSong).map { layer -> InkLayer in
             var layer = layer
-            layer.chart = layer.chart ?? mine.chart
+            layer.chart = layer.chart ?? mine.song.map(KeyedChart.init)
             return layer
         }
         if !drawn.isEmpty { ink[new] = drawn }
