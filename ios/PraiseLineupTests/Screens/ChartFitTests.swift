@@ -534,8 +534,8 @@ final class ChartFitTests: XCTestCase {
     func testAutoNeverNeedsMorePagesThanOneColumnAndNeverBreaksAWordOnEveryMeasuredScreen() throws {
         try SlowTests.chart.skipUnlessAsked()
         // It fits every bundled song on every measured screen at five looks, past the 60 seconds gate_unit_tests.sh gives a unit test:
-        // about 4 minutes alone at utility priority, and over 30 minutes beside other tasks' heavy runs, which it yields to. xcodebuild
-        // rounds this allowance up to whole minutes.
+        // about 7 minutes alone on the 4 processors a run declares, and over 30 minutes beside other tasks' heavy runs, which it yields to.
+        // xcodebuild rounds this allowance up to whole minutes.
         executionTimeAllowance = 3600
         let looks: [(UIContentSizeCategory, CGFloat)] = [(.large, 14), (.large, 12), (.large, 20), (.extraExtraExtraLarge, 14), (.accessibilityLarge, 14)]
         // The fits are independent and the measuring cache is locked, so each screen and look fits its songs through `BoundedParallel` (utility priority,
