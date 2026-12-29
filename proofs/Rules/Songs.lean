@@ -41,17 +41,10 @@ structure Phone where
   /-- The id the next new song gets. -/
   next : Nat
 
-/-- The group a new song is meant for when Add to stands on `target`, `none` being Mine. A person with
-one group or none is not asked. -/
-def meant (p : Person) (target : Option Nat) : Option Nat :=
-  match p.groups with
-  | [] => none
-  | [only] => some only
-  | _ => target
-
-/-- Where a new song goes: a group takes one only from its leader. -/
+/-- Where a new song goes when Add to stands on `target`, `none` being Mine: a group takes one only from
+its leader, and a pick of Mine stays Mine for the leader of one group too. -/
 def home (p : Person) (target : Option Nat) : Library :=
-  match meant p target with
+  match target with
   | some g => if g ∈ p.leads then .group g else .mine
   | none => .mine
 

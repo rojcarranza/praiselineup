@@ -14,7 +14,7 @@ def catalogOf (phone : Phone) : List Song := phone.songs.filter (·.library = .c
 
 theorem home_not_catalog (p : Person) (target : Option Nat) : home p target ≠ .catalog := by
   unfold home
-  cases meant p target with
+  cases target with
   | none => simp
   | some g => by_cases led : g ∈ p.leads <;> simp [led]
 
