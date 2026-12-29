@@ -7,8 +7,9 @@ import XCTest
 
 /// Drawings after a leader corrects the name of a song's key: in every order of drawing, correcting and syncing on three phones, in a key of
 /// the person's own, on a date in another key, from an app before drawings named their chart, also in a group that is not open, while a
-/// drawing is on its way to the server, for a new song whose first save is answered late, and for a song of the person's own. The rule for the
-/// key's name alone is `KeyedChartTests` in the Domain package, and the one for a person's own key `CorrectedKeyTests`.
+/// drawing is on its way to the server, for a new song whose first save is answered late, for a song of the licensed catalog, and for a song of
+/// the person's own. The rule for the key's name alone is `KeyedChartTests` in the Domain package, and the one for a person's own key
+/// `CorrectedKeyTests`.
 ///
 /// Intent (the bug: "Drawings hide when a song's key name is corrected"): "When a leader corrects only the name of a song's key and no chord
 /// moves, every drawing on that chart, private or shared, still shows on it, in the library and on the song's dates, on every phone."
@@ -370,6 +371,30 @@ final class CorrectedKeyNameTests: SyncTestCase {
         shown(on: leader, "saved while another group was open")
     }
 
+    /// The licensed catalog's songs come apart from the church's own, and the app's owner corrects them for every church.
+    func testADrawingOnACatalogSongStaysOnItsChords() async throws {
+        for older in [false, true] {
+            server.start(inTheCatalog: true)
+            let anna = await phone("Anna's phone", of: me)
+            draw(anna)
+            await sync(anna)
+            if older {
+                server.forgetCharts()
+                anna.store.mutate { state in state.ink[song] = state.ink[song]?.map { InkLayer(old: $0) } }
+                await sync(anna)
+            }
+            server.ownerCorrects(to: "D")
+            await settle([anna])
+            XCTAssertEqual(anna.store.song(song)?.key, "D")
+            let new = await phone("a new phone", of: me)
+            for phone in [anna, new] {
+                XCTAssertEqual(
+                    phone.store.ink(song, key: "D", capo: 0, lyricsOnly: false)?.groups.count, 1, "\(phone.name), drawn by an older app: \(older)")
+                shown(on: phone, "a catalog song corrected")
+            }
+        }
+    }
+
     /// An older app hides the drawing after the correction, as before, so Anna draws again there, which makes a second note for the same view.
     /// Her phone shows both, and her next stroke folds them into one. Before that both are sent again, with a drawing on her lyrics, and the
     /// connection drops before she reads them back: each answer must go to its own drawing, or folding deletes the one that was kept.
@@ -539,6 +564,7 @@ private final class OneSongServer {
     private(set) var song: [String: Any] = [:]
     private var songAt = 0, dateAt = 0, clock = 0
     private var holdsTheSong = true
+    private var isCatalogSong = false
     var dateKey = "G" { didSet { dateAt = tick() } }
     private var notes: [(row: [String: Any], at: Int, gone: Bool)] = []
     private var prefs: [String: (row: [String: Any], at: Int)] = [:]
@@ -577,8 +603,9 @@ private final class OneSongServer {
 
     /// Reads as a member who may lead, so one reader can correct what another drew on and share it. A server that does not hold the song yet
     /// gets it with a phone's first save.
-    func start(holdingTheSong: Bool = true) {
+    func start(holdingTheSong: Bool = true, inTheCatalog: Bool = false) {
         holdsTheSong = holdingTheSong
+        isCatalogSong = inTheCatalog
         clock = 0
         notes = []
         prefs = [:]
@@ -603,11 +630,15 @@ private final class OneSongServer {
                 200,
                 text(
                     [
-                        "serverTime": iso(clock), "songs": holdsTheSong && changed(songAt) ? [song] : [],
+                        "serverTime": iso(clock), "songs": holdsTheSong && !isCatalogSong && changed(songAt) ? [song] : [],
                         "sundays": holdsTheSong && changed(dateAt) ? [date] : [],
                         "prefs": mine.map { [$0] } ?? [], "notes": notes.filter { changed($0.at) }.map(seen), "readyMarks": [Any](),
                     ] as [String: Any])
             )
+        }
+        if inTheCatalog {
+            song["licensor"] = "PraiseCharts"
+            SyncStub.routes["GET \(church)/catalog-songs"] = { [self] _ in (200, text([song])) }
         }
         SyncStub.routes["POST \(church)/songs"] = { [self] _ in
             if !holdsTheSong {
@@ -658,6 +689,15 @@ private final class OneSongServer {
             }
             return (200, text(row))
         }
+    }
+
+    /// The owner's correction of a catalog song, which moves the date's key with it.
+    func ownerCorrects(to key: String) {
+        song["key"] = key
+        song["chordpro"] = "{title: Holy}\n{key: \(key)}\n[D]Holy [G]holy [A]holy"
+        song["version"] = song["version"] as! Int + 1
+        songAt = tick()
+        dateKey = key
     }
 
     /// Every note as an app from before drawings named their chart sends it.

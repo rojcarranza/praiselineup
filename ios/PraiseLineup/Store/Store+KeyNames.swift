@@ -15,7 +15,7 @@ extension Store {
     func songsNamedByKey() -> [SongNamedByKey] {
         reading(.songs, .groups, .inkNotes) { state in
             let named = Set(state.ink.keys).union(state.sharedInk.keys)
-            return state.customSongs(among: named).compactMap { song in
+            return state.renamableSongs(among: named).compactMap { song in
                 let old = SongNamedByKey(song: song, ink: state.ink[song.id] ?? [], sharedInk: state.sharedInk[song.id] ?? [])
                 return old.ink.isEmpty && old.sharedInk.isEmpty ? nil : old
             }
@@ -27,7 +27,7 @@ extension Store {
     func followKeyNames(from before: [SongNamedByKey]) {
         guard !before.isEmpty else { return }
         let ids = Set(before.flatMap { [$0.song.id, currentSongID($0.song.id)] })
-        let now = reading(.songs, .groups) { $0.customSongs(among: ids) }
+        let now = reading(.songs, .groups) { $0.renamableSongs(among: ids) }
         let songs = Dictionary(now.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         for old in before {
             guard let song = songs[old.song.id] ?? songs[currentSongID(old.song.id)], KeyNames.index(of: song.key) != KeyNames.index(of: old.song.key)
@@ -62,9 +62,10 @@ extension Store {
 }
 
 extension SavedState {
-    /// The person's own songs and the current group's that are in `ids`, in one pass and without building the joined list: a library holds
-    /// thousands of songs, a person has a drawing on few of them, and this runs at every song saved and every sync.
-    fileprivate func customSongs(among ids: Set<String>) -> [Song] {
-        ids.isEmpty ? [] : ownSongs.filter { ids.contains($0.id) } + currentRows.songs.filter { ids.contains($0.id) }
+    /// The person's own songs, the current group's and its songs from the licensed catalog that are in `ids`, in one pass and without building
+    /// the joined list: a library holds thousands of songs, a person has a drawing on few of them, and this runs at every song saved and every
+    /// sync.
+    fileprivate func renamableSongs(among ids: Set<String>) -> [Song] {
+        ids.isEmpty ? [] : [ownSongs, currentRows.songs, sync?.catalog ?? []].flatMap { songs in songs.filter { ids.contains($0.id) } }
     }
 }
