@@ -3,6 +3,7 @@ import Foundation
 
 extension Store {
     /// Where `add(_:to:)` saves a new song, which is not always where Add to stands: a group this person does not lead, or has left, takes none.
+    /// The exception is the sample church, which no account holds: `add` keeps the song there as the church's own.
     func newSongHome(for target: AddTarget) -> SongHome {
         guard contentState.account?.church != nil, case .group(let id) = target, groupsToAddTo.contains(where: { $0.church.id == id }) else { return .mine }
         return .group(id)
