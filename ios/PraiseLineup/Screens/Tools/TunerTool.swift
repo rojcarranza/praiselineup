@@ -79,7 +79,10 @@ struct TunerTool: View {
     }
 
     @ViewBuilder private var header: some View {
-        let controls = HStack(spacing: 2) {
+        // The strum check's switch never shrinks, so at the accessibility sizes the sound button has a line of its own.
+        let isStacked = typeSize.isAccessibilitySize && tuner.strum.isOpen
+        let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 2))
+        let controls = layout {
             TunerSoundButton(isOn: tuner.isSoundOn) { tuner.setSound(on: !tuner.isSoundOn) }
             TunerModeControl(tuner: tuner, round: round, auto: { send(.auto) }, strum: openStrum)
         }
