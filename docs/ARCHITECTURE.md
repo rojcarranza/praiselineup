@@ -434,6 +434,7 @@ It does not hold while a correction is on its way: the song and each date's key 
 It holds for two phones, one or two corrections, a key picked and a setlist changed at any moment, and a lost answer, on two conditions, since a request does not say which name its key counts from.
 When a key crossed a correction on its way and its phone has not put it right yet, no other leader's phone may read that key and send a setlist changed there after it was put right, and the owner may not correct the name once more (the runs `CatalogKeyName-today-setlist-sent-whole` and `CatalogKeyName-today-corrected-again`).
 The orders in `R6.txt` that start with `catalog` tie it to the app, for a date's key and a person's own.
+The spec leaves out the group's whole date list and a group that is not open, which those orders play too.
 A leader whose app is older still sends a setlist's song without the values that were the song's own when that phone read it, and the server fills in the song's new ones, so a date is sure to keep its plan only once every leader has updated and synced once.
 The replay makes the calls the screens make, and does not reach the screens' own lines or the real server's code.
 R19's proof is of a design of one group's people, phones and server, where a phone lets go of the last person's practice when another signs in, and it compares every history with the same one without a person's practice: nobody else can tell the two apart.
