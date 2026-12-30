@@ -4,57 +4,93 @@ import XCTest
 @testable import Domain
 @testable import PraiseLineup
 
-/// Intent: "The app never lowers a person's progress mark" (docs/PRD.md section 6.6, rule 5; R20 in docs/ARCHITECTURE.md), and a person's chord
-/// marks and added chords follow them to their other devices (docs/TECH-SPEC.md section 6). Before this, every save of a song's settings
-/// carried all three, so a phone that had not read the newer ones since undid them with a change of its capo. Each test runs on a group's
-/// song and on a starter song, through the engine that ships; proofs/cases/R20.sh plays the other orders on the store.
+/// Intent: "Changing one song setting on a phone that has not read the person's newer key, capo, view, text size, columns, notes, diagrams or
+/// practice tempo leaves those as they are", "The app never lowers a person's progress mark" (docs/PRD.md section 6.6, rule 5; R20 in
+/// docs/ARCHITECTURE.md), and a person's chord marks and added chords follow them to their other devices (docs/TECH-SPEC.md section 6).
+/// Before this, every save of a song's settings carried all of them, so a phone that had not read the newer ones since undid them with a change of
+/// its capo. Each test runs on a group's song and on a starter song, through the engine that ships; proofs/cases/R20.sh plays the other orders on
+/// the store.
 @MainActor
 final class NewerSettingsStayTests: SyncTestCase {
     private let mark = ChordMark(anchor: InkAnchor(section: 0, line: 0, segment: 0), chord: "G", word: "Amazing", kind: .play("D"))
     private let added = AddedChord(sectionIndex: 0, lineIndex: 0, offset: 8, chord: "D", word: "grace")
 
-    @MainActor private struct Case {
-        var song: String
-        var path: String
-        var row: @MainActor () -> [String: Any]?
-    }
-
-    /// The person's row on the server, as praiselineup-backend keeps it: a mark or a list left out keeps the saved one, any other setting left
-    /// out takes its default. `/changes` answers it to every phone.
-    private func serve(_ id: String) -> Case {
-        let starter = !SavedState.isServerID(id)
-        let path = starter ? "PUT me/starter-prefs/\(id)" : "PUT churches/\(church)/songs/\(id)/prefs"
-        nonisolated(unsafe) var row: [String: Any]?
-        SyncStub.routes[path] = { body in
-            var kept: [String: Any] = [
-                "songID": id, "capo": 0, "lyricsOnly": false, "fitOn": true, "columns": "auto", "showNotes": true, "showDiagrams": false,
-                "chordMarks": row?["chordMarks"] ?? [Any](), "addedChords": row?["addedChords"] ?? [Any](),
-            ]
-            kept["progress"] = row?["progress"]
-            kept.merge(try! JSONSerialization.jsonObject(with: body) as! [String: Any]) { $1 }
-            row = kept
-            return (200, String(decoding: try! JSONSerialization.data(withJSONObject: kept), as: UTF8.self))
-        }
-        let changes = changesJSON()
-        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
-            var json = try! JSONSerialization.jsonObject(with: Data(changes.utf8)) as! [String: Any]
-            if let row { json[starter ? "starterPrefs" : "prefs"] = [row] }
-            return (200, String(decoding: try! JSONSerialization.data(withJSONObject: json), as: UTF8.self))
-        }
-        return Case(song: id, path: path, row: { row })
-    }
+    /// The person's row for the song on the server.
+    private func serve(_ id: String) -> SettingsServer { SettingsServer(song: id, isStarter: !SavedState.isServerID(id), church: church) }
 
     /// Runs `check` for each kind of song with two fresh phones of the person that have read the group.
-    private func onBothKinds(_ check: @MainActor (Case, (Store, SyncEngine), (Store, SyncEngine)) async throws -> Void) async throws {
+    private func onBothKinds(
+        _ name: String = "", _ check: @MainActor (SettingsServer, (Store, SyncEngine), (Store, SyncEngine)) async throws -> Void
+    ) async throws {
         for id in [song, "holy"] {
             stubChurch()
             let server = serve(id)
-            let (phone, a, phoneEngine) = await device(at: dir.appendingPathComponent("\(id)-phone", isDirectory: true))
-            let (ipad, b, ipadEngine) = await device(at: dir.appendingPathComponent("\(id)-ipad", isDirectory: true))
+            let (phone, a, phoneEngine) = await device(at: dir.appendingPathComponent("\(name)\(id)-phone", isDirectory: true))
+            let (ipad, b, ipadEngine) = await device(at: dir.appendingPathComponent("\(name)\(id)-ipad", isDirectory: true))
             await phoneEngine.syncNow()
             await ipadEngine.syncNow()
             try await check(server, (phone, phoneEngine), (ipad, ipadEngine))
             withExtendedLifetime((a, b)) {}
+        }
+    }
+
+    /// What a person sets on a song that the server keeps, as they see it.
+    private struct Shown: Equatable {
+        var key: String?, capo: Int, lyricsOnly: Bool, size: String, columns: Int, notes: Bool, diagrams: Bool, tempo: Int?
+        var progress: SongProgress?, marks: [ChordMark], added: [AddedChord]
+
+        init(_ p: SongPrefs) {
+            (key, capo, lyricsOnly, columns) = (p.key, p.capo, p.lyricsOnly == true, p.columns)
+            size = p.fit ? "fit" : p.size.map(String.init) ?? "none"
+            (notes, diagrams, tempo) = (p.showNotes, p.showDiagrams, p.practiceBpm)
+            (progress, marks, added) = (p.progress, p.marks ?? [], p.addedChords ?? [])
+        }
+    }
+
+    /// One tap for each setting, which puts it at the first value, another one, or back where it was before the person set anything.
+    private enum Setting: String, CaseIterable { case key, capo, view, textSize, columns, notes, diagrams, tempo, progress, marks, added }
+    private enum Value: CaseIterable { case first, other, none }
+
+    private func tap(_ setting: Setting, _ value: Value, _ p: inout SongPrefs) {
+        func pick<T>(_ first: T, _ other: T, _ none: T) -> T { value == .first ? first : value == .other ? other : none }
+        switch setting {
+        case .key: p.key = pick("E", "G", nil)
+        case .capo: p.capo = pick(2, 4, 0)
+        case .view: p.lyricsOnly = pick(true, false, false)
+        case .textSize: (p.fit, p.size) = pick((false, 5), (false, 3), (true, 5))
+        case .columns: p.columns = pick(2, 1, 0)
+        case .notes: p.showNotes = pick(false, true, true)
+        case .diagrams: p.showDiagrams = pick(true, false, false)
+        case .tempo: p.practiceBpm = pick(84, 60, nil)
+        case .progress: p.progress = pick(.learning, .byHeart, nil)
+        case .marks: p.marks = pick([mark], [ChordMark(anchor: mark.anchor, chord: "G", word: "Amazing", kind: .play("A"))], nil)
+        case .added: p.addedChords = pick([added], [AddedChord(sectionIndex: 0, lineIndex: 0, offset: 8, chord: "E", word: "grace")], nil)
+        }
+    }
+
+    /// The person sets, changes or clears everything on one phone, but for one setting. The other, which has not read it, then changes that one.
+    func testOneSettingChangedOnAStalePhoneLeavesEveryNewerOneAsItIs() async throws {
+        for (move, held, newer) in [("add", Value.none, Value.first), ("edit", .first, .other), ("remove", .first, .none)] {
+            for own in Setting.allCases {
+                try await onBothKinds("\(move) \(own)") { server, phone, ipad in
+                    phone.0.update(server.song) { p in for setting in Setting.allCases { self.tap(setting, held, &p) } }
+                    await phone.1.syncNow()
+                    await ipad.1.syncNow()
+                    let order = "\(server.song), \(move), the iPad's own \(own)"
+                    XCTAssertEqual(Shown(ipad.0.prefs(server.song)), Shown(phone.0.prefs(server.song)), "\(order): both phones start alike")
+
+                    phone.0.update(server.song) { p in for setting in Setting.allCases where setting != own { self.tap(setting, newer, &p) } }
+                    await phone.1.syncNow()
+                    ipad.0.update(server.song) { self.tap(own, newer, &$0) }
+                    await ipad.1.syncNow()
+                    await phone.1.syncNow()
+
+                    var wanted = SongPrefs()
+                    for setting in Setting.allCases { self.tap(setting, newer, &wanted) }
+                    XCTAssertEqual(Shown(ipad.0.prefs(server.song)), Shown(wanted), "\(order): the iPad")
+                    XCTAssertEqual(Shown(phone.0.prefs(server.song)), Shown(wanted), "\(order): the phone")
+                }
+            }
         }
     }
 
@@ -69,7 +105,7 @@ final class NewerSettingsStayTests: SyncTestCase {
             await ipad.1.syncNow()
             await phone.1.syncNow()
 
-            XCTAssertEqual(server.row()?["capo"] as? Int, 2, "\(server.song): the iPad's own change went")
+            XCTAssertEqual(server.row?["capo"] as? Int, 2, "\(server.song): the iPad's own change went")
             for (name, store) in [("phone", phone.0), ("iPad", ipad.0)] {
                 XCTAssertEqual(store.prefs(server.song).progress, .byHeart, "\(server.song): the \(name)'s mark")
                 XCTAssertEqual(store.marks(server.song), [mark], "\(server.song): the \(name)'s chord marks")
@@ -98,7 +134,7 @@ final class NewerSettingsStayTests: SyncTestCase {
         }
     }
 
-    func testAMarkPickedWhileASaveIsOnItsWayGoesNextAndIsNotLowered() async throws {
+    func testAChangeMadeWhileASaveIsOnItsWayGoesNextAndIsNotUndone() async throws {
         try await onBothKinds { server, phone, _ in
             let put = try XCTUnwrap(SyncStub.routes[server.path])
             nonisolated(unsafe) var first = true
@@ -106,19 +142,23 @@ final class NewerSettingsStayTests: SyncTestCase {
                 if first {
                     first = false
                     phone.0.setProgress(.byHeart, for: server.song)
+                    phone.0.update(server.song) { $0.practiceBpm = 60 }
                 }
                 return put(body)
             }
             phone.0.setProgress(.learning, for: server.song)
+            phone.0.update(server.song) { $0.practiceBpm = 84 }
             await phone.1.syncNow()
             await phone.1.syncNow()
 
-            XCTAssertEqual(server.row()?["progress"] as? String, "by-heart", server.song)
+            XCTAssertEqual(server.row?["progress"] as? String, "by-heart", server.song)
             XCTAssertEqual(phone.0.prefs(server.song).progress, .byHeart, server.song)
+            XCTAssertEqual(server.row?["practiceTempo"] as? Int, 60, server.song)
+            XCTAssertEqual(phone.0.prefs(server.song).practiceBpm, 60, server.song)
         }
     }
 
-    func testARefusedMarkDoesNotGoAgainOverANewerOne() async throws {
+    func testARefusedChangeDoesNotGoAgainOverANewerOne() async throws {
         try await onBothKinds { server, phone, ipad in
             let put = try XCTUnwrap(SyncStub.routes[server.path])
             let changes = try XCTUnwrap(SyncStub.routes["GET churches/\(church)/changes"])
@@ -126,17 +166,21 @@ final class NewerSettingsStayTests: SyncTestCase {
             SyncStub.routes[server.path] = { _ in (400, #"{"reason":"Capo must be 0 to 11"}"#) }
             SyncStub.routes["GET churches/\(self.church)/changes"] = { _ in (500, #"{"reason":"Try later"}"#) }
             phone.0.setProgress(.learning, for: server.song)
+            phone.0.update(server.song) { $0.practiceBpm = 84 }
             await phone.1.syncNow()
             SyncStub.routes[server.path] = put
             SyncStub.routes["GET churches/\(church)/changes"] = changes
 
             ipad.0.setProgress(.byHeart, for: server.song)
+            ipad.0.update(server.song) { $0.practiceBpm = 60 }
             await ipad.1.syncNow()
             phone.0.update(server.song) { $0.capo = 2 }
             await phone.1.syncNow()
 
-            XCTAssertEqual(server.row()?["progress"] as? String, "by-heart", server.song)
+            XCTAssertEqual(server.row?["progress"] as? String, "by-heart", server.song)
             XCTAssertEqual(phone.0.prefs(server.song).progress, .byHeart, server.song)
+            XCTAssertEqual(server.row?["practiceTempo"] as? Int, 60, server.song)
+            XCTAssertEqual(phone.0.prefs(server.song).practiceBpm, 60, server.song)
         }
     }
 
@@ -154,7 +198,7 @@ final class NewerSettingsStayTests: SyncTestCase {
 
             let (again, _, later) = await device(at: folder)
             await later.syncNow()
-            XCTAssertEqual(server.row()?["progress"] as? String, "can-play", id)
+            XCTAssertEqual(server.row?["progress"] as? String, "can-play", id)
             XCTAssertEqual(again.prefs(id).progress, .canPlay, id)
         }
     }
@@ -163,57 +207,115 @@ final class NewerSettingsStayTests: SyncTestCase {
     private func saveAsTheEarlierVersion(_ folder: URL) throws {
         let file = folder.appendingPathComponent("church.json")
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
-        json["heldChordsCounted"] = nil
+        json["heldSettingsCounted"] = nil
         json["prefs"] = try XCTUnwrap(json["prefs"] as? [String: [String: Any]]).mapValues { $0.filter { $0.key != "unsent" } }
         try JSONSerialization.data(withJSONObject: json).write(to: file)
     }
 
-    private func assertChords(_ server: Case, _ phone: Store, line: UInt = #line) {
-        XCTAssertEqual((server.row()?["chordMarks"] as? [Any])?.count, 1, "\(server.song): the server has the chord mark", line: line)
-        XCTAssertEqual((server.row()?["addedChords"] as? [Any])?.count, 1, "\(server.song): the server has the added chord", line: line)
-        XCTAssertEqual(phone.marks(server.song), [mark], "\(server.song): the phone keeps the chord mark", line: line)
-        XCTAssertEqual(phone.addedChords(server.song), [added], "\(server.song): the phone keeps the added chord", line: line)
+    /// What a version from before `SongPrefs.unsent` could still have to send. It did not say when a progress mark was, so one is never raised
+    /// or lowered on its word (`countHeldSettings`).
+    private let counted = Setting.allCases.filter { $0 != .progress }
+
+    private func settings(_ value: Value) -> SongPrefs {
+        var p = SongPrefs()
+        for setting in counted { tap(setting, value, &p) }
+        return p
     }
 
-    /// Chords an earlier version of the app had still to send go with the first round after the update, and the next pull does not remove them.
-    func testChordsStillWaitingWhenTheAppIsUpdatedGoAndStay() async throws {
-        for id in [song, "holy"] {
-            stubChurch()
-            let server = serve(id)
-            let folder = dir.appendingPathComponent("\(id)-update", isDirectory: true)
-            let (old, _, engine) = await device(at: folder)
-            old.update(id) { $0.capo = 1 }
-            await engine.syncNow()
-            SyncStub.offline = true
-            old.setMarks([mark], for: id)
-            old.setAddedChords([added], for: id)
-            await engine.syncNow()
-            SyncStub.offline = false
-            try saveAsTheEarlierVersion(folder)
+    private func set(_ value: Value, on store: Store, _ id: String, leaving left: Setting? = nil) {
+        store.update(id) { p in for setting in counted where setting != left { self.tap(setting, value, &p) } }
+    }
 
-            let (updated, _, later) = await device(at: folder)
-            await later.syncNow()
-            await later.syncNow()
-            assertChords(server, updated)
+    /// What the person changed or cleared with an earlier version of the app, and it had still to send, goes with the first round after the
+    /// update, and the next pull does not undo it.
+    func testSettingsStillWaitingWhenTheAppIsUpdatedGoAndStay() async throws {
+        for id in [song, "holy"] {
+            for value in [Value.other, .none] {
+                stubChurch()
+                let server = serve(id)
+                let folder = dir.appendingPathComponent("\(id)-update-\(value)", isDirectory: true)
+                let (old, _, engine) = await device(at: folder)
+                set(.first, on: old, id)
+                await engine.syncNow()
+                SyncStub.offline = true
+                set(value, on: old, id)
+                await engine.syncNow()
+                SyncStub.offline = false
+                try saveAsTheEarlierVersion(folder)
+
+                let (updated, _, later) = await device(at: folder)
+                await later.syncNow()
+                await later.syncNow()
+                XCTAssertEqual(Shown(updated.prefs(id)), Shown(settings(value)), "\(id), \(value): the phone keeps them")
+                let (ipad, _, ipadEngine) = await device(at: dir.appendingPathComponent("\(id)-ipad-\(value)", isDirectory: true))
+                await ipadEngine.syncNow()
+                XCTAssertEqual(Shown(ipad.prefs(id)), Shown(settings(value)), "\(id), \(value): the person's other device")
+                XCTAssertEqual(server.saves.count, 2, "\(id), \(value): each went once")
+            }
         }
     }
 
-    /// A Just me player's chords on a Songbook song were never sent; they go with the first change made in a group.
-    func testAJustMePlayersChordsGoWithTheirFirstChangeInAGroupAfterTheUpdate() async throws {
+    /// A Just me player's settings on a Songbook song were never sent; they go with the first change made in a group.
+    func testAJustMePlayersSettingsGoWithTheirFirstChangeInAGroupAfterTheUpdate() async throws {
         stubChurch()
-        let server = serve("holy")
+        _ = serve("holy")
         let alone = Store(directory: dir)
         alone.startJustMe()
-        alone.setMarks([mark], for: "holy")
-        alone.setAddedChords([added], for: "holy")
+        set(.first, on: alone, "holy")
         try saveAsTheEarlierVersion(dir)
 
         let (phone, _, engine) = await device(at: dir)
         await engine.syncNow()
-        phone.update("holy") { $0.capo = 2 }
+        phone.update("holy") { self.tap(.capo, .other, &$0) }
         await engine.syncNow()
         await engine.syncNow()
-        assertChords(server, phone)
+
+        var wanted = settings(.first)
+        tap(.capo, .other, &wanted)
+        XCTAssertEqual(Shown(phone.prefs("holy")), Shown(wanted), "the phone")
+        let (ipad, _, ipadEngine) = await device(at: dir.appendingPathComponent("ipad", isDirectory: true))
+        await ipadEngine.syncNow()
+        XCTAssertEqual(Shown(ipad.prefs("holy")), Shown(wanted), "their other device")
+    }
+
+    /// An updated phone does not know that the server has its settings until it has read the group whole. After that, none of them goes over
+    /// what the person sets on their other phone.
+    func testSettingsTheServerHadBeforeTheUpdateDoNotGoOverNewerOnes() async throws {
+        for id in [song, "holy"] {
+            stubChurch()
+            _ = serve(id)
+            let folder = dir.appendingPathComponent("\(id)-had", isDirectory: true)
+            let (old, _, engine) = await device(at: folder)
+            set(.first, on: old, id)
+            await engine.syncNow()
+            await engine.syncNow()
+            try saveAsTheEarlierVersion(folder)
+            let (updated, _, later) = await device(at: folder)
+            await later.syncNow()
+
+            let (ipad, _, ipadEngine) = await device(at: dir.appendingPathComponent("\(id)-had-ipad", isDirectory: true))
+            await ipadEngine.syncNow()
+            set(.other, on: ipad, id, leaving: .capo)
+            await ipadEngine.syncNow()
+            updated.update(id) { self.tap(.capo, .other, &$0) }
+            await later.syncNow()
+            await ipadEngine.syncNow()
+            XCTAssertEqual(Shown(updated.prefs(id)), Shown(settings(.other)), "\(id): the updated phone")
+            XCTAssertEqual(Shown(ipad.prefs(id)), Shown(settings(.other)), "\(id): the other one")
+        }
+    }
+
+    /// Nashville numbers are this device's alone, so turning them on sends nothing and holds back nothing the person set elsewhere.
+    func testAChoiceKeptOnThisDeviceSendsNoneOfTheOthers() async throws {
+        try await onBothKinds { server, phone, ipad in
+            set(.first, on: phone.0, server.song)
+            await phone.1.syncNow()
+            ipad.0.update(server.song) { $0.nashville = true }
+            await ipad.1.syncNow()
+            XCTAssertEqual(server.saves.count, 1, "\(server.song): the phone's save alone")
+            XCTAssertEqual(Shown(ipad.0.prefs(server.song)), Shown(settings(.first)), server.song)
+            XCTAssertTrue(ipad.0.prefs(server.song).nashville, server.song)
+        }
     }
 
     /// What an earlier version held is counted once: counted at every launch, a phone's old chords would go over newer ones again.
@@ -228,22 +330,23 @@ final class NewerSettingsStayTests: SyncTestCase {
             let (again, account, later) = await device(at: dir.appendingPathComponent("\(server.song)-phone", isDirectory: true))
             again.update(server.song) { $0.capo = 2 }
             await later.syncNow()
-            XCTAssertEqual(server.row()?["capo"] as? Int, 2, server.song)
-            XCTAssertEqual((server.row()?["chordMarks"] as? [Any])?.count, 0, "\(server.song): the clear made on the iPad stays")
+            XCTAssertEqual(server.row?["capo"] as? Int, 2, server.song)
+            XCTAssertEqual((server.row?["chordMarks"] as? [Any])?.count, 0, "\(server.song): the clear made on the iPad stays")
             XCTAssertEqual(again.marks(server.song), [], server.song)
             withExtendedLifetime(account) {}
         }
     }
 
-    /// The group's copy of a starter song is a new song to the server, so the mark the server already has for the starter goes with it.
-    func testAStarterSongAGroupTakesAsItsOwnTakesTheMarkAlong() async throws {
+    /// The group's copy of a starter song is a new song to the server, so the settings the server already has for the starter go with it.
+    func testAStarterSongAGroupTakesAsItsOwnTakesThePersonsSettingsAlong() async throws {
         let (phone, _, engine) = await signedIn(
             changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
         _ = serve("holy")
         _ = stubNewSunday()
         phone.setProgress(.byHeart, for: "holy")
+        phone.update("holy") { $0.capo = 2 }
         await engine.syncNow()
-        XCTAssertFalse(phone.state.hasUnsentStarterPrefs("holy"), "the server has the starter's mark")
+        XCTAssertFalse(phone.state.hasUnsentStarterPrefs("holy"), "the server has the starter's settings")
 
         nonisolated(unsafe) var sent: [String: Any]?
         let answer = try String(contentsOf: XCTUnwrap(Bundle(for: Self.self).url(forResource: "prefs-put", withExtension: "json")), encoding: .utf8)
@@ -254,5 +357,7 @@ final class NewerSettingsStayTests: SyncTestCase {
         phone.saveLineup(Lineup(entries: [LineupEntry(songID: "holy")]), for: phone.nextDate.id)
         await engine.syncNow()
         XCTAssertEqual(sent?["progress"] as? String, "by-heart")
+        XCTAssertEqual(sent?["capo"] as? Int, 2)
+        XCTAssertEqual((sent?["changed"] as? [String]).map(Set.init), ["progress", "capo"], "the server writes the settings a save names")
     }
 }

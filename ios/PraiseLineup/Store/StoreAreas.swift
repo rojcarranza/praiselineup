@@ -265,14 +265,14 @@ struct PracticeArea: Equatable {
 struct PrefsArea: Equatable {
     var open: UUID?
     var prefs: [String: SongPrefs] = [:]
-    var heldChordsCounted = true
+    var heldSettingsCounted = true
     var starterPrefsUnsent: Snapshot
 
     init() { starterPrefsUnsent = Snapshot(0) }
     init(_ s: SavedState) {
         open = s.openGroupID
         prefs = s.prefs
-        heldChordsCounted = s.heldChordsCounted
+        heldSettingsCounted = s.heldSettingsCounted
         starterPrefsUnsent = Snapshot(s.starterPrefsUnsent)
     }
 }

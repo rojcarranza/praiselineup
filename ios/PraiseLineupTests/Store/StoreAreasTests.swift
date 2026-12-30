@@ -339,8 +339,8 @@ final class StoreAreasTests: XCTestCase {
         store.save()
         let read = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fixture), options: .mutableContainers) as? NSMutableDictionary)
         // The fields changed since that release: each group's sync row gains the new ones, each at its default, `dateList` took the place of the
-        // flag `pastDatesRead`, each date gains who the server named without the app, the file says its chords were counted, and the person gains
-        // the looks of their libraries (issue #1270).
+        // flag `pastDatesRead`, each date gains who the server named without the app, the file says its settings were counted, and the person gains
+        // the looks of their libraries (issue #1270). The settings that wait to be sent say which: every one but the progress mark (issue #1649).
         // The seed's dates are in no list of the server's, so those with nothing waiting read as refused by that release, each under a new key;
         // `sun-1` waits to be sent.
         let written = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: dir.appendingPathComponent("church.json"))) as? NSDictionary)
@@ -349,6 +349,7 @@ final class StoreAreasTests: XCTestCase {
             sync["unheardSongSaves"] = [String: Any]()
             sync["unsentDateWords"] = [String: Any]()
             sync["fewestSets"] = [String: Any]()
+            sync["unsentEventWords"] = [String: Any]()
             sync["removedSongsRead"] = false
             sync["plannedValuesRead"] = false
             sync["dateList"] = "due"
@@ -363,7 +364,12 @@ final class StoreAreasTests: XCTestCase {
             let dates = try XCTUnwrap(read.value(forKeyPath: row) as? [NSMutableDictionary], row)
             for date in dates { date["people"] = [String: Any]() }
         }
-        read["heldChordsCounted"] = true
+        let waiting = try XCTUnwrap(read.value(forKeyPath: "prefs.\(bandSong)") as? NSMutableDictionary)
+        waiting["unsent"] = [
+            "key": 1, "capo": 1, "lyricsOnly": 1, "textSize": 1, "columns": 1, "showNotes": 1, "showDiagrams": 1, "practiceBpm": 1, "marks": 1,
+            "addedChords": 1,
+        ]
+        read["heldSettingsCounted"] = true
         read["libraryLooks"] = ["entries": [String: Any](), "clock": 0] as [String: Any]
         XCTAssertEqual(Set(written.allKeys.compactMap { $0 as? String }), Set(read.allKeys.compactMap { $0 as? String }))
         for key in read.allKeys.compactMap({ $0 as? String }) {

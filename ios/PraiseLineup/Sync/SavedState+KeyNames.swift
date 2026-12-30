@@ -128,11 +128,12 @@ extension SavedState {
             }
             // No one else sends a person's own key, so one in the answer is news only where it is not the one held here.
             guard let old = prefs[id]?.key else { continue }
-            let waits = hasPendingPrefs(id)
             let read = answer.prefs.first { $0.songID.uuidString == id }
-            guard waits || read == nil || move.server != 0 && read?.viewKey.map({ isSame($0, as: old, before: move) }) == true else { continue }
+            let isNews = read != nil && !(move.server != 0 && read?.viewKey.map { isSame($0, as: old, before: move) } == true)
+            guard hasPendingPrefs(id) || !isNews else { continue }
             self.prefs[id]?.key = KeyNames.corrected(old, by: move.here, in: song.key)
-            if !waits, move.server != 0 { sendOwnKey(of: id) }
+            // With another setting waiting, news is left to the pull after its save: sent now, the key held here would go over it.
+            if move.server != 0, !isNews { sendOwnKey(of: id) }
         }
         for date in sync?.keysSentUnread ?? [] where answered[date] != nil && !queue.contains(where: { $0.sendsKey(on: date) }) {
             sync?.keysSentUnread.remove(date)
@@ -194,7 +195,9 @@ extension SavedState {
     private mutating func sendKey(of songID: String, on date: String) { sync?.move(.enqueue(.key(date, songID))) }
 
     private mutating func sendOwnKey(of songID: String) {
-        if prefs[songID]?.key != nil { sync?.move(.enqueue(.prefs(songID))) }
+        guard prefs[songID]?.key != nil else { return }
+        prefs[songID]?.changed(.key)
+        sync?.move(.enqueue(.prefs(songID)))
     }
 
     private func inOctave(_ steps: Int) -> Int { ((steps % 12) + 12) % 12 }

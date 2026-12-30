@@ -226,6 +226,11 @@ final class SetlistPhaseTests: SyncTestCase {
     /// leader, and such a refusal stayed in Settings as "The server did not take a change". The member's own copy takes the tempo.
     func testAMembersTempoSavedForTheTeamSendsOnlyTheTempoAndLeavesThePublishedSetlistPublished() async throws {
         let (store, _, engine) = await signedIn(role: "member")
+        SyncStub.routes["PUT churches/\(church)/songs/\(song)/prefs"] = { _ in
+            (200, #"{"songID":"\#(self.song)","capo":0,"lyricsOnly":false,"fitOn":true,"columns":"auto","showNotes":true}"#)
+        }
+        // The tempo they practise at, which goes when they save one for the team.
+        store.update(song) { $0.practiceBpm = 84 }
         await engine.syncNow()
         XCTAssertEqual(store.nextDate.lineup, .published)
         // The server's answers to a member: a date or lineup save is a leader's, the tempo is the team's, the preferences their own.
@@ -238,9 +243,6 @@ final class SetlistPhaseTests: SyncTestCase {
                 200,
                 #"{"notes":"","tempo":90,"songID":"\#(self.song)","id":"\#(self.lineupSong)","links":[],"key":"D","arrangement":[],"position":0,"timeSignature":"4\/4"}"#
             )
-        }
-        SyncStub.routes["PUT churches/\(church)/songs/\(song)/prefs"] = { _ in
-            (200, #"{"songID":"\#(self.song)","capo":0,"lyricsOnly":false,"fitOn":true,"columns":"auto","showNotes":true}"#)
         }
 
         store.saveTeamTempo(90, for: song, from: .nextDate)

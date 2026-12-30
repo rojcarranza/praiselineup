@@ -92,68 +92,84 @@ extension SongPrefs {
     }
 }
 
-/// How often the person changed each setting since the server last answered it; nil is a setting with nothing to send. These are the settings
-/// the server keeps when a save leaves them out. A count and not a switch, so a change made while an earlier one is on its way still goes.
+/// How often the person changed each setting since the server last answered it; one that is missing has nothing to send. A count and not a
+/// switch, so a change made while an earlier one is on its way still goes.
 public struct UnsentSettings: Codable, Hashable, Sendable {
-    public internal(set) var progress: Int?
-    public internal(set) var marks: Int?
-    public internal(set) var addedChords: Int?
+    /// By name, so a store saved by a newer version of the app, with a setting this one does not have, still opens.
+    private var counts: [String: Int] = [:]
+
+    init() {}
+
+    public init(from decoder: Decoder) throws { counts = try decoder.singleValueContainer().decode([String: Int].self) }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(counts)
+    }
+
+    subscript(setting: SongPrefs.KeptSetting) -> Int? {
+        get { counts[setting.rawValue] }
+        set { counts[setting.rawValue] = newValue }
+    }
 }
 
 extension SongPrefs {
-    /// The settings a save sends only when they were changed here. Sent from a device that has not read the server since, any other value
-    /// is an old one, which would undo what the person did on another device.
-    public enum KeptSetting: CaseIterable, Sendable {
-        case progress, marks, addedChords
+    /// The settings the server keeps for the person. A save changes only those changed here: sent from a device that has not read the server
+    /// since, any other value is an old one, which would undo what the person did on another device. The rest of `SongPrefs` stays on this
+    /// device. The names are saved (`UnsentSettings`), so a case keeps its name.
+    public enum KeptSetting: String, CaseIterable, Sendable {
+        /// `textSize` is `fit` and `size`, which one tap sets together.
+        case key, capo, lyricsOnly, textSize, columns, showNotes, showDiagrams, practiceBpm, progress, marks, addedChords
+    }
 
-        var count: WritableKeyPath<UnsentSettings, Int?> & Sendable {
-            switch self {
-            case .progress: \.progress
-            case .marks: \.marks
-            case .addedChords: \.addedChords
-            }
+    private func holds(_ setting: KeptSetting, as other: SongPrefs) -> Bool {
+        switch setting {
+        case .key: key == other.key
+        case .capo: capo == other.capo
+        case .lyricsOnly: lyricsOnly == other.lyricsOnly
+        case .textSize: fit == other.fit && size == other.size
+        case .columns: columns == other.columns
+        case .showNotes: showNotes == other.showNotes
+        case .showDiagrams: showDiagrams == other.showDiagrams
+        case .practiceBpm: practiceBpm == other.practiceBpm
+        case .progress: progress == other.progress
+        case .marks: (marks ?? []) == (other.marks ?? [])
+        case .addedChords: (addedChords ?? []) == (other.addedChords ?? [])
         }
     }
 
-    public func isUnsent(_ setting: KeptSetting) -> Bool { unsent?[keyPath: setting.count] != nil }
+    public func isUnsent(_ setting: KeptSetting) -> Bool { unsent?[setting] != nil }
 
     /// The person changed the setting on this device.
     public mutating func changed(_ setting: KeptSetting) {
         var now = unsent ?? UnsentSettings()
-        now[keyPath: setting.count] = (now[keyPath: setting.count] ?? 0) + 1
+        now[setting] = (now[setting] ?? 0) + 1
         unsent = now
     }
 
     /// Marks as changed what differs from `before`.
     public mutating func noteChanges(since before: SongPrefs) {
-        if progress != before.progress { changed(.progress) }
-        if (marks ?? []) != (before.marks ?? []) { changed(.marks) }
-        if (addedChords ?? []) != (before.addedChords ?? []) { changed(.addedChords) }
+        for setting in KeptSetting.allCases where !holds(setting, as: before) { changed(setting) }
     }
 
     /// The server's copy of the setting replaced this device's.
     public mutating func replaced(_ setting: KeptSetting) {
-        unsent?[keyPath: setting.count] = nil
+        unsent?[setting] = nil
         if unsent == UnsentSettings() { unsent = nil }
     }
 
     /// The server took or refused `sent`, these settings as they were when the save began. A setting changed since then stays unsent.
     public mutating func settled(_ sent: SongPrefs) {
-        for setting in KeptSetting.allCases where sent.isUnsent(setting) && sent.unsent?[keyPath: setting.count] == unsent?[keyPath: setting.count] {
-            replaced(setting)
-        }
+        for setting in KeptSetting.allCases where sent.isUnsent(setting) && sent.unsent?[setting] == unsent?[setting] { replaced(setting) }
     }
 
     /// The song has a new id, under which the server may hold none of these settings yet: every one goes with the next save.
-    public mutating func movedToNewSong() {
-        if progress != nil, !isUnsent(.progress) { changed(.progress) }
-        countHeldChords()
-    }
+    public mutating func movedToNewSong() { countHeld(KeptSetting.allCases) }
 
-    /// The chord marks and added chords held here go with the next save, whether or not the server has them.
-    public mutating func countHeldChords() {
-        if marks?.isEmpty == false, !isUnsent(.marks) { changed(.marks) }
-        if addedChords?.isEmpty == false, !isUnsent(.addedChords) { changed(.addedChords) }
+    /// Those of `settings` that are not as on a song nobody touched go with the next save, whether or not the server has them.
+    public mutating func countHeld(_ settings: [KeptSetting]) {
+        let untouched = SongPrefs()
+        for setting in settings where !isUnsent(setting) && !holds(setting, as: untouched) { changed(setting) }
     }
 }
 

@@ -28,9 +28,9 @@ struct FirstSave: Codable, Equatable {
         /// The first save is about to go (or went again). A value that exists keeps its key, a refused one too: an earlier send whose answer was
         /// lost may have been taken before the refusal. A song's says the words this send carries.
         case start(Kind, key: String, song: SongBody? = nil)
-        /// An event was edited here while its first save is not answered. A song sends neither this nor the next: the words each send carried
-        /// tell whether it was edited (`isUnedited`).
-        case editedHere
+        /// These words of an event were edited here while its first save is not answered. A song sends neither this nor the next: the words each
+        /// send carried tell whether it was edited (`isUnedited`).
+        case eventEditedHere(Set<EventWord>)
         /// These words of a date were edited here while its first save is not answered.
         case dateEditedHere(Set<DateWord>)
         /// The thing was deleted here while its first save is not answered: it is kept for the delete to follow it.
@@ -53,6 +53,8 @@ struct FirstSave: Codable, Equatable {
     private(set) var edited: Bool?
     /// Which of a date's words were edited here. The others are the server's to say once it answers.
     private(set) var dateWords: Set<DateWord>?
+    /// The same of an event's words. nil on one edited with a version of the app that did not keep which: then any of them may have been.
+    private(set) var eventWords: Set<EventWord>?
     /// The different words a song's sends carried, oldest first; the server may hold any of them. nil on a value saved before these were
     /// kept: whether that song was edited here is then unknown, and stays so.
     private(set) var sentSongs: [SongBody]?
@@ -73,8 +75,10 @@ struct FirstSave: Codable, Equatable {
             current.refusal = nil
             if let song, current.sentSongs?.contains(song) == false { current.sentSongs?.append(song) }
             return current
-        case .editedHere:
-            guard var current else { return nil }
+        case .eventEditedHere(let words):
+            guard var current, !words.isEmpty else { return current }
+            // One edited before the words were kept stays one that may have any of them edited.
+            if current.edited != true || current.eventWords != nil { current.eventWords = (current.eventWords ?? []).union(words) }
             current.edited = true
             return current
         case .dateEditedHere(let words):

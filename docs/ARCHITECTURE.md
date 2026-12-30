@@ -269,8 +269,8 @@ Nothing new goes to the server: the order rides in the chart's text.
 For everyone since 0.6.0 (the `song-progress` switch is gone), each song carries the person's own mark, `SongPrefs.progress` (Learning, Can play or By heart).
 It is a person-set value like capo, not a state machine: the person's tap sets it through `Store.setProgress`, and nothing else writes it.
 It travels with the person's other song preferences as `progress` on the prefs body ("" is a cleared mark; a server that leaves the field out keeps the device's mark).
-A save carries the mark only when the person picked it on that phone and the server has not answered yet (`SongPrefs.unsent`), and the server keeps its own mark when a save leaves it out, so a phone that has not read a newer mark never lowers it.
-The person's chord marks and added chords go the same way.
+A save changes the mark only when the person picked it on that phone and the server has not answered yet (`SongPrefs.unsent`), so a phone that has not read a newer mark never lowers it.
+Every other setting the server keeps goes the same way (`SongPrefs.KeptSetting`): a save names the ones changed on that phone, and the server writes only those ([TECH-SPEC.md](TECH-SPEC.md) section 6).
 A pick made while a save is on its way stays unsent, and a pick the server refused is not sent again.
 The last pick to reach the server wins, so a pick made offline can replace a later one from another phone.
 `Store.setReady` offers Can play (`SongPrefs.canPlayOffer`, kept on the device only) while the song is unmarked or Learning, and `SongPrefs.ladderReached` does the same for the tempo ladder; `shownOffer` hides an offer below the mark.
@@ -423,6 +423,7 @@ Its orders with a song another leader has just removed, with a refused save and 
 A publish sent again after a lost answer is the one that went before, so an edit made since waits for a publish of its own.
 Every order of those, for two leaders and up to three changes to the songs, is in the spec `proofs/tla/SetlistRefused.tla`, by hand with `ios/Tools/check_specs.py`; `SyncLiveTests.testALeadersChangesReachTheServerAfterAnotherLeaderRemovedWhatTheyName` asks the real server.
 R20's spec plays every order of picks, other changes, saves, lost answers, refusals and pulls of a person's two phones, up to three picks, two other changes and one lost or refused save, and `proofs/cases/R20.sh` ties it to the app: it plays the orders that broke the rule, then every order of two picks, one other change and one lost or refused save, on the app's own store, built through the same links.
+The same spec holds `SettingsKept`, that changing one setting of a song never changes another one the person set on another phone, and the replay checks it for the capo beside the mark; `NewerSettingsStayTests` does for each setting.
 R20's replay does not reach `SyncEngine`, whose calls to the store it repeats and which `NewerSettingsStayTests` runs, or the server's own code.
 Both leave out a mark picked on a starter song as Just me or after the person signed out by choice: it is not marked as waiting to go, so the first pull after sign-in replaces it with the server's, also a lower one.
 R6 holds in the spec for every order of a leader's and a member's phone, one setlist edit, a tempo and a key saved for the date, one Ready and one change of the song's own key and tempo, and so does the rule that no phone, and not the server, gives a planned date the song's new ones.

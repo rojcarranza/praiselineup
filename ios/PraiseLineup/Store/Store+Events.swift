@@ -57,23 +57,27 @@ extension Store {
         return event
     }
 
-    /// Saves an event's words and queues them. False, with nothing changed, when this person may not, the event is gone or the words do not fit.
+    /// Saves an event's words and queues those that changed. False, with nothing changed, when this person may not, the event is gone or the words
+    /// do not fit.
     @discardableResult
     func updateGroupEvent(_ id: String, title: String, startsAt: Date, endsAt: Date?, place: String, note: String) -> Bool {
         guard canEditEvents, Self.eventIsValid(title: title, startsAt: startsAt, endsAt: endsAt, place: place, note: note) else { return false }
         let id = state.sync?.renamedEvents[id] ?? id
-        guard let i = state.sync?.events.firstIndex(where: { $0.id == id }) else { return false }
+        guard let i = state.sync?.events.firstIndex(where: { $0.id == id }), let before = state.sync?.events[i] else { return false }
+        var event = before
+        event.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        event.startsAt = startsAt
+        event.endsAt = endsAt
+        event.place = place.trimmingCharacters(in: .whitespacesAndNewlines)
+        event.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        // An edit of a refused event sends it again.
+        event.move(.retried)
+        let words = event.words(otherThan: before)
         mutate { state in
-            state.sync?.events[i].title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-            state.sync?.events[i].startsAt = startsAt
-            state.sync?.events[i].endsAt = endsAt
-            state.sync?.events[i].place = place.trimmingCharacters(in: .whitespacesAndNewlines)
-            state.sync?.events[i].note = note.trimmingCharacters(in: .whitespacesAndNewlines)
-            // An edit of a refused event sends it again.
-            state.sync?.events[i].move(.retried)
-            state.sync?.firstSave(.editedHere, for: id)
+            state.sync?.events[i] = event
+            if event.isOnServer { state.sync?.eventEdited(words, for: id) } else { state.sync?.firstSave(.eventEditedHere(words), for: id) }
         }
-        enqueue(.event(id))
+        if !words.isEmpty || !event.isOnServer { enqueue(.event(id)) }
         return true
     }
 
@@ -116,10 +120,17 @@ extension Store {
     /// since the first send go as a change. Where nobody edited it here, other words are another leader's: they stay, and the pull brings them.
     func applyEventSaved(_ dto: GroupEventDTO, replacing localID: String) {
         let id = dto.id.uuidString
-        let editedHere = state.sync?.firstSaves[localID]?.phase == .editedHere
+        let save = state.sync?.firstSaves[localID]
         mutate { $0.renameEvent(localID, to: id) }
-        if editedHere, let mine = state.sync?.events.first(where: { $0.id == id }), !mine.isSaved(in: dto) { enqueue(.event(id)) }
+        guard save?.phase == .editedHere, let mine = state.sync?.events.first(where: { $0.id == id }) else { return }
+        let words = mine.words(otherThan: GroupEvent(dto)).intersection(save?.eventWords ?? Set(EventWord.allCases))
+        guard !words.isEmpty else { return }
+        mutate { $0.sync?.eventEdited(words, for: id) }
+        enqueue(.event(id))
     }
+
+    /// The server took these words of an event, or refused them for good.
+    func eventHeard(_ words: Set<EventWord>, of sent: GroupEvent) { mutate { $0.eventHeard(words, of: sent) } }
 
     /// The server's list of a church that is not open, kept in that church's own sync rows so Home, Calendar and its event page read one copy;
     /// the open church's come with `/changes`. An event added, changed or deleted there and not sent yet stays as it was left, and so does a

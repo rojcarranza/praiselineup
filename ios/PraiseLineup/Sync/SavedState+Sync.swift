@@ -18,9 +18,15 @@ extension SavedState {
     /// A person's settings for a song are one on this phone in every group, while each group sends from its own queue: a starter song's
     /// settings changed in one group may still wait in that group's queue when another group's pull brings the server's older copy.
     /// A blocked group's queue is not sent, so it does not hold back the server's newer copy that another phone saved; its waiting op sends
-    /// the phone's current settings once the group is unblocked.
+    /// the phone's current settings once the group is unblocked. A save with no setting left to change, since another group's queue sent them
+    /// all, holds nothing back either.
     func hasPendingPrefs(_ id: String) -> Bool {
-        hasPending(.prefs(id)) || visibleParked.values.contains { !$0.church.blocked && $0.sync?.outbox.contains(.prefs(id)) == true }
+        prefs[id]?.unsent != nil && (hasPending(.prefs(id)) || prefsWaitInAnotherGroup(id))
+    }
+
+    /// Whether the queue of a group that is not open still holds a save of this song's settings that will go.
+    func prefsWaitInAnotherGroup(_ id: String) -> Bool {
+        visibleParked.values.contains { !$0.church.blocked && $0.sync?.outbox.contains(.prefs(id)) == true }
     }
 
     func hasPendingSunday(_ id: String) -> Bool { sync?.outbox.holdsDate(id) == true }
@@ -405,11 +411,13 @@ extension SavedState {
 
     // MARK: Prefs
 
-    /// A person's settings on a song as a save sends them. The progress mark, chord marks and added chords go only when they were changed
-    /// here and the server has not taken that change: it keeps its own when they are left out.
+    /// A person's settings on a song as a save sends them, with the names of those that were changed here and that the server has not taken yet.
+    /// The progress mark, chord marks and added chords go only when they are among those: a server that does not read the names keeps its own
+    /// when these three are left out.
     /// `id` is the song's where it may have a corrected key name the server does not have yet.
     func prefBody(_ p: SongPrefs, of id: String? = nil) -> PrefBody {
         PrefBody(
+            changed: SongPrefs.KeptSetting.allCases.filter(p.isUnsent).flatMap(\.fields),
             viewKey: id.map { id in p.key.map { serverKey($0, of: id) } } ?? p.key, songVersion: p.key == nil ? nil : id.flatMap(ownCatalogKeyVersion),
             capo: p.capo, lyricsOnly: p.lyricsOnly, textSize: p.size, fitOn: p.fit, columns: p.columns == 0 ? "auto" : String(p.columns),
             showNotes: p.showNotes, practiceTempo: p.practiceBpm, chordMarks: p.isUnsent(.marks) ? p.marks ?? [] : nil,
@@ -430,6 +438,7 @@ extension SavedState {
         p.columns = Int(dto.columns) ?? 0
         p.showNotes = dto.showNotes
         p.practiceBpm = dto.practiceTempo
+        for setting in [SongPrefs.KeptSetting.key, .capo, .lyricsOnly, .textSize, .columns, .showNotes, .practiceBpm] { p.replaced(setting) }
         if let marks = dto.chordMarks {
             p.marks = marks.isEmpty ? nil : marks
             p.replaced(.marks)
@@ -438,7 +447,10 @@ extension SavedState {
             p.addedChords = added.isEmpty ? nil : added
             p.replaced(.addedChords)
         }
-        if let shown = dto.showDiagrams { p.showDiagrams = shown }
+        if let shown = dto.showDiagrams {
+            p.showDiagrams = shown
+            p.replaced(.showDiagrams)
+        }
         if let mark = dto.progress {
             p.progress = SongProgress(server: mark)
             p.replaced(.progress)
@@ -519,6 +531,13 @@ extension SavedState {
         var removed = sync?.removedEvents ?? []
         removed.insert(id)
         sync?.removedEvents = removed
+        sync?.eventHeard(Set(EventWord.allCases), for: id)
+    }
+
+    /// The server took these words of an event as `sent` had them, or refused them for good. A word edited again since it went is still to be sent.
+    mutating func eventHeard(_ words: Set<EventWord>, of sent: GroupEvent) {
+        let now = sync?.events.first { $0.id == sent.id } ?? sent
+        sync?.eventHeard(words.subtracting(now.words(otherThan: sent)), for: sent.id)
     }
 
     /// The id a date goes by now: a page opened just before the date's first save was answered still holds the local id the server replaced.

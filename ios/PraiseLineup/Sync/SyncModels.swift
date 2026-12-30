@@ -84,8 +84,12 @@ struct RevisionDTO: Decodable, Hashable {
 /// Answer to a stale `baseVersion`: the server's copy.
 struct SongConflictDTO: Decodable { var server: SongDTO }
 
-/// Equatable so a starter song's settings leave their unsent mark only when the server took what the phone holds now (`starterPrefSent`).
+/// A save of a person's settings on a song. It carries every setting but the last four, whether or not it was changed here, and names the ones
+/// that were.
 struct PrefBody: Encodable, Equatable {
+    /// The settings that were changed here, by the names below (`KeptSetting.fields`). The server writes these alone, and one that is named
+    /// and left out takes its default. A server from before this list ignores it and writes whatever it is sent.
+    var changed: [String]
     var viewKey: String?
     /// On a song of the licensed catalog: the version of it whose key name `viewKey` counts from (`SavedState+CatalogKeys`).
     var songVersion: Int?
@@ -105,6 +109,19 @@ struct PrefBody: Encodable, Equatable {
     var showDiagrams: Bool?
     /// The person's progress mark (PLS-975), "" for a clear so it reaches their other devices, and left out as `chordMarks` is; a server that does not know the field ignores it.
     var progress: String?
+}
+
+extension SongPrefs.KeptSetting {
+    /// The setting's names in `PrefBody`.
+    var fields: [String] {
+        switch self {
+        case .key: ["viewKey"]
+        case .textSize: ["textSize", "fitOn"]
+        case .practiceBpm: ["practiceTempo"]
+        case .marks: ["chordMarks"]
+        case .capo, .lyricsOnly, .columns, .showNotes, .showDiagrams, .progress, .addedChords: [rawValue]
+        }
+    }
 }
 
 struct PrefDTO: Codable, Hashable {
@@ -627,6 +644,9 @@ struct SyncState: Codable, Equatable {
     /// The fewest sets a date on the server was left with here since the server last took its sets, by date id, while a removed set is still to be
     /// told: the server moves its songs only when it hears of fewer sets, also when one was added again since.
     private(set) var fewestSets: [String: Int] = [:]
+    /// The words of each church event on the server that were edited here and that the server has not taken yet, by event id. An event that has
+    /// some has its `.event` change queued. Written only through `eventEdited` and `eventHeard`.
+    private(set) var unsentEventWords: [String: Set<EventWord>] = [:]
     /// Everyone's ready marks: lineup song id, then person id.
     var readyMarks: [String: [String: Bool]] = [:]
     /// The dates this person told the leader they cannot make.
@@ -697,8 +717,8 @@ struct SyncState: Codable, Equatable {
     var legacySundaysLeaving: [String: GroupDate]?
 
     private enum CodingKeys: String, CodingKey {
-        case churchID, since, lastSyncedAt, outbox, songVersions, unheardSongSaves, unsentDateWords, fewestSets, readyMarks, cantMake, unavailable, away,
-            conflicts, starters, catalog, adopted, lastRefusal
+        case churchID, since, lastSyncedAt, outbox, songVersions, unheardSongSaves, unsentDateWords, fewestSets, unsentEventWords, readyMarks, cantMake,
+            unavailable, away, conflicts, starters, catalog, adopted, lastRefusal
         case unanswered
         case renamedSongs, renamedServices, renamedPosts, removedServices, dateList, eventsRead, removedSongsRead, firstSaves, people, reports, events,
             renamedEvents, removedEvents
@@ -725,6 +745,7 @@ extension SyncState {
         // A version before this field sent a date whole and did not keep which words were edited, so a change it left waiting still goes whole.
         unsentDateWords = try c.decode(.unsentDateWords, default: Self.wholeDates(in: outbox))
         fewestSets = try c.decode(.fewestSets, default: [:])
+        unsentEventWords = try c.decode(.unsentEventWords, default: Self.wholeEvents(in: outbox))
         readyMarks = try c.decode([String: [String: Bool]].self, forKey: .readyMarks)
         cantMake = try c.decode(.cantMake, default: [])
         unavailable = try c.decode(.unavailable, default: [:])
@@ -793,6 +814,24 @@ extension SyncState {
     private static func wholeDates(in outbox: Outbox) -> [String: Set<DateWord>] {
         outbox.reduce(into: [:]) { dates, op in
             if case .sunday(let id) = op, SavedState.isServerID(id) { dates[id] = Set(DateWord.allCases) }
+        }
+    }
+
+    /// These words of an event on the server were edited here.
+    mutating func eventEdited(_ words: Set<EventWord>, for id: String) {
+        if !words.isEmpty { unsentEventWords[id, default: []].formUnion(words) }
+    }
+
+    /// These words of an event need no sending any more.
+    mutating func eventHeard(_ words: Set<EventWord>, for id: String) {
+        guard let left = unsentEventWords[id]?.subtracting(words) else { return }
+        unsentEventWords[id] = left.isEmpty ? nil : left
+    }
+
+    /// As `wholeDates`: a version before `unsentEventWords` sent an event whole.
+    private static func wholeEvents(in outbox: Outbox) -> [String: Set<EventWord>] {
+        outbox.reduce(into: [:]) { events, op in
+            if case .event(let id) = op, GroupEvent.isServerID(id) { events[id] = Set(EventWord.allCases) }
         }
     }
 

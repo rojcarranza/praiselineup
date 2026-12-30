@@ -93,7 +93,7 @@ final class CorrectedKeyTests: SyncTestCase {
     }
 
     /// The app may be closed before the correction is sent: what is owed to the server is kept with it.
-    func testACorrectedNameGoesToEveryDateAndEachKeepsItsChords() async {
+    func testACorrectedNameGoesToEveryDateAndEachKeepsItsChords() async throws {
         let (store, _, _) = await phone()
         let opened = store.editorOpening(store.song(song)!)
         var draft = SongEditorDraft(song: opened.song)
@@ -106,6 +106,9 @@ final class CorrectedKeyTests: SyncTestCase {
         SyncStub.log.removeAll()
         await engine.syncNow()
         XCTAssertEqual(keysSent, ["song Bm", "coming Bm", "passed F#m", "own C♯m"], "the dates' keys follow the name")
+        let own = try XCTUnwrap(SyncStub.log.first { $0.key == "PUT churches/\(church)/songs/\(song)/prefs" })
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: own.body) as? [String: Any])
+        XCTAssertEqual(body["changed"] as? [String], ["viewKey"], "the person's other settings stay as they set them elsewhere")
         XCTAssertEqual(shown(next), corrected)
         XCTAssertEqual(next.outbox, [])
     }

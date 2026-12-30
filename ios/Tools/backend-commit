@@ -1,3 +1,3 @@
 # The backend commit the server tests run against (with_local_server.sh): the live sync, first-run, lineup-server and two-device tests.
 # Bump it, in the change that needs it, to a commit of praiselineup-backend's main that has the routes the tests use.
-8863d10c628274974ff3e925dbe9018f85f7c160
+fc5aea904166b8f40d41bf87b06e5a2a83772465

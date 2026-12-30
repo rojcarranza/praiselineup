@@ -255,6 +255,27 @@ final class GroupSyncTests: XCTestCase {
         XCTAssertEqual(store.state.visibleParked[newLife]?.sync?.outbox.count, 0)
     }
 
+    /// The one save the open group's server refuses may still go through the other group, so what the person changed is not given up with it.
+    func testStarterSongSettingsRefusedInOneGroupStillGoThroughTheOtherWhereTheyWait() async throws {
+        let (_, store, engine) = await praiseOpen()
+        let serverRow = try String(contentsOf: XCTUnwrap(Bundle(for: Self.self).url(forResource: "prefs-put", withExtension: "json")), encoding: .utf8)
+        let starter = try XCTUnwrap(APIClient.decode(PrefDTO.self, from: Data(serverRow.utf8))).songID.uuidString
+        SyncStub.offline = true
+        store.inGroup(UUID(uuidString: newLife)!) { $0.update(starter) { $0.capo = 5 } }
+        store.update(starter) { $0.columns = 2 }
+        XCTAssertEqual(store.outbox, [.prefs(starter)], "the open group's queue holds a save of them too")
+
+        SyncStub.offline = false
+        SyncStub.routes["PUT churches/\(praise)/songs/\(starter)/prefs"] = { _ in (404, #"{"error":true,"reason":"Song not found"}"#) }
+        SyncStub.routes["PUT churches/\(newLife)/songs/\(starter)/prefs"] = { _ in (200, serverRow) }
+        SyncStub.log.removeAll()
+        await engine.syncNow()
+        let saves = SyncStub.log.filter { $0.key.hasPrefix("PUT ") }
+        XCTAssertEqual(saves.map(\.key), [praise, newLife].map { "PUT churches/\($0)/songs/\(starter)/prefs" })
+        let sent = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(saves.last).body) as? [String: Any])
+        XCTAssertEqual((sent["changed"] as? [String]).map(Set.init), ["capo", "columns"], "New Life's save names both")
+    }
+
     /// A blocked group's queue is not sent, so a change waiting there must not hold back the server's copy that another phone saved since.
     func testStarterSongSettingsWaitingInABlockedGroupLetAnotherGroupsPullBringTheServersCopy() async throws {
         let (_, store, engine) = await praiseOpen()
