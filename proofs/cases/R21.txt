@@ -84,6 +84,7 @@ Gm 72 Gm,Cm,D7,Bb ; L key Ebm ; L chord 2 F#dim
 C 72 C,F,G,Am ; L key F# ; L chord 2 B7/D#
 C 72 C,F,G,Am ; L key F# ; L chord 2 E/G#
 C 72 C,F,G,Am ; L key F# ; L chord 2 F#dim7
+G 72 G,E/G#,C,D ; L teamkey F# ; M key A
 Eb 121 Amaj7,A#sus4 ; M chord 0 Cbm7b5/G# ; L teamkey E ; L capo 10
 F 144 Bbmaj7/D#,A#m7,Csus4,A ; L teamtempo 57 ; M chord 1 Fbadd9
 Bbm 53 Fbsus4 ; L practice 183 ; L key Bb ; L lyrics off
