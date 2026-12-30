@@ -154,23 +154,52 @@ final class EditWhilePublishingTests: SyncTestCase {
     }
 
     /// PRD 6.6 rule 20 again: the setlist was on its way when the date was changed, so it goes before the date's own change, behind the sets alone.
+    /// Changed again since, it goes as a new save.
     func testASongStillGoesWhenThePlaceChangedAfterItIsRefused() async throws {
         let (store, engine) = await leader()
-        SyncStub.routes["PUT \(date)/songs"] = { _ in (503, "") }
-        var lineup = store.lineup(for: sunday)
-        lineup.entries = []
-        store.saveLineup(lineup, for: sunday)
-        _ = try await sent(engine)
-        let held = store.nextDate
-        store.updateDate(sunday, kind: held.kind, date: held.date, place: "Nowhere", sets: twoSets)
-        XCTAssertEqual(store.outbox.waiting, [.lineup(sunday), .sunday(sunday)])
-        SyncStub.routes["PUT \(date)/songs"] = { _ in (200, self.sundayJSON()) }
-        refusePlaces()
-        let changes = try await sent(engine)
+        let songs = store.lineup(for: sunday).entries
+        try await loseTheSetlist(from: store, engine)
+        changeSongs(to: songs, in: store)
+        let changes = try await sentWithARefusedPlace(from: store, engine)
         XCTAssertEqual(changes.map(\.key), ["PATCH \(date)", "PUT \(date)/songs", "PATCH \(date)"])
         XCTAssertNotNil(changes[0].body["sets"])
         XCTAssertNil(changes[0].body["place"], "refused with the place, the sets would not be there for the song's save")
         XCTAssertEqual(store.lastRefusal, "No such place")
+    }
+
+    /// Issue #1651: the setlist may have reached the server, so it goes again before anything changed since, and the refused place still costs
+    /// neither it nor the sets.
+    func testASetlistSentAgainGoesBeforeTheSetsAndTheRefusedPlace() async throws {
+        let (store, engine) = await leader()
+        try await loseTheSetlist(from: store, engine)
+        let changes = try await sentWithARefusedPlace(from: store, engine)
+        XCTAssertEqual(changes.map(\.key), ["PUT \(date)/songs", "PATCH \(date)", "PATCH \(date)"])
+        XCTAssertNotNil(changes[1].body["sets"])
+        XCTAssertNil(changes[1].body["place"], "refused with the place, the sets would be lost with it")
+        XCTAssertEqual(store.lastRefusal, "No such place")
+    }
+
+    private func changeSongs(to songs: [LineupEntry], in store: Store) {
+        var lineup = store.lineup(for: sunday)
+        lineup.entries = songs
+        store.saveLineup(lineup, for: sunday)
+    }
+
+    /// The leader empties the setlist, and no answer comes to its save.
+    private func loseTheSetlist(from store: Store, _ engine: SyncEngine) async throws {
+        SyncStub.routes["PUT \(date)/songs"] = { _ in (503, "") }
+        changeSongs(to: [], in: store)
+        _ = try await sent(engine)
+        SyncStub.routes["PUT \(date)/songs"] = { _ in (200, self.sundayJSON()) }
+    }
+
+    /// What goes when the leader, with a setlist waiting, gives the date two sets and a place the server refuses.
+    private func sentWithARefusedPlace(from store: Store, _ engine: SyncEngine) async throws -> [(key: String, body: [String: Any])] {
+        let held = store.nextDate
+        store.updateDate(sunday, kind: held.kind, date: held.date, place: "Nowhere", sets: twoSets)
+        XCTAssertEqual(store.outbox.waiting, [.lineup(sunday), .sunday(sunday)])
+        refusePlaces()
+        return try await sent(engine)
     }
 
     /// A change the server refused is dropped (TECH-SPEC section 6), so the next setlist save does not bring it back.

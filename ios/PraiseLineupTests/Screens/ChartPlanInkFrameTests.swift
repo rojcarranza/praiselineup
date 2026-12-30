@@ -3,8 +3,8 @@
 import SwiftUI
 import UIKit
 import XCTest
-@testable import ChordKit
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Intent (the review of the chart plan): saved ink is stored from the origin of the frame the chart reports for a piece, so a planned chart

@@ -41,6 +41,14 @@ extension SavedState {
         sync?.events = all
     }
 
+    /// The server's copy of an event, from the answer to a change sent again: the pull that brought another leader's change of it may have been
+    /// before the answer, and skipped it. An edit made since then waits, and stays.
+    mutating func takeEvent(_ dto: GroupEventDTO) {
+        let id = dto.id.uuidString
+        guard sync?.outbox.waiting.contains(.event(id)) == false, let i = sync?.events.firstIndex(where: { $0.id == id }) else { return }
+        sync?.events[i] = GroupEvent(dto)
+    }
+
     /// The church's whole event list from the server, read once, merged with the same rules as `/changes`.
     mutating func applyEventList(_ dtos: [GroupEventDTO]) {
         applyEvents(dtos)
@@ -545,15 +553,18 @@ extension SavedState {
     }
 
     /// The next change a date on the server still has to be told, out of these words; nil when nobody edited one here since the last change.
-    /// The words the team reads at once go first and on their own: sent with a new script note or link, the sets of a published setlist would
-    /// wait with it for the next publish. A set removed and added again goes as two changes, the fewer sets first (`SyncState.fewestSets`).
+    /// The sets go first and on their own, so that a refused place or time does not take them down, and then the other words the team reads at
+    /// once: sent with a new script note or link, both would wait with it for the next publish. A set removed and added again goes as two
+    /// changes, the fewer sets first (`SyncState.fewestSets`).
+    /// Before any of them goes the change whose answer was lost, whichever words are asked for.
     func dateChange(_ id: String, of some: Set<DateWord> = Set(DateWord.allCases)) -> DateChange? {
+        if let unanswered = sync?.unanswered?.dateChange(of: id) { return unanswered }
         guard let words = sync?.unsentDateWords[id]?.intersection(some), !words.isEmpty, let service = services?.first(where: { $0.id == id }) else {
             return nil
         }
         var date = sundayBody(service)
-        if words.contains(.sets), let fewest = sync?.fewestSets[id], let sets = date.sets, fewest < sets.count {
-            date.sets = Array(sets.prefix(fewest))
+        if words.contains(.sets) {
+            if let fewest = sync?.fewestSets[id], let sets = date.sets, fewest < sets.count { date.sets = Array(sets.prefix(fewest)) }
             return DateChange(words: [.sets], date: date)
         }
         let atOnce = words.subtracting([.link, .scriptNote])

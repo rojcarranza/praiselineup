@@ -45,7 +45,8 @@ extension Store {
     /// Queues a change for the server. The same change queued twice stays one entry, in its first place, unless that entry is being
     /// sent: its request was built before this edit, and the pull after it would put the server's older copy over the edit.
     func enqueue(_ op: OutboxOp) {
-        guard isSynced, !outbox.waiting.contains(op) else { return }
+        // One that waits because its answer was lost moves too: made again, it is a new save (`UnansweredSave`).
+        guard isSynced, !outbox.waiting.contains(op) || state.sync?.unanswered?.op == op else { return }
         mutate { $0.sync?.move(.enqueue(op)) }
         onOutboxChange?()
     }

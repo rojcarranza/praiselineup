@@ -32,6 +32,9 @@
 (* `meant` holds the distance that was picked: no step decides by it, the  *)
 (* rules compare with it.                                                  *)
 (*                                                                         *)
+(* A save whose answer was lost goes again as it was, with the version it  *)
+(* named then, and the server takes it once (SetlistSync).                 *)
+(*                                                                         *)
 (* Left out: a key changed together with the chords, which moves no date;  *)
 (* a person in two churches; the group's whole date list, which waits      *)
 (* until the name was read after it; a group that is not open; and a phone *)
@@ -62,9 +65,10 @@ VARIABLES
     since,           \* per phone: the server change its last read took in
     at,              \* per phone: idle, dates (it has those and asks for the name), again, sent or taken
     got, known,      \* per phone: the dates' answer, and the last version it read or held
-    wire             \* per phone: the key on its way
+    wire,            \* per phone: the key on its way
+    kept             \* per phone: how the key on its way, or whose answer was lost, goes again: "no", "new" to the server, or "known" there
 
-vars == <<server, picks, edits, drops, versionOn, keyOn, meantOn, waits, ready, since, at, got, known, wire>>
+vars == <<server, picks, edits, drops, versionOn, keyOn, meantOn, waits, ready, since, at, got, known, wire, kept>>
 
 \* The name of the song's key in each of its versions.
 Name(version) == <<0, 2, 1>>[version + 1]
@@ -77,12 +81,15 @@ Init ==
     /\ waits = [p \in Phones |-> FALSE] /\ ready = [p \in Phones |-> FALSE]
     /\ since = [p \in Phones |-> 1] /\ at = [p \in Phones |-> "idle"]
     /\ got = [p \in Phones |-> [key |-> 0, meant |-> 0, date |-> FALSE, now |-> 1]] /\ known = [p \in Phones |-> 0]
-    /\ wire = [p \in Phones |-> [key |-> 0, meant |-> 0, version |-> 0]]
+    /\ wire = [p \in Phones |-> [key |-> 0, meant |-> 0, version |-> 0]] /\ kept = [p \in Phones |-> "no"]
 
 Correct ==
     /\ server.version < MaxNames
     /\ server' = [server EXCEPT !.version = @ + 1, !.key = @ + Name(server.version + 1) - Name(server.version), !.dateAt = server.now + 1, !.now = @ + 1]
-    /\ UNCHANGED <<picks, edits, drops, versionOn, keyOn, meantOn, waits, ready, since, at, got, known, wire>>
+    /\ UNCHANGED <<picks, edits, drops, versionOn, keyOn, meantOn, waits, ready, since, at, got, known, wire, kept>>
+
+\* A key queued again is a new save, once the one on its way is over.
+Asked(p) == IF at[p] \in {"sent", "taken"} THEN kept ELSE [kept EXCEPT ![p] = "no"]
 
 Pick(p) ==
     /\ picks < MaxPicks
@@ -90,13 +97,13 @@ Pick(p) ==
     /\ \E distance \in Distances :
         /\ keyOn' = [keyOn EXCEPT ![p] = Name(versionOn[p]) + distance]
         /\ meantOn' = [meantOn EXCEPT ![p] = distance]
-    /\ waits' = [waits EXCEPT ![p] = TRUE]
+    /\ waits' = [waits EXCEPT ![p] = TRUE] /\ kept' = Asked(p)
     /\ UNCHANGED <<server, edits, drops, versionOn, ready, since, at, got, known, wire>>
 
 Edit(p) ==
     /\ edits < MaxEdits
     /\ edits' = edits + 1
-    /\ waits' = [waits EXCEPT ![p] = TRUE]
+    /\ waits' = [waits EXCEPT ![p] = TRUE] /\ kept' = Asked(p)
     /\ UNCHANGED <<server, picks, drops, versionOn, keyOn, meantOn, ready, since, at, got, known, wire>>
 
 ReadDates(p) ==
@@ -105,7 +112,7 @@ ReadDates(p) ==
     /\ got' = [got EXCEPT ![p] = [key |-> server.key, meant |-> server.meant, date |-> server.dateAt > since[p], now |-> server.now]]
     /\ known' = IF at[p] = "again" THEN known ELSE [known EXCEPT ![p] = versionOn[p]]
     /\ at' = [at EXCEPT ![p] = "dates"]
-    /\ UNCHANGED <<server, picks, edits, drops, versionOn, keyOn, meantOn, waits, ready, since, wire>>
+    /\ UNCHANGED <<server, picks, edits, drops, versionOn, keyOn, meantOn, waits, ready, since, wire, kept>>
 
 ReadName(p) ==
     /\ at[p] = "dates"
@@ -122,26 +129,26 @@ ReadName(p) ==
             /\ ready' = [ready EXCEPT ![p] = waits[p]]
             /\ since' = [since EXCEPT ![p] = IF got[p].date /\ waits[p] THEN @ ELSE got[p].now]
             /\ UNCHANGED known
-    /\ UNCHANGED <<server, picks, edits, drops, waits, got, wire>>
+    /\ UNCHANGED <<server, picks, edits, drops, waits, got, wire, kept>>
 
 Send(p) ==
     /\ at[p] = "idle" /\ waits[p] /\ (ReadsFirst => ready[p])
-    /\ wire' = [wire EXCEPT ![p] = [key |-> keyOn[p], meant |-> meantOn[p], version |-> versionOn[p]]]
+    /\ wire' = IF kept[p] = "no" THEN [wire EXCEPT ![p] = [key |-> keyOn[p], meant |-> meantOn[p], version |-> versionOn[p]]] ELSE wire
     /\ waits' = [waits EXCEPT ![p] = FALSE] /\ ready' = [ready EXCEPT ![p] = FALSE]
     /\ at' = [at EXCEPT ![p] = "sent"]
-    /\ UNCHANGED <<server, picks, edits, drops, versionOn, keyOn, meantOn, since, got, known>>
+    /\ UNCHANGED <<server, picks, edits, drops, versionOn, keyOn, meantOn, since, got, known, kept>>
 
 ServerTakes(p) ==
     /\ at[p] = "sent"
-    /\ server' = [server EXCEPT
+    /\ server' = IF kept[p] = "known" THEN server ELSE [server EXCEPT
         !.key = wire[p].key + (IF SaysVersion THEN Name(server.version) - Name(wire[p].version) ELSE 0),
         !.meant = wire[p].meant, !.dateAt = server.now + 1, !.now = @ + 1]
     /\ at' = [at EXCEPT ![p] = "taken"]
-    /\ UNCHANGED <<picks, edits, drops, versionOn, keyOn, meantOn, waits, ready, since, got, known, wire>>
+    /\ UNCHANGED <<picks, edits, drops, versionOn, keyOn, meantOn, waits, ready, since, got, known, wire, kept>>
 
 Hear(p) ==
     /\ at[p] = "taken"
-    /\ at' = [at EXCEPT ![p] = "idle"]
+    /\ at' = [at EXCEPT ![p] = "idle"] /\ kept' = [kept EXCEPT ![p] = "no"]
     /\ UNCHANGED <<server, picks, edits, drops, versionOn, keyOn, meantOn, waits, ready, since, got, known, wire>>
 
 LoseAnswer(p) ==
@@ -149,6 +156,7 @@ LoseAnswer(p) ==
     /\ drops' = drops + 1
     /\ at' = [at EXCEPT ![p] = "idle"]
     /\ waits' = [waits EXCEPT ![p] = TRUE] /\ ready' = [ready EXCEPT ![p] = FALSE]
+    /\ kept' = [kept EXCEPT ![p] = IF waits[p] THEN "no" ELSE IF at[p] = "taken" THEN "known" ELSE IF @ = "no" THEN "new" ELSE @]
     /\ UNCHANGED <<server, picks, edits, versionOn, keyOn, meantOn, since, got, known, wire>>
 
 Next == Correct \/ \E p \in Phones :

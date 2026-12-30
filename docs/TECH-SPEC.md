@@ -340,12 +340,23 @@ Only the account and sync code call `APIClient`.
   - A change to a date the server holds is a `PATCH` with only the words an edit on this phone changed, which `SyncState.unsentDateWords` keeps until the server has taken them (`SavedState.dateChange`).
     The Edit date form saves everything it shows, so a word another leader changed while it was open goes as the form has it.
     The server leaves a word it is not sent as it is, so a phone that has not read another leader's note or link does not put its old one back.
-    When both were edited, the words the team reads at once (kind, time, place, sets) go in a `PATCH` of their own before the script note and link: in one request the server would keep the sets from the team until the next publish.
-    When the server refuses one of the two, its words are dropped, Settings says so at once, and the other still goes.
+    The sets go first in a `PATCH` of their own, so a place or a time the server refuses never costs them, and then the other words the team reads at once (kind, time, place).
+    The script note and link go last: in one request with them the server would keep the sets from the team until the next publish.
+    When the server refuses one of them, its words are dropped, Settings says so at once, and the others still go.
     A publish waiting behind a refused script note or link is taken back, unless the leader wrote it again since (`Store.dateRefused`).
     A set removed and added again before the server heard of it goes as two changes, the fewer sets first (`SyncState.fewestSets`): the server moves a removed set's songs only when it is told of fewer sets.
     A setlist sent before its date's own change takes only the date's new sets along, ahead of itself, so a place or a time the server refuses never costs the setlist (`SyncEngine.sendLineup`).
     A change left waiting by a version that did not keep the words goes whole.
+  - A save another leader can make too and the server takes as it comes carries `X-Save-Key`, a key of its own: a change to a date, who has a part on it, its setlist, a publish, a song's key or tempo on it, a change to an event and the group's own roles.
+    The phone keeps the whole request with its key until the server answers or refuses it (`SyncState.unanswered`, moved only by `UnansweredSave.after(_:from:)`).
+    When the answer was lost, that request goes first again, as it was and under the same key.
+    A server that knows the key changes nothing and answers with what it holds by now, so what another leader saved in between stays: the phone takes a setlist's songs and an event from that answer, and the next pull brings the rest.
+    A key or a tempo that went with that setlist and still waits to go on its own as well is let go where the answer holds another leader's newer one (`SavedState.takeSetlist`).
+    A key sent again goes under the name it had: where the answer holds that key and the phone has read a corrected name since, the corrected key goes next, as a change of its own (`SavedState.followKeyName`).
+    A change the leader makes again is a new save with a new key; a date's change is new once each word it carries was edited again.
+    A server that does not read the header takes the repeat as a new save, which undoes what another leader saved in between (the server side is not verified here).
+    A song needs no key, since the server refuses a change on an older version.
+    What only one person changes, such as ready marks, settings for a song, drawings, notes, away dates and blocks, carries none and goes again as the phone holds it then.
   - A new church event's first save carries its local id as the `clientID`.
     The server answers a repeated key with the event it holds, which another leader may have changed since.
     An event edited on the phone after that save first left (`FirstSave` phase `editedHere`) goes as an ordinary `PATCH` when the answer differs from it; one nobody edited there takes the server's words with the pull.

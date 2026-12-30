@@ -19,6 +19,8 @@
 (*                       team with that publish: no second tap is needed.  *)
 (*   TeamSaveKeepsEdits  Saving a tempo, a key or the sets changes that    *)
 (*                       value and takes back nobody's edit to the setlist.*)
+(*                       A save sent again after a lost answer takes back  *)
+(*                       nothing saved since.                              *)
 (*   PhonesAgree         A phone with nothing left to send that has read   *)
 (*                       the server since its last change shows the        *)
 (*                       setlist, the tempo, the key and the badge the     *)
@@ -28,11 +30,14 @@
 (* It covers SetlistPhase.after (ios/Packages/Domain, Schedule.swift),     *)
 (* Store.saveLineup, Store.updateDate, Store.saveTeamTempo,                *)
 (* Store.setLineupKey, SyncEngine.sendLineup, sendSunday and send,         *)
-(* SavedState.dateChange, applyChanges and hasPendingSunday, Outbox.after, *)
-(* and the server's side as TECH-SPEC section 6 states it.                 *)
+(* SavedState.dateChange, applyChanges, takeSetlist and hasPendingSunday,  *)
+(* Outbox.after, UnansweredSave.after, and the server's side as TECH-SPEC  *)
+(* section 6 states it.                                                    *)
 (*                                                                         *)
 (* Two leaders' edits to one setlist at once: the last save wins (PRD 6.6  *)
 (* rule 21), and a publish shows the team whatever the server holds then.  *)
+(* A publish sent again is the one that went before, so an edit made since *)
+(* waits for a publish of its own.                                         *)
 (*                                                                         *)
 (* Left out: the date's own first save, which FirstSave has; a save the    *)
 (* server refuses, which SetlistRefused has; a refused publish; a setlist  *)
@@ -55,7 +60,9 @@ CONSTANTS
     WordsGoAlone,      \* TRUE: a date's save carries only the words edited on that phone, the sets before the note (as built)
     PublishFollows,    \* TRUE: an edit made while Publishing asks for a publish behind itself (as built)
     SkipKeepsPlace,    \* TRUE: a pull that skipped the date is asked for again (as built)
-    EditLeavesBadge    \* TRUE: an edit to a published setlist leaves it Edited (as built)
+    EditLeavesBadge,   \* TRUE: an edit to a published setlist leaves it Edited (as built)
+    KnowsRepeat        \* TRUE: a save sent again changes nothing once the server took it, and is answered with the date it holds
+                       \* (the app as built, on a server that reads its key); FALSE: it is taken as a new save
 
 People == Leaders \cup Members
 
@@ -68,18 +75,21 @@ VARIABLES
     behind,    \* per phone: TRUE when the server's date changed after its last pull read it
     queue,     \* per phone: the waiting changes, in order
     wire,      \* per phone: the one request on its way, or its answer
+    kept,      \* per phone: the save whose answer was lost, which goes again as it was; first in the queue, so never a second one
     \* What only the rules read:
     changed,   \* per phone: its leader edited the setlist or tapped Publish since it last sent the songs
     published, \* [songs, note]: the versions a leader published
-    undone,    \* TRUE once a saved tempo, key or sets took a teammate's edit back
+    undone,    \* TRUE once a saved tempo, key or sets took a teammate's edit back, or a save sent again changed the date
     owed       \* per phone: the changes made there that the team must read without another tap and does not yet; 0 for none
 
-vars == <<server, made, copy, phase, unsent, behind, queue, wire, changed, published, undone, owed>>
+vars == <<server, made, copy, phase, unsent, behind, queue, wire, kept, changed, published, undone, owed>>
 
 Kinds == {"songs", "note", "sets", "tempo", "key"}
 Start == [k \in Kinds |-> 0]
+\* known: the server took this save before its answer was lost.  theirs: of the tempo and key a setlist sent again carried, those the server
+\* holds another of by now.
 Idle  == [is |-> "idle", op |-> "none", words |-> {}, mine |-> {}, copy |-> Start, keep |-> FALSE, alone |-> FALSE,
-          pub |-> "published"]
+          pub |-> "published", known |-> FALSE, theirs |-> {}]
 
 \* A date with these words taken from another copy of it.
 With(has, words, from) == [k \in Kinds |-> IF k \in words THEN from[k] ELSE has[k]]
@@ -92,7 +102,7 @@ Init ==
     /\ phase = [p \in People |-> "published"]
     /\ unsent = [p \in People |-> {}]
     /\ behind = [p \in People |-> FALSE]
-    /\ queue = [p \in People |-> <<>>] /\ wire = [p \in People |-> Idle]
+    /\ queue = [p \in People |-> <<>>] /\ wire = [p \in People |-> Idle] /\ kept = [p \in People |-> Idle]
     /\ changed = [p \in People |-> FALSE]
     /\ published = [songs |-> {0}, note |-> {0}] /\ undone = FALSE
     /\ owed = [p \in People |-> Start]
@@ -105,6 +115,9 @@ Add(q, op) == IF \E i \in 1..Len(q) : q[i] = op THEN q ELSE Append(q, op)
 AddLast(q, op) == Append(Without(q, op), op)
 \* The server has taken no publish the phone has not heard of, or one waits.
 Publishing(p) == Waits(p, "publish") \/ wire[p].op = "publish"
+\* A change queued again is a new save.  The queue names the date alone, so one of its own is new only once every word was edited again.
+Asked(p, ops) == IF kept[p].op \in ops THEN [kept EXCEPT ![p] = Idle] ELSE kept
+Unedited(request, now) == {k \in request.words : now[k] = request.copy[k]}
 
 (***************************************************************************)
 (* The people.                                                             *)
@@ -122,6 +135,7 @@ Edit(p, kind, most) ==
         /\ phase' = [phase EXCEPT ![p] = AfterEdit(@)]
         /\ unsent' = [unsent EXCEPT ![p] = IF kind = "note" THEN @ \cup {"note"} ELSE @]
         /\ queue' = [queue EXCEPT ![p] = IF follows THEN AddLast(q, "publish") ELSE q]
+        /\ kept' = Asked(p, {"lineup"} \cup IF follows THEN {"publish"} ELSE {})
         /\ changed' = [changed EXCEPT ![p] = TRUE]
         /\ IF phase[p] = "publishingEdit"
            THEN /\ published' = [published EXCEPT ![kind] = @ \cup {n}]
@@ -133,6 +147,7 @@ Publish(p) ==
     /\ p \in Leaders /\ phase[p] = "editWaiting"
     /\ phase' = [phase EXCEPT ![p] = AfterPublish(@)]
     /\ queue' = [queue EXCEPT ![p] = AddLast(Add(Add(@, "date"), "lineup"), "publish")]
+    /\ kept' = Asked(p, {"lineup", "publish"})
     \* Every song goes, as the leader sees them; the note only when it was edited here, so another leader's newer one stays.
     /\ changed' = [changed EXCEPT ![p] = TRUE]
     /\ owed' = [owed EXCEPT ![p].songs = copy[p].songs,
@@ -145,6 +160,7 @@ Save(p, kind, most, alone) ==
     /\ made' = [made EXCEPT ![kind] = @ + 1]
     /\ copy' = [copy EXCEPT ![p][kind] = made[kind] + 1]
     /\ queue' = [queue EXCEPT ![p] = Add(@, IF alone THEN kind ELSE "lineup")]
+    /\ kept' = Asked(p, {IF alone THEN kind ELSE "lineup"})
     /\ owed' = [owed EXCEPT ![p][kind] = made[kind] + 1]
     /\ UNCHANGED <<server, phase, unsent, behind, wire, changed, published, undone>>
 
@@ -155,20 +171,20 @@ SaveSets(p) ==
     /\ unsent' = [unsent EXCEPT ![p] = @ \cup {"sets"}]
     /\ queue' = [queue EXCEPT ![p] = Add(@, "date")]
     /\ owed' = IF phase[p] = "editWaiting" /\ owed[p].sets = 0 THEN owed ELSE [owed EXCEPT ![p].sets = made.sets + 1]
-    /\ UNCHANGED <<server, phase, behind, wire, changed, published, undone>>
+    /\ UNCHANGED <<server, phase, behind, wire, kept, changed, published, undone>>
 
 Ready(p) ==
     /\ made.ready < MaxReady
     /\ made' = [made EXCEPT !.ready = @ + 1]
     /\ queue' = [queue EXCEPT ![p] = Add(@, "ready")]
-    /\ UNCHANGED <<server, copy, phase, unsent, behind, wire, changed, published, undone, owed>>
+    /\ UNCHANGED <<server, copy, phase, unsent, behind, wire, kept, changed, published, undone, owed>>
 
 (***************************************************************************)
 (* The outbox.  The songs' save sends the date's sets first, when they     *)
 (* were changed there, since a song may be in one the server has not heard *)
-(* of.                                                                     *)
+(* of.  A save whose answer was lost goes before either, as it was.        *)
 (***************************************************************************)
-Send(p) ==
+SendNew(p) ==
     LET op == Head(queue[p])
         words == IF ~WordsGoAlone THEN IF op = "date" THEN {"note", "sets"} ELSE {}
                  ELSE IF op \notin {"date", "lineup"} THEN {}
@@ -179,12 +195,22 @@ Send(p) ==
         request == [Idle EXCEPT !.is = "sent", !.op = sends, !.words = words, !.mine = words \cap unsent[p], !.copy = With(Start, carries, copy[p]),
                        !.keep = (sends = "lineup" /\ phase[p] = "published"), !.alone = (sends = "lineup" /\ ~changed[p])]
         last == op # "date" \/ ~WordsGoAlone \/ unsent[p] \subseteq words
-    IN  /\ queue[p] # <<>> /\ wire[p].is = "idle"
-        /\ queue' = [queue EXCEPT ![p] = IF words # {} /\ (op = "lineup" \/ ~last) THEN @ ELSE Tail(@)]
+    IN  /\ queue' = [queue EXCEPT ![p] = IF words # {} /\ (op = "lineup" \/ ~last) THEN @ ELSE Tail(@)]
         \* A date with no word to send is done without a request.
         /\ wire' = IF op = "date" /\ words = {} THEN wire ELSE [wire EXCEPT ![p] = request]
         /\ changed' = IF sends = "lineup" THEN [changed EXCEPT ![p] = FALSE] ELSE changed
-        /\ UNCHANGED <<server, made, copy, phase, unsent, behind, published, undone, owed>>
+
+SendAgain(p) ==
+    LET last == kept[p].op # "date" \/ unsent[p] \subseteq Unedited(kept[p], copy[p])
+    IN  /\ queue' = [queue EXCEPT ![p] = IF last THEN Tail(@) ELSE @]
+        /\ wire' = [wire EXCEPT ![p] = kept[p]]
+        /\ changed' = IF kept[p].op = "lineup" THEN [changed EXCEPT ![p] = FALSE] ELSE changed
+
+Send(p) ==
+    /\ queue[p] # <<>> /\ wire[p].is = "idle"
+    /\ IF kept[p].is = "idle" \/ (kept[p].op = "date" /\ Unedited(kept[p], copy[p]) = {}) THEN SendNew(p) ELSE SendAgain(p)
+    /\ kept' = [kept EXCEPT ![p] = Idle]
+    /\ UNCHANGED <<server, made, copy, phase, unsent, behind, published, undone, owed>>
 
 \* The server with these parts of the date replaced.  An edit the team may not read yet leaves it the copy from before.
 Takes(has, edit) ==
@@ -205,7 +231,8 @@ StillOwed(q, p, next) == [k \in Kinds |->
 ServerTakes(p) ==
     LET w == wire[p]
         next ==
-            CASE w.op = "lineup" -> Takes(With(server.has, {"songs", "tempo", "key"}, w.copy), ~w.keep)
+            CASE KnowsRepeat /\ w.known -> server
+              [] w.op = "lineup" -> Takes(With(server.has, {"songs", "tempo", "key"}, w.copy), ~w.keep)
               [] w.op = "date" -> LET has == With(server.has, w.words, w.copy) IN Takes(has, has.note # server.has.note)
               [] w.op = "publish" -> [server EXCEPT !.is = "published", !.team = Start]
               \* The copy the team reads while an edit waits takes the tempo or the key too.
@@ -215,15 +242,18 @@ ServerTakes(p) ==
               \* A ready mark is a row of its own: the date does not count as changed.
               [] OTHER -> server
     IN  /\ w.is = "sent"
-        /\ wire' = [wire EXCEPT ![p].is = "taken"]
+        \* A setlist sent again is answered with the songs the server holds by now.
+        /\ wire' = [wire EXCEPT ![p].is = "taken", ![p].copy.songs = IF w.op = "lineup" THEN next.has.songs ELSE @,
+                        ![p].theirs = IF w.op = "lineup" THEN {k \in {"tempo", "key"} : next.has[k] # w.copy[k]} ELSE {}]
         /\ server' = next
-        /\ published' = IF w.op = "publish" THEN [k \in {"songs", "note"} |-> published[k] \cup {server.has[k]}] ELSE published
+        /\ published' = IF w.op = "publish" /\ ~w.known THEN [k \in {"songs", "note"} |-> published[k] \cup {server.has[k]}] ELSE published
         /\ undone' = \/ undone
-                     \/ w.op = "lineup" /\ w.alone /\ w.copy.songs # server.has.songs
-                     \/ \E k \in w.words \ w.mine : w.copy[k] # server.has[k]
+                     \/ w.op = "lineup" /\ w.alone /\ next.has.songs # server.has.songs
+                     \/ \E k \in w.words \ w.mine : next.has[k] # server.has[k]
+                     \/ w.known /\ next.has # server.has
         /\ owed' = [q \in People |-> StillOwed(q, p, next)]
-        /\ behind' = IF w.op = "ready" THEN behind ELSE [q \in People |-> TRUE]
-        /\ UNCHANGED <<made, copy, phase, unsent, queue, changed>>
+        /\ behind' = IF w.op = "ready" \/ (KnowsRepeat /\ w.known) THEN behind ELSE [q \in People |-> TRUE]
+        /\ UNCHANGED <<made, copy, phase, unsent, queue, kept, changed>>
 
 Hear(p) ==
     LET w == wire[p] IN
@@ -231,8 +261,13 @@ Hear(p) ==
     /\ wire' = [wire EXCEPT ![p] = Idle]
     /\ phase' = IF w.op = "publish" THEN [phase EXCEPT ![p] = IF Waits(p, "publish") THEN "publishingEdit" ELSE "published"] ELSE phase
     \* A word edited again since it went is still to be sent.
-    /\ unsent' = [unsent EXCEPT ![p] = {k \in @ : k \notin w.words \/ copy[p][k] # w.copy[k]}]
-    /\ UNCHANGED <<server, made, copy, behind, queue, changed, published, undone, owed>>
+    /\ unsent' = [unsent EXCEPT ![p] = @ \ Unedited(w, copy[p])]
+    \* The songs another leader saved since are what the next change here is made on, and a tempo or key that waits to say once more what went
+    \* with the songs gives way to theirs.
+    /\ copy' = IF w.op = "lineup" /\ ~Waits(p, "lineup") THEN [copy EXCEPT ![p].songs = w.copy.songs] ELSE copy
+    /\ queue' = IF Waits(p, "lineup") THEN queue
+                ELSE [queue EXCEPT ![p] = SelectSeq(@, LAMBDA op : ~(op \in w.theirs /\ copy[p][op] = w.copy[op]))]
+    /\ UNCHANGED <<server, made, behind, kept, changed, published, undone, owed>>
 
 LoseAnswer(p) ==
     /\ wire[p].is \in {"sent", "taken"} /\ made.drop < MaxDrops
@@ -241,6 +276,9 @@ LoseAnswer(p) ==
     /\ queue' = [queue EXCEPT ![p] =
                     IF wire[p].op = "publish" /\ Waits(p, "publish") THEN @ ELSE <<wire[p].op>> \o Without(@, wire[p].op)]
     /\ changed' = [changed EXCEPT ![p] = @ \/ (wire[p].op = "lineup" /\ ~wire[p].alone)]
+    \* Queued again while it was on its way, it is a new save.  A ready mark is the person's own, and goes as new.
+    /\ kept' = IF wire[p].op = "ready" \/ (wire[p].op # "date" /\ Waits(p, wire[p].op)) THEN kept
+               ELSE [kept EXCEPT ![p] = [wire[p] EXCEPT !.is = "sent", !.known = @ \/ wire[p].is = "taken"]]
     /\ UNCHANGED <<server, copy, phase, unsent, behind, published, undone, owed>>
 
 (***************************************************************************)
@@ -254,7 +292,7 @@ Pull(p) ==
     /\ wire' = [wire EXCEPT ![p] = [Idle EXCEPT !.is = "pulled", !.copy = Reads(p),
                     !.pub = IF p \in Members THEN "published" ELSE server.is]]
     /\ behind' = [behind EXCEPT ![p] = FALSE]
-    /\ UNCHANGED <<server, made, copy, phase, unsent, queue, changed, published, undone, owed>>
+    /\ UNCHANGED <<server, made, copy, phase, unsent, queue, kept, changed, published, undone, owed>>
 
 HearPull(p) ==
     LET w == wire[p] IN
@@ -267,7 +305,7 @@ HearPull(p) ==
             /\ copy' = [copy EXCEPT ![p] = w.copy]
             /\ phase' = [phase EXCEPT ![p] = IF w.pub = "published" THEN "published"
                              ELSE IF @ = "publishingEdit" THEN @ ELSE "editWaiting"]
-    /\ UNCHANGED <<server, made, unsent, queue, changed, published, undone, owed>>
+    /\ UNCHANGED <<server, made, unsent, queue, kept, changed, published, undone, owed>>
 
 Next == \E p \in People :
     \/ Edit(p, "songs", MaxEdits) \/ Edit(p, "note", MaxNotes) \/ Publish(p) \/ SaveSets(p)
@@ -289,6 +327,7 @@ TypeOK ==
     /\ \A p \in People :
         /\ phase[p] \in {"published", "editWaiting", "publishingEdit"} /\ Len(queue[p]) <= 6
         /\ unsent[p] \subseteq {"note", "sets"} /\ (unsent[p] # {} => Waits(p, "date") \/ wire[p].op = "date")
+        /\ kept[p].is # "idle" => wire[p].is \in {"idle", "pulled"} /\ Head(queue[p]) = kept[p].op
 
 TeamReadsPublished == \A k \in {"songs", "note"} : TeamReads(server)[k] \in published[k]
 
