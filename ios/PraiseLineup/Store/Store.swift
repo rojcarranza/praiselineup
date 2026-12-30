@@ -448,7 +448,7 @@ final class Store {
             return true
         }
         let someoneLeft = !holders.isSubset(of: held.holders)
-        // Also after a leave that was saved when the app was stopped before the next group opened.
+        // Groups with none open: the app was stopped after a leave was saved, or after a sign-in read the list of groups, and before one opened.
         if held.person != nil, held.openGroupID == nil, let next = groups.first { open(group: next.id) } else if someoneLeft { mutate { _ in } }
         return someoneLeft
     }

@@ -4,6 +4,7 @@
 
 import Foundation
 import Testing
+import WebKit
 
 @testable import Domain
 @testable import PraiseLineup
@@ -90,17 +91,23 @@ final class LeavingThePhoneTests {
     }
 
     /// Intent (docs/PRIVACY-POLICY.md, "Cookies": "the site may set its own cookies, which the app does not keep"; earlier builds kept them): the
-    /// first launch of this build clears them. What the clean-up deletes is in `DeviceEraseTests`.
-    @Test(.timeLimit(.minutes(1))) func theFirstLaunchClearsWhatEarlierBuildsKeptOfWebPages() async {
+    /// first launch of this build clears them from the store WebKit keeps for the app.
+    @Test(.timeLimit(.minutes(1))) func theFirstLaunchClearsWhatEarlierBuildsKeptOfWebPages() async throws {
         defer { putBack() }
         let done = "earlierPagesForgotten"
         // The launch before this test's own. The time limit only cancels a test, so a wait that ignored it would hold up the whole run.
         while !defaults.bool(forKey: done), !Task.isCancelled { await Task.yield() }
+        let cookies = WKWebsiteDataStore.default().httpCookieStore
+        let name = "visitor-\(UUID().uuidString)"
+        let cookie = HTTPCookie(properties: [.domain: "chords.example", .path: "/", .name: name, .value: "7", .expires: Date.distantFuture])
+        await cookies.setCookie(try #require(cookie))
         defaults.removeObject(forKey: done)
 
         _ = Self.launch()
 
         while !defaults.bool(forKey: done), !Task.isCancelled { await Task.yield() }
+        let kept = await cookies.allCookies()
+        #expect(!kept.contains { $0.name == name })
     }
 
     /// Intent (the bug: on a phone with no free space the server ended a sign-in, the emptied store could not be saved, and the next launch without a

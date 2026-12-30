@@ -93,6 +93,8 @@
         { "from": "no groups", "to": "loading groups", "why": "the server's list of groups was read and now holds some", "by": "Account" },
         { "from": "loading groups", "to": "in group", "why": "the first group of the list opened", "by": "Account" },
         { "from": "no groups", "to": "in group", "why": "the person joined or made a group", "by": "Account" },
+        { "from": "loading groups", "to": "in group", "why": "a launch finds groups on the phone and none open: the sign-in was cut short before one opened", "by": "Store" },
+        { "from": "no groups", "to": "in group", "why": "a launch finds groups on the phone and none open: a leave was cut short before the next one opened", "by": "Store" },
         { "from": "in group", "to": "in group", "why": "another group opens", "by": "Store" },
         { "from": "in group", "to": "no groups", "why": "the person left their last group, or the server no longer lists it", "by": "Store" },
         { "from": "in group", "to": "ended", "why": "the server ended the session, or a launch finds no sign-in kept for the person", "by": "Account" },
