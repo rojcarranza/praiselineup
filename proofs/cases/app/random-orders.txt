@@ -5,6 +5,9 @@ A offline ; A switches ; A writes announcement ; A switches ; A online ; A light
 A offline ; A switches ; A adds date ; A online ; A light => kept
 dana demotes anna grace ; A renames song 2 ; A switches => kept
 dana demotes anna grace ; A drops date 1 song 2 ; A switches => kept
+dana demotes anna grace ; A edits event 1 ; A switches => kept
+B removes date 1 ; B light ; A drops date 1 song 2 ; A switches => kept
+dana demotes ben grace ; B links date 2 ; B switches => kept
 B loses the answer ; B edits event 1 ; B light ; A edits event 1 => PL-225
 B loses the answer ; A drops date 1 song 2 ; B notes date 1 song 1 ; B full => PL-225
 A adds event ; A loses the answer ; A light ; B light ; B removes event 2 ; B light => PL-497

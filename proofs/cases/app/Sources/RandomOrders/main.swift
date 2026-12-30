@@ -43,7 +43,7 @@ let words = Array(CommandLine.arguments.dropFirst())
 var isKept = true
 
 if words == ["kinds"] {
-    for kind in Played.kinds { print(kind) }
+    for kind in PlayedKind.allCases { print(kind.rawValue) }
 } else if words.first == "random", words.count == 4, let seed = UInt64(words[1]), let first = UInt64(words[2]), let count = UInt64(words[3]) {
     var failuresLeft = Int(ProcessInfo.processInfo.environment["PL_ORDER_FAILURES"] ?? "") ?? 1
     var queued: Set<String> = []

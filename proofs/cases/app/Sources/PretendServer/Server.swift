@@ -83,7 +83,7 @@ package final class Server {
         let group = groups[g]
         let last = group.rows.filter { $0.kind == kind }.map(\.changed).max() ?? 0
         guard let rows = read[Self.name(person, g, kind.rawValue)], rows >= last else { return false }
-        guard kind == .date || kind == .event else { return true }
+        guard kind == .date else { return true }
         return rows >= group.membersChanged && read[Self.name(person, g, "members"), default: -1] >= group.membersChanged
     }
     package func isReadyRead(in g: Int, by person: String) -> Bool {

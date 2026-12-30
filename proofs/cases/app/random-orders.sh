@@ -57,4 +57,8 @@ if [ -s "$work/missing" ]; then
   exit 1
 fi
 echo "$count random orders of seed $seed kept every fact"
-grep -v '^#' "$here/random-orders.txt" | sh "$here/replay.sh" RandomOrders
+if ! grep -v '^#' "$here/random-orders.txt" | sh "$here/replay.sh" RandomOrders 2>"$work/hand"; then
+  cat "$work/hand" >&2
+  echo "problem: $(tail -1 "$work/hand")"
+  exit 1
+fi

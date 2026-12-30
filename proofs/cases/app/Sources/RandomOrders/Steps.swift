@@ -5,7 +5,7 @@ import PretendServer
 @testable import PraiseLineup
 
 /// The steps an order is written in, and what each does. A step is made with the call its screen makes, and only where that screen offers it;
-/// `docs` in main.swift lists them.
+/// the comment at the top of main.swift lists them.
 @MainActor
 final class Order {
     let phones: [Phone]
@@ -333,7 +333,9 @@ final class Order {
             lineup.scriptNote = nextWord(by: phone, in: g)
             save(to: ["scriptNote": AnyHashable(lineup.scriptNote!)])
         case "links":  // LineupEditorScreen, the reference link
-            lineup.link = "https://\(nextWord(by: phone, in: g)).example"
+            let link = "https://\(nextWord(by: phone, in: g)).example"
+            facts.types(link, by: person, in: g)
+            lineup.link = link
             save(to: ["notes": AnyHashable(lineup.link!)])
         case "keys":  // The song's page from the date, Key for the team
             guard let song, let now = store.lineupSong(song)?.key, let i = ["D", "E", "G", "A"].firstIndex(of: now) else { return false }

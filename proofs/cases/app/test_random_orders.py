@@ -80,7 +80,7 @@ class RandomOrders(unittest.TestCase):
     def test_a_kept_order_that_ends_another_way_fails(self):
         self.write("random-orders.txt", "A adds song => PL-1\n")
         status, out, _ = self.play("7", "9")
-        self.assertEqual((status, out[-1]), (1, 'order "A adds song" ended as "kept", not "PL-1"'))
+        self.assertEqual((status, out[-1]), (1, 'problem: order "A adds song" ended as "kept", not "PL-1"'))
 
 
 if __name__ == "__main__":

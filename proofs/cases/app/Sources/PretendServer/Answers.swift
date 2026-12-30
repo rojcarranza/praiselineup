@@ -63,8 +63,21 @@ extension Server {
         let answer = save(method, rest, g, person, body)
         // A read counts only when it was asked for after the phone's own last save was answered.
         let kinds: [String: [String]] = ["songs": ["song"], "sundays": ["date", "ready"], "events": ["event"], "teams": ["post"], "posts": ["post"]]
-        for what in kinds[rest.first ?? ""] ?? [] { unread(person, g, what) }
+        for what in kinds[rest.first ?? ""] ?? [] {
+            if what != "post", isReadAfter(answer.status, method, rest) { reads(person, g, what) } else { unread(person, g, what) }
+        }
         return answer
+    }
+
+    /// Whether the phone owes a read of the group in this same round, open or not, since the server refused its change: so what it refused
+    /// counts as read, and a phone that goes on showing it breaks a fact. The feed is read by a full round alone. A row that is gone needs no
+    /// removal any more, and an event that is gone leaves the phone with its edit, so neither owes a read.
+    private func isReadAfter(_ status: Int, _ method: String, _ path: [String]) -> Bool {
+        switch status {
+        case 400, 403: true
+        case 404: method != "DELETE" && path.first != "events"
+        default: false
+        }
     }
 
     private func user(_ name: String) -> [String: Any] { ["id": Self.people[name]!, "displayName": name, "ageConfirmed16": true] }
@@ -89,8 +102,9 @@ extension Server {
             return Answer(
                 body: [["id": group.team, "name": "Band", "archived": false, "memberIDs": group.members.map { Self.people[$0.name]! }] as [String: Any]])
         case ["changes"]:
-            // Of the group that is not open the phone takes only the songs from this answer.
-            for what in open ? ["song", "date", "event", "ready"] : ["song"] { reads(person, g, what) }
+            // A full round takes only the songs of a closed group from this answer, but asks for its events and dates right after. The ready
+            // marks of a closed group are on no screen.
+            for what in ["song", "date", "event"] + (open ? ["ready"] : []) { reads(person, g, what) }
             let after = since.flatMap { Self.count(at: $0) } ?? -1
             func rows(_ kind: Kind) -> [[String: Any]] {
                 group.rows.filter { $0.kind == kind && $0.changed > after && (kind != .date || $0.seen || group.leads(person)) }.map {
