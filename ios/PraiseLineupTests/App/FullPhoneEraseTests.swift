@@ -18,6 +18,7 @@ final class FullPhoneEraseTests {
     private let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-full-phone-\(UUID().uuidString)", isDirectory: true)
     /// Stands in for the app group's folder: the app's own is shared by every test on the simulator.
     private let group = FileManager.default.temporaryDirectory.appendingPathComponent("pl-full-phone-group-\(UUID().uuidString)", isDirectory: true)
+    private let temporary = FileManager.default.temporaryDirectory.appendingPathComponent("pl-full-phone-tmp-\(UUID().uuidString)", isDirectory: true)
     private let suite = "pl-full-phone-\(UUID().uuidString)"
     private var defaults: UserDefaults { UserDefaults(suiteName: suite)! }
     /// What the widget would read each time the erase asked it to read again.
@@ -53,16 +54,16 @@ final class FullPhoneEraseTests {
         let timer = ChordTimer(store: ChordTimingStore(file: nil))
         let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), photosDirectory: nil)
         let erase = DeviceErase(
-            storeFile: StoreFile.url(in: dir), chordTimer: timer, recentlyOpened: RecentlyOpened(defaults: defaults),
+            chordTimer: timer, recentlyOpened: RecentlyOpened(defaults: defaults),
             settings: DisplaySettings(defaults: defaults),
             metronome: MetronomeEngine(defaults: defaults, engine: AVAudioEngine(), managesSession: false), stageFocus: StageFocusState(defaults: defaults),
             calendar: CalendarSync(defaults: defaults), push: PushModel(settings: NotificationSettings(defaults: defaults)),
             spotify: SpotifyAccount(clientID: "cid", storage: MemorySpotifyStorage()), playback: SpotifyPlayback(remote: DemoRemote(), installed: { true }),
             appStatus: AppStatusModel(account: account, defaults: defaults),
-            analytics: Analytics(appID: "APP-1", defaults: defaults, signedIn: { false }, send: { _ in }), practice: PracticeModel(defaults: defaults),
-            defaults: defaults, groupDefaults: nil, groupFolder: group,
+            analytics: Analytics(appID: "APP-1", defaults: defaults, signedIn: { false }, send: { _ in }), photos: account.photos,
+            practice: PracticeModel(defaults: defaults), defaults: defaults, groupDefaults: nil, groupFolder: group, temporaryFolder: temporary,
             reloadWidgets: { [unowned self] in widgetReads.append(NextDateSnapshot.read(in: group)) }, appIcon: { _ in })
-        store.onWiped = { erase.run() }
+        erase.follow(store)
     }
 
     @Test func startOverLeavesNoStoreFileWhenTheEmptiedOneCannotBeWritten() throws {
@@ -74,7 +75,7 @@ final class FullPhoneEraseTests {
                 Song(
                     id: "mine-1", title: "Amazing Grace", artist: "John Newton", key: "G", time: "3/4", bpm: 72,
                     chordPro: "{start_of_verse: Verse 1}\nA[G]mazing grace, how [C]sweet the [G]sound\n{end_of_verse}")))
-        try #require(try files(in: dir) == ["church.json"], "the person's songs are on the phone")
+        try #require(try files(in: dir).contains("church.json"), "the person's songs are on the phone")
         try refuseNewFiles(in: dir)
 
         store.wipe()

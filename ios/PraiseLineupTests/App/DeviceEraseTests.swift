@@ -109,10 +109,11 @@ final class DeviceEraseTests: XCTestCase {
         XCTAssertNotNil(webAnswers.cachedResponse(for: lyrics))
 
         let erase = DeviceErase(
-            storeFile: nil, chordTimer: chordTimer, recentlyOpened: recent, settings: settings, metronome: metronome, stageFocus: focus, calendar: calendar,
+            chordTimer: chordTimer, recentlyOpened: recent, settings: settings, metronome: metronome, stageFocus: focus, calendar: calendar,
             push: push,
-            spotify: spotify, playback: playback, appStatus: appStatus, analytics: analytics, defaults: defaults, groupDefaults: group,
-            groupFolder: groupFolder, webAnswers: webAnswers, reloadWidgets: {}, appIcon: { icons.append($0.id) })
+            spotify: spotify, playback: playback, appStatus: appStatus, analytics: analytics, photos: account.photos,
+            defaults: defaults, groupDefaults: group, groupFolder: groupFolder, webAnswers: webAnswers, temporaryFolder: groupFolder, reloadWidgets: {},
+            appIcon: { icons.append($0.id) })
         await erase.run().value
 
         // Nothing is kept on the device, in the app's settings or the app group's, as on a new install.

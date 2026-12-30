@@ -4,6 +4,12 @@ import Security
 /// Where the session token is kept. The Keychain on a device; a stand-in in tests.
 protocol SessionStorage: AnyObject, Sendable {
     var token: String? { get set }
+    /// Whether there is certainly no token, which `token` alone does not say: the Keychain also refuses to answer, as before the first unlock.
+    var isEmpty: Bool { get }
+}
+
+extension SessionStorage {
+    var isEmpty: Bool { token == nil }
 }
 
 final class KeychainSessionStorage: SessionStorage, @unchecked Sendable {
@@ -12,6 +18,8 @@ final class KeychainSessionStorage: SessionStorage, @unchecked Sendable {
     private var query: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: "token"]
     }
+
+    var isEmpty: Bool { SecItemCopyMatching(query as CFDictionary, nil) == errSecItemNotFound }
 
     var token: String? {
         get {

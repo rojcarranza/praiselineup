@@ -80,6 +80,8 @@ struct SavedState: Codable {
     /// Whether the settings held by a store saved before `SongPrefs.unsent` have been counted as unsent (`countHeldSettings`), which happens once
     /// at launch: counted again, settings the server has would go over newer ones. False only on a store saved before.
     var heldSettingsCounted = true
+    /// The marks beside this file when it was written (`HeldMarks`), sorted; empty on a store saved before there were any.
+    var marks: [String] = []
 }
 
 extension SavedState {
@@ -89,7 +91,7 @@ extension SavedState {
         case customSongs, deletedOwnSongs, prefs, ready, readyByDate, teamBpm, services, memberName, dismissedAnnouncement, team, lineups, revisions
         case account, sessionState, sync, justMe, plus, setlist, showStarterSongs, songbookPicks, libraryName, libraryNameHintSeen, guide, groupGuide
         case starterSongsUnsent, parked, myAway, starterPrefsUnsent, localParts, ink, sharedInk, lineNotes, sharedLineNotes, membersByAccount
-        case heldSettingsCounted, libraryLooks, starterSongsOwner
+        case heldSettingsCounted, libraryLooks, starterSongsOwner, marks
     }
 
     /// Every key keeps its name. A key a file from an earlier build lacks reads as its default; the keys the app has always written stay required,
@@ -131,6 +133,7 @@ extension SavedState {
         lineNotes = try c.decode(.lineNotes, default: [:])
         membersByAccount = try c.decodeIfPresent(Bool.self, forKey: .membersByAccount)
         heldSettingsCounted = try c.decode(.heldSettingsCounted, default: false)
+        marks = try c.decode(.marks, default: [])
 
         groups = try c.decode(.parked, default: [:])
         let saved = try c.decodeIfPresent(AccountSnapshot.self, forKey: .account)
@@ -198,6 +201,7 @@ extension SavedState {
         try c.encode(rows.sharedLineNotes, forKey: .sharedLineNotes)
         try c.encodeIfPresent(membersByAccount, forKey: .membersByAccount)
         try c.encode(heldSettingsCounted, forKey: .heldSettingsCounted)
+        try c.encode(marks, forKey: .marks)
     }
 }
 
@@ -394,12 +398,23 @@ final class Store {
         self.listenDefaults = listenDefaults
         fileURL = directory?.appendingPathComponent("church.json")
         if let dir = directory { try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true) }
-        if reset, let fileURL { try? FileManager.default.removeItem(at: fileURL) }
+        heldMarks = fileURL.map(HeldMarks.init)
+        if reset, let fileURL {
+            heldMarks?.removeAll()
+            try? FileManager.default.removeItem(at: fileURL)
+        }
         switch fileURL.map({ StoreFile.load($0) }) ?? .missing {
         case .read(let saved):
             held = saved
-        case .missing, .keptAside:
+            holders = held.holders
+            held.forgetUnmarked(heldMarks?.made)
+        case .missing:
             held = SavedState()
+            eraseWasCutShort = heldMarks?.isInUse == true
+        case .keptAside:
+            held = SavedState()
+            // The marks were the unreadable file's, and `StoreFile` took them off.
+            heldMarks = fileURL.map(HeldMarks.init)
         case .leftInPlace:
             held = SavedState()
             writesFile = false
@@ -413,6 +428,37 @@ final class Store {
         held.countHeldSettings()
         settleGuides()
         refreshAreas()
+    }
+
+    /// The marks beside church.json; nil for a store with no folder.
+    @ObservationIgnored private var heldMarks: HeldMarks?
+    /// Who the phone held at the last save.
+    @ObservationIgnored private var holders: Set<String> = []
+    /// Start over deleted church.json and the app was stopped before the rest was erased.
+    @ObservationIgnored private(set) var eraseWasCutShort = false
+    /// Runs as a group or a person leaves the phone, before church.json is saved without them, with what the phone still holds: the app forgets what
+    /// it keeps about them outside the store (`DeviceErase.follow`).
+    @ObservationIgnored var onLeft: ((HeldThings) -> Void)?
+
+    /// Called once at launch, with `onWiped` and `onLeft` set: ends a leave or a Start over the app was stopped in, and says whether there was one.
+    func finishLeaving() -> Bool {
+        if eraseWasCutShort {
+            eraseWasCutShort = false
+            wipe()
+            return true
+        }
+        guard !holders.isSubset(of: held.holders) else { return false }
+        if held.person != nil, held.openGroupID == nil, let next = groups.first { open(group: next.id) } else { mutate { _ in } }
+        return true
+    }
+
+    /// Takes whoever left off the phone. Their marks go first, which ends their stay even when church.json cannot be saved.
+    private func letGo(_ gone: Set<String>) {
+        heldMarks?.remove(gone)
+        // An earlier store file set aside unread cannot be told apart by group, so it leaves with a person.
+        if let fileURL, gone.contains(where: { $0.hasPrefix("person-") }) { StoreFile.removeKeptCopies(beside: fileURL) }
+        held.forgetMarksOfNoSong()
+        onLeft?(held.heldThings)
     }
 
     /// Changes the state and saves it; the extensions in other files write through here.
@@ -484,7 +530,24 @@ final class Store {
             wrote = true
             return
         }
-        guard let fileURL, writesFile else { return }
+        guard writesFile else { return }
+        let now = held.holders
+        let gone = holders.subtracting(now)
+        holders = now
+        if !gone.isEmpty { letGo(gone) }
+        guard let fileURL else { return }
+        // Marks stand beside a file: without one they would say Start over was cut short.
+        let hasFile = FileManager.default.fileExists(atPath: fileURL.path)
+        if hasFile { heldMarks?.add(now) }
+        write(to: fileURL)
+        if !hasFile, FileManager.default.fileExists(atPath: fileURL.path) {
+            heldMarks?.add(now)
+            if !now.isEmpty { write(to: fileURL) }
+        }
+    }
+
+    private func write(to fileURL: URL) {
+        held.marks = holders.intersection(heldMarks?.made ?? []).sorted()
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         let data: Data
@@ -501,18 +564,28 @@ final class Store {
         }
     }
 
-    /// Start over's part on disk, before the erased store is saved: the copies of earlier files kept aside, and a file left in place unread,
-    /// hold the person's songs and marks too, so they go, and the store saves again.
-    func eraseFiles() {
-        guard let fileURL else { return }
-        var gone = StoreFile.keptCopies(beside: fileURL)
-        if !writesFile { gone.append(fileURL) }
-        for file in gone {
-            do { try FileManager.default.removeItem(at: file) } catch {
-                StoreFile.log.error("Start over could not delete \(file.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)")
+    /// Start over's part on disk. church.json goes first, which needs no free space, and nothing is saved until `rest` has erased all else; the marks
+    /// go last. So a launch that finds the marks and no church.json knows the erase was cut short, and does it again (`finishLeaving`).
+    func eraseFiles(thenErase rest: () -> Void) {
+        writesFile = false
+        if let fileURL {
+            if FileManager.default.fileExists(atPath: fileURL.path) {
+                PLLog.attempt("Erasing the store's file", in: PLLog.store) { try FileManager.default.removeItem(at: fileURL) }
             }
+            StoreFile.removeKeptCopies(beside: fileURL)
         }
+        rest()
+        heldMarks?.removeAll()
+        holders = []
         writesFile = true
+        // A file that would not go is written over.
+        if let fileURL, FileManager.default.fileExists(atPath: fileURL.path) { save() }
+    }
+
+    /// Somebody signs in: an earlier store file set aside unread that is not theirs leaves.
+    func removeKeptCopies(notOf person: UUID) {
+        guard let fileURL else { return }
+        StoreFile.removeKeptCopies(beside: fileURL) { !StoreFile.mayBelong($0, to: person) }
     }
 
     // MARK: Songs

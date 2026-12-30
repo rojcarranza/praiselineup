@@ -1,0 +1,16 @@
+keep restart next => kept
+keep stage restart next => kept
+keep full restart next => kept
+erase restart next => kept
+erase stage restart => kept
+erase full restart => kept
+justme restart => kept
+justme full restart => kept
+leave restart next => kept
+leave stage restart => kept
+leave full restart => kept
+leave-other restart => kept
+leave-other full restart => kept
+ended restart next => kept
+ended stage restart => kept
+ended full restart next => kept

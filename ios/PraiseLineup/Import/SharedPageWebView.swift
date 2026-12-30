@@ -12,7 +12,12 @@ final class SharedPageWebView: NSObject, WKNavigationDelegate {
 
     enum Failure: Error { case needsConnection, unreadable }
 
-    private let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+    /// Its cookies and caches are kept nowhere: Start over could not reach what a page left in the share panel's own store.
+    private let webView: WKWebView = {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        return WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 844), configuration: configuration)
+    }()
     private var finished: CheckedContinuation<Void, Error>?
 
     /// Loads the source, waits for the page to finish, and returns what the script collected. A page that builds its chords after it loads is read

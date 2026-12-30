@@ -23,7 +23,7 @@ A case is "<step> ; <step> ; ...", played on one phone in Just me. Grace and Hol
     erase full                Start over on a phone with no room, which refuses the emptied store's file; there is room again right after
 
 First each thing alone, with Start over and without; then each lookup with Start over before each of its answers; then what the store's file
-holds, on a phone with no room; then the lists the app writes, which it writes again after Start over, with room and without; the rest are drawn
+holds, on a phone with no room, and with a song added after Start over; then the lists the app writes, which it writes again after Start over, with room and without; the rest are drawn
 with a fixed seed, the last of them on a phone with no room or with those lists.
 """
 
@@ -32,12 +32,14 @@ import random
 CHOICES = [
     "part", "appearance", "stage-look", "old-stage-look", "theme", "text-size", "edit-scope", "song-order", "click-sound", "click-volume", "tuner",
     "pitch", "focus", "mute", "goal", "reminder", "reminder-time", "share-target", "owner", "switches", "announcement", "counted", "calendar",
+    "diagrams", "tuner-sound", "plus", "starter-songs", "songbook-pick", "library-name", "library-look", "hidden-guide", "parts",
 ]
 PICKS = ["link", "spotify", "apple", "spotify-sing-along", "apple-sing-along", "sing-along"]
 SINGLE = (
     ["save Grace", "save Grace ; note Grace", "open Grace", "share Grace", "share Grace ; front", "read Grace", "save Grace ; unreadable"]
     + [f"choose {c}" for c in CHOICES] + [f"pick {p} Grace" for p in PICKS])
-IN_THE_STORE = ["save Grace", "save Grace ; note Grace", "share Grace ; front", "save Grace ; unreadable", "save Grace ; unreadable ; save Holy"]
+STORED = ["plus", "starter-songs", "songbook-pick", "library-name", "library-look", "hidden-guide", "parts"]
+IN_THE_STORE = ["save Grace", "save Grace ; note Grace", "share Grace ; front", "save Grace ; unreadable", "save Grace ; unreadable ; save Holy"] + [f"choose {c}" for c in STORED]
 IN_THE_LISTS = ["save Grace ; publish", "plan Grace ; publish", "share Grace ; front ; publish", "plan Grace ; publish ; plan Holy ; publish full"]
 LISTS = ["plan Grace", "plan Holy", "publish", "publish", "publish full"]
 LOOKUPS = {"time Grace": 4, "playlist D1": 1, "connect": 2, "connect ; answer ; answer ; spotify": 1}
@@ -71,6 +73,8 @@ def cases():
             yield " ; ".join([asked, "erase", "relaunch", "answer"])
     for step in IN_THE_STORE:
         yield f"{step} ; erase full ; front ; relaunch"
+        # Start over saves nothing itself: a choice it forgot reaches the file with the next song.
+        yield f"{step} ; erase ; save Holy"
     for step in IN_THE_LISTS:
         yield step
         yield f"{step} ; erase ; publish ; front ; relaunch"

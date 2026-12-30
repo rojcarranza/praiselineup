@@ -669,7 +669,7 @@ extension Store {
     /// This person left a group, or the server no longer lists it: its rows leave this device. Their own songs and settings stay.
     func removeGroup(_ id: UUID) {
         if state.account?.church?.id == id {
-            leaveSync()
+            // One change: a save in between would leave a group with no songs when the app is stopped there.
             mutate { $0.forgetOpenGroup() }
             if let next = groups.first { open(group: next.id) }
         } else {

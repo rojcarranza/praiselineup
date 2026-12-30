@@ -53,6 +53,17 @@ struct ChordTimingStore {
         PLLog.attempt("Writing the chord timing", in: PLLog.listen) { try data.write(to: file, options: .atomic) }
     }
 
+    /// Keeps the timings of these songs alone. The file goes first: a phone with no free space would keep the old one.
+    func forget(allBut songs: Set<String>) {
+        guard let file else { return }
+        let entries = all()
+        let kept = entries.filter { songs.contains($0.key) }
+        guard kept.count < entries.count else { return }
+        forgetAll()
+        guard !kept.isEmpty, let data = PLLog.encoded(kept, "The chord timing", in: PLLog.listen) else { return }
+        PLLog.attempt("Writing the chord timing", in: PLLog.listen) { try data.write(to: file, options: .atomic) }
+    }
+
     /// This device is erased: the file goes, as on a new install.
     func forgetAll() {
         guard let file else { return }
@@ -226,6 +237,13 @@ final class ChordTimer {
         requests = [:]
         machine.handle(.forgotten)
         store.forgetAll()
+    }
+
+    /// A group has left this device, and only these songs are still on it. What is shown now is read again when its song is wanted.
+    func forget(allBut songs: Set<String>) {
+        requests = [:]
+        machine.handle(.forgotten)
+        store.forget(allBut: songs)
     }
 
     private func follow(_ effect: ChordTimingMachine.Effect?) -> ChordTimingMachine.Key? {

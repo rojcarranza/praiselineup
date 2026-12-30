@@ -1,0 +1,123 @@
+place	keep	leave	ended	erase	written by	why
+church.json ownSongs	own	own	own	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json deletedOwnSongs	own	own	own	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json setlist	own	own	own	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json libraryName	own	own	own	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json prefs	own	own	waits	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json revisions	own	own	waits	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json ink	own	own	waits	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json lineNotes	own	own	waits	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json plus	stays	stays	stays	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json showStarterSongs	stays	stays	stays	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json songbookPicks	stays	stays	stays	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json libraryNameHintSeen	stays	stays	stays	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json libraryLooks	stays	stays	stays	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json guide	stays	stays	stays	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json localParts	stays	stays	stays	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json justMe	stays	stays	stays	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json membersByAccount	stays	stays	stays	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json starterSongsUnsent	changes	changes	changes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json starterPrefsUnsent	changes	changes	changes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json memberName	goes	stays	goes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json person	goes	changes	goes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json myAway	goes	stays	stays	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json sessionState	changes	changes	changes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json openGroupID	goes	changes	goes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json groupGuide	own	own	waits	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json groups.church	own	own	waits	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json groups.teamID	own	own	waits	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json groups.teamName	own	own	waits	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json groups.members	own	own	waits	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json groups.inviteCode	own	own	waits	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json groups.owner	own	own	waits	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json groups.dates	own	changes	waits	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json groups.rows.songs	own	own	waits	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json groups.rows.services	own	own	waits	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json groups.rows.lineups	own	own	waits	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json groups.rows.readyMarks	own	own	waits	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json groups.rows.teamBpm	own	own	waits	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json groups.rows.team	own	own	waits	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json groups.rows.sync	own	own	waits	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json groups.rows.sharedInk	own	own	waits	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json groups.rows.sharedLineNotes	own	own	waits	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json looseRows.songs	goes	goes	goes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	empty: the first group to open takes them
+church.json looseRows.services	goes	goes	goes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	empty: the first group to open takes them
+church.json looseRows.lineups	goes	goes	goes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	empty: the first group to open takes them
+church.json looseRows.teamBpm	goes	goes	goes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	empty: the first group to open takes them
+church.json looseRows.dismissedAnnouncement	goes	goes	goes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	empty: the first group to open takes them
+church.json looseRows.sync	goes	goes	goes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	empty: the first group to open takes them
+church.json looseRows.sharedInk	goes	goes	goes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	empty: the first group to open takes them
+church.json looseRows.sharedLineNotes	goes	goes	goes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	empty: the first group to open takes them
+church.json groups.rows.dismissedAnnouncement	own	own	waits	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	empty: builds before the feed wrote it, and a launch moves it
+church.json looseRows.team	changes	changes	changes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	empty: the first group to open takes it, and the sample feed stands there with no group
+church.json looseRows.readyMarks	changes	changes	changes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	empty: the first group to open takes them
+church.json marks	goes	own	waits	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
+church.json starterSongsOwner	changes	changes	changes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	empty: only a sign-out that keeps the songs writes it, and the next sign-in clears it
+church.json heldChordsCounted	stays	stays	stays	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	empty: it says something only on a store an earlier build saved
+church.json ready	goes	goes	goes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	empty: builds before 0.5 wrote it, and a launch moves it
+church.json groups.ready	goes	goes	goes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	empty: as ready
+church.json focus	goes	goes	goes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	empty: only during one call, and never saved
+settings appearance	stays	stays	stays	goes	DisplaySettings.swift:"appearance"	
+settings lightTheme	stays	stays	stays	goes	DisplaySettings.swift:"lightTheme"	
+settings smallestTextSize	stays	stays	stays	goes	DisplaySettings.swift:"smallestTextSize"	
+settings myPart	stays	stays	stays	goes	DisplaySettings.swift:"myPart"	
+settings myPartPlays	stays	stays	stays	goes	DisplaySettings.swift:"myPartPlays"	
+settings myPartLeaderHolds	stays	stays	stays	goes	DisplaySettings.swift:"myPartLeaderHolds"	
+settings lastEditScope	stays	stays	stays	goes	DisplaySettings.swift:"lastEditScope"	
+settings diagramInstrument	stays	stays	stays	goes	DisplaySettings.swift:"diagramInstrument"	
+settings songOrder	stays	stays	stays	goes	DisplaySettings.swift:"songOrder"	
+settings stageLook	stays	stays	stays	goes	DisplaySettings.swift:Self.stageKey	
+settings stageAppearance	stays	stays	stays	goes	DisplaySettings.swift:Self.stageKey	an earlier build's name for stageLook
+settings metronomeSound	stays	stays	stays	goes	MetronomeEngine.swift:Self.soundKey	
+settings metronomeVolume	stays	stays	stays	goes	MetronomeEngine.swift:Self.volumeKey	
+settings tunerKind	stays	stays	stays	goes	Tunings.swift:Self.kindKey	
+settings tunerTuning	stays	stays	stays	goes	Tunings.swift:Self.tuningKey	
+settings tunerReferenceA	stays	stays	stays	goes	Tunings.swift:key	
+settings tunerSoundOn	stays	stays	stays	goes	Tunings.swift:key #2	
+settings stageFocus	stays	stays	stays	goes	StageFocus.swift:Self.key	
+settings stageFocusOnTime	stays	stays	stays	goes	StageFocus.swift:Self.onTimeKey | StageFocus.swift:setBadgeCount	
+settings mutedNotificationKinds	stays	stays	stays	goes	NotificationSettings.swift:Self.key	
+settings practiceWeeklyGoal	stays	stays	stays	goes	PracticeModel.swift:Self.goalKey	
+settings practiceReminderOn	stays	stays	stays	goes	PracticeModel.swift:Self.reminderKey	
+settings practiceReminderMinutes	stays	stays	stays	goes	PracticeModel.swift:Self.reminderTimeKey	
+settings practiceOwner	stays	stays	stays	goes	PracticeModel.swift:Self.ownerKey	
+settings practiceLog	waits	waits	waits	goes	PracticeModel.swift:Self.logKey	days practised, by song id and with no title: Anna's own, until another person signs in
+settings plAppOwnerAccount	changes	changes	changes	goes	AppStatus.swift:Self.ownerKey	as the server last answered
+settings plLastKnownSwitches	changes	changes	changes	goes	AppStatus.swift:Self.switchesKey	as the server last answered
+settings plDismissedAnnouncements	stays	stays	stays	goes	AppStatus.swift:Self.dismissedKey	
+settings plAnalyticsInstall	stays	stays	stays	goes	Analytics.swift:Self.installKey | Analytics.swift:URLSession.shared	a count of phones, with nobody's name
+settings calendarOn	stays	stays	stays	goes	CalendarSync.swift:"calendarOn" | CalendarSync.swift:"calendarOn" #2	
+settings calendarWritten	own	own	own	goes	CalendarSync.swift:"calendarWritten"	
+settings playAlongLeftoversRemoved	stays	stays	stays	stays	PlayAlongLeftovers.swift:doneKey	says a clean-up of earlier builds' files ran, and nothing about anybody
+settings stageActivityMayBeShowing	changes	changes	changes	changes	StageActivity.swift:Self.mayBeShowingKey	says the Lock Screen may show the app, until it was cleared
+settings spotifyLink.*	own	own	waits	goes	SpotifyListen.swift:key(songID) | SpotifyListen.swift:prefix + new	
+settings spotifyTrack.*	own	own	waits	goes	SpotifyListen.swift:trackKey(songID)	
+settings appleMusicTrack.*	own	own	waits	goes	SpotifyListen.swift:appleKey(songID)	
+settings spotifySingAlong.*	own	own	waits	goes	SpotifyListen.swift:singAlongKey(songID)	
+settings appleMusicSingAlong.*	own	own	waits	goes	SpotifyListen.swift:appleSingAlongKey(songID)	
+settings listenMode.*	own	own	waits	goes	SpotifyListen.swift:modeKey(songID)	
+settings appleMusicPlaylist.*	own	own	waits	goes	SetlistPlaylist.swift:Self.prefix + serviceID	
+settings recordingFinder.v1	goes	changes	waits	goes	RecordingFinder.swift:Self.key	answers from a web service, asked again when wanted
+settings recordingTempo.v1	goes	changes	waits	goes	RecordingTempo.swift:Self.key	answers from a web service, asked again when wanted
+settings recentlyOpenedCharts	own	own	waits	goes	LibraryHome.swift:Self.key | LibraryHome.swift:Self.key #2	
+panel settings share-last-pick	own	own	waits	goes	ShareHandOff.swift:lastPickKey	
+file shared/this-sunday.json	changes	changes	changes	goes	NextDateSnapshot.swift:write(to: folder.appendingPathComponent(Self.fileName	the widget's list, for the groups and songs that show now
+file shared/reminder-songs.json	changes	changes	changes	goes	ReminderSongs.swift:write(to: folder.appendingPathComponent(Self.fileName	the song titles for the day-before reminder of a group's date
+file shared/add-to.json	changes	changes	changes	goes	ShareHandOff.swift:write(to: folder.appendingPathComponent(Self.fileName	the share panel's list, for the groups that show now
+file shared/shared-songs/*.json	changes	changes	changes	goes	ShareHandOff.swift:write(to: directory.appendingPathComponent("\(UUID( | ShareHandOff.swift:createDirectory(at: directory	a song from the share panel, until the app opens and adds it to Mine
+file caches/ChordTimings.json	own	own	waits	goes	ChordTimer.swift:write(to: file | ChordTimer.swift:write(to: file #2	
+file store/ProfilePhotos/*.jpg	goes	own	goes	goes	ProfilePhotos.swift:write(to: file(userID | ProfilePhotos.swift:createDirectory(at: directory	
+file store/church-held/group-*	goes	own	waits	goes	HeldMarks.swift:createFile(atPath: folder.appendingPathComponent(mark | HeldMarks.swift:createDirectory(at: folder	
+file store/church-held/person-*	goes	stays	stays	goes	HeldMarks.swift:createFile(atPath: folder.appendingPathComponent(mark | HeldMarks.swift:createDirectory(at: folder	
+file store/church-unreadable-*.json	goes	waits	waits	goes	StoreFile.swift:moveItem(at: file	an earlier store file the app could not read, kept to be repaired: whose words it holds cannot be told apart
+file tmp/pl-pasted-*/Pasted PDF.pdf	launch	launch	launch	goes	PastedClipboard.swift:createDirectory(at: folder | PastedClipboard.swift:copyItem(at: url	an import that never ended
+sign-in	goes	stays	goes	goes	SessionStorage.swift:SecItemAdd | SessionStorage.swift:write(to: file	
+Spotify sign-in	stays	stays	stays	goes	SpotifyAccount.swift:SecItemAdd	
+web answers	goes	goes	waits	goes	GoogleSignIn.swift:URLSession.shared	earlier builds let iOS keep answers
+calendar	own	own	own	goes	CalendarSync.swift:save(event	
+Lock Screen	changes	changes	changes	goes	StageActivity.swift:Activity.request	
+practice reminders	own	own	own	goes	PracticeReminder.swift:UNNotificationRequest	
+settings pushToken	changes	changes	changes	goes	NotificationSettings.swift:Self.tokenKey	Apple's name for this phone, which rule R27 follows
+Diagnostics	stays	stays	stays	stays	DiagnosticsReport.swift:write(to: directory.appendingPathComponent("\(UUID( | DiagnosticsReport.swift:createDirectory(at: directory	empty: Apple's crash reports of the app, which name no person, group or song, wait here to be sent
+a shared page's own data	goes	goes	goes	goes	SharedPageWebView.swift:WKWebView( | SharedPageWebView.swift:WKWebViewConfiguration()	empty: the page is opened with a store that keeps nothing
+a test's folder	stays	stays	stays	stays	DataRoot.swift:createDirectory(at: folder	empty: only a launch a test starts has one

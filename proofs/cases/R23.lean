@@ -8,7 +8,9 @@ def choices : List (String × Choice) :=
     ("text-size", .textSize), ("edit-scope", .editScope), ("song-order", .songOrder), ("click-sound", .clickSound), ("click-volume", .clickVolume),
     ("tuner", .tuner), ("pitch", .pitch), ("focus", .focus), ("mute", .mute), ("goal", .goal), ("reminder", .reminder),
     ("reminder-time", .reminderTime), ("share-target", .shareTarget), ("owner", .owner), ("switches", .switches), ("announcement", .announcement),
-    ("counted", .counted), ("calendar", .calendar)]
+    ("counted", .counted), ("calendar", .calendar),
+    ("diagrams", .diagrams), ("tuner-sound", .tunerSound), ("plus", .plus), ("starter-songs", .starterSongs), ("songbook-pick", .songbookPick),
+    ("library-name", .libraryName), ("library-look", .libraryLook), ("hidden-guide", .hiddenGuide), ("parts", .parts)]
 
 def picks : List (String × Pick) :=
   [("link", .link), ("spotify", .spotify), ("apple", .apple), ("spotify-sing-along", .spotifySingAlong), ("apple-sing-along", .appleSingAlong),
@@ -46,6 +48,7 @@ def shown : Entry → String
   | .song x => s!"song/{String.ofList x}"
   | .note x => s!"note/{String.ofList x}"
   | .setlist x => s!"setlist/{String.ofList x}"
+  | .field name => s!"store/{String.ofList name}"
   | .widget x => s!"widget/{String.ofList x}"
   | .addTo x => s!"add-to/{String.ofList x}"
   | .copy => "copy"

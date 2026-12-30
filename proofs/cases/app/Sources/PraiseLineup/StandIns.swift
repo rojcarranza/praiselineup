@@ -48,16 +48,6 @@ enum GoogleSignIn {
     struct Credential: Equatable { var idToken: String, nonce: String }
 }
 
-@MainActor
-final class ProfilePhotos {
-    nonisolated static let defaultDirectory: URL? = nil
-    init(store: Store, client: APIClient, directory: URL?) {}
-    func refresh() {}
-    func keep(own data: Data, version: Int, of userID: UUID) {}
-    func forget(_ userID: UUID) {}
-    func eraseAll() {}
-}
-
 /// The light theme, without the colours screens read. `DisplaySettings` keeps its id.
 final class PLLightThemeState {
     nonisolated(unsafe) static let shared = PLLightThemeState()

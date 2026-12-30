@@ -1,6 +1,6 @@
 // the Live Activity's now and next song and place in the setlist, and a launch asking Live Activities nothing unless
 // an earlier run started one and left it showing, and a data root
-// launch starting a stand-in, and the activity ending when the set has no song left (`StageActivityTests`)
+// launch starting a stand-in, the activity ending when the set has no song left, and a new one when the group's name leaves (`StageActivityTests`)
 
 import XCTest
 
@@ -103,6 +103,18 @@ extension StageActivityTests {
         XCTAssertEqual(asked.calls.last, "end activity-1")
     }
 
+    /// Found by `NothingLeftReplay` (rule R9): the person's own song stays on stage when they sign out, and the Lock Screen kept the group's name
+    /// beside it, since iOS never changes the name an activity was started with.
+    @MainActor
+    func testTheGroupsNameLeavesTheLockScreenWhenStageModeGoesOnWithTheSameSong() async {
+        let asked = Asked()
+        let activity = StageActivity(liveActivities: recording(asked), marks: freshMarks())
+        activity.show(groupName: "Grace Church", songs: [songs[0]], index: 0)
+        activity.show(groupName: "My setlist", songs: [songs[0]], index: 0)
+        await activity.finishQueuedChanges()
+        XCTAssertEqual(asked.calls, ["enabled", "start", "enabled", "start", "end all but activity-2", "end activity-1", "end all but activity-2"])
+    }
+
     @MainActor
     func testASetWithNoSongsStartsNoActivity() async {
         let asked = Asked()
@@ -201,7 +213,7 @@ extension StageActivityTests {
             },
             start: { _, _ in
                 asked.calls.append("start")
-                return "activity-1"
+                return "activity-\(asked.calls.filter { $0 == "start" }.count)"
             },
             update: { id, _ in await MainActor.run { asked.calls.append("update \(id)") } },
             end: { id in await MainActor.run { asked.calls.append("end \(id)") } },

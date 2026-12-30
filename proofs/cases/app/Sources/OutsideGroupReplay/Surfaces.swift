@@ -7,8 +7,9 @@ import UserNotifications
 /// The person's calendar, as the app writes it.
 @MainActor
 final class PaperCalendar: CalendarWriting {
-    private(set) var entries: [String: CalendarEntry] = [:]
+    private(set) var entries: [String: CalendarEntry]
     let hasAccess = true
+    init(entries: [String: CalendarEntry] = [:]) { self.entries = entries }
     func requestAccess() async -> Bool { true }
     func save(_ entry: CalendarEntry, replacing id: String?) throws -> String {
         let id = id ?? UUID().uuidString
@@ -23,6 +24,8 @@ final class PaperCalendar: CalendarWriting {
 final class LockScreen {
     private(set) var words: String?
     private var started = 0
+    /// With words, the one an earlier run of the app left there.
+    init(words: String? = nil) { self.words = words }
 
     private func write(_ state: StageActivityAttributes.ContentState, for group: String) { words = "\(group) \(state.title) \(state.nextTitle ?? "")" }
     private var group = ""
@@ -47,9 +50,9 @@ final class LockScreen {
 @MainActor
 final class Surfaces {
     private let store: Store
-    let calendar: CalendarSync, paper = PaperCalendar()
+    let calendar: CalendarSync, paper: PaperCalendar
     private let practice: PracticeModel
-    let run = StageRun(), lock = LockScreen()
+    let run = StageRun(), lock: LockScreen
     private let activity: StageActivity
     private var drawn: [String: AnyHashable] = [:]
     private var reminderTask: Task<Void, Never>?
@@ -57,10 +60,12 @@ final class Surfaces {
     /// The plans of reminders the system is still being handed.
     private(set) var planning = 0
 
-    init(_ store: Store, settings: UserDefaults) {
+    init(_ store: Store, settings: UserDefaults, practice: PracticeModel? = nil, paper: PaperCalendar = PaperCalendar(), lock: LockScreen = LockScreen()) {
         self.store = store
+        self.paper = paper
+        self.lock = lock
         calendar = CalendarSync(writer: paper, defaults: settings)
-        practice = PracticeModel(defaults: settings)
+        self.practice = practice ?? PracticeModel(defaults: settings)
         activity = StageActivity(liveActivities: lock.activities, marks: settings)
     }
 
@@ -128,11 +133,13 @@ final class Surfaces {
         }
         on("lineup", store.stageSongs(on: play.dateID).map(\.id)) { run.lineupChanged(store.stageSongs(on: play.dateID).map(\.id)) }
         let songs = stageSongs.map { (title: $0.title, key: $0.chartKey(store.prefs($0.id))) }
-        on("activity", StageActivityAttributes.state(songs: songs, index: run.session.index)) {
-            activity.show(groupName: store.isJustMe ? store.setlist.name : store.teamName, songs: songs, index: run.session.index)
+        let name = store.isJustMe ? store.setlist.name : store.teamName
+        on("activity", [AnyHashable(name), AnyHashable(StageActivityAttributes.state(songs: songs, index: run.session.index))]) {
+            activity.show(groupName: name, songs: songs, index: run.session.index)
         }
     }
 
+    func endLeftoversAtLaunch() { activity.endLeftoversAtLaunch() }
     func finishLockScreen() async { await activity.finishQueuedChanges() }
 
     /// Every place outside the app's own pages that shows words, with the words.

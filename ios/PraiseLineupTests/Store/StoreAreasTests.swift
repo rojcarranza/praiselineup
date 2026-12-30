@@ -339,8 +339,9 @@ final class StoreAreasTests: XCTestCase {
         store.save()
         let read = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: fixture), options: .mutableContainers) as? NSMutableDictionary)
         // The fields changed since that release: each group's sync row gains the new ones, each at its default, `dateList` took the place of the
-        // flag `pastDatesRead`, each date gains who the server named without the app, the file says its settings were counted, and the person gains
-        // the looks of their libraries (issue #1270). The settings that wait to be sent say which: every one but the progress mark (issue #1649).
+        // flag `pastDatesRead`, each date gains who the server named without the app, the file says its settings were counted, the person gains
+        // the looks of their libraries (issue #1270), and the file names who the phone holds (`HeldMarks`). The settings that wait to be sent say
+        // which: every one but the progress mark (issue #1649).
         // The seed's dates are in no list of the server's, so those with nothing waiting read as refused by that release, each under a new key;
         // `sun-1` waits to be sent.
         let written = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: dir.appendingPathComponent("church.json"))) as? NSDictionary)
@@ -370,6 +371,7 @@ final class StoreAreasTests: XCTestCase {
             "addedChords": 1,
         ]
         read["heldSettingsCounted"] = true
+        read["marks"] = ["group-\(bandID.uuidString)", "group-\(churchID.uuidString)", "person-3FB299AB-4019-42AF-B2B2-5CA463ED2D9A"]
         read["libraryLooks"] = ["entries": [String: Any](), "clock": 0] as [String: Any]
         XCTAssertEqual(Set(written.allKeys.compactMap { $0 as? String }), Set(read.allKeys.compactMap { $0 as? String }))
         for key in read.allKeys.compactMap({ $0 as? String }) {

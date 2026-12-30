@@ -3,8 +3,8 @@
 
 Start over leaves none of the person's songs, choices or marks on the device (`docs/PRD.md`, 6.6 rule 9).
 
-This is a design of one phone in Just me. The person adds songs and notes, fills their setlist, makes every choice the app keeps, picks
-recordings in Listen, saves songs in the share panel and signs in to Spotify, in any order and as often as they like. The app looks things up for them, and an answer can
+This is a design of one phone in Just me. The person adds songs and notes, fills their setlist, makes every choice the app keeps, in
+its settings and in its store's file, picks recordings in Listen, saves songs in the share panel and signs in to Spotify, in any order and as often as they like. The app looks things up for them, and an answer can
 come at any later time, or never. The app is closed and opened again, and its store's file can be found broken, which keeps that file aside.
 
 What the phone keeps is a list of entries, each named by where it is kept. A setting is named by its key, letter by letter, because Start over
@@ -18,11 +18,11 @@ An answer still on its way at Start over is dropped, which is what `Lookup.wante
 back on the phone after Start over. `Entry.erased` lists what Start over clears; songs waiting from the share panel and pages the system kept
 were not on it.
 
-Start over saves the emptied store over the old file, and a phone with no room refuses that write. So the erase deletes the file as well, and a
-delete needs no room. The lists the app writes for its widget and its share panel are the same: it writes them again from the emptied store,
+Start over deletes the store's file and saves nothing, because a phone with no room refuses a new file and takes a delete. The lists the app writes for its widget and its share panel are the same: it writes them again from the emptied store,
 which a phone with no room refuses, so the erase deletes them too.
 
-Not in it: whether a full phone refuses to write its settings, the song names kept for the practice reminder (a phone in Just me keeps none), when
+Not in it: an app stopped in the middle of Start over, a pasted PDF whose import never ended and the pictures of a group's members
+(`proofs/cases/app/Sources/NothingLeftReplay` plays those on the real code), whether a full phone refuses to write its settings, the song names kept for the practice reminder (a phone in Just me keeps none), when
 iOS draws the widget again, what a view redraws after Start over, two songs timed at once (`proofs/tla/ChordTimingStays.tla` has the timer's
 line), and what a new install then does by itself with the starter songs.
 -/
@@ -36,6 +36,8 @@ inductive Entry where
   | note (song : Text)
   /-- A song in the person's setlist, in the store's file. -/
   | setlist (song : Text)
+  /-- A choice in the store's file, by the field that keeps it. -/
+  | field (name : Text)
   /-- A song named in the list the app writes for its widget. -/
   | widget (song : Text)
   /-- A song named in the list the app writes for its share panel, which tells which songs are already in the library. -/
@@ -56,7 +58,8 @@ deriving DecidableEq, Repr
 
 inductive Choice where
   | part | appearance | stageLook | oldStageLook | theme | textSize | editScope | songOrder | clickSound | clickVolume | tuner | pitch | focus | mute
-  | goal | reminder | reminderTime | shareTarget | owner | switches | announcement | counted | calendar
+  | goal | reminder | reminderTime | shareTarget | owner | switches | announcement | counted | calendar | diagrams | tunerSound
+  | plus | starterSongs | songbookPick | libraryName | libraryLook | hiddenGuide | parts
 deriving DecidableEq, Repr
 
 /-- A pick in Listen for one song. -/
@@ -97,7 +100,23 @@ def Choice.keys : Choice → List String
   | .switches => ["plLastKnownSwitches"]
   | .announcement => ["plDismissedAnnouncements"]
   | .counted => ["plAnalyticsInstall"]
-  | .shareTarget | .calendar => []
+  | .diagrams => ["diagramInstrument"]
+  | .tunerSound => ["tunerSoundOn"]
+  | .shareTarget | .calendar | .plus | .starterSongs | .songbookPick | .libraryName | .libraryLook | .hiddenGuide | .parts => []
+
+/-- The fields of the store's file each choice is kept in. -/
+def Choice.fields : Choice → List String
+  | .plus => ["plus"]
+  | .starterSongs => ["showStarterSongs"]
+  | .songbookPick => ["songbookPicks"]
+  | .libraryName => ["libraryName", "libraryNameHintSeen"]
+  | .libraryLook => ["libraryLooks"]
+  | .hiddenGuide => ["guide"]
+  | .parts => ["localParts"]
+  | _ => []
+
+/-- What the first song says too: the person is in Just me. -/
+def inJustMe : Entry := .field "justMe".toList
 
 def Pick.prefix : Pick → Text
   | .link => "spotifyLink.".toList
@@ -114,8 +133,8 @@ def erasedKeys : List Text :=
   [ -- DisplaySettings
     "appearance", "stageLook", "stageAppearance", "lightTheme", "smallestTextSize", "lastEditScope", "songOrder", "myPart", "myPartPlays",
     "myPartLeaderHolds", "diagramInstrument",
-    -- MetronomeEngine, TunerChoice, TunerReference
-    "metronomeSound", "metronomeVolume", "tunerKind", "tunerTuning", "tunerReferenceA",
+    -- MetronomeEngine, TunerChoice, TunerReference, TunerSound
+    "metronomeSound", "metronomeVolume", "tunerKind", "tunerTuning", "tunerReferenceA", "tunerSoundOn",
     -- StageFocusState, NotificationSettings, PracticeModel, RecentlyOpened
     "stageFocus", "stageFocusOnTime", "mutedNotificationKinds", "practiceLog", "practiceWeeklyGoal", "practiceReminderOn",
     "practiceReminderMinutes", "recentlyOpenedCharts",
@@ -133,7 +152,7 @@ def erasedPrefixes : List Text :=
 def Entry.erased (access : Bool) : Entry → Bool
   | .setting key => erasedKeys.contains key || erasedPrefixes.any (·.isPrefixOf key) || (access && key == calendarEvents)
   | .panel key => key == shareTarget
-  | .song _ | .note _ | .setlist _ | .widget _ | .addTo _ | .copy | .shared _ | .timing _ | .spotify | .web _ => true
+  | .song _ | .note _ | .setlist _ | .field _ | .widget _ | .addTo _ | .copy | .shared _ | .timing _ | .spotify | .web _ => true
 
 /-! ## The phone -/
 
@@ -207,7 +226,7 @@ def pickedUp : Entry → Entry
   | e => e
 
 def inStoreFile : Entry → Bool
-  | .song _ | .note _ | .setlist _ => true
+  | .song _ | .note _ | .setlist _ | .field _ => true
   | _ => false
 
 def isListed : Entry → Bool
@@ -224,13 +243,13 @@ def listed : Entry → Option Entry
 def emptied (s : State) (room : Bool) : List Entry := if room then s.held.filter (!inStoreFile ·) else s.held
 
 def after (s : State) : Event → State
-  | .save x => s.keep [.song x]
+  | .save x => s.keep [.song x, inJustMe]
   | .note x => s.keep [.note x]
-  | .plan x => s.keep [.song x, .setlist x]
+  | .plan x => s.keep [.song x, .setlist x, inJustMe]
   | .publish room => if room then { s with held := s.held.filterMap listed ++ s.held.filter (!isListed ·) } else s
   | .choose .shareTarget => s.keep [.panel _root_.shareTarget]
   | .choose .calendar => if s.access then s.keep [.setting calendarSwitch, .setting calendarEvents] else s
-  | .choose c => s.keep (c.keys.map fun key => .setting key.toList)
+  | .choose c => s.keep (c.keys.map (fun key => .setting key.toList) ++ c.fields.map (fun name => .field name.toList))
   | .opens _ => s.keep [.setting opened]
   | .pick p x => s.keep [.setting (p.prefix ++ x)]
   | .share x => s.keep [.shared x]
@@ -329,12 +348,15 @@ private theorem Sound.after {s : State} (h : Sound s) (e : Event) : Sound (s.aft
   have one : ∀ {x : Entry}, Known x → ∀ e ∈ [x], Known e := fun k e mem => List.mem_singleton.mp mem ▸ k
   have mark : Known (.setting launchMark) := fun _ => .inr (.inl rfl)
   cases e with
-  | save x => exact h.keep (one (known_cleared fun _ => rfl))
+  | save x =>
+    refine h.keep fun e mem => known_cleared fun _ => ?_
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
+    rcases mem with rfl | rfl <;> rfl
   | note x => exact h.keep (one (known_cleared fun _ => rfl))
   | plan x =>
     refine h.keep fun e mem => known_cleared fun _ => ?_
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl <;> rfl
+    rcases mem with rfl | rfl | rfl <;> rfl
   | publish room =>
     simp only [State.after]
     split
@@ -347,9 +369,11 @@ private theorem Sound.after {s : State} (h : Sound s) (e : Event) : Sound (s.aft
   | read x => exact h.keep (one (known_cleared fun _ => rfl))
   | pick p x => exact h.keep (one (known_prefixed (by cases p <;> decide) x))
   | choose c =>
-    have usual : Sound (s.keep (c.keys.map fun key => .setting key.toList)) := h.keep fun e mem => by
-      obtain ⟨key, own, rfl⟩ := List.mem_map.mp mem
-      exact known_choice c key own
+    have usual : Sound (s.keep (c.keys.map (fun key => .setting key.toList) ++ c.fields.map (fun name => .field name.toList))) :=
+      h.keep fun e mem => by
+        rcases List.mem_append.mp mem with mem | mem <;> obtain ⟨name, own, rfl⟩ := List.mem_map.mp mem
+        · exact known_choice c name own
+        · exact known_cleared fun _ => rfl
     cases c with
     | shareTarget => exact h.keep (one (known_cleared fun access => by cases access <;> decide))
     | calendar =>

@@ -39,6 +39,12 @@ let package = Package(
         .executableTarget(
             name: "OutsideGroupReplay",
             dependencies: ["PraiseLineup", "UserNotifications", .product(name: "Domain", package: "Domain")]),
+        .executableTarget(
+            name: "NothingLeftReplay",
+            dependencies: [
+                "PraiseLineup", "UserNotifications", .product(name: "ChordDiagrams", package: "ChordDiagrams"), .product(name: "Domain", package: "Domain"),
+                .product(name: "PracticeAudio", package: "PracticeAudio"),
+            ]),
         .executableTarget(name: "PushReplay", dependencies: ["PraiseLineup"]),
         .executableTarget(name: "MarkCases", dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
         .executableTarget(

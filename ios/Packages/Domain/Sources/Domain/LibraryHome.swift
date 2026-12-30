@@ -152,6 +152,14 @@ public final class RecentlyOpened {
         defaults.set(ids, forKey: Self.key)
     }
 
+    /// Forgets the charts of songs that are not on this device any more.
+    public func forget(allBut songs: Set<String>) {
+        let kept = ids.filter(songs.contains)
+        guard kept != ids else { return }
+        ids = kept
+        defaults.set(ids, forKey: Self.key)
+    }
+
     /// This device is erased: no chart was opened yet, as on a new install.
     public func forgetAll() {
         ids = []

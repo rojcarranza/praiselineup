@@ -49,18 +49,18 @@ struct PastedClipboardTests {
 
     @Test("a copied PDF comes back as a file the import can read after the clipboard's own copy is gone")
     func pdf() async throws {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("pl-pasted-test-\(UUID().uuidString)", isDirectory: true)
+        // A folder of its own: a launch in another test deletes the pasted copies left in the shared one.
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("pl-clipboard-test-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let source = folder.appendingPathComponent("sheet.pdf")
         let data = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 200, height: 200)).pdfData { $0.beginPage() }
         try data.write(to: source)
         let provider = try #require(NSItemProvider(contentsOf: source))
-        guard case .pdf(let copy)? = await PastedClipboard.read(.init([provider])) else {
+        guard case .pdf(let copy)? = await PastedClipboard.read(.init([provider]), copyingInto: folder) else {
             Issue.record("no PDF was read")
             return
         }
-        defer { try? FileManager.default.removeItem(at: copy.deletingLastPathComponent()) }
         #expect(copy != source)
         #expect(try Data(contentsOf: copy) == data)
     }
