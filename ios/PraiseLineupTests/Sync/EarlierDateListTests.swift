@@ -26,7 +26,7 @@ final class EarlierDateListTests: SyncTestCase {
         var members: [(id: String, name: String)] = []
         var people: [String: Person] = [:]
         var parts: [Part] = []
-        var startsAt = Date.now.addingTimeInterval(-3600)
+        var startsAt = Date.now
         private(set) var now = 1
         private(set) var dateChangedAt = 0
         var duringNextSave: (() -> Void)?
@@ -111,9 +111,10 @@ final class EarlierDateListTests: SyncTestCase {
     }
 
     /// A leader's phone that has read a date with Daniel on drums and Maya, who has no app, on keys.
+    /// One that started an hour ago started today, also just after midnight: the app shows no date of an earlier day on the schedule.
     private func leader(startsIn seconds: TimeInterval = -3600) async -> (RotaServer, Store, AccountModel, SyncEngine) {
         let server = RotaServer()
-        server.startsAt = .now.addingTimeInterval(seconds)
+        server.startsAt = max(.now.addingTimeInterval(seconds), Calendar.current.startOfDay(for: .now))
         server.members = [(me, "Anna Probe"), (other, "Daniel Bakker"), (mayaJoined, "Maya de Wit")]
         server.people = [maya: .init(name: "Maya Keys"), sam: .init(name: "Sam Drums")]
         server.parts = [.init(role: "Keys", user: nil, person: maya), .init(role: "Drums", user: other, person: nil)]
