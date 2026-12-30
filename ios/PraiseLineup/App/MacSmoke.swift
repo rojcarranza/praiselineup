@@ -7,25 +7,33 @@ import UIKit
 /// Each line it writes starts `PL-SMOKE`, and the script reads them from the app's standard error.
 #if DEBUG && !PL_SHARE_EXTENSION
     @MainActor enum MacSmoke {
-        static let isOn = CommandLine.arguments.contains("-plSmoke")
+        /// A unit test turns it on to open the panels of the screens it draws, which it has no finger to tap open.
+        static var isOn = CommandLine.arguments.contains("-plSmoke")
         /// `-plSmokeShots` also sends a picture of each page and panel out on standard output, which a sandboxed app can always write.
         private static let takesPictures = CommandLine.arguments.contains("-plSmokeShots")
 
         struct Panel {
+            /// The type of view the panel shows.
+            let shows: String
             let open: () -> Void
             let close: () -> Void
         }
 
-        private static var shown: [String: [Panel]] = [:]
+        private static var shown: [String: (page: UUID, panels: [Panel])] = [:]
         private static var tried: Set<String> = []
         private static var started = false
 
         static func name(_ site: PLPanelSite) -> String { "\(site.file.split(separator: "/").last ?? ""):\(site.line)" }
 
-        static func offer(_ site: PLPanelSite, _ panels: [Panel]) {
-            if !site.skipped { shown[name(site)] = panels }
+        static func offer(_ site: PLPanelSite, from page: UUID, _ panels: [Panel]) {
+            if !site.skipped { shown[name(site)] = (page, panels) }
         }
-        static func withdraw(_ site: PLPanelSite) { shown[name(site)] = nil }
+        /// A page made again appears before the one it replaces goes, so a page takes back only what it offered itself.
+        static func withdraw(_ site: PLPanelSite, from page: UUID) { if shown[name(site)]?.page == page { shown[name(site)] = nil } }
+        /// The panels on offer now that show a view of this type.
+        static func panels(showing view: String) -> [Panel] {
+            shown.sorted { $0.key < $1.key }.flatMap(\.value.panels).filter { $0.shows.contains(view) }
+        }
 
         static func log(_ words: String) { FileHandle.standardError.write(Data("PL-SMOKE \(words)\n".utf8)) }
 
@@ -45,11 +53,11 @@ import UIKit
         /// Opens each panel on offer that has not been opened, and while it is up, the ones it offers itself.
         /// `beside` holds what was on offer before the panel above came up: a screen cannot present a second panel over its own first.
         private static func walk(beside: Set<String> = []) async {
-            while let (site, panels) = shown.sorted(by: { $0.key < $1.key })
+            while let (site, offer) = shown.sorted(by: { $0.key < $1.key })
                 .first(where: { !tried.contains($0.key) && !beside.contains($0.key) })
             {
                 tried.insert(site)
-                for (index, panel) in panels.enumerated() {
+                for (index, panel) in offer.panels.enumerated() {
                     log("opening \(site) \(index)")
                     let before = Set(shown.keys)
                     panel.open()

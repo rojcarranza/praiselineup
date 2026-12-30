@@ -23,7 +23,7 @@ REPO = os.path.dirname(os.path.dirname(TOOLS))
 sys.path.insert(0, TOOLS)
 import slow_tests  # noqa: E402
 
-SETTINGS = "ios/PraiseLineup/Screens/Settings/SettingsScreen.swift"
+WIDGET = "ios/PraiseLineupWidget/NextDateWidget.swift"
 FIT = "ios/PraiseLineup/Screens/Song/ChartFit.swift"
 CHORD = "ios/Packages/ChordKit/Sources/ChordKit/Chord.swift"
 TUNER = "ios/Packages/PracticeAudio/Sources/PracticeAudio/Tuner.swift"
@@ -34,7 +34,7 @@ class Selection(unittest.TestCase):
         self.repo = os.path.realpath(tempfile.mkdtemp(prefix="slow-tests-"))
         self.addCleanup(shutil.rmtree, self.repo, True)
         self.git("init", "-q", "-b", "main")
-        for path in (SETTINGS, FIT, CHORD, TUNER):
+        for path in (WIDGET, FIT, CHORD, TUNER):
             self.write(path, "// as on main\n")
         os.makedirs(os.path.join(self.repo, "ios", "Tools"), exist_ok=True)
         shutil.copy(os.path.join(TOOLS, "slow_tests.py"), os.path.join(self.repo, "ios", "Tools"))
@@ -64,19 +64,19 @@ class Selection(unittest.TestCase):
         return done.stdout.strip()
 
     def test_a_branch_that_changes_no_covered_code_takes_none(self):
-        self.write(SETTINGS, "// changed\n")
+        self.write(WIDGET, "// changed\n")
         self.commit()
         self.assertEqual(self.answer(), "")
 
     def test_a_committed_change_brings_back_its_group(self):
         self.write(FIT, "// changed\n")
         self.commit()
-        self.assertEqual(self.answer(), "chart")
+        self.assertEqual(self.answer(), "chart,pages")
 
     def test_an_unstaged_change_and_a_new_file_count_before_any_commit(self):
         self.write(TUNER, "// changed\n")
         self.write("ios/PraiseLineup/Import/NewReader.swift", "// new\n")
-        self.assertEqual(self.answer(), "tuner,imports")
+        self.assertEqual(self.answer(), "tuner,imports,pages")
 
     def test_shared_chord_code_brings_back_every_group_that_reads_it(self):
         self.write(CHORD, "// changed\n")
@@ -84,14 +84,14 @@ class Selection(unittest.TestCase):
         self.assertEqual(self.answer(), "chart,tuner,imports")
 
     def test_a_file_moved_out_of_covered_code_still_counts(self):
-        self.git("mv", FIT, "ios/PraiseLineup/Screens/Settings/Fit.swift")
+        self.git("mv", FIT, "ios/PraiseLineupWidget/Fit.swift")
         self.commit()
-        self.assertEqual(self.answer(), "chart")
+        self.assertEqual(self.answer(), "chart,pages")
 
     def test_a_change_to_the_selection_itself_takes_every_group(self):
         with open(os.path.join(self.repo, "ios", "Tools", "slow_tests.py"), "a") as f:
             f.write("# changed\n")
-        self.assertEqual(self.answer(), "chart,tuner,imports")
+        self.assertEqual(self.answer(), "chart,tuner,imports,pages")
 
     def test_what_main_gained_since_the_branch_left_it_does_not_count(self):
         self.git("switch", "-q", "main")

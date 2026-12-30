@@ -53,6 +53,13 @@ GROUPS = {
         "ios/PraiseLineupTests/Import/SongImportTests.swift",
         "ios/PraiseLineupTests/Support/ImportSampleFiles.swift",
     ],
+    # Every page that holds unsaved work, opened in the whole app and met with every group and sign-in change.
+    "pages": [
+        "ios/PraiseLineup/",
+        "ios/Packages/Domain/Sources/Domain/",
+        "ios/PraiseLineupTests/App/OpenWorkTableTests.swift",
+        "ios/PraiseLineupTests/Support/WholeApp.swift",
+    ],
 }
 
 

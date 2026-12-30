@@ -41,7 +41,7 @@ struct PraiseLineupApp: App {
 
 /// The objects every screen reads from the environment, put there in one place so the app's root and every sheet and full-screen cover
 /// (`PLPresentationCarry`) get the same list.
-private struct SharedObjects: ViewModifier {
+struct SharedObjects: ViewModifier {
     let deps: AppDependencies
 
     func body(content: Content) -> some View {
