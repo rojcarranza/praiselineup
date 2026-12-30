@@ -162,6 +162,33 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(store.song(mix.id)?.title, mix.title)
     }
 
+    /// Intent (issue #1646; design MergeScreen, whose song sheet lists the other slot's song): one song in both slots combines with itself, and the
+    /// new song names it, its writer and each of its credits once.
+    func testOneSongInBothSlotsIsCombinedWithItselfAndNamedOnce() {
+        let (store, _) = makeStore()
+        let grace = store.song("grace")!
+        let picks: [Store.CombinePick] = [.init(songID: "grace", sectionIndex: 1), .init(songID: "grace", sectionIndex: 0)]
+        let mix = Store.combined(name: "Grace again", first: grace, second: grace, picks: picks, key: "G")
+        XCTAssertEqual(mix.chart.sections.map(\.label), ["Verse 2", "Verse 1"])
+        XCTAssertEqual(mix.artist, "John Newton")
+        XCTAssertEqual(mix.credits, ["Combined from Amazing Grace"] + grace.credits)
+    }
+
+    /// Intent (issue #1646): Combine songs opens on two different songs whenever two are listed, also when only one of the design's two hymns is.
+    func testCombineOpensOnTwoDifferentSongs() {
+        let (store, _) = makeStore()
+        let songs = ["vision", "grace", "holy", "well"].map { store.song($0)! }
+        func start(_ ids: String...) -> [String] {
+            let pair = Store.mixStart(of: ids.map { id in songs.first { $0.id == id }! })
+            return pair.map { [$0.first.id, $0.second.id] } ?? []
+        }
+        XCTAssertEqual(start("vision", "grace", "holy", "well"), ["grace", "well"])
+        XCTAssertEqual(start("vision", "holy"), ["vision", "holy"])
+        XCTAssertEqual(start("vision", "grace"), ["grace", "vision"], "Amazing Grace is listed second")
+        XCTAssertEqual(start("well", "holy"), ["holy", "well"], "It Is Well is listed first")
+        XCTAssertEqual(start("grace"), [])
+    }
+
     /// Intent (PRE-9 piece 3, done when): "marking a song ready updates the ring on This Sunday"; who this person is, the leader's
     /// assignments, an added service and a dismissed announcement are kept on the device (assumption 8) and reset with the store.
     func testReadyCountAndScheduleChangesPersist() {

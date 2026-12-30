@@ -384,7 +384,7 @@ Each step waits until every lookup is over or waits for the web, however long th
 The cases do not reach the lines of `AppDependencies` that hand the erase its parts, what Apple's and Spotify's own code keeps, whether a full phone also refuses to save the settings, the song names kept for the day-before reminder, which a Just me player has none of, when iOS draws the widget again, or a song opened from another app that still waits for its review.
 R31's proof is of a design of one song and its credits (`proofs/Rules/R31/Design.lean`): a file or sheet taken in, a save and the read of the server's answer, the song editor, an older version put back, and two songs combined.
 `proofs/cases/R31.sh` runs the cases in `proofs/cases/R31.txt` through the app's own functions for those, in the same Mac build.
-R31's cases do not reach how a PDF, a picture or a web page is read into lines, the server's own code, or how two lines joined into one look.
+R31's cases do not reach how a PDF, a picture or a web page is read into lines, the server's own code, how two lines joined into one look, or one song combined with itself, whose artist the app names once and the design twice.
 R31's proof leaves three printed lines out of the song's credits: the church's own licence, the words "Copyright not stated", and what a song was combined from.
 A chart with two `{ccli}` lines keeps the last, and one that says more than a number keeps its first run of digits.
 R2 and R5 hold in the spec for every order of two leaders' phones, two edits, one lost answer and a deletion, but without a leader removing a song: the spec's `SongSync-planned-removal*` runs cover that, by hand with `ios/Tools/check_specs.py`, and the replay plays removals on the app on each push.
@@ -499,7 +499,6 @@ R32's cases do not reach the real server's code, a refresh that fails for one gr
 `proofs/cases/R18.sh` runs R18's cases through the app's note and drawing rules in the `Domain` package.
 R17's and R33's proofs share one design of a phone's libraries, `proofs/Rules/Songs.lean`, and `proofs/cases/R17.sh` and `R33.sh` tie it to the app: they play the cases on the app's own store through the links in `proofs/cases/app/`, and compare every song left, its library, whose words it has and whether the person may change it.
 Both leave out what the server changes, a change of the person's groups or role, and a save from the song editor or Edit chart; the editor does not keep R17 yet (PRD section 6.6, rule 2).
-The cases also leave out one song in both slots of Combine songs.
 R1's spec, `proofs/tla/FirstSaves.tla`, is checked for up to two edits, one lost answer, one app close and two refusals, by the server or by the phone itself, and `proofs/cases/R1.sh` plays each order of up to three such moves on the app's own store and sync in that same build, and counts what a pretend server made.
 Another leader deleting the new thing before its first save is answered is in neither.
 R1, R2, R3, R4, R5, R6, R7, R8, R10, R16, R18, R19, R20, R27, R28, R29, R31, R32 and R33 also depend on the server's code, which is in its own repository and which this check cannot hold.

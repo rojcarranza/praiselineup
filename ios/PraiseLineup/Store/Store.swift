@@ -743,11 +743,12 @@ final class Store {
 
     static func combined(name: String, first: Song, second: Song, picks: [CombinePick], key: String, id: String = "mix-\(UUID().uuidString.prefix(8))") -> Song
     {
-        let songs = [first.id: first, second.id: second]
+        // The same song may stand in both slots, and is then named once.
+        let songs = first.id == second.id ? [first] : [first, second]
         var chart = ChordProSong()
         var sectionsOut: [ChartSectionModel] = []
         for pick in picks {
-            guard let song = songs[pick.songID] else { continue }
+            guard let song = songs.first(where: { $0.id == pick.songID }) else { continue }
             let parsed = song.chart
             guard parsed.sections.indices.contains(pick.sectionIndex) else { continue }
             var section = parsed.sections[pick.sectionIndex]
@@ -760,9 +761,9 @@ final class Store {
         chart.sections = sectionsOut
         let time = first.time == second.time ? first.time : first.time
         return Song(
-            id: id, title: name, artist: [first.artist, second.artist].joined(separator: " / "), key: key, time: time, bpm: first.bpm,
+            id: id, title: name, artist: songs.map(\.artist).joined(separator: " / "), key: key, time: time, bpm: first.bpm,
             starter: false, combined: true,
-            credits: ["Combined from \(first.title) and \(second.title)"] + first.credits + second.credits.filter { !first.credits.contains($0) },
+            credits: ["Combined from " + songs.map(\.title).joined(separator: " and ")] + first.credits + second.credits.filter { !first.credits.contains($0) },
             chordPro: ChordPro.write(chart), countInBars: first.countInBars)
     }
 }

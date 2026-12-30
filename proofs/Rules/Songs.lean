@@ -7,8 +7,6 @@ Left out:
 - a change of the person's groups or role, which stay as they are from the first action to the last;
 - a save from the song editor or Edit chart. The editor does not keep R17 yet: rule 2 in the PRD says
   when.
-
-The proofs hold for one song in both slots of Combine songs, but no case tries it on the app.
 -/
 
 namespace Songs
