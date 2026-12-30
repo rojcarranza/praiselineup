@@ -49,12 +49,13 @@ extension Store {
     /// A sign-in was answered: this phone holds the person, and their groups are still to be read. Groups parked for another person (a
     /// session the server ended, then someone else signing in) leave now with their guide, so their unsent songs never go to this person's
     /// group, and what the ended person made of songs that are not their own leaves too (`forgetMarks`), as do the starter songs' settings
-    /// of a different person who signed out here; groups parked for this same person stay, with their marks, and come back as they open.
+    /// and switch of a different person who signed out here; groups parked for this same person stay, with their marks, and come back as they open.
     func startSession(_ account: AccountSnapshot) {
         var account = account
         if account.signedInWith == nil, state.account?.user.id == account.user.id { account.signedInWith = state.account?.signedInWith }
         mutate { state in
             let ownIDs = state.ownSongIDs
+            state.handStarterSongs(to: account.user.id)
             switch state.session {
             case .ended(let before) where before != account.user.id:
                 state.forgetMarks(exceptOn: ownIDs.contains)
@@ -100,6 +101,7 @@ extension Store {
         mutate { state in
             // Names whose starter settings stay, for `startSession`; a value that already names them holds what the server has not taken.
             if let me = state.account?.user.id, state.starterPrefsUnsent?.userID != me { state.starterPrefsUnsent = .init(userID: me) }
+            if state.showStarterSongs != nil { state.starterSongsOwner = state.settingsOwner }
             state.forgetOpenGroup()
             let starterSettings = state.prefs.filter { state.isBundledStarter($0.key) }
             state.forgetMarks(exceptOn: state.ownSongIDs.contains)
@@ -257,6 +259,28 @@ extension Store {
 }
 
 extension SavedState {
+    /// Whose settings a change here is: the signed-in person's, or those of the person whose sign-in the server ended, who keeps the Library
+    /// when they began as Just me. Nil when nobody was signed in or they signed out by choice: the phone cannot say who comes next.
+    var settingsOwner: UUID? {
+        if case .ended(let user) = session { return user }
+        return account?.user.id
+    }
+
+    /// Whose the Starter songs switch is once `user` signs in. Their own choice stays as it is, sent or not. Anybody else's leaves the phone. One a
+    /// Just me player made with nobody signed in goes to this account. Runs before the session moves, which is what names the person before.
+    fileprivate mutating func handStarterSongs(to user: UUID) {
+        let owner = settingsOwner ?? starterSongsOwner
+        starterSongsOwner = nil
+        if owner == user { return }
+        // Unsent under no name is what somebody left behind in a store saved before `starterSongsOwner`.
+        if owner != nil || starterSongsUnsent == true {
+            showStarterSongs = nil
+            starterSongsUnsent = nil
+        } else if justMe, showStarterSongs != nil {
+            starterSongsUnsent = true
+        }
+    }
+
     fileprivate var ownSongIDs: Set<String> { Set(customSongs.filter { $0.own == true }.map(\.id)) }
 
     /// What people made of songs beside the songs themselves leaves the phone: drawings, line notes, saved versions and settings, but for the

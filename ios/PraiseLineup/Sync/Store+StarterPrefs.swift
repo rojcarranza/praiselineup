@@ -25,13 +25,6 @@ extension SavedState {
         return unsent.songs.contains(id)
     }
 
-    /// Whose settings a change here is: the signed-in person's, or those of the person whose sign-in the server ended, who keeps the Library
-    /// when they began as Just me. Nil when nobody was signed in or they signed out by choice: the phone cannot say who comes next.
-    private var settingsOwner: UUID? {
-        if case .ended(let user) = session { return user }
-        return account?.user.id
-    }
-
     /// Marks the song's settings unsent for the person they belong to; marks left by someone else on this phone go.
     mutating func markStarterPrefsUnsent(_ id: String) {
         guard let user = settingsOwner else { return }

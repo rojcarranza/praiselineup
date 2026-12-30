@@ -35,7 +35,11 @@ final class SharedPhone {
 
     /// Anna uses her groups: she saves a song of the open one and has it sent, saves it again, writes in the feed and notes that she is away.
     /// She has a song of her own too, with a capo and a saved version. Her settings on the group's song and on a starter song, a drawing and a note came with the read.
+    /// She turns the Songbook on while her account cannot hear of it.
     func use() async {
+        SharedServer.now.takesNoAccountChange = true
+        await account.setStarterSongs(true)
+        SharedServer.now.takesNoAccountChange = false
         let group = SharedServer.groups.first { $0.id == store.account!.church!.id.uuidString }!
         store.add(Song(id: "mine-1", title: Self.own, artist: "", key: "C", time: "4/4", bpm: 70, chordPro: "[C]La", own: true), to: .mine)
         store.update("mine-1") { $0.capo = SharedServer.capo["anna"]! }

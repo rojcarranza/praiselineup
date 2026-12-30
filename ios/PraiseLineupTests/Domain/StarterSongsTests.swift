@@ -27,8 +27,8 @@ final class StarterSongsTests: XCTestCase {
         return (account, store)
     }
 
-    private func user(_ on: Bool?) -> String {
-        #"{"ageConfirmed16":true,"displayName":"Anna","id":"\#(userID)"\#(on.map { #","showStarterSongs":\#($0)"# } ?? "")}"#
+    private func user(_ on: Bool?, id: String? = nil, name: String = "Anna") -> String {
+        #"{"ageConfirmed16":true,"displayName":"\#(name)","id":"\#(id ?? userID)"\#(on.map { #","showStarterSongs":\#($0)"# } ?? "")}"#
     }
 
     func testAFreshInstallHidesEveryStarterSongFromEveryList() {
@@ -191,6 +191,127 @@ final class StarterSongsTests: XCTestCase {
         await account.restore()
         XCTAssertTrue(StubServer.log.contains("PATCH me"))
         XCTAssertFalse(store.starterSongsUnsent)
+    }
+
+    // MARK: Two people, one phone (issue #1650)
+
+    /// How Anna's sign-in ends on the phone she shares.
+    private enum End: CaseIterable { case signsOut, serverEndsIt }
+
+    /// Anna's phone once her sign-in ended, read again from its file. She began as Just me or in a group, and turned the Songbook on with the
+    /// server out of reach, or with it there. Her account says off until the server hears of it.
+    private func phoneAnnaLeft(beganAsJustMe: Bool, _ end: End, switchReached: Bool = false) async -> (AccountModel, Store) {
+        try? FileManager.default.removeItem(at: dir)
+        answer(user(false))
+        let (account, store) = model()
+        if beganAsJustMe { store.startJustMe() }
+        await account.signInForTest(id: "anna", name: "Anna")
+        if switchReached { StubServer.routes["PATCH me"] = (200, user(true)) }
+        await account.setStarterSongs(true)
+        XCTAssertEqual(store.starterSongsUnsent, !switchReached)
+        switch end {
+        case .signsOut: await account.signOut(.keepSongs)
+        case .serverEndsIt: account.signOut()
+        }
+        XCTAssertNil(account.snapshot)
+        return model()
+    }
+
+    /// The server from here on: who signs in, and what their account says. It hears a switch only once `PATCH me` has an answer.
+    private func answer(_ user: String, hearsSwitch: Bool = false) {
+        StubServer.reset()
+        StubServer.routes = ["POST auth/test": (200, #"{"user":\#(user),"token":"tok"}"#), "GET churches": (200, "[]")]
+        if hearsSwitch { StubServer.routes["PATCH me"] = (200, user) }
+    }
+
+    private func benSignsIn(_ account: AccountModel, his: Bool? = false) async {
+        answer(user(his, id: "7C0AAD52-6C53-4F1B-8A5B-3D6D6B0C5E11", name: "Ben"), hearsSwitch: true)
+        await account.signInForTest(id: "ben", name: "Ben")
+        XCTAssertEqual(account.snapshot?.user.displayName, "Ben")
+    }
+
+    private var sentSwitch: [String: Bool]? { StubServer.bodies["PATCH me"].flatMap { try? JSONDecoder().decode([String: Bool].self, from: $0) } }
+
+    /// Intent (issue #1650): "the next person's account does not get that choice", also when Anna began as Just me, whose own switch goes to an account.
+    func testASwitchThatWaitedAsAPersonLeftNeverReachesTheNextPerson() async {
+        for beganAsJustMe in [false, true] {
+            for end in End.allCases {
+                let (account, store) = await phoneAnnaLeft(beganAsJustMe: beganAsJustMe, end)
+                await benSignsIn(account)
+                XCTAssertNil(sentSwitch, "Anna's choice went to Ben's account (\(end), Just me \(beganAsJustMe))")
+                XCTAssertFalse(store.showStarterSongs, "Ben's own value shows (\(end), Just me \(beganAsJustMe))")
+            }
+        }
+    }
+
+    /// Intent (issue #1650): the same on a phone Anna signed out on before the app kept whose choice it holds: the file names nobody.
+    func testASwitchThatWaitedInAnOlderVersionsFileReachesNobody() async throws {
+        _ = await phoneAnnaLeft(beganAsJustMe: true, .signsOut)
+        let file = dir.appendingPathComponent("church.json")
+        var saved = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        XCTAssertNotNil(saved.removeValue(forKey: "starterSongsOwner"))
+        XCTAssertEqual(saved["starterSongsUnsent"] as? Bool, true)
+        try JSONSerialization.data(withJSONObject: saved).write(to: file)
+        let (account, store) = model()
+        await benSignsIn(account)
+        XCTAssertNil(sentSwitch, "Anna's choice went to Ben's account")
+        XCTAssertFalse(store.showStarterSongs)
+    }
+
+    /// Intent (issue #1650): "the same person signing in again still has it sent".
+    func testASwitchThatWaitedAsAPersonLeftIsSentWhenTheySignInAgain() async {
+        for beganAsJustMe in [false, true] {
+            for end in End.allCases {
+                let (account, store) = await phoneAnnaLeft(beganAsJustMe: beganAsJustMe, end)
+                answer(user(false), hearsSwitch: true)
+                await account.signInForTest(id: "anna", name: "Anna")
+                XCTAssertEqual(sentSwitch, ["showStarterSongs": true], "\(end), Just me \(beganAsJustMe)")
+                XCTAssertTrue(store.showStarterSongs)
+                XCTAssertFalse(store.starterSongsUnsent)
+            }
+        }
+    }
+
+    /// Intent (issue #1650): the switch of a Just me player goes to their first account only. One an account already has is that account's: it reaches
+    /// nobody else's, and does not undo what its own person has since chosen on another phone.
+    func testASwitchTheServerHasGoesToNoAccountAgain() async {
+        for end in End.allCases {
+            var (account, store) = await phoneAnnaLeft(beganAsJustMe: true, end, switchReached: true)
+            await benSignsIn(account)
+            XCTAssertNil(sentSwitch, "Anna's choice went to Ben's account (\(end))")
+            XCTAssertFalse(store.showStarterSongs)
+
+            (account, store) = await phoneAnnaLeft(beganAsJustMe: true, end, switchReached: true)
+            answer(user(false), hearsSwitch: true)  // off since, on her other phone
+            await account.signInForTest(id: "anna", name: "Anna")
+            XCTAssertNil(sentSwitch, "the older choice of this phone went over her newer one (\(end))")
+            XCTAssertFalse(store.showStarterSongs)
+        }
+    }
+
+    /// Intent (issue #1650): "A Just me player's switch going to their first account is wanted and stays", also on a phone somebody signed out on before.
+    func testASwitchTurnedWithNobodySignedInGoesToTheNextAccount() async {
+        let (account, store) = await phoneAnnaLeft(beganAsJustMe: true, .signsOut)
+        await account.setStarterSongs(true)
+        await benSignsIn(account)
+        XCTAssertEqual(sentSwitch, ["showStarterSongs": true])
+        XCTAssertTrue(store.showStarterSongs)
+    }
+
+    /// Intent (issue #1554): what a person changes after the server ended their sign-in is still theirs.
+    func testASwitchTurnedOnceTheServerEndedASignInWaitsForThatPerson() async {
+        var (account, store) = await phoneAnnaLeft(beganAsJustMe: true, .serverEndsIt, switchReached: true)
+        await account.setStarterSongs(false)
+        await benSignsIn(account, his: true)
+        XCTAssertNil(sentSwitch, "Anna's choice went to Ben's account")
+        XCTAssertTrue(store.showStarterSongs, "Ben's own value shows")
+
+        (account, store) = await phoneAnnaLeft(beganAsJustMe: true, .serverEndsIt, switchReached: true)
+        await account.setStarterSongs(false)
+        answer(user(true), hearsSwitch: true)
+        await account.signInForTest(id: "anna", name: "Anna")
+        XCTAssertEqual(sentSwitch, ["showStarterSongs": false])
+        XCTAssertFalse(store.showStarterSongs)
     }
 
     /// Library fixes (PLS-492 starter-switch-stale-send): flip off, then on; the server's answer for the earlier flip must not clear the unsent mark.

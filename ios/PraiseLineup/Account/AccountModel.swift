@@ -199,10 +199,8 @@ final class AccountModel {
     private func start(_ session: SessionDTO, with provider: SignInProvider) async throws {
         storage.token = session.token
         forgetMade()
-        let wasJustMe = store.isJustMe
         practice?.handOver(to: session.user.id)
         store.startSession(AccountSnapshot(user: session.user, signedInWith: provider))
-        if wasJustMe { store.keepDeviceStarterSongs() }
         // Before the first wait: an app closed during a wait must already know whose a pick made signed out is.
         store.libraryLooksSignedIn(session.user)
         await followStarterSongs(session.user)
@@ -274,11 +272,15 @@ final class AccountModel {
         guard !sendingStarterSongs else { return }
         sendingStarterSongs = true
         defer { sendingStarterSongs = false }
-        while store.starterSongsUnsent {
+        while isSignedIn, store.starterSongsUnsent {
             let on = store.showStarterSongs
-            guard let _: UserDTO = try? await client.value(.patch, "me", body: UpdateMeBody(showStarterSongs: on)) else { return }
-            reads.changed(.me)
-            store.starterSongsSent(on)
+            do {
+                let _: UserDTO = try await client.value(.patch, "me", body: UpdateMeBody(showStarterSongs: on))
+                reads.changed(.me)
+                store.starterSongsSent(on)
+            } catch is SignInChanged {
+                // Whoever signed in meanwhile found this send running and started none: the loop asks again whose switch waits.
+            } catch { return }
         }
     }
 

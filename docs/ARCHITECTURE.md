@@ -446,9 +446,11 @@ In them nothing the app sends the group carries a mark, a practice day or a prac
 The cases do not reach the real server's code, the lines of a screen that call the store, which they repeat, marks on a person's own songs, which Sign out keeps on the phone, practice days left by somebody who signed out before the app noted whose they are, which go to the next person who signs in, or what the phone sends to be counted, which is R22's.
 R9 and R11 hold in the spec for every order of two sign-ins, one join, one leave and one removal by a leader, and what a person made of a group's songs, such as their saved versions and settings, has to leave with the songs.
 A person's settings for the starter songs are no group's: they stay on the phone when that person signs out, and leave when somebody else signs in.
+The Songbook switch does the same, sent or not, and `docs/state-machines/SongbookSwitch.tla` holds its own rules: a choice reaches the account of the person who made it and nobody else's.
 `proofs/cases/R9.sh` and `R11.sh` tie both rules to the app: the program `SessionGroupsReplay` in `proofs/cases/app/` runs the app's own store, sign-in and sync, with a pretend server.
 It holds back each request of a sync, a refresh, a reopening, a join, a leave and a change of the open group in turn, ends the sign-in, and lets the answer come before or after the next person signs in.
 After each step it reads the files of the store's folder and what the screens would show.
+The first person turns the Songbook switch on while their account cannot hear of it, and the replay checks that it reaches their account once they are back and never the next person's.
 It does not reach a store file the app set aside as unreadable, what the phone keeps outside that folder, such as the recordings picked in Listen, or the real server's code.
 R10 holds in the spec for every order of the sign-ins, mutes, lost answers and restarts that `proofs/tla/R10.cfg` allows, because the phone has the server end a sign-in only after its unregister, and keeps its push token while a person is signed in.
 The rule lets go of an unregister the phone still owed when the app was closed: the old sign-in is kept in memory only, on purpose.

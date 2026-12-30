@@ -55,6 +55,7 @@ struct SongsArea: Equatable {
     var libraryNameHintSeen = false
     var libraryLooks = LibraryLooks()
     var starterSongsUnsent: Bool?
+    var starterSongsOwner: UUID?
     var groupSongs: [String: [Song]] = [:]
     var starters: [String: [Song]] = [:]
     var catalog: [String: [Song]] = [:]
@@ -77,6 +78,7 @@ struct SongsArea: Equatable {
         libraryNameHintSeen = s.libraryNameHintSeen
         libraryLooks = s.libraryLooks
         starterSongsUnsent = s.starterSongsUnsent
+        starterSongsOwner = s.starterSongsOwner
         groupSongs = rowsByGroup(s) { $0.songs }
         starters = rowsByGroup(s) { $0.sync?.starters ?? [] }
         catalog = rowsByGroup(s) { $0.sync?.catalog ?? [] }

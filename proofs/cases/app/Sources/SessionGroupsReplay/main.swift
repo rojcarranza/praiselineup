@@ -5,14 +5,16 @@ import Foundation
 // Replays, on the app's own code, the orders that break R9 and R11 in the spec (proofs/tla/SessionGroups.tla) and their neighbours: Anna's
 // phone waits for an answer when her sign-in ends, and Ben, or Anna again, may sign in before it comes. One order a line:
 //
-//   <rule> <work> <answered|unanswered> <keep|erase|ended> <nobody|ben|anna> [first]
+//   <rule> <work> <answered|unanswered> <keep|erase|ended> <nobody|ben|anna> [first] [justme]
 //
 // <work> is what waits: every request it sends is held in turn, each on a new phone. The server answers it before the sign-in ends and the
 // phone hears it late (answered), or only when it is let go (unanswered). Then Anna signs out keeping her own songs (keep) or erasing the
 // phone (erase), or the server refuses that very request (ended). With "first" the answer comes before the next person signs in, otherwise
-// after. It prints "kept", or the first request and step where the rule broke. It also says so when more left than the rule asks: what
-// Anna made of her own and the starter songs when she signed out keeping her songs, or her saved versions of a group's song when the server
-// ended her sign-in and she came back.
+// after. With "justme" the phone was in use before Anna signed in, so whoever signs in next does so from Just me too. It prints "kept", or
+// the first request and step where the rule broke. It also says so when more left than the rule asks: what Anna made of her own and the
+// starter songs when she signed out keeping her songs, or her saved versions of a group's song when the server ended her sign-in and she
+// came back. The Songbook switch Anna turned on before her account could hear of it goes to her account alone, and is there once she is
+// back.
 
 setvbuf(stdout, nil, _IOLBF, 0)
 let folder = FileManager.default.temporaryDirectory.appendingPathComponent("sessions-\(UUID().uuidString)")
@@ -36,6 +38,8 @@ var refusals = 0
                 throw Broken(what: "\(step), \(person) is shown \(other)'s read in \(place): \(words.prefix(80))".replacingOccurrences(of: "\n", with: " "))
             }
         }
+        if person == "ben", SharedServer.now.songbook["ben"]! { throw Broken(what: "\(step), Ben's account has Anna's Songbook switch") }
+        if person == "ben", phone.store.showStarterSongs { throw Broken(what: "\(step), Ben is shown Anna's Songbook switch") }
     }
 }
 
@@ -46,6 +50,7 @@ var refusals = 0
     SharedServerLink.answersEarly = order[2] == "answered"
     let server = SharedServer.now
     let phone = SharedPhone(in: home)
+    if order.contains("justme") { phone.store.startJustMe() }
     await phone.signIn("anna")
     await phone.engine.syncNow()
     await phone.use()
@@ -76,7 +81,7 @@ var refusals = 0
     let signedOut = end != "ended"
     try check(rule, phone, signedOut: signedOut, "with \(request) on its way, once Anna's sign-in ended")
     if end == "keep", !phone.hasOwnThings { throw Broken(what: "what Anna made of her own and the starter songs left as she signed out") }
-    if server.held != nil, order.last == "first" || next == "nobody" {
+    if server.held != nil, order.contains("first") || next == "nobody" {
         server.letGo()
         await waiting.value
         try check(rule, phone, signedOut: signedOut, "once the answer to \(request) came")
@@ -95,6 +100,9 @@ var refusals = 0
     await phone.engine.syncNow()
     try check(rule, phone, signedOut: signedOut, "after the next sync of \(next)")
     if next == "anna", !phone.hasOwnThings { throw Broken(what: "what Anna made of her own and the starter songs is not there for her") }
+    if next == "anna", !server.songbook["anna"]! || !phone.store.showStarterSongs {
+        throw Broken(what: "with \(request) on its way as she left, the Songbook switch Anna turned on is not on her account once she is back")
+    }
     guard phone.person == next, phone.shown.filter({ $0.place == "a group" && $0.words.contains("read-by-\(next)") }).count == server.members[next]!.count
     else { throw Broken(what: "\(next) is not shown their groups") }
     return request
