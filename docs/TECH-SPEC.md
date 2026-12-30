@@ -446,7 +446,7 @@ Only the account and sync code call `APIClient`.
     Past Sundays are not shown while synced.
 - **Backend version:** the app sends its version (`CFBundleShortVersionString`) in `X-App-Version` on every request.
   When the server's `MIN_APP_VERSION` is newer, it answers `426` with `{reason, minimumAppVersion}`.
-  The sync status then reads "Update the app" (Settings) with a banner on the Sunday screen, not "offline", and keeps it while later rounds run (`SyncStatus` in `Sync/SyncEngine.swift` holds the last outcome apart from the running flag).
+  The sync status then reads "Update the app" (Settings) with a banner on the Sunday screen, not "offline", and keeps it while later rounds run (`SyncStatus` in `Sync/SyncStatus.swift` holds the last outcome apart from the running flag).
   Queued changes stay in the outbox and go up once the app is updated.
 - **Slow first request:** after idle time the server takes a few seconds to wake (backend spec section 3).
   The app shows its stored data at once and syncs in the background.
