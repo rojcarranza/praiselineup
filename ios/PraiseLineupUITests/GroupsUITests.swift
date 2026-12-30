@@ -446,6 +446,46 @@ final class GroupsUITests: UITestCase {
         shoot("combine-picked")
     }
 
+    /// Intent (issue #1646): the song sheet lists the other slot's song, and picking it keeps the page and the name typed on it; the page then works on
+    /// that one song, shown for each slot, until Save opens the new song.
+    func testCombineSongsStaysOpenWithOneSongInBothSlots() {
+        let device = isPad ? "ipad" : "iphone"
+        let app = launch("combine", state: "groups=2")
+        let name = app.textFields["Song name"]
+        XCTAssertTrue(name.appears(within: 10), "Combine songs opened")
+        name.tap()
+        name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: (name.value as? String ?? "").count) + "Dove Twice\n")
+        // iOS picks where in the name the tap puts the cursor, so words of the old name may stay behind the typed ones.
+        let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS 'Dove Twice'"), object: name)
+        XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 10), .completed, "the typed name did not show")
+        let typed = name.value as? String ?? ""
+        let verses = app.buttons.matching(identifier: "Add Verse 1 from Come, Holy Spirit, Dove Divine")
+        for slot in ["First song", "Second song"] {
+            app.buttons[slot].tap()
+            let search = app.textFields["Title, artist or key"]
+            XCTAssertTrue(search.appears(within: 5), "the picker opens a sheet with a search")
+            search.tap()
+            search.typeText("Dove Divine")
+            let dove = app.buttons["combine-pick-come-holy-spirit-dove-divine"].firstMatch
+            XCTAssertTrue(dove.appears(within: 5), "\(slot): the sheet leaves out Come, Holy Spirit, Dove Divine")
+            dove.tap()
+            XCTAssertTrue(search.waitForNonExistence(timeout: 5), "picking a song closes the sheet")
+            shoot("combine-\(device)-one-song-in-\(slot.prefix(while: \.isLetter).lowercased())")
+            XCTAssertTrue(verses.firstMatch.appears(within: 5), "\(slot): the page closed or shows no sections")
+            // The page draws its preview, where it used to close, only once the order holds a section.
+            if slot == "First song" { verses.firstMatch.tap() }
+        }
+        XCTAssertEqual(verses.count, 2, "each slot shows its song's sections")
+        XCTAssertEqual(name.value as? String, typed, "the typed name is gone")
+        verses.element(boundBy: 1).tap()
+        app.swipeUp()
+        shoot("combine-\(device)-one-song-twice-order")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["Save"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts[typed].firstMatch.appears(within: 10), "Save did not open the new song")
+        shoot("combine-\(device)-one-song-twice-saved")
+    }
+
     /// Intent (VISION.md, "Songs belong to whoever brought them"; docs/PRD.md section 8, rule 1): a song added to Mine is offered no group's song and
     /// says why, and a song added to a group takes that group's songs, also when the other group was the open one. `CombineTargetsTests` runs every pair.
     func testCombineSongsOffersAGroupsSongsOnlyForASongAddedToThatGroup() {

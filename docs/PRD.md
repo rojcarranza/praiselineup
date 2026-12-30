@@ -997,6 +997,7 @@ The wireframe draws the screens marked with a dagger (†).
 31. **Combine songs** (As today; inside Add song).
     Sections from two songs, in one key, with the credits of both.
     A song added to a group takes that group's songs, the person's own and the Songbook's.
+    The same song can stand in both slots: its sections then show for each slot, and the new song names it and its credits once.
     A song added to Mine takes only the person's own and the Songbook's, and for someone in a group the song sheet says that a group's songs stay in that group.
     A catalog song is never offered (section 8, rules 1 and 6).
 

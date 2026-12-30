@@ -554,3 +554,21 @@ church:member,band:member pick zion church; combine abide zion mine; delete new1
 church:member,band:member combine abide aaron band; pick kindle church; combine cornerstone gone church; change new2; share kindle church; change zion; combine new2 cornerstone church; change abide; change cornerstone; delete cornerstone; combine new1 cornerstone church
 church:member,band:member write mine; pick zion church; change new1; combine cornerstone abide church; open band; delete new2; write band; combine new3 new1 church; change cornerstone; delete cornerstone; combine new1 cornerstone mine
 church:member,band:member change abide; combine cornerstone aaron band; pick new1 band; combine new2 gone band; combine zion new1 band; write church; combine aaron cornerstone mine; combine new3 new5 mine; change cornerstone; delete cornerstone; combine new1 cornerstone church
+church:leader combine cornerstone cornerstone mine
+church:leader combine cornerstone cornerstone church
+church:leader combine cornerstone cornerstone band
+church:member combine cornerstone cornerstone mine
+church:member combine cornerstone cornerstone church
+church:member combine cornerstone cornerstone band
+church:leader,band:leader combine cornerstone cornerstone mine
+church:leader,band:leader combine cornerstone cornerstone church
+church:leader,band:leader combine cornerstone cornerstone band
+church:leader,band:member combine cornerstone cornerstone mine
+church:leader,band:member combine cornerstone cornerstone church
+church:leader,band:member combine cornerstone cornerstone band
+church:member,band:leader combine cornerstone cornerstone mine
+church:member,band:leader combine cornerstone cornerstone church
+church:member,band:leader combine cornerstone cornerstone band
+church:member,band:member combine cornerstone cornerstone mine
+church:member,band:member combine cornerstone cornerstone church
+church:member,band:member combine cornerstone cornerstone band

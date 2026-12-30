@@ -21,6 +21,14 @@ extension Store {
         library.song(id: id).flatMap { $0.mayGo(into: newSongHome(for: target)) ? $0.song : nil }
     }
 
+    /// The two songs Combine songs opens on: Amazing Grace and It Is Well, the design's default, or listed ones in their place, never one song twice.
+    static func mixStart(of songs: [Song]) -> (first: Song, second: Song)? {
+        guard let first = songs.first(where: { $0.id == "grace" }) ?? songs.first(where: { $0.id != "well" }),
+            let second = songs.first(where: { $0.id == "well" }) ?? songs.first(where: { $0.id != first.id })
+        else { return nil }
+        return (first, second)
+    }
+
     /// Combine songs' Save: the new song, or nil with nothing saved when one of the two may not go where it would be saved.
     @discardableResult
     func saveMix(name: String, first: String, second: String, picks: [CombinePick], key: String, to target: AddTarget) -> Song? {

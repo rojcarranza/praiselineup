@@ -108,7 +108,7 @@ final class CombineTargetsTests: XCTestCase {
                     let only: [Library: [String]] = [.church: ["zion"], .band: ["aaron"]]
                     let taken = Set(offered.map { $0.hasPrefix("Be Thou") ? "be-thou" : $0.lowercased() } + (only[home] ?? []))
                     for first in ids {
-                        for second in ids where second != first {
+                        for second in ids {
                             let store = store(person, open: open)
                             let picks: [Store.CombinePick] = [.init(songID: first, sectionIndex: 0), .init(songID: second, sectionIndex: 0)]
                             let mix = store.saveMix(name: "Mix", first: first, second: second, picks: picks, key: "G", to: target)
@@ -122,6 +122,6 @@ final class CombineTargetsTests: XCTestCase {
                 }
             }
         }
-        XCTAssertEqual(saves, (3 * 1 + 4 * 2) * 3 * 42)
+        XCTAssertEqual(saves, (3 * 1 + 4 * 2) * 3 * 49)
     }
 }

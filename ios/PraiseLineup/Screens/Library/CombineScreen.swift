@@ -105,9 +105,7 @@ struct CombineScreen: View {
         seeded = true
         defer { seedState = draftState }
         let songs = store.library.songs(in: store.mixScope(for: target), query: "").rows.map(\.song)
-        guard songs.count >= 2 else { return }
-        let grace = songs.first { $0.id == "grace" } ?? songs[0]
-        let well = songs.first { $0.id == "well" } ?? songs[1]
+        guard let (grace, well) = Store.mixStart(of: songs) else { return }
         firstID = grace.id
         secondID = well.id
         key = grace.key
@@ -149,7 +147,8 @@ struct CombineScreen: View {
         PLCard {
             VStack(alignment: .leading, spacing: PLSpace.s4) {
                 Text("Tap a section to add it to the end").plText(.footnote, color: PLColor.textSecondary)
-                ForEach([first, second].compactMap { $0 }) { song in
+                // By slot, not by song, since one song may stand in both.
+                ForEach(Array([first, second].compactMap { $0 }.enumerated()), id: \.offset) { _, song in
                     VStack(alignment: .leading, spacing: 6) {
                         Text(song.title).plText(.headline)
                         PLFlowLayout(alignment: .center, spacing: 6) {
