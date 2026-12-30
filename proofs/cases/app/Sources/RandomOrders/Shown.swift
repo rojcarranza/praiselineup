@@ -63,7 +63,7 @@ extension Phone {
                     let songs = setlist.songs.map { [word(title($0.songID), "title"), $0.key, "\($0.tempo ?? 0)", $0.time, $0.notes].joined(separator: " ") }
                     let phase =
                         row.seen && (row.copy == nil || !group.leads(person))
-                        ? "published" : row.seen ? "editWaiting" : setlist.songs.isEmpty ? "none" : "draft"
+                        ? "published" : setlist.songs.isEmpty ? "none" : row.seen ? "editWaiting" : "draft"
                     return line(
                         word(row, "place"), word(row, "serviceAt"), row.roles.map { "\($0.part) \($0.person)" }.sorted().joined(separator: ", "),
                         songs.joined(separator: ", "), setlist.scriptNote, setlist.link, phase)

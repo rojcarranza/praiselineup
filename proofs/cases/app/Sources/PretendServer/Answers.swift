@@ -64,7 +64,8 @@ extension Server {
         // A read counts only when it was asked for after the phone's own last save was answered.
         let kinds: [String: [String]] = ["songs": ["song"], "sundays": ["date", "ready"], "events": ["event"], "teams": ["post"], "posts": ["post"]]
         for what in kinds[rest.first ?? ""] ?? [] {
-            if what != "post", isReadAfter(answer.status, method, rest) { reads(person, g, what) } else { unread(person, g, what) }
+            unread(person, g, what)
+            if what != "post", isReadAfter(answer.status, method, rest) { reads(person, g, what) }
         }
         return answer
     }
