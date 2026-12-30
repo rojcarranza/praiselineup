@@ -94,13 +94,13 @@ final class LeavingThePhoneTests {
     @Test(.timeLimit(.minutes(1))) func theFirstLaunchClearsWhatEarlierBuildsKeptOfWebPages() async {
         defer { putBack() }
         let done = "earlierPagesForgotten"
-        // The launch before this test's own.
-        while !defaults.bool(forKey: done) { await Task.yield() }
+        // The launch before this test's own. The time limit only cancels a test, so a wait that ignored it would hold up the whole run.
+        while !defaults.bool(forKey: done), !Task.isCancelled { await Task.yield() }
         defaults.removeObject(forKey: done)
 
         _ = Self.launch()
 
-        while !defaults.bool(forKey: done) { await Task.yield() }
+        while !defaults.bool(forKey: done), !Task.isCancelled { await Task.yield() }
     }
 
     /// Intent (the bug: on a phone with no free space the server ended a sign-in, the emptied store could not be saved, and the next launch without a
