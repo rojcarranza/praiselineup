@@ -40,7 +40,9 @@ public enum ChordsAboveWords: Sendable {
         var t = Substring(token)
         if t.hasPrefix("("), t.hasSuffix(")"), t.count > 2 { t = t.dropFirst().dropLast() }  // SongSelect's optional chord, "(D/F#)"
         let s = String(t)
-        return chordPattern.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) != nil
+        if chordPattern.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) != nil || s == "N.C." || Chord.bassOnly(s) != nil { return true }
+        guard s.first?.isUppercase == true, let chord = Chord.parse(s) else { return false }
+        return ChordQuality.read(chord.quality) != nil
     }
 
     public static func isLabel(_ line: String) -> Bool {

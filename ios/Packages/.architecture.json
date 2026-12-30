@@ -8,7 +8,7 @@
     { "name": "ChordKit", "path": "ios/Packages/ChordKit", "about": "Reads and writes ChordPro, transposes, times a chart to a recording; uses nothing else", "group": "Packages" },
     { "name": "ChordDiagrams", "path": "ios/Packages/ChordDiagrams", "about": "Guitar, ukulele and piano shapes for a chord, with the chord shapes as package resources", "group": "Packages" },
     { "name": "Practice audio", "path": "ios/Packages/PracticeAudio", "about": "Click, pad, tuner and the one audio session", "group": "Packages" },
-    { "name": "Domain", "path": "ios/Packages/Domain", "about": "The church's songs, dates, lineups and groups as models and rules, with no store, server or screen; its StarterSongs target holds the starter songs", "group": "Packages" }
+    { "name": "Domain", "path": "ios/Packages/Domain", "about": "The church's songs, dates, lineups and groups as models and rules, with no store, server or screen; its StarterSongs target holds the starter songs and its SongForms target the songs the round-trip check makes up", "group": "Packages" }
   ],
   "outside": [
     { "name": "iOS audio", "about": "The system's audio session, shared with other apps" },

@@ -130,10 +130,9 @@ extension SongImport {
     static func chordProText(from text: String) -> String {
         let lines = text.components(separatedBy: .newlines)
         if lines.contains(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix("{") }) { return text }
-        let known = [
-            "key": "key", "tempo": "tempo", "bpm": "tempo", "time": "time", "time signature": "time", "artist": "artist",
-            "composer": "composer", "copyright": "copyright", "ccli": "ccli", "ccli song #": "ccli", "ccli song number": "ccli",
-        ]
+        // Every header line a chart can have under its own name, "Original key: E" among them, and the other names sheets print.
+        var known = ["bpm": "tempo", "time signature": "time", "ccli song #": "ccli", "ccli song number": "ccli"]
+        for name in ChordPro.headerNames where name != "title" { known[name.replacingOccurrences(of: "_", with: " ")] = name }
         let ignored: Set<String> = ["capo", "flow", "book", "midi", "number", "keywords", "topic", "themes", "tags", "style"]
         func name(of line: String) -> String? {
             guard let colon = line.firstIndex(of: ":"), !line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces).isEmpty else { return nil }

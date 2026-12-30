@@ -228,6 +228,19 @@ struct SongCreditsTests {
             ])
     }
 
+    /// Intent: "A song saved from the song editor with a CCLI song number never prints a church licence number the person did not enter" (every
+    /// new song with a number printed "CCLI Licence 1234567", the sample group's own).
+    @Test func aSongSavedWithANumberPrintsNoLicenceNobodyEntered() {
+        var new = SongEditorDraft()
+        new.title = "Holy"
+        new.ccli = "22025"
+        #expect(new.song(existing: nil, id: "new").credits == ["CCLI Song #22025"])
+        let unnumbered = Self.song(["Jane Writer"], artist: "Jane Writer")
+        var draft = SongEditorDraft(song: unnumbered)
+        draft.ccli = "22025"
+        #expect(draft.song(existing: unnumbered, id: "typed-holy").credits == ["Jane Writer", "CCLI Song #22025"])
+    }
+
     @Test func aPastedChartFillsTheWritersFieldWithTheComposerToo() {
         var draft = SongEditorDraft()
         draft.paste("{title: Holy}\n{composer: Jane Writer}\n{lyricist: John Poet}\n{meta: copyright © 2024 Example Music}\n[D]Holy")

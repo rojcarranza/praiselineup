@@ -270,7 +270,8 @@ enum SongSelectPDF {
         var ended = false
     }
 
-    static let keyPattern = try! NSRegularExpression(pattern: #"Key\s*[-:–]\s*([A-G](?:#|b|♯|♭)?m?)\b"#)
+    /// "\b" would not do for the end of the name: none stands after "F#", which then reads as "F".
+    static let keyPattern = try! NSRegularExpression(pattern: #"Key\s*[-:–]\s*([A-G](?:#|b|♯|♭)?m?)(?![\w#♯♭])"#)
     static let tempoPattern = try! NSRegularExpression(pattern: #"Tempo\s*[-:–]\s*(\d+)"#)
     static let timePattern = try! NSRegularExpression(pattern: #"Time\s*[-:–]\s*(\d+/\d+)"#)
     static let ccliPattern = try! NSRegularExpression(pattern: #"CCLI[ -](?:Song|Lied)\s*(?:#|No\.?|Nr\.?)\s*(\d+)"#)
@@ -616,7 +617,7 @@ enum SongSelectPDF {
             return .label(sectionTitle(tokens.map(\.text).joined(separator: " ")))
         }
         let chordLike = tokens.allSatisfy { isChord($0.text) || isChordLineAnnotation($0.text) }
-        let hasChord = tokens.contains { isChord($0.text) || isBarMark($0.text) }
+        let hasChord = tokens.contains { isChord($0.text) || isBarMark($0.text) || $0.text == "N.C." }
         if bodyHasBold ? allBold || chordLike && tokens.filter({ isChord($0.text) }).count >= 2 : (chordLike && hasChord) { return .chords(tokens) }
         return .lyrics
     }

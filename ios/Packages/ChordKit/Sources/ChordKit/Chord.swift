@@ -36,7 +36,20 @@ public struct Chord: Hashable, Sendable {
     }
 
     public func name(ascii: Bool = false) -> String {
-        root.name(ascii: ascii) + quality + (bass.map { "/" + $0.name(ascii: ascii) } ?? "")
+        // The flat fifth read from "C#b5" is written in brackets: moved to C it would read as C♭5 without them.
+        let isAccidental = quality.first.map { "#♯b♭".contains($0) } ?? false
+        let quality = isAccidental ? "(\(quality))" : quality
+        return root.name(ascii: ascii) + quality + (bass.map { "/" + $0.name(ascii: ascii) } ?? "")
+    }
+
+    /// A written chord moved, for every place that rewrites or shows one: a chord, a bass-only "/F#", either of them in brackets as a SongSelect
+    /// sheet prints an optional one, "(D/F#)". Text that is not a chord ("N.C.", "|") stays as it is.
+    static func moved(_ written: String, by t: Transposition, ascii: Bool) -> String {
+        if written.hasPrefix("("), written.hasSuffix(")"), written.count > 2 {
+            return "(" + moved(String(written.dropFirst().dropLast()), by: t, ascii: ascii) + ")"
+        }
+        if let bass = bassOnly(written) { return "/" + t.apply(bass).name(ascii: ascii) }
+        return parse(written)?.transposed(t).name(ascii: ascii) ?? written
     }
 
     public func transposed(_ t: Transposition) -> Chord {
@@ -84,17 +97,7 @@ public struct ChordDisplay: Hashable, Sendable {
         return Nashville.name(for: written, in: tonic)
     }
 
-    public func name(for written: String) -> String {
-        // SongSelect sheets put an optional chord in brackets, "(D/F#)"; it moves with the key like the others.
-        if written.hasPrefix("("), written.hasSuffix(")"), written.count > 2,
-            let chord = Chord.parse(String(written.dropFirst().dropLast()))
-        {
-            return "(" + chord.transposed(transposition).name() + ")"
-        }
-        if let bass = Chord.bassOnly(written) { return "/" + transposition.apply(bass).name() }
-        guard let chord = Chord.parse(written) else { return written }
-        return chord.transposed(transposition).name()
-    }
+    public func name(for written: String) -> String { Chord.moved(written, by: transposition, ascii: false) }
 
     public func chord(for written: String) -> Chord? {
         Chord.parse(written)?.transposed(transposition)
@@ -147,8 +150,8 @@ public enum Nashville: Sendable {
     }
 
     public static func name(for written: String, in tonic: Note) -> String {
-        if written.hasPrefix("("), written.hasSuffix(")"), written.count > 2, let chord = Chord.parse(String(written.dropFirst().dropLast())) {
-            return "(" + name(chord, in: tonic) + ")"
+        if written.hasPrefix("("), written.hasSuffix(")"), written.count > 2 {
+            return "(" + name(for: String(written.dropFirst().dropLast()), in: tonic) + ")"
         }
         if let bass = Chord.bassOnly(written) { return "/" + number(of: bass, in: tonic) }
         guard let chord = Chord.parse(written) else { return written }

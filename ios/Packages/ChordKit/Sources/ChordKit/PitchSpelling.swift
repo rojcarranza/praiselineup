@@ -19,7 +19,7 @@ public enum NoteLetter: Int, CaseIterable, Hashable, Sendable {
     }
 }
 
-/// A spelled note: a letter and an accidental (-2 double flat to 2 double sharp).
+/// A spelled note: a letter and an accidental (-2 double flat to 2 double sharp, and more only on a chart a date's key moved).
 public struct Note: Hashable, Sendable {
     public var letter: NoteLetter
     public var accidental: Int = 0
@@ -38,13 +38,19 @@ public struct Note: Hashable, Sendable {
         return letter.name + String(repeating: accidental > 0 ? sharp : flat, count: abs(accidental))
     }
 
-    /// Reads a note at the start of `text` ("F#m7" gives F♯ and "m7"). Accepts #, b, ♯ and ♭.
+    /// Reads a note at the start of `text` ("F#m7" gives F♯ and "m7"). Accepts #, b, ♯ and ♭, all of one kind: in "C#b5" the flat is the fifth's.
     public static func parse<S: StringProtocol>(_ text: S) -> (note: Note, rest: S.SubSequence)? {
         guard let first = text.first, let letter = NoteLetter(first) else { return nil }
         var rest = text.dropFirst()
         var accidental = 0
-        while let a = rest.first, accidental.magnitude < 2 {
-            if a == "#" || a == "♯" { accidental += 1 } else if a == "b" || a == "♭" { accidental -= 1 } else { break }
+        while let a = rest.first {
+            if a == "#" || a == "♯", accidental >= 0 {
+                accidental += 1
+            } else if a == "b" || a == "♭", accidental <= 0 {
+                accidental -= 1
+            } else {
+                break
+            }
             rest = rest.dropFirst()
         }
         return (Note(letter: letter, accidental: accidental), rest)
@@ -93,6 +99,7 @@ public struct Transposition: Hashable, Sendable {
     /// a song in G. So the move from a song's own key remembers that key, and its inverse names notes as that key does.
     private enum Way: Hashable {
         case letters
+        case keepingLetters
         case from(SongKey)
         case backTo(SongKey)
     }
@@ -112,6 +119,14 @@ public struct Transposition: Hashable, Sendable {
         self.init(letterSteps: to.letter.rawValue - from.letter.rawValue, semitones: to.pitchClass - from.pitchClass)
     }
 
+    /// The move of a song's chart to the key a date plays it in. The chart is then shown in any key a reader picks, so a note keeps the letter its
+    /// step takes, F𝄪 for the third of D♯, where a chart prints G: from a G the next move could not tell E/G♯ from E/A♭. `ChordDisplay` prints
+    /// the plain name.
+    public init(playing key: String, in other: String) {
+        self.init(from: KeyNames.note(key), to: KeyNames.note(other))
+        way = .keepingLetters
+    }
+
     /// The move from the key a song is written in to the one it is shown in. Shown in its own key, a name typed there stays as typed.
     init(from song: SongKey, to shown: Note) {
         self.init(from: song.tonic, to: shown)
@@ -125,6 +140,7 @@ public struct Transposition: Hashable, Sendable {
         var back = Transposition(letterSteps: -letterSteps, semitones: -semitones)
         switch way {
         case .letters: break
+        case .keepingLetters: back.way = .keepingLetters
         case .from(let song): back.way = .backTo(song)
         case .backTo(let song): back.way = .from(song)
         }
@@ -159,7 +175,8 @@ public struct Transposition: Hashable, Sendable {
         let pitchClass = (note.pitchClass + semitones) % 12
         var accidental = pitchClass - letter.naturalPitchClass
         accidental = ((accidental + 6) % 12 + 12) % 12 - 6
-        return Note(letter: letter, accidental: accidental).simplified
+        let moved = Note(letter: letter, accidental: accidental)
+        return way == .keepingLetters ? moved : moved.simplified
     }
 }
 

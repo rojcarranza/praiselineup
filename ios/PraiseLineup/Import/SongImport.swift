@@ -136,8 +136,17 @@ extension SongImport {
         if data.starts(with: [0xEF, 0xBB, 0xBF]) { return String(data: data.dropFirst(3), encoding: .utf8) }
         if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) { return String(data: data, encoding: .utf16) }
         guard !data.contains(where: { $0 < 0x09 || ($0 > 0x0D && $0 < 0x20 && $0 != 0x1A && $0 != 0x1B) }) else { return nil }
-        // A head cut inside a multi-byte character fails as UTF-8 and still reads as Windows-1252, which only means "it is text".
-        return String(data: data, encoding: .utf8) ?? String(data: data, encoding: .windowsCP1252) ?? String(data: data, encoding: .isoLatin1)
+        return String(data: data, encoding: .utf8) ?? textBeforeCutLetter(data) ?? String(data: data, encoding: .windowsCP1252)
+            ?? String(data: data, encoding: .isoLatin1)
+    }
+
+    /// The text of a UTF-8 file that ends inside a letter of two to four bytes, without that letter. As Windows-1252 every "é" in it would read
+    /// as "Ã©". One such byte after plain ASCII is a whole Windows-1252 letter, so there it is no sign of UTF-8.
+    private static func textBeforeCutLetter(_ data: Data) -> String? {
+        guard let lead = data.suffix(3).lastIndex(where: { $0 >= 0xC2 }), data[lead...].dropFirst().allSatisfy({ 0x80..<0xC0 ~= $0 }) else { return nil }
+        let before = data[..<lead]
+        guard data.endIndex - lead > 1 || before.contains(where: { $0 >= 0x80 }) else { return nil }
+        return String(data: before, encoding: .utf8)
     }
 
     /// Reads one file. Nothing is saved here; the review does that.

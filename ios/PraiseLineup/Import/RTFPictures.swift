@@ -1,8 +1,10 @@
 import Foundation
 
-/// The PNG and JPEG pictures of an RTF file, which writes a picture as a group: control words that say its kind and size, then its bytes as
+/// The PNG, JPEG, EMF and WMF pictures of an RTF file, which writes a picture as a group: control words that say its kind and size, then its bytes as
 /// hexadecimal digits, on one line or many. The file is walked once, so a damaged one takes no longer than a whole one.
 enum RTFPictures {
+    private static let kinds: Set = ["pngblip", "jpegblip", "emfblip", "wmetafile"]
+
     static func contains(in file: Data, where isAsked: (Data) -> Bool) -> Bool {
         let bytes = [UInt8](file)
         var at = 0
@@ -12,7 +14,9 @@ enum RTFPictures {
                 continue
             }
             let word = controlWord(bytes, &at)
-            if word == "pngblip" || word == "jpegblip", isAsked(picture(bytes, &at)) { return true }
+            // Word's copy of the picture before it, as a WMF for programs that read nothing else.
+            if word == "nonshppict" { _ = picture(bytes, &at) }
+            if kinds.contains(word), isAsked(picture(bytes, &at)) { return true }
         }
         return false
     }
