@@ -278,7 +278,8 @@ enum SongSelectPDF {
 
     /// "\b" would not do for the end of the name: none stands after "F#", which then reads as "F".
     static let keyPattern = try! NSRegularExpression(pattern: #"Key\s*[-:–]\s*([A-G](?:#|b|♯|♭)?m?)(?![\w#♯♭])"#)
-    static let tempoPattern = try! NSRegularExpression(pattern: #"(?:Tempo|BPM)\s*[-:–]\s*((?!Time|Key)[^\d|]{0,12}\d+(?:\.\d+)?)"#)
+    /// An empty tempo ends at the next name on its line: "Tempo: Time: 4/4" says none.
+    static let tempoPattern = try! NSRegularExpression(pattern: #"(?:Tempo|BPM)\s*[-:–]\s*((?:(?!Time|Key)[^\d|]){0,12}\d+(?:\.\d+)?)"#)
     static let timePattern = try! NSRegularExpression(pattern: #"Time\s*[-:–]\s*(\d+/\d+)"#)
     static let ccliPattern = try! NSRegularExpression(pattern: #"CCLI[ -](?:Song|Lied)\s*(?:#|No\.?|Nr\.?)\s*(\d+)"#)
     /// A footer line that ends inside the CCLI phrase, which carries on in the next line.
@@ -303,6 +304,16 @@ enum SongSelectPDF {
 
     private static func isTermsLine(_ text: String) -> Bool {
         text.contains("SongSelect") && (text.contains("Terms of Use") || text.contains("gebruiksvoorwaarden")) || text.contains("www.ccli.com")
+    }
+
+    /// A header line the sheet prints by name, such as "Subtitle: Evening hymn", that the facts, the writers and the footer have no place for.
+    private static func namedHeader(_ text: String) -> (name: String, value: String)? {
+        guard let colon = text.firstIndex(of: ":"),
+            let name = SongImport.printedHeaders[text[..<colon].lowercased().trimmingCharacters(in: .whitespaces)],
+            ["subtitle", "composer", "lyricist", "original_key"].contains(name)
+        else { return nil }
+        let value = text[text.index(after: colon)...].trimmingCharacters(in: .whitespaces)
+        return value.isEmpty ? nil : (name, value)
     }
 
     private static func isFactsRun(_ text: String) -> Bool {
@@ -431,6 +442,8 @@ enum SongSelectPDF {
                     afterFooter += line
                     continue
                 }
+                let named = namedHeader(text)
+                if pageIndex > 0, let named, reading.namedHeaders[named.name] == named.value { continue }
                 if pageIndex > 0,
                     text == reading.title || text == reading.writers.joined(separator: " | ")
                         || (line.first.map { $0.minY > bounds.height - 60 } ?? false) && matches(pageHeaderPattern, text)
@@ -444,12 +457,8 @@ enum SongSelectPDF {
                         titleFamily = family
                         continue
                     }
-                    if reading.title != nil, let colon = text.firstIndex(of: ":"),
-                        let name = SongImport.printedHeaders[text[..<colon].lowercased().trimmingCharacters(in: .whitespaces)],
-                        ["subtitle", "composer", "lyricist", "original_key"].contains(name),
-                        case let value = text[text.index(after: colon)...].trimmingCharacters(in: .whitespaces), !value.isEmpty
-                    {
-                        reading.namedHeaders[name] = value
+                    if reading.title != nil, let named {
+                        reading.namedHeaders[named.name] = named.value
                         continue
                     }
                     // The artist: the line under the title, above or just under the facts line.

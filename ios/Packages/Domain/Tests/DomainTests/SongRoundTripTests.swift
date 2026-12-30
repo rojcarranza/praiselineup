@@ -88,12 +88,20 @@ struct SongRoundTripTests {
     }
 
     /// Intent: the same review: after a tempo is saved for the team, which leaves the chart alone, an editor save writes the song's tempo, not the
-    /// chart's old line.
+    /// chart's old line; and "a song a PDF gave {tempo: 68.5}, then set to 80 in the editor" saves 80.
     @Test func aLineTheSongNoLongerFollowsIsWrittenAnew() {
         let chart = "{title: Holy}\n{key: G}\n{tempo: 72}\n{time: 3/4}\n[G]Holy"
         let song = Song(id: "holy", title: "Holy", artist: "", key: "A", time: "4/4", bpm: 90, chordPro: chart)
         let meta = SongEditorDraft(song: song).song(existing: song, id: song.id).chart.meta
         #expect(meta["tempo"] == "90" && meta["time"] == "4/4" && meta["key"] == "A")
+
+        // A PDF's 68.5 is a song at 68.
+        let printed = Song(
+            id: "holy", title: "Holy", artist: "", key: "G", time: "4/4", bpm: 68, chordPro: "{title: Holy}\n{key: G}\n{tempo: 68.5}\n[G]Holy")
+        var draft = SongEditorDraft(song: printed)
+        #expect(draft.song(existing: printed, id: printed.id).chart.meta["tempo"] == "68.5")
+        draft.bpm = 80
+        #expect(draft.song(existing: printed, id: printed.id).chart.meta["tempo"] == "80")
     }
 
     /// Intent: the same review: an openly licensed song shared as text from a date names its chords as charts do, "D#/G", not "D#/F##".

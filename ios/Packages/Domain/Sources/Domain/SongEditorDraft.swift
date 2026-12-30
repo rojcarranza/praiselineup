@@ -34,6 +34,8 @@ public struct SongEditorDraft: Equatable, Sendable {
     /// The chart's header lines by name, as the song or a pasted text wrote them; one typed into the chart box stays in the text until the save.
     /// A line without a field, such as a subtitle, is saved as it came, and one that has a field while it says what the field shows (`isShown`).
     private var headers: [String: String] = [:]
+    /// The tempo the field had once the song's or a typed or pasted text's tempo line was read.
+    private var tempoWhenRead = 80
 
     /// What the song had when it was opened, so an unchanged credit keeps the song's own credit lines.
     private var loaded: (writers: String, copyright: String, ccli: String, chart: ChartCredits)?
@@ -65,6 +67,7 @@ public struct SongEditorDraft: Equatable, Sendable {
         tags = song.tags
         loaded = (writers, copyright, ccli, ChartCredits(meta: meta))
         headers = meta
+        tempoWhenRead = bpm
         // An initialiser's own writes skip the observers, so the chart and its lines of chords are read here.
         read()
     }
@@ -83,13 +86,13 @@ public struct SongEditorDraft: Equatable, Sendable {
     ]
 
     /// Whether the key, recording key, tempo or time line says what its field shows: "Dbm" does for C♯m. A tempo that is not a whole number does for
-    /// what the readers of files make of it: the whole beats of "68.5", or the 80 of a song with no tempo.
+    /// what the readers of files make of it: the whole beats of "68.5", or the 80 of a song with no tempo, unless 80 was picked after the line was read.
     private func isShown(_ line: String, for header: String) -> Bool {
         func names(_ key: String) -> Bool { Note.parse(line) != nil && KeyNames.normalized(line) == KeyNames.normalized(key) }
         switch header {
         case "key": return names(key)
         case "original_key": return originalKey.isEmpty ? Note.parse(line) == nil : names(originalKeyInMode)
-        case "tempo": return Int(line).map { $0 == bpm } ?? (bpm == 80 || Double(line).map { $0.rounded(.towardZero) } == Double(bpm))
+        case "tempo": return Int(line).map { $0 == bpm } ?? (bpm == 80 && tempoWhenRead == 80 || Double(line).map { $0.rounded(.towardZero) } == Double(bpm))
         default: return line == time
         }
     }
@@ -305,7 +308,10 @@ public struct SongEditorDraft: Equatable, Sendable {
             let trimmed = k.trimmingCharacters(in: .whitespaces)
             if Note.parse(trimmed) != nil, !fillOnly || originalKey.isEmpty { originalKey = KeyNames.normalized(trimmed) }
         }
-        if let raw = meta["tempo"], let t = Int(raw), (30...300).contains(t), isFresh("tempo", raw) { bpm = t }
+        if let raw = meta["tempo"], isFresh("tempo", raw) {
+            if let t = Int(raw), (30...300).contains(t) { bpm = t }
+            tempoWhenRead = bpm
+        }
         if let t = meta["time"], t.contains("/"), isFresh("time", t) { time = t }
         // Pasted tags join the song's. A tag typed into the chart joins them on save, so a tag line half edited never becomes a tag.
         if takesTags { for tag in chart.tags { tags = SongTags.adding(tag, to: tags) } }
