@@ -572,3 +572,137 @@ church:member,band:leader combine cornerstone cornerstone band
 church:member,band:member combine cornerstone cornerstone mine
 church:member,band:member combine cornerstone cornerstone church
 church:member,band:member combine cornerstone cornerstone band
+church:leader write mine; again cornerstone
+church:leader write church; again cornerstone
+church:leader write band; again cornerstone
+church:leader open church; again zion; combine new1 kindle mine; again new1; change new1
+church:leader open church; again zion; combine new1 kindle church; again new1; change new1
+church:leader open church; again zion; combine new1 kindle band; again new1; change new1
+church:leader open church; again zion demoted; combine new1 kindle mine; again new1; change new1
+church:leader open church; again zion demoted; combine new1 kindle church; again new1; change new1
+church:leader open church; again zion demoted; combine new1 kindle band; again new1; change new1
+church:leader open band; again aaron; combine new1 kindle mine; again new1; change new1
+church:leader open band; again aaron; combine new1 kindle church; again new1; change new1
+church:leader open band; again aaron; combine new1 kindle band; again new1; change new1
+church:leader open band; again aaron demoted; combine new1 kindle mine; again new1; change new1
+church:leader open band; again aaron demoted; combine new1 kindle church; again new1; change new1
+church:leader open band; again aaron demoted; combine new1 kindle band; again new1; change new1
+church:leader combine zion kindle church; write church; open church; again zion; share new2 band; combine aaron zion church; change new1; write church
+church:leader again abide demoted; again new2; again zion demoted; again new1 demoted; write band
+church:leader change new3; again aaron demoted; share aaron church; again kindle; again new2; share new3 band; combine new1 kindle church
+church:leader share cornerstone church; share aaron church; again zion demoted; change new3; again kindle; change cornerstone
+church:leader open band; combine kindle cornerstone band; again new1; open band; share new1 band; again zion demoted; delete cornerstone; change cornerstone
+church:leader open church; change kindle; open church; delete new2; open band; again zion; open church; open band
+church:leader write band; delete abide; again cornerstone; open church; change new3; open band
+church:leader open band; write band; share zion band; share new1 church; delete kindle; again kindle; change kindle; open band
+church:leader again cornerstone demoted; again new1; combine abide aaron mine; write band; again new2; combine new1 abide mine
+church:leader write mine; again cornerstone; again zion; change abide; again kindle demoted
+church:member write mine; again cornerstone
+church:member write church; again cornerstone
+church:member write band; again cornerstone
+church:member open church; again zion; combine new1 kindle mine; again new1; change new1
+church:member open church; again zion; combine new1 kindle church; again new1; change new1
+church:member open church; again zion; combine new1 kindle band; again new1; change new1
+church:member open church; again zion demoted; combine new1 kindle mine; again new1; change new1
+church:member open church; again zion demoted; combine new1 kindle church; again new1; change new1
+church:member open church; again zion demoted; combine new1 kindle band; again new1; change new1
+church:member open band; again aaron; combine new1 kindle mine; again new1; change new1
+church:member open band; again aaron; combine new1 kindle church; again new1; change new1
+church:member open band; again aaron; combine new1 kindle band; again new1; change new1
+church:member open band; again aaron demoted; combine new1 kindle mine; again new1; change new1
+church:member open band; again aaron demoted; combine new1 kindle church; again new1; change new1
+church:member open band; again aaron demoted; combine new1 kindle band; again new1; change new1
+church:leader,band:leader write mine; again cornerstone
+church:leader,band:leader write church; again cornerstone
+church:leader,band:leader write band; again cornerstone
+church:leader,band:leader open church; again zion; combine new1 kindle mine; again new1; change new1
+church:leader,band:leader open church; again zion; combine new1 kindle church; again new1; change new1
+church:leader,band:leader open church; again zion; combine new1 kindle band; again new1; change new1
+church:leader,band:leader open church; again zion demoted; combine new1 kindle mine; again new1; change new1
+church:leader,band:leader open church; again zion demoted; combine new1 kindle church; again new1; change new1
+church:leader,band:leader open church; again zion demoted; combine new1 kindle band; again new1; change new1
+church:leader,band:leader open band; again aaron; combine new1 kindle mine; again new1; change new1
+church:leader,band:leader open band; again aaron; combine new1 kindle church; again new1; change new1
+church:leader,band:leader open band; again aaron; combine new1 kindle band; again new1; change new1
+church:leader,band:leader open band; again aaron demoted; combine new1 kindle mine; again new1; change new1
+church:leader,band:leader open band; again aaron demoted; combine new1 kindle church; again new1; change new1
+church:leader,band:leader open band; again aaron demoted; combine new1 kindle band; again new1; change new1
+church:leader,band:leader share abide church; combine cornerstone aaron band; change abide; again kindle; delete aaron; share aaron band; again kindle; again kindle
+church:leader,band:leader again new3; write band; delete zion; delete abide; delete abide
+church:leader,band:leader open band; again abide; change new3; again new2; again abide demoted
+church:leader,band:leader again new3 demoted; share kindle band; again cornerstone; again new2 demoted; combine zion new2 band; share new3 band; open band
+church:leader,band:leader share new3 band; again new3 demoted; open church; change cornerstone; again abide; again zion demoted
+church:leader,band:leader change abide; again new3; again new3; delete new1; again new2 demoted; again cornerstone demoted; combine aaron new1 band
+church:leader,band:leader again kindle; change new1; combine kindle new2 band; delete cornerstone; share new1 band; delete aaron
+church:leader,band:leader write mine; again kindle; share aaron church; again new1 demoted; share zion church; change abide; share aaron church; write band
+church:leader,band:leader change cornerstone; again zion; again new3; again new1 demoted
+church:leader,band:leader open band; again aaron demoted; again new3; again cornerstone
+church:leader,band:leader again cornerstone; write band; share new1 band; open church; write mine; again aaron demoted; open band; again zion
+church:leader,band:member write mine; again cornerstone
+church:leader,band:member write church; again cornerstone
+church:leader,band:member write band; again cornerstone
+church:leader,band:member open church; again zion; combine new1 kindle mine; again new1; change new1
+church:leader,band:member open church; again zion; combine new1 kindle church; again new1; change new1
+church:leader,band:member open church; again zion; combine new1 kindle band; again new1; change new1
+church:leader,band:member open church; again zion demoted; combine new1 kindle mine; again new1; change new1
+church:leader,band:member open church; again zion demoted; combine new1 kindle church; again new1; change new1
+church:leader,band:member open church; again zion demoted; combine new1 kindle band; again new1; change new1
+church:leader,band:member open band; again aaron; combine new1 kindle mine; again new1; change new1
+church:leader,band:member open band; again aaron; combine new1 kindle church; again new1; change new1
+church:leader,band:member open band; again aaron; combine new1 kindle band; again new1; change new1
+church:leader,band:member open band; again aaron demoted; combine new1 kindle mine; again new1; change new1
+church:leader,band:member open band; again aaron demoted; combine new1 kindle church; again new1; change new1
+church:leader,band:member open band; again aaron demoted; combine new1 kindle band; again new1; change new1
+church:leader,band:member again kindle; again new1; delete aaron; write mine; share new1 church
+church:leader,band:member again abide demoted; write church; again new1 demoted; combine new1 cornerstone mine; again new2 demoted; again aaron demoted; open church; again new3
+church:leader,band:member again aaron; delete zion; open church; delete new2; change new2; again aaron
+church:leader,band:member delete aaron; delete new1; share new1 church; again abide; again new2; again new3; combine new1 cornerstone church
+church:leader,band:member open church; share new1 church; combine cornerstone aaron church; again cornerstone
+church:leader,band:member write mine; again cornerstone demoted; delete new2; again kindle; delete aaron; delete kindle; delete new3
+church:leader,band:member open church; again new2 demoted; share new2 church; again new3; delete new1; delete cornerstone; again kindle; write band
+church:leader,band:member change cornerstone; again aaron demoted; again zion; again new3
+church:leader,band:member change kindle; change new2; again new2 demoted; combine zion cornerstone mine; again abide; share aaron band; open church
+church:leader,band:member again abide demoted; write mine; again aaron; delete aaron; again abide
+church:leader,band:member change new1; combine cornerstone new1 band; write mine; again new2 demoted; again zion demoted
+church:leader,band:member write mine; change abide; again new2; delete abide; change new2
+church:member,band:leader write mine; again cornerstone
+church:member,band:leader write church; again cornerstone
+church:member,band:leader write band; again cornerstone
+church:member,band:leader open church; again zion; combine new1 kindle mine; again new1; change new1
+church:member,band:leader open church; again zion; combine new1 kindle church; again new1; change new1
+church:member,band:leader open church; again zion; combine new1 kindle band; again new1; change new1
+church:member,band:leader open church; again zion demoted; combine new1 kindle mine; again new1; change new1
+church:member,band:leader open church; again zion demoted; combine new1 kindle church; again new1; change new1
+church:member,band:leader open church; again zion demoted; combine new1 kindle band; again new1; change new1
+church:member,band:leader open band; again aaron; combine new1 kindle mine; again new1; change new1
+church:member,band:leader open band; again aaron; combine new1 kindle church; again new1; change new1
+church:member,band:leader open band; again aaron; combine new1 kindle band; again new1; change new1
+church:member,band:leader open band; again aaron demoted; combine new1 kindle mine; again new1; change new1
+church:member,band:leader open band; again aaron demoted; combine new1 kindle church; again new1; change new1
+church:member,band:leader open band; again aaron demoted; combine new1 kindle band; again new1; change new1
+church:member,band:leader again new1; change abide; change kindle; again abide demoted; again zion demoted
+church:member,band:leader again new1; share kindle band; write mine; combine cornerstone abide church
+church:member,band:leader again zion; write mine; share cornerstone church; open band; open band; change zion
+church:member,band:leader change aaron; change abide; delete kindle; again new1; delete zion
+church:member,band:leader share new1 church; open band; again new2 demoted; change cornerstone; again zion; delete aaron; again aaron; change new2
+church:member,band:leader again new2 demoted; again cornerstone demoted; change new2; again new1 demoted; combine new2 abide band; combine aaron zion mine; again new1; delete aaron
+church:member,band:leader change abide; combine zion cornerstone mine; combine kindle cornerstone band; open church; open band; delete zion; combine abide new2 mine
+church:member,band:leader share cornerstone church; again new3; again new1; again abide; again new2
+church:member,band:leader share zion band; change cornerstone; again new3; share cornerstone church; again kindle demoted; change kindle
+church:member,band:leader combine abide new1 church; share kindle church; write band; write church; delete kindle; again cornerstone
+church:member,band:leader share zion band; again new3; again new2; change abide; write church; open band; again aaron demoted
+church:member,band:member write mine; again cornerstone
+church:member,band:member write church; again cornerstone
+church:member,band:member write band; again cornerstone
+church:member,band:member open church; again zion; combine new1 kindle mine; again new1; change new1
+church:member,band:member open church; again zion; combine new1 kindle church; again new1; change new1
+church:member,band:member open church; again zion; combine new1 kindle band; again new1; change new1
+church:member,band:member open church; again zion demoted; combine new1 kindle mine; again new1; change new1
+church:member,band:member open church; again zion demoted; combine new1 kindle church; again new1; change new1
+church:member,band:member open church; again zion demoted; combine new1 kindle band; again new1; change new1
+church:member,band:member open band; again aaron; combine new1 kindle mine; again new1; change new1
+church:member,band:member open band; again aaron; combine new1 kindle church; again new1; change new1
+church:member,band:member open band; again aaron; combine new1 kindle band; again new1; change new1
+church:member,band:member open band; again aaron demoted; combine new1 kindle mine; again new1; change new1
+church:member,band:member open band; again aaron demoted; combine new1 kindle church; again new1; change new1
+church:member,band:member open band; again aaron demoted; combine new1 kindle band; again new1; change new1

@@ -104,7 +104,7 @@ struct Unreadable: Error {}
     }
 
     func act(_ words: [String]) throws {
-        let before = Set(rows.map(\.song.id))
+        var before = Set(rows.map(\.song.id))
         // A name the phone has no song for goes to the store as it is, as the id of a song that is gone would.
         func id(_ at: Int) -> String { ids.first { $0.name == words[at] }?.id ?? words[at] }
         switch (words.first, words.count) {
@@ -123,12 +123,34 @@ struct Unreadable: Error {}
             let bpm = rows.first { $0.song.id == id(1) }?.song.bpm ?? 80
             store.saveTeamTempo(bpm + 1, for: id(1), from: .library)
         case ("delete", 2): store.removeSong(id(1))
+        case ("again", 2), ("again", 3) where words.count == 2 || words[2] == "demoted":
+            let old = id(1)
+            if saveAgain(old, leads: words.count == 2) {
+                // The new song may take the id the delete left free, and is a new song all the same.
+                ids.removeAll { $0.id == old }
+                before.remove(old)
+            }
         default: throw Unreadable()
         }
         for row in rows where !before.contains(row.song.id) {
             made += 1
             ids.append(("new\(made)", row.song.id, row.song.bpm))
         }
+    }
+
+    /// The song editor's Save as a new song, with Add to left where the last new song put it. `leads` false: the person was made a member of
+    /// the song's group while the editor was open, and leads it again afterwards. True when the app says it saved.
+    private func saveAgain(_ id: String, leads: Bool) -> Bool {
+        // A deleted group song stays archived until the server took the delete, and no page opens the editor on it.
+        guard let song = store.song(id), song.archived != true, song.own == true || store.mayChangeGroupSong(song) else { return false }
+        let opening = store.editorOpening(song)
+        let draft = SongEditorDraft(song: song)
+        if song.own == true { store.removeSong(id) } else { store.mutate { $0.customSongs.removeAll { $0.id == id } } }
+        let role = store.state.account?.church?.role
+        if !leads, song.own != true { store.mutate { $0.account?.church?.role = .member } }
+        let saved = store.saveAgain(draft, as: store.newSongID(ccli: draft.ccli, title: draft.title), openedOn: opening) != nil
+        if !leads, song.own != true, let role { store.mutate { $0.account?.church?.role = role } }
+        return saved
     }
 
     var answer: String {

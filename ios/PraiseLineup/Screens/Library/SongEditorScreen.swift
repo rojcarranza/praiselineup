@@ -14,7 +14,7 @@ struct SongEditorScreen: View {
     /// Text the editor opens with, as Paste in Add song hands it over: a new song whose chart box already holds it, read.
     var pasted: String?
     /// Where a new song goes: where Add to stood when the page was opened. nil for a saved song, which stays where it is, also
-    /// when it was removed and is saved again as a new song (`Store.editorTarget`).
+    /// when it was removed and is saved again as a new song (`Store.placeToSaveAgain`).
     var target: AddTarget?
     /// Where a new song goes once saved (its chart); an edited song goes back to where it was opened.
     var onSaved: (Song) -> Void = { _ in }
@@ -57,6 +57,8 @@ struct SongEditorScreen: View {
 
     /// Read by the id the song goes by now: the song's first save can be answered while the editor is open, and this is still that song.
     private var existing: Song? { songID.flatMap { store.song(store.currentSongID($0)) } }
+    /// Whether a song that was removed under the editor has a library to be saved in again.
+    private var canSaveAgain: Bool { opened.map { store.placeToSaveAgain($0.song, of: $0.group) != nil } ?? true }
     /// Two columns only when the screen is really wide: the iPad's detail column beside the Library is not.
     private var wide: Bool { sizeClass == .regular && width >= 700 }
     /// An editor that was pushed, once it has typed changes or a field has had the keyboard: its Back stands in for the system's.
@@ -134,10 +136,10 @@ struct SongEditorScreen: View {
             Text("Restoring replaces what you typed in this editor.")
         }
         .alert("This song was removed", isPresented: Binding(get: { session.isAskingToSaveAsNew }, set: { if !$0 { send(.keepEditing) } })) {
-            Button("Save as a new song") { send(.saveAsNewConfirmed) }
+            if canSaveAgain { Button("Save as a new song") { send(.saveAsNewConfirmed) } }
             Button("Keep editing", role: .cancel) {}
         } message: {
-            Text("The song you opened is no longer in the library. Saving makes a new song.")
+            Text(verbatim: RemovedSongWords.message(canSave: canSaveAgain))
         }
         .alert("Discard your changes?", isPresented: $cancelling) {
             Button("Discard changes", role: .destructive) { cancelsWith?() }
@@ -155,7 +157,7 @@ struct SongEditorScreen: View {
     private func seed() {
         guard !seeded else { return }
         seeded = true
-        startedFor = store.editorTarget(editing: existing, picked: target)
+        startedFor = target ?? store.addTarget
         otherTags = store.library.tags(in: .listed(besides: existing.map { [$0.id] } ?? []))
         if let existing {
             opened = store.editorOpening(existing)
@@ -247,13 +249,14 @@ struct SongEditorScreen: View {
         typedTag = ""
         let target = asNew ? nil : existing
         let id = target?.id ?? store.newSongID(ccli: draft.ccli, title: draft.title)
-        // Set again here, since a plus tap beside the open editor changes the store's target.
-        if songID == nil || asNew { store.addTarget = startedFor }
         let song: Song
         if let opened, target == nil {
-            song = store.saveAgain(draft, as: id, openedOn: opened)
+            guard let saved = store.saveAgain(draft, as: id, openedOn: opened) else { return }
+            song = saved
         } else {
             song = draft.song(existing: target, id: id)
+            // Set again here, since a plus tap beside the open editor changes the store's target.
+            if asNew { store.addTarget = startedFor }
             if let opened { store.saveFromEditor(song, openedOn: opened) } else { store.saveEdited(song) }
         }
         send(.written)

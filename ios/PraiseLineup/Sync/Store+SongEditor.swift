@@ -32,14 +32,6 @@ extension Store {
             song: song, version: songVersion(song.id), chords: prefs(song.id).chords, group: song.own == true ? nil : contentState.account?.church?.id)
     }
 
-    /// Where the song editor puts a new song. A song it opened that was removed before Save is saved again in the library it was in, whatever
-    /// the plus last picked; a song written here goes to `picked`, or to the store's own target.
-    func editorTarget(editing song: Song?, picked: AddTarget?) -> AddTarget {
-        guard let song else { return picked ?? addTarget }
-        guard song.own != true, let group = contentState.account?.church?.id else { return .mine }
-        return .group(group)
-    }
-
     /// Where a song that left the library under its editor is saved again: the library it was in, whatever the plus last picked. Nil for a
     /// group's song once this person cannot add to that group, since its words are saved nowhere else (docs/PRD.md section 6.6, rule 2). Asked
     /// again at Save, because the group or the person's role can go while the page stays open.
@@ -83,19 +75,9 @@ extension Store {
             if let stored = store.song(store.currentSongID(opening.song.id)) {
                 store.saveFromEditor(draft.song(existing: stored, id: stored.id), openedOn: opening)
             } else {
-                store.saveHeldAsNew(draft, openedOn: opening)
+                store.saveAgain(draft, as: store.newSongID(ccli: draft.ccli, title: draft.title), openedOn: opening)
             }
         }
-    }
-
-    private func saveHeldAsNew(_ draft: SongEditorDraft, openedOn opening: SongEditorOpening) {
-        guard let place = placeToSaveAgain(opening.song, of: opening.group) else { return }
-        // The pick is for the next song the person adds, and this one's group can be hidden.
-        let picked = addPick
-        defer { addPick = picked }
-        addTarget = place
-        guard canAddNewSong else { return }
-        saveAgain(draft, as: newSongID(ccli: draft.ccli, title: draft.title), openedOn: opening)
     }
 
     /// Whether the song the editor opened on was deleted and has a library to be added to again, asked where it was opened.
@@ -116,28 +98,35 @@ extension Store {
         return number
     }
 
-    /// The song editor's Save as a new song: what the editor holds, with everything it leaves alone as the opened song had it.
-    @discardableResult func saveAgain(_ draft: SongEditorDraft, as id: String, openedOn opening: SongEditorOpening) -> Song {
+    /// The song editor's Save as a new song: what the editor holds, with everything it leaves alone as the opened song had it. Nil when nothing
+    /// was saved.
+    @discardableResult func saveAgain(_ draft: SongEditorDraft, as id: String, openedOn opening: SongEditorOpening) -> Song? {
         let song = draft.songAgain(of: opening.song, id: id)
-        saveAgain(song, openedOn: opening)
-        return song
+        return saveAgain(song, openedOn: opening) ? song : nil
     }
 
     /// Saves `song` as the new one, of a song that left the library while the editor was open. A teammate can have changed it before
-    /// it left, so the chords this person had on it come from `opening`.
-    func saveAgain(_ song: Song, openedOn opening: SongEditorOpening) {
+    /// it left, so the chords this person had on it come from `opening`. False when nothing was saved.
+    @discardableResult func saveAgain(_ song: Song, openedOn opening: SongEditorOpening) -> Bool {
+        guard let place = placeToSaveAgain(opening.song, of: opening.group) else { return false }
+        // The pick is for the next song the person adds, and this one's group can be hidden.
+        let picked = addPick
+        defer { addPick = picked }
+        addTarget = place
+        guard canAddNewSong else { return false }
         // Read before the save: a song the editor opened on before its first save was answered had this same local id, which then names the new one.
         let old = state.currentSongID(opening.song.id)
         saveEdited(song)
         if opening.song.own == true {
             // Nothing is left of a song from before Start over.
-            guard let mine = deletedMarkup[old] else { return }
+            guard let mine = deletedMarkup[old] else { return true }
             mutate { $0.takeMyPart(mine, to: song.id) }
         } else {
             mutate { $0.takeMyPart(from: old, removed: opening.song, to: song.id) }
         }
         mutate { $0.takeBack(opening.chords, on: song.id) }
         reconcileMarks(song.id)
+        return true
     }
 }
 

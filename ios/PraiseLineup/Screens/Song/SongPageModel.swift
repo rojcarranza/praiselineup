@@ -142,6 +142,12 @@ final class SongPageModel {
         return true
     }
 
+    /// Whether Save as a new song has a library to save the song in.
+    func canSaveAsNew(in store: Store) -> Bool {
+        guard let song = edit?.saved.song else { return false }
+        return store.whereOpened(song, in: editGroup) { $0.placeToSaveAgain(song, of: editGroup) != nil }
+    }
+
     /// The bar comes back and its wait to fold starts again.
     func touchBar() { barTouch += 1 }
 }

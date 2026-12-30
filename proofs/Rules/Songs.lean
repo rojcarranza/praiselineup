@@ -4,9 +4,9 @@ What a person can do with the songs on their phone, and who owns each song.
 
 Left out:
 - what the server and its catalog change by themselves;
-- a change of the person's groups or role, which stay as they are from the first action to the last;
-- a save from the song editor or Edit chart. The editor does not keep R17 yet: rule 2 in the PRD says
-  when.
+- a change of the person's groups or role, which stay as they are from the first action to the last,
+  but for the leader who no longer leads the group for the length of one `saveAgain`;
+- a save from the song editor or Edit chart, other than the editor's Save as a new song.
 -/
 
 namespace Songs
@@ -73,6 +73,9 @@ inductive Action where
   | copySongbook (song g : Nat)
   | change (song : Nat)
   | delete (song : Nat)
+  /-- Save as a new song in the song editor, once another leader removed the song it was opened on.
+  `leads` is whether the person still leads the song's group at that moment. -/
+  | saveAgain (song : Nat) (leads : Bool)
 
 def Phone.song (phone : Phone) (id : Nat) : Option Song :=
   phone.songs.find? (·.id == id)
@@ -87,6 +90,11 @@ def Phone.saved (p : Person) (phone : Phone) (sources : List Song) (target : Opt
   let place := home p target
   let new := { id := phone.next, library := place, words := place :: sources.flatMap (·.words), version := 0 }
   { phone.opened p target with songs := phone.songs ++ [new], next := phone.next + 1 }
+
+/-- The phone without a song, if this person may delete it. -/
+def Phone.without (p : Person) (phone : Phone) (song : Nat) : Phone :=
+  { phone with songs := phone.songs.filter fun s =>
+      !(s.id = song ∧ mayChange p phone s.library) }
 
 /-- The phone after an action. A refused one leaves it as it was. -/
 def step (p : Person) (phone : Phone) : Action → Phone
@@ -110,9 +118,18 @@ def step (p : Person) (phone : Phone) : Action → Phone
   | .change song =>
     { phone with songs := phone.songs.map fun s =>
         if s.id = song ∧ mayChange p phone s.library then { s with version := s.version + 1 } else s }
-  | .delete song =>
-    { phone with songs := phone.songs.filter fun s =>
-        !(s.id = song ∧ mayChange p phone s.library) }
+  | .delete song => phone.without p song
+  | .saveAgain song leads =>
+    match phone.song song with
+    | some s =>
+      -- The editor opens on no other song.
+      if mayChange p phone s.library then
+        let left := phone.without p song
+        match s.library with
+        | .group g => if leads then left.saved p [s] (some g) else left
+        | _ => left.saved p [s] none
+      else phone
+    | none => phone
 
 def run (p : Person) (phone : Phone) (actions : List Action) : Phone :=
   actions.foldl (step p) phone
@@ -150,6 +167,10 @@ theorem saved_stays {l : Library} {p : Person} {phone : Phone} {sources : List S
     rcases holds with own | ⟨source, among, words⟩
     · exact own.symm
     · exact allowed source among words
+
+theorem StaysIn.without {l : Library} {phone : Phone} (kept : StaysIn l phone) (p : Person)
+    (song : Nat) : StaysIn l (phone.without p song) :=
+  fun s member => kept s (List.mem_filter.mp member).1
 
 theorem step_stays {l : Library} (closed : Kept l) (p : Person) (phone : Phone)
     (kept : StaysIn l phone) (action : Action) : StaysIn l (step p phone action) := by
@@ -203,10 +224,37 @@ theorem step_stays {l : Library} (closed : Kept l) (p : Person) (phone : Phone)
     split at holds
     · rw [ite_eq_left (by assumption)]; exact kept old among holds
     · rw [ite_eq_right (by assumption)]; exact kept old among holds
-  | delete song =>
-    intro s member holds
-    simp only [step, List.mem_filter] at member
-    exact kept s member.1 holds
+  | delete song => exact kept.without p song
+  | saveAgain song leads =>
+    simp only [step]
+    split
+    · rename_i s found
+      split
+      · rename_i may
+        split
+        · rename_i g group
+          split
+          · refine saved_stays (kept.without p song) ?_
+            intro s' among words
+            obtain rfl := List.mem_singleton.mp among
+            have led : g ∈ p.leads := by
+              simp only [group, mayChange, Bool.and_eq_true, List.contains_iff_mem] at may
+              exact may.2
+            rw [← kept _ (Phone.song_mem found) words, group]
+            simp [home, led]
+          · exact kept.without p song
+        · rename_i notGroup
+          refine saved_stays (kept.without p song) ?_
+          intro s' among words
+          obtain rfl := List.mem_singleton.mp among
+          have here := kept _ (Phone.song_mem found) words
+          cases l with
+          | mine => exact absurd rfl notMine
+          | songbook => exact absurd rfl notSongbook
+          | catalog => simp [here, mayChange] at may
+          | group g => exact absurd here (notGroup g)
+      · exact kept
+    · exact kept
 
 theorem run_stays {l : Library} (closed : Kept l) (p : Person) (actions : List Action) :
     ∀ phone, StaysIn l phone → StaysIn l (run p phone actions) := by

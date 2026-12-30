@@ -545,12 +545,12 @@ final class GroupsTests: XCTestCase {
         XCTAssertTrue(store.add(mine))
 
         func saveAsNew(_ id: String, afterThePlusPointedAt pick: AddTarget) throws -> Song? {
-            store.addTarget = pick
             var song = try XCTUnwrap(store.song(id))
-            let target = store.editorTarget(editing: song, picked: nil)
+            let opening = store.editorOpening(song)
+            store.addTarget = pick
             store.mutate { $0.customSongs.removeAll { $0.id == id } }
             song.id = "again-\(id)"
-            XCTAssertTrue(store.add(song, to: target))
+            XCTAssertTrue(store.saveAgain(song, openedOn: opening))
             return store.song(song.id)
         }
         let again = try saveAsNew(groups, afterThePlusPointedAt: .mine)
@@ -569,15 +569,13 @@ final class GroupsTests: XCTestCase {
         await leave(bandID, rest: [church], account)
         XCTAssertTrue(store.add(shenandoah, to: .mine))
         let song = try XCTUnwrap(store.song("shenandoah"))
-        let target = store.editorTarget(editing: song, picked: nil)
         let opening = store.editorOpening(song)
         store.mergeOwnSongs([OwnSongDTO(id: song.id, body: "{}", updatedAt: Date(timeIntervalSinceNow: 60), deleted: true)])
         XCTAssertNil(store.song("shenandoah"), "the delete arrived")
 
         let draft = SongEditorDraft(song: song)
         let id = store.newSongID(ccli: draft.ccli, title: draft.title)
-        store.addTarget = target
-        store.saveAgain(draft, as: id, openedOn: opening)
+        XCTAssertNotNil(store.saveAgain(draft, as: id, openedOn: opening))
         XCTAssertEqual(store.song(id)?.own, true)
         XCTAssertFalse(store.outbox.contains(.song(id)), "the group's server never hears of it")
         await leave(churchID, rest: [], account)
