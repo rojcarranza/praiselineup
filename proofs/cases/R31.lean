@@ -29,6 +29,7 @@ def step (s : Song) : List String → IO Song
   | "edit" :: items =>
     let field name := (values name items).head?
     return s.after (.edited { title := field "title", writers := field "writers", copyright := field "copyright", number := field "number" })
+  | ["again"] => return s.after (.edited {})
   | "chart" :: items => return s.after (.chart (texts items))
   | "mix" :: name :: other => return .combined name.toList s (← readSong other)
   | words => throw <| .userError s!"no step reads {words}"

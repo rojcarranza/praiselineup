@@ -329,6 +329,15 @@ public struct SongEditorDraft: Equatable, Sendable {
             archived: existing?.archived)
     }
 
+    /// The new song this draft saves once the song it opened has left the library: the same as an edit of that song would have saved, so what
+    /// was not changed stays, under an id of its own.
+    public func songAgain(of opened: Song, id: String) -> Song {
+        var again = song(existing: opened, id: id)
+        // An opened song out of the library, such as one a date still plays, would make a new song no list shows.
+        again.archived = nil
+        return again
+    }
+
     /// The writers as lists show them. A song whose credits say more than its first writer's name, such as a Songbook hymn, keeps that name
     /// while the writers still hold it.
     private func shortName(existing: Song?, sameWriters: Bool) -> String {

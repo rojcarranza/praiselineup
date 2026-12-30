@@ -174,7 +174,7 @@ def Chart.names (c : Chart) : Credit → List Name
 
 /-! ## The two places made to agree (`SongCredits.swift`) -/
 
-/-- The server's words for a song sent with no credit at all. -/
+/-- What the server is sent in place of a copyright line the song does not have. -/
 def notStated : Text := "Copyright not stated".toList
 /-- How the church's own licence line starts, which is not the song's. -/
 def churchTag : Text := "CCLI Lic".toList
@@ -293,20 +293,17 @@ structure Server where
   chart : Chart
 
 def Song.sent (s : Song) : Server :=
-  let lines := s.printed.filter (!churchTag.isPrefixOf ·)
-  let saysRights (line : Text) : Bool :=
-    holds line "©".toList || holds (lower line) "public domain".toList || "copyright".toList.isPrefixOf (lower line)
   { title := trim s.title
     artist := trim s.artist
-    writers := trim ((s.chart.lyricist <|> s.chart.artist <|> s.chart.composer).getD s.artist)
-    copyright := trim ((s.chart.copyright <|> lines.find? saysRights <|> lines.getLast?).getD notStated)
+    writers := trim (s.chart.writersLine.getD s.artist)
+    copyright := trim (s.chart.copyright.getD notStated)
     number := s.chart.number <|> foundNumber s.printed
     chart := s.chart }
 
 /-- `SavedState.song(from:)`. -/
 def Server.song (d : Server) : Song :=
   Song.made d.title (if d.artist = [] then d.writers else d.artist)
-    ([d.writers, d.copyright].filter (· ≠ []) ++ (d.number.map numberLine).toList) d.chart
+    ([d.writers, d.copyright].filter (fun line => line ≠ [] ∧ line ≠ notStated) ++ (d.number.map numberLine).toList) d.chart
 
 /-- What the person types in the editor; `none` is a field they leave alone. -/
 structure Change where
@@ -369,6 +366,7 @@ inductive Step where
   | saved
   /-- Written to the phone's own file and opened again. -/
   | reopened
+  /-- Saved in the editor. Save as a new song is an edit too, of the song that was opened (`SongEditorDraft.songAgain`). -/
   | edited (change : Change)
   /-- An older version put back, or a chart changed in Edit chart, by its credit lines. -/
   | chart (directives : List Text)

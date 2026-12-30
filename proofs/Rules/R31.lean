@@ -449,7 +449,7 @@ theorem sound {s : Song} (h : InLibrary s) : s.Sound := by
 theorem after_keeps {s : Song} (h : s.Sound) {step : Step} {credit : Credit} (same : step.changes credit = false) :
     covers ((s.after step).chart.names credit) (s.chart.names credit) = true := by
   cases step with
-  | saved => have := settled_keeps ([s.sent.writers, s.sent.copyright].filter (· ≠ []) ++ (s.sent.number.map numberLine).toList) s.chart false credit
+  | saved => have := settled_keeps ([s.sent.writers, s.sent.copyright].filter (fun line => line ≠ [] ∧ line ≠ notStated) ++ (s.sent.number.map numberLine).toList) s.chart false credit
              rwa [h.plain] at this
   | reopened => have := settled_keeps s.printed s.chart s.songbook credit; rwa [h.plain] at this
   | edited change =>

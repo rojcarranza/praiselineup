@@ -106,7 +106,7 @@ struct SongCreditsTests {
 
     // MARK: What the server leaves out comes back from the chart
 
-    /// The server keeps one writers field: `SavedState.songBody` sends the lyricist of a song that names both.
+    /// The server keeps one writers field: older versions of the app sent it the lyricist of a song that names both.
     @Test func aWriterOnlyTheChartNamesIsPrintedAgain() {
         let chart = "{title: Holy}\n{composer: Jane Writer}\n{lyricist: John Poet}\n{copyright: © 2024 Example Music}\n\n[D]Holy\n"
         let back = Self.song(["John Poet", "© 2024 Example Music"], chart: chart)
@@ -114,7 +114,7 @@ struct SongCreditsTests {
         #expect(back.chordPro == chart, "a chart that names every writer is left as it was")
     }
 
-    /// A song saved with no copyright line sends its last credit line in that field.
+    /// Older versions of the app sent the last credit line of a song with no copyright line in that field.
     @Test func aWriterSentAsTheCopyrightLineIsPrintedOnce() {
         #expect(Self.song(["Jane Writer", "Jane Writer"], chart: "{title: Holy}\n{artist: Jane Writer}\n\n[D]Holy\n").credits == ["Jane Writer"])
     }

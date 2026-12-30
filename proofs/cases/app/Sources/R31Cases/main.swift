@@ -66,6 +66,7 @@ func saved(_ song: Song) -> Song {
         values("copyright", items).first.map { draft.copyright = $0 }
         values("number", items).first.map { draft.ccli = $0 }
         return draft.song(existing: song, id: song.id)
+    case "again": return SongEditorDraft(song: song).songAgain(of: song, id: UUID().uuidString)
     case "chart": next.chordPro = chart(song.title, items)
     case "mix":
         var other = made(Array(words.dropFirst(2)))
