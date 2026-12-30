@@ -16250,6 +16250,16 @@
         }
       }
     },
+    "The song you opened is no longer in the library, and you cannot add songs to its group. A group's songs stay in that group.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het nummer dat je opende staat niet meer in de bibliotheek, en je kunt geen nummers toevoegen aan die groep. De nummers van een groep blijven in die groep."
+          }
+        }
+      }
+    },
     "The song you opened is no longer in the library. Saving makes a new song.": {
       "localizations": {
         "nl": {

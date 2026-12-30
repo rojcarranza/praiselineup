@@ -300,6 +300,7 @@ ListenStripUITests/testTurnedSidewaysAControlOutOfSightTakesNoTap	9	-
 ListenStripUITests/testTurnedSidewaysEveryChordStillClearsTheStrip	36	41
 ListenStripUITests/testTurnedSidewaysTheDrummersPanelOpensWholeOverTheChart	25	-
 LostGroupFormUITests/testADateBegunForALostGroupReachesNoOtherGroup	51	51
+LostGroupFormUITests/testAGroupSongRemovedUnderTheEditorIsSavedInNoOtherLibrary	58	60
 LostGroupFormUITests/testAPostBegunForALostGroupReachesNoOtherGroup	49	81	on the iPad XCTest waits 60 s for an animation to end when the app comes back and the form goes with its page
 LostGroupFormUITests/testAnEventBegunForALostGroupReachesNoOtherGroup	50	51
 LostGroupFormUITests/testLeavingALostGroupLeavesNoOtherGroup	50	49

@@ -5,8 +5,7 @@ R17: A song in a group's library stays in that group: it is never copied to a pe
 another group or the Songbook.
 
 Whoever the person is, and in whatever order they do the actions of Rules/Songs.lean, a song with
-words of a group's song is a song of that group. That file says what is no action there, such as a save
-from the song editor, which does not keep the rule yet (docs/PRD.md section 6.6, rule 2).
+words of a group's song is a song of that group. That file says what is no action there.
 The phone may start in any state where the rule holds, such as one the server filled. A mix saved
 across groups before Combine songs kept them apart is no such state: nothing here finds it.
 -/

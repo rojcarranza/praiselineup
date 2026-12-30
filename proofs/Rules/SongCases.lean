@@ -68,6 +68,8 @@ def readAction (phone : Phone) (words : List String) : Option Action :=
   | ["pick", s, g] => do return .copySongbook (← readSong phone s) (← readGroup g)
   | ["change", s] => (readSong phone s).map .change
   | ["delete", s] => (readSong phone s).map .delete
+  | ["again", s] => (readSong phone s).map (.saveAgain · true)
+  | ["again", s, "demoted"] => (readSong phone s).map (.saveAgain · false)
   | _ => none
 
 def Song.row (p : Person) (phone : Phone) (s : Song) : String :=

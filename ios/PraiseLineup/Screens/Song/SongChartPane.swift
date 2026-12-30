@@ -331,7 +331,7 @@ struct SongChartPane: View {
                             keepHelpInView()
                         }
                     if edit.scope == .all, typeSize.isAccessibilitySize { SongTeamTools(song: song, edit: edit, model: model, context: context) }
-                    ChartBehindBanner(edit: edit, store: store)
+                    ChartBehindBanner(edit: edit, store: store, canSaveAsNew: model.canSaveAsNew(in: store))
                 }
                 .padding(.top, 6).padding(.bottom, 4)
             } else if let notice = prefs.markNotice {

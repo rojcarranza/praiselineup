@@ -1,5 +1,6 @@
 // `LostGroupFormUITests` begins a post, a church event, a date and a Leave for one group, has the group's leader remove the person before Save, and
-// reads from the server what the group the app opened next was given. Against the local server (`ios/Tools/with_local_server.sh`).
+// reads from the server what the group the app opened next was given. It also takes away Ruth's role and the song she has in the song editor,
+// and checks that she is offered no other library for it. Against the local server (`ios/Tools/with_local_server.sh`).
 
 import XCTest
 
@@ -66,6 +67,17 @@ final class LostGroupFormUITests: UITestCase {
         guard let folder = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"], !folder.isEmpty else { return }
         try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
+    }
+
+    /// An alert exists before it has come up whole, so the picture kept is the first that the next one matches.
+    private func shootAtRest(_ name: String) {
+        var last = Data()
+        for _ in 0..<20 {
+            let now = XCUIScreen.main.screenshot().pngRepresentation
+            if now == last { break }
+            last = now
+        }
+        shoot(name)
     }
 
     private func waited(_ element: XCUIElement, _ message: String, within timeout: TimeInterval = 10, line: UInt = #line) -> XCUIElement {
@@ -189,5 +201,47 @@ final class LostGroupFormUITests: UITestCase {
         shoot("leave-after-tap")
         let mine = try XCTUnwrap(requests.change("GET", "churches", token: ruth) as? [[String: Any]])
         XCTAssertTrue(mine.contains { ($0["id"] as? String)?.lowercased() == newLife.id.lowercased() }, "Ruth was taken out of New Life Church")
+    }
+
+    /// Intent: "When a group's song is removed while a leader of several groups edits it, saving it again as a new song never puts the group's
+    /// words in Mine or another group." Ruth no longer leads Riverside by the time she saves, so the app says why there is nowhere to save it.
+    func testAGroupSongRemovedUnderTheEditorIsSavedInNoOtherLibrary() throws {
+        let songs = "churches/\(riverside.id)/songs"
+        let made = try requests.change(
+            "POST", songs, token: admin,
+            body: [
+                "title": "Evening Hymn", "writers": "John Newton", "copyright": "Public domain", "key": "G", "tempo": 72, "timeSignature": "3/4",
+                "chordpro": "{title: Evening Hymn}\n{key: G}\n\n{start_of_verse: Verse 1}\nA[G]bide with [G7]me\n{end_of_verse}",
+            ])
+        let song = try XCTUnwrap((made as? [String: Any])?["id"] as? String)
+        let app = try open(riverside)
+        app.section("Library").tap()
+        waited(app.descendants(matching: .any)["library-\(riverside.id.uppercased())"].firstMatch, "the Library lists Riverside", within: 20).tap()
+        let hymns = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song-' AND label CONTAINS 'Evening Hymn'"))
+        waited(hymns.firstMatch, "the Library lists Riverside's hymn", within: 30).tap()
+        _ = waited(app.buttons["Edit chart"], "the hymn opens", within: 20)
+        app.openTextEditor()
+        let chart = waited(app.textViews["chart-editor"], "the song editor opens")
+        // Below the last line, so the words go after it.
+        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+        chart.typeText("Zz")
+        shoot("song-begun")
+
+        try requests.change("PATCH", "churches/\(riverside.id)/members/\(ruthID)", token: admin, body: ["role": "member"])
+        try requests.change("DELETE", "\(songs)/\(song)", token: admin)
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended, "the app is left")
+        app.activate()
+        app.waitForSyncRound()
+        app.buttons["Save"].firstMatch.tap()
+        let removed = waited(app.alerts["This song was removed"], "Save says the song was removed")
+        shootAtRest("song-removed")
+        XCTAssertFalse(removed.buttons["Save as a new song"].exists, "Ruth is offered another library for Riverside's hymn")
+        removed.buttons["Keep editing"].tap()
+        XCTAssertTrue((chart.value as? String ?? "").contains("Zz"), "what Ruth typed is still in the editor")
+        for group in [newLife!, riverside!, wanderers!] {
+            let titles = try rows("churches/\(group.id)/songs").filter { $0["archived"] as? Bool != true }.compactMap { $0["title"] as? String }
+            XCTAssertFalse(titles.contains("Evening Hymn"), "\(group.page) holds the hymn")
+        }
     }
 }

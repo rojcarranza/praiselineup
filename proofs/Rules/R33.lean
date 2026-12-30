@@ -24,6 +24,13 @@ theorem saved_catalog (p : Person) (phone : Phone) (sources : List Song) (target
 
 theorem catalog_fixed (p : Person) (phone : Phone) : mayChange p phone .catalog = false := rfl
 
+theorem without_catalog (p : Person) (phone : Phone) (song : Nat) :
+    catalogOf (phone.without p song) = catalogOf phone := by
+  simp only [Phone.without, catalogOf, List.filter_filter]
+  apply List.filter_congr
+  intro s _
+  by_cases c : s.library = .catalog <;> simp [c, catalog_fixed]
+
 theorem step_catalog (p : Person) (phone : Phone) (action : Action) :
     catalogOf (step p phone action) = catalogOf phone := by
   cases action with
@@ -58,11 +65,18 @@ theorem step_catalog (p : Person) (phone : Phone) (action : Action) :
       by_cases c : s.library = .catalog
       · simp [c, catalog_fixed, later]
       · by_cases h : s.id = song ∧ mayChange p phone s.library <;> simp [c, h, later]
-  | delete song =>
-    simp only [step, catalogOf, List.filter_filter]
-    apply List.filter_congr
-    intro s _
-    by_cases c : s.library = .catalog <;> simp [c, catalog_fixed]
+  | delete song => exact without_catalog p phone song
+  | saveAgain song leads =>
+    simp only [step]
+    split
+    · split
+      · split
+        · split
+          · exact (saved_catalog ..).trans (without_catalog ..)
+          · exact without_catalog ..
+        · exact (saved_catalog ..).trans (without_catalog ..)
+      · rfl
+    · rfl
 
 theorem run_catalog (p : Person) (actions : List Action) :
     ∀ phone, catalogOf (run p phone actions) = catalogOf phone := by

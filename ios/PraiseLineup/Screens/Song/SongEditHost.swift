@@ -1,6 +1,15 @@
 import Domain
 import SwiftUI
 
+/// What both editors say of a song that left the library while they had it open.
+enum RemovedSongWords {
+    static func message(canSave: Bool) -> String {
+        canSave
+            ? String(localized: "The song you opened is no longer in the library. Saving makes a new song.")
+            : String(localized: "The song you opened is no longer in the library, and you cannot add songs to its group. A group's songs stay in that group.")
+    }
+}
+
 /// What Edit chart asks of the page around the chart: its title and its way out (Done, which has the app's root ask about unsaved changes,
 /// `SaveQuestion`), the question whether a deleted song's change becomes a new song, and the text editor Edit as text opens. Owns whether
 /// that editor is shown.
@@ -32,14 +41,16 @@ struct SongEditHost: ViewModifier {
                 gate.saveQuestion.handle(.pageIsDone)
             }
             .alert("This song was removed", isPresented: Binding(get: { model.askingAsNew || (asking && gone) }, set: { if !$0 { keepEditing() } })) {
-                Button("Save as a new song") {
-                    let leaves = model.leaving != nil
-                    if model.saveAsNew(in: click.store), leaves { finishLeaving() }
+                if model.canSaveAsNew(in: click.store) {
+                    Button("Save as a new song") {
+                        let leaves = model.leaving != nil
+                        if model.saveAsNew(in: click.store), leaves { finishLeaving() }
+                    }
                 }
                 if asking { Button("Discard changes", role: .destructive) { finishLeaving() } }
                 Button("Keep editing", role: .cancel) { keepEditing() }
             } message: {
-                Text("The song you opened is no longer in the library. Saving makes a new song.")
+                Text(verbatim: RemovedSongWords.message(canSave: model.canSaveAsNew(in: click.store)))
             }
             // Without unsaved changes there is nothing to ask: Done or Edit as text goes straight out.
             .onChange(of: model.leaving) { _, how in
