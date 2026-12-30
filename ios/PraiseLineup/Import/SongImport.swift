@@ -228,7 +228,7 @@ extension SongImport {
         var problems = reading.problems
         if reading.hasChart { problems.removeAll { $0.hasPrefix(ImportProblem.noKeyLine) } }
         var c = ImportCandidate(
-            url: url, kind: .songSelectPDF, title: reading.title.map(GodRule.text), writers: reading.writers,
+            url: url, kind: .songSelectPDF, title: reading.title.map(GodRule.text), writers: reading.allWriters,
             key: reading.writtenKey ?? (reading.hasChart ? reading.firstChordKey : nil),
             tempo: reading.tempo, time: reading.time, ccliNumber: reading.ccliNumber,
             sectionCount: reading.sections.count, chordCount: reading.chordCount, problems: problems)
@@ -239,23 +239,25 @@ extension SongImport {
     /// The song a complete reading saves: ChordPro with the credits as directives, one id per CCLI number.
     static func song(from reading: SongSelectReading) -> Song? {
         guard let title = reading.title, let writtenKey = reading.writtenKey ?? (reading.hasChart ? reading.firstChordKey : nil) else { return nil }
-        var chart = ChordProSong(sections: reading.sections)
+        var chart = ChordProSong(meta: reading.namedHeaders, sections: reading.sections)
         chart.meta["title"] = title
         if !reading.writers.isEmpty { chart.meta["artist"] = reading.writers.joined(separator: ", ") }
         chart.meta["key"] = writtenKey
-        if let tempo = reading.tempo { chart.meta["tempo"] = String(tempo) }
+        if let tempo = reading.writtenTempo { chart.meta["tempo"] = tempo }
         if let time = reading.time { chart.meta["time"] = time }
         if !reading.copyright.isEmpty { chart.meta["copyright"] = reading.copyright.joined(separator: " | ") }
         if let ccli = reading.ccliNumber { chart.meta["ccli"] = ccli }
         var credits: [String] = []
         if !reading.writers.isEmpty { credits.append(reading.writers.joined(separator: " | ")) }
+        if let composer = reading.namedHeaders["composer"] { credits.append("Music: \(composer)") }
+        if let lyricist = reading.namedHeaders["lyricist"] { credits.append("Words: \(lyricist)") }
         credits += reading.copyright
         if let ccli = reading.ccliNumber { credits.append("CCLI Song #\(ccli)") }
         if let licence = reading.licence { credits.append(licence) }
         // SongSelect's own sheets are one song per CCLI number; any other sheet is one song per title, as it was before it was read by position.
         return Song(
             id: songID(ccli: reading.sawTerms ? reading.ccliNumber : nil, title: title, prefix: reading.sawTerms ? "pdf" : "cho"), title: title,
-            artist: reading.writers.joined(separator: ", "),
+            artist: reading.writers.isEmpty ? reading.allWriters.first ?? "" : reading.writers.joined(separator: ", "),
             key: libraryKey(writtenKey), time: reading.time ?? "4/4", bpm: reading.tempo ?? 80, credits: credits, chordPro: ChordPro.write(chart))
     }
 

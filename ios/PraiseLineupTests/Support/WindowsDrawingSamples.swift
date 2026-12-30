@@ -13,6 +13,8 @@ struct WindowsDrawingSample {
     var isLetterByLetter = false
     var lineCount = 0
     var picture: UIImage?
+    /// An EMF+ drawing's picture record that is this many bytes long; its first 40 are its header, the last number of which says it is a picture file.
+    var pictureRecordSize: Int?
 
     func data(_ format: Format) -> Data {
         switch format {
@@ -61,6 +63,10 @@ struct WindowsDrawingSample {
                 let box = [Double(run.x) / 20, Double(run.y) / 20, 500, 14].map { Self.le(Int(Float($0).bitPattern)) }.reduce(Data(), +)
                 let head = Self.le(0) + Self.le(0) + Self.le(run.text.utf16.count) + box
                 comment += plus(0x401C, head + Self.wide(run.text))
+            }
+            if let size = pictureRecordSize {
+                let head = [Self.le(0x4008, 2), Self.le(0x500, 2), Self.le(size), Self.le(size - 12), Self.le(0), Self.le(1), Data(count: 16), Self.le(1)]
+                comment += head.reduce(Data(), +).prefix(size)
             }
             comment += plus(0x4002, Data())
             add(70, Self.le(4 + comment.count) + Data("EMF+".utf8) + comment)

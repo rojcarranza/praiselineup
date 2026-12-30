@@ -340,7 +340,7 @@ That replay does not reach the screens' own code: that `ImportReviewScreen`, `So
 R14's replay plays a named set of sheets, not every sheet: what the reader is known to miss is in [TECH-SPEC.md](TECH-SPEC.md), section 15.
 `proofs/cases/R14.sh` then runs the program `SongFileCases`: every form of song (`SongForms`), each as a ChordPro file, chords above words, a Word file, an RTF file and a PDF, whole and cut short at points drawn from a fixed seed.
 A whole file has to read as the song it was made from, and one cut short is refused or keeps every word and chord left in it.
-These files are plain ones the check writes itself, so it does not reach what other programs put around a song: columns, tables, fonts and pictures.
+These files are plain ones the check writes itself, so it does not reach what other programs put around a song: columns, tables, fonts and pictures, or a second line under a PDF's title that no name says what it is, which the reader passes over.
 `proofs/cases/app/` builds the app's own files for the Mac once, through links, and each rule that needs them adds a program of its own there.
 A file the linked folders gain is built with them, so a new type it takes from a screen needs a stand-in in `proofs/cases/app/Sources/PraiseLineup/StandIns.swift`.
 `proofs/cases/app/build.sh` builds it, and in Claude Code's sandbox on a Mac it builds without Swift's own sandbox, since macOS starts none inside another.

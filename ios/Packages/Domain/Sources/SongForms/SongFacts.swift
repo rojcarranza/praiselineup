@@ -7,14 +7,14 @@ import Foundation
 public struct SongFacts: Equatable, Sendable {
     public private(set) var facts: [String] = []
 
-    /// What the form was made with, read from no code of the app.
+    /// What the form was made with. The names it was given are written here as they are, never through the app's readers.
     public init(_ form: SongForm) {
         for header in form.headers.sorted(by: { $0.name < $1.name }) { facts.append("\(header.name): \(Self.plain(header.value))") }
-        for singer in form.singers { facts.append("singer \(singer.name): \(KeyNames.normalized(singer.key))") }
+        for singer in form.singers { facts.append("singer \(singer.name): \(singer.shown)") }
         facts += form.tags.map { "tag \($0)" }
         if let order = form.order { facts.append("order \(order.joined(separator: "; "))") }
         for section in form.sections {
-            facts.append("section \(section.label)")
+            facts.append("section \(section.repeatOf.map { "\($0) again" } ?? section.label ?? "")")
             facts += section.notes.map { "note \($0)" }
             for line in section.lines {
                 add(line.pieces.map { ($0.chord, $0.text) }, beats: line.beats)

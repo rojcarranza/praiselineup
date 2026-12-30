@@ -125,14 +125,19 @@ extension SongImport {
         return "\(prefix)-\(slug.isEmpty ? UUID().uuidString.lowercased() : String(slug.prefix(40)))"
     }
 
+    /// The directive of each header line a sheet prints by name: every one a chart can have, "Original key: E" among them, and other names sheets use.
+    static let printedHeaders: [String: String] = {
+        var known = ["bpm": "tempo", "time signature": "time", "ccli song #": "ccli", "ccli song number": "ccli"]
+        for name in ChordPro.headerNames where name != "title" { known[name.replacingOccurrences(of: "_", with: " ")] = name }
+        return known
+    }()
+
     /// OnSong writes the title on the first line, the artist on the next and "Key: G" style lines after it, with no directives.
     /// A file with no ChordPro directive gets them written in, so one reader takes both.
     static func chordProText(from text: String) -> String {
         let lines = text.components(separatedBy: .newlines)
         if lines.contains(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix("{") }) { return text }
-        // Every header line a chart can have under its own name, "Original key: E" among them, and the other names sheets print.
-        var known = ["bpm": "tempo", "time signature": "time", "ccli song #": "ccli", "ccli song number": "ccli"]
-        for name in ChordPro.headerNames where name != "title" { known[name.replacingOccurrences(of: "_", with: " ")] = name }
+        let known = printedHeaders
         let ignored: Set<String> = ["capo", "flow", "book", "midi", "number", "keywords", "topic", "themes", "tags", "style"]
         func name(of line: String) -> String? {
             guard let colon = line.firstIndex(of: ":"), !line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces).isEmpty else { return nil }

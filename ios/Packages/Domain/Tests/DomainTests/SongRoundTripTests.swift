@@ -27,6 +27,10 @@ struct SongRoundTripTests {
         #expect(chords.contains { $0.hasPrefix("(") } && chords.contains { $0.hasPrefix("/") } && chords.contains("N.C."))
         let missing = ChordKinds.all.map(\.symbol).filter { symbol in !symbol.isEmpty && !chords.contains { $0.contains(symbol) } }
         #expect(missing.isEmpty)
+        let sections = Self.forms.flatMap(\.sections)
+        #expect(sections.contains { $0.repeatOf != nil && !$0.notes.isEmpty })
+        #expect(sections.contains { $0.repeatOf == nil && $0.label == nil })
+        #expect(sections.flatMap(\.lines).contains { $0.isBars })
     }
 
     @Test func aSongOpenedAndSavedWithoutAChangeSaysWhatItSaid() { expectNone(Self.forms.flatMap(SongRoundTrip.saveFaults)) }
@@ -53,9 +57,50 @@ struct SongRoundTripTests {
         ("a tempo that is not a whole number", "{title: Holy}\n{key: D}\n{tempo: 68.5}\n[D]Holy", "{tempo: 68.5}"),
     ])
     func anUnchangedSaveKeeps(_ name: String, _ chart: String, _ line: String) {
-        let song = Song(id: "holy", title: "Holy", artist: "", key: ChordPro.parse(chart).meta["key"]!, time: "4/4", bpm: 72, chordPro: chart)
+        let song = Song(id: "holy", title: "Holy", artist: "", key: ChordPro.parse(chart).meta["key"]!, time: "4/4", bpm: 80, chordPro: chart)
         let saved = SongEditorDraft(song: song).song(existing: song, id: song.id).chordPro
         #expect(saved.components(separatedBy: "\n").contains(line), "\(name): \(saved)")
+    }
+
+    /// Intent: the review of the change above, "a {subtitle} or {tempo: 68.5} line typed into the chart box, or on a page taken in, is lost on
+    /// save", and "a subtitle typed over an old one saves the old one".
+    @Test func aHeaderLineTypedOrReadFromAPageIsSaved() {
+        let typed = "{title: Holy}\n{subtitle: Evening hymn}\n{original_key: Db}\n{tempo: 68.5}\n[G]Holy"
+        func headers(_ draft: SongEditorDraft, _ existing: Song? = nil) -> [String: String] { draft.song(existing: existing, id: "holy").chart.meta }
+
+        var new = SongEditorDraft()
+        new.text = typed
+        new.textChanged()
+        #expect(headers(new)["subtitle"] == "Evening hymn" && headers(new)["original_key"] == "Db" && headers(new)["tempo"] == "68.5")
+
+        let chart = "{title: Holy}\n{subtitle: Morning hymn}\n{key: G}\n[G]Holy"
+        let song = Song(id: "holy", title: "Holy", artist: "", key: "G", time: "4/4", bpm: 80, chordPro: chart)
+        var opened = SongEditorDraft(song: song)
+        opened.text = "{subtitle: Evening hymn}\n" + opened.text
+        opened.textChanged()
+        #expect(headers(opened, song)["subtitle"] == "Evening hymn")
+
+        var page = SongEditorDraft()
+        page.text = "https://chords.example/holy"
+        page.fill(
+            from: Song(id: "page", title: "Holy", artist: "", key: "G", time: "4/4", bpm: 80, chordPro: typed), replacing: "https://chords.example/holy")
+        #expect(headers(page)["subtitle"] == "Evening hymn" && headers(page)["original_key"] == "Db" && headers(page)["tempo"] == "68.5")
+    }
+
+    /// Intent: the same review: after a tempo is saved for the team, which leaves the chart alone, an editor save writes the song's tempo, not the
+    /// chart's old line.
+    @Test func aLineTheSongNoLongerFollowsIsWrittenAnew() {
+        let chart = "{title: Holy}\n{key: G}\n{tempo: 72}\n{time: 3/4}\n[G]Holy"
+        let song = Song(id: "holy", title: "Holy", artist: "", key: "A", time: "4/4", bpm: 90, chordPro: chart)
+        let meta = SongEditorDraft(song: song).song(existing: song, id: song.id).chart.meta
+        #expect(meta["tempo"] == "90" && meta["time"] == "4/4" && meta["key"] == "A")
+    }
+
+    /// Intent: the same review: an openly licensed song shared as text from a date names its chords as charts do, "D#/G", not "D#/F##".
+    @Test func aSharedTextHasPlainChordNames() {
+        let chart = "{title: Holy}\n{key: G}\n[E/G#]Holy, [(D)]holy [N.C.]still"
+        let song = Song(id: "holy", title: "Holy", artist: "", key: "G", time: "4/4", bpm: 80, chordPro: chart)
+        #expect(song.played(in: "F♯").sharedText.contains("[D#/G]Holy, [(C#)]holy [N.C.]still"))
     }
 
     /// A chord moves whole: its brackets, its bass and an altered note after its root, and to the name its own key gives it.

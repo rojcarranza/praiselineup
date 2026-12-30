@@ -224,7 +224,7 @@ public enum SectionKind: Hashable, Sendable {
 
 public struct ChartSectionModel: Hashable, Sendable {
     public var label: String?
-    /// A `{comment}` right after the section starts: "build".
+    /// A `{comment}` right after the section starts, "build", or one right before a repeat.
     public var note: String?
     public var lines: [ChartLineModel] = []
     /// Set for a `{chorus: Verse 1}` reference, shown as "Verse 1 again" instead of lines.
@@ -578,7 +578,8 @@ public enum ChordPro: Sendable {
                 }
                 if name == "chorus" {
                     close()
-                    song.sections.append(ChartSectionModel(repeatOf: arg ?? "Chorus"))
+                    song.sections.append(ChartSectionModel(note: between, repeatOf: arg ?? "Chorus"))
+                    between = nil
                     sources.append([])
                     continue
                 }
@@ -601,8 +602,8 @@ public enum ChordPro: Sendable {
             currentSources.append(index)
         }
         close()
-        // Comments after the last section stay with the last words of the song.
-        if let s = song.sections.lastIndex(where: { $0.repeatOf == nil }), let between {
+        // Comments after the last section stay with the last words of the song, or with the repeat it ends on.
+        if let s = song.sections.indices.last, let between {
             if let l = song.sections[s].lines.indices.last {
                 song.sections[s].lines[l].note = joined(song.sections[s].lines[l].note, between)
             } else {
@@ -720,20 +721,22 @@ public enum ChordPro: Sendable {
         if !out.isEmpty { out.append("") }
         for section in song.sections {
             if let again = section.repeatOf {
+                if let note = section.note { out.append("{comment: \(note)}") }
                 out.append("{chorus: \(again)}")
                 out.append("")
                 continue
             }
             let lower = section.label?.lowercased() ?? ""
             let kind = lower.hasPrefix("chorus") ? "chorus" : lower.hasPrefix("bridge") ? "bridge" : "verse"
-            out.append(section.label.map { "{start_of_\(kind): \($0)}" } ?? "{start_of_\(kind)}")
+            // A section without a name stands between blank lines alone: `{start_of_verse}` would read back as one named Verse.
+            if let label = section.label { out.append("{start_of_\(kind): \(label)}") }
             if let note = section.note { out.append("{comment: \(note)}") }
             for line in section.lines {
                 out.append(line.chordPro)
                 if let beats = line.beats { out.append("{\(beatsDirective): \(beats.map(String.init).joined(separator: " "))}") }
                 if let note = line.note { out.append("{comment: \(note)}") }
             }
-            out.append("{end_of_\(kind)}")
+            if section.label != nil { out.append("{end_of_\(kind)}") }
             out.append("")
         }
         return out.joined(separator: "\n").trimmingCharacters(in: .newlines) + "\n"
@@ -764,6 +767,18 @@ public enum ChordPro: Sendable {
     /// One written chord moved, in ASCII ChordPro spelling; text that is not a chord ("N.C.") stays as it is.
     public static func transposed(chord: String, by t: Transposition) -> String {
         Chord.moved(chord, by: t, ascii: true)
+    }
+
+    /// `text` with each bracketed chord under the name charts print, "D#/G" for "D#/F##", and nothing else changed.
+    public static func plainlyNamed(_ text: String) -> String {
+        let (lines, separators) = rawLines(text)
+        let named = lines.map { line -> String in
+            guard directive(line) == nil else { return line }
+            var model = ChartLineModel(line)
+            for i in model.segments.indices { model.segments[i].chord = model.segments[i].chord.map { transposed(chord: $0, by: .identity) } }
+            return model.chordPro
+        }
+        return joining(named, separators)
     }
 }
 

@@ -16,14 +16,17 @@ enum SongFile: String, CaseIterable {
         }
     }
 
-    /// The song as this kind of file says it. A printed sheet has no line for a song's notes, singers, tags, beats and order. The reader of PDF
-    /// sheets knows only the header lines such sheets have, and a tempo in whole beats.
+    /// The song as this kind of file says it. A printed sheet has no line for a song's notes, singers, tags, beats and order. In
+    /// chords above words a section's name with nothing under it stays a name; the PDF reader takes it for that section played again.
     func said(of form: SongForm) -> SongForm {
         guard self != .chordPro else { return form }
         var sheet = form.printed
-        if self == .pdf {
-            sheet.headers.removeAll { header in
-                !["title", "artist", "copyright", "ccli", "key", "tempo", "time"].contains(header.name) || header.name == "tempo" && Int(header.value) == nil
+        if self != .pdf {
+            for s in sheet.sections.indices {
+                guard let played = sheet.sections[s].repeatOf else { continue }
+                sheet.sections[s].label = played
+                sheet.sections[s].repeatOf = nil
+                sheet.sections[s].notes = []
             }
         }
         return sheet
@@ -36,15 +39,17 @@ enum SongFile: String, CaseIterable {
         case .chordPro: return form.chordPro
         case .sheet, .word, .rtf: return form.chordsAboveWords
         case .pdf:
-            // As such sheets have them: the writers under the title, then the facts, in one row as SongSelect prints them or a line each, and the
-            // credits at the foot.
+            // As such sheets have them: the writers under the title, then the other header lines by name and the facts, in one row as SongSelect prints
+            // them or a line each, and the credits at the foot.
             let isRow = form.number.isMultiple(of: 2)
             var facts = [("key", "Key"), ("tempo", "Tempo"), ("time", "Time")].compactMap { name, printed in
                 form.value(name).map { printed + (isRow ? " - " : ": ") + $0 }
             }
             if isRow { facts = [facts.joined(separator: " | ")] }
+            let named = form.headers.filter { ["subtitle", "composer", "lyricist", "original_key"].contains($0.name) }
+                .map { "\($0.name.replacingOccurrences(of: "_", with: " ").capitalized): \($0.value)" }
             let foot = [form.value("ccli").map { "CCLI Song # \($0)" }, form.value("copyright")].compactMap(\.self)
-            return ([form.title] + [form.value("artist")].compactMap(\.self) + facts + form.chartAboveWords + [""] + foot).joined(separator: "\n")
+            return ([form.title] + [form.value("artist")].compactMap(\.self) + named + facts + form.chartAboveWords + [""] + foot).joined(separator: "\n")
         }
     }
 

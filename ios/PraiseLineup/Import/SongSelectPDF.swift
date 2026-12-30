@@ -19,8 +19,12 @@ struct SongSelectReading {
     var writers: [String] = []
     /// The key as the sheet prints it: "E", "Bb", "C#m".
     var writtenKey: String?
-    var tempo: Int?
+    /// The tempo as the sheet prints it: "125", "68.5", "ca. 80".
+    var writtenTempo: String?
+    var tempo: Int? { writtenTempo.flatMap(Double.init).flatMap { Int(exactly: $0.rounded(.towardZero)) } }
     var time: String?
+    /// The header lines the sheet prints by name that have no place of their own above, such as "Subtitle: Evening hymn", by directive.
+    var namedHeaders: [String: String] = [:]
     /// The copyright line or lines under the song.
     var copyright: [String] = []
     var ccliNumber: String?
@@ -47,6 +51,8 @@ struct SongSelectReading {
     /// Pages of other sheets after the song: the same song printed again in another key, or another song.
     var pagesOfOthers: Set<Int> = []
 
+    /// The writers under the title, then those the sheet names as composer and lyricist.
+    var allWriters: [String] { writers + [namedHeaders["composer"], namedHeaders["lyricist"]].compactMap(\.self) }
     var chordCount: Int { sections.reduce(0) { $0 + $1.lines.reduce(0) { $0 + $1.segments.filter { $0.chord != nil }.count } } }
     var isComplete: Bool { problems.isEmpty }
     /// True when the sheet has a title and chords, whether or not it is SongSelect's.
@@ -272,7 +278,7 @@ enum SongSelectPDF {
 
     /// "\b" would not do for the end of the name: none stands after "F#", which then reads as "F".
     static let keyPattern = try! NSRegularExpression(pattern: #"Key\s*[-:–]\s*([A-G](?:#|b|♯|♭)?m?)(?![\w#♯♭])"#)
-    static let tempoPattern = try! NSRegularExpression(pattern: #"Tempo\s*[-:–]\s*(\d+)"#)
+    static let tempoPattern = try! NSRegularExpression(pattern: #"(?:Tempo|BPM)\s*[-:–]\s*((?!Time|Key)[^\d|]{0,12}\d+(?:\.\d+)?)"#)
     static let timePattern = try! NSRegularExpression(pattern: #"Time\s*[-:–]\s*(\d+/\d+)"#)
     static let ccliPattern = try! NSRegularExpression(pattern: #"CCLI[ -](?:Song|Lied)\s*(?:#|No\.?|Nr\.?)\s*(\d+)"#)
     /// A footer line that ends inside the CCLI phrase, which carries on in the next line.
@@ -339,7 +345,7 @@ enum SongSelectPDF {
             if text.unicodeScalars.allSatisfy({ $0 == "\u{FFFC}" || $0.properties.isWhitespace }) { continue }
             if isFactsRun(text) {
                 if reading.writtenKey == nil { reading.writtenKey = capture(keyPattern, in: text) }
-                if reading.tempo == nil { reading.tempo = capture(tempoPattern, in: text).flatMap(Int.init) }
+                if reading.writtenTempo == nil { reading.writtenTempo = capture(tempoPattern, in: text) }
                 if reading.time == nil { reading.time = capture(timePattern, in: text) }
                 factsY = max(factsY ?? run.minY, run.minY)
                 continue
@@ -436,6 +442,14 @@ enum SongSelectPDF {
                     if reading.title == nil, let first = line.first, first.size >= titleSize - 0.5 {
                         reading.title = text
                         titleFamily = family
+                        continue
+                    }
+                    if reading.title != nil, let colon = text.firstIndex(of: ":"),
+                        let name = SongImport.printedHeaders[text[..<colon].lowercased().trimmingCharacters(in: .whitespaces)],
+                        ["subtitle", "composer", "lyricist", "original_key"].contains(name),
+                        case let value = text[text.index(after: colon)...].trimmingCharacters(in: .whitespaces), !value.isEmpty
+                    {
+                        reading.namedHeaders[name] = value
                         continue
                     }
                     // The artist: the line under the title, above or just under the facts line.
@@ -680,16 +694,17 @@ enum SongSelectPDF {
         mutating func chords(_ tokens: [ChordToken], size: CGFloat, y: CGFloat) {
             flush()
             chordLines += 1
+            let isChord = { (token: ChordToken) in SongSelectPDF.isChord(token.text) || token.text == "N.C." }
             // A bar row writes only its chords; any other row keeps every token but its dashes.
             let isBarRow = tokens.contains(where: { SongSelectPDF.isBarMark($0.text) })
-            let kept = isBarRow ? tokens.filter { SongSelectPDF.isChord($0.text) } : tokens.filter { !["-", "–", "—"].contains($0.text) }
+            let kept = isBarRow ? tokens.filter(isChord) : tokens.filter { !["-", "–", "—"].contains($0.text) }
             for token in kept {
                 if token.isUnsure { unsureKept.insert(chordsKept) }
                 chordsKept += 1
             }
             if isBarRow {
                 // A bar row, "C / / / | Dsus / D / |", stands on its own line: its chords on their beats, never over the lyric below.
-                let written = tokens.map { SongSelectPDF.isChord($0.text) ? "[\($0.text)]" : $0.text }.joined(separator: " ")
+                let written = tokens.map { isChord($0) ? "[\($0.text)]" : $0.text }.joined(separator: " ")
                 current.lines.append(ChartLineModel(written))
                 return
             }

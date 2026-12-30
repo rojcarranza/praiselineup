@@ -85,4 +85,11 @@ struct WindowsDrawingTests {
             expect(try imported(whole.prefix(left), format, in: .word), isSaved: false, "\(left) of \(whole.count) bytes")
         }
     }
+
+    /// Intent: the review of this reader: a picture record that ends inside its own header stopped the app; "a damaged one is named".
+    @Test(arguments: [16, 36, 38, 39, 40])
+    func aFileWhosePictureRecordEndsTooSoonIsNamedAndNotSaved(_ size: Int) throws {
+        let drawing = WindowsDrawingSample(text: "Grace Church", pictureRecordSize: size).data(.emfPlus)
+        expect(try imported(drawing, .emfPlus, in: .word), isSaved: false, "a picture record of \(size) bytes")
+    }
 }

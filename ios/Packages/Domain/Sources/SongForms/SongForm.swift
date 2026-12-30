@@ -14,6 +14,8 @@ public struct SongForm: Sendable {
 
     public struct Line: Hashable, Sendable {
         public var pieces: [Piece]
+        /// A row of bars, "| [G] / / / | [C] / / / |", whose words are its bar lines and held beats.
+        public var isBars = false
         public var beats: [Int]?
         public var notes: [String] = []
         public var words: String { pieces.map(\.text).joined() }
@@ -21,11 +23,14 @@ public struct SongForm: Sendable {
     }
 
     public struct Section: Hashable, Sendable {
-        public var label: String
+        /// nil for words under no name.
+        public var label: String?
         /// The section's directive, "verse" in `{start_of_verse}`.
-        public var kind: String
+        public var kind = "verse"
+        /// The section played again here, "Verse 1" in `{chorus: Verse 1}`: it has no lines of its own.
+        public var repeatOf: String?
         public var notes: [String] = []
-        public var lines: [Line]
+        public var lines: [Line] = []
     }
 
     /// A header line, by the name `ChordPro.metaDirectives` reads it under.
@@ -36,7 +41,8 @@ public struct SongForm: Sendable {
 
     public var number: Int
     public var headers: [Header]
-    public var singers: [(name: String, key: String)] = []
+    /// Each singer's key as the file writes it, and the app's name for it.
+    public var singers: [(name: String, key: String, shown: String)] = []
     public var tags: [String] = []
     public var order: [String]?
     public var sections: [Section]
@@ -52,11 +58,14 @@ public struct SongForm: Sendable {
     /// The names of the header lines the app reads, each once.
     public static let headerNames = Set(ChordPro.metaDirectives.values).sorted()
     /// Every key under each name a file gives it: "D♭", "Db" and "C#", "C♯m" and "Dbm".
-    public static let keys: [String] = (KeyNames.all + KeyNames.minor).flatMap { key -> [String] in
+    public static let keys: [String] = keyNames.flatMap(\.written)
+    /// Each key the app shows with the names a file gives it, the app's own first.
+    private static let keyNames: [(shown: String, written: [String])] = (KeyNames.all + KeyNames.minor).map { key in
         let (note, mode) = Note.parse(key)!
         let others = NoteLetter.allCases.flatMap { letter in (-1...1).map { Note(letter: letter, accidental: $0) } }
             .filter { $0.pitchClass == note.pitchClass && $0 != note && $0.simplified == $0 }
-        return [key] + (note.accidental == 0 ? [] : [note.name(ascii: true) + mode]) + others.map { $0.name(ascii: true) + mode }
+        let written = [key] + (note.accidental == 0 ? [] : [note.name(ascii: true) + mode]) + others.map { $0.name(ascii: true) + mode }
+        return (key, written)
     }
 
     /// Enough songs that each header line, key name and chord kind has a song that is sure to hold it.
@@ -94,7 +103,10 @@ public struct SongForm: Sendable {
                 }
             headers.append(Header(name: name, value: value))
         }
-        if Bool.random(using: &random) { singers = [("Anna Visser", KeyNames.names(like: key).randomElement(using: &random)!), ("Ruth", key)] }
+        if Bool.random(using: &random) {
+            let sung = [("Anna Visser", Self.keys.filter { KeyNames.isMinor($0) == KeyNames.isMinor(key) }.randomElement(using: &random)!), ("Ruth", key)]
+            singers = sung.map { name, key in (name, key, Self.keyNames.first { $0.written.contains(key) }!.shown) }
+        }
         if Bool.random(using: &random) { tags = ["Communion", "Fast"] }
 
         let tonic = Note.parse(key)!.note
@@ -120,6 +132,15 @@ public struct SongForm: Sendable {
             let isPlayed = kind == "intro" || kind == "outro"
             let lines = (0..<Int.random(in: 1...3, using: &random)).map { _ -> Line in
                 var pieces: [Piece] = []
+                if Int.random(in: 0..<(isPlayed ? 2 : 6), using: &random) == 0 {
+                    pieces = [Piece(chord: nil, text: "| ")]
+                    for _ in 0..<Int.random(in: 2...4, using: &random) {
+                        made += 1
+                        pieces.append(Piece(chord: chord(made, &random), text: " / / / | "))
+                    }
+                    pieces[pieces.count - 1].text.removeLast()
+                    return Line(pieces: pieces, isBars: true, notes: Self.notes(&random))
+                }
                 for at in 0..<Int.random(in: 2...4, using: &random) {
                     made += 1
                     let name = chord(made, &random)
@@ -142,7 +163,16 @@ public struct SongForm: Sendable {
             let sung = isPlayed || Bool.random(using: &random) ? [] : [Line(pieces: [Piece(chord: nil, text: phrase(4, &random))])]
             return Section(label: label, kind: kind, notes: Self.notes(&random), lines: lines + sung)
         }
-        if Bool.random(using: &random) { order = sections.map(\.label) + [sections[0].label] }
+        if Bool.random(using: &random) { order = sections.compactMap(\.label) + [sections[0].label!] }
+        if Int.random(in: 0..<3, using: &random) == 0 {
+            let line = Line(pieces: [Piece(chord: chord(made, &random), text: phrase(5, &random))])
+            sections.insert(Section(notes: Self.notes(&random), lines: [line]), at: Int.random(in: 0...sections.count, using: &random))
+        }
+        for _ in 0..<Int.random(in: 0...3, using: &random) {
+            let at = Int.random(in: 1...sections.count, using: &random)
+            guard let again = sections[..<at].compactMap(\.label).randomElement(using: &random) else { continue }
+            sections.insert(Section(repeatOf: again, notes: Self.notes(&random)), at: at)
+        }
     }
 
     /// No note, one, or two at one place, as a chart with "softly" and "keys only" over the same line has.
@@ -158,22 +188,36 @@ public struct SongForm: Sendable {
         out += singers.map { "{x_singer_key: \($0.name): \($0.key)}" }
         out += tags.map { "{tag: \($0)}" }
         if let order { out.append("{x_order: \(order.joined(separator: "; "))}") }
-        for section in sections {
+        for (at, section) in sections.enumerated() {
+            guard let label = section.label else {
+                let comments = section.notes.map { "{comment: \($0)}" }
+                guard let again = section.repeatOf else {
+                    out += [""] + comments + Self.chordPro(section.lines)
+                    continue
+                }
+                let directive = again == "Chorus" && number.isMultiple(of: 2) ? "{chorus}" : "{chorus: \(again)}"
+                // Nothing follows the song's last repeat that a comment after it could be about.
+                out += [""] + (at == sections.count - 1 && number.isMultiple(of: 2) ? [directive] + comments : comments + [directive])
+                continue
+            }
             // A comment may stand before the section it is about, as some programs write it.
             let before = number.isMultiple(of: 2) ? section.notes.prefix(1) : []
             func comments(_ notes: ArraySlice<String>) -> [String] { notes.map { "{comment: \($0)}" } }
-            out += [""] + comments(before) + ["{start_of_\(section.kind): \(section.label)}"] + comments(section.notes.dropFirst(before.count))
-            for line in section.lines {
-                out.append(line.pieces.map { ($0.chord.map { "[\($0)]" } ?? "") + $0.text }.joined())
-                if let beats = line.beats { out.append("{x_beats: \(beats.map(String.init).joined(separator: " "))}") }
-                out += line.notes.map { "{comment: \($0)}" }
-            }
-            out.append("{end_of_\(section.kind)}")
+            out += [""] + comments(before) + ["{start_of_\(section.kind): \(label)}"] + comments(section.notes.dropFirst(before.count))
+            out += Self.chordPro(section.lines) + ["{end_of_\(section.kind)}"]
         }
         return out.joined(separator: "\n") + "\n"
     }
 
-    /// The song as a sheet prints it: without the notes, the singers, the tags, the beats and the order, which no sheet has a line for.
+    private static func chordPro(_ lines: [Line]) -> [String] {
+        lines.flatMap { line in
+            [line.pieces.map { ($0.chord.map { "[\($0)]" } ?? "") + $0.text }.joined()]
+                + (line.beats.map { ["{x_beats: \($0.map(String.init).joined(separator: " "))}"] } ?? []) + line.notes.map { "{comment: \($0)}" }
+        }
+    }
+
+    /// The song as a sheet prints it: without the notes, the singers, the tags, the beats and the order, which no sheet has a line for. Words under
+    /// no name stand first, since under another section's name they would be that section's.
     public var printed: SongForm {
         var sheet = self
         (sheet.singers, sheet.tags, sheet.order) = ([], [], nil)
@@ -181,6 +225,8 @@ public struct SongForm: Sendable {
             sheet.sections[s].notes = []
             for l in sections[s].lines.indices { (sheet.sections[s].lines[l].notes, sheet.sections[s].lines[l].beats) = ([], nil) }
         }
+        let isNameless = { (section: Section) in section.label == nil && section.repeatOf == nil }
+        sheet.sections = sheet.sections.filter(isNameless) + sheet.sections.filter { !isNameless($0) }
         return sheet
     }
 
@@ -193,9 +239,10 @@ public struct SongForm: Sendable {
     /// The sections alone, each chord in the column of the word it stands over.
     public var chartAboveWords: [String] {
         sections.flatMap { section -> [String] in
-            ["", section.label]
+            [""] + [section.label ?? section.repeatOf].compactMap(\.self)
                 + section.lines.flatMap { line -> [String] in
                     guard !line.chords.isEmpty else { return [line.words] }
+                    guard !line.isBars else { return [line.pieces.map { ($0.chord ?? "") + $0.text }.joined()] }
                     guard !line.words.isEmpty else { return [line.chords.joined(separator: "  ")] }
                     var chords = ""
                     var column = 0

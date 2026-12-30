@@ -254,8 +254,13 @@ struct WindowsDrawing {
                     let place = 28 + count * 2 + index * 8
                     write(record.wide(28 + index * 2, 1), x: record.float(place), y: record.float(place + 4), width: 7, with: &pen, plus: true)
                 }
-            // A bitmap kept as a picture file.
-            case 0x4008 where flags & 0x7F00 == 0x500 && record.u32(16) == 1 && record.u32(36) == 1: pictures.append(record.data(40, size - 40))
+            // A bitmap, whose 40th byte ends the number that says whether it is a picture file.
+            case 0x4008 where flags & 0x7F00 == 0x500 && (size < 20 || record.u32(16) == 1):
+                guard size > 40 else {
+                    isUnreadable = true
+                    return
+                }
+                if record.u32(36) == 1 { pictures.append(record.data(40, size - 40)) }
             case 0x400A...0x4019: strokes += 1
             default: break
             }
