@@ -58,7 +58,8 @@ struct SongCredits: Equatable, Sendable {
 
     // MARK: Sorting the printed lines
 
-    /// The server's own words for a song sent with no credit at all (`SavedState.songBody`). It says nothing, so it is never put in a chart.
+    /// What the server is sent in place of a copyright line the song does not have, since it refuses an empty one (`SavedState.songBody`). It says
+    /// nothing, so it is never put in a chart.
     static let notStatedLine = "Copyright not stated"
     /// How the first line of a song combined from two starts (the app's `Store.combined`). The line names nobody, so it is printed and never
     /// put in a chart.
@@ -183,4 +184,6 @@ struct SongCredits: Equatable, Sendable {
 extension Song {
     /// Everyone the chart names as a writer, on one line; nil when it names nobody.
     public var writersLine: String? { SongCredits.writersField(of: ChartCredits(meta: chart.meta)) }
+    /// The words that stand in for a missing copyright line on the server; on this phone they are no credit of the song's.
+    public static let copyrightNotStated = SongCredits.notStatedLine
 }

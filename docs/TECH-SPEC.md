@@ -784,7 +784,8 @@ Only the account and sync code call `APIClient`.
 5. Credits directives: `{title}`, `{artist}`, `{composer}`, `{lyricist}`, `{copyright}`, `{ccli}`.
    `{meta: artist Jane Writer}` reads as `{artist: Jane Writer}`, and writer or copyright lines a chart repeats add up; of two `{ccli}` lines the last counts.
    A song's chart names every credit printed under it but the church's own licence line: `SongCredits` (`Domain/SongCredits.swift`) makes the two agree whenever a song is made or its chart is set, except a licensed catalog song's.
-   The server keeps the chart and one field each for the writers, the copyright line and the number, so a second writer or copyright line reaches the group's other phones only in the chart (rule R31, `docs/ARCHITECTURE.md`, "Rules to prove").
+   The server keeps the chart and one field each for the writers, the copyright line and the number, so which of two writers wrote the words, and where one copyright line ends, reach the group's other phones only in the chart (rule R31, `docs/ARCHITECTURE.md`, "Rules to prove").
+   The server refuses an empty copyright line, so a song with none is sent "Copyright not stated", which is not printed when it comes back.
    Import maps them to song fields instead of dropping them; the SongSelect PDF reader writes them from the sheet's header and footer (section 15).
    `{tag: ...}` lines are the song's tags, once each and in order (PRD "Song tags", `ChordKit/SongTags.swift`).
    - Key directives beside them: `{key}` is the chart's written key, `{original_key}` the recording's, and one `{x_singer_key: Anna Visser: G}` line per singer holds the key that person leads the song in (PLS-328, `SingerKey` in `ChordKit/ChordPro.swift`).

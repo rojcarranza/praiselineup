@@ -126,15 +126,12 @@ extension SavedState {
 
     static func songBody(_ song: Song, baseVersion: Int?) -> SongBody {
         let meta = song.chart.meta
-        let credits = song.credits.filter { !$0.hasPrefix("CCLI Lic") }
-        let copyright =
-            meta["copyright"]
-            ?? credits.first { $0.contains("©") || $0.lowercased().contains("public domain") || $0.lowercased().hasPrefix("copyright") }
-            ?? credits.last ?? "Copyright not stated"
+        // The chart names every credit printed under it (`SongCredits`), so a copyright line it lacks is one the song does not have.
+        let copyright = meta["copyright"] ?? Song.copyrightNotStated
         let ccli = meta["ccli"] ?? SongEditorDraft.ccliNumber(in: song.credits)
         let publicDomain = copyright.lowercased().contains("public domain")
         return SongBody(
-            title: song.title, artist: song.artist, writers: meta["lyricist"] ?? meta["artist"] ?? meta["composer"] ?? song.artist,
+            title: song.title, artist: song.artist, writers: song.writersLine ?? song.artist,
             copyright: copyright, ccliSongNumber: ccli, source: publicDomain ? "public_domain" : "church_licensed",
             chordpro: song.chordPro, key: song.key, tempo: song.bpm, timeSignature: song.time, stageNote: song.stageNote ?? "",
             feel: song.feel ?? "", countIn: song.countInBars > 0, archived: song.archived == true ? true : nil, baseVersion: baseVersion)
@@ -143,7 +140,7 @@ extension SavedState {
     func song(from dto: SongDTO, keeping local: Song? = nil) -> Song { Self.song(from: dto, keeping: local) }
 
     static func song(from dto: SongDTO, keeping local: Song? = nil) -> Song {
-        var credits = [dto.writers, dto.copyright, dto.publisher].filter { !$0.isEmpty }
+        var credits = [dto.writers, dto.copyright, dto.publisher].filter { !$0.isEmpty && $0 != Song.copyrightNotStated }
         if let n = dto.ccliSongNumber, !n.isEmpty { credits.append("CCLI Song #\(n)") }
         let licence = dto.licensor.flatMap { $0.isEmpty ? nil : SongLicence(licensor: $0, until: dto.licensedUntil, version: dto.version) }
         if let licence { credits.append(licence.creditLine) }

@@ -99,6 +99,7 @@ struct SongCreditsSyncTests {
         Move(name: "one save") { $0 },
         Move(name: "a second save") { synced($0) },
         Move(name: "a new tempo") { song in edited(song) { $0.bpm = 99 } },
+        Move(name: "saved as a new song") { SongEditorDraft(song: $0).songAgain(of: $0, id: "again") },
         Move(name: "a chord changed in the chart") { song in
             var song = song
             song.chordPro = song.chordPro.replacingOccurrences(of: "[G]", with: "[Em]")
@@ -116,6 +117,56 @@ struct SongCreditsSyncTests {
             return song
         },
     ]
+
+    /// Intent (docs/PRD.md, 6.6 rule 28): the copyright line and the writers are the song's own. A song with no copyright line sent a writer's
+    /// name as one, and the writers field left out the composer when the song named a lyricist.
+    @Test func theServersFieldsHoldTheSongsOwnCredits() {
+        let both = SavedState.songBody(Self.imported("{title: Holy}\n{composer: Jane Writer}\n{lyricist: John Poet}\n[D]Holy"), baseVersion: nil)
+        #expect(both.writers == "Music: Jane Writer · Words: John Poet")
+        #expect(both.copyright == "Copyright not stated")
+        #expect(both.source == "church_licensed")
+    }
+
+    /// Intent (docs/PRD.md, 6.6 rule 28): the credits read the same after a sync. Each song printed "Copyright not stated" once it was read back.
+    @Test(arguments: [["Words: Anna Visser", "Public domain"], ["Words: Anna Visser"], []])
+    func theCreditsReadTheSameAfterASync(_ credits: [String]) {
+        let song = Song(id: "holy", title: "Holy", artist: "", key: "D", time: "4/4", bpm: 80, credits: credits, chordPro: "[D]Holy is the Lord")
+        #expect(Self.synced(song).credits == credits)
+        #expect(Self.synced(Self.synced(song)).credits == credits)
+    }
+
+    /// Intent (docs/PRD.md, 6.6 rule 28): the credits read the same after Save as a new song. It lost who wrote the words, printed two writers
+    /// as one, replaced the church's licence number and forgot which songs a song was combined from; lists showed the whole credit line.
+    @Test(arguments: [
+        ["Words: Anna Visser", "Public domain"], ["Music: Jane Writer", "Words: John Poet", "© 2024 Example Music", "CCLI Song #22025", "CCLI Licence 99"],
+        ["Combined from One and Two", "Anna Visser", "© One", "© Two"],
+    ])
+    func theCreditsReadTheSameAfterSaveAsANewSong(_ credits: [String]) throws {
+        let store = Store(directory: nil)
+        store.startJustMe()
+        let written = credits.filter { $0.hasPrefix("Words: ") }.map { "{lyricist: \($0.dropFirst(7))}\n" }.joined()
+        store.add(
+            Song(
+                id: "typed-holy", title: "Holy", artist: "Anna Visser", key: "D", time: "4/4", bpm: 80, credits: credits,
+                chordPro: "{title: Holy}\n\(written)[D]Holy is the Lord", stageNote: "Start softly"))
+        let opening = store.editorOpening(try #require(store.song("typed-holy")))
+        #expect(opening.song.credits == credits)
+        store.removeSong("typed-holy")
+        #expect(store.song("typed-holy") == nil)
+
+        store.saveAgain(SongEditorDraft(song: opening.song), as: "typed-again", openedOn: opening)
+        let again = try #require(store.song("typed-again"))
+        #expect(again.credits == credits)
+        #expect(again.artist == "Anna Visser")
+        #expect(again.stageNote == "Start softly")
+    }
+
+    /// A song the editor opened from a date can be out of the library already; the new song is one the library lists.
+    @Test func aSongSavedAgainIsInTheLibrary() {
+        var opened = Song(id: "old", title: "Holy", artist: "Anna Visser", key: "D", time: "4/4", bpm: 80, chordPro: "[D]Holy is the Lord")
+        opened.archived = true
+        #expect(SongEditorDraft(song: opened).songAgain(of: opened, id: "new").archived == nil)
+    }
 
     @Test(arguments: songs, moves)
     func aSongKeepsItsCreditsOnTheServer(_ made: Made, after move: Move) {

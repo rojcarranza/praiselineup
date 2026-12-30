@@ -139,7 +139,7 @@ final class BroughtBackSongTests: SyncTestCase {
         await remove(teamSong, by: .deleted, engine)
         XCTAssertNil(store.song(song), "the song left the library under the editor")
 
-        store.saveAgain(draft.song(existing: nil, id: store.newSongID(ccli: draft.ccli, title: draft.title)), openedOn: opening)
+        store.saveAgain(draft, as: store.newSongID(ccli: draft.ccli, title: draft.title), openedOn: opening)
         await assertServerHearsOfTheNewSongOnly(engine, "Save as a new song")
         assertHoldsMyPart(store, created, "Save as a new song")
     }
@@ -172,7 +172,7 @@ final class BroughtBackSongTests: SyncTestCase {
                         SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, self.changes(self.theirs(key: team))) }
                         await engine.syncNow()
                         await remove(theirs(key: team), by: .deleted, engine)
-                        store.saveAgain(draft.song(existing: nil, id: store.newSongID(ccli: draft.ccli, title: draft.title)), openedOn: opening)
+                        store.saveAgain(draft, as: store.newSongID(ccli: draft.ccli, title: draft.title), openedOn: opening)
                     }
                     SyncStub.log.removeAll()
                     await engine.syncNow()
@@ -205,7 +205,7 @@ final class BroughtBackSongTests: SyncTestCase {
 
         let again = store.newSongID(ccli: draft.ccli, title: draft.title)
         XCTAssertEqual(again, typed)
-        store.saveAgain(draft.song(existing: nil, id: again), openedOn: opening)
+        store.saveAgain(draft, as: again, openedOn: opening)
         assertHoldsMyPart(store, again, "Save as a new song")
     }
 
@@ -230,7 +230,7 @@ final class BroughtBackSongTests: SyncTestCase {
 
                 let new = store.newSongID(ccli: draft.ccli, title: draft.title)
                 XCTAssertEqual(new == id, title == "Own", way)
-                store.saveAgain(draft.song(existing: nil, id: new), openedOn: opening)
+                store.saveAgain(draft, as: new, openedOn: opening)
                 XCTAssertEqual(store.song(new)?.own, true, way)
                 assertHoldsMyPart(store, new, way)
             }
@@ -302,7 +302,7 @@ final class BroughtBackSongTests: SyncTestCase {
                     store.startJustMe()
                     (on, atDelete) = (nil, 0)
                 case .saveAgain:
-                    store.saveAgain(SongEditorDraft(song: opening!.song).song(existing: nil, id: OwnSong.id), openedOn: opening!)
+                    store.saveAgain(SongEditorDraft(song: opening!.song), as: OwnSong.id, openedOn: opening!)
                     (on, opening) = (atDelete, nil)
                     savedAgain += 1
                 }
@@ -330,7 +330,7 @@ final class BroughtBackSongTests: SyncTestCase {
         var n = 0
         while store.add(OwnSong.typed(id: "typed-\(n)")) { n += 1 }
 
-        store.saveAgain(SongEditorDraft(song: opening.song).song(existing: nil, id: OwnSong.id), openedOn: opening)
+        store.saveAgain(SongEditorDraft(song: opening.song), as: OwnSong.id, openedOn: opening)
         XCTAssertNil(store.song(OwnSong.id))
         XCTAssertNil(store.state.prefs[OwnSong.id])
         XCTAssertNil(store.state.ink[OwnSong.id])

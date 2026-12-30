@@ -577,7 +577,7 @@ final class GroupsTests: XCTestCase {
         let draft = SongEditorDraft(song: song)
         let id = store.newSongID(ccli: draft.ccli, title: draft.title)
         store.addTarget = target
-        store.saveAgain(draft.song(existing: nil, id: id), openedOn: opening)
+        store.saveAgain(draft, as: id, openedOn: opening)
         XCTAssertEqual(store.song(id)?.own, true)
         XCTAssertFalse(store.outbox.contains(.song(id)), "the group's server never hears of it")
         await leave(churchID, rest: [], account)

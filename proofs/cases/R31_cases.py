@@ -5,7 +5,7 @@ A case is "<song> -> <step> -> ...", the parts of each parted by ";":
 - new;<title>;<artist>;<line or {directive}>;...        a song made from printed lines and a chart (songbook; for a starter song)
 - file;<title>;<{directive}>;...                        a ChordPro file taken in
 - sheet;<title>;writer=...;copyright=...;number=...;licence=...    a SongSelect sheet taken in
-- save, reopen, edit;<field>=<typed>;..., chart;<{directive}>;..., mix;<name>;<song>
+- save, reopen, edit;<field>=<typed>;..., again (Save as a new song), chart;<{directive}>;..., mix;<name>;<song>
 
 Every credit the app once lost or read wrongly stands first, then each kind of song through each step, then songs and steps drawn with a fixed seed.
 """
@@ -26,6 +26,10 @@ KNOWN = [
     "new;Song;John Newto;Music: John Newto;Words: Jane -> edit;writers=Music: John Newton · Words: Jane",
     "new;Song;Björn;Music: Björn;Words: Jane -> edit;writers=Music: Björnsson · Words: Björn (1980)",
     "file;One;{artist: Jane};{copyright: © 1 Jane};{ccli: 11} -> mix;Both;file;Two;{artist: Bob};{copyright: © 2 Bob};{ccli: 22}",
+    "new;Song;Anna Visser;Public domain;{lyricist: Anna Visser} -> again -> save",
+    "new;Song;Anna Visser;Combined from One and Two;Anna Visser;© One;© Two;CCLI Song #22025;CCLI Licence 99 -> again",
+    "file;Song;{composer: Jane Writer};{lyricist: John Poet} -> save",
+    "new;Song; -> save",
 ]
 STEPS = [
     "save", "reopen", "edit", "edit;title=New name", "edit;writers=New Writer", "edit;copyright=© 2025 New", "edit;number=123", "edit;number=",

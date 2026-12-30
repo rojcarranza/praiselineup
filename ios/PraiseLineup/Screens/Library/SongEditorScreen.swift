@@ -247,13 +247,14 @@ struct SongEditorScreen: View {
         typedTag = ""
         let target = asNew ? nil : existing
         let id = target?.id ?? store.newSongID(ccli: draft.ccli, title: draft.title)
-        let song = draft.song(existing: target, id: id)
         // Set again here, since a plus tap beside the open editor changes the store's target.
         if songID == nil || asNew { store.addTarget = startedFor }
-        switch (opened, target) {
-        case (let opened?, .some): store.saveFromEditor(song, openedOn: opened)
-        case (let opened?, nil): store.saveAgain(song, openedOn: opened)
-        case (nil, _): store.saveEdited(song)
+        let song: Song
+        if let opened, target == nil {
+            song = store.saveAgain(draft, as: id, openedOn: opened)
+        } else {
+            song = draft.song(existing: target, id: id)
+            if let opened { store.saveFromEditor(song, openedOn: opened) } else { store.saveEdited(song) }
         }
         send(.written)
         if asNew {

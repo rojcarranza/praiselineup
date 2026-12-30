@@ -81,7 +81,14 @@ extension Store {
         return number
     }
 
-    /// The song editor's Save as a new song, of a song that left the library while the editor was open. A teammate can have changed it before
+    /// The song editor's Save as a new song: what the editor holds, with everything it leaves alone as the opened song had it.
+    @discardableResult func saveAgain(_ draft: SongEditorDraft, as id: String, openedOn opening: SongEditorOpening) -> Song {
+        let song = draft.songAgain(of: opening.song, id: id)
+        saveAgain(song, openedOn: opening)
+        return song
+    }
+
+    /// Saves `song` as the new one, of a song that left the library while the editor was open. A teammate can have changed it before
     /// it left, so the chords this person had on it come from `opening`.
     func saveAgain(_ song: Song, openedOn opening: SongEditorOpening) {
         // Read before the save: a song the editor opened on before its first save was answered had this same local id, which then names the new one.
