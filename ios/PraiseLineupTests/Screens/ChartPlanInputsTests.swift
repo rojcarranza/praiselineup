@@ -3,8 +3,8 @@
 import SwiftUI
 import UIKit
 import XCTest
-@testable import ChordKit
 
+@testable import ChordKit
 @testable import PraiseLineup
 
 /// Intent (the review of the chart plan): the song page and stage mode change Lyrics only a render before their refit hands the chart
