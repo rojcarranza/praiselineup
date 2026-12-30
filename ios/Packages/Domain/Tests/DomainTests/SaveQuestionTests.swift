@@ -89,6 +89,16 @@ final class SaveQuestionTests: XCTestCase {
         withExtendedLifetime((home, library)) {}
     }
 
+    /// Another page's work can be in the same question: without these words a deleted song would come back unasked.
+    func testTheQuestionSaysThatSaveMakesANewSongWhicheverPageIsFirst() {
+        let work = [SaveQuestion.Work(message: "not saved") {}, SaveQuestion.Work(message: "makes a new song", makesNewSong: true) {}]
+        for work in [work, work.reversed()] {
+            let question = SaveQuestion()
+            question.handle(.signInEnds(work))
+            XCTAssertEqual(question.leftMessage, "makes a new song")
+        }
+    }
+
     func testTheWayOutThatWasAskedAboutGoesWithTheSignIn() {
         var left = false
         gate.hold(.chartEdit, true)

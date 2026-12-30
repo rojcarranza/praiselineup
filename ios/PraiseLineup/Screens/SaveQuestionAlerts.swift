@@ -8,13 +8,20 @@ extension View {
     }
 }
 
+extension SaveQuestion.Work {
+    /// Work on a song that was deleted since its page opened, once that page is gone. An open page asks this after Save.
+    static func onDeletedSong(save: @escaping () -> Void) -> Self {
+        Self(message: String(localized: "The song you opened is no longer in the library. Saving makes a new song."), makesNewSong: true, save: save)
+    }
+}
+
 /// Two alerts, since SwiftUI never changes the buttons of one that is up: a page that goes takes Keep editing away.
 private struct SaveQuestionAlerts: ViewModifier {
     let question: SaveQuestion
     let waits: () -> Bool
 
     private var leaving: String? { if case .leaving(let message, _) = question.state, !waits() { message } else { nil } }
-    private var left: String? { if case .left(let work) = question.state, !waits() { work.first?.message } else { nil } }
+    private var left: String? { waits() ? nil : question.leftMessage }
 
     func body(content: Content) -> some View {
         content

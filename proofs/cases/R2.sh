@@ -28,5 +28,6 @@ A chart ; A chord Em ; B teamtempo 120 ; B sync ; A signedout ; A savechart ; A 
 A chart ; A chord Em ; B teamtempo 120 ; B sync ; A sync ; A signedout ; A savechart ; A restart ; A signsin ; A sync => server Holy 120 D,G,A | A Holy 120 D,G,A, asks Holy 80 Em,G,A or Holy 120 D,G,A | B Holy 120 D,G,A
 A chart ; A chord Em ; server delete ; A sync ; A signedout ; A savechart ; A signsin ; A sync => server no song | A no song, asks Holy 80 Em,G,A or gone | B Holy 80 D,G,A
 A open ; A words Em ; A signedout ; A save ; A signsin ; A sync ; B sync => server Holy 80 Em,G,A | A Holy 80 Em,G,A | B Holy 80 Em,G,A
+A open ; A words Em ; server delete ; A sync ; A signedout ; A save ; A signsin ; A sync ; B sync => server no song, new Holy 80 Em,G,A | A no song, new Holy 80 Em,G,A | B no song, new Holy 80 Em,G,A
 A signedout ; A teamtempo 90 ; A signsin ; A sync ; B sync => server Holy 90 D,G,A | A Holy 90 D,G,A | B Holy 90 D,G,A
 ORDERS

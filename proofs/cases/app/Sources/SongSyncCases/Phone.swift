@@ -88,7 +88,8 @@ final class Phone {
     /// What a person does on their screen, with no wait: it can also happen while a request is on its way.
     func edit(_ change: String, _ value: String) {
         switch change {
-        // The song editor (SongEditorScreen.seed, save and write).
+        // The song editor (SongEditorScreen.seed, save and write). Its page goes when the server ends the sign-in, and Save is then the
+        // question's (HeldDraft.left), which adds a removed song again as a new one.
         case "open": editor = song.map { (store.editorOpening($0), SongEditorDraft(song: $0), $0) }
         case "title": editor!.draft.title = value
         case "tempo": editor!.draft.bpm = Int(value)!
@@ -97,8 +98,12 @@ final class Phone {
             let (opening, draft, existing) = editor!
             editor = nil
             let mine = draft.song(existing: song ?? existing, id: id)
-            saved(Words(mine), builtOn: Words(opening.song))
-            if !store.saveHidden(draft, openedOn: opening) { store.saveFromEditor(mine, openedOn: opening) }
+            guard store.account == nil else {
+                saved(Words(mine), builtOn: Words(opening.song))
+                return store.saveFromEditor(mine, openedOn: opening)
+            }
+            if store.savesAsNew(opening) { made.append((.church, Words(mine))) } else { saved(Words(mine), builtOn: Words(opening.song)) }
+            store.saveHeld(draft, openedOn: opening)
         // Edit chart, for everyone (SongClick.startEditing, SongPageSheets and SongPageModel.save).
         case "chart": chart = ChartEditSession(song: store.song(id)!, marks: [], scope: .all, base: store.songVersion(id))
         case "chord":

@@ -83,13 +83,19 @@ final class SongPageModel {
 
     func endEdit() { edit = nil }
 
-    /// What Edit chart holds unsaved, as Save your changes asks about it on the way out and once the sign-in ended; nil when nothing is.
+    /// What Edit chart holds unsaved, as Save your changes asks about it on the way out; nil when nothing is.
     func unsaved(in store: Store) -> SaveQuestion.Work? {
         guard let edit, edit.hasChanges else { return nil }
         return SaveQuestion.Work(
             message: edit.songChanged
                 ? String(localized: "You changed everyone's chart and have not saved.") : String(localized: "You changed the chart and have not saved."),
             save: { self.save(in: store) })
+    }
+
+    /// The same once the sign-in ended and the page is gone: no page is left to ask about a deleted song after Save, so the question does.
+    func left(in store: Store) -> SaveQuestion.Work? {
+        guard let edit, let unsaved = unsaved(in: store) else { return nil }
+        return store.savesAsNew(edit, openedIn: editGroup) ? .onDeletedSong { _ = self.saveAsNew(in: store) } : unsaved
     }
 
     /// Changes the draft; a change after a save takes the save's note off the bar.
@@ -130,7 +136,7 @@ final class SongPageModel {
 
     /// Save as a new song. False when nothing was saved, and then the change stays in the editor.
     func saveAsNew(in store: Store) -> Bool {
-        guard var e = edit, store.saveAsNew(&e) else { return false }
+        guard var e = edit, store.saveAsNew(&e, openedIn: editGroup) else { return false }
         savedNote = String(localized: "Saved")
         edit = e
         return true

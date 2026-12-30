@@ -34,18 +34,7 @@ extension FirstRunUITests {
     /// Someone who began as Just me sees no Welcome: every page closes under the question, in both tabs that had one open, and their own song
     /// is there with what they typed. A tab whose pages iOS had not closed stayed on a blank page for good.
     func testSomeoneWhoBeganAsJustMeIsAskedAboutTheirOwnSongAndFindsTheirTabsAgain() throws {
-        let id = "ui-own-\(UUID().uuidString.prefix(8))"
-        let person = signInThroughAPI(id, name: "Anna Visser")
-        XCTAssertEqual(api("PATCH", "me", token: person.token, body: ["ageConfirmed16": true]).0, 200)
-        let app = launch(
-            LaunchScenario(
-                route: "settings", state: "justMe=1,own=1,ownSetlist=1", server: server,
-                arguments: ["-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", id, "-plTestName", "Anna Visser"], freshRoot: true))
-        let signIn = app.buttons["settings-sign-in"]
-        XCTAssertTrue(signIn.appears(within: 20), "Settings offers Sign in")
-        signIn.tap()
-        app.chooseSignIn()
-        XCTAssertTrue(signIn.waitForNonExistence(timeout: 20) && app.waitUntilIdle(), "signed in; no sync round runs without a group")
+        let (app, person) = signedInAfterJustMe(songs: "own=1,ownSetlist=1")
         open("My song 1", app)
         app.section("Home").tap()
         if UIDevice.current.userInterfaceIdiom != .pad { app.navigationBars["Settings"].buttons["BackButton"].tap() }
@@ -55,10 +44,7 @@ extension FirstRunUITests {
         typeInTheText("Zz", app)
 
         try endTheAppsSignIn(app)
-        let save = question(app).buttons["Save"]
-        XCTAssertTrue(save.appears(within: 40), "the app asks about the person's own song")
-        shoot(app, "ended-own-asked-over-practice")
-        save.tap()
+        saveInTheQuestion(app, shot: "ended-own-asked-over-practice")
         XCTAssertTrue(practice.appears(within: 10) && practice.isHittable, "Home is back on Practice")
         shoot(app, "ended-own-practice")
         open("My song 1", app)
@@ -66,6 +52,50 @@ extension FirstRunUITests {
         XCTAssertTrue((app.textViews["chart-editor"].value as? String ?? "").contains("Zz"), "the song has the typed words")
         XCTAssertEqual(api("DELETE", "me", token: person.token).0, 204)
     }
+
+    /// Another device deletes the group's song first, so the typed words have no song left to go to: the question says that Save makes a new
+    /// one, which is in the group after the next sign-in.
+    func testTypedTextForAGroupSongDeletedElsewhereIsKeptWhenTheServerEndsTheSignIn() throws {
+        let (app, leader, church) = try openLeadersSong()
+        typeInTheText("Zz", app)
+        let old = try XCTUnwrap(songs(of: church, leader).first?["id"] as? String, "the song is on the server")
+        XCTAssertEqual(api("DELETE", "churches/\(church)/songs/\(old)", token: leader.token).0, 204, "another device deletes it")
+        hearsOfTheDelete("Evening Song", app)
+
+        try endTheAppsSignIn(app)
+        let words = saveOverWelcome(app, shot: "ended-deleted-text")
+        signIn(app)
+        app.section("Library").tap()
+        XCTAssertTrue(app.waitUntilIdle(), "nothing waits to be sent")
+        shoot(app, "ended-deleted-text-library")
+        openFromTheList("Evening Song", app)
+        let kept = songs(of: church, leader).filter { $0["id"] as? String != old }.compactMap { $0["chordpro"] as? String }
+        XCTAssertEqual(kept.map { $0.contains("Zz") }, [true], "the server has the typed words in one new song")
+        XCTAssertTrue(words.contains(makesANewSong), "the question said so: \(words)")
+        XCTAssertEqual(api("DELETE", "me", token: leader.token).0, 204)
+    }
+
+    /// The same for a song of the person's own, which their other device deleted: the new one is in their Library at once.
+    func testTypedTextForAnOwnSongDeletedElsewhereIsKeptWhenTheServerEndsTheSignIn() throws {
+        let (app, person) = signedInAfterJustMe(songs: "own=1")
+        open("My song 1", app)
+        typeInTheText("Zz", app)
+        deleteOwnSong("own-1", person)
+        hearsOfTheDelete("My song 1", app)
+
+        try endTheAppsSignIn(app)
+        let words = saveInTheQuestion(app, shot: "ended-deleted-own-asked")
+        app.section("Library").tap()
+        XCTAssertTrue(app.waitUntilIdle())
+        shoot(app, "ended-deleted-own-library")
+        openFromTheList("My song 1", app)
+        app.openTextEditor()
+        XCTAssertTrue((app.textViews["chart-editor"].value as? String ?? "").contains("Zz"), "the new song has the typed words")
+        XCTAssertTrue(words.contains(makesANewSong), "the question said so: \(words)")
+        XCTAssertEqual(api("DELETE", "me", token: person.token).0, 204)
+    }
+
+    private var makesANewSong: String { "The song you opened is no longer in the library. Saving makes a new song." }
 
     // MARK: Steps
 
@@ -97,8 +127,58 @@ extension FirstRunUITests {
         XCTAssertTrue(app.navigationBars["This Sunday"].appears(within: 30) && app.waitUntilIdle(), "signed in, on the group's first page")
     }
 
+    /// Someone who began as Just me with songs of their own, signed in from Settings and in no group.
+    private func signedInAfterJustMe(songs: String) -> (XCUIApplication, Session) {
+        let id = "ui-own-\(UUID().uuidString.prefix(8))"
+        let person = signInThroughAPI(id, name: "Anna Visser")
+        XCTAssertEqual(api("PATCH", "me", token: person.token, body: ["ageConfirmed16": true]).0, 200)
+        let app = launch(
+            LaunchScenario(
+                route: "settings", state: "justMe=1,\(songs)", server: server,
+                arguments: ["-myPart", "Chords", "-smallestTextSize", "14", "-plTestSignIn", id, "-plTestName", "Anna Visser"], freshRoot: true))
+        let signIn = app.buttons["settings-sign-in"]
+        XCTAssertTrue(signIn.appears(within: 20), "Settings offers Sign in")
+        signIn.tap()
+        app.chooseSignIn()
+        XCTAssertTrue(signIn.waitForNonExistence(timeout: 20) && app.waitUntilIdle(), "signed in; no sync round runs without a group")
+        return (app, person)
+    }
+
+    /// The person's other device deletes their song a minute from now, so later than its last change here.
+    private func deleteOwnSong(_ id: String, _ person: Session) {
+        var request = URLRequest(url: URL(string: "plus/songs", relativeTo: server)!, timeoutInterval: 20)
+        request.httpMethod = "PUT"
+        request.setValue("Bearer \(person.token)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        let at = Date().addingTimeInterval(60).ISO8601Format()
+        request.httpBody = Data(#"[{"id":"\#(id)","body":"{}","updatedAt":"\#(at)","deleted":true}]"#.utf8)
+        let done = expectation(description: "the server answers")
+        var status = 0
+        URLSession.shared.dataTask(with: request) { _, response, _ in
+            status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            done.fulfill()
+        }.resume()
+        wait(for: [done], timeout: 20)
+        XCTAssertEqual(status, 200, "another device deletes the song")
+    }
+
+    /// The app reads the server as it comes back to the front, and the song editor then stops naming the song it is open on.
+    private func hearsOfTheDelete(_ title: String, _ app: XCUIApplication) {
+        let named = app.staticTexts["Editing · \(title)"]
+        XCTAssertTrue(named.exists, "the song editor names \(title)")
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(named.waitForNonExistence(timeout: 40), "the phone hears that \(title) was deleted")
+        XCTAssertTrue(app.textViews["chart-editor"].exists, "with the song editor still open")
+    }
+
     private func open(_ title: String, _ app: XCUIApplication) {
         app.section("Library").tap()
+        openFromTheList(title, app)
+    }
+
+    /// Opens a song with the Library already up: on an iPad, picking Library again leaves the sidebar out, and the next tap only closes that.
+    private func openFromTheList(_ title: String, _ app: XCUIApplication) {
         let song = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
         XCTAssertTrue(song.appears(within: 30), "\(title) is in the Library's list")
         song.tap()
@@ -140,20 +220,34 @@ extension FirstRunUITests {
         app.activate()
     }
 
-    private func saveOverWelcomeAndSignInAgain(_ app: XCUIApplication, shot: String) {
+    private func saveOverWelcome(_ app: XCUIApplication, shot: String) -> [String] {
         XCTAssertTrue(app.buttons["I already have an account"].appears(within: 40), "the app goes back to Welcome")
+        return saveInTheQuestion(app, shot: "\(shot)-asked-over-welcome")
+    }
+
+    /// Answers what the question said.
+    @discardableResult private func saveInTheQuestion(_ app: XCUIApplication, shot: String) -> [String] {
         let save = question(app).buttons["Save"]
-        XCTAssertTrue(save.appears(within: 10), "and asks about the change")
-        shoot(app, "\(shot)-asked-over-welcome")
+        XCTAssertTrue(save.appears(within: 40), "the app asks about the change")
+        shoot(app, shot)
+        let words = question(app).staticTexts.allElementsBoundByIndex.map(\.label)
         save.tap()
         XCTAssertTrue(question(app).waitForNonExistence(timeout: 5), "the question is answered")
+        return words
+    }
+
+    private func saveOverWelcomeAndSignInAgain(_ app: XCUIApplication, shot: String) {
+        _ = saveOverWelcome(app, shot: shot)
         signIn(app)
         open("Evening Song", app)
         XCTAssertTrue(app.waitUntilIdle(), "nothing waits to be sent")
         shoot(app, "\(shot)-signed-in-again")
     }
 
-    private func chart(of church: String, _ leader: Session) -> String {
-        apiRows("churches/\(church)/songs", token: leader.token).first { $0["title"] as? String == "Evening Song" }?["chordpro"] as? String ?? ""
+    private func chart(of church: String, _ leader: Session) -> String { songs(of: church, leader).first?["chordpro"] as? String ?? "" }
+
+    /// The church's songs on the server that go by the leader's title.
+    private func songs(of church: String, _ leader: Session) -> [[String: Any]] {
+        apiRows("churches/\(church)/songs", token: leader.token).filter { $0["title"] as? String == "Evening Song" }
     }
 }

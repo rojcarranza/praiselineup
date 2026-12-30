@@ -8,6 +8,8 @@ struct SongEditorOpening {
     let song: Song
     let version: Int?
     var chords = MyChords()
+    /// The group whose library the song was in; nil for a song of no group.
+    var group: UUID?
 
     /// Whether the team's song is another one than the editor opened on: `stored` is the library's song now and `now` its server version.
     /// A group's song the library no longer holds was removed, and Save would add it again.
@@ -26,7 +28,8 @@ struct SongEditorOpening {
 
 extension Store {
     func editorOpening(_ song: Song) -> SongEditorOpening {
-        SongEditorOpening(song: song, version: songVersion(song.id), chords: prefs(song.id).chords)
+        SongEditorOpening(
+            song: song, version: songVersion(song.id), chords: prefs(song.id).chords, group: song.own == true ? nil : contentState.account?.church?.id)
     }
 
     /// Where the song editor puts a new song. A song it opened that was removed before Save is saved again in the library it was in, whatever
@@ -35,6 +38,14 @@ extension Store {
         guard let song else { return picked ?? addTarget }
         guard song.own != true, let group = contentState.account?.church?.id else { return .mine }
         return .group(group)
+    }
+
+    /// Where a song that left the library under its editor is saved again: the library it was in, whatever the plus last picked. Nil for a
+    /// group's song once this person cannot add to that group, since its words are saved nowhere else (docs/PRD.md section 6.6, rule 2). Asked
+    /// again at Save, because the group or the person's role can go while the page stays open.
+    func placeToSaveAgain(_ song: Song, of group: UUID?) -> AddTarget? {
+        guard song.own != true, let group else { return .mine }
+        return groupsToAddTo.contains { $0.id == group } ? .group(group) : nil
     }
 
     /// The song editor's Save of a song that is in the library. A draft filled before a teammate's newer version arrived is never sent
@@ -55,7 +66,8 @@ extension Store {
     /// The song editor's Save of a song that the server hid with its group, by ending the sign-in while the editor was open.
     /// False, with nothing saved, for any other song, one whose group has left the phone among them.
     func saveHidden(_ draft: SongEditorDraft, openedOn opening: SongEditorOpening) -> Bool {
-        let saved = inEndedGroup(ofSong: opening.song.id) { store in
+        guard opening.song.own != true else { return false }
+        let saved = inEndedGroup(ofSong: opening.song.id, openedIn: opening.group) { store in
             guard let stored = store.song(store.currentSongID(opening.song.id)) else { return false }
             store.saveFromEditor(draft.song(existing: stored, id: stored.id), openedOn: opening)
             return true
@@ -64,10 +76,33 @@ extension Store {
     }
 
     /// Saves what the song editor held when the server ended the sign-in, once the editor is gone: in the song's hidden group, or on the
-    /// person's own song, which stayed.
+    /// person's own song, which stayed. A song that was deleted meanwhile is added there again as a new one, as the question said
+    /// (`savesAsNew`).
     func saveHeld(_ draft: SongEditorDraft, openedOn opening: SongEditorOpening) {
-        guard !saveHidden(draft, openedOn: opening), let stored = song(currentSongID(opening.song.id)) else { return }
-        saveFromEditor(draft.song(existing: stored, id: stored.id), openedOn: opening)
+        whereOpened(opening.song, in: opening.group) { store in
+            if let stored = store.song(store.currentSongID(opening.song.id)) {
+                store.saveFromEditor(draft.song(existing: stored, id: stored.id), openedOn: opening)
+            } else {
+                store.saveHeldAsNew(draft, openedOn: opening)
+            }
+        }
+    }
+
+    private func saveHeldAsNew(_ draft: SongEditorDraft, openedOn opening: SongEditorOpening) {
+        guard let place = placeToSaveAgain(opening.song, of: opening.group) else { return }
+        // The pick is for the next song the person adds, and this one's group can be hidden.
+        let picked = addPick
+        defer { addPick = picked }
+        addTarget = place
+        guard canAddNewSong else { return }
+        saveAgain(draft, as: newSongID(ccli: draft.ccli, title: draft.title), openedOn: opening)
+    }
+
+    /// Whether the song the editor opened on was deleted and has a library to be added to again, asked where it was opened.
+    func savesAsNew(_ opening: SongEditorOpening) -> Bool {
+        whereOpened(opening.song, in: opening.group) { store in
+            store.song(store.currentSongID(opening.song.id)) == nil && store.placeToSaveAgain(opening.song, of: opening.group) != nil
+        }
     }
 
     /// Saves the person's version with nobody to ask about it. Another chart can still have come into the library since they opened the song:

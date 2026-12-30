@@ -14,9 +14,11 @@ import Foundation
     func left(in store: Store) -> SaveQuestion.Work? {
         guard let opened, var draft, draft.isComplete else { return nil }
         draft.addTag(tag)
+        let save = { [draft] in store.saveHeld(draft, openedOn: opened) }
+        if store.savesAsNew(opened) { return .onDeletedSong(save: save) }
         return SaveQuestion.Work(
             message: opened.song.own == true
                 ? String(localized: "You changed the chart and have not saved.") : String(localized: "You changed everyone's chart and have not saved."),
-            save: { [draft] in store.saveHeld(draft, openedOn: opened) })
+            save: save)
     }
 }
