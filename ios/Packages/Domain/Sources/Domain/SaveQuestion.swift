@@ -9,10 +9,13 @@ public final class SaveQuestion {
     /// What a page has to save. `save` holds all it needs, since the page may be gone by the time it runs.
     public struct Work {
         public let message: String
+        /// The song was deleted since its page opened, so Save adds it again as a new one, and `message` says so.
+        public let makesNewSong: Bool
         public let save: () -> Void
 
-        public init(message: String, save: @escaping () -> Void) {
+        public init(message: String, makesNewSong: Bool = false, save: @escaping () -> Void) {
             self.message = message
+            self.makesNewSong = makesNewSong
             self.save = save
         }
     }
@@ -37,6 +40,14 @@ public final class SaveQuestion {
     }
 
     public private(set) var state = State.quiet
+
+    /// What the one question says about the work of pages that are gone. A deleted song never comes back unasked, so the words that say Save
+    /// makes a new one go before those of any other page.
+    public var leftMessage: String? {
+        guard case .left(let work) = state else { return nil }
+        return (work.first(where: \.makesNewSong) ?? work.first)?.message
+    }
+
     /// The open pages that can hold work, asked only once the sign-in ended.
     @ObservationIgnored private var pages: [ObjectIdentifier: () -> Work?] = [:]
 

@@ -43,7 +43,14 @@ final class FirstRunUITests: UITestCase {
     func shoot(_ app: XCUIApplication, _ name: String) {
         guard let dir = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] else { return }
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
-        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+        // An alert's buttons exist while it still fades in, so the picture is one that the next one equals. A blinking cursor never settles.
+        var picture = app.screenshot().pngRepresentation
+        for _ in 0..<10 {
+            let next = app.screenshot().pngRepresentation
+            if next == picture { break }
+            picture = next
+        }
+        try? picture.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
     }
 
     /// Settings' first row reads as one button: the person's name, then the group and role (PLS-569).

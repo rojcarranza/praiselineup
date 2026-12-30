@@ -18,6 +18,15 @@ extension SavedState {
     }
 }
 
+extension Store {
+    /// Runs `body` where the page of `song` was opened: in the song's group, also while the ended sign-in hides that, else on the store as it
+    /// is. A song of the person's own is in no group, even when one holds a song under the same id.
+    func whereOpened<T>(_ song: Song, in group: UUID?, _ body: (Store) -> T) -> T {
+        if song.own != true, let answer = inEndedGroup(ofSong: song.id, openedIn: group, body) { return answer }
+        return body(self)
+    }
+}
+
 extension GroupRows {
     /// Whether the song is one of this group's under an id the server has since replaced, or one the group reads but does not own.
     fileprivate func knowsSong(_ id: String) -> Bool {

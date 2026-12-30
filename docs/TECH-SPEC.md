@@ -320,6 +320,8 @@ Only the account and sync code call `APIClient`.
     Nothing of it shows, or is sent, before the same person signs in again.
     Edit chart and the song editor close with their group when the server ends the sign-in, so the app's root asks "Save your changes?" about what they held unsaved (`AccountModel.onSignInEnds`, `SaveQuestion`), over Welcome too and once for all of it, with Save and Discard changes; while a set plays the question waits.
     The question names no song and no group, and Save keeps the change in the song's hidden group as above.
+    When the song was deleted before the sign-in ended, Save does what it does on the open page: Edit chart's change to a group's song the server held waits in the question whether to bring the song back, and any other work becomes a new song in the library the old one was in (`Store.saveHeld`, `Store.saveAsNew`).
+    No page is left to ask about that, so the question itself says that Save makes a new song, before the words for any other page's work (`Store.savesAsNew`, `SaveQuestion.leftMessage`).
     Someone who began as Just me sees no Welcome, but their pages close too, so the question comes over Practice and takes in the work on their own songs.
     The shells are drawn anew on a sign-out (`AppNav.signOuts`): iOS empties no stack while the question comes up over it.
     A new song, a song with no title or no chart, and the forms of dates, events and posts are not asked about: what was typed in them goes with the page.

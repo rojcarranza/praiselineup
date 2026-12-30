@@ -187,7 +187,7 @@ final class EndedSignInSaveTests: SyncTestCase {
             XCTAssertNil(store.song(song), way)
             XCTAssertEqual(store.revisions(of: song), [], way)
             XCTAssertEqual(store.saveChart(&late, openedIn: UUID(uuidString: church)), .nothing, way)
-            XCTAssertFalse(store.saveAsNew(&late), way)
+            XCTAssertFalse(store.saveAsNew(&late, openedIn: UUID(uuidString: church)), way)
             XCTAssertEqual(store.conflicts.count, 0, way)
             XCTAssertEqual(store.state.ownSongs + store.state.looseRows.songs, [], way)
             try? FileManager.default.removeItem(at: dir)
@@ -201,7 +201,7 @@ final class EndedSignInSaveTests: SyncTestCase {
         var session = edited(store)
         await account.signOut(.keepSongs)
         XCTAssertEqual(store.saveChart(&session, openedIn: UUID(uuidString: church)), .nothing)
-        XCTAssertFalse(store.saveAsNew(&session))
+        XCTAssertFalse(store.saveAsNew(&session, openedIn: UUID(uuidString: church)))
         assertHidden(store, "after signing out")
         XCTAssertTrue(session.hasChanges, "the change does not read as saved")
 
@@ -275,7 +275,7 @@ final class EndedSignInSaveTests: SyncTestCase {
     private func editing(_ store: Store, _ gate: LeaveGate, _ id: String? = nil) -> SongPageModel {
         let page = SongPageModel()
         page.beginEdit(edited(store, id), in: store.account?.church?.id)
-        gate.saveQuestion.follow(page) { $0.unsaved(in: store) }
+        gate.saveQuestion.follow(page) { $0.left(in: store) }
         return page
     }
 
@@ -336,7 +336,7 @@ final class EndedSignInSaveTests: SyncTestCase {
         page.beginEdit(
             ChartEditSession(song: try XCTUnwrap(store.song(song)), marks: [], added: [], scope: .all, base: store.songVersion(song)),
             in: store.account?.church?.id)
-        gate.saveQuestion.follow(page) { $0.unsaved(in: store) }
+        gate.saveQuestion.follow(page) { $0.left(in: store) }
         await signInEnds(store, account)
         XCTAssertFalse(isAsking(gate), "nothing changed")
 
@@ -375,6 +375,145 @@ final class EndedSignInSaveTests: SyncTestCase {
             withExtendedLifetime((pages, editor)) {}
             try? FileManager.default.removeItem(at: dir)
         }
+    }
+
+    // MARK: Work on a song that was deleted before the sign-in ended
+
+    /// The two pages that hold unsaved work on a song, each as the question finds it: open, with one chord changed.
+    private enum Page: CaseIterable { case editChart, songEditor }
+
+    private func holding(_ page: Page, _ store: Store, _ gate: LeaveGate, _ id: String? = nil) throws -> AnyObject {
+        if page == .editChart { return editing(store, gate, id) }
+        let editor = HeldDraft()
+        let typed = try retyped(store, id)
+        editor.opened = typed.opening
+        editor.draft = typed.draft
+        gate.saveQuestion.follow(editor) { $0.left(in: store) }
+        return editor
+    }
+
+    private let makesANewSong = "The song you opened is no longer in the library. Saving makes a new song."
+
+    /// A teammate removes the group's song under the open editor, then the server ends the sign-in: Save keeps the words in the group, hidden
+    /// until the next sign-in. Edit chart's wait in the question whether to bring the song back, and the song editor's are in the new song the
+    /// question said Save makes, as each does on Save while signed in. The second song got its server id while the editor was open.
+    func testSaveKeepsTheWorkOnAGroupSongATeammateRemoved() async throws {
+        for page in Page.allCases {
+            for renamed in [false, true] {
+                let way = "\(page), \(renamed ? "first save answered meanwhile" : "on the server at open")"
+                let (store, account, engine) = await leader()
+                let gate = gate(of: account)
+                var (opened, held) = (song, song)
+                if renamed {
+                    opened = store.newSongID(ccli: nil, title: "Evening")
+                    held = "BBBBBBBB-0000-4000-8000-000000000001"
+                    store.saveEdited(
+                        Song(id: opened, title: "Evening", artist: "Anna", key: "D", time: "4/4", bpm: 72, credits: ["Public domain"], chordPro: "[D]Evening"))
+                }
+                var editor: AnyObject? = try holding(page, store, gate, opened)
+                if renamed {
+                    SyncStub.routes["POST churches/\(church)/songs"] = { [held] in (200, storedSong(from: $0, id: held)) }
+                    await engine.syncNow()
+                }
+                let gone = songJSON.replacingOccurrences(of: song, with: held)
+                    .replacingOccurrences(of: #""version":1"#, with: #""version":2"#)
+                    .replacingOccurrences(of: #""archived":false"#, with: #""archived":false,"deletedAt":"2026-10-30T10:56:00Z""#)
+                SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, self.changes(songs: gone)) }
+                await engine.syncNow()
+                XCTAssertNil(store.song(held), "the phone heard of the removal, \(way)")
+                await signInEnds(store, account)
+                editor = nil
+                XCTAssertNil(editor)
+                XCTAssertEqual(
+                    gate.saveQuestion.leftMessage, page == .songEditor ? makesANewSong : "You changed everyone's chart and have not saved.", way)
+                gate.saveQuestion.handle(.answered(.save))
+                assertHidden(store, way)
+
+                let posts = sent(to: "POST churches/\(church)/songs") { (200, storedSong(from: $0, id: "BBBBBBBB-0000-4000-8000-000000000002")) }
+                await signInAgain(account)
+                XCTAssertEqual(store.conflicts.map { $0.mine.chordPro.contains("[Bm]") }, page == .editChart ? [true] : [], "in the question, \(way)")
+                XCTAssertEqual(store.conflicts.map(\.state), page == .editChart ? [.songGone] : [], way)
+                XCTAssertEqual(store.songs.filter { $0.chordPro.contains("[Bm]") }.map(\.own), page == .songEditor ? [nil] : [], "in a new song, \(way)")
+                await engine.syncNow()
+                XCTAssertEqual(posts().map { ($0["chordpro"] as? String)?.contains("[Bm]") }, page == .songEditor ? [true] : [], "sent to the group, \(way)")
+                try? FileManager.default.removeItem(at: dir)
+            }
+        }
+    }
+
+    /// The person deletes their own song on their other device, or the group's new song in another tab before it was ever sent, under the open
+    /// editor. No version is left to ask about, so Save makes a new song, where the old one was. The plus keeps the library it was last used for.
+    func testSaveKeepsTheWorkOnADeletedSongTheServerHoldsNoVersionOf() async throws {
+        for page in Page.allCases {
+            for own in [true, false] {
+                let way = "\(page), \(own ? "the person's own" : "the group's, never sent")"
+                let (store, account, engine) = await leader()
+                let gate = gate(of: account)
+                let id = try addEvening(store, own: own)
+                store.addPick = own ? .group(try XCTUnwrap(UUID(uuidString: church))) : .mine
+                let picked = store.addPick
+                store.update(id) { $0.capo = 3 }
+                var editor: AnyObject? = try holding(page, store, gate, id)
+                if own { deletedElsewhere(id, store) } else { store.removeSong(id) }
+                XCTAssertNil(store.song(id), "it is deleted, \(way)")
+                await signInEnds(store, account)
+                editor = nil
+                XCTAssertNil(editor)
+                XCTAssertEqual(gate.saveQuestion.leftMessage, makesANewSong, way)
+                gate.saveQuestion.handle(.answered(.save))
+                XCTAssertEqual(store.state.ownSongs.map { $0.chordPro.contains("[Bm]Evening") }, own ? [true] : [], "among the person's own, \(way)")
+                XCTAssertEqual(store.state.looseRows.songs, [], way)
+                XCTAssertEqual(store.addPick, picked, way)
+
+                let posts = sent(to: "POST churches/\(church)/songs") { (200, storedSong(from: $0, id: "BBBBBBBB-0000-4000-8000-000000000002")) }
+                await signInAgain(account)
+                let group = store.songs.filter { $0.title == "Evening" && $0.own != true }
+                XCTAssertEqual(group.map { $0.chordPro.contains("[Bm]Evening") }, own ? [] : [true], "in the group before any sync, \(way)")
+                let kept = try XCTUnwrap(store.songs.first { $0.title == "Evening" }, way)
+                XCTAssertEqual(kept.stageNote, "Softly", way)
+                XCTAssertEqual(store.prefs(kept.id).capo, 3, "with the person's settings on it, \(way)")
+                await engine.syncNow()
+                XCTAssertEqual(posts().map { ($0["chordpro"] as? String)?.contains("[Bm]Evening") }, own ? [] : [true], "sent to the group, \(way)")
+                try? FileManager.default.removeItem(at: dir)
+            }
+        }
+    }
+
+    /// An unsent song's id comes from its title, so the group can get a song under the id the person's deleted one left free: what they typed on
+    /// theirs is never saved over it, and their settings go with their own song.
+    func testAPersonsDeletedSongIsNotSavedOverTheGroupsSongOfTheSameName() async throws {
+        for page in Page.allCases {
+            let (store, account, _) = await leader()
+            let gate = gate(of: account)
+            let id = try addEvening(store, own: true)
+            store.update(id) { $0.capo = 3 }
+            let editor = try holding(page, store, gate, id)
+            deletedElsewhere(id, store)
+            XCTAssertEqual(try addEvening(store, own: false), id, "the group's song has the same id, \(page)")
+            await signInEnds(store, account)
+            gate.saveQuestion.handle(.answered(.save))
+            XCTAssertEqual(store.state.ownSongs.map { $0.chordPro.contains("[Bm]Evening") }, [true], "among the person's own, \(page)")
+            XCTAssertEqual(store.state.ownSongs.map { store.prefs($0.id).capo }, [3], "with the person's settings on it, \(page)")
+            await signInAgain(account)
+            XCTAssertEqual(store.song(id)?.chordPro.contains("[D]Evening"), true, "the group's song is as it was, \(page)")
+            withExtendedLifetime(editor) {}
+            try? FileManager.default.removeItem(at: dir)
+        }
+    }
+
+    /// Adds "Evening", which no server holds yet, and answers its id.
+    private func addEvening(_ store: Store, own: Bool) throws -> String {
+        let group = try XCTUnwrap(UUID(uuidString: church))
+        let id = store.newSongID(ccli: nil, title: "Evening")
+        let evening = Song(
+            id: id, title: "Evening", artist: "Anna", key: "D", time: "4/4", bpm: 72, credits: ["Public domain"], chordPro: "[D]Evening", stageNote: "Softly")
+        XCTAssertTrue(store.add(evening, to: own ? .mine : .group(group)))
+        return id
+    }
+
+    private func deletedElsewhere(_ id: String, _ store: Store) {
+        store.mergeOwnSongs([OwnSongDTO(id: id, body: "{}", updatedAt: Date().addingTimeInterval(60), deleted: true)])
+        XCTAssertNil(store.song(id), "their other device deleted it")
     }
 
     // MARK: The other saves of a song's page

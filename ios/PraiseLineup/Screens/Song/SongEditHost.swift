@@ -21,7 +21,7 @@ struct SongEditHost: ViewModifier {
             .navigationTitle(edit == nil ? "" : "Edit chart")
             .navigationBarBackButtonHidden(edit != nil)  // Editing, the way out is Done, which asks about unsaved changes.
             .holdsUnsavedWork(.chartEdit, edit?.hasChanges == true, in: gate)
-            .onAppear { [store = click.store] in gate.saveQuestion.follow(model) { $0.unsaved(in: store) } }
+            .onAppear { [store = click.store] in gate.saveQuestion.follow(model) { $0.left(in: store) } }
             .onChange(of: asking && !gone) { _, asks in
                 guard asks, let unsaved = model.unsaved(in: click.store) else { return gate.saveQuestion.handle(.pageIsDone) }
                 gate.saveQuestion.handle(.pageAsks(message: unsaved.message) { answer($0, unsaved) })
