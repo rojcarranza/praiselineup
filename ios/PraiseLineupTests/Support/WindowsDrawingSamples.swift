@@ -136,19 +136,21 @@ struct WindowsDrawingSample {
 
     private static func wide(_ text: String) -> Data { text.utf16.map { le(Int($0), 2) }.reduce(Data(), +) }
 
-    /// The picture as a drawing holds one: a header of 40 bytes, then the pixels from the bottom row up.
+    /// The picture as a drawing holds one: a header of 40 bytes, then the pixels from the bottom row up. A pixel is a point: an iPhone's own three a
+    /// point make a Word file of 39 MB, past the 25 MB the app opens.
     private static func bitmap(_ picture: UIImage) -> Data {
         let image = picture.cgImage!
-        var pixels = Data(count: image.width * image.height * 4)
+        let (width, height) = (Int(picture.size.width), Int(picture.size.height))
+        var pixels = Data(count: width * height * 4)
         pixels.withUnsafeMutableBytes { bytes in
             let context = CGContext(
-                data: bytes.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
                 space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
-            context.translateBy(x: 0, y: CGFloat(image.height))
+            context.translateBy(x: 0, y: CGFloat(height))
             context.scaleBy(x: 1, y: -1)
-            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
         }
-        return le(40) + le(image.width) + le(image.height) + le(1, 2) + le(32, 2) + le(0) + le(pixels.count) + Data(count: 16) + pixels
+        return le(40) + le(width) + le(height) + le(1, 2) + le(32, 2) + le(0) + le(pixels.count) + Data(count: 16) + pixels
     }
 
     private static func zipped(_ data: Data) -> Data {
