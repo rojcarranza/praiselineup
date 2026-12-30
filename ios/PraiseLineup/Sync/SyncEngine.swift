@@ -189,10 +189,15 @@ final class SyncEngine {
 
     /// Sends every other group's waiting changes. What goes wrong there (offline, a server fault, a refusal, a block) ends only that group's
     /// send, with its changes kept: it never changes how the round of the group the person is in ended. Only a sign-out or an update the app
-    /// needs stops the round, as it does anywhere.
+    /// needs stops the round, as it does anywhere. Library shows the songs of every group, so one whose change was refused is read again here
+    /// and not first when it is opened.
     private func flushOthers(in round: Round) async throws {
-        for id in store.groupsWithWaitingChanges where id != round.group {
-            do { try await flush(scope(id, in: round), countsForRound: false) } catch let error as APIError
+        let waiting = store.groupsWithWaitingChanges
+        for id in waiting + store.parkedGroupsShowingRefusals.filter({ !waiting.contains($0) }) where id != round.group {
+            do {
+                try await flush(scope(id, in: round), countsForRound: false)
+                if store.parkedGroupsShowingRefusals.contains(id) { try await pullClosed(scope(id, in: round)) }
+            } catch let error as APIError
                 where error.isUnauthorized || error.isUpdateRequired
             { throw error } catch let error as APIError where error.isGroupBlocked { scope(id, in: round).on { $0.openGroupRefused() } } catch {
                 continue
@@ -569,14 +574,19 @@ final class SyncEngine {
         return g.on { SavedState.isCatalogSaved(catalog, since: $0.state.catalogVersions) } == true
     }
 
+    /// Reads a group that is not open, whose dates Home shows from a list of their own.
+    private func pullClosed(_ g: GroupScope, needsCatalog: Bool = false) async throws {
+        try await pull(g, full: false, needsCatalog: needsCatalog)
+        g.on { $0.mutate { $0.listParkedDates() } }
+    }
+
     /// The catalog of a group that is not open. A name corrected there comes with the rest of that group, whose keys count from it, and so do
     /// the dates its list left out for a key that may count from another name (`Store.applyParkedDates`).
     private func pullClosedCatalog(_ g: GroupScope) async throws {
         func isSaved(_ catalog: [SongDTO]?) -> Bool { g.on { SavedState.isCatalogSaved(catalog ?? [], since: $0.state.catalogVersions) } == true }
         var catalog = try await readCatalog(g)
         if g.on({ $0.state.sync?.dateList == .asked }) == true || isSaved(catalog) {
-            try await pull(g, full: false, needsCatalog: true)
-            if g.isSignInCurrent() { store.mutate { $0.listParkedDates() } }
+            try await pullClosed(g, needsCatalog: true)
             catalog = try await readCatalog(g)
             // Saved once more since: its keys are not here yet, so the next full refresh takes both.
             guard !isSaved(catalog) else { return }
@@ -731,10 +741,7 @@ final class SyncEngine {
         else { return id }
         body.clientID = g.on { $0.sundayClientID(for: id) }
         let dto: DateDTO = try await firstSave(of: id, in: g) {
-            guard let teamID = g.on({ $0.state.account?.teamID }) ?? nil else {
-                throw APIError(status: 400, message: String(localized: "This church has no team yet."))
-            }
-            body.teamID = teamID
+            body.teamID = try await teamID(in: g)
             return try await api.value(.post, "\(g.path)/sundays", body: body)
         }
         g.on { $0.applyDateSaved(dto, replacing: id) }
@@ -860,13 +867,18 @@ final class SyncEngine {
         }
     }
 
+    private func teamID(in g: GroupScope) async throws -> UUID {
+        guard let id = try await account.team(of: g.id) else {
+            throw APIError(status: 400, message: String(localized: "This church has no team yet."))
+        }
+        return id
+    }
+
     private func sendPost(_ id: String, in g: GroupScope) async throws {
         guard !SavedState.isServerID(id),
-            let (wire, teamID) = g.on({ s -> ((kind: String, body: String), UUID)? in
-                guard let post = s.post(id), let teamID = s.state.account?.teamID else { return nil }
-                return (SongRequestWire.outgoing(post.kind, body: post.body), teamID)
-            }) ?? nil
+            let wire = g.on({ s in s.post(id).map { SongRequestWire.outgoing($0.kind, body: $0.body) } }) ?? nil
         else { return }
+        let teamID = try await teamID(in: g)
         let dto: PostDTO = try await api.value(
             .post, "\(g.path)/teams/\(teamID.uuidString)/posts",
             body: PostBody(kind: wire.kind, body: wire.body, clientID: id))

@@ -570,4 +570,9 @@ extension Store {
         }
         return ids
     }
+
+    /// The parked groups of this person that still show a change the server refused, since nothing was read there after it (`noteRefusal`).
+    var parkedGroupsShowingRefusals: [UUID] {
+        state.visibleParked.filter { !$1.church.blocked && $1.sync?.lastRefusal != nil && $1.sync?.since == nil }.keys.compactMap(UUID.init(uuidString:))
+    }
 }

@@ -100,11 +100,13 @@ final class DateEditAfterTimeoutTests: SyncTestCase {
         let (store, engine, server) = await leader()
         let sends = countFirstSaves()
         let local = await planWithALostAnswer(store, engine, server)
+        let teams = SyncStub.routes["GET churches/\(church)/teams"]
+        SyncStub.routes["GET churches/\(church)/teams"] = { _ in (200, "[]") }
         store.mutate { $0.account?.teamID = nil }
         await engine.syncNow()
         XCTAssertEqual(sends.keys.count, 1, "the phone sent nothing")
         XCTAssertNotNil(store.lastRefusal)
-        store.mutate { [team] in $0.account?.teamID = UUID(uuidString: team) }
+        SyncStub.routes["GET churches/\(church)/teams"] = teams
         store.updateDate(local, kind: .service, date: morning, place: "Side hall", sets: [])
         await engine.syncNow()
         XCTAssertEqual(sends.keys.count, 2, "lost, then sent with the edit")
