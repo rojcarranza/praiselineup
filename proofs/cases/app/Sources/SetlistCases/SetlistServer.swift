@@ -58,6 +58,9 @@ final class SetlistServer {
     /// The next request whose name ends so is refused for what it says, as a note that is too long is.
     var refusesNext: String?
 
+    /// The keys of the changes to the date the server took.
+    private var saveKeys: Set<String> = []
+
     /// Whether Holy is a song of the licensed catalog, which no answer about the group carries and only the owner changes.
     private let catalog: Bool
     /// How far each correction moved the name of the catalog song's key, by the version of the song it made.
@@ -193,8 +196,23 @@ final class SetlistServer {
 
     private func user(_ name: String) -> [String: Any] { ["id": Self.people[name]!.id, "displayName": name, "ageConfirmed16": true] }
 
-    /// The status and answer of one request of `person`'s phone.
-    func answer(_ request: String, since: String?, from person: String, _ body: [String: Any]) -> (Int, Any) {
+    /// The status and answer of one request of `person`'s phone. A change of the date that the server took before, by its key, changes nothing
+    /// and is answered with what the date says now, whatever it names. A refused one is not known.
+    func answer(_ request: String, since: String?, saveKey: String?, from person: String, _ body: [String: Any]) -> (Int, Any) {
+        let words = request.split(separator: "/").map(String.init)
+        let changesDate = !request.hasPrefix("GET ") && request.contains("/sundays/\(Self.date)") && !request.contains("/ready")
+        guard changesDate, !refuses.contains(person) else { return take(request, since: since, from: person, body) }
+        guard let saveKey else { fatalError("\(request) says no key") }
+        if saveKeys.contains(saveKey) {
+            guard ["tempo", "key"].contains(words.last!) else { return (200, dateDTO(for: person)!) }
+            return setlist.rows.firstIndex { $0.id == words[5] }.map { (200, dto(setlist.rows[$0], at: $0)) } ?? (404, [:])
+        }
+        let answer = take(request, since: since, from: person, body)
+        if answer.0 == 200 { saveKeys.insert(saveKey) }
+        return answer
+    }
+
+    private func take(_ request: String, since: String?, from person: String, _ body: [String: Any]) -> (Int, Any) {
         let church = "churches/\(Self.church)"
         let date = "\(church)/sundays/\(Self.date)"
         let leaderOnly = !request.hasPrefix("GET ") && !request.contains("/ready") && !request.hasPrefix("POST auth") && !request.contains("/prefs")
@@ -359,11 +377,12 @@ final class SetlistServerLink: URLProtocol {
         let name = "\(request.httpMethod!) \(url.path.dropFirst())"
         let since = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "since" }?.value
         let person = request.value(forHTTPHeaderField: "Authorization").map { String($0.dropFirst("Bearer ".count)) } ?? ""
+        let saveKey = request.value(forHTTPHeaderField: "X-Save-Key")
         let answer: (status: Int, data: Data)? = DispatchQueue.main.sync {
             MainActor.assumeIsolated {
                 guard !Self.offline.contains(person) else { return nil }
                 let sent = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] ?? [:]
-                let (status, value) = SetlistServer.now.answer(name, since: since, from: person, sent)
+                let (status, value) = SetlistServer.now.answer(name, since: since, saveKey: saveKey, from: person, sent)
                 if let i = Self.during.firstIndex(where: { name.hasSuffix($0.request) }) { Self.during.remove(at: i).step() }
                 if let request = Self.loses, name.hasSuffix(request) {
                     Self.loses = nil

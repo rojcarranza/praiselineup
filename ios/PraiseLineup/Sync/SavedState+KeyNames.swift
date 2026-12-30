@@ -149,6 +149,15 @@ extension SavedState {
         takeKeyNames(moves, in: changed, over: lineups ?? [:], and: heldPrefs)
     }
 
+    /// A key sent again went under the name it had, which this phone may have read a correction of since. Where the server holds the key `sent`,
+    /// it does not have the corrected one, so that goes next. Another key there is a teammate's, who had the name.
+    mutating func followKeyName(of songID: String, on date: String, sent: String, held: String) {
+        // The server itself corrects a catalog song's key (`SavedState+CatalogKeys`).
+        guard catalogVersion(of: songID) == nil, let now = lineups?[date]?.entries.first(where: { $0.songID == songID })?.key else { return }
+        guard KeyNames.index(of: held) == KeyNames.index(of: sent), KeyNames.index(of: serverKey(now, of: songID)) != KeyNames.index(of: sent) else { return }
+        sendKey(of: songID, on: date)
+    }
+
     /// Whether the server's key is the one held here from before the move.
     private func isSame(_ key: String, as held: String?, before move: KeyNameMove) -> Bool {
         held.map { inOctave(KeyNames.index(of: $0) - move.before) } == KeyNames.index(of: key)

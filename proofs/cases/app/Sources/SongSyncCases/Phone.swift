@@ -167,6 +167,15 @@ final class Phone {
         case "place":
             let date = store.service(ChurchServer.date)!
             store.updateDate(date.id, kind: date.kind, date: date.date, place: value, sets: date.sets)
+        case "time":
+            let date = store.service(ChurchServer.date)!
+            let time = ISO8601DateFormatter().date(from: "2036-11-08T\(value):00:00Z")!
+            store.updateDate(date.id, kind: date.kind, date: time, place: date.place, sets: date.sets)
+        case "role":
+            let part = value.split(separator: ">").map(String.init)
+            let date = store.service(ChurchServer.date)!
+            store.assign(date.assignments.merging([part[0]: .account(UUID(uuidString: ChurchServer.people[part[1]]!)!)]) { $1 }, to: date.id)
+        case "roles": store.setParts(value.split(separator: "+").map(String.init))
         case "setlist":
             var lineup = store.lineup(for: ChurchServer.date)
             lineup.entries = value.split(separator: "+").map { LineupEntry(songID: $0 == "Holy" ? ChurchServer.song : ChurchServer.other) }
@@ -232,10 +241,23 @@ final class Phone {
         let page = store.service(ChurchServer.date)!
         let setlist = store.lineup(for: ChurchServer.date).entries.compactMap { store.song($0.songID)?.title }.joined(separator: "+")
         let added = store.songs.filter { $0.id != id && $0.id != ChurchServer.other && !$0.starter }.map { "new \(Words($0))" }
-        let pages = [page.place, setlist, store.churchEvent(ChurchServer.event)!.title].filter { !$0.isEmpty && $0 != "Picnic" }
+        let hour = String(APIClient.iso(page.date).dropFirst(11).prefix(2))
+        let roles = page.assignments.map { role, who in
+            "\(role)>\(ChurchServer.people.first { UUID(uuidString: $0.value) == who.account }?.key ?? "nobody")"
+        }.sorted()
+        let pages = Pages.shown(
+            place: page.place, hour: hour, roles: roles, setlist: setlist, event: store.churchEvent(ChurchServer.event)!.title, list: store.parts)
         return
             ([song.map { "\(Words($0))" } ?? "no song"] + added + pages + (waits ? ["waits"] : [])
             + (question.map { ["asks \(Words($0.mine)) or \($0.state == .songGone ? "gone" : "\(Words($0.theirs))")"] } ?? [])).joined(separator: ", ")
+    }
+}
+
+/// The date, its setlist, the event and the church's roles as an ending names them: only what a leader changed.
+enum Pages {
+    static func shown(place: String, hour: String, roles: [String], setlist: String, event: String, list: [String]) -> [String] {
+        [place, hour == "09" ? "" : "at \(hour)", roles.joined(separator: "+"), setlist, event == "Picnic" ? "" : event]
+            .filter { !$0.isEmpty } + (list == ["Keys", "Drums"] ? [] : ["roles \(list.joined(separator: "+"))"])
     }
 }
 

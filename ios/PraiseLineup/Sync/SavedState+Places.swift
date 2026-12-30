@@ -1,3 +1,4 @@
+import ChordKit
 import Domain
 import Foundation
 
@@ -11,6 +12,38 @@ extension SavedState {
             lineup.entries[i].lineupSongID = s.id.uuidString
         }
         lineups?[serviceID] = lineup
+    }
+
+    /// Takes the songs of a date's setlist from the answer to a setlist sent again, which another leader may have changed since the server took
+    /// it: the next change here must not undo theirs. A song's key, tempo and time stay until this phone reads the date, since a key counts from
+    /// a name the answer does not have. A setlist edited here again waits as a save of its own, and stays.
+    mutating func takeSetlist(from dto: DateDTO, answering save: UnansweredSave) {
+        let id = dto.id.uuidString
+        guard sync?.outbox.waiting.contains(.lineup(id)) == false, var lineup = lineups?[id] else { return adoptLineupIDs(dto, for: id) }
+        let sent = save.setlistSongs
+        for theirs in dto.songs { if let said = sent.first(where: { $0.songID == theirs.songID }) { settle(theirs, said: said, on: id) } }
+        var mine = lineup.entries
+        lineup.entries = apply(dto).1.entries.map { theirs in
+            guard let i = mine.firstIndex(where: { $0.songID == theirs.songID }) else { return theirs }
+            var entry = mine.remove(at: i)
+            (entry.note, entry.links, entry.set, entry.lineupSongID) = (theirs.note, theirs.links, theirs.set, theirs.lineupSongID)
+            return entry
+        }
+        lineups?[id] = lineup
+    }
+
+    /// A setlist sent again said `said` of a song, and the server holds `theirs`. A key or tempo that waits to go on its own as well went with
+    /// that setlist, so where another leader saved a newer one since, sending it now would undo theirs.
+    private mutating func settle(_ theirs: LineupSongDTO, said: LineupSongBody, on date: String) {
+        let id = theirs.songID.uuidString
+        guard let held = lineups?[date]?.entries.first(where: { $0.songID == id }) else { return }
+        if said.tempo == held.bpm, theirs.tempo != said.tempo { sync?.move(.discard { $0 == .tempo(date, id) }) }
+        guard let key = said.key, said.songVersion == catalogVersion(of: id) else { return }
+        if let now = held.key, KeyNames.index(of: serverKey(now, of: id)) == KeyNames.index(of: key) {
+            if KeyNames.index(of: theirs.key) != KeyNames.index(of: key) { sync?.move(.discard { $0 == .key(date, id) }) }
+        } else {
+            followKeyName(of: id, on: date, sent: key, held: theirs.key)
+        }
     }
 
     /// The date whose setlist here has a song at this place on the server.

@@ -131,7 +131,7 @@ struct APIClient: Sendable {
         var code: String?
     }
 
-    enum Method: String, Sendable {
+    enum Method: String, Codable, Sendable {
         case get = "GET"
         case post = "POST"
         case put = "PUT"
@@ -141,7 +141,15 @@ struct APIClient: Sendable {
 
     /// A request whose answer is a JSON value.
     func value<R: Decodable>(_ method: Method, _ path: String, body: (any Encodable)? = nil) async throws -> R {
-        let data = try await raw(method, path, body)
+        try read(try await raw(method, path, body), of: method, path)
+    }
+
+    /// A save whose body is built already, named by a key the server knows it by when it is sent again (`UnansweredSave`).
+    func value<R: Decodable>(_ method: Method, _ path: String, sending body: Data?, saveKey: String) async throws -> R {
+        try read(try await raw(method, path, nil, sending: body.map { ($0, "application/json") }, saveKey: saveKey), of: method, path)
+    }
+
+    private func read<R: Decodable>(_ data: Data, of method: Method, _ path: String) throws -> R {
         do { return try Self.decoder.decode(R.self, from: data) } catch {
             PLLog.sync.error(
                 "\(method.rawValue, privacy: .public) \(PLLog.path(path), privacy: .public) answer not decoded: \(PLLog.describe(error), privacy: .public)"
@@ -153,6 +161,11 @@ struct APIClient: Sendable {
     /// A request whose answer has no body.
     func run(_ method: Method, _ path: String, body: (any Encodable)? = nil) async throws {
         _ = try await raw(method, path, body)
+    }
+
+    /// `value(_:_:sending:saveKey:)` for a save whose answer has no body.
+    func run(_ method: Method, _ path: String, sending body: Data?, saveKey: String) async throws {
+        _ = try await raw(method, path, nil, sending: body.map { ($0, "application/json") }, saveKey: saveKey)
     }
 
     /// Has the server end `session`, asked with that session. Asked once: when the server is not reached, the session runs out on its own.
@@ -179,13 +192,14 @@ struct APIClient: Sendable {
         }
     }
 
-    private func raw(_ method: Method, _ path: String, _ body: (any Encodable)?, sending: (data: Data, type: String)? = nil, fresh: Bool = false) async throws
-        -> Data
-    {
+    private func raw(
+        _ method: Method, _ path: String, _ body: (any Encodable)?, sending: (data: Data, type: String)? = nil, saveKey: String? = nil, fresh: Bool = false
+    ) async throws -> Data {
         var request = URLRequest(url: URL(string: path, relativeTo: baseURL)!.absoluteURL, timeoutInterval: 20)
         if fresh { request.cachePolicy = .reloadIgnoringLocalCacheData }
         request.httpMethod = method.rawValue
         if let appVersion { request.setValue(appVersion, forHTTPHeaderField: "X-App-Version") }
+        if let saveKey { request.setValue(saveKey, forHTTPHeaderField: "X-Save-Key") }
         let sentWith = token()
         if let token = sentWith { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let body {

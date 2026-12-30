@@ -123,6 +123,7 @@ final class StoreAreaFieldsTests: XCTestCase {
             "SyncState.since": { $0.sync?.since = day },
             "SyncState.lastSyncedAt": { $0.sync?.lastSyncedAt = day },
             "SyncState.outbox": { $0.sync?.move(.enqueue(.song("f"))) },
+            "SyncState.unanswered": { $0.sync?.unanswered(.sending(UnansweredSave(op: .parts, method: .put, path: "f", body: nil))) },
             "SyncState.songVersions": { $0.sync?.songVersions["f"] = 1 },
             "SyncState.unheardSongSaves": { $0.sync?.songSent(SongBody(title: "f", copyright: "c", chordpro: "[C]f", key: "C"), for: "f") },
             "SyncState.unsentDateWords": { $0.sync?.dateEdited([.link], for: "f") },

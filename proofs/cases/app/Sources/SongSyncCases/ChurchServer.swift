@@ -5,8 +5,9 @@ import Foundation
 
 /// One church's server with one song, one date and one event, shared by two leaders. A can also lead a second church, Hope, which starts with
 /// no songs. It answers as the backend does: a save of the song made on
-/// an older version is refused with the song it holds (409), and a save of a date, a setlist or an event is taken as it comes. What the real
-/// server does with a request is in its own repository and is not checked here.
+/// an older version is refused with the song it holds (409), and a save of a date, a setlist, roles or an event is taken as it comes, once: sent
+/// again with the key it had, it changes nothing and is answered with what the server holds. What the real server does with a request is in its
+/// own repository and is not checked here.
 @MainActor
 final class ChurchServer {
     static let church = "E880D9ED-9385-4F35-9923-A58B20F4C554", team = "43E725AC-5216-4FA2-8EBD-2C5382BEFE75"
@@ -19,6 +20,8 @@ final class ChurchServer {
     private(set) var songs: [String: [String: Any]] = [:]
     private(set) var date: [String: Any]
     private(set) var event: [String: Any]
+    /// The roles the church fills on every date.
+    private(set) var parts = ["Keys", "Drums"]
     private(set) var gone = false
     /// Hope's songs; nil until A leads it.
     private(set) var hopeSongs: [[String: Any]]?
@@ -31,6 +34,9 @@ final class ChurchServer {
 
     /// Every save of the song refused because the song is gone.
     private(set) var refused: [(who: String, words: Words)] = []
+
+    /// The keys of the saves taken as they came.
+    private var saveKeys: Set<String> = []
 
     /// Whose next answer to a save never arrives, though the server did what it asked.
     var losesAnswerOf: String?
@@ -62,6 +68,12 @@ final class ChurchServer {
     var added: [Words] { songs.filter { $0.key != Self.song && $0.key != Self.other }.map { Words($0.value) } }
     var eventTitle: String { event["title"] as! String }
     var place: String { date["place"] as? String ?? "" }
+    var hour: String { String((date["serviceAt"] as! String).dropFirst(11).prefix(2)) }
+    var roles: [String] {
+        (date["roles"] as! [[String: Any]]).map { role in
+            "\(role["roleName"]!)>\(Self.people.first { $0.value == role["userID"] as! String }!.key)"
+        }.sorted()
+    }
     var setlist: [String] { (date["songs"] as! [[String: Any]]).map { $0["songID"] as! String } }
 
     func startHope() { hopeSongs = [] }
@@ -87,16 +99,22 @@ final class ChurchServer {
         case lost
     }
 
-    func answer(_ request: String, since: Date?, from person: String, _ body: [String: Any]) -> Answer {
+    func answer(_ request: String, since: Date?, saveKey: String?, from person: String, _ body: [String: Any]) -> Answer {
         if offline.contains(person) { return .lost }
         let church = "churches/\(Self.church)"
         let date = "\(church)/sundays/\(Self.date)"
+        func take(_ row: String?, _ change: () -> Void) {
+            guard let saveKey else { fatalError("\(request) says no key") }
+            guard saveKeys.insert(saveKey).inserted else { return }
+            change()
+            if let row { note(row) }
+        }
         switch request {
         case "POST auth/test": return .body(["user": user(body["appleUserID"] as! String), "token": body["appleUserID"]!])
         case "GET me": return .body(user(person))
         case "GET churches":
             let hope = hopeSongs != nil && person == "A" ? [["id": Self.hope, "name": "Hope", "role": "church_admin", "country": "NL"]] : []
-            return .body([["id": Self.church, "name": "Church", "role": "church_admin", "country": "NL"]] + hope)
+            return .body([["id": Self.church, "name": "Church", "role": "church_admin", "country": "NL", "parts": parts]] + hope)
         case "GET churches/\(Self.hope)/members":
             return .body([["userID": Self.people["A"]!, "displayName": "A", "role": "church_admin", "teamIDs": [Self.hopeTeam]] as [String: Any]])
         case "GET churches/\(Self.hope)/teams":
@@ -145,21 +163,26 @@ final class ChurchServer {
             delete()
             return .body([String: Any]())
         case "PATCH \(date)":
-            self.date.merge(body) { $1 }
-            note(Self.date)
+            take(Self.date) { self.date.merge(body) { $1 } }
             return deliver(.body(self.date), to: person)
         case "PUT \(date)/songs":
-            self.date["songs"] = (body["songs"] as! [[String: Any]]).enumerated().map { i, row in
-                [
-                    "id": row["id"] ?? UUID().uuidString, "songID": row["songID"]!, "position": i, "key": "D", "tempo": 80, "timeSignature": "4/4",
-                    "notes": "", "links": [String](), "arrangement": [String](),
-                ] as [String: Any]
+            take(Self.date) {
+                self.date["songs"] = (body["songs"] as! [[String: Any]]).enumerated().map { i, row in
+                    [
+                        "id": row["id"] ?? UUID().uuidString, "songID": row["songID"]!, "position": i, "key": "D", "tempo": 80, "timeSignature": "4/4",
+                        "notes": "", "links": [String](), "arrangement": [String](),
+                    ] as [String: Any]
+                }
             }
-            note(Self.date)
             return deliver(.body(self.date), to: person)
+        case "PUT \(date)/roles":
+            take(Self.date) { self.date["roles"] = body["roles"]! }
+            return deliver(.body(self.date), to: person)
+        case "PUT \(church)/parts":
+            take(nil) { parts = body["parts"] as! [String] }
+            return deliver(.body(["parts": parts]), to: person)
         case "PATCH \(church)/events/\(Self.event)":
-            event.merge(body) { $1 }
-            note(Self.event)
+            take(Self.event) { event.merge(body) { $1 } }
             return deliver(.body(event), to: person)
         default:
             // A change with no answer above would end as a refusal the case never meant.
@@ -244,10 +267,11 @@ final class ChurchServerLink: URLProtocol {
         let since = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "since" }?.value
             .flatMap { ISO8601DateFormatter().date(from: $0) }
         let person = request.value(forHTTPHeaderField: "Authorization").map { String($0.dropFirst("Bearer ".count)) } ?? ""
+        let saveKey = request.value(forHTTPHeaderField: "X-Save-Key")
         let (status, data): (Int, Data?) = DispatchQueue.main.sync {
             MainActor.assumeIsolated {
                 let sent = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] ?? [:]
-                switch ChurchServer.now.answer(name, since: since, from: person, sent) {
+                switch ChurchServer.now.answer(name, since: since, saveKey: saveKey, from: person, sent) {
                 case .body(let value): return (200, try! JSONSerialization.data(withJSONObject: value))
                 case .refused(let status, let value): return (status, try! JSONSerialization.data(withJSONObject: value))
                 case .lost: return (0, nil)

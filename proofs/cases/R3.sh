@@ -6,6 +6,8 @@
 # the song after every step.
 # The last orders are two leaders' saves of a date, its setlist and an event: the last one the server gets is what both phones show, also when
 # it was made without a network or while the one before it was on its way.
+# A save that lost its answer goes again as the save it was: it takes back nothing another leader saved since, and the next one the leader makes
+# is a new save. The same holds for who has a part on a date and for the group's own roles.
 exec sh "$(dirname "$0")/app/replay.sh" SongSyncCases <<'ORDERS'
 A chart ; A chord Em ; B teamtempo 120 ; B sync ; A sync ; A savechart ; A sync ; B sync => server Holy 120 D,G,A | A Holy 120 D,G,A, asks Holy 80 Em,G,A or Holy 120 D,G,A | B Holy 120 D,G,A
 A chart ; A chord Em ; B teamtempo 120 ; B sync ; A savechart ; A sync ; B sync => server Holy 120 D,G,A | A Holy 120 D,G,A, asks Holy 80 Em,G,A or Holy 120 D,G,A | B Holy 120 D,G,A
@@ -38,4 +40,14 @@ A setlist Holy ; A while saving setlist Holy+Grace ; A sync ; B sync => server H
 A event Lunch ; B event Dinner ; B sync ; A sync ; B sync => server Holy 80 D,G,A, Lunch | A Holy 80 D,G,A, Lunch | B Holy 80 D,G,A, Lunch
 A event Lunch ; B event Dinner ; A sync ; B sync ; A sync => server Holy 80 D,G,A, Dinner | A Holy 80 D,G,A, Dinner | B Holy 80 D,G,A, Dinner
 A event Lunch ; A while saving event Dinner ; A sync ; B sync => server Holy 80 D,G,A, Dinner | A Holy 80 D,G,A, Dinner | B Holy 80 D,G,A, Dinner
+A loses answer ; A place Hall ; A sync ; B sync ; B place Barn ; B sync ; A sync ; B sync => server Holy 80 D,G,A, Barn | A Holy 80 D,G,A, Barn | B Holy 80 D,G,A, Barn
+A loses answer ; A time 10 ; A sync ; B sync ; B time 11 ; B sync ; A sync ; B sync => server Holy 80 D,G,A, at 11 | A Holy 80 D,G,A, at 11 | B Holy 80 D,G,A, at 11
+A loses answer ; A place Hall ; A sync ; B sync ; B place Barn ; B sync ; A time 10 ; A sync ; B sync => server Holy 80 D,G,A, Barn, at 10 | A Holy 80 D,G,A, Barn, at 10 | B Holy 80 D,G,A, Barn, at 10
+A loses answer ; A place Hall ; A sync ; B sync ; B place Barn ; B sync ; A place Attic ; A place Hall ; A sync ; B sync => server Holy 80 D,G,A, Hall | A Holy 80 D,G,A, Hall | B Holy 80 D,G,A, Hall
+A loses answer ; A setlist Holy ; A sync ; B sync ; B setlist Grace ; B sync ; A sync ; B sync => server Holy 80 D,G,A, Grace | A Holy 80 D,G,A, Grace | B Holy 80 D,G,A, Grace
+A loses answer ; A event Lunch ; A sync ; B sync ; B event Dinner ; B sync ; A sync ; B sync => server Holy 80 D,G,A, Dinner | A Holy 80 D,G,A, Dinner | B Holy 80 D,G,A, Dinner
+A loses answer ; A event Lunch ; A sync ; B sync ; B event Dinner ; B sync ; A event Tea ; A sync ; B sync => server Holy 80 D,G,A, Tea | A Holy 80 D,G,A, Tea | B Holy 80 D,G,A, Tea
+A loses answer ; A role Keys>A ; A sync ; B sync ; B role Keys>B ; B sync ; A sync ; B sync => server Holy 80 D,G,A, Keys>B | A Holy 80 D,G,A, Keys>B | B Holy 80 D,G,A, Keys>B
+A loses answer ; A roles Keys+Bass ; A sync ; B sync ; B roles Keys+Flute ; B sync ; A sync ; B sync => server Holy 80 D,G,A, roles Keys+Flute | A Holy 80 D,G,A, roles Keys+Flute | B Holy 80 D,G,A, roles Keys+Flute
+A loses answer ; A place Hall ; A sync ; B sync ; B place Barn ; B sync ; A restart ; A sync ; B sync => server Holy 80 D,G,A, Barn | A Holy 80 D,G,A, Barn | B Holy 80 D,G,A, Barn
 ORDERS

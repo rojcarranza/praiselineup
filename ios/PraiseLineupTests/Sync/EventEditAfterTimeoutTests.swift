@@ -78,6 +78,24 @@ final class EventEditAfterTimeoutTests: SyncTestCase {
         XCTAssertEqual(store.churchEvents.map(\.title), ["Carols in the park"], "and this phone shows it")
     }
 
+    /// Issue #1651, PRD 6.6 rule 21: a change sent again after a lost answer is answered with what another leader saved since. The pull that
+    /// brought theirs may have skipped it, since this one still waited, so only that answer holds it.
+    func testAChangeSentAgainShowsWhatAnotherLeaderSavedSince() async throws {
+        let (store, engine, server) = await leader()
+        _ = try XCTUnwrap(store.addGroupEvent(title: "Carols", startsAt: evening, endsAt: nil, place: "", note: ""))
+        await engine.syncNow()
+        SyncStub.lostAnswers = [patch]
+        XCTAssertTrue(store.updateGroupEvent(carols, title: "Carols by candlelight", startsAt: evening, endsAt: nil, place: "", note: ""))
+        await engine.syncNow()
+        XCTAssertEqual(server.title, "Carols by candlelight", "the server has the change, and the answer was lost")
+        server.fields?["title"] = "Carols in the park"
+        SyncStub.routes[patch] = { _ in (200, server.json) }
+        SyncStub.routes["GET churches/\(church)/changes"] = { [nothingNew] _ in (200, nothingNew) }
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertEqual(store.churchEvents.map(\.title), ["Carols in the park"])
+    }
+
     /// Review finding: after a refusal the church's copy stands beside this phone's, and deleting this phone's leaves the church's alone.
     func testDeletingARefusedEventLeavesTheCopyTheServerHolds() async throws {
         let (store, engine, server) = await leader()

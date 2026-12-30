@@ -57,8 +57,10 @@ InitRefused ==
     /\ knows = [p \in People |-> {}] /\ says = [p \in People |-> {}]
     /\ second = [p \in People |-> FALSE] /\ unheard = [p \in People |-> 0]
 
+\* The server refuses no save it took before.
+New(p) == ~(KnowsRepeat /\ wire[p].known)
 SongsGo(p) == wire[p].is = "sent" /\ wire[p].op = "lineup"
-NamesRemoved(p) == SongsGo(p) /\ ~(gone \subseteq says[p])
+NamesRemoved(p) == SongsGo(p) /\ New(p) /\ ~(gone \subseteq says[p])
 Edited(p) == made'.songs # made.songs /\ copy'[p].songs = made'.songs
 Taken(p) == SongsGo(p) /\ wire'[p].is = "taken"
 
@@ -66,12 +68,16 @@ Taken(p) == SongsGo(p) /\ wire'[p].is = "taken"
 Places ==
     /\ \A p \in People : ~(NamesRemoved(p) /\ Taken(p))
     /\ removals' \in IF made'.songs = made.songs THEN {removals} ELSE {removals, removals \cup {made'.songs}}
-    /\ gone' = gone \cup UNION {says[p] : p \in {q \in People : Taken(q)}}
+    /\ gone' = gone \cup UNION {says[p] : p \in {q \in People : Taken(q) /\ New(q)}}
     /\ knows' = [p \in People |->
            IF Edited(p) THEN knows[p] \cup (removals' \ removals)
-           ELSE IF wire[p].is = "pulled" /\ wire'[p].is = "idle" /\ queue[p] = <<>> THEN says[p] ELSE knows[p]]
+           ELSE IF wire[p].is = "pulled" /\ wire'[p].is = "idle" /\ queue[p] = <<>> THEN says[p]
+           \* The answer to a setlist that went holds what the server does, unless an edit made since waits.
+           ELSE IF wire[p].is = "taken" /\ wire'[p].is = "idle" /\ wire[p].op = "lineup" /\ made'.drop = made.drop /\ ~Waits(p, "lineup")
+           THEN says[p] ELSE knows[p]]
     /\ says' = [p \in People |->
-           IF wire[p].is # "idle" THEN says[p]
+           IF Taken(p) THEN gone'
+           ELSE IF wire[p].is # "idle" THEN says[p]
            ELSE CASE wire'[p].is = "sent" -> knows[p] [] wire'[p].is = "pulled" -> gone [] OTHER -> says[p]]
     /\ second' = [p \in People |->
            IF Taken(p) \/ (made'.drop # made.drop /\ wire'[p] # wire[p]) THEN FALSE ELSE second[p]]
@@ -87,7 +93,7 @@ GoesAgain(p) ==
     /\ changed' = [changed EXCEPT ![p] = @ \/ ~wire[p].alone]
     /\ knows' = [knows EXCEPT ![p] = @ \cup gone]
     /\ second' = [second EXCEPT ![p] = TRUE]
-    /\ UNCHANGED <<server, made, copy, phase, unsent, behind, published, undone, owed, removals, gone, says, refusals, unheard>>
+    /\ UNCHANGED <<server, made, copy, phase, unsent, behind, kept, published, undone, owed, removals, gone, says, refusals, unheard>>
 
 \* The phone drops what the server refused, and takes back the publish that waited to show it, unless the leader edited it again since: that
 \* edit still goes, and the publish behind it.
@@ -105,7 +111,7 @@ Drops(p) ==
         /\ owed' = [owed EXCEPT ![p] = [k \in Kinds |->
                IF holds /\ (k \in {"songs", "note"} \/ (k = "sets" /\ server.has.sets = @.sets)) THEN 0 ELSE @[k]]]
         /\ second' = [second EXCEPT ![p] = FALSE]
-        /\ UNCHANGED <<server, made, copy, changed, published, undone, removals, gone, knows, says>>
+        /\ UNCHANGED <<server, made, copy, kept, changed, published, undone, removals, gone, knows, says>>
 
 \* Refused over a removed song with no try left.
 Fails(p) ==
@@ -116,7 +122,7 @@ Fails(p) ==
 
 ServerRefuses(p) ==
     /\ refusals < MaxRefusals /\ refusals' = refusals + 1
-    /\ SongsGo(p) \/ (wire[p].is = "sent" /\ "note" \in wire[p].words)
+    /\ New(p) /\ (SongsGo(p) \/ (wire[p].is = "sent" /\ "note" \in wire[p].words))
     /\ Drops(p)
     /\ unheard' = [unheard EXCEPT ![p] = IF SongsGo(p) /\ @ = wire[p].copy.songs THEN 0 ELSE @]
 

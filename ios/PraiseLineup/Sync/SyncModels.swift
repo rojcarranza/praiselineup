@@ -165,7 +165,7 @@ protocol SongPrefValues {
 extension PrefDTO: SongPrefValues {}
 extension StarterPrefDTO: SongPrefValues {}
 
-struct DateBody: Encodable {
+struct DateBody: Codable {
     var teamID: UUID?
     var serviceAt: Date?
     var title: String?
@@ -224,7 +224,7 @@ struct SetBody: Codable, Hashable {
     var minutes: Int
 }
 
-struct LineupSongBody: Encodable {
+struct LineupSongBody: Codable {
     var id: UUID?
     var songID: UUID
     var setIndex: Int?
@@ -236,7 +236,7 @@ struct LineupSongBody: Encodable {
     var notes: String?
 }
 
-struct LineupBody: Encodable {
+struct LineupBody: Codable {
     var songs: [LineupSongBody]
     /// True for a save of a setlist the phone still holds as published (`SetlistPhase.keepsPublishedOnSend`). Without it, a save that changes a
     /// published setlist makes it a draft on the server until a leader publishes again. Left out (nil) otherwise.
@@ -335,7 +335,7 @@ struct DateDTO: Codable, Hashable {
 
 struct TempoBody: Encodable { var tempo: Int }
 
-struct KeyBody: Encodable {
+struct KeyBody: Codable {
     var key: String
     /// On a song of the licensed catalog: the version of it whose key name `key` counts from (`SavedState+CatalogKeys`).
     var songVersion: Int?
@@ -595,7 +595,13 @@ extension SyncState {
 
     /// Makes one move of the outbox (`Outbox.after(_:)` is the only place a move is decided); written this way so a caller never reads and
     /// writes the same rows in one statement.
-    mutating func move(_ event: Outbox.Event) { outbox = outbox.after(event) }
+    mutating func move(_ event: Outbox.Event) {
+        outbox = outbox.after(event)
+        unanswered(.queueMoved(event, to: outbox))
+    }
+
+    /// The one move of the unanswered save.
+    mutating func unanswered(_ event: UnansweredSave.Event) { unanswered = UnansweredSave.after(event, from: unanswered) }
 }
 
 /// Where this device stands with the server for one church. Optional on `SavedState`: nil until there is a church. A field a store saved earlier
@@ -608,6 +614,8 @@ struct SyncState: Codable, Equatable {
     var lastSyncedAt: Date?
     /// Written only through `move(_:)`, which is `Outbox.after(_:)`: the compiler refuses any other write.
     private(set) var outbox = Outbox()
+    /// The save this queue sent last, while it has no answer. Written only through `unanswered(_:)`.
+    private(set) var unanswered: UnansweredSave?
     /// The version each church song had when this device last heard of it, sent back as `baseVersion`.
     var songVersions: [String: Int] = [:]
     /// The saves of each church song that went to the server and whose answer has not come, by song id. One of them may be the version the
@@ -691,6 +699,7 @@ struct SyncState: Codable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case churchID, since, lastSyncedAt, outbox, songVersions, unheardSongSaves, unsentDateWords, fewestSets, readyMarks, cantMake, unavailable, away,
             conflicts, starters, catalog, adopted, lastRefusal
+        case unanswered
         case renamedSongs, renamedServices, renamedPosts, removedServices, dateList, eventsRead, removedSongsRead, firstSaves, people, reports, events,
             renamedEvents, removedEvents
         case plannedValuesRead, keyNameShifts, keysSentUnread
@@ -710,6 +719,7 @@ extension SyncState {
         since = try c.decodeIfPresent(Date.self, forKey: .since)
         lastSyncedAt = try c.decodeIfPresent(Date.self, forKey: .lastSyncedAt)
         outbox = try c.decode(Outbox.self, forKey: .outbox)
+        unanswered = try c.decodeIfPresent(UnansweredSave.self, forKey: .unanswered)
         songVersions = try c.decode([String: Int].self, forKey: .songVersions)
         unheardSongSaves = try c.decode(.unheardSongSaves, default: [:])
         // A version before this field sent a date whole and did not keep which words were edited, so a change it left waiting still goes whole.
@@ -764,7 +774,9 @@ extension SyncState {
 
     /// These words of a date on the server were edited here.
     mutating func dateEdited(_ words: Set<DateWord>, for id: String) {
-        if !words.isEmpty { unsentDateWords[id, default: []].formUnion(words) }
+        guard !words.isEmpty else { return }
+        unsentDateWords[id, default: []].formUnion(words)
+        unanswered(.dateEdited(words, of: id))
     }
 
     /// A date on the server was left with this many sets here, fewer than it had. Its sets are among the edited words.
