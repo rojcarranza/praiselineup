@@ -340,8 +340,9 @@ Only the account and sync code call `APIClient`.
   - A change to a date the server holds is a `PATCH` with only the words an edit on this phone changed, which `SyncState.unsentDateWords` keeps until the server has taken them (`SavedState.dateChange`).
     The Edit date form saves everything it shows, so a word another leader changed while it was open goes as the form has it.
     The server leaves a word it is not sent as it is, so a phone that has not read another leader's note or link does not put its old one back.
-    When both were edited, the words the team reads at once (kind, time, place, sets) go in a `PATCH` of their own before the script note and link: in one request the server would keep the sets from the team until the next publish.
-    When the server refuses one of the two, its words are dropped, Settings says so at once, and the other still goes.
+    The sets go first in a `PATCH` of their own, so a place or a time the server refuses never costs them, and then the other words the team reads at once (kind, time, place).
+    The script note and link go last: in one request with them the server would keep the sets from the team until the next publish.
+    When the server refuses one of them, its words are dropped, Settings says so at once, and the others still go.
     A publish waiting behind a refused script note or link is taken back, unless the leader wrote it again since (`Store.dateRefused`).
     A set removed and added again before the server heard of it goes as two changes, the fewer sets first (`SyncState.fewestSets`): the server moves a removed set's songs only when it is told of fewer sets.
     A setlist sent before its date's own change takes only the date's new sets along, ahead of itself, so a place or a time the server refuses never costs the setlist (`SyncEngine.sendLineup`).
