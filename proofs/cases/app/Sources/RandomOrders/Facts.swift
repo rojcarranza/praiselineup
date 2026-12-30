@@ -280,6 +280,11 @@ final class Facts {
             for kind in Kind.allCases where server.isRead(kind, in: g, by: person) && (kind != .date || server.isRead(.song, in: g, by: person)) {
                 guard let shown = phone.shown(kind, in: g)?.sorted() else { continue }
                 let held = phone.held(kind, in: g).sorted()
+                // docs/PRD.md, Setlist editor: an edit to a published setlist reads as edited until it is published again.
+                if shown != held, kind == .date, shown == phone.held(kind, in: g, emptied: "none").sorted() {
+                    known = "PL-512"
+                    continue
+                }
                 if shown != held {
                     return Broken(
                         .shown,

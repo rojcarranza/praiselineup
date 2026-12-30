@@ -13,3 +13,4 @@ B loses the answer ; A drops date 1 song 2 ; B notes date 1 song 1 ; B full => P
 A adds event ; A loses the answer ; A light ; B light ; B removes event 2 ; B light => PL-497
 A adds song ; A loses the answer ; A light ; B light ; B removes song 3 ; B light => PL-497
 A adds date ; A loses the answer ; A light ; B light ; B removes date 3 ; B light => PL-497
+A drops date 1 song 1 ; A drops date 1 song 1 => PL-512

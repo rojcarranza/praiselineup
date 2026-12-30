@@ -45,7 +45,8 @@ extension Phone {
         }
     }
 
-    func held(_ kind: Kind, in g: Int) -> [String] {
+    /// `emptied` is how a leader reads a published setlist with every song taken out, while the team still reads the earlier one.
+    func held(_ kind: Kind, in g: Int, emptied: String = "editWaiting") -> [String] {
         let server = Server.now
         let group = server.groups[g]
         func word(_ row: Row, _ name: String) -> String { row.words[name]?.base as? String ?? "" }
@@ -63,7 +64,7 @@ extension Phone {
                     let songs = setlist.songs.map { [word(title($0.songID), "title"), $0.key, "\($0.tempo ?? 0)", $0.time, $0.notes].joined(separator: " ") }
                     let phase =
                         row.seen && (row.copy == nil || !group.leads(person))
-                        ? "published" : setlist.songs.isEmpty ? "none" : row.seen ? "editWaiting" : "draft"
+                        ? "published" : row.seen ? (setlist.songs.isEmpty ? emptied : "editWaiting") : setlist.songs.isEmpty ? "none" : "draft"
                     return line(
                         word(row, "place"), word(row, "serviceAt"), row.roles.map { "\($0.part) \($0.person)" }.sorted().joined(separator: ", "),
                         songs.joined(separator: ", "), setlist.scriptNote, setlist.link, phase)
