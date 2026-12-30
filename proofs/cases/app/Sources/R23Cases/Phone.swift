@@ -77,7 +77,7 @@ final class Phone {
                 chordTimer: timer, recentlyOpened: recent, settings: display, metronome: metronome,
                 stageFocus: focus, calendar: calendar, push: push, spotify: spotify, playback: SpotifyPlayback(), appStatus: status,
                 analytics: analytics, photos: account.photos, practice: practice, defaults: settings, groupDefaults: groupSettings, groupFolder: group,
-                webAnswers: webAnswers, temporaryFolder: home.appendingPathComponent("tmp"), reloadWidgets: {}, appIcon: { _ in })
+                webAnswers: webAnswers, forgetWebPages: {}, temporaryFolder: home.appendingPathComponent("tmp"), reloadWidgets: {}, appIcon: { _ in })
             erase.follow(store)
         }
 

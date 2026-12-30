@@ -20,6 +20,22 @@ final class SharedPageWebView: NSObject, WKNavigationDelegate {
     }()
     private var finished: CheckedContinuation<Void, Error>?
 
+    private static let clearedKey = "earlierPagesForgotten"
+
+    /// Earlier builds read pages with WebKit's own store, which kept their cookies and caches. Clears it, once per phone for the app and once for
+    /// the share panel, whose store is its own. One the app is stopped in runs again at the next launch.
+    static func forgetEarlierPages(in defaults: UserDefaults, clear: @escaping @MainActor () async -> Void = { await clearKeptPages() }) {
+        guard !defaults.bool(forKey: clearedKey) else { return }
+        Task {
+            await clear()
+            defaults.set(true, forKey: clearedKey)
+        }
+    }
+
+    static func clearKeptPages(of store: WKWebsiteDataStore = WKWebsiteDataStore.default()) async {
+        await store.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
+    }
+
     /// Loads the source, waits for the page to finish, and returns what the script collected. A page that builds its chords after it loads is read
     /// again a few times, a second apart, until it shows some.
     static func read(_ source: Source, script: String, timeout: TimeInterval = 20) async throws -> SharedPage {

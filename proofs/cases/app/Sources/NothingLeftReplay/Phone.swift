@@ -20,6 +20,8 @@ final class Phone {
     private let settingsName = "left-app-\(UUID().uuidString)", panelName = "left-panel-\(UUID().uuidString)"
     let signIn: MemorySessionStorage, spotify: MemorySpotifyStorage
     let web = URLCache(memoryCapacity: 1 << 20, diskCapacity: 0)
+    /// WebKit's store for the app, with what an earlier build let a shared page keep: this program stands in for WebKit.
+    var pageCookies: String?
     let paper: PaperCalendar, lock: LockScreen
     /// The notifications the system holds for the app. They are the whole program's while an app is open, so a phone takes them back at `open`.
     private var planned: [String: UNNotificationRequest]
@@ -41,6 +43,7 @@ final class Phone {
         panel = UserDefaults(suiteName: panelName)!
         signIn = MemorySessionStorage(token: other?.signIn.token)
         spotify = MemorySpotifyStorage(tokens: other?.spotify.tokens)
+        pageCookies = other?.pageCookies
         paper = PaperCalendar(entries: other?.paper.entries ?? [:])
         lock = LockScreen(words: other?.lock.words)
         planned = other == nil ? [:] : UNUserNotificationCenter.current().planned
@@ -112,6 +115,7 @@ final class App: KeepsChoices {
     init(_ phone: Phone) {
         let settings = phone.settings
         PlayAlongLeftovers.removeOnce(base: phone.store, defaults: settings)
+        SharedPageWebView.forgetEarlierPages(in: settings) { phone.pageCookies = nil }
         store = Store(directory: phone.store, listenDefaults: settings)
         display = DisplaySettings(defaults: settings)
         recent = RecentlyOpened(defaults: settings)
@@ -136,7 +140,7 @@ final class App: KeepsChoices {
             chordTimer: timer, recentlyOpened: recent, settings: display, metronome: metronome, stageFocus: focus,
             calendar: surfaces.calendar, push: push, spotify: spotify, playback: SpotifyPlayback(), appStatus: status, analytics: analytics,
             photos: account.photos, practice: practice, defaults: settings, groupDefaults: phone.panel, groupFolder: phone.shared,
-            webAnswers: phone.web, temporaryFolder: phone.temporary, reloadWidgets: {}, appIcon: { _ in })
+            webAnswers: phone.web, forgetWebPages: { phone.pageCookies = nil }, temporaryFolder: phone.temporary, reloadWidgets: {}, appIcon: { _ in })
         account.endLostSignIn()
         erase.follow(store)
         lists.follow(store)

@@ -1,6 +1,6 @@
 // a chord page shared from Safari or Chrome read as the song it shows, in a real web view: the title and artist from
 // the page title, the key the page states, every section and chord placed, the block with the most chord lines, a
-// selection read in place of the page, a link read the way Chrome shares it, shared text, and a page with no chords
+// selection read in place of the page, a link read the way Chrome shares it, the page's cookies kept nowhere, shared text, and a page with no chords
 // giving no song, from a saved chord page of a public-domain hymn in `PraiseLineupTests/Fixtures` (`SharedPageTests`)
 
 import WebKit
@@ -55,6 +55,18 @@ final class SharedPageTests: XCTestCase {
         let direct = try await page("chord-page-amazing-grace")
         XCTAssertEqual(viaLink.blocks, direct.blocks)
         XCTAssertEqual(viaLink.candidate()?.song?.chordPro, direct.candidate()?.song?.chordPro)
+    }
+
+    /// Intent (docs/PRIVACY-POLICY.md, "Cookies": "the site may set its own cookies, which the app does not keep").
+    func testACookieThePageSetsIsNotKept() async throws {
+        let name = "visitor-\(UUID().uuidString)"
+        let html =
+            "<html><head><title>none</title></head><body><script>document.cookie = '\(name)=7; max-age=86400';"
+            + "document.title = document.cookie;</script></body></html>"
+        let page = try await SharedPageWebView.read(.html(html, baseURL: URL(string: "https://chords.example/amazing-grace")), script: try script())
+        XCTAssertTrue(page.title.contains(name), "the page set its cookie: \(page.title)")
+        let kept = await WKWebsiteDataStore.default().httpCookieStore.allCookies()
+        XCTAssertFalse(kept.contains { $0.name == name })
     }
 
     func testAPageWithoutChordsGivesNoSong() async throws {

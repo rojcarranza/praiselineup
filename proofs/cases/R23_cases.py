@@ -20,7 +20,7 @@ A case is "<step> ; <step> ; ...", played on one phone in Just me. Grace and Hol
     relaunch                  the app is closed and opened again
     unreadable                the store's file is broken and the app is opened again, which keeps the file aside
     erase                     Start over
-    erase full                Start over on a phone with no room, which refuses the emptied store's file; there is room again right after
+    erase full                Start over on a phone with no room, which refuses the lists the app writes again; there is room again right after
 
 First each thing alone, with Start over and without; then each lookup with Start over before each of its answers; then what the store's file
 holds, on a phone with no room, and with a song added after Start over; then the lists the app writes, which it writes again after Start over, with room and without; the rest are drawn

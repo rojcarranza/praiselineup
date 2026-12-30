@@ -71,10 +71,7 @@ extension Store {
             default: break
             }
             let leaving = state.parked.filter { $0.value.owner != nil && $0.value.owner != account.user.id }.keys.map { $0 }
-            for id in leaving {
-                state.parked[id] = nil
-                state.groupGuide[id] = nil
-            }
+            for id in leaving { state.forgetGroup(id) }
             state.account = account
             state.move(.signedIn(user: account.user.id))
         }

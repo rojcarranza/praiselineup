@@ -383,7 +383,7 @@ R23's proof is of a design of everything the app keeps on the device for a Just 
 One thing stays, and only while the app has no Calendar access: which calendar entries it wrote, so it can remove them once access is back.
 `proofs/cases/R23.sh` ties it to the app: the program `R23Cases` in `proofs/cases/app/` plays the cases in `proofs/cases/R23.txt` on the app's own store, settings, lookups and erase code, one pretend phone a case, and lists everything left in its settings, its folders, the lists it writes for the widget and the share panel, and the web answers it kept.
 The web, the calendar, the Keychain and the recording players are stand-ins there.
-In some cases the phone is full: its folders refuse the emptied store's file and those lists, so only the erase's own deletes remove the old ones.
+In some cases the phone is full: its folders refuse those lists when the app writes them again, so only the erase's own deletes remove the old ones.
 A field of the store that holds anything after Start over makes the answers differ, whether or not a case put something there.
 `proofs/cases/R23.sh` also runs the orders of `NothingLeftReplay` that erase the phone, described with R9 below.
 Each step waits until every lookup is over or waits for the web, however long that takes, and the stand-in for the web is slow on purpose, so a busy computer gives the same answers as an idle one.
@@ -467,12 +467,12 @@ After each step it reads the files of the store's folder and what the screens wo
 The first person turns the Songbook switch on while their account cannot hear of it, and the replay checks that it reaches their account once they are back and never the next person's.
 It does not reach the real server's code.
 A second program, `NothingLeftReplay`, fills every place the app keeps something, then leaves in each way there is: Sign out with the songs kept or erased, Start over, leaving a group that is open or not, and a sign-in the server ends.
-It plays each way as it is, on a phone with no free space, and with the app stopped just before every delete, move and setting it changes and then opened again without and with a connection.
+It plays each way as it is, on a phone with no free space, and with the app stopped just before every delete, move and setting it changes and between two writes of the store's file, and then opened again without and with a connection.
 Each place has a row in `proofs/cases/app/places.tsv`, which says what each way out does with it and names the lines of the app that write it.
 A place that holds something and has no row fails, and so does a row the program puts nothing in; `proofs/cases/app/places.py` fails for a line of the app, its extensions or its packages that keeps something and is named in no row.
 A new setting, file or field of the store therefore needs a row before a push passes.
 The program stands in for the Keychain, the web, the calendar, the Lock Screen and the system's list of reminders, and a refused new file stands in for a phone with no free space; settings, which iOS writes in a program of its own, are still taken there.
-It does not reach a store file the app could not read at all that launch, a phone that was already full when this version of the app was installed, or a write the scan has no pattern for.
+It does not reach what an earlier build of the share panel let web pages keep, which only the panel can clear, at its next opening, a store file the app could not read at all that launch, a phone that was already full when this version of the app was installed, or a write the scan has no pattern for.
 R10 holds in the spec for every order of the sign-ins, mutes, lost answers and restarts that `proofs/tla/R10.cfg` allows, because the phone has the server end a sign-in only after its unregister, and keeps its push token while a person is signed in.
 The rule lets go of an unregister the phone still owed when the app was closed: the old sign-in is kept in memory only, on purpose.
 `proofs/cases/R10.sh` ties it to the app: the program `PushReplay` in `proofs/cases/app/` plays the orders that break the rule in the spec, and other orders like them, on the app's own store, sign-in and push registration, with a pretend server, and holds the rule after every step with no request on its way.

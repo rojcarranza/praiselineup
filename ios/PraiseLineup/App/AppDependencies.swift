@@ -62,6 +62,7 @@ struct AppDependencies {
             launch.seedPractice(.shared)
         #endif
         PlayAlongLeftovers.removeOnce()
+        SharedPageWebView.forgetEarlierPages(in: DataRoot.defaults)
         let recordings = RecordingSession()
         let chordTimer = makeChordTimer()
         let recentlyOpened = RecentlyOpened(defaults: DataRoot.defaults)

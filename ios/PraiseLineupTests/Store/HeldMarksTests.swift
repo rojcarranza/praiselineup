@@ -1,7 +1,8 @@
 // a store saved before there were marks beside it losing nobody, and a store file set aside unread leaving when somebody it does not name signs
-// in (`HeldMarksTests`); what a missing mark means is played by `proofs/cases/app/Sources/NothingLeftReplay`
+// in, and a leave the app was stopped in between two saves (`HeldMarksTests`); what a missing mark means is played by `proofs/cases/app/Sources/NothingLeftReplay`
 
 import Foundation
+import Observation
 import Testing
 
 @testable import Domain
@@ -39,6 +40,37 @@ final class HeldMarksTests {
 
         #expect(updated.groups.map(\.church.name) == ["The Wanderers"])
         #expect(updated.account?.user.id == ruth.id)
+    }
+
+    /// Intent (the bug: leaving a group saved twice, so an app stopped between the two kept the group's guide row for good, or opened with no
+    /// group though the person has another): a phone that holds only the leave's first save has nothing of the group once the app is open again, and
+    /// shows the group that stays.
+    @Test(arguments: [true, false])
+    func aLeaveStoppedAfterItsFirstSaveIsWhole(theOpenGroupLeaves: Bool) throws {
+        let choir = GroupDTO(id: UUID(), name: "Hope Choir", country: "", ccliLicenceNumber: nil, role: .member, kind: .church)
+        let store = store()
+        store.startSession(AccountSnapshot(user: ruth, church: Self.band))
+        store.reconcileGroups([Self.band, choir])
+        let (left, stays) = theOpenGroupLeaves ? (Self.band, choir) : (choir, Self.band)
+        store.mutate { $0.groupGuide[left.id.uuidString] = GettingStartedState(hidden: true) }
+        try #require(store.account?.church?.id == Self.band.id)
+        let stopped = FileManager.default.temporaryDirectory.appendingPathComponent("pl-marks-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: stopped) }
+        // The store saves before it tells who reads it.
+        withObservationTracking {
+            _ = store.groups
+        } onChange: { [dir] in
+            try? FileManager.default.copyItem(at: dir, to: stopped)
+        }
+
+        store.removeGroup(left.id)
+
+        try #require(FileManager.default.fileExists(atPath: stopped.path), "the app was stopped")
+        let next = Store(directory: stopped, listenDefaults: UserDefaults(suiteName: suite)!)
+        _ = next.finishLeaving()
+        #expect(next.state.groupGuide[left.id.uuidString] == nil)
+        #expect(next.groups.map(\.id) == [stays.id])
+        #expect(next.account?.church?.id == stays.id)
     }
 
     enum Copy: CaseIterable {

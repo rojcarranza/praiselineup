@@ -447,9 +447,10 @@ final class Store {
             wipe()
             return true
         }
-        guard !holders.isSubset(of: held.holders) else { return false }
-        if held.person != nil, held.openGroupID == nil, let next = groups.first { open(group: next.id) } else { mutate { _ in } }
-        return true
+        let someoneLeft = !holders.isSubset(of: held.holders)
+        // Also after a leave that was saved when the app was stopped before the next group opened.
+        if held.person != nil, held.openGroupID == nil, let next = groups.first { open(group: next.id) } else if someoneLeft { mutate { _ in } }
+        return someoneLeft
     }
 
     /// Takes whoever left off the phone. Their marks go first, which ends their stay even when church.json cannot be saved.

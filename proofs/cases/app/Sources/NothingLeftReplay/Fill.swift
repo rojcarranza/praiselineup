@@ -123,5 +123,8 @@ enum Fill {
             phone.web.storeCachedResponse(CachedURLResponse(response: response, data: Data("{}".utf8)), for: page)
         }
         phone.paste(words)
+        // As on a phone that updates from a build that let them stay, before this build's first launch there ended.
+        phone.pageCookies = "chords.example read \(words)"
+        phone.settings.removeObject(forKey: "earlierPagesForgotten")
     }
 }

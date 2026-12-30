@@ -19,6 +19,7 @@ final class ShareViewController: UIViewController {
             host.view.leadingAnchor.constraint(equalTo: view.leadingAnchor), host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
         ])
         host.didMove(toParent: self)
+        SharedPageWebView.forgetEarlierPages(in: .standard)
         let items = (extensionContext?.inputItems as? [NSExtensionItem]) ?? []
         Task { @MainActor in await model.start(items: items) }
     }

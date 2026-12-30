@@ -50,7 +50,7 @@ struct ChordTimingMachine: Equatable {
         case finished(Key, Outcome, askAgain: Date?)
         /// The run could not reach the services.
         case failed(Key)
-        /// This device is erased (Start over, or a sign-out or delete that erases): every key and answer goes, as on a new install. A run under
+        /// This device is erased, or a group or person left it: every key and answer goes, as on a new install. A run under
         /// way cannot be called back: it keeps the one place to run until it answers, and its answer counts only if its song was wanted again since.
         case forgotten
     }
@@ -66,7 +66,7 @@ struct ChordTimingMachine: Equatable {
         /// The newest key wanted for each song: the one its chart reads.
         var latest: [String: Key] = [:]
         var arrivals = 0
-        /// The run that was under way when this device was erased.
+        /// The run that was under way at the last `forgotten`.
         var runBeforeErase: Key?
     }
 
@@ -120,7 +120,7 @@ struct ChordTimingMachine: Equatable {
         return startNext()
     }
 
-    /// Whether a run's answer counts: always, except for the run under way when this device was erased, whose song must have been wanted since.
+    /// Whether a run's answer counts: always, except for the run under way at the last `forgotten`, whose song must have been wanted since.
     func wantsAnswer(_ key: Key) -> Bool { state.runBeforeErase != key || state.latest[key.songID] == key }
 
     private mutating func answered(_ key: Key) -> Bool {

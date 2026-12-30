@@ -61,8 +61,8 @@ final class FullPhoneEraseTests {
             spotify: SpotifyAccount(clientID: "cid", storage: MemorySpotifyStorage()), playback: SpotifyPlayback(remote: DemoRemote(), installed: { true }),
             appStatus: AppStatusModel(account: account, defaults: defaults),
             analytics: Analytics(appID: "APP-1", defaults: defaults, signedIn: { false }, send: { _ in }), photos: account.photos,
-            practice: PracticeModel(defaults: defaults), defaults: defaults, groupDefaults: nil, groupFolder: group, temporaryFolder: temporary,
-            reloadWidgets: { [unowned self] in widgetReads.append(NextDateSnapshot.read(in: group)) }, appIcon: { _ in })
+            practice: PracticeModel(defaults: defaults), defaults: defaults, groupDefaults: nil, groupFolder: group, forgetWebPages: {},
+            temporaryFolder: temporary, reloadWidgets: { [unowned self] in widgetReads.append(NextDateSnapshot.read(in: group)) }, appIcon: { _ in })
         erase.follow(store)
     }
 

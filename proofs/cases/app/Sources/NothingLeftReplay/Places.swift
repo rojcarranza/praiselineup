@@ -66,6 +66,7 @@ struct Census {
         }
         if let token = phone.signIn.token { add("sign-in", token) }
         if let tokens = phone.spotify.tokens { add("Spotify sign-in", "\(tokens)") }
+        if let cookies = phone.pageCookies { add("a shared page's own data", cookies) }
         for page in Phone.pages where phone.web.cachedResponse(for: page) != nil { add("web answers", page.url!.path) }
         for entry in phone.paper.entries.values { add("calendar", "\(entry)") }
         if let words = phone.lock.words { add("Lock Screen", words) }

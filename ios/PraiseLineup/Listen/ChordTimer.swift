@@ -210,7 +210,7 @@ final class ChordTimer {
             // Nothing is kept: the song is timed as it is, and asked again when it is next shown or on the next lineup.
             return follow(machine.handle(.failed(key)))
         }
-        // The tempo lookup keeps its own answer, with the song's title, so it is not asked for a phone erased since.
+        // The tempo lookup keeps its own answer, with the song's title, so it is not asked once everything was forgotten.
         guard machine.wantsAnswer(key) else { return follow(machine.handle(.failed(key))) }
         var recordingTempo: Double?
         do { recordingTempo = try await tempo(request.recording) } catch { tempoFailed = true }
@@ -225,7 +225,7 @@ final class ChordTimer {
         }
         let answer = ChordTimingStore.Entry(key: key, outcome: outcome, at: now(), withoutTempo: tempoFailed ? true : nil)
         let effect = machine.handle(.finished(key, outcome, askAgain: answer.askAgain))
-        // The machine drops the answer of a run under way when this device was erased, unless its song was wanted again since: only what it
+        // The machine drops the answer of a run under way when everything was forgotten, unless its song was wanted again since: only what it
         // took is kept.
         if case .settled? = machine.phase(of: key) { store.keep(answer) }
         return follow(effect)

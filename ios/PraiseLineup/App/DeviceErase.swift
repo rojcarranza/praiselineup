@@ -30,13 +30,15 @@ struct DeviceErase {
     var groupFolder: URL? = ShareHandOff.folder()
     /// Answers iOS kept for the app: `URLSession.keepingNoAnswers` keeps none, but earlier builds asked with the shared session.
     var webAnswers: URLCache = .shared
+    /// What earlier builds let WebKit keep of the web pages a person opened.
+    var forgetWebPages: @MainActor () async -> Void = { await SharedPageWebView.clearKeptPages() }
     /// Where an import copies a PDF pasted from the clipboard.
     var temporaryFolder: URL = FileManager.default.temporaryDirectory
     var reloadWidgets: @MainActor () -> Void = { WidgetCenter.shared.reloadAllTimelines() }
     var appIcon: @MainActor (PLLightThemeToken) -> Void = { $0.useAppIcon() }
 
-    /// Answers the task that tells the push registration no kind is muted any more: a signed-out device has no registration, so it
-    /// sends nothing then, and the next sign-in registers with none muted.
+    /// Answers the task that clears the web pages and tells the push registration no kind is muted any more: a signed-out device has no
+    /// registration, so it sends nothing then, and the next sign-in registers with none muted.
     @discardableResult
     func run() -> Task<Void, Never> {
         chordTimer.forgetAll()
@@ -63,7 +65,11 @@ struct DeviceErase {
         push.settings.forget()
         practice.forget()
         let push = push
-        return Task { await push.mutesChanged() }
+        let pages = Task { [forgetWebPages] in await forgetWebPages() }
+        return Task {
+            await push.mutesChanged()
+            await pages.value
+        }
     }
 
     /// The songs still waiting go too: the app would add them to the emptied library the next time it comes to the front.

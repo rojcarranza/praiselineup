@@ -80,8 +80,7 @@ Photos other people send are kept on your device so they show without a connecti
 ## Cookies
 
 We set no cookies.
-When you ask the app to read a web page's chords, by sharing its link or pasting its address, the app opens that page, and the site may set its own cookies, which stay in the app on your device.
-Deleting the app from your device removes them.
+When you ask the app to read a web page's chords, by sharing its link or pasting its address, the app opens that page, and the site may set its own cookies, which the app does not keep.
 
 When you sign in with Google or connect Spotify, that sign-in page belongs to Google or Spotify, and their own cookie rules apply there.
 

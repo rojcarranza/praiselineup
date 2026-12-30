@@ -89,6 +89,7 @@ settings plAnalyticsInstall	stays	stays	stays	goes	Analytics.swift:Self.installK
 settings calendarOn	stays	stays	stays	goes	CalendarSync.swift:"calendarOn" | CalendarSync.swift:"calendarOn" #2	
 settings calendarWritten	own	own	own	goes	CalendarSync.swift:"calendarWritten"	
 settings playAlongLeftoversRemoved	stays	stays	stays	stays	PlayAlongLeftovers.swift:doneKey	says a clean-up of earlier builds' files ran, and nothing about anybody
+settings earlierPagesForgotten	changes	changes	changes	goes	SharedPageWebView.swift:clearedKey	empty: it says the clean-up of a shared page's own data ran, so the check takes it away with that data there
 settings stageActivityMayBeShowing	changes	changes	changes	changes	StageActivity.swift:Self.mayBeShowingKey	says the Lock Screen may show the app, until it was cleared
 settings spotifyLink.*	own	own	waits	goes	SpotifyListen.swift:key(songID) | SpotifyListen.swift:prefix + new	
 settings spotifyTrack.*	own	own	waits	goes	SpotifyListen.swift:trackKey(songID)	
@@ -119,5 +120,5 @@ Lock Screen	changes	changes	changes	goes	StageActivity.swift:Activity.request
 practice reminders	own	own	own	goes	PracticeReminder.swift:UNNotificationRequest	
 settings pushToken	changes	changes	changes	goes	NotificationSettings.swift:Self.tokenKey	Apple's name for this phone, which rule R27 follows
 Diagnostics	stays	stays	stays	stays	DiagnosticsReport.swift:write(to: directory.appendingPathComponent("\(UUID( | DiagnosticsReport.swift:createDirectory(at: directory	empty: Apple's crash reports of the app, which name no person, group or song, wait here to be sent
-a shared page's own data	goes	goes	goes	goes	SharedPageWebView.swift:WKWebView( | SharedPageWebView.swift:WKWebViewConfiguration()	empty: the page is opened with a store that keeps nothing
+a shared page's own data	launch	launch	launch	goes	SharedPageWebView.swift:WKWebView( | SharedPageWebView.swift:WKWebViewConfiguration() | SharedPageWebView.swift:WKWebsiteDataStore.default	earlier builds let it stay; this one opens a page with a store that keeps nothing
 a test's folder	stays	stays	stays	stays	DataRoot.swift:createDirectory(at: folder	empty: only a launch a test starts has one

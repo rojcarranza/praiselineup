@@ -431,11 +431,11 @@
         { "from": "not timed", "to": "waiting", "why": "a day after the answer was reached, the song is on the next lineup and the app comes to the front: it asks again, with the app kept open too", "by": "App shell" },
         { "from": "timed", "to": "waiting", "why": "a day after a timing reached without ReccoBeats' tempo, the song is shown again: it asks the tempo again; a timing with the tempo is kept for good", "by": "Song page" },
         { "from": "timed", "to": "waiting", "why": "a day after a timing reached without ReccoBeats' tempo, the song is on the next lineup and the app comes to the front: it asks the tempo again", "by": "App shell" },
-        { "from": "waiting", "to": "forgotten", "why": "this phone is erased (Start over, or an erasing sign-out or delete): the song is no longer wanted, as on a new install", "by": "Store" },
-        { "from": "timed", "to": "forgotten", "why": "this phone is erased: the answer and the file it was kept in go, as on a new install", "by": "Store" },
-        { "from": "not timed", "to": "forgotten", "why": "this phone is erased: the answer and the file it was kept in go, as on a new install", "by": "Store" },
-        { "from": "unreachable", "to": "forgotten", "why": "this phone is erased: the song is no longer wanted, as on a new install", "by": "Store" },
-        { "from": "running", "to": "forgotten", "why": "the run under way when this phone was erased answers, and its song was not shown or on the next lineup since: nothing is kept (one that was keeps its answer)", "by": "LRCLIB" },
+        { "from": "waiting", "to": "forgotten", "why": "this phone is erased (Start over, or an erasing sign-out or delete), or a group or a person leaves it: the song is no longer wanted, as on a new install", "by": "Store" },
+        { "from": "timed", "to": "forgotten", "why": "this phone is erased, or a group or a person leaves it: the answer goes, and its kept copy too unless the song stays on the phone", "by": "Store" },
+        { "from": "not timed", "to": "forgotten", "why": "this phone is erased, or a group or a person leaves it: the answer goes, and its kept copy too unless the song stays on the phone", "by": "Store" },
+        { "from": "unreachable", "to": "forgotten", "why": "this phone is erased, or a group or a person leaves it: the song is no longer wanted, as on a new install", "by": "Store" },
+        { "from": "running", "to": "forgotten", "why": "the run under way when this phone was erased, or a group or a person left it, answers, and its song was not shown or on the next lineup since: nothing is kept (one that was keeps its answer)", "by": "LRCLIB" },
         { "from": "forgotten", "to": "waiting", "why": "the song is shown again, or is on the next lineup: it is asked again", "by": "Song page" }
       ]
     },

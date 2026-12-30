@@ -1,5 +1,5 @@
 // what stays on the phone when a person leaves it, with the app's own objects as `AppDependencies` joins them, over two launches and the next
-// person's sign-in (`LeavingThePhoneTests`); every other place, way out, full phone and restart is played by
+// person's sign-in, and what earlier builds let a shared web page keep (`LeavingThePhoneTests`); every other place, way out, full phone and restart is played by
 // `proofs/cases/app/Sources/NothingLeftReplay`
 
 import Foundation
@@ -87,6 +87,20 @@ final class LeavingThePhoneTests {
         try check(next, "opened again")
         signIn("Ben", church: nil, to: next)
         try check(next, "once Ben signed in")
+    }
+
+    /// Intent (docs/PRIVACY-POLICY.md, "Cookies": "the site may set its own cookies, which the app does not keep"; earlier builds kept them): the
+    /// first launch of this build clears them. What the clean-up deletes is in `DeviceEraseTests`.
+    @Test(.timeLimit(.minutes(1))) func theFirstLaunchClearsWhatEarlierBuildsKeptOfWebPages() async {
+        defer { putBack() }
+        let done = "earlierPagesForgotten"
+        // The launch before this test's own.
+        while !defaults.bool(forKey: done) { await Task.yield() }
+        defaults.removeObject(forKey: done)
+
+        _ = Self.launch()
+
+        while !defaults.bool(forKey: done) { await Task.yield() }
     }
 
     /// Intent (the bug: on a phone with no free space the server ended a sign-in, the emptied store could not be saved, and the next launch without a

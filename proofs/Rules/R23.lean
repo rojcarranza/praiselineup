@@ -21,7 +21,8 @@ were not on it.
 Start over deletes the store's file and saves nothing, because a phone with no room refuses a new file and takes a delete. The lists the app writes for its widget and its share panel are the same: it writes them again from the emptied store,
 which a phone with no room refuses, so the erase deletes them too.
 
-Not in it: an app stopped in the middle of Start over, a pasted PDF whose import never ended and the pictures of a group's members
+Not in it: an app stopped in the middle of Start over, a pasted PDF whose import never ended, the pictures of a group's members, and what
+earlier builds let web pages keep, with the mark that it was cleared
 (`proofs/cases/app/Sources/NothingLeftReplay` plays those on the real code), whether a full phone refuses to write its settings, the song names kept for the practice reminder (a phone in Just me keeps none), when
 iOS draws the widget again, what a view redraws after Start over, two songs timed at once (`proofs/tla/ChordTimingStays.tla` has the timer's
 line), and what a new install then does by itself with the starter songs.
@@ -199,8 +200,7 @@ inductive Event where
   | relaunch
   /-- The store's file is broken when the app is opened again. -/
   | unreadable
-  /-- On a phone that has room for the emptied store's file, or not. -/
-  | startOver (room : Bool)
+  | startOver
 deriving DecidableEq, Repr
 
 namespace State
@@ -239,9 +239,6 @@ def listed : Entry → Option Entry
   | .song x => some (.addTo x)
   | _ => none
 
-/-- What is left once Start over has saved the emptied store over the old file, which a phone with no room refuses. -/
-def emptied (s : State) (room : Bool) : List Entry := if room then s.held.filter (!inStoreFile ·) else s.held
-
 def after (s : State) : Event → State
   | .save x => s.keep [.song x, inJustMe]
   | .note x => s.keep [.note x]
@@ -267,7 +264,7 @@ def after (s : State) : Event → State
   | .noAccess => { s with access := false }
   | .relaunch => { s with asked := [], held := .setting launchMark :: s.held }
   | .unreadable => { s with asked := [], held := .copy :: s.held.filter (!inStoreFile ·) }
-  | .startOver room => { s with held := (s.emptied room).filter (!·.erased s.access), asked := s.asked.map ({ · with wanted := false }) }
+  | .startOver => { s with held := s.held.filter (!·.erased s.access), asked := s.asked.map ({ · with wanted := false }) }
 
 def run (history : List Event) : State := history.foldl after new
 
@@ -335,11 +332,6 @@ private theorem Sound.answered {s : State} (h : Sound s) : Sound s.answered := b
         · rw [List.mem_singleton.mp added]
           exact fun entries' mem' => first entries' (List.mem_cons_of_mem _ mem')
     · exact ⟨h.1, older⟩
-
-private theorem held_before {s : State} {room : Bool} {e : Entry} (mem : e ∈ s.emptied room) : e ∈ s.held := by
-  cases room
-  · exact mem
-  · exact (List.mem_filter.mp mem).1
 
 private theorem listed_erased {old new : Entry} (h : State.listed old = some new) (access : Bool) : new.erased access = true := by
   cases old <;> simp only [State.listed, Option.some.injEq, reduceCtorEq] at h <;> subst h <;> rfl
@@ -432,8 +424,8 @@ private theorem Sound.after {s : State} (h : Sound s) (e : Event) : Sound (s.aft
     rcases List.mem_cons.mp mem with rfl | mem
     · exact known_cleared fun _ => rfl
     · exact h.1 e (List.mem_filter.mp mem).1
-  | startOver room =>
-    refine ⟨fun e mem => h.1 e (held_before (List.mem_filter.mp mem).1), fun look mem => ?_⟩
+  | startOver =>
+    refine ⟨fun e mem => h.1 e (List.mem_filter.mp mem).1, fun look mem => ?_⟩
     obtain ⟨old, was, rfl⟩ := List.mem_map.mp mem
     exact h.2 old was
 
@@ -479,13 +471,13 @@ private theorem Cleared.after {s : State} (h : Cleared s) (e : Event) (alone : e
   | relaunch => exact ⟨fun e mem => (List.mem_cons.mp mem).elim .inl (h.1 e), by simp [State.after]⟩
   | _ => cases alone
 
-theorem R23 (before after : List Event) (room : Bool) (alone : ∀ e ∈ after, e.byItself = true) (e : Entry) :
-    let phone := State.run (before ++ .startOver room :: after)
+theorem R23 (before after : List Event) (alone : ∀ e ∈ after, e.byItself = true) (e : Entry) :
+    let phone := State.run (before ++ .startOver :: after)
     e ∈ phone.held → e = .setting launchMark ∨ (e = .setting calendarEvents ∧ phone.access = false) := by
-  have erased : Cleared ((State.run before).after (.startOver room)) := by
+  have erased : Cleared ((State.run before).after .startOver) := by
     refine ⟨fun e mem => ?_, fun look mem => ?_⟩
     · obtain ⟨mem, stays⟩ := List.mem_filter.mp mem
-      rcases (sound_run before).1 e (held_before mem) (State.run before).access with cleared | kept
+      rcases (sound_run before).1 e mem (State.run before).access with cleared | kept
       · simp [cleared] at stays
       · exact kept
     · obtain ⟨old, _, rfl⟩ := List.mem_map.mp mem
@@ -497,7 +489,7 @@ theorem R23 (before after : List Event) (room : Bool) (alone : ∀ e ∈ after, 
     | cons e es ih => exact fun s alone h => ih _ (fun e' mem => alone e' (by simp [mem])) (h.after e (alone e (by simp)))
   have last := go after _ alone erased
   intro phone mem
-  have same : phone = after.foldl State.after ((State.run before).after (.startOver room)) := by
+  have same : phone = after.foldl State.after ((State.run before).after .startOver) := by
     simp [phone, State.run, List.foldl_append]
   rw [same] at mem ⊢
   exact last.1 e mem
@@ -511,20 +503,23 @@ example :
     let phone := State.run [.save grace, .note grace, .pick .spotify grace, .time grace, .answer, .answer, .answer, .answer]
     ∀ e ∈ [Entry.song grace, .note grace, .setting ("spotifyTrack.Grace".toList), .setting tempos, .timing grace], e ∈ phone.held := by decide
 
-/-- A phone with no room refuses the emptied store: saving it clears nothing there, so the song goes with the file. -/
+/-- What a phone would hold had Start over only saved an emptied store over the old file, which a phone with no room refuses. -/
+private def savedOver (s : State) (room : Bool) : State := if room then { s with held := s.held.filter (!State.inStoreFile ·) } else s
+
+/-- Why Start over deletes the store's file: on a phone with no room, saving over it would leave the song. -/
 example :
     let phone := State.run [.save grace]
-    Entry.song grace ∈ phone.emptied false ∧ Entry.song grace ∉ (phone.after (.startOver false)).held := by decide
+    Entry.song grace ∈ (savedOver phone false).held ∧ Entry.song grace ∉ (phone.after .startOver).held := by decide
 
 /-- The widget and the share panel name the song, and a phone with no room keeps those lists when the app writes them again from an emptied store:
 saving it alone would leave both. -/
 example :
     let phone := State.run [.plan grace, .publish true]
     ∀ e ∈ [Entry.widget grace, .addTo grace],
-      e ∈ ({ phone with held := phone.emptied true }.after (.publish false)).held ∧ e ∉ (phone.after (.startOver true)).held := by decide
+      e ∈ ((savedOver phone true).after (.publish false)).held ∧ e ∉ (phone.after .startOver).held := by decide
 
 /-- The next person's answers are kept: only those asked before Start over are dropped. -/
-example : Entry.spotify ∈ (State.run [.connect, .startOver true, .answer, .connect, .answer, .answer]).held := by decide
+example : Entry.spotify ∈ (State.run [.connect, .startOver, .answer, .connect, .answer, .answer]).held := by decide
 
 /-- The events owed to a calendar the app is kept out of are the one thing of the person's that stays, until they let it in again. -/
-example : Entry.setting calendarEvents ∈ (State.run [.choose .calendar, .noAccess, .startOver true]).held := by decide
+example : Entry.setting calendarEvents ∈ (State.run [.choose .calendar, .noAccess, .startOver]).held := by decide

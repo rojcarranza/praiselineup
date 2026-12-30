@@ -40,8 +40,8 @@ def readEvent : List String → IO Event
   | ["noaccess"] => return .noAccess
   | ["relaunch"] => return .relaunch
   | ["unreadable"] => return .unreadable
-  | ["erase"] => return .startOver true
-  | ["erase", "full"] => return .startOver false
+  -- A phone with no room makes no difference to the design: Start over only deletes.
+  | ["erase"] | ["erase", "full"] => return .startOver
   | words => throw <| .userError s!"no step reads {words}"
 
 def shown : Entry → String
