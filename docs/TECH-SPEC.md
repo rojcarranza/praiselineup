@@ -282,6 +282,7 @@ Only the account and sync code call `APIClient`.
     A new event, date or group song deleted after its first save started is still sent, then deleted, because the save may have reached the server with its answer lost (one `FirstSave` value per local id in `SyncState.firstSaves` keeps the key and what the save needs, moved only by `FirstSave.after(_:from:)`; it replaced `songClientIDs`, `sundayClientIDs`, `eventsTried`, `eventsLeaving` and `sundaysLeaving`, which a store saved before still reads and moves into it at launch; a song stays in the store, hidden, and a date's first save is built from the kept copy).
     A first save that is refused keeps its key, since the server may hold the thing from an earlier send whose answer was lost.
     The phone's own refusals count too: a song from a person who no longer leads and a date in a church with no team are never sent.
+    A phone that does not know the person's team, as in a group first opened offline, asks the server for it before it sends a new date or post (`AccountModel.team(of:)`).
     From a refusal until the next send (the `refused` phase) a delete drops only the thing on the phone and its key, because the pull after the refusal lists the server's copy beside it.
     `SyncEngine.firstSave` tells the value of a song's or a date's refusal, since a setlist sends its new date and new songs under its own change.
     Only `Outbox.after(_:)` changes the outbox: `SyncState.outbox` is `private(set)`.
@@ -320,6 +321,7 @@ Only the account and sync code call `APIClient`.
     The server answers a song by id only to a church it offers the song to or one with a date that holds it.
     `/starter-songs` never carries a catalog song; the app leaves one out if it does, so the Songbook stays.
   - Offline or a 5xx keeps the queue; a 401 ends the session (`Session.ended`: the open group's rows, its queue included, park under the person and stay hidden until the same person signs in again) and a 426 (too old) keeps the queue; other 4xx drops that change, the next pull reads the whole group once (the open group's `since` is cleared) so the phone shows the server's copy again, and Settings shows the refusal until a round ends with nothing refused.
+    A refusal in a group that is not open has that group read at once, or at the next round when that read fails (`SyncEngine.flushOthers`), since Library and Home show its songs and dates too.
     A new date or group song the server refuses stays on the phone marked Not sent (`SyncState.refusedDates`, `refusedSongs`) until a change of it sends it again or the person deletes it; a date they can delete also once they no longer lead.
     An app from before refusals were kept forgot them, so each launch marks a new date with no first save and nothing waiting (`SyncState.markDatesRefusedEarlier`); a song in that state may also be one typed before its person joined the group, so it is not marked.
     A post whose removal was refused shows in the feed again.
