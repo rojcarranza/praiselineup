@@ -1,0 +1,149 @@
+import Domain
+import Foundation
+import PretendServer
+
+@testable import PraiseLineup
+
+/// The clock of an engine that never sends a round by itself: every round is one the order asks for.
+struct StoppedClock: AppClock {
+    var now: Duration { .zero }
+    func sleep(for duration: Duration) async throws { try await Task.sleep(for: .seconds(86_400)) }
+}
+
+/// One phone: the app's own store, sign-in and sync, with whoever is signed in on it.
+@MainActor
+final class Phone {
+    let name: String
+    /// Who is signed in, or was last.
+    private(set) var person: String
+    private let folder: URL
+    /// The sign-in the phone keeps while the app is closed.
+    private let signIn = MemorySessionStorage()
+    private(set) var store: Store, account: AccountModel, engine: SyncEngine
+    /// The song editor while it is open.
+    var editor: (opening: SongEditorOpening, draft: SongEditorDraft)?
+    /// A round whose answer is held back.
+    private(set) var round: Task<Void, Never>?
+    /// The app asked for a round while one was held back; it runs once that one ends.
+    private var owesRound = false
+
+    init(_ name: String, person: String, in folder: URL) async {
+        (self.name, self.person, self.folder) = (name, person, folder)
+        (store, account, engine) = Self.app(at: folder, signIn)
+        await account.signInForTest(id: person, name: person)
+        await sync(full: true)
+    }
+
+    private static func app(at folder: URL, _ signIn: MemorySessionStorage) -> (Store, AccountModel, SyncEngine) {
+        let store = Store(directory: folder)
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [Link.self]
+        let account = AccountModel(store: store, storage: signIn, baseURL: URL(string: "https://orders.invalid")!, session: URLSession(configuration: config))
+        return (store, account, SyncEngine(store: store, account: account, clock: StoppedClock()))
+    }
+
+    // MARK: Where it stands
+
+    var isSignedIn: Bool { store.account != nil }
+    var isOnline: Bool { !Server.now.offline.contains(person) }
+    /// The number of the group that is open.
+    var open: Int? { store.account?.church.flatMap { church in Server.now.groups.firstIndex { $0.id == church.id.uuidString } } }
+    /// What the phone keeps of a group, open or not, and also while an ended sign-in hides it.
+    func rows(of g: Int) -> GroupRows? { store.state.groups[Server.now.groups[g].id]?.rows }
+    func waits(in g: Int) -> Bool { rows(of: g)?.sync?.outbox.isEmpty == false }
+
+    // MARK: Sync, and the app itself
+
+    func sync(full: Bool) async {
+        guard round == nil else {
+            owesRound = true
+            return
+        }
+        let engine = engine
+        let person = person
+        if full { await engine.syncNow() } else { await engine.syncLight() }
+        Server.now.roundEnded(of: person, well: engine.status.outcome == .idle)
+    }
+
+    /// Starts a round and comes back once its next request of a kind is answered with the answer held back, or once the round ends without one.
+    func sync(holding request: Server.Request) async {
+        let server = Server.now
+        let engine = engine
+        let person = person
+        server.holds[person] = request
+        await withCheckedContinuation { (stopped: CheckedContinuation<Void, Never>) in
+            var waiting: CheckedContinuation<Void, Never>? = stopped
+            func stop() {
+                waiting?.resume()
+                waiting = nil
+            }
+            server.onHold = { if $0 == person { stop() } }
+            round = Task {
+                await engine.syncLight()
+                server.roundEnded(of: person, well: engine.status.outcome == .idle)
+                stop()
+            }
+        }
+        server.onHold = nil
+        server.holds[person] = nil
+        if server.held[person] == nil { round = nil }
+    }
+
+    /// The held answer reaches the phone, and the round goes on.
+    func hear() async {
+        guard let round else { return }
+        Server.now.held.removeValue(forKey: person)?()
+        await round.value
+        self.round = nil
+        guard owesRound else { return }
+        owesRound = false
+        await sync(full: true)
+    }
+
+    /// The app is closed, by the person or by the system, and opened again (PraiseLineupApp and RootView). What was on its way is never heard.
+    func reopen() async {
+        drop()
+        (store, account, engine) = Self.app(at: folder, signIn)
+        editor = nil
+        await account.restore()
+        await sync(full: true)
+    }
+
+    /// Lets go of a held answer for good. Its round belongs to an app that is no longer there, and never goes on.
+    private func drop() {
+        Server.now.held[person] = nil
+        Server.now.roundEnded(of: person, well: false)
+        (round, owesRound) = (nil, false)
+    }
+
+    /// Groups, then the other group (RootView syncs once it is open).
+    func switchGroup() async {
+        editor = nil
+        await account.open(group: store.groups.first { !$0.isOpen }!.id)
+        await sync(full: true)
+    }
+
+    func leave() async {
+        editor = nil
+        await account.leaveChurch()
+        await sync(full: true)
+    }
+
+    func join(_ g: Int) async {
+        editor = nil
+        _ = await account.join(code: Server.now.groups[g].code)
+        await sync(full: true)
+    }
+
+    func signOut(keepingSongs: Bool) async {
+        editor = nil
+        await account.signOut(keepingSongs ? .keepSongs : .erase)
+        if round != nil { await hear() }
+    }
+
+    func signIn(as person: String) async {
+        self.person = person
+        await account.signInForTest(id: person, name: person)
+        await sync(full: true)
+    }
+}

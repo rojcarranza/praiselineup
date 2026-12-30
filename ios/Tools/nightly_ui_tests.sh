@@ -1,5 +1,5 @@
 #!/bin/sh
-# The full run: nightly_ui_tests.sh [--here | --ref <git ref>] [--only phones|ipad|live|journey|tsan|speed|archive|mac]... [--speed-journeys <test>[,<test>]...] [--save-speed-baseline] [--no-post] [--again]
+# The full run: nightly_ui_tests.sh [--here | --ref <git ref>] [--only phones|ipad|live|journey|tsan|speed|archive|mac|orders]... [--speed-journeys <test>[,<test>]...] [--save-speed-baseline] [--no-post] [--again]
 # The rerun:    nightly_ui_tests.sh --rerun <failed commit> --fix <commit on main> [--fix <commit>]... [--no-post]
 #
 # The rerun (nightly_rerun.py; docs/RELEASING.md, "Rerun what failed") builds the failed commit with only the test files and approved
@@ -30,6 +30,7 @@
 #      After it, on a Mac that holds the file mac-smoke-signing in PL_NIGHTLY_HOME, the Mac smoke check (ios/Tools/mac_smoke.py):
 #      the app as a Mac runs it, every page and panel, failing on a crash no simulator shows. It signs with that Mac's development
 #      certificate, so the file is its owner's yes to that; a Mac without it has no such row. --only mac runs it without the file.
+#      Then 20,000 random orders of changes on two phones and a pretend server, with a new seed (proofs/cases/app/random-orders.sh).
 #   5. the app's unit tests under the Thread Sanitizer (ios/Tools/tsan_unit_tests.sh), then, without it, the chart fit test that takes
 #      only one song in five under it, on every song,
 #   6. the server's tests under the Thread Sanitizer (the backend's scripts/test-tsan.sh, built in the kept folder PL_TEST_SCRATCH,
@@ -110,7 +111,7 @@ journeys=
 again=
 rerun=
 fixes=""
-usage="usage: nightly_ui_tests.sh [--here | --ref <ref>] [--only phones|ipad|live|journey|tsan|speed|archive|mac]... [--speed-journeys <test>[,<test>]...] [--save-speed-baseline] [--no-post] [--again], or --rerun <failed commit> --fix <commit on main>... [--no-post]"
+usage="usage: nightly_ui_tests.sh [--here | --ref <ref>] [--only phones|ipad|live|journey|tsan|speed|archive|mac|orders]... [--speed-journeys <test>[,<test>]...] [--save-speed-baseline] [--no-post] [--again], or --rerun <failed commit> --fix <commit on main>... [--no-post]"
 while [ $# -gt 0 ]; do
   case $1 in
     --here) mode=here; shift ;;
@@ -878,31 +879,9 @@ if [ $built -eq 0 ]; then
   fi
 fi
 
-# --- The release archive: what release.py upload would build, unsigned, and what it must hold ---
-if wanted archive; then
-  log "unsigned Release archive"
-  bounded "$run/archive.log" python3 -I "$here/check_archive.py" build "$src" "$run/Release.xcarchive" "$run/DerivedDataArchive"
-  python3 -I "$here/nightly_summary.py" archive "Release archive, unsigned" "$run/archive.log" "$status_of_last" >> "$rows"
-  tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
-  rm -rf "$run/DerivedDataArchive" "$run/Release.xcarchive"
-fi
-
-# --- The Mac smoke check: the iPad app on this Mac, every page and panel ---
-# Only ui_lane's own subshell changes rows.
-# shellcheck disable=SC2031
-if wanted mac; then
-  if [ -z "$only" ] && [ ! -f "$home_dir/mac-smoke-signing" ]; then
-    log "Mac smoke check left out: no mac-smoke-signing file in $home_dir"
-  else
-    log "Mac smoke check"
-    bounded "$run/mac-smoke.log" python3 -I "$src/ios/Tools/mac_smoke.py" --out "$run/mac-smoke"
-    python3 -I "$here/nightly_summary.py" archive "Mac smoke check" "$run/mac-smoke.log" "$status_of_last" >> "$rows"
-    tail -n 1 "$rows" | cut -f1,2 | tr '\t' ' ' | while read -r line; do log "$line"; done
-    rm -rf "$run/mac-smoke/derived"
-    # A passed run's pictures are some 500 MB that nothing reads; a failed run's show what was on screen.
-    [ "$status_of_last" -ne 0 ] || rm -f "$run/mac-smoke"/*.png
-  fi
-fi
+# --- What needs no test runner: the release archive, the Mac smoke check and the random orders ---
+# shellcheck source=ios/Tools/nightly_checks.sh
+. "$here/nightly_checks.sh"
 
 # --- The Thread Sanitizer runs, the app's unit tests and then the server's, with the chart fit on every song between them ---
 if wanted tsan; then

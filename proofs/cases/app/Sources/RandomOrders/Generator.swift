@@ -1,0 +1,156 @@
+import Foundation
+
+/// The same numbers for the same seed, on every computer.
+struct Dice: RandomNumberGenerator {
+    private var state: UInt64
+    init(seed: UInt64) { state = seed }
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+}
+
+/// Makes up an order as it is played. It throws steps until a screen offers one, so an order holds only what a person could do.
+@MainActor
+struct Generator {
+    private var dice: Dice
+    private var left: Int
+    /// Steps that go on from an earlier one; other steps may come between them.
+    private var plan: [String] = []
+
+    init(seed: UInt64) {
+        dice = Dice(seed: seed)
+        left = Int.random(in: 10...28, using: &dice)
+    }
+
+    mutating func next(_ order: Order) async -> String? {
+        guard left > 0 else { return nil }
+        left -= 1
+        for _ in 0..<200 {
+            if plan.isEmpty, chance(35) { plan = story() }
+            let isPlanned = !plan.isEmpty && chance(75)
+            let step = isPlanned ? plan.removeFirst() : any()
+            if await order.make(step) { return step }
+        }
+        return nil
+    }
+
+    private mutating func chance(_ percent: Int) -> Bool { Int.random(in: 0..<100, using: &dice) < percent }
+    private mutating func one(_ of: [String]) -> String { of.randomElement(using: &dice)! }
+    private mutating func n() -> Int { Int.random(in: 1...3, using: &dice) }
+    private mutating func phone() -> String { one(["A", "B"]) }
+    private mutating func group() -> String { one(["grace", "grace", "hope"]) }
+
+    /// A change on a screen, as each kind is about as likely.
+    private mutating func change(of kind: String? = nil) -> String {
+        switch kind ?? one(["song", "date", "setlist", "event", "post"]) {
+        case "song":
+            return one([
+                "adds song", "renames song \(n())", "renames song \(n())", "times song \(n())", "times song \(n())", "removes song \(n())", "opens song \(n())",
+                "saves song",
+            ])
+        case "date":
+            return one([
+                "adds date", "moves date \(n())", "places date \(n())", "places date \(n())", "removes date \(n())",
+                "assigns date \(n()) \(one(["anna", "ben", "cas", "cas"]))",
+                "assigns date \(n()) \(one(["anna", "ben", "cas"]))",
+            ])
+        case "setlist":
+            let date = "date \(n())"
+            let song = "song \(n())"
+            return one([
+                "plays \(date) \(song)", "plays \(date) \(song)", "drops \(date) \(song)", "turns \(date)", "notes \(date) \(song)", "scripts \(date)",
+                "links \(date)",
+                "beats \(date) \(song)", "keys \(date) \(song)", "publishes \(date)", "publishes \(date)", "readies date 1 \(song)",
+            ])
+        case "event": return one(["adds event", "edits event \(n())", "edits event \(n())", "removes event \(n())"])
+        default: return one(["writes post", "writes announcement", "removes post \(n())", "removes post \(n())"])
+        }
+    }
+
+    private mutating func any() -> String {
+        let phone = phone()
+        switch Int.random(in: 0..<100, using: &dice) {
+        case ..<44: return "\(phone) \(change())"
+        case ..<62: return "\(phone) \(one(["light", "light", "full"]))"
+        case ..<67: return "\(phone) offline"
+        case ..<73: return "\(phone) online"
+        case ..<76: return "\(phone) loses the answer"
+        case ..<80: return "\(phone) light held \(one(["saving", "reading"]))"
+        case ..<84: return "\(phone) hears"
+        case ..<87: return "\(phone) switches"
+        case ..<88: return "\(phone) reopens"
+        case ..<91: return "\(phone) \(one(["keeps song mine", "keeps song theirs", "resends date", "discards date", "retries post \(n())"]))"
+        case ..<95: return one(["dana promotes", "dana demotes"]) + " \(one(["anna", "ben"])) \(group())"
+        case ..<97: return "cas \(one(["joins", "leaves"])) \(group())"
+        case ..<98: return "\(phone) \(one(["leaves", "joins grace", "joins hope"]))"
+        case ..<99: return "\(phone) \(one(["signs out", "signs out and erases", "loses-sign-in"]))"
+        default: return "\(phone) signs in \(one(["anna", "ben", "cas"]))"
+        }
+    }
+
+    /// The shapes faults came in before: a change that waits while something else about it moves.
+    private mutating func story() -> [String] {
+        let (me, other) = chance(50) ? ("A", "B") : ("B", "A")
+        let mine = me == "A" ? "anna" : "ben"
+        let kind = one(["song", "date", "setlist", "event", "post"])
+        let group = group()
+        let read = one(["light", "full"])
+        switch Int.random(in: 0..<9, using: &dice) {
+        // The role changes under a change that waits.
+        case 0: return ["\(me) offline", "\(me) \(change(of: kind))", "dana demotes \(mine) \(group)", "\(me) online", "\(me) \(read)", "\(me) full"]
+        // Two people change the same kind of thing, one of them unheard.
+        case 1:
+            return [
+                "\(me) offline", "\(me) \(change(of: kind))", "\(other) \(change(of: kind))", "\(other) \(read)", "\(me) online", "\(me) \(read)",
+                "\(other) \(read)",
+            ]
+        // The answer to a change is lost, and somebody else goes on from it.
+        case 2:
+            return [
+                "\(me) loses the answer", "\(me) \(change(of: kind))", "\(me) light", "\(other) \(read)", "\(other) \(change(of: kind))", "\(other) light",
+                "\(me) \(read)",
+            ]
+        // Something changes while an answer is on its way.
+        case 3:
+            return [
+                "\(me) \(change(of: kind))", "\(me) light held \(one(["saving", "reading"]))", "\(me) \(change(of: kind))", "\(other) \(change(of: kind))",
+                "\(other) light",
+                "\(me) hears", "\(me) \(read)",
+            ]
+        // Somebody joins and is given a part.
+        case 4: return ["cas joins \(group)", "\(other) full", "\(other) assigns date \(n()) cas", "\(other) \(read)", "\(me) light", "\(me) full"]
+        // The role changes with nothing waiting.
+        case 5:
+            return [
+                "dana \(one(["promotes", "demotes"])) \(mine) \(group)", "\(other) \(change(of: "date"))", "\(other) \(read)", "\(me) \(read)",
+                "\(me) switches",
+            ]
+        // The other group changes while it is closed, and is opened with no connection.
+        case 6:
+            return [
+                "\(me) switches", "\(me) switches", "\(other) \(change(of: kind))", "\(other) \(read)", "\(me) full", "\(me) offline", "\(me) switches",
+                "\(me) online",
+            ]
+        // The person leaves or signs out with changes waiting, and comes back.
+        case 7:
+            let g = group
+            return one(["leave", "sign"]) == "leave"
+                ? ["\(me) \(change(of: kind))", "\(me) leaves", "\(other) \(change(of: kind))", "\(other) \(read)", "\(me) joins \(g)", "\(me) full"]
+                : [
+                    "\(me) \(change(of: kind))", "\(me) \(one(["signs out", "signs out and erases", "loses-sign-in"]))", "\(other) \(change(of: kind))",
+                    "\(other) \(read)",
+                    "\(me) signs in \(one([mine, mine, "cas"]))", "\(me) full",
+                ]
+        // The app is closed in the middle of a round.
+        default:
+            return [
+                "\(me) \(change(of: kind))", "\(me) light held \(one(["saving", "reading"]))", "\(me) reopens", "\(me) \(change(of: kind))", "\(me) \(read)",
+                "\(other) \(read)",
+            ]
+        }
+    }
+}
