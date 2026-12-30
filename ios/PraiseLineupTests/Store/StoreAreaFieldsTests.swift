@@ -74,6 +74,7 @@ final class StoreAreaFieldsTests: XCTestCase {
             "SavedState.guide": { $0.guide.hidden = !($0.guide.hidden ?? false) },
             "SavedState.groupGuide": { $0.groupGuide["f"] = GettingStartedState() },
             "SavedState.starterSongsUnsent": { $0.starterSongsUnsent = !($0.starterSongsUnsent ?? false) },
+            "SavedState.starterSongsOwner": { $0.starterSongsOwner = someone },
             "SavedState.openGroupID": { s in
                 let open = s.openGroupID
                 s.openGroup(s.groups.keys.compactMap { UUID(uuidString: $0) }.first { $0 != open })

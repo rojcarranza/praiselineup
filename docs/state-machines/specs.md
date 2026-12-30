@@ -95,6 +95,9 @@ Each has an issue that holds the test or the order, or stands in the file of ord
 | `SongbookSettings`, Kept | Fixed: a person who began as Just me set another capo on a Songbook song after the server had ended their sign-in; the next sign-in put the older one back. The same for every setting, and while signed in with no group open. | [#1554](https://github.com/rojcarranza/praiselineup/issues/1554) |
 | `SongbookSettings`, Reaches | Fixed: the same with no settings of theirs on the server yet: the capo stayed on that phone and never reached their other devices. | [#1554](https://github.com/rojcarranza/praiselineup/issues/1554) |
 | `SongbookSettings`, OnlyOwn | Fixed: a person set a capo with no connection, their sign-in ended and somebody else signed in: at the first person's next sign-in, the other person's capo went to the server as theirs. | [#1554](https://github.com/rojcarranza/praiselineup/issues/1554) |
+| `SongbookSwitch`, OnlyOwn | Fixed: a person turned the Songbook switch with no connection, signed out keeping their songs, or their sign-in was ended, and somebody else signed in: the choice went to that person's account. On a phone that began as Just me, a choice the first account already had went there too. | [#1650](https://github.com/rojcarranza/praiselineup/issues/1650) |
+| `SongbookSwitch`, SentOnce | Fixed: a person who began as Just me signed in again after they had turned the switch on another phone: this phone's older choice went over the newer one. | [#1650](https://github.com/rojcarranza/praiselineup/issues/1650) |
+| `SongbookSwitch`, Reaches | Fixed: a person left while the switch was on its way and signed in again before the answer came: the choice stayed on the phone until the next launch. | [#1650](https://github.com/rojcarranza/praiselineup/issues/1650) |
 | `SoundSession`, R12 | Fixed: a person left the Tuner page in the moment before its listen began, and the microphone opened with the page gone. | [#1504](https://github.com/rojcarranza/praiselineup/issues/1504) |
 | `SoundSession`, R12 | Fixed: a person put the app behind another one or locked the phone on the Tuner page, and the microphone stayed open, or opened when a call ended there. | [#1504](https://github.com/rojcarranza/praiselineup/issues/1504) |
 | `SoundSession`, R12 | Fixed: a widget or Siri started stage mode over the Tuner page, and the microphone stayed open under it. The spec closed it there and the app did not; a test of the page showed it. | [#1504](https://github.com/rojcarranza/praiselineup/issues/1504) |
@@ -164,6 +167,7 @@ The names are the ones in the map files (`ios/PraiseLineup/.architecture.json` a
 | `NewInAClosedGroup` | first save, for what the phone lists while its group is read and not open |
 | `SessionGroups`, in `proofs/tla/` | session, group rows, and what the phone keeps of songs beside them: saved versions, settings, drawings and notes |
 | `SongbookSettings` | session, for a Songbook song's settings on the phone and on the server |
+| `SongbookSwitch` | session, for the Songbook switch on the phone and on the account |
 | `PushRegistration`, in `proofs/tla/` | push device, and when the server ends a sign-in |
 | `GroupContent`, in `proofs/tla/` | group rows, stage run, and every place outside the app's pages that shows a group |
 | `StageOffline`, in `proofs/tla/` | stage run, for a set with no connection, and the songs and setlists a phone keeps of each group |

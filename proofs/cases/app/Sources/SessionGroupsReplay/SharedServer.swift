@@ -25,6 +25,10 @@ final class SharedServer {
 
     /// Both are in Grace; Zion is Anna's and Hope is Ben's. Anna can join Choir.
     var members = ["anna": ["Grace", "Zion"], "ben": ["Grace", "Hope"]]
+    /// Whether each account lists the Songbook.
+    private(set) var songbook = ["anna": false, "ben": false]
+    /// Takes no change of an account, as when the phone has no connection.
+    var takesNoAccountChange = false
     private var alive: [String: String] = [:]
     private var signIns = 0
 
@@ -81,13 +85,17 @@ final class SharedServer {
             alive[token] = nil
             return (204, [String: Any]())
         }
+        if request == "PATCH me", takesNoAccountChange { return (503, ["error": true, "reason": "Service Unavailable"]) }
+        if request == "PATCH me", let on = body["showStarterSongs"] as? Bool { songbook[person] = on }
         if let value = value(request, for: person, body) { return (200, value) }
         // A change with no answer above would end as a refusal the order never meant.
         precondition(request.hasPrefix("GET ") || request.hasSuffix("/prefs"), "the server has no answer to \(request)")
         return request.hasPrefix("GET ") ? (200, [Any]()) : (404, [String: Any]())
     }
 
-    private func user(_ name: String) -> [String: Any] { ["id": Self.people[name]!, "displayName": name, "ageConfirmed16": true] }
+    private func user(_ name: String) -> [String: Any] {
+        ["id": Self.people[name]!, "displayName": name, "ageConfirmed16": true, "showStarterSongs": songbook[name]!]
+    }
 
     private func value(_ request: String, for person: String, _ body: [String: Any]) -> Any? {
         let mark = "read-by-\(person)"

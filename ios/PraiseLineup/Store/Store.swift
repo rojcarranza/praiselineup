@@ -49,6 +49,9 @@ struct SavedState: Codable {
     var groupGuide: [String: GettingStartedState] = [:]
     /// The switch was changed here and the server has not heard yet, so the server's answer must not overwrite it.
     var starterSongsUnsent: Bool?
+    /// Whose choice the switch holds while nobody is signed in: the person who signed out. nil is a choice made with nobody signed in, which goes to
+    /// the first account a Just me player signs in to (`handStarterSongs`).
+    var starterSongsOwner: UUID?
     /// Every group this person is in, the open one too, by church id (PRD L, piece 8), each held the same way: who is in it and its rows.
     var groups: [String: ParkedGroup] = [:]
     /// Which group is open: a key of `groups`, nil while there is none. Moved only by `openGroup(_:)`, beside the decoder in this file.
@@ -86,7 +89,7 @@ extension SavedState {
         case customSongs, deletedOwnSongs, prefs, ready, readyByDate, teamBpm, services, memberName, dismissedAnnouncement, team, lineups, revisions
         case account, sessionState, sync, justMe, plus, setlist, showStarterSongs, songbookPicks, libraryName, libraryNameHintSeen, guide, groupGuide
         case starterSongsUnsent, parked, myAway, starterPrefsUnsent, localParts, ink, sharedInk, lineNotes, sharedLineNotes, membersByAccount
-        case heldChordsCounted, libraryLooks
+        case heldChordsCounted, libraryLooks, starterSongsOwner
     }
 
     /// Every key keeps its name. A key a file from an earlier build lacks reads as its default; the keys the app has always written stay required,
@@ -120,6 +123,7 @@ extension SavedState {
         guide = try c.decode(.guide, default: GettingStartedState())
         groupGuide = try c.decode(.groupGuide, default: [:])
         starterSongsUnsent = try c.decodeIfPresent(Bool.self, forKey: .starterSongsUnsent)
+        starterSongsOwner = try c.decodeIfPresent(UUID.self, forKey: .starterSongsOwner)
         myAway = try c.decode(.myAway, default: MyAway())
         starterPrefsUnsent = try c.decodeIfPresent(UnsentStarterPrefs.self, forKey: .starterPrefsUnsent)
         localParts = try c.decodeIfPresent([String].self, forKey: .localParts)
@@ -183,6 +187,7 @@ extension SavedState {
         try c.encode(guide, forKey: .guide)
         try c.encode(groupGuide, forKey: .groupGuide)
         try c.encodeIfPresent(starterSongsUnsent, forKey: .starterSongsUnsent)
+        try c.encodeIfPresent(starterSongsOwner, forKey: .starterSongsOwner)
         try c.encode(groups.filter { $0.key != openGroupID?.uuidString }, forKey: .parked)
         try c.encode(myAway, forKey: .myAway)
         try c.encodeIfPresent(starterPrefsUnsent, forKey: .starterPrefsUnsent)
@@ -551,11 +556,12 @@ final class Store {
         return result
     }
 
-    /// Turns the switch on or off here. Signed in, it stays marked unsent until the server has it.
+    /// Turns the switch on or off here. Made by a person the phone knows, the change stays marked unsent until the server has it.
     func setShowStarterSongs(_ on: Bool) {
         mutate {
             $0.showStarterSongs = on
-            $0.starterSongsUnsent = $0.account != nil ? true : nil
+            $0.starterSongsUnsent = $0.settingsOwner != nil ? true : nil
+            $0.starterSongsOwner = nil
         }
     }
 
@@ -564,9 +570,6 @@ final class Store {
         guard state.starterSongsUnsent != true, launchOptions.forcedStarterSongs == nil, let on = user.showStarterSongs, on != showStarterSongs else { return }
         mutate { $0.showStarterSongs = on }
     }
-
-    /// A Just me player's sign-in: the switch they have on this device goes to the account instead of the account's value replacing it.
-    func keepDeviceStarterSongs() { if state.showStarterSongs != nil { mutate { $0.starterSongsUnsent = true } } }
 
     /// The server has the value that was sent. The mark clears only while the switch still holds it: an answer for an earlier flip leaves it.
     func starterSongsSent(_ on: Bool) { if state.showStarterSongs == on { mutate { $0.starterSongsUnsent = nil } } }
