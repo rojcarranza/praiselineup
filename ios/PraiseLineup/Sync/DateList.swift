@@ -19,7 +19,8 @@ enum DateList: String, Codable {
         /// The server said who is in the group, or what this person may do there.
         case groupRead
         case asked
-        /// The list was taken; `leftOut` when a date kept a change of this phone's instead, so the server's copy of it is still to come.
+        /// The list was taken; `leftOut` when a date kept a change of this phone's instead, so the server's copy of it is still to come, or the
+        /// date still has to go: nothing else says it left, when the server refuses that change.
         case taken(leftOut: Bool)
         /// The answer to a date's first save took the place of the copy a list had brought, which can hold newer parts and songs.
         case copyReplaced
@@ -42,10 +43,11 @@ extension SavedState {
     /// While a new date's first save is not answered, a listed date this phone does not know may be that one, and waits (`SyncState.takeable`).
     mutating func applyDateList(_ dtos: [DateDTO]) {
         let listed = Set(dtos.filter { $0.deletedAt == nil }.map(\.id.uuidString))
-        let gone = (services ?? []).map(\.id).filter { Self.isServerID($0) && !listed.contains($0) && !hasPendingSunday($0) }
+        let missing = (services ?? []).map(\.id).filter { Self.isServerID($0) && !listed.contains($0) }
+        let gone = missing.filter { !hasPendingSunday($0) }
         let unsent = Set((sync?.firstSaves ?? [:]).keys.filter(hasPendingSunday))
         let taken = sync?.takeable(dtos, id: \.id, known: Set((services ?? []).map(\.id)), unsent: unsent) ?? dtos
-        let leftOut = takeDates(taken, gone: gone) || taken.count < dtos.count
+        let leftOut = takeDates(taken, gone: gone) || taken.count < dtos.count || gone.count < missing.count
         refreshMyReady()
         sync?.dateList(.taken(leftOut: leftOut))
     }

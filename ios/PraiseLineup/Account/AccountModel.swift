@@ -411,7 +411,7 @@ final class AccountModel {
         let members: [MemberDTO] = try await client.value(.get, "churches/\(id)/members")
         let askedTeams = reads.ask()
         let teams: [TeamDTO] = try await client.value(.get, "churches/\(id)/teams")
-        let team = teams.first { !$0.archived && $0.memberIDs.contains(me) } ?? teams.first { !$0.archived }
+        let team = Self.team(of: me, in: teams)
         var code: String?
         let askedInvite = reads.ask()
         if church.role.isLeader, let team {
@@ -462,6 +462,26 @@ final class AccountModel {
         let record: GroupDTO = try await newest(.record(id), "churches/\(id.uuidString)")
         store.take(record)
         return record
+    }
+
+    private static func team(of person: UUID, in teams: [TeamDTO]) -> TeamDTO? {
+        teams.first { !$0.archived && $0.memberIDs.contains(person) } ?? teams.first { !$0.archived }
+    }
+
+    /// This person's team in a group, asked for while the phone has none, as after a group is opened for the first time with no connection;
+    /// nil when the group has no team.
+    func team(of id: UUID) async throws -> UUID? {
+        if let known = held(id)?.teamID { return known }
+        let token = storage.token
+        let teams: [TeamDTO] = try await newest(.team(id), "churches/\(id.uuidString)/teams")
+        guard storage.token == token, let me = snapshot?.user.id, let team = Self.team(of: me, in: teams) else { return nil }
+        store.inGroup(id) { store in
+            store.mutate {
+                $0.account?.teamID = team.id
+                $0.account?.teamName = team.name
+            }
+        }
+        return team.id
     }
 
     /// Just the member list, the cheap part of a refresh that sync does every time.

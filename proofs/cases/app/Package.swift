@@ -92,6 +92,11 @@ let package = Package(
             ]),
         .executableTarget(name: "R30Replay", dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
         .executableTarget(name: "FollowReplay", dependencies: ["PraiseLineup"]),
+        // The pretend server of two groups that the random orders play against, with nothing of the app in it.
+        .target(name: "PretendServer"),
+        .executableTarget(
+            name: "RandomOrders",
+            dependencies: ["PraiseLineup", "PretendServer", .product(name: "Domain", package: "Domain")]),
     ],
     swiftLanguageModes: [.v6]
 )

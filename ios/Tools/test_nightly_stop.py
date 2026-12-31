@@ -75,6 +75,7 @@ case "$1 $2" in
 esac
 exit 0
 """
+RANDOM_ORDERS = '#!/bin/sh\necho "random orders $*" >> "$PL_MARKS"\n'
 OSASCRIPT = '#!/bin/sh\necho "notification: $*" >> "$PL_MARKS"\n'
 CAFFEINATE = "#!/bin/sh\nexit 0\n"
 
@@ -271,10 +272,11 @@ class ScratchCheckouts(unittest.TestCase):
                      "PL_SLOW_PKILL", "PL_SLOW_DELETE", "PL_UI_WORKS_FOR", "PL_NIGHTLY_UI_WORKERS", "PL_NIGHTLY_KEEP_DAYS", "PL_NIGHTLY_UPDATED"):
             self.env.pop(name, None)
         tools = {}
-        for n in ("nightly_ui_tests.sh", "speed_journeys.sh", "nightly_summary.py", "ui_minutes.py", "ui_test_times.tsv", "nightly_rerun.py", "slow_tests.py", "mac_quiet.py", "sanitizer_crash.py", "make_gate_simulator.sh", "settle_simulator.py", "slow_proxy.py", "remove_app.sh", "ios_project.sh", "store_look.sh", "pictures_runtime.sh"):
+        for n in ("nightly_ui_tests.sh", "nightly_checks.sh", "speed_journeys.sh", "nightly_summary.py", "ui_minutes.py", "ui_test_times.tsv", "nightly_rerun.py", "slow_tests.py", "mac_quiet.py", "sanitizer_crash.py", "make_gate_simulator.sh", "settle_simulator.py", "slow_proxy.py", "remove_app.sh", "ios_project.sh", "store_look.sh", "pictures_runtime.sh"):
             with open(os.path.join(TOOLS, n)) as f:
                 tools[f"ios/Tools/{n}"] = f.read()
         tools["ios/Tools/tsan_unit_tests.sh"] = APP_TSAN
+        tools["proofs/cases/app/random-orders.sh"] = RANDOM_ORDERS
         tools.update(self.app_files)
         self.app = self.clone_of_origin("app", tools)
         self.backend = self.clone_of_origin("backend", {"Package.swift": "// swift-tools-version:6.0\n",

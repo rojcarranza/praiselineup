@@ -519,7 +519,14 @@ A light sync reads the dates and church events; only a full sync reads the feed,
 The phone reads a group's whole date list again after each read of its members or role, since what changed there changes what a person is given of a date without changing the date (`DateList`).
 `proofs/cases/R28.sh` and `R29.sh` tie them to the app: the program `DatesAndFeedReplay` in `proofs/cases/app/` plays the orders in `proofs/cases/app/dates-and-feed.txt` on the app's own store, sign-in and sync, with a pretend server of two churches, and holds both rules after every step.
 `R29.sh` runs the lines that name a post and `R28.sh` the others.
-It compares a date's words, parts and number of songs, and leaves out which songs a setlist holds, posts by blocked or reported people, the screens that draw the mark, and the real server's code.
+`R28.sh` also plays random orders, `proofs/cases/app/random-orders.sh`: the program `RandomOrders` makes up orders of song, setlist, date, event and post changes on two phones of the app's own store, sign-in and sync, with one pretend server of two groups (`PretendServer`), and holds five facts, which the head of its `main.swift` states, across what R1, R5, R16, R28 and R29 say.
+An order takes only steps a screen offers: a change by either person, light and full reads, a lost, held or refused answer, offline and back, a role change, another group, leaving, joining, signing out and in, and the app closed and opened.
+Its seed is fixed and printed, so a push plays the same orders each time; a failing order is printed in its shortest form, and goes into `proofs/cases/app/random-orders.txt`, which each push plays too.
+A line there that ends in a task's key is a fault that task mends: the orders that meet it pass until then, and the line fails once the fault is gone.
+`Kinds.swift` names every kind of change the app queues: one it does not name does not build, and one it names as played fails the check when no order queued it.
+The random orders do not show that the pretend server answers as the real one does, and they leave out notes, drawings, practice settings, reports, blocks, days away and a live session's end.
+The full run plays many more, from a seed no run had before ([TECH-SPEC.md](TECH-SPEC.md), section 16).
+`DatesAndFeedReplay` compares a date's words, parts and number of songs, and leaves out which songs a setlist holds, posts by blocked or reported people, the screens that draw the mark, and the real server's code.
 R32's proof is of one person's phone in any number of churches and bands, whose refresh reads the catalog of every church they are in and the dates of every group, and it measures the rule against what the owner had set at the last refresh.
 The program `R32Cases` in `proofs/cases/app/` plays the cases in `proofs/cases/R32.txt` on the app's own store, sign-in, feature switches and sync, with a pretend server, and `proofs/cases/R32.lean` answers the same cases from the proof's design.
 `proofs/cases/R32.sh` compares the two on every push.
