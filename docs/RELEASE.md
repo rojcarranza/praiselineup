@@ -40,7 +40,7 @@ Changes reach `main` only as a pull request (see `AGENTS.md`); a release is cut 
 1. Pick a commit on `origin/main` that the full run passed (`latest/summary.md`), or that a rerun of it passed (the rerun's own `summary.md` in `runs/`); start the full run by hand when none has.
    `main` may move on: the passed commit itself is built, in a clean clone.
 2. Run the whole proof check from nothing on that commit, so nothing kept from an earlier push can pass it.
-   A fresh clone and a new, empty `PL_PROOF_BUILD` folder leave no earlier build to reuse:
+   A fresh clone and a new, empty `PL_PROOF_BUILD` folder leave no earlier build to reuse, and no saved proof either, since each is tied to the clone it ran in:
 
    ```sh
    clean="$(mktemp -d)"
