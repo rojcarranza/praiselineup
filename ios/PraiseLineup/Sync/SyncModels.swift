@@ -129,6 +129,8 @@ struct PrefDTO: Codable, Hashable {
     var viewKey: String?
     var capo: Int
     var lyricsOnly: Bool
+    /// Whether the person chose `lyricsOnly`, which is false also when they never did; missing from a server that does not keep that yet.
+    var lyricsOnlyChosen: Bool?
     var textSize: Int?
     var fitOn: Bool
     var columns: String
@@ -151,6 +153,8 @@ struct StarterPrefDTO: Codable, Hashable {
     var viewKey: String?
     var capo: Int
     var lyricsOnly: Bool
+    /// Whether the person chose `lyricsOnly`, which is false also when they never did; missing from a server that does not keep that yet.
+    var lyricsOnlyChosen: Bool?
     var textSize: Int?
     var fitOn: Bool
     var columns: String
@@ -168,6 +172,7 @@ protocol SongPrefValues {
     var viewKey: String? { get }
     var capo: Int { get }
     var lyricsOnly: Bool { get }
+    var lyricsOnlyChosen: Bool? { get }
     var textSize: Int? { get }
     var fitOn: Bool { get }
     var columns: String { get }

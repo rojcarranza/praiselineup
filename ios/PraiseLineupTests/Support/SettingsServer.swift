@@ -2,8 +2,9 @@ import XCTest
 
 /// One person's settings on one song as praiselineup-backend keeps them (`SongPrefRoutes.write`), for a group's song and for a starter song the
 /// app carries. A save that names what it changes (`changed`) writes those settings alone, and one it names and leaves out takes its default. A
-/// save that names nothing, as an app from before that field sends it, writes all of them, but keeps the progress mark and the two chord lists it
-/// leaves out. `/changes` carries the row to every phone that has not read it since it last changed.
+/// save that names nothing, as an app from before that field sends it, writes all of them, but keeps lyrics only, the progress mark and the two
+/// chord lists it leaves out. The row says whether the person chose lyrics only on or off, as `lyricsOnly` is false also when they never did.
+/// `/changes` carries the row to every phone that has not read it since it last changed.
 @MainActor
 final class SettingsServer {
     let song: String
@@ -24,7 +25,7 @@ final class SettingsServer {
         "addedChords": [Any](),
     ]
     private static let settings = Set(defaults.keys).union(["viewKey", "textSize", "practiceTempo", "scrollSpeed", "progress"])
-    private static let keptWhenLeftOut: Set = ["progress", "chordMarks", "addedChords"]
+    private static let keptWhenLeftOut: Set = ["lyricsOnly", "progress", "chordMarks", "addedChords"]
 
     /// Takes the song's save route and the group's `/changes`, which keeps answering the rest of what it answered before.
     init(song: String, isStarter: Bool, church: String) {
@@ -51,9 +52,10 @@ final class SettingsServer {
     private func take(_ body: Data) -> [String: Any] {
         let sent = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
         saves.append(sent)
-        var kept = row ?? Self.defaults.merging(["songID": song]) { $1 }
+        var kept = row ?? Self.defaults.merging(["songID": song, "lyricsOnlyChosen": false]) { $1 }
         let named = (sent["changed"] as? [String]).map(Set.init) ?? Self.settings.subtracting(Self.keptWhenLeftOut.subtracting(sent.keys))
         for name in named.intersection(Self.settings) { kept[name] = sent[name] ?? Self.defaults[name] }
+        if named.contains("lyricsOnly") { kept["lyricsOnlyChosen"] = sent["lyricsOnly"] != nil }
         now += 1
         written = now
         kept["updatedAt"] = ISO8601DateFormatter().string(from: now)

@@ -66,6 +66,41 @@ extension SyncLiveTests {
         }
     }
 
+    /// Intent (issue #1669): turning lyrics only off on one phone reaches another phone whose view follows the person's part, and a phone where
+    /// nobody chose keeps following it. That rests on the real server saying whether its false was chosen, on both routes that save it.
+    /// (`NewerSettingsStayTests` owns the orders of both phones, against a stand-in for the server.)
+    func testChoosingToShowTheChordsReachesAPhoneThatFollowsThePartThroughTheServer() async throws {
+        try await requireLocalServer()
+        let run = UUID().uuidString.prefix(8)
+        let phone = person("phone")
+        let ipad = person("ipad")
+        await phone.account.signInForTest(id: "chosen-view-\(run)", name: "Sam Singer")
+        let created = await phone.account.createGroup(name: "Chosen view check \(run)", country: "NL", ccli: "", team: "Band")
+        XCTAssertTrue(created, phone.account.failure ?? "")
+        addTeardownBlock { _ = await phone.account.deleteAccount() }
+        await phone.engine.syncNow()
+        phone.store.saveLineup(Lineup(entries: [LineupEntry(songID: "grace")]), for: phone.store.nextDate.id)
+        await phone.engine.syncNow()
+        let groupSong = try XCTUnwrap(phone.store.lineup.first?.id)
+        XCTAssertTrue(SavedState.isServerID(groupSong), "the group has a song of its own")
+        await ipad.account.signInForTest(id: "chosen-view-\(run)", name: "Sam Singer")
+        await ipad.engine.syncNow()
+
+        for song in [groupSong, "holy"] {
+            phone.store.update(song) { $0.capo = 3 }
+            await phone.engine.syncLight()
+            await ipad.engine.syncLight()
+            XCTAssertEqual(ipad.store.prefs(song).capo, 3, song)
+            XCTAssertNil(ipad.store.prefs(song).lyricsOnly, "\(song): nobody chose a view, so the iPad follows the part")
+
+            phone.store.update(song) { $0.lyricsOnly = false }
+            await phone.engine.syncLight()
+            await ipad.engine.syncLight()
+            XCTAssertNil(phone.store.lastRefusal, song)
+            XCTAssertEqual(ipad.store.prefs(song).lyricsOnly, false, "\(song): the iPad shows the chords")
+        }
+    }
+
     /// Intent (issue #1649): the same for the words of a church event, which two leaders change. The server takes a change that holds one word.
     func testAStalePhoneLeavesTheOtherWordsOfAnEventOnTheServer() async throws {
         try await requireLocalServer()
