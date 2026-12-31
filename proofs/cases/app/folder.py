@@ -72,6 +72,8 @@ def check_of(pid):
             facts = process(at)
             here = arguments(at) if facts else None
         except PermissionError:
+            if at == pid:
+                raise
             break  # A parent outside the sandbox the check runs in.
         if not facts:
             break

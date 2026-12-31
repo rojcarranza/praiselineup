@@ -13,8 +13,8 @@
 
    A check runs some scripts at the same time, one for each rule, and each script asks for the check's folder. A step is what is
    done under a lock: to claim a folder (Claim), to begin a build in it once its own lock is free (Lock), to end that (Unlock).
-   A check that has asked for nothing yet is one that starts later. It may end, or be killed at any moment (Kill), and its scripts then go on alone for a while. One that has no folder yet
-   then asks for itself. A folder is free when the one it is noted for has ended and nobody holds its lock.
+   A check that has asked for nothing yet is one that starts later. It may end, or be killed at any moment (Kill), and its scripts
+   then go on alone for a while. One that has no folder yet then asks for itself. A folder is free when the one it is noted for has ended and nobody holds its lock.
 
    With Broken = "script" a folder is noted for the script and not for its check, as when a lock alone kept checks apart. With
    "inUse" a claim takes any folder, with "lock" it takes one whose lock is held, with "again" a script does not look whether
