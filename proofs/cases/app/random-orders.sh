@@ -6,7 +6,7 @@
 #   random-orders.sh <seed|new> <count>   the long run of the full run: "new" takes the time as its seed. It goes on after a failure,
 #                                         up to PL_ORDER_FAILURES in each part.
 #
-# PL_ORDER_PARTS parts (3) play at once. An order mostly waits for its phones' requests, so more parts than free processors still pay.
+# PL_ORDER_PARTS parts (6) play at once. An order mostly waits for its phones' requests, so more parts than free processors still pay.
 #
 # A failure is one line, "problem: <what broke>: <the shortest order that breaks it> (order <n> of seed <seed>)", and the last line is always
 # such a line, since scripts/proofs.sh shows that one alone. A kind of change the app queues that no order played is a failure too.
@@ -21,7 +21,7 @@ program=$(sh "$here/build.sh" RandomOrders "$work/bin")
 echo "playing $count random orders of seed $seed"
 
 # Each part has a home folder of its own, as run.sh gives its cases.
-parts=${PL_ORDER_PARTS:-3}
+parts=${PL_ORDER_PARTS:-6}
 size=$(((count + parts - 1) / parts))
 part() {
   mkdir "$work/home$1"

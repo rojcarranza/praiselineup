@@ -20,7 +20,8 @@ final class Facts {
     private struct Change {
         enum What { case made, removed, changed }
         let person: String, group: Int, kind: Kind, row: String, what: What
-        /// The words of the row it covers, as `Row.register` names them; one that ends in a space covers each word that starts so.
+        /// The words of the row it covers, as `Row.register` names them; one that ends in a space covers each word that starts so, and one that
+        /// ends in a song names it by the id the phone had for it.
         var words: Set<String> = []
         /// How the server has these words once it took the change.
         var wanted: Words = [:]
@@ -31,8 +32,6 @@ final class Facts {
         /// False once the server may refuse it for good, since the person no longer leads the group.
         var mustArrive = true
         var isTaken = false
-
-        func covers(_ word: String) -> Bool { words.contains { $0 == word || $0.hasSuffix(" ") && word.hasPrefix($0) } }
     }
 
     /// A song of a setlist, and its note.
@@ -80,6 +79,16 @@ final class Facts {
         }
         append(Change(person: person, group: g, kind: kind, row: row, what: .changed, words: words, wanted: wanted, songs: songs))
     }
+    /// A song's tempo or key on a date, saved for the team. It is no edit of the setlist: the song stays out when a teammate took it out.
+    func changed(_ word: String, of song: String, onDate row: String, to wanted: AnyHashable, by person: String, in g: Int) {
+        let name = "\(word) \(song)"
+        changed(.date, row, [name], to: [name: wanted], by: person, in: g)
+        let isAddedHere = changes.contains { change in
+            change.person == person && same(change.row, row) && change.songs?.contains { same($0.song, song) } == true
+        }
+        let date = Server.now.groups[g].rows.first { $0.id == (ids[row] ?? row) }
+        if !isAddedHere, let date, date.register[serverWord(name)] == nil { changes[changes.count - 1].mustArrive = false }
+    }
     /// The phone may not have heard yet that the person no longer leads the group.
     private func append(_ change: Change) {
         var change = change
@@ -99,7 +108,10 @@ final class Facts {
         bases[Song(person: person, group: g, id: ids[song] ?? song)] = nil
         guard let version else { return }
         starts(song, from: version, by: person, in: g)
-        changed(.song, song, ["title", "tempo", "key", "chordpro", "timeSignature", "stageNote", "feel", "countIn", "artist", "writers"], by: person, in: g)
+        let whole: Set<String> = [
+            "title", "tempo", "key", "chordpro", "timeSignature", "stageNote", "feel", "countIn", "artist", "writers", "archived",
+        ]
+        changed(.song, song, whole, by: person, in: g)
     }
 
     /// The person no longer leads the group, so the server refuses what still waits, unless they lead it again by then.
@@ -121,6 +133,14 @@ final class Facts {
         bases = bases.filter { $0.key.person != person || (group != nil && $0.key.group != group) }
     }
 
+    /// A word with its song named as the server names it.
+    private func serverWord(_ word: String) -> String {
+        guard let space = word.firstIndex(of: " "), let id = ids[String(word[word.index(after: space)...])] else { return word }
+        return word[...space] + id
+    }
+    private func covers(_ change: Change, _ word: String) -> Bool {
+        change.words.contains { serverWord($0) == word || $0.hasSuffix(" ") && word.hasPrefix($0) }
+    }
     private func same(_ a: String, _ b: String) -> Bool { a == b || (ids[a] ?? a) == (ids[b] ?? b) }
 
     // MARK: What the server took
@@ -178,28 +198,43 @@ final class Facts {
                 finish { $0.what == .made }
             }
             for word in save.changed.sorted() {
-                let covered = mine.contains { changes[$0].covers(word) || changes[$0].what == .removed && word == "archived" }
+                let covered = mine.contains { covers(changes[$0], word) || changes[$0].what == .removed && word == "archived" }
                 if !covered {
                     let (was, now) = (save.before![word]?.base ?? "nothing", after[word]?.base ?? "nothing")
                     return Broken(.undone, "\(save.person)'s phone changed the \(Self.plain(word)) of \(row) from \(was) to \(now), which they did not ask now")
                 }
             }
-            finish { change in
-                switch change.what {
-                case .made: false
-                case .removed: after["archived"] == AnyHashable(true)
-                case .changed where change.wanted.isEmpty && change.songs == nil: save.changed.contains { change.covers($0) }
-                case .changed:
-                    (change.songs == nil || save.part == .songs) && (change.wanted["published"] == nil || save.part == .publish)
-                        && arrived(change, in: after, of: save.group)
-                }
+            for i in changes.indices where changes[i].kind == .date && (ids[changes[i].row] ?? changes[i].row) == save.row {
+                let isOut = changes[i].wanted.keys.map(serverWord).contains { save.before?[$0] != nil && after[$0] == nil }
+                if isOut, changes[i].songs == nil { changes[i].mustArrive = false }
             }
+            finish { $0.what == .removed && after["archived"] == AnyHashable(true) }
+            for i in mine where changes[i].what == .changed && !changes[i].isTaken { take(save, after, i) }
         }
         return nil
     }
 
+    /// Notes what of a change this save brought. A setlist goes out as two saves, and a teammate's own save may come between them: what the first
+    /// brought has arrived for good, and the second may not bring it again over theirs.
+    private func take(_ save: Taken, _ after: Words, _ i: Int) {
+        if changes[i].wanted.isEmpty, changes[i].songs == nil {
+            changes[i].isTaken = save.changed.contains { covers(changes[i], $0) }
+            return
+        }
+        for (word, value) in changes[i].wanted where after[serverWord(word)] == value && (word != "published" || save.part == .publish) {
+            changes[i].wanted[word] = nil
+            if changes[i].songs != nil { changes[i].words.remove(word) }
+        }
+        if save.part == .songs {
+            var songs = changes[i]
+            songs.wanted = [:]
+            if songs.songs != nil, arrived(songs, in: after, of: save.group) { changes[i].songs = nil }
+        }
+        changes[i].isTaken = changes[i].wanted.isEmpty && changes[i].songs == nil
+    }
+
     private func arrived(_ change: Change, in words: Words, of g: Int) -> Bool {
-        guard change.wanted.allSatisfy({ words[$0.key] == $0.value }) else { return false }
+        guard change.wanted.allSatisfy({ words[serverWord($0.key)] == $0.value }) else { return false }
         guard let songs = change.songs else { return true }
         let there = Set(Server.now.groups[g].rows.filter { $0.kind == .song && !$0.gone }.map(\.id))
         let played = (words["setlist"]?.base as? [String] ?? []).map { $0.split(separator: "|", omittingEmptySubsequences: false).map(String.init) }

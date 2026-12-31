@@ -66,11 +66,11 @@ class RandomOrders(unittest.TestCase):
             self.assertIn(f"playing {count} random orders of seed 7", out)
 
     def test_an_order_that_breaks_a_fact_is_the_last_line(self):
-        status, out, _ = self.play("7", "9", PL_BREAKS="phone A shows no post: A offline ; A writes post")
+        status, out, _ = self.play("7", "9", PL_ORDER_PARTS="3", PL_BREAKS="phone A shows no post: A offline ; A writes post")
         self.assertEqual((status, out[-1]), (1, "problem: phone A shows no post: A offline ; A writes post (order 6 of seed 7)"))
 
     def test_a_program_that_dies_is_no_pass(self):
-        status, out, _ = self.play("7", "9", PL_CRASHES="1")
+        status, out, _ = self.play("7", "9", PL_ORDER_PARTS="3", PL_CRASHES="1")
         self.assertEqual((status, out[-1]), (1, "problem: part 2 of seed 7 ended with 133: Fatal error: no answer"))
 
     def test_a_kind_of_change_no_order_queued_is_named(self):

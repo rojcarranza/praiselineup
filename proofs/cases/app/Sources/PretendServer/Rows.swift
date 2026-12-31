@@ -50,8 +50,8 @@ package struct Row {
         all["roles"] = roles.map { "\($0.part) \($0.person)" }.sorted()
         all["setlist"] = setlist.songs.map(\.place)
         for song in setlist.songs {
-            all["key \(song.id)"] = song.key
-            all["tempo \(song.id)"] = song.tempo.map(AnyHashable.init) ?? AnyHashable("none")
+            all["key \(song.songID)"] = song.key
+            all["tempo \(song.songID)"] = song.tempo.map(AnyHashable.init) ?? AnyHashable("none")
         }
         all["published"] = seen && copy == nil
         return all

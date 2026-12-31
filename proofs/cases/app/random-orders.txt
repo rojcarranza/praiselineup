@@ -14,3 +14,15 @@ A adds event ; A loses the answer ; A light ; B light ; B removes event 2 ; B li
 A adds song ; A loses the answer ; A light ; B light ; B removes song 3 ; B light => PL-497
 A adds date ; A loses the answer ; A light ; B light ; B removes date 3 ; B light => PL-497
 A drops date 1 song 1 ; A drops date 1 song 1 => PL-512
+A times song 1 ; B removes song 1 ; A light ; B light ; B keeps song mine => kept
+A beats date 1 song 1 ; B drops date 1 song 1 ; B full => kept
+B loses the answer ; B renames song 1 ; B light ; A light ; A removes song 1 ; A light ; B light ; B keeps song mine => kept
+B beats date 1 song 1 ; B beats date 1 song 2 => kept
+B loses the answer ; A scripts date 2 ; B scripts date 2 ; B light => kept
+A loses the answer ; A publishes date 2 ; A light held reading ; A links date 2 ; B links date 2 => kept
+A turns date 1 ; A loses-sign-in ; A signs in cas ; A signs out ; A signs in anna => kept
+B loses the answer ; B scripts date 1 ; B switches ; A scripts date 1 => kept
+A loses the answer ; A scripts date 1 ; A light ; B scripts date 1 ; B light => kept
+A adds date ; A light ; B light ; B loses the answer ; A links date 3 ; B links date 3 ; B full => kept
+B drops date 1 song 1 ; B loses-sign-in ; B signs in cas ; B signs out and erases ; B signs in ben => kept
+B writes post ; B loses-sign-in ; B signs in cas ; B signs out ; B signs in ben => kept

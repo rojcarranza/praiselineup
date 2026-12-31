@@ -149,6 +149,8 @@ final class Order {
                 return false
             }
             guard !server.offline.contains(person), !server.offline.contains(next) else { return false }
+            // What an ended sign-in left unsent waits for the same person, and leaves the phone when somebody else signs in (Store.startSession).
+            if next != person { facts.dropped(person) }
             await phone.signIn(as: next)
         // The server ends the sign-in, which the phone hears at its next request.
         case "loses-sign-in" where phone.isSignedIn && phone.isOnline && !isHeld:
@@ -219,8 +221,8 @@ final class Order {
             facts.starts(id, from: opening.version, by: person, in: g)
             facts.changed(.song, id, ["title", "chordpro"], to: ["title": AnyHashable(draft.title)], by: person, in: g)
             store.saveFromEditor(draft.song(existing: now, id: id), openedOn: opening)
-        case "times":  // The song's page, Save for team
-            guard let song = pick(songs, rest), store.tempoTarget(for: song.id, from: .library).isOffered else { return false }
+        case "times":  // The song's page, Save for team. The song editor covers the only page that offers it.
+            guard phone.editor == nil, let song = pick(songs, rest), store.tempoTarget(for: song.id, from: .library).isOffered else { return false }
             words += 1
             facts.starts(song.id, from: store.songVersion(song.id), by: person, in: g)
             facts.changed(.song, song.id, ["tempo", "chordpro"], to: ["tempo": AnyHashable(40 + words)], by: person, in: g)
@@ -276,7 +278,7 @@ final class Order {
         case "beats":  // The song's page from the date, Save for team
             guard let song, store.tempoTarget(for: song.songID, from: .date(date.id)).isOffered else { return false }
             words += 1
-            facts.changed(.date, date.id, ["tempo "], by: person, in: g)
+            facts.changed("tempo", of: song.songID, onDate: date.id, to: 40 + words, by: person, in: g)
             store.saveTeamTempo(40 + words, for: song.songID, from: .date(date.id))
             return true
         case "readies":  // SongChartPane, on the next date's songs
@@ -339,8 +341,9 @@ final class Order {
             save(to: ["notes": AnyHashable(lineup.link!)])
         case "keys":  // The song's page from the date, Key for the team
             guard let song, let now = store.lineupSong(song)?.key, let i = ["D", "E", "G", "A"].firstIndex(of: now) else { return false }
-            facts.changed(.date, date.id, ["key "], by: person, in: g)
-            store.setLineupKey(["D", "E", "G", "A"][(i + 1) % 4], for: song.songID, on: date.id)
+            let next = ["D", "E", "G", "A"][(i + 1) % 4]
+            facts.changed("key", of: song.songID, onDate: date.id, to: AnyHashable(next), by: person, in: g)
+            store.setLineupKey(next, for: song.songID, on: date.id)
         case "publishes":  // LineupEditorScreen, Publish
             guard !lineup.entries.isEmpty, date.lineup != .published else { return false }
             facts.changed(.date, date.id, whole, to: ["published": true], by: person, in: g)
