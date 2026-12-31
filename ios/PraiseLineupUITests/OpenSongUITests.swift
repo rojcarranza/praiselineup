@@ -140,6 +140,16 @@ final class OpenSongUITests: UITestCase {
         return app
     }
 
+    /// Opens the church's song from its library, whichever group is open.
+    private func openTheChurchsSong(in app: XCUIApplication) {
+        app.tabBars.buttons["Library"].tap()
+        XCTAssertTrue(app.openLibrary(church), "the church's library did not open")
+        let row = element(app, "song-11111111-1111-1111-1111-111111111111")
+        XCTAssertTrue(row.appears(within: 15), "the church's song is not listed")
+        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+        row.tap()
+    }
+
     private func expectTheUnsavedChord(in app: XCUIApplication, _ otherwise: String, line: UInt = #line) {
         let status = app.staticTexts["edit-status"]
         XCTAssertTrue(status.appears(within: 5) && status.isHittable, otherwise, line: line)
@@ -166,17 +176,13 @@ final class OpenSongUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["edit-status"].waitForNonExistence(timeout: 5), "the song stayed open under the gig")
         shoot("push-opened")
 
-        app.tabBars.buttons["Library"].tap()
-        XCTAssertTrue(app.openLibrary(church), "the church's library did not open")
-        let row = element(app, "song-11111111-1111-1111-1111-111111111111")
-        XCTAssertTrue(row.appears(within: 15), "the church's song is not listed")
-        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
-        row.tap()
+        openTheChurchsSong(in: app)
         expectTheUnsavedChord(in: app, "the push lost the unsaved chord")
         shoot("push-song-again")
     }
 
-    /// Intent (issue #1549): opening another group loses no unsaved chord. It waits in Home, and is saved in the group it belongs to.
+    /// Intent (issue #1549, and the owner's ruling of December 2026: "What someone types stays when its page closes for any reason"): opening
+    /// another group loses no unsaved chord. It is on the song when the person opens it again, and is saved in the group it belongs to.
     func testAnUnsavedChordWaitsWhileAnotherGroupIsOpen() {
         let app = launchWithAnUnsavedChord()
         app.tabBars.buttons["Groups"].tap()
@@ -187,16 +193,14 @@ final class OpenSongUITests: UITestCase {
         app.buttons["Members"].tap()
         XCTAssertTrue(app.staticTexts["4 members"].appears(within: 5), "the band's page did not open")
 
-        app.tabBars.buttons["Home"].tap()
-        _ = app.staticTexts["edit-status"].appears(within: 5)
-        shoot("group-switch-back-in-home")
-        expectTheUnsavedChord(in: app, "opening another group closed the unsaved chord without a word")
+        openTheChurchsSong(in: app)
+        expectTheUnsavedChord(in: app, "opening another group lost the unsaved chord")
+        shoot("group-switch-song-again")
         app.buttons["edit-done"].tap()
         app.alerts["Save your changes?"].buttons["Save"].tap()
         XCTAssertTrue(app.buttons["song-edit"].appears(within: 5), "the song's page closed")
-
-        app.tabBars.buttons["Groups"].tap()
-        XCTAssertTrue(app.staticTexts["2 members"].appears(within: 5), "the church, whose song it is, did not open again")
+        app.buttons["song-edit"].tap()
+        XCTAssertTrue(app.staticTexts["chord D, hidden for you"].firstMatch.appears(within: 5), "the chord was not saved on the church's song")
     }
 
     /// Intent (issue #1549): starting a group and leaving one give Home another first page. The unsaved chord there waits through both.
