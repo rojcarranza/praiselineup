@@ -145,15 +145,16 @@ final class SyncEngine {
             }
             try await flush(own)
             try await sendAway(full: round.full)
-            try await sendStarterPrefs(full: round.full)
+            try await sendStarterPrefs(store.starterPrefsToSend(), full: round.full)
             if round.full {
                 await account.refreshMembers()
                 await account.refreshGroups()
             }
             if own.on({ _ in true }) == true {
+                let waited = store.starterPrefsAwaitingRead
                 try await pull(own, full: round.full)
-                // Those that waited for this read (`applyStarterPrefs`).
-                try await sendStarterPrefs(full: false)
+                // Only those that waited for this read (`applyStarterPrefs`): a change made while the round is on its way goes with the next.
+                try await sendStarterPrefs(store.starterPrefsToSend().filter { waited.contains($0.id) }, full: false)
                 // A round whose sign-in left wrote nothing, so the next person's full refresh is still due.
                 if round.full, api.token() == round.signIn { lastFull = clock.now }
             } else {
@@ -530,9 +531,9 @@ final class SyncEngine {
     /// Sends this person's settings on the starter songs the app carries that changed here: the server keeps one row per person and song
     /// for all their groups, and each group's `/changes` brings it to their other devices. A server without them (404) keeps them unsent
     /// until a full round finds them; a refusal drops that song's change, as it does a group song's.
-    private func sendStarterPrefs(full: Bool) async throws {
+    private func sendStarterPrefs(_ songs: [(id: String, prefs: SongPrefs)], full: Bool) async throws {
         guard full || !starterPrefsMissing else { return }
-        for (id, sent) in store.starterPrefsToSend() {
+        for (id, sent) in songs {
             do {
                 let _: StarterPrefDTO = try await api.value(.put, "me/starter-prefs/\(id)", body: store.state.prefBody(sent))
                 starterPrefsMissing = false

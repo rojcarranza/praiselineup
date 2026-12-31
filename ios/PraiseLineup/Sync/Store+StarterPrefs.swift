@@ -104,6 +104,12 @@ extension Store {
         return unsent.songs.sorted().map { ($0, prefs($0)) }.filter { !$0.prefs.holdsFound }
     }
 
+    /// The changed starter songs that `starterPrefsToSend` leaves out until the server was read.
+    var starterPrefsAwaitingRead: Set<String> {
+        guard let unsent = state.starterPrefsUnsent, unsent.userID == myUserID else { return [] }
+        return unsent.songs.filter { prefs($0).holdsFound }
+    }
+
     /// The server took or refused `sent`. A change made while it was on its way stays unsent, to go next.
     func starterPrefSettled(_ id: String, _ sent: SongPrefs) {
         prefsSettled(id, sent)
