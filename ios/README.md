@@ -49,6 +49,7 @@ The unit test command (`AGENTS.md`, "Build and test") sets `TEST_RUNNER_PL_SLOW_
 - `chart`: the fits over every bundled song in `ChartFitTests` and all of `ChartPlanPageHeightTests`; brought back by the chart fit, the chart component, the design tokens and fonts, `ChordKit`, the song, ink and sample models and the starter songs.
 - `tuner`: the runs over every tuning and recording in `TunerFixtureTests` and `TunerInstrumentTests`; brought back by `PracticeAudio`, `ChordKit`, the tuner tests and their recordings.
 - `imports`: the picture-only PDF in `SongImportTests` and the long scan in `PictureSheetTests`, which the full run leaves out, as it skips under the Thread Sanitizer; brought back by the importer, `ChordKit`, the song and CCLI number models and those suites.
+- `pages`: `OpenWorkTableTests`, which opens every page that holds unsaved work in the whole app and meets it with every group and sign-in change; brought back by any change to the app or its models. Its check that no page is missing from the table is quick and runs every time.
 
 The script holds the exact paths; a change to it or to `Support/SlowTests.swift` brings every group back.
 A skipped test shows as skipped, not passed.
@@ -455,6 +456,7 @@ PraiseLineup reaches an Apple silicon Mac as the unmodified iPad app ("Designed 
 `PraiseLineup/App/MacSmoke.swift`, in Debug builds only, then opens every panel the screens on show present with `plSheet` and `plFullScreenCover`, and the panels inside those.
 The check fails on a fatal error, on a launch that does not finish, and on a `plSheet` or `plFullScreenCover` in the code that no launch opened.
 So a new panel needs a page in `PAGES` that shows it; a panel bound to an item also needs `smokeItems`, the items to open it with; a panel no launch can open goes in `NOT_OPENED` with why.
+`PraiseLineupTests/App/OpenWorkTableTests.swift` opens the panels the same way, to meet each page that holds unsaved work with every group and sign-in change; a new page needs a row in its table, or a reason it holds nothing.
 
 The full run does it before an upload; run it by hand only when changing the check itself or chasing a failed Mac row of the full run.
 It signs with this Mac's Apple Development certificate and a wildcard development profile that lists this Mac, so it reads the login keychain (an agent asks the owner first), and the app's windows show on the screen for some minutes.

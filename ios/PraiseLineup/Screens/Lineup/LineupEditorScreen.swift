@@ -185,14 +185,21 @@ struct LineupEditorScreen: View {
 
     private static func lightHaptic() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
 
+    /// Read once for a list and its rows. SwiftUI can draw a row again after its song is gone (the group left the phone, the sign-in ended)
+    /// and before the list is made without it, so a row that asked the store again found no song and stopped the app.
+    private func songs(of entries: [LineupEntry]) -> [String: Song] {
+        Dictionary(entries.compactMap { entry in store.song(entry.songID).map { (entry.songID, $0) } }, uniquingKeysWith: { first, _ in first })
+    }
+
     @ViewBuilder private var songLists: some View {
         let used = store.lastUsed(before: service)
         if service.sets.isEmpty {
             let entries = lineup.entries
-            let shown = entries.filter { store.song($0.songID) != nil }
+            let held = songs(of: entries)
+            let shown = entries.filter { held[$0.songID] != nil }
             PLListGroup(header: String(localized: "Songs · \(entries.count)"), inset: false) {
                 ForEach(shown, id: \.songID) { entry in
-                    row(shown.firstIndex(of: entry) ?? 0, entry: entry, song: store.song(entry.songID)!, used: used)
+                    row(shown.firstIndex(of: entry) ?? 0, entry: entry, song: held[entry.songID]!, used: used)
                 }
                 .reorderable(collectionID: 0)
                 if entries.isEmpty {
@@ -209,9 +216,10 @@ struct LineupEditorScreen: View {
                             set: set + 1, name: service.setName(set), count: entries.count,
                             planned: service.setMinutes(set), estimate: NextDateScreen.minutes(of: entries.compactMap { store.song($0.songID) }))
                         PLListGroup(inset: false) {
-                            let shown = entries.filter { store.song($0.songID) != nil }
+                            let held = songs(of: entries)
+                            let shown = entries.filter { held[$0.songID] != nil }
                             ForEach(shown, id: \.songID) { entry in
-                                row(shown.firstIndex(of: entry) ?? 0, entry: entry, song: store.song(entry.songID)!, used: used)
+                                row(shown.firstIndex(of: entry) ?? 0, entry: entry, song: held[entry.songID]!, used: used)
                             }
                             .reorderable(collectionID: set)
                             if entries.isEmpty {

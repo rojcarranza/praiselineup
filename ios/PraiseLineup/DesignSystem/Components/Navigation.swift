@@ -324,7 +324,7 @@ private struct CarriedSheet<Sheet: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         content.sheet(isPresented: isPresented) { carry.apply(to: sheet().plSmokeOpened(site)) }
-            .plSmokePanel(site, isPresented)
+            .plSmokePanel(site, showing: Sheet.self, isPresented)
     }
 }
 
@@ -337,7 +337,7 @@ private struct CarriedItemSheet<Item: Identifiable, Sheet: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         content.sheet(item: item) { carry.apply(to: sheet($0).plSmokeOpened(site)) }
-            .plSmokePanel(site, item, smokeItems)
+            .plSmokePanel(site, showing: Sheet.self, item, smokeItems)
     }
 }
 
@@ -349,7 +349,7 @@ private struct CarriedCover<Cover: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         content.fullScreenCover(isPresented: isPresented) { carry.apply(to: cover().plSmokeOpened(site)) }
-            .plSmokePanel(site, isPresented)
+            .plSmokePanel(site, showing: Cover.self, isPresented)
     }
 }
 
@@ -362,7 +362,7 @@ private struct CarriedItemCover<Item: Identifiable, Cover: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         content.fullScreenCover(item: item) { carry.apply(to: cover($0).plSmokeOpened(site)) }
-            .plSmokePanel(site, item, smokeItems)
+            .plSmokePanel(site, showing: Cover.self, item, smokeItems)
     }
 }
 
@@ -384,32 +384,45 @@ extension View {
         #endif
     }
 
-    func plSmokePanel(_ site: PLPanelSite, _ isPresented: Binding<Bool>) -> some View {
+    func plSmokePanel<Panel: View>(_ site: PLPanelSite, showing: Panel.Type, _ isPresented: Binding<Bool>) -> some View {
         #if DEBUG && !PL_SHARE_EXTENSION
-            onAppear {
-                guard MacSmoke.isOn else { return }
-                let open = { isPresented.wrappedValue = true }
-                MacSmoke.offer(site, [.init(open: open, close: { isPresented.wrappedValue = false })])
-            }
-            .onDisappear { if MacSmoke.isOn { MacSmoke.withdraw(site) } }
+            modifier(
+                SmokeOffer(site: site) {
+                    [.init(shows: "\(showing)", open: { isPresented.wrappedValue = true }, close: { isPresented.wrappedValue = false })]
+                })
         #else
             self
         #endif
     }
 
-    func plSmokePanel<Item: Identifiable>(_ site: PLPanelSite, _ item: Binding<Item?>, _ items: @escaping () -> [Item]) -> some View {
+    func plSmokePanel<Item: Identifiable, Panel: View>(
+        _ site: PLPanelSite, showing: Panel.Type, _ item: Binding<Item?>, _ items: @escaping () -> [Item]
+    ) -> some View {
         #if DEBUG && !PL_SHARE_EXTENSION
-            onAppear {
-                guard MacSmoke.isOn else { return }
-                let close = { item.wrappedValue = nil }
-                MacSmoke.offer(site, items().map { one in .init(open: { item.wrappedValue = one }, close: close) })
-            }
-            .onDisappear { if MacSmoke.isOn { MacSmoke.withdraw(site) } }
+            modifier(
+                SmokeOffer(site: site) {
+                    items().map { one in .init(shows: "\(showing)", open: { item.wrappedValue = one }, close: { item.wrappedValue = nil }) }
+                })
         #else
             self
         #endif
     }
 }
+
+#if DEBUG && !PL_SHARE_EXTENSION
+    /// Offers a page's panels to the Mac smoke check while the page is up.
+    private struct SmokeOffer: ViewModifier {
+        let site: PLPanelSite
+        let panels: () -> [MacSmoke.Panel]
+        @State private var page = UUID()
+
+        func body(content: Content) -> some View {
+            content
+                .onAppear { if MacSmoke.isOn { MacSmoke.offer(site, from: page, panels()) } }
+                .onDisappear { if MacSmoke.isOn { MacSmoke.withdraw(site, from: page) } }
+        }
+    }
+#endif
 
 extension Binding where Value == Bool {
     /// This binding, with `open` doing what setting it to true does in the Mac smoke check.

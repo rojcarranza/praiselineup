@@ -60,7 +60,7 @@ TEST_RUNNER_PL_SLOW_TESTS="$(python3 ios/Tools/slow_tests.py)" sh ios/Tools/task
   -destination 'platform=iOS Simulator,id={udid}' -only-testing:PraiseLineupTests test
 ```
 
-The slowest unit tests run only when the branch changes the code they cover, and in every full run: `ios/Tools/slow_tests.py` lists each group's paths (`chart`, `tuner`, `imports`) and names the groups your branch touches against `origin/main`; a run without `TEST_RUNNER_PL_SLOW_TESTS` skips them all.
+The slowest unit tests run only when the branch changes the code they cover, and in every full run: `ios/Tools/slow_tests.py` lists each group's paths (`chart`, `tuner`, `imports`, `pages`) and names the groups your branch touches against `origin/main`; a run without `TEST_RUNNER_PL_SLOW_TESTS` skips them all.
 To run one by name, or all of them, set `TEST_RUNNER_PL_SLOW_TESTS=all`.
 A new slow test takes `try SlowTests.<group>.skipUnlessAsked()`, and its code's paths go in that script.
 

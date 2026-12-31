@@ -4,7 +4,7 @@ import XCTest
 /// run skips a group of slow tests unless `PL_SLOW_TESTS` names it. `ios/Tools/slow_tests.py` names the groups whose code the
 /// branch changes, and `tsan_unit_tests.sh`, the full run's unit run, asks for all of them.
 enum SlowTests: String {
-    case chart, tuner, imports
+    case chart, tuner, imports, pages
 
     func skipUnlessAsked() throws {
         let asked = (ProcessInfo.processInfo.environment["PL_SLOW_TESTS"] ?? "").split(separator: ",")
