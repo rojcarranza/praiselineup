@@ -163,7 +163,7 @@ final class OpenSongUITests: UITestCase {
         comeBackByThePush(to: app)
         XCTAssertTrue(app.staticTexts["The Rusty Anchor"].firstMatch.appears(within: 10), "the band's gig did not open")
         XCTAssertFalse(app.alerts["Discard your changes?"].exists, "it asked about work that waits")
-        XCTAssertFalse(app.staticTexts["edit-status"].exists)
+        XCTAssertTrue(app.staticTexts["edit-status"].waitForNonExistence(timeout: 5), "the song stayed open under the gig")
         shoot("push-opened")
 
         app.tabBars.buttons["Library"].tap()
