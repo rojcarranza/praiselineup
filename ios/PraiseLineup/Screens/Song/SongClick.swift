@@ -256,6 +256,6 @@ struct SongClick {
                 song: master, marks: store.marks(master.id), added: store.addedChords(master.id),
                 scope: scope ?? settings.lastEditScope, mayChangeTeam: context.canEditTeam(master),
                 base: store.songVersion(master.id)),
-            in: store.account?.church?.id)
+            in: store.account?.church?.id, key: store.draftKey(.chart(song: master.id), onSong: master.id))
     }
 }

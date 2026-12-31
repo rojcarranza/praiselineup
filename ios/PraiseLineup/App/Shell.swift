@@ -65,7 +65,6 @@ private struct LibraryStack: View {
             LibraryScreen { route in gate.request { nav.send(.libraryOpened(route, onTop: true)) } }.equatable()
                 .navigationDestination(for: LibraryRoute.self) { LibraryPage(route: $0) }
         }
-        .environment(\.keptTab, .library)
         .environment(\.plPageOver, over)
         .onChange(of: reviewOverEditor, initial: true) { _, review in
             over.page = review.map { review in PLPageOver.Page(id: review) { AnyView(LibraryPage(route: review)) } }
@@ -98,6 +97,7 @@ private struct LibraryPage: View {
     var focus: Binding<Bool>?
     @Environment(AppNav.self) private var nav
     @Environment(ImportRunHost.self) private var imports
+    @Environment(Store.self) private var store
 
     /// A song saved by the page goes to its chart.
     private func saved(_ song: Song) { nav.send(.libraryStack([.song(song.id)])) }
@@ -106,12 +106,13 @@ private struct LibraryPage: View {
         switch route {
         case .song(let id):
             StackSongPage(opened: id, focus: focus, shown: nav.libraryStack.contains(route) ? nav.library.moved ?? id : nil) { nav.send(.libraryMoved($0)) }
-        case .combine(let target): CombineScreen(target: target, onSaved: saved)
+        case .combine(let target): CombineScreen(target: target, onSaved: saved).showsDraft(DraftKey(.combine))
         case .importReview(let review, let target):
             ImportReviewScreen(review: review, target: target, onSaved: { _ in nav.send(.reviewClosed) })
                 .onAppear { imports.send(.launched(review: review, target: target)) }
-        case .songEditor(let id): SongEditorScreen(songID: id, onSaved: saved)
-        case .newSong(let target, let pasted): SongEditorScreen(songID: nil, pasted: pasted, target: target, onSaved: saved)
+                .showsDraft(DraftKey(.importReview))
+        case .songEditor(let id): SongEditorScreen(songID: id, onSaved: saved).showsDraft(store.draftKey(.text(song: id), onSong: id))
+        case .newSong(let target, let pasted): SongEditorScreen(songID: nil, pasted: pasted, target: target, onSaved: saved).showsDraft(DraftKey(.newSong))
         }
     }
 }

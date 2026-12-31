@@ -97,6 +97,26 @@ final class ImportRunTests: XCTestCase {
         XCTAssertTrue(run.isIdle)
     }
 
+    /// Intent (the owner's approved ruling of December 2026): "What someone types stays when its page closes for any reason. A draft stays until
+    /// they save or discard it."
+    func testAReviewWhosePageWentUnansweredWaitsForThePerson() {
+        var run = reading()
+        _ = run.handle(.finished(id: run1, review: review, opensNow: true))
+        XCTAssertEqual(run.handle(.reviewPutAway), [])
+        XCTAssertTrue(run.heldReview)
+        XCTAssertEqual(run.handle(.openReview), [.showReview(review, target)])
+    }
+
+    /// Nothing of a person stays for the next one.
+    func testARunGoesWithThePersonWhereverItIs() {
+        for (opensNow, ends) in [(false, false), (false, true), (true, true)] {
+            var run = reading()
+            if ends { _ = run.handle(.finished(id: run1, review: review, opensNow: opensNow)) }
+            XCTAssertEqual(run.handle(.personLeft), ends ? [] : [.stopReading(run1)])
+            XCTAssertTrue(run.isIdle)
+        }
+    }
+
     /// Intent (PRD section 6.6, rule 25): "Nothing a person brings to Add song is saved before they tap Save." `proofs/cases/R13.sh` plays the
     /// orders on a real sheet; here, Save takes only songs the review holds, puts them where Add to stood, and says which had room.
     func testSaveOnTheOpenReviewPutsItsSongsInTheLibraryAndLeavesTheReviewOpen() {

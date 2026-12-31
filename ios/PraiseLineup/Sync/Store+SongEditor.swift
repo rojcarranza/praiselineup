@@ -70,14 +70,20 @@ extension Store {
     /// Saves what the song editor held when the server ended the sign-in, once the editor is gone: in the song's hidden group, or on the
     /// person's own song, which stayed. A song that was deleted meanwhile is added there again as a new one, as the question said
     /// (`savesAsNew`).
-    func saveHeld(_ draft: SongEditorDraft, openedOn opening: SongEditorOpening) {
+    /// False when nothing was saved.
+    func saveHeld(_ draft: SongEditorDraft, openedOn opening: SongEditorOpening) -> Bool {
         whereOpened(opening.song, in: opening.group) { store in
             if let stored = store.song(store.currentSongID(opening.song.id)) {
                 store.saveFromEditor(draft.song(existing: stored, id: stored.id), openedOn: opening)
-            } else {
-                store.saveAgain(draft, as: store.newSongID(ccli: draft.ccli, title: draft.title), openedOn: opening)
+                return true
             }
+            return store.saveAgain(draft, as: store.newSongID(ccli: draft.ccli, title: draft.title), openedOn: opening) != nil
         }
+    }
+
+    /// Whether a change to this song can still be saved where its page was opened: the song is there, or has a library to be added to again.
+    func takes(_ song: Song, openedIn group: UUID?) -> Bool {
+        whereOpened(song, in: group) { $0.song($0.currentSongID(song.id)) != nil || $0.placeToSaveAgain(song, of: group) != nil }
     }
 
     /// Whether the song the editor opened on was deleted and has a library to be added to again, asked where it was opened.

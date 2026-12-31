@@ -10,18 +10,28 @@ extension View {
 
 extension SaveQuestion.Work {
     /// Work on a song that was deleted since its page opened, once that page is gone. An open page asks this after Save.
-    static func onDeletedSong(save: @escaping () -> Void) -> Self {
-        Self(message: String(localized: "The song you opened is no longer in the library. Saving makes a new song."), makesNewSong: true, save: save)
+    static func onDeletedSong(done: @escaping () -> Void, save: @escaping () -> Bool) -> Self {
+        Self(message: RemovedSongWords.message(canSave: true), makesNewSong: true, done: done, save: save)
+    }
+
+    /// Work on a song whose group this person can no longer add songs to: there is nowhere to save it, only its words to copy.
+    static func thatNothingSaves(words: String, done: @escaping () -> Void) -> Self {
+        Self(message: RemovedSongWords.message(canSave: false), words: words, done: done, save: nil)
     }
 }
 
-/// Two alerts, since SwiftUI never changes the buttons of one that is up: a page that goes takes Keep editing away.
+/// Three alerts, since SwiftUI never changes the buttons of one that is up: a page that goes takes Keep editing away.
 private struct SaveQuestionAlerts: ViewModifier {
     let question: SaveQuestion
     let waits: () -> Bool
 
     private var leaving: String? { if case .leaving(let message, _) = question.state, !waits() { message } else { nil } }
-    private var left: String? { waits() ? nil : question.leftMessage }
+    private var left: String? { waits() || question.leftWords != nil ? nil : question.leftMessage }
+    /// Work that nothing can save, with its words.
+    private var stranded: (message: String, words: String)? {
+        guard !waits(), let message = question.leftMessage, let words = question.leftWords else { return nil }
+        return (message, words)
+    }
 
     func body(content: Content) -> some View {
         content
@@ -39,6 +49,15 @@ private struct SaveQuestionAlerts: ViewModifier {
                 Button("Discard changes", role: .destructive) { question.handle(.answered(.discard)) }
             } message: {
                 Text($0)
+            }
+            .alert("This song was removed", isPresented: Binding(get: { stranded != nil }, set: { _ in }), presenting: stranded) { work in
+                Button("Copy the words", role: .cancel) {
+                    UIPasteboard.general.string = work.words
+                    question.handle(.answered(.discard))
+                }
+                Button("Discard changes", role: .destructive) { question.handle(.answered(.discard)) }
+            } message: {
+                Text($0.message)
             }
     }
 }

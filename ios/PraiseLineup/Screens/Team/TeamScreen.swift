@@ -30,8 +30,12 @@ struct TeamScreen: View {
             .navigationSubtitle(store.words.isBand ? String(localized: "Band · \(store.people.count) people") : store.churchName)
             .navigationBarTitleDisplayMode(.large)
             .toolbar { toolbar }
-            .plSheet(isPresented: $composing, detent: .large, takesTyping: true, followsKeyboard: true) { NewPostSheet { composing = false } }
-            .plSheet(isPresented: $requesting, detent: .large, takesTyping: true, followsKeyboard: true) { RequestSongSheet { requesting = false } }
+            .plForm(isPresented: $composing, draft: store.draftKey(.post), detent: .large, takesTyping: true, followsKeyboard: true) {
+                NewPostSheet(onDone: $0)
+            }
+            .plForm(isPresented: $requesting, draft: store.draftKey(.songRequest), detent: .large, takesTyping: true, followsKeyboard: true) {
+                RequestSongSheet(onDone: $0)
+            }
             .startGroupSheet(isPresented: $startingGroup, onGroups: openFirstRun)
             .confirmationDialog("Post by \(menuPost.map(store.authorName(of:)) ?? "")", isPresented: menuShown, titleVisibility: .visible, presenting: menuPost)
         { post in

@@ -29,8 +29,10 @@ struct SongEditHost: ViewModifier {
             .navigationBarTitleDisplayMode(.inline)
             .navigationTitle(edit == nil ? "" : "Edit chart")
             .navigationBarBackButtonHidden(edit != nil)  // Editing, the way out is Done, which asks about unsaved changes.
-            .holdsUnsavedWork(.chartEdit, edit?.hasChanges == true, in: gate)
-            .onAppear { [store = click.store] in gate.saveQuestion.follow(model) { $0.left(in: store) } }
+            .onAppear { model.onScreen(gate) }
+            .onChange(of: edit?.hasChanges == true) { model.onScreen(gate) }
+            .onDisappear { gate.shows(nil, on: ObjectIdentifier(model)) }
+            .onChange(of: song.id, initial: true) { model.resume(click.store.draftKey(.chart(song: song.id), onSong: song.id)) }
             .onChange(of: asking && !gone) { _, asks in
                 guard asks, let unsaved = model.unsaved(in: click.store) else { return gate.saveQuestion.handle(.pageIsDone) }
                 gate.saveQuestion.handle(.pageAsks(message: unsaved.message) { answer($0, unsaved) })
@@ -57,7 +59,9 @@ struct SongEditHost: ViewModifier {
                 if how != nil, edit?.hasChanges != true { finishLeaving() }
             }
             // Edit as text: today's editor, over the chart, for pasting a whole song or adding sections.
-            .plPush(isPresented: $textEditorShown) { SongEditorScreen(songID: song.id) }
+            .plPush(isPresented: $textEditorShown) {
+                SongEditorScreen(songID: song.id).showsDraft(click.store.draftKey(.text(song: song.id), onSong: song.id))
+            }
             // A recording belongs to the song on screen: leaving the page stops it, but not for the text editor, which is the same song.
             .onDisappear { if !textEditorShown { recording.handle(.shown(songID: nil)) } }
     }
@@ -68,7 +72,7 @@ struct SongEditHost: ViewModifier {
     private func answer(_ picked: SaveQuestion.Answer, _ unsaved: SaveQuestion.Work) {
         switch picked {
         case .save:
-            unsaved.save()
+            _ = unsaved.save?()
             if !model.askingAsNew { finishLeaving() }
         case .discard: finishLeaving()
         case .keepEditing: model.leaving = nil

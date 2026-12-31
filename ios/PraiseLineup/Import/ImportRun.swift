@@ -29,7 +29,8 @@ struct ImportRun: Equatable {
         case idle
         /// Files are being read. `id` names this run, so an update from an earlier one is told apart.
         case reading(id: UUID, progress: ImportProgress, target: AddTarget)
-        /// The read is done and the review waits for the person: an editor holds typed work, or they are in another section.
+        /// The read is done and the review waits for the person: an editor holds typed work, they are in another section, or the review's page
+        /// went before they answered it.
         case reviewReady(review: ImportReview, target: AddTarget)
         /// The review is open on the Library stack.
         case reviewing(review: ImportReview, target: AddTarget)
@@ -53,6 +54,10 @@ struct ImportRun: Equatable {
         case save([Song])
         /// The review left the Library stack: saved, backed out of or replaced.
         case reviewClosed
+        /// The review's page went without an answer, as when the server ends the sign-in: it waits again.
+        case reviewPutAway
+        /// The person left, and what was read goes with everything else of theirs.
+        case personLeft
     }
 
     enum Effect: Equatable {
@@ -106,6 +111,15 @@ struct ImportRun: Equatable {
             state = .idle
             return []
         case (.reviewing, .reviewClosed):
+            state = .idle
+            return []
+        case (.reviewing(let review, let target), .reviewPutAway):
+            state = .reviewReady(review: review, target: target)
+            return []
+        case (.reading(let id, _, _), .personLeft):
+            state = .idle
+            return [.stopReading(id)]
+        case (.reviewReady, .personLeft), (.reviewing, .personLeft):
             state = .idle
             return []
         default:

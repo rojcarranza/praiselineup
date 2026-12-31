@@ -369,6 +369,9 @@ final class Store {
     @ObservationIgnored var deletedMarkup: [String: SongMarkup] = [:]
     /// Called after this device is erased (`wipe`), so the choices and records kept outside the store forget themselves too (`DeviceErase`).
     @ObservationIgnored var onWiped: (() -> Void)?
+    /// Called once the person the phone was theirs has left it: they signed out, started over, or somebody else signed in. The server ending
+    /// their sign-in is no leave, and neither is losing a group.
+    @ObservationIgnored var onPersonLeft: (() -> Void)?
     /// Moves each time a sync round ends, for the pages that show when it did; the one screen that reads it is the only one that redraws.
     let syncStamp = SyncStamp()
     /// Called after a change is queued for the server, so sync can send it soon.
@@ -465,11 +468,13 @@ final class Store {
     /// Changes the state and saves it; the extensions in other files write through here.
     func mutate(_ change: (inout SavedState) -> Void) {
         // While `inGroup` runs on another group nothing observes the write: it tells the screens once, afterwards.
+        let person = held.session.person
         change(&held)
         wrote = true
         settleGuides()
         save()
         refreshAreas()
+        if let person, held.session.person != person { onPersonLeft?() }
     }
 
     /// Writes `finished` on Just me's card (`group` nil) or on a group's; only `settleGuides` calls it, from `mutate` and the initialiser.

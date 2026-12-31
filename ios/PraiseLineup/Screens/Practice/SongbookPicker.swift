@@ -47,7 +47,7 @@ struct SongbookPickerSheet: View {
     @Environment(Store.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var query = ""
-    @State private var ticked: Set<String> = []
+    @Drafted("ticked") private var ticked: Set<String> = []
     @State private var opened = false
     /// The Songbook A to Z, read once when the sheet opens: it does not change while the sheet is open, and sorting it on each redraw
     /// would cost every letter typed.
@@ -93,7 +93,7 @@ struct SongbookPickerSheet: View {
             guard !opened else { return }
             opened = true
             songbook = store.songbookSongs
-            ticked = earlier
+            _ticked.open(earlier)
         }
     }
 
@@ -105,9 +105,8 @@ struct SongbookPickerSheet: View {
 
     @ViewBuilder private func row(_ song: Song, held: Bool) -> some View {
         let on = ticked.contains(song.id)
-        Button {
-            if on { ticked.remove(song.id) } else { ticked.insert(song.id) }
-        } label: {
+        let toggle = { if on { ticked.remove(song.id) } else { ticked.insert(song.id) } }
+        Button(action: toggle) {
             HStack(spacing: PLSpace.s5) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: song.title).plText(.body)
@@ -130,8 +129,10 @@ struct SongbookPickerSheet: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PLRowPressStyle())
-        .disabled(held)
         .accessibilityElement(children: .ignore)
+        // One element made anew takes no press of its button's.
+        .accessibilityAction(.default, toggle)
+        .disabled(held)
         .accessibilityLabel(song.key.isEmpty ? Text(verbatim: "\(song.title), \(song.artist)") : Text("\(song.title), \(song.artist), key \(song.key)"))
         .accessibilityValue(held ? Text("In the library") : on ? Text("Picked") : Text(""))
         .accessibilityAddTraits(.isButton)

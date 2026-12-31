@@ -115,13 +115,9 @@ final class LostGroupFormUITests: UITestCase {
         app.waitForSyncRound()
     }
 
-    /// On an iPhone the form is still up, says why it cannot be saved and has its Save off. An iPad draws a group's page anew for the group that
-    /// opens, so there the form goes with the page.
+    /// The form is still up, says why it cannot be saved and has its Save off, also on an iPad, which draws a group's page anew for the group
+    /// that opens.
     private func expectLocked(_ save: XCUIElement, toldAbout name: String, in app: XCUIApplication, line: UInt = #line) {
-        guard UIDevice.current.userInterfaceIdiom == .phone else {
-            XCTAssertTrue(save.waitForNonExistence(timeout: 5), "the form went with its group's page", line: line)
-            return
-        }
         let told = waited(app.staticTexts["sheet-lock"], "the form says why it cannot be saved", line: line)
         XCTAssertEqual(told.label, "You are no longer in \(name), so this can't be saved.", line: line)
         XCTAssertTrue(save.exists, "the form is still up", line: line)
@@ -146,7 +142,7 @@ final class LostGroupFormUITests: UITestCase {
         shoot("post-group-gone")
         let post = app.buttons["Post to Riverside band"]
         expectLocked(post, toldAbout: "Riverside Church", in: app)
-        if field.exists { XCTAssertEqual(field.value as? String, words, "the words are still there to copy") }
+        XCTAssertEqual(field.value as? String, words, "the words are still there to copy")
         saveIfOffered(post, in: app)
         shoot("post-after-save")
         let posts = try rows("churches/\(newLife.id)/teams/\(newLife.team)/posts").compactMap { $0["body"] as? String }

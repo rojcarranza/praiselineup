@@ -27,9 +27,9 @@ struct LibraryScreen: View {
 
     var body: some View {
         list(store.libraryEntries, removable: store.removableSongIDs).removeSongDialog($removing, store: store)
-            .plSheet(isPresented: $showName, detent: .auto, takesTyping: true) { LibraryNameSheet { showName = false } }
-            .plSheet(item: $changingLook, detent: .large, smokeItems: [.library(.mine)]) { target in
-                LookSheet(target: target, store: store) { changingLook = nil }
+            .plForm(isPresented: $showName, draft: DraftKey(.form("library name")), detent: .auto, takesTyping: true) { LibraryNameSheet(onClose: $0) }
+            .plForm(item: $changingLook, draft: \.draftKey, detent: .large, smokeItems: [.library(.mine)]) {
+                LookSheet(target: $0, store: store, onClose: $1)
             }
     }
 
@@ -87,7 +87,7 @@ struct LibraryScreen: View {
                     freeSongs: Payments.enabled && (store.newSongIsMine || store.hasSeveralGroups) && !store.hasPlus ? store.ownSongCount : nil)
             }
             .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
-            .plSheet(isPresented: $showSongbook, detent: .large, takesTyping: true) { SongbookPickerSheet { showSongbook = false } }
+            .plForm(isPresented: $showSongbook, draft: DraftKey(.form("songbook")), detent: .large, takesTyping: true) { SongbookPickerSheet(onClose: $0) }
     }
 
     /// The Songbook tab picks from the Songbook while its songs are not all in the person's lists (PLS-923).
@@ -345,8 +345,13 @@ struct AddSongSheet: View {
                 .padding(.top, PLSpace.s4).accessibilityIdentifier("add-song-free-count")
             }
         }
-        .plSheet(isPresented: $showSongbook, detent: .large, takesTyping: true) {
-            SongbookPickerSheet(group: targetGroup, onClose: { showSongbook = false }, onSaved: onClose)
+        .plForm(isPresented: $showSongbook, draft: DraftKey(.form("songbook"), in: targetGroup), detent: .large, takesTyping: true) { close in
+            SongbookPickerSheet(
+                group: targetGroup, onClose: close,
+                onSaved: {
+                    close()
+                    onClose()
+                })
         }
         .photosPicker(isPresented: $showPhotos, selection: $photos, matching: .images)
         .onChange(of: photos) { _, items in

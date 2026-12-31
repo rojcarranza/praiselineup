@@ -36,6 +36,7 @@ struct ImportRunOverlay: View {
 struct ImportReviewBar: View {
     @Environment(ImportRunHost.self) private var imports
     @Environment(LeaveGate.self) private var gate
+    @Environment(Drafts.self) private var drafts
     var card = true
 
     var body: some View {
@@ -55,8 +56,11 @@ struct ImportReviewBar: View {
         HStack(spacing: PLSpace.s4) {
             // The accessory is one bar high, so there the words are smaller to fit on two lines.
             Text("Your import is ready to review.").plText(card ? .body : .footnote).frame(maxWidth: .infinity, alignment: .leading)
-            PLButton(title: "Discard", variant: .secondary, size: .sm) { imports.send(.dismissReview) }
-                .accessibilityIdentifier("import-dismiss")
+            PLButton(title: "Discard", variant: .secondary, size: .sm) {
+                drafts.endImport()
+                imports.send(.dismissReview)
+            }
+            .accessibilityIdentifier("import-dismiss")
             // Opening the review replaces what is on screen, so it asks first when typed work is held.
             PLButton(title: "Review", size: .sm) { gate.request { imports.send(.openReview) } }
                 .accessibilityIdentifier("import-review")

@@ -66,10 +66,8 @@ struct GroupsScreen: View {
         }
         .plScreenBackground()
         .navigationTitle("Groups")
-        .plSheet(
-            item: $changingLook, detent: .large, smokeItems: store.groups.prefix(1).map { .group($0.id) }
-        ) { target in
-            LookSheet(target: target, store: store) { changingLook = nil }
+        .plForm(item: $changingLook, draft: \.draftKey, detent: .large, smokeItems: store.groups.prefix(1).map { .group($0.id) }) {
+            LookSheet(target: $0, store: store, onClose: $1)
         }
     }
 }

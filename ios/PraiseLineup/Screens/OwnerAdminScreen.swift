@@ -52,12 +52,16 @@ struct OwnerAdminScreen: View {
             }
         }
         .padding(.vertical, PLSpace.s4).padding(.bottom, PLSpace.s9)
-        .plSheet(isPresented: $posting, takesTyping: true) { AnnouncementSheet(admin: admin) { posting = false } }
-        .plSheet(isPresented: $editingConfig, takesTyping: true) { ConfigSheet(admin: admin) { editingConfig = false } }
-        .plSheet(isPresented: $addingSwitch, takesTyping: true) { NewSwitchSheet(admin: admin) { addingSwitch = false } }
-        .plSheet(item: $editingSwitch, detent: .large, takesTyping: true) { item in SwitchSheet(admin: admin, key: item.key) { editingSwitch = nil } }
-        .plSheet(isPresented: $blocking, detent: .large, takesTyping: true) { BlockSheet(admin: admin) { blocking = false } }
-        .plSheet(isPresented: $addingCatalogSong, detent: .large, takesTyping: true) { NewCatalogSongSheet(admin: admin) { addingCatalogSong = false } }
+        .plForm(isPresented: $posting, draft: DraftKey(.form("announcement")), takesTyping: true) { AnnouncementSheet(admin: admin, done: $0) }
+        .plForm(isPresented: $editingConfig, draft: DraftKey(.form("app config")), takesTyping: true) { ConfigSheet(admin: admin, done: $0) }
+        .plForm(isPresented: $addingSwitch, draft: DraftKey(.form("new switch")), takesTyping: true) { NewSwitchSheet(admin: admin, done: $0) }
+        .plForm(item: $editingSwitch, draft: { DraftKey(.form("switch \($0.key)")) }, detent: .large, takesTyping: true) {
+            SwitchSheet(admin: admin, key: $0.key, done: $1)
+        }
+        .plForm(isPresented: $blocking, draft: DraftKey(.form("block")), detent: .large, takesTyping: true) { BlockSheet(admin: admin, done: $0) }
+        .plForm(isPresented: $addingCatalogSong, draft: DraftKey(.form("catalog song")), detent: .large, takesTyping: true) {
+            NewCatalogSongSheet(admin: admin, done: $0)
+        }
         .plSheet(item: $openCatalogSong) { item in CatalogSongSheet(admin: admin, id: item.id) { openCatalogSong = nil } }
     }
 
@@ -182,9 +186,9 @@ private struct AdminFailure: View {
 private struct AnnouncementSheet: View {
     let admin: OwnerAdminModel
     let done: () -> Void
-    @State private var title = ""
-    @State private var text = ""
-    @State private var days: Int? = 7
+    @Drafted("title") private var title = ""
+    @Drafted("text") private var text = ""
+    @Drafted("days") private var days: Int? = 7
 
     private var ready: Bool { !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
@@ -223,20 +227,13 @@ private struct AnnouncementSheet: View {
 private struct ConfigSheet: View {
     let admin: OwnerAdminModel
     let done: () -> Void
-    @State private var message = ""
-    @State private var version = ""
-    @State private var filledMessage = ""
-    @State private var filledVersion = ""
+    @Drafted("message") private var message = ""
+    @Drafted("version") private var version = ""
 
-    /// Puts the server's values in the fields, except a field the owner has typed in since the last fill:
-    /// a read that succeeds after "Read again" keeps what was typed.
+    /// Puts the server's values in the fields, except a field the owner has typed in: a read that succeeds after "Read again" keeps what was typed.
     private func fill() {
-        let readMessage = admin.config.maintenanceMessage ?? ""
-        let readVersion = admin.config.minAppVersion ?? ""
-        if message == filledMessage { message = readMessage }
-        if version == filledVersion { version = readVersion }
-        filledMessage = readMessage
-        filledVersion = readVersion
+        _message.open(admin.config.maintenanceMessage ?? "")
+        _version.open(admin.config.minAppVersion ?? "")
     }
 
     var body: some View {
@@ -275,7 +272,7 @@ private struct ConfigSheet: View {
 private struct NewSwitchSheet: View {
     let admin: OwnerAdminModel
     let done: () -> Void
-    @State private var key = ""
+    @Drafted("key") private var key = ""
 
     var body: some View {
         PLSheetContent(title: "New switch", onClose: done) {
@@ -302,8 +299,8 @@ private struct SwitchSheet: View {
     let key: String
     let done: () -> Void
     @Environment(Store.self) private var store
-    @State private var version = ""
-    @State private var groupID = ""
+    @Drafted("version") private var version = ""
+    @Drafted("groupID") private var groupID = ""
 
     private var item: AdminSwitchDTO? { admin.switches.first { $0.key == key } }
     private var typedGroup: UUID? { UUID(uuidString: groupID.trimmingCharacters(in: .whitespacesAndNewlines)) }
@@ -353,7 +350,7 @@ private struct SwitchSheet: View {
             }
         }
         .onAppear {
-            version = item?.minAppVersion ?? ""
+            _version.open(item?.minAppVersion ?? "")
             admin.failure = nil
         }
     }
@@ -387,7 +384,7 @@ private struct BlockSheet: View {
     let admin: OwnerAdminModel
     let done: () -> Void
     @Environment(Store.self) private var store
-    @State private var groupID = ""
+    @Drafted("groupID") private var groupID = ""
 
     private var typedGroup: UUID? { UUID(uuidString: groupID.trimmingCharacters(in: .whitespacesAndNewlines)) }
 
@@ -435,11 +432,11 @@ private struct BlockSheet: View {
 private struct NewCatalogSongSheet: View {
     let admin: OwnerAdminModel
     let done: () -> Void
-    @State private var chart = ""
-    @State private var licensor = ""
-    @State private var reference = ""
-    @State private var ends = false
-    @State private var until = Calendar.current.date(byAdding: .year, value: 1, to: .now) ?? .now
+    @Drafted("chart") private var chart = ""
+    @Drafted("licensor") private var licensor = ""
+    @Drafted("reference") private var reference = ""
+    @Drafted("ends") private var ends = false
+    @Drafted("until") private var until = Calendar.current.date(byAdding: .year, value: 1, to: .now) ?? .now
 
     private var draft: CatalogSongBody? { CatalogSongBody(chart: chart, licensor: licensor, licenceReference: reference, until: ends ? until : nil) }
 

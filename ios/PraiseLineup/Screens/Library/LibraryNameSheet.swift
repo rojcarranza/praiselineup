@@ -5,7 +5,7 @@ import SwiftUI
 struct LibraryNameSheet: View {
     var onClose: () -> Void
     @Environment(Store.self) private var store
-    @State private var text = ""
+    @Drafted("text") private var text = ""
 
     private var result: LibraryName.Result { LibraryName.check(text, taken: store.libraryNamesTaken) }
     private var problem: LibraryName.Problem? { if case .problem(let p) = result { p } else { nil } }
@@ -28,6 +28,6 @@ struct LibraryNameSheet: View {
             .disabled(problem != nil)
             .accessibilityIdentifier("library-name-save")
         }
-        .onAppear { text = store.libraryName == plLocalizedString("Mine") ? "" : store.libraryName }
+        .onAppear { _text.open(store.libraryName == plLocalizedString("Mine") ? "" : store.libraryName) }
     }
 }

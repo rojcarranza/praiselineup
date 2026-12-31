@@ -54,7 +54,9 @@ struct PracticeScreen: View {
                     onLibrary()
                 })
         }
-        .plSheet(isPresented: $pickingSongbook, detent: .large, takesTyping: true) { SongbookPickerSheet { pickingSongbook = false } }
+        .plForm(isPresented: $pickingSongbook, draft: DraftKey(.form("songbook")), detent: .large, takesTyping: true) {
+            SongbookPickerSheet(onClose: $0)
+        }
         .plSheet(isPresented: $showWhere, detent: .large) { WhereThingsSheet { showWhere = false } }
     }
 
@@ -166,7 +168,9 @@ struct SetlistEditorSheet: View {
             if draft.name == "My setlist" && draft.songIDs.isEmpty { draft.name = "" }
             SheetTiming.drawn("SetlistOpen")
         }
-        .plSheet(isPresented: $pickingSongbook, detent: .large, takesTyping: true) { SongbookPickerSheet { pickingSongbook = false } }
+        .plForm(isPresented: $pickingSongbook, draft: DraftKey(.form("songbook")), detent: .large, takesTyping: true) {
+            SongbookPickerSheet(onClose: $0)
+        }
     }
 
     /// A setlist is made of songs: with none to pick, the sheet says so instead of showing an empty list (PLS-435). The Songbook picker opens

@@ -186,13 +186,30 @@ final class NewerChartTests: SyncTestCase {
         XCTAssertEqual(page.song("typed-holy", on: nil, in: store)?.id, song)
     }
 
-    /// Intent (docs/PRD.md, section 6.6 rule 2: a group's song "is never copied to ... another group"): Save on a page that went on showing
-    /// a song of another group after its library lost it would add it to the group that is open.
-    func testThePageKeepsNoSongThatSaveWouldAddToAnotherGroup() async {
+    /// Intent (docs/PRD.md, section 6.6 rule 2: a group's song "is never copied to ... another group"): a page that still shows unsaved work on
+    /// a song of a group that is gone adds it to no library, whichever Save is pressed, and keeps the work.
+    func testUnsavedWorkOnAnotherGroupsSongIsAddedToNoLibrary() async {
         let (store, _, session) = await editOverAPull(firstPull: onlySong(songJSON), was: #""archived":false"#, now: Self.deleted)
         let page = SongPageModel()
-        page.beginEdit(session, in: UUID(uuidString: "0E0E2D0B-6C5C-4B53-9D34-0B9B1B1F2A11"))
-        XCTAssertNil(page.song(song, on: nil, in: store), "a song of another group")
+        let gone = UUID(uuidString: "0E0E2D0B-6C5C-4B53-9D34-0B9B1B1F2A11")
+        page.beginEdit(session, in: gone)
+        page.save(in: store)
+        XCTAssertEqual(store.conflicts, [], "the open group's people are asked about a song that is not theirs")
+        XCTAssertEqual(page.edit?.hasChanges, true, "the change is gone")
+
+        // One the server never held has no version to ask about, so its Save offers a new song.
+        var (typed, changed) = (session.saved.song, session.song)
+        typed.id = "typed-holy"
+        changed.id = typed.id
+        var unsent = ChartEditSession(song: typed, marks: [], scope: .all, base: nil)
+        unsent.restore(changed)
+        page.beginEdit(unsent, in: gone)
+        page.save(in: store)
+        XCTAssertTrue(page.askingAsNew)
+        XCTAssertFalse(page.saveAsNew(in: store))
+        XCTAssertEqual(store.state.customSongs, [], "the song was added to the open group")
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertEqual(page.edit?.hasChanges, true, "the change to the unsent song is gone")
     }
 
     /// Intent (docs/TECH-SPEC.md, section 6): Edit chart asks "before anything is sent", a mark made in the same sitting too.

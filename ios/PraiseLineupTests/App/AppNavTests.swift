@@ -1,6 +1,7 @@
 // `AppNavTests` (a song taken out of its setlist leaves the iPhone's stack and the iPad's column, on this Sunday and on a date's page, and
-// does not come back by itself; unsaved edits keep it, also under another tab of the iPhone, and a song that is deleted; Next and Previous,
-// a renamed song and another group; unsaved edits wait for their group and hold back another first page; a trip through the sidebar keeps Tools' pick and the pages; Combine keeps where it opened to add to;
+// does not come back by itself; unsaved edits keep it, however the song goes, and a song that is deleted; Next and Previous,
+// a renamed song and another group; unsaved edits wait in the app while another group is open, and hold back another first page; a trip through
+// the sidebar keeps Tools' pick and the pages; Combine keeps where it opened to add to;
 // Settings and the pages read the same on both layouts; a launch route; sign-out)
 
 import XCTest
@@ -16,7 +17,7 @@ import XCTest
 @MainActor
 final class AppNavTests: XCTestCase {
     private var dir: URL!
-    private let gate = LeaveGate()
+    private let drafts = Drafts()
     private let band = UUID(uuidString: "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A")!
     private let church = UUID(uuidString: "C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A")!
     private let churchSong = "11111111-1111-1111-1111-111111111111"
@@ -36,7 +37,7 @@ final class AppNavTests: XCTestCase {
         store.seedTwoGroups()
         return (store, nav(store))
     }
-    private func nav(_ store: Store) -> AppNav { AppNav(facts: NavFacts(store: store, gate: gate)) }
+    private func nav(_ store: Store) -> AppNav { AppNav(facts: NavFacts(store: store, drafts: drafts)) }
 
     private func setlist(_ songIDs: [String], on dateID: String, _ store: Store) {
         store.saveLineup(Lineup(entries: songIDs.map { LineupEntry(songID: $0) }), for: dateID, publish: true)
@@ -80,43 +81,47 @@ final class AppNavTests: XCTestCase {
 
     /// Issue #1261: the open song is checked against "unsaved edits on every read".
     func testUnsavedEditsKeepASongThatLeftItsSetlistOpenUntilTheyAreGone() {
-        for holder in [LeaveGate.Holder.chartEdit, .songEditor] {
+        for thing in [DraftKey.Thing.chart(song: "grace"), .text(song: "grace"), .note(song: "grace", section: 0, line: 0)] {
             let (store, nav) = sampleGroup()
             setlist(["grace"], on: store.nextDate.id, store)
             nav.send(.opened(.song("grace")))
-            gate.hold(holder, true)
+            let draft = unsaved(thing)
 
             setlist(["holy"], on: store.nextDate.id, store)
 
-            XCTAssertEqual(nav.phonePath, pages(.song("grace")), "\(holder)")
-            XCTAssertEqual(nav.padColumns.song?.shown, "grace", "\(holder)")
-            gate.hold(holder, false)
-            XCTAssertEqual(nav.phonePath, [], "\(holder)")
-            XCTAssertNil(nav.padColumns.song, "\(holder)")
+            XCTAssertEqual(nav.phonePath, pages(.song("grace")), "\(thing)")
+            XCTAssertEqual(nav.padColumns.song?.shown, "grace", "\(thing)")
+            draft.done()
+            XCTAssertEqual(nav.phonePath, [], "\(thing)")
+            XCTAssertNil(nav.padColumns.song, "\(thing)")
         }
+    }
+
+    private func unsaved(_ thing: DraftKey.Thing) -> Draft {
+        let draft = drafts.draft(DraftKey(thing))
+        draft.keep("typed", as: "words")
+        return draft
     }
 
     /// Issue #1534: "An unsaved change in Edit chart is still there ... when a teammate removed the song while the person was on another tab
     /// of the iPhone app", for each way a song goes and each tab that keeps its pages.
-    func testUnsavedEditsUnderAnotherTabKeepTheirPageHoweverItsSongGoes() {
+    func testUnsavedEditsKeepTheirPageHoweverItsSongGoes() {
         for way in WayOut.allCases {
-            let gate = LeaveGate()
             let store = Store(directory: dir.appendingPathComponent("\(way)", isDirectory: true))
-            let nav = AppNav(facts: NavFacts(store: store, gate: gate))
+            let nav = nav(store)
             var songPages: Int { way == .deletedInTheLibrary ? nav.libraryStack.count : nav.phonePath.count }
-            let (tab, otherTab): (LeaveGate.Tab, LeaveGate.Tab) = way == .deletedInTheLibrary ? (.library, .home) : (.home, .library)
-            let (page, otherPage) = (NSObject(), NSObject())
             open(way, store, nav)
             XCTAssertEqual(songPages, 1, "\(way)")
-            gate.keep(.chartEdit, in: tab, by: ObjectIdentifier(page))
+            let draft = unsaved(.chart(song: way == .offThisSunday || way == .offADate ? "grace" : "mine"))
 
             take(way, store)
 
             XCTAssertEqual(songPages, 1, "\(way): the unsaved change waits")
             XCTAssertFalse(nav.hasPagesThatLeft, "\(way)")
-            gate.keep(.chartEdit, in: nil, by: ObjectIdentifier(page))
-            gate.keep(.chartEdit, in: otherTab, by: ObjectIdentifier(otherPage))
-            XCTAssertEqual(songPages, 0, "\(way): work in another tab keeps no page here")
+            draft.done()
+            let other = unsaved(.chart(song: "holy"))
+            XCTAssertEqual(songPages, 0, "\(way): work on another song keeps no page here")
+            other.done()
         }
     }
 
@@ -192,69 +197,53 @@ final class AppNavTests: XCTestCase {
         XCTAssertEqual(nav.phonePath, [])
     }
 
-    /// Issue #1549: "An unsaved change in Edit chart in the first tab is still there ... when another tab is in front and the person ... opens
-    /// another group." A save goes to the open group, so the song's own is open again when the person is back.
-    func testUnsavedEditsUnderAnotherTabWaitWhileAnotherGroupIsOpen() {
+    /// Intent (the owner's approved ruling of December 2026): "What someone types stays when its page closes for any reason."
+    func testUnsavedEditsWaitInTheAppWhileAnotherGroupIsOpen() {
         let (store, nav) = twoGroups()
-        let page = openUnsaved(in: store, nav)
+        openUnsaved(in: store, nav)
 
         store.open(group: band)
 
-        XCTAssertEqual(nav.phonePath, pages(.song(churchSong, from: .date("sun-1"))), "the unsaved change waits")
-        XCTAssertFalse(nav.hasPagesThatLeft)
-        XCTAssertFalse(nav.openGroupHoldsHiddenWork, "leaving the band would not close it")
-        nav.send(.tab(.library))
-        XCTAssertEqual(store.account?.church?.id, band, "another tab reads the group the person chose")
+        XCTAssertEqual(nav.phonePath, [], "a save belongs to the other group, so no page shows the words here")
+        nav.send(.pagesLeft)
         nav.send(.tab(.lineup))
-        XCTAssertEqual(store.account?.church?.id, church)
-        withExtendedLifetime(page) {}
+        XCTAssertEqual(store.account?.church?.id, band, "no group opens by itself")
+        XCTAssertTrue(drafts.holdsWork(on: churchSong), "the page that opens on the song next shows them")
     }
 
-    /// The rows of a group the person left are gone from the phone, and a save would have nowhere to go.
-    func testUnsavedEditsGoWithAGroupThePersonLeft() {
+    /// The person can no longer open the group, so no other page would show the words.
+    func testUnsavedEditsKeepTheirPageOnceTheirGroupIsLost() {
         let (store, nav) = twoGroups()
-        let page = openUnsaved(in: store, nav)
-        XCTAssertTrue(nav.openGroupHoldsHiddenWork, "so leaving it asks first")
+        openUnsaved(in: store, nav)
 
         store.removeGroup(church)
 
-        XCTAssertEqual(nav.phonePath, [])
-        nav.send(.pagesLeft)
-        nav.send(.tab(.lineup))
-        XCTAssertEqual(store.account?.church?.id, band)
-        withExtendedLifetime(page) {}
+        XCTAssertEqual(nav.phonePath, pages(.song(churchSong, from: .date("sun-1"))))
+        XCTAssertFalse(nav.hasPagesThatLeft)
+        drafts.clear()
+        XCTAssertEqual(nav.phonePath, [], "until they are discarded")
     }
 
     /// Issue #1549: "... or the first tab gets another first page", which its stack is made again for: here the person's other group is gone.
     func testAnotherFirstPageWaitsForUnsavedEdits() {
-        for isHidden in [true, false] {
-            let gate = LeaveGate()
-            let store = Store(directory: dir.appendingPathComponent("\(isHidden)", isDirectory: true))
-            store.seedTwoGroups()
-            let nav = AppNav(facts: NavFacts(store: store, gate: gate))
-            let page = NSObject()
-            setlist([churchSong], on: "sun-1", store)
-            nav.send(.opened(.song(churchSong, from: .date("sun-1"))))
-            if isHidden { gate.keep(.chartEdit, in: .home, by: ObjectIdentifier(page)) } else { gate.hold(.chartEdit, true, by: ObjectIdentifier(page)) }
+        let (store, nav) = twoGroups()
+        openUnsaved(in: store, nav)
 
-            store.removeGroup(band)
+        store.removeGroup(band)
 
-            XCTAssertEqual(nav.lineupHome, .severalGroups, "hidden: \(isHidden)")
-            XCTAssertEqual(nav.phonePath, pages(.song(churchSong, from: .date("sun-1"))), "hidden: \(isHidden)")
-            if isHidden { gate.keep(.chartEdit, in: nil, by: ObjectIdentifier(page)) } else { gate.hold(.chartEdit, false, by: ObjectIdentifier(page)) }
-            XCTAssertEqual(nav.lineupHome, .thisSunday, "hidden: \(isHidden)")
-            XCTAssertEqual(nav.phonePath, [], "hidden: \(isHidden)")
-        }
+        XCTAssertEqual(nav.lineupHome, .severalGroups)
+        XCTAssertEqual(nav.phonePath, pages(.song(churchSong, from: .date("sun-1"))))
+        drafts.clear()
+        XCTAssertEqual(nav.lineupHome, .thisSunday)
+        XCTAssertEqual(nav.phonePath, [])
     }
 
-    /// A song of the church's Sunday with an unsaved change, and Groups in front of it. The caller keeps the page it returns.
-    private func openUnsaved(in store: Store, _ nav: AppNav) -> NSObject {
-        let page = NSObject()
+    /// A song of the church's Sunday with an unsaved change, and Groups in front of it.
+    private func openUnsaved(in store: Store, _ nav: AppNav) {
         setlist([churchSong], on: "sun-1", store)
         nav.send(.opened(.song(churchSong, from: .date("sun-1"))))
         nav.send(.tab(.team))
-        gate.keep(.chartEdit, in: .home, by: ObjectIdentifier(page))
-        return page
+        _ = unsaved(.chart(song: churchSong))
     }
 
     // MARK: Sections
@@ -343,7 +332,7 @@ final class AppNavTests: XCTestCase {
     }
 
     func testALaunchToSettingsOpensItOverTheFirstTabOnThePhone() {
-        let facts = NavFacts(store: Store(directory: dir), gate: gate)
+        let facts = NavFacts(store: Store(directory: dir), drafts: drafts)
         let settings = AppPlace(LaunchRoute(section: .settings, settingsPath: [.notifications]), facts: facts)
         XCTAssertEqual(settings.section(on: .phone), .lineup)
         XCTAssertEqual(settings.phonePath(facts), pages(.root, .notifications))

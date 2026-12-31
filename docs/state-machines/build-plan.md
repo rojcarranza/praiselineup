@@ -333,6 +333,7 @@ What to build:
 What to build:
 
 - One session value for the song editor: the mode is fixed at open, the draft is compared with its opening draft, and leaving asks first (my pick over keeping an unsaved draft: Edit chart's leaving question is the house pattern, and a kept draft is a second saved thing to show and expire).
+  The owner changed this in December 2026: the app keeps every draft until it is saved or discarded, and the question stays for a person's own way out (ARCHITECTURE.md, "Unsaved work").
 - The shell reads the session before it changes the path, so Back, an iPad Library tap and an arriving import review all ask the same question.
 - Take the iPad detail column place with it: a Library tap on iPad must not end an Edit chart session, a Combine draft or an open review unasked.
 - Three paths lose typed work today.

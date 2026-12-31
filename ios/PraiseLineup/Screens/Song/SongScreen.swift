@@ -70,6 +70,7 @@ struct SongScreen: View {
     @Environment(Store.self) private var store
     @Environment(DisplaySettings.self) private var settings
     @Environment(ChordTimer.self) private var timer
+    @Environment(Drafts.self) private var drafts: Drafts?
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var model = SongPageModel()
@@ -97,6 +98,7 @@ struct SongScreen: View {
     }
 
     var body: some View {
+        let _ = model.read(drafts)
         if let song = model.song(currentID, on: context.lineupDate, in: store) {
             content(song)
         } else {

@@ -24,36 +24,35 @@ struct SongEditorScreen: View {
     @Environment(Store.self) private var store
     @Environment(\.songEditorDemo) private var demo
     @Environment(LeaveGate.self) private var gate
+    @Environment(\.draft) private var kept
     @Environment(\.dismiss) private var dismiss
     /// False at the root of the iPad Library's detail column, which has no Back: there the Library and sidebar taps ask instead.
     @Environment(\.isPresented) private var pushed
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var draft = SongEditorDraft()
-    /// This sitting: its mode is fixed when the editor opens, and it says whether typed changes are unsaved (`SongEditorSession`).
-    @State private var session = SongEditorSession(mode: .new, opening: SongEditorDraft())
-    /// The song and its server version when the editor opened, so Save can tell that a teammate's newer one arrived since.
-    @State private var opened: SongEditorOpening?
+    /// What is typed here, with what it was typed on: the app holds it (`Drafts`), so it outlives this page.
+    @Drafted(SongSitting.name, isWork: \.isWork) private var sitting = SongSitting()
     @State private var cancelling = false
     @State private var seeded = false
-    /// Where a new song goes, taken when the editor opened so a plus tap beside it cannot change it.
-    @State private var startedFor: AddTarget = .mine
     @State private var width: CGFloat = 0
     @State private var detectingKey = false
     /// Read this page, over the web address the box holds alone (`PageLinkRead`).
     @State private var link = PageLinkRead()
-    /// A tag typed but not added yet; Save adds it.
-    @State private var typedTag = ""
     /// The tags the library's other songs have, read once when the editor opens rather than on every key typed.
     @State private var otherTags: [String] = []
     @FocusState private var typing: Bool
     /// A field took the keyboard: the bar's Back that asks is put up then, while the keyboard comes up, so the first key does not pay for it.
     @State private var tookKeys = false
     @State private var reveal = SongEditorChartReveal()
-    /// What this sitting holds unsaved, for the question asked once the server ended the sign-in and this page is gone.
-    @State private var held = HeldDraft()
     /// The chart text the last key already read (`chartText`), so the change it makes is not read a second time.
     @State private var typedText: String?
+
+    private var draft: SongEditorDraft {
+        get { sitting.draft }
+        nonmutating set { sitting.draft = newValue }
+    }
+    private var session: SongEditorSession { sitting.session }
+    private var opened: SongEditorOpening? { sitting.opened }
 
     /// Read by the id the song goes by now: the song's first save can be answered while the editor is open, and this is still that song.
     private var existing: Song? { songID.flatMap { store.song(store.currentSongID($0)) } }
@@ -62,7 +61,7 @@ struct SongEditorScreen: View {
     /// Two columns only when the screen is really wide: the iPad's detail column beside the Library is not.
     private var wide: Bool { sizeClass == .regular && width >= 700 }
     /// An editor that was pushed, once it has typed changes or a field has had the keyboard: its Back stands in for the system's.
-    private var asksOnBack: Bool { (session.hasUnsavedWork || tookKeys) && cancelsWith == nil && pushed }
+    private var asksOnBack: Bool { (sitting.isWork || tookKeys) && cancelsWith == nil && pushed }
 
     var body: some View {
         ScrollView {
@@ -104,7 +103,7 @@ struct SongEditorScreen: View {
             if asksOnBack {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        if session.hasUnsavedWork { gate.request { dismiss() } } else { dismiss() }
+                        if sitting.isWork { gate.request { dismiss() } } else { dismiss() }
                     } label: {
                         Label("Back", systemImage: "chevron.backward")
                     }
@@ -113,7 +112,7 @@ struct SongEditorScreen: View {
             }
             if cancelsWith != nil {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Cancel") { if session.hasUnsavedWork { cancelling = true } else { cancelsWith?() } }
+                    Button("Cancel") { if sitting.isWork { cancelling = true } else { cancelsWith?() } }
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
@@ -124,11 +123,8 @@ struct SongEditorScreen: View {
             .sharedBackgroundVisibility(.hidden)
         }
         .onAppear(perform: seed)
-        .onAppear { [store] in gate.saveQuestion.follow(held) { $0.left(in: store) } }
-        .onChange(of: typedTag) { held.tag = typedTag }
         // A key has told the sitting already, in the same write as the draft (`chartText`, `field`).
         .onChange(of: draft) { _, now in if now != session.draft { send(.changed(now)) } }
-        .holdsUnsavedWork(.songEditor, session.hasUnsavedWork && cancelsWith == nil, in: gate)
         .alert("Discard your changes?", isPresented: Binding(get: { session.isAskingToRestore }, set: { if !$0 { send(.keepEditing) } })) {
             Button("Restore this version", role: .destructive) { send(.restoreConfirmed) }
             Button("Keep editing", role: .cancel) {}
@@ -142,7 +138,10 @@ struct SongEditorScreen: View {
             Text(verbatim: RemovedSongWords.message(canSave: canSaveAgain))
         }
         .alert("Discard your changes?", isPresented: $cancelling) {
-            Button("Discard changes", role: .destructive) { cancelsWith?() }
+            Button("Discard changes", role: .destructive) {
+                kept?.done()
+                cancelsWith?()
+            }
             Button("Keep editing", role: .cancel) {}
         } message: {
             Text("What you typed in this editor is not saved.")
@@ -157,42 +156,49 @@ struct SongEditorScreen: View {
     private func seed() {
         guard !seeded else { return }
         seeded = true
-        startedFor = target ?? store.addTarget
         otherTags = store.library.tags(in: .listed(besides: existing.map { [$0.id] } ?? []))
+        guard kept?.isHeld != true else {
+            // The words handed over go under those typed before, as Paste puts them, so neither is lost.
+            if let pasted { draft.paste(pasted) }
+            return
+        }
+        var fresh = SongEditorDraft()
         if let existing {
-            opened = store.editorOpening(existing)
-            held.opened = opened
-            draft = SongEditorDraft(song: existing)
+            fresh = SongEditorDraft(song: existing)
         } else if let starting {
-            draft = SongEditorDraft(song: starting)
+            fresh = SongEditorDraft(song: starting)
         } else if let pasted {
-            draft.paste(pasted)
+            fresh.paste(pasted)
         } else if demo == "pasted" {
             // Pictures: Amazing Grace as a chord sheet, with one line the app cannot read.
-            draft.paste(
+            fresh.paste(
                 "Verse 1\nG       G7         C         G\nAmazing grace, how sweet the sound\nG            Em          D\nThat saved a wretch like me\nG  C  D  repeat"
             )
-            draft.title = "Amazing Grace"
-            draft.writers = "John Newton"
-            draft.copyright = "Public domain"
+            fresh.title = "Amazing Grace"
+            fresh.writers = "John Newton"
+            fresh.copyright = "Public domain"
         } else if demo == "sample" {
             // Pictures and tests: PRD 7.5's Amazing Grace pasted, the copyright line filled.
-            draft.paste(SongEditorDraft.sampleChordPro)
-            draft.copyright = "Public domain"
+            fresh.paste(SongEditorDraft.sampleChordPro)
+            fresh.copyright = "Public domain"
         }
         // Pasted text is work not saved yet: the sitting opens on an empty draft, so leaving asks before it is lost.
-        session = SongEditorSession(mode: songID.map { .edit(store.currentSongID($0)) } ?? .new, opening: pasted == nil ? draft : SongEditorDraft())
+        var opening = SongSitting()
+        opening.session = SongEditorSession(mode: songID.map { .edit(store.currentSongID($0)) } ?? .new, opening: pasted == nil ? fresh : SongEditorDraft())
+        opening.draft = fresh
+        opening.opened = existing.map(store.editorOpening)
+        opening.startedFor = target ?? store.addTarget
+        _sitting.open(opening)
     }
 
     /// Every move of the sitting goes through the session; what it asks for is done here.
     private func send(_ event: SongEditorSession.Event) {
-        for effect in session.handle(event) {
+        for effect in sitting.session.handle(event) {
             switch effect {
             case .replaceDraft(let version): draft = version
             case .write(let asNew): write(asNew: asNew)
             }
         }
-        held.draft = session.hasUnsavedWork ? session.draft : nil
     }
 
     /// Only the person's tap reads the page, and the song replaces the address only while the box still holds it (`SongEditorDraft.fill`).
@@ -235,7 +241,7 @@ struct SongEditorScreen: View {
         typing = false
         if let opened {
             var whole = draft
-            whole.addTag(typedTag)
+            whole.addTag(sitting.typedTag)
             if store.saveHidden(whole, openedOn: opened) {
                 send(.written)
                 return dismiss()
@@ -245,8 +251,8 @@ struct SongEditorScreen: View {
     }
 
     private func write(asNew: Bool) {
-        draft.addTag(typedTag)
-        typedTag = ""
+        draft.addTag(sitting.typedTag)
+        sitting.typedTag = ""
         let target = asNew ? nil : existing
         let id = target?.id ?? store.newSongID(ccli: draft.ccli, title: draft.title)
         let song: Song
@@ -256,7 +262,7 @@ struct SongEditorScreen: View {
         } else {
             song = draft.song(existing: target, id: id)
             // Set again here, since a plus tap beside the open editor changes the store's target.
-            if asNew { store.addTarget = startedFor }
+            if asNew { store.addTarget = sitting.startedFor }
             if let opened { store.saveFromEditor(song, openedOn: opened) } else { store.saveEdited(song) }
         }
         send(.written)
@@ -466,7 +472,7 @@ struct SongEditorScreen: View {
                 .frame(maxWidth: .infinity)
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Time").plText(.footnote, color: PLColor.textSecondary)
-                    PLSegmentedControl(draft.timeOptions, selection: $draft.time)
+                    PLSegmentedControl(draft.timeOptions, selection: $sitting.draft.time)
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -474,9 +480,9 @@ struct SongEditorScreen: View {
             singerKeysRow
             VStack(alignment: .leading, spacing: 6) {
                 Text("Tempo").plText(.footnote, color: PLColor.textSecondary)
-                PLStepper(value: $draft.bpm, unit: "BPM", range: 30...300).accessibilityIdentifier("editor-tempo")
+                PLStepper(value: $sitting.draft.bpm, unit: "BPM", range: 30...300).accessibilityIdentifier("editor-tempo")
             }
-            SongTagEditor(tags: $draft.tags, others: otherTags, church: !store.isJustMe && !store.words.isBand, typed: $typedTag)
+            SongTagEditor(tags: $sitting.draft.tags, others: otherTags, church: !store.isJustMe && !store.words.isBand, typed: $sitting.typedTag)
         }
     }
 

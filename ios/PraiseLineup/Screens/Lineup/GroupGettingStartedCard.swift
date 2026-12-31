@@ -96,8 +96,8 @@ struct GroupGettingStartedCard: View {
             }
         }
         .plSheet(isPresented: $showWhere, detent: .large) { GroupWhereThingsSheet { showWhere = false } }
-        .plSheet(isPresented: $pickingSongbook, detent: .large, takesTyping: true) {
-            SongbookPickerSheet(group: store.account?.church?.id) { pickingSongbook = false }
+        .plForm(isPresented: $pickingSongbook, draft: store.draftKey(.form("songbook")), detent: .large, takesTyping: true) {
+            SongbookPickerSheet(group: store.account?.church?.id, onClose: $0)
         }
     }
 

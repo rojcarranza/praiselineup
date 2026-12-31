@@ -30,6 +30,7 @@ import UIKit
         }
         /// A page made again appears before the one it replaces goes, so a page takes back only what it offered itself.
         static func withdraw(_ site: PLPanelSite, from page: UUID) { if shown[name(site)]?.page == page { shown[name(site)] = nil } }
+        static var isOffering: Bool { !shown.isEmpty }
         /// The panels on offer now that show a view of this type.
         static func panels(showing view: String) -> [Panel] {
             shown.sorted { $0.key < $1.key }.flatMap(\.value.panels).filter { $0.shows.contains(view) }

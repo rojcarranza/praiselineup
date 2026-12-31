@@ -11,30 +11,48 @@ struct CombineScreen: View {
     var onBack: (() -> Void)?
 
     @Environment(Store.self) private var store
-    @Environment(LeaveGate.self) private var gate
+    @Environment(\.draft) private var kept
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var name = ""
-    @State private var firstID = ""
-    @State private var secondID = ""
-    @State private var picks: [Store.CombinePick] = []
-    @State private var key = ""
+    @Drafted("mix") private var mix = Mix()
     @State private var seeded = false
+    /// The group the song goes to, from the moment the page opened. Nil for a song of the person's own.
+    @State private var group: FormGroup?
     /// The song picker that is open, and for which of the two.
     @State private var picking: Slot?
     private enum Slot: String, Identifiable {
         case first, second
         var id: String { rawValue }
     }
-    /// What the page held when it opened on its default, so a change from it is work leaving would lose.
-    @State private var seedState = ""
-    private var draftState: String { "\(name)|\(firstID)|\(secondID)|\(key)|\(picks)" }
     @State private var width: CGFloat = 0
+
+    private struct Mix: Equatable {
+        var name = ""
+        var first = ""
+        var second = ""
+        var picks: [Store.CombinePick] = []
+        var key = ""
+        /// The two songs as they were chosen: the order still names its sections once a song, or its group, is gone.
+        var songs: [Song] = []
+    }
+    private var name: String { mix.name }
+    private var firstID: String { mix.first }
+    private var secondID: String { mix.second }
+    private var key: String { mix.key }
+    private var picks: [Store.CombinePick] {
+        get { mix.picks }
+        nonmutating set { mix.picks = newValue }
+    }
+    private var lock: String? {
+        if let lock = group?.lock(in: store) { return lock }
+        guard let gone = mix.songs.first(where: { store.mixSong($0.id, for: target) == nil }) else { return nil }
+        return String(localized: "\(gone.title) was removed, so this can't be saved. Choose another song.")
+    }
 
     private var home: SongHome { store.newSongHome(for: target) }
     private var first: Song? { mixSong(firstID) }
     private var second: Song? { mixSong(secondID) }
-    private func mixSong(_ id: String) -> Song? { store.mixSong(id, for: target) }
+    private func mixSong(_ id: String) -> Song? { store.mixSong(id, for: target) ?? mix.songs.first { $0.id == id } }
     /// Said where this person's groups are kept out, so nobody searches for a song that is not there.
     private var groupsKeptOut: String? {
         guard home == .mine, !store.groups.isEmpty else { return nil }
@@ -45,7 +63,10 @@ struct CombineScreen: View {
 
     var body: some View {
         ScrollView {
-            if store.library.rows(in: store.mixScope(for: target), query: "", limit: 0).count < 2 {
+            if let lock {
+                PLBanner(tone: .info, message: lock).padding(.horizontal, PLLayout.screenMargin).accessibilityIdentifier("combine-lock")
+            }
+            if kept?.isHeld != true, store.library.rows(in: store.mixScope(for: target), query: "", limit: 0).count < 2 {
                 PLCard(variant: .tint) {
                     VStack(alignment: .leading, spacing: PLSpace.s4) {
                         Text("Combine songs needs two songs. Add a song in the Library, or pick some from the Songbook.").plText(.body)
@@ -77,7 +98,7 @@ struct CombineScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                PLButton(title: "Save", size: .sm) { save() }.disabled(picks.isEmpty || first == nil || second == nil || name.isEmpty)
+                PLButton(title: "Save", size: .sm) { save() }.disabled(picks.isEmpty || first == nil || second == nil || name.isEmpty || lock != nil)
                     .fixedSize()  // the bar offers the pill less width than "Save" needs and it wrapped to two lines; a pill keeps its own width
             }
             // The design's plain green pill, not a pill inside the bar's glass capsule (which also fails the contrast audit).
@@ -85,7 +106,7 @@ struct CombineScreen: View {
         }
         .plSheet(item: $picking, detent: .large, takesTyping: true, smokeItems: [.first]) { slot in
             CombineSongSheet(title: slot == .first ? "First song" : "Second song", scope: store.mixScope(for: target), footer: groupsKeptOut) { id in
-                if slot == .first { firstID = id } else { secondID = id }
+                choose(id, for: slot)
                 picking = nil
             } onClose: {
                 picking = nil
@@ -93,32 +114,43 @@ struct CombineScreen: View {
         }
         .onAppear {
             // The lists hold the open group's songs, and Save opens the group it adds to anyway.
-            if case .group(let id) = home { store.open(group: id) }
+            if case .group(let id) = home {
+                store.open(group: id)
+                if group == nil { group = FormGroup(store) }
+            }
             seed()
         }
-        .holdsUnsavedWork(.combine, seeded && draftState != seedState, in: gate)
+    }
+
+    /// The sections of the song that made way go out of the order with it, and a new first song sets the key.
+    private func choose(_ id: String, for slot: Slot) {
+        var next = mix
+        if slot == .first { next.first = id } else { next.second = id }
+        if slot == .first, let first = mixSong(id) { next.key = first.key }
+        if slot == .second, let first, let second = mixSong(id) { next.key = Store.combineKey(next.key, first: first, second: second) }
+        next.picks.removeAll { $0.songID != next.first && $0.songID != next.second }
+        next.songs = [next.first, next.second].compactMap(mixSong)
+        mix = next
     }
 
     /// The design's default: Amazing Grace with the chorus of It Is Well.
     private func seed() {
         guard !seeded else { return }
         seeded = true
-        defer { seedState = draftState }
         let songs = store.library.songs(in: store.mixScope(for: target), query: "").rows.map(\.song)
         guard let (grace, well) = Store.mixStart(of: songs) else { return }
-        firstID = grace.id
-        secondID = well.id
-        key = grace.key
-        name = String(localized: "\(grace.title) with \(well.title.split(separator: " ").prefix(3).joined(separator: " ")) chorus")
+        let name = String(localized: "\(grace.title) with \(well.title.split(separator: " ").prefix(3).joined(separator: " ")) chorus")
         let wellChorus = well.chart.sections.firstIndex { $0.label?.lowercased().hasPrefix("chorus") == true } ?? 0
-        picks = [
+        let picks: [Store.CombinePick] = [
             .init(songID: grace.id, sectionIndex: 0), .init(songID: well.id, sectionIndex: wellChorus),
             .init(songID: grace.id, sectionIndex: min(1, grace.chart.sections.count - 1)), .init(songID: well.id, sectionIndex: wellChorus),
         ]
+        _mix.open(Mix(name: name, first: grace.id, second: well.id, picks: picks, key: grace.key, songs: [grace, well]))
     }
 
     private func save() {
         guard let song = store.saveMix(name: name, first: firstID, second: secondID, picks: picks, key: key, to: target) else { return }
+        kept?.done()
         onSaved(song)
     }
 
@@ -131,18 +163,10 @@ struct CombineScreen: View {
     // MARK: Pieces
 
     @ViewBuilder private var setup: some View {
-        PLTextField(label: "Name", placeholder: "Song name", text: $name)
+        PLTextField(label: "Name", placeholder: "Song name", text: $mix.name)
         HStack(spacing: PLSpace.s4) {
             songPicker("First song", id: firstID, slot: .first)
             songPicker("Second song", id: secondID, slot: .second)
-        }
-        .onChange(of: firstID) { _, _ in
-            if let first { key = first.key }
-            picks.removeAll { $0.songID != firstID && $0.songID != secondID }
-        }
-        .onChange(of: secondID) { _, _ in
-            if let first, let second { key = Store.combineKey(key, first: first, second: second) }
-            picks.removeAll { $0.songID != firstID && $0.songID != secondID }
         }
         PLCard {
             VStack(alignment: .leading, spacing: PLSpace.s4) {
@@ -257,7 +281,7 @@ struct CombineScreen: View {
         if let first, let second {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Play it all in").plText(.footnote, color: PLColor.textSecondary)
-                PLSegmentedControl(Array(Set([first.key, second.key])).sorted { KeyNames.index(of: $0) < KeyNames.index(of: $1) }, selection: $key)
+                PLSegmentedControl(Array(Set([first.key, second.key])).sorted { KeyNames.index(of: $0) < KeyNames.index(of: $1) }, selection: $mix.key)
                 PLFont.sansText(keyMove(first, second), .footnote, typeSize: typeSize).plText(.footnote, color: PLColor.textSecondary)
                 Text("Credits from both songs are kept.").plText(.footnote, color: PLColor.textSecondary)
             }

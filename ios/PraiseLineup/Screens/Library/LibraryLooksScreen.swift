@@ -21,8 +21,8 @@ struct LibraryLooksScreen: View {
         }
         .plScreenBackground()
         .navigationTitle("Icons and colors")
-        .plSheet(item: $changingLook, detent: .large, smokeItems: [.library(.mine)]) { target in
-            LookSheet(target: target, store: store) { changingLook = nil }
+        .plForm(item: $changingLook, draft: \.draftKey, detent: .large, smokeItems: [.library(.mine)]) {
+            LookSheet(target: $0, store: store, onClose: $1)
         }
     }
 

@@ -35,7 +35,7 @@ final class LibraryPagesOrdersTests: XCTestCase {
     private let review = LibraryRoute.importReview(ImportReview(), .mine)
     private let facts = NavFacts(
         home: { .thisSunday }, group: { nil }, nextDate: { "sun-1" }, currentSongID: { $0 }, songExists: { _ in true }, setlistHolds: { _, _ in true },
-        holdsSongWork: { false }, keepsSongWork: { _ in false }, isInGroup: { _ in true }, openGroup: { _ in })
+        hasDraft: { _ in false }, isInGroup: { _ in true })
     private var orders = 0
 
     override func setUp() async throws {
@@ -133,7 +133,7 @@ final class LibraryPagesOrdersTests: XCTestCase {
     /// 2. That answer closes it: the review takes its place.
     /// 3. Home's song page stays with its unsaved chord, whatever is answered.
     func testNoReviewClosesUnsavedWorkTheQuestionWasNotAbout() {
-        let home = NavFacts(iPhone(TwoTabs()))
+        let home = NavFacts(iPhone(TwoTabs()).drafts)
         walk(TwoTabs(place: AppPlace().after(.opened(.song("fount")), home)), [])
         XCTAssertGreaterThan(orders, 13_000, "the walk skipped steps a person can take")
     }
@@ -155,16 +155,18 @@ final class LibraryPagesOrdersTests: XCTestCase {
     private static let homePage = NSObject()
     private static let libraryPage = NSObject()
 
-    /// What each tab's Edit chart has told the gate by now, as `holdsUnsavedWork` does: held on screen, kept out of sight.
-    private func iPhone(_ now: TwoTabs) -> LeaveGate {
-        let gate = LeaveGate()
+    /// The app's drafts by now, and the gate, which is told of the one on screen.
+    private func iPhone(_ now: TwoTabs) -> (drafts: Drafts, gate: LeaveGate) {
+        let (drafts, gate) = (Drafts(), LeaveGate())
         let songIsUp = now.place.tab == .library && now.place.library.routes.last?.isSong == true
-        for (page, tab, works, isUp) in [
-            (Self.homePage, LeaveGate.Tab.home, now.homeWork, now.place.tab == .lineup), (Self.libraryPage, .library, now.libraryWork != nil, songIsUp),
-        ] where works {
-            if isUp { gate.hold(.chartEdit, true, by: ObjectIdentifier(page)) } else { gate.keep(.chartEdit, in: tab, by: ObjectIdentifier(page)) }
+        for (page, song, isUp) in [(Self.homePage, now.homeWork ? "fount" : nil, now.place.tab == .lineup), (Self.libraryPage, now.libraryWork, songIsUp)] {
+            guard let song else { continue }
+            // Home's and the Library's page can be on one song; each has its own words here.
+            let draft = drafts.draft(DraftKey(page === Self.homePage ? .chart(song: song) : .text(song: song)))
+            draft.keep("a hidden chord", as: "chart")
+            if isUp { gate.shows(draft, on: ObjectIdentifier(page)) }
         }
-        return gate
+        return (drafts, gate)
     }
 
     private func walk(_ now: TwoTabs, _ done: [TabStep]) {
@@ -180,8 +182,8 @@ final class LibraryPagesOrdersTests: XCTestCase {
 
     /// Where the person is after `step`; nil when it cannot be taken from here.
     private func take(_ step: TabStep, _ now: TwoTabs) -> TwoTabs? {
-        let gate = iPhone(now)
-        let facts = NavFacts(gate)
+        let (drafts, gate) = iPhone(now)
+        let facts = NavFacts(drafts)
         var next = now
         next.discarded = false
         let pages = now.place.library.stack(facts)
@@ -215,7 +217,8 @@ final class LibraryPagesOrdersTests: XCTestCase {
             guard !reviewIsOpen else { return nil }
             gate.request {
                 // The two moves the root view answers Review with.
-                next.place = now.place.after(.tab(.library), facts).after(.libraryOpened(self.review, onTop: !gate.holdsWork), facts)
+                let replaces = gate.isDiscarding && now.place.tab == .library
+                next.place = now.place.after(.tab(.library), facts).after(.libraryOpened(self.review, onTop: !replaces), facts)
             }
             if gate.isAsking {
                 gate.discard()
@@ -234,7 +237,7 @@ final class LibraryPagesOrdersTests: XCTestCase {
     }
 
     private func check(_ now: TwoTabs, _ order: [TabStep], line: UInt = #line) {
-        let facts = NavFacts(iPhone(now))
+        let facts = NavFacts(iPhone(now).drafts)
         let steps = order.map(\.rawValue).joined(separator: ", ")
         let songs = now.place.library.stack(facts).filter(\.isSong)
         if let song = now.libraryWork {
@@ -248,10 +251,9 @@ final class LibraryPagesOrdersTests: XCTestCase {
 
 extension NavFacts {
     /// An iPhone whose songs all stay on their setlists, so what a page holds is all that decides.
-    fileprivate init(_ gate: LeaveGate) {
+    fileprivate init(_ drafts: Drafts) {
         self.init(
             home: { .thisSunday }, group: { nil }, nextDate: { "sun-1" }, currentSongID: { $0 }, songExists: { _ in true }, setlistHolds: { _, _ in true },
-            holdsSongWork: { gate.holdsChartEdit || gate.holdsSongEditor }, keepsSongWork: { gate.keepsSongWork(in: $0) },
-            isInGroup: { _ in true }, openGroup: { _ in })
+            hasDraft: { drafts.holdsWork(on: $0) }, isInGroup: { _ in true })
     }
 }

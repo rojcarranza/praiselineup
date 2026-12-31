@@ -7,7 +7,8 @@ import XCTest
 /// Intent (the ask in full): "Nothing saved from a date's page, setlist or Roles sheet ever changes another group than the one the page was
 /// opened for." The group a screen was opened for goes while the screen is up, and New Life Church is open in its place.
 /// The setlist editor saves each letter as it is typed, and a letter can arrive after the other group has opened and before the editor is
-/// drawn again: it must go nowhere, from the editor of one date and from the one of a group's next date. The Roles sheet closes.
+/// drawn again: it must go nowhere, from the editor of one date and from the one of a group's next date. A role typed
+/// in the Roles sheet stays there.
 @MainActor
 final class LostGroupDateScreensTests: XCTestCase {
     private let newLife = GroupDTO(id: UUID(), name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: .leader)
@@ -18,17 +19,24 @@ final class LostGroupDateScreensTests: XCTestCase {
         try type("Pray after the second song", in: { LineupEditorScreen(subject: .nextDate(FormGroup($0))) })
     }
 
-    func testTheRolesSheetClosesWithItsGroup() throws {
+    /// Intent (the owner's ruling of December 2026: "What someone types stays when its page closes for any reason").
+    func testARoleTypedInTheRolesSheetStaysWhenItsGroupIsLost() throws {
         let store = riversideOpen()
         var closed = 0
         let window = try show(PartsListSheet(onClose: { closed += 1 }), of: store)
         defer { window.isHidden = true }
         spin(until: { self.first(UITextField.self, in: window) != nil })
-        XCTAssertNotNil(first(UITextField.self, in: window), "the sheet offers no new role")
-        XCTAssertEqual(closed, 0)
+        let role = try XCTUnwrap(first(UITextField.self, in: window), "the sheet offers no new role")
+        XCTAssertTrue(role.becomeFirstResponder())
+        role.insertText("Saxophone")
+        let turn = expectation(description: "the sheet is drawn for the lost group")
         store.reconcileGroups([newLife])
-        spin(until: { closed > 0 })
-        XCTAssertEqual(closed, 1, "the sheet of a lost group is still up, over New Life Church")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { turn.fulfill() }
+        wait(for: [turn], timeout: 30)
+        XCTAssertEqual(store.churchName, "New Life Church")
+        XCTAssertEqual(closed, 0, "the sheet closed with the role typed in it")
+        XCTAssertEqual(first(UITextField.self, in: window)?.text, "Saxophone")
+        XCTAssertFalse(store.parts.contains("Saxophone"), "the role went into New Life Church")
     }
 
     private func type(_ words: String, in editor: (Store) -> LineupEditorScreen, line: UInt = #line) throws {

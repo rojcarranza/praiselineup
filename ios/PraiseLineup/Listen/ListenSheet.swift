@@ -22,7 +22,8 @@ struct ListenSheet: View {
     @State private var mode: RecordingMode
     @State private var remembered: URL?
     @State private var track: SpotifyTrack?
-    @State private var pasted = ""
+    @Drafted("link") private var pasted = ""
+    @Environment(\.plSheetLock) private var lock
     @State private var rejected = false
     /// Search, pick, keep and forget for the connected view: one rule, shared with Apple Music's view (PLS-492 change 30).
     @State private var picker: RecordingPickerModel<SpotifyTrack>
@@ -269,7 +270,7 @@ struct ListenSheet: View {
             )
             .textInputAutocapitalization(.never).autocorrectionDisabled()
             PLButton(title: "Save link", variant: .secondary, full: true) { save() }
-                .disabled(pasted.trimmingCharacters(in: .whitespaces).isEmpty).accessibilityIdentifier("listen-save")
+                .disabled(pasted.trimmingCharacters(in: .whitespaces).isEmpty || lock != nil).accessibilityIdentifier("listen-save")
         }
     }
 

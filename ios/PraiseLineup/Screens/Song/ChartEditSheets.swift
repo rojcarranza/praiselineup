@@ -123,7 +123,7 @@ struct ChordPickerSheet: View {
     /// Adding a chord over a word: fix the word instead.
     var onEditWord: (() -> Void)?
     var onClose: () -> Void
-    @State private var typed = ""
+    @Drafted("chord") private var typed = ""
     @FocusState private var typing: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -204,14 +204,14 @@ struct WordEditSheet: View {
     let word: ChartWordTarget
     var onSave: (String) -> Void
     var onClose: () -> Void
-    @State private var text: String
+    @Drafted private var text: String
     @FocusState private var typing: Bool
 
     init(word: ChartWordTarget, onSave: @escaping (String) -> Void, onClose: @escaping () -> Void) {
         self.word = word
         self.onSave = onSave
         self.onClose = onClose
-        _text = State(initialValue: word.word)
+        _text = Drafted(wrappedValue: word.word, "word")
     }
 
     private var canSave: Bool {

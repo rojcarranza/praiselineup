@@ -126,6 +126,8 @@ struct PLSheetContent<Content: View, Footer: View>: View {
     @ViewBuilder var footer: () -> Footer
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.plSheetLock) private var lock
+    @Environment(\.plSheetClosing) private var closing
+    @State private var asking = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -135,7 +137,7 @@ struct PLSheetContent<Content: View, Footer: View>: View {
                         .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
                 }
                 if footerInTitleRow { footer().disabled(lock != nil) }
-                if let onClose { PLIconButton(icon: "x", variant: .secondary, size: 32, label: "Close", action: onClose) }
+                if let onClose { PLIconButton(icon: "x", variant: .secondary, size: 32, label: "Close") { close(onClose) } }
             }
             .padding(.leading, PLLayout.sheetMargin).padding(.trailing, PLSpace.s5).padding(.top, footerInTitleRow ? PLSpace.s5 : PLSpace.s8).padding(
                 .bottom, footerInTitleRow ? PLSpace.s2 : PLSpace.s4)
@@ -152,6 +154,18 @@ struct PLSheetContent<Content: View, Footer: View>: View {
         }
         .padding(.bottom, footerInTitleRow ? 0 : PLSpace.s4)
         .background(PLColor.surfaceRaised)
+        // What it is about is gone, so no page would open it again: the words go only by the X, which asks.
+        .interactiveDismissDisabled(lock != nil && closing.isUnsaved && !closing.waits)
+        .alert("Discard your changes?", isPresented: $asking) {
+            Button("Discard changes", role: .destructive) { onClose?() }
+            Button("Keep editing", role: .cancel) {}
+        } message: {
+            Text("What you changed on this screen is not saved.")
+        }
+    }
+
+    private func close(_ onClose: () -> Void) {
+        if closing.isUnsaved, closing.waits { closing.putAway() } else if closing.isUnsaved { asking = true } else { onClose() }
     }
 }
 
@@ -164,6 +178,24 @@ extension PLSheetContent where Footer == EmptyView {
 extension EnvironmentValues {
     /// Why a sheet's footer cannot be used now, shown under its title; nil leaves the sheet as it is.
     @Entry var plSheetLock: String?
+    @Entry var plSheetClosing = PLSheetClosing()
+}
+
+/// What a sheet's X does with what a person put on it.
+struct PLSheetClosing {
+    /// Something on it is not saved, so the X asks first.
+    var isUnsaved = false
+    /// It cannot be saved now and can later: then the X keeps it and asks nothing.
+    var waits = false
+    /// Closes the sheet and keeps its work.
+    var putAway: () -> Void = {}
+}
+
+/// How a sheet stands on the screen.
+struct PLSheetStyle {
+    var detent = PLSheetDetent.medium
+    var takesTyping = false
+    var followsKeyboard = false
 }
 
 enum PLSheetDetent { case auto, tall, medium, large }
@@ -341,6 +373,21 @@ private struct CarriedItemSheet<Item: Identifiable, Sheet: View>: ViewModifier {
     }
 }
 
+private struct CarriedForm<Item: Identifiable, Form: View>: ViewModifier {
+    @Binding var item: Item?
+    let form: (Item) -> Form
+    @Environment(\.plPresentationCarry) private var carry
+
+    func body(content: Content) -> some View { content.sheet(item: $item) { carry.apply(to: form($0)) } }
+}
+
+extension View {
+    /// Presents a form of `plForm`, which gives it its own style and tells the smoke check of it. Anything else opens with `plSheet`.
+    func plFormSheet<Item: Identifiable, Form: View>(item: Binding<Item?>, @ViewBuilder form: @escaping (Item) -> Form) -> some View {
+        modifier(CarriedForm(item: item, form: form))
+    }
+}
+
 private struct CarriedCover<Cover: View>: ViewModifier {
     let isPresented: Binding<Bool>
     let site: PLPanelSite
@@ -452,7 +499,7 @@ extension View {
         let site = PLPanelSite(file: file, line: line)
         return modifier(
             CarriedSheet(isPresented: isPresented.plSmokeOpens(smokeOpen), site: site) {
-                content().plSheetPresentation(detent, takesTyping: takesTyping, followsKeyboard: followsKeyboard)
+                content().plSheetPresentation(PLSheetStyle(detent: detent, takesTyping: takesTyping, followsKeyboard: followsKeyboard))
             })
     }
 
@@ -469,7 +516,7 @@ extension View {
         let site = PLPanelSite(file: file, line: line)
         return modifier(
             CarriedItemSheet(item: item, site: site, smokeItems: smokeItems) {
-                content($0).plSheetPresentation(detent, takesTyping: takesTyping, followsKeyboard: followsKeyboard)
+                content($0).plSheetPresentation(PLSheetStyle(detent: detent, takesTyping: takesTyping, followsKeyboard: followsKeyboard))
             })
     }
 
@@ -515,10 +562,10 @@ extension View {
 
     /// Only a sheet that takes typing leaves room for the keyboard. On an iPad rotated after launch, once any keyboard has been up, UIKit
     /// goes on reporting one that is not there, and a sheet that made room for it would leave its body no height at all.
-    fileprivate func plSheetPresentation(_ detent: PLSheetDetent, takesTyping: Bool, followsKeyboard: Bool) -> some View {
-        ignoresSafeArea(takesTyping ? [] : .keyboard)
+    func plSheetPresentation(_ style: PLSheetStyle) -> some View {
+        ignoresSafeArea(style.takesTyping ? [] : .keyboard)
             .background { ScrollEndsPresses().allowsHitTesting(false).accessibilityHidden(true) }
-            .modifier(SheetDetents(detent: detent, followsKeyboard: followsKeyboard))
+            .modifier(SheetDetents(detent: style.detent, followsKeyboard: style.followsKeyboard))
             .presentationDragIndicator(.visible)
             .presentationCornerRadius(PLRadius.sheet)
             .presentationBackground(PLColor.surfaceRaised)
