@@ -391,13 +391,13 @@ final class Facts {
                 changes[i].mustArrive = false
             }
         }
-        // Two leaders who each take parts off can leave none, and the server refuses an empty list.
-        guard lines.contains("A group has 1 to 20 different parts of 1 to 40 characters"),
-            Server.now.taken.contains(where: { $0.kind == .parts && $0.group == g && $0.person != phone.person })
-        else { return }
-        for i in changes.indices where changes[i].person == phone.person && changes[i].group == g && changes[i].kind == .parts {
-            changes[i].mustArrive = false
-        }
+        // Two leaders who each take parts off can leave none, and the server refuses an empty list. Its reason is the same for a part in two
+        // spellings, which a phone must not send, so the reason alone excuses nothing.
+        guard lines.contains("A group has 1 to 20 different parts of 1 to 40 characters") else { return }
+        let mine = changes.indices.filter { changes[$0].person == phone.person && changes[$0].group == g && changes[$0].kind == .parts }
+        let wanted = mine.flatMap { changes[$0].wanted }
+        let isNoneLeft = Server.now.groups[g].parts.allSatisfy { part in wanted.contains { $0.key == "part:\(part.lowercased())" } }
+        if isNoneLeft, wanted.allSatisfy({ $0.value == AnyHashable(false) }) { for i in mine { changes[i].mustArrive = false } }
     }
 
     /// The rows the other side does not have; "nothing more" when it has them all.
