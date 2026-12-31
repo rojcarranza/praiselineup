@@ -14,13 +14,21 @@ date, and H a starter song the app carries. The steps:
     setlist                 a leader publishes the date's setlist again
     sync                    what waits is sent, and the server's news read
 
-First each kind of practice before and after each change for the team, then each kind on a phone that goes to another person; the rest are drawn
-with a fixed seed. Every tempo is another number, so none is right by chance, and a person syncs before they sign out.
+First each kind of practice before and after each change for the team, then each kind on a phone that goes to another person, then a change on
+one phone of a person that has not read another setting they changed on their other phone; the rest are drawn with a fixed seed. Every tempo is
+another number, so none is right by chance, and a person syncs before they sign out.
 """
 
 import random
 
 PRACTICE = ["mark S can-play", "mark H by-heart", "practise S date 61", "practise S library 62", "practise H library 63", "ladder S date 64", "day 3"]
+# What a phone that has not synced changes, beside the newer setting of the same song it has not read.
+UNREAD = [
+    ("practise S date 61", ["mark S can-play", "mark S none", "save S date", "save S library"]),
+    ("mark S can-play", ["practise S date 61", "ladder S library 62", "save S date", "save S library"]),
+    ("practise H library 63", ["mark H by-heart", "mark H none"]),
+    ("mark H by-heart", ["practise H library 63"]),
+]
 FOR_TEAM = ["ready S on", "save S date", "save S library", "setlist"]
 BOTH = "1 sync ; 2 sync ; 1 sync"
 
@@ -46,8 +54,7 @@ def drawn(draw):
         place = draw.choice(["date", "library"]) if song == "S" else "library"
         kind = draw.choice(["mark", "mark", "practise", "practise", "day", "ready", "save", "setlist", "sync", "sync", "leave"])
         if kind == "mark":
-            # The app sends nothing for a starter song whose mark is taken off where it had none, so which phone wins is not the design's to say.
-            step(phone, f"mark {song} {draw.choice(['learning', 'can-play', 'by-heart', 'none'][: 4 if song == 'S' else 3])}")
+            step(phone, f"mark {song} {draw.choice(['learning', 'can-play', 'by-heart', 'none'])}")
         elif kind == "practise":
             step(phone, f"{draw.choice(['practise', 'ladder'])} {song} {place} {next(tempo, 39)}")
         elif kind == "day":
@@ -84,6 +91,9 @@ def cases():
             yield f"1 in {first} ; {everything} ; 1 sync ; 1 {leaving} ; 1 in {second} ; 1 practise S date 65 ; 1 sync ; 2 in {second}"
             # The same person comes back.
             yield f"1 in {first} ; {everything} ; 1 ready S on ; 1 sync ; 1 {leaving} ; 1 in {first} ; 2 in {second}"
+    for newer, changes in UNREAD:
+        for change in changes:
+            yield f"1 in A ; 2 in A ; 1 {newer} ; 1 sync ; 2 {change} ; 2 sync ; 1 sync"
     draw = random.Random(19)
     for _ in range(100):
         yield drawn(draw)

@@ -123,11 +123,12 @@ final class TeamServer {
         }
     }
 
-    /// A mark or a list of chords that a save leaves out stays as it was saved; any other setting left out takes its default.
+    /// A save changes the settings it names and no other; one it names without a value takes its default.
     private func settings(_ body: [String: Any], of song: String, over saved: [String: Any]?) -> [String: Any] {
-        let kept = (saved ?? [:]).filter { ["progress", "chordMarks", "addedChords"].contains($0.key) }
-        return ["capo": 0, "lyricsOnly": false, "fitOn": true, "columns": "auto", "showNotes": true, "songID": song]
-            .merging(kept) { $1 }.merging(body) { $1 }
+        let untouched: [String: Any] = ["capo": 0, "lyricsOnly": false, "fitOn": true, "columns": "auto", "showNotes": true, "songID": song]
+        var row = saved ?? untouched
+        for name in body["changed"] as! [String] { row[name] = body[name] ?? untouched[name] }
+        return row
     }
 }
 
