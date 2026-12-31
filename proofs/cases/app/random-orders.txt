@@ -1,5 +1,5 @@
 # Orders the random orders found, each in its shortest form, and how each must end: "kept", or the key of the task that mends its fault.
-# When that task merges, the line ends as "kept" and has to say so, and Facts.known goes.
+# When that task merges, the line ends as "kept" and has to say so, and its key goes from Facts.swift.
 B offline ; B switches ; B writes post => kept
 A offline ; A switches ; A writes announcement ; A switches ; A online ; A light ; A light => kept
 A offline ; A switches ; A adds date ; A online ; A light => kept
@@ -8,8 +8,8 @@ dana demotes anna grace ; A drops date 1 song 2 ; A switches => kept
 dana demotes anna grace ; A edits event 1 ; A switches => kept
 B removes date 1 ; B light ; A drops date 1 song 2 ; A switches => kept
 dana demotes ben grace ; B links date 2 ; B switches => kept
-B loses the answer ; B edits event 1 ; B light ; A edits event 1 => PL-225
-B loses the answer ; A drops date 1 song 2 ; B notes date 1 song 1 ; B full => PL-225
+B loses the answer ; B edits event 1 ; B light ; A edits event 1 => kept
+B loses the answer ; A drops date 1 song 2 ; B notes date 1 song 1 ; B full => kept
 A adds event ; A loses the answer ; A light ; B light ; B removes event 2 ; B light => PL-497
 A adds song ; A loses the answer ; A light ; B light ; B removes song 3 ; B light => PL-497
 A adds date ; A loses the answer ; A light ; B light ; B removes date 3 ; B light => PL-497

@@ -45,12 +45,11 @@ package final class Server {
     package var held: [String: @MainActor () -> Void] = [:]
     /// Called when an answer is held back.
     package var onHold: (@MainActor (String) -> Void)?
-    /// The saves the server took whose answer their phone has not heard, each as its person, request and body.
-    var unheard: Set<String> = []
-    /// The save being answered, and whether it is one of those, sent again.
-    var saving = "", isRepeat = false
-    /// Repeats it refused for naming a song of the setlist that is gone: the phone reads the date and sends the same setlist without that name.
-    var refusedRepeats: Set<String> = []
+    /// The keys of the saves it took, each with its person and group. A refused save leaves none.
+    var saveKeys: Set<String> = []
+    /// Whether the save being answered was taken before, by its key: it changes nothing and is answered with what the row says now, whatever it
+    /// names. A save with no key, as an app from before the keys sends, is always a new one.
+    var isTakenBefore = false
     /// The id of the group open on a person's phone.
     package var openGroup: (String) -> String? = { _ in nil }
 
@@ -106,7 +105,7 @@ package final class Server {
         groups[g].rows.append(row)
         taken.append(
             Taken(
-                person: author, group: g, kind: kind, row: row.id, key: key, version: row.version, before: nil, after: row.register, isRepeat: isRepeat,
+                person: author, group: g, kind: kind, row: row.id, key: key, version: row.version, before: nil, after: row.register,
                 part: .words))
         return groups[g].rows.count - 1
     }
@@ -121,7 +120,7 @@ package final class Server {
         taken.append(
             Taken(
                 person: person, group: g, kind: row.kind, row: row.id, key: row.key, version: row.version, before: before,
-                after: row.gone ? nil : row.register, isRepeat: isRepeat, part: part))
+                after: row.gone ? nil : row.register, part: part))
     }
 
     func markReady(_ on: Bool, _ song: String, of person: String, in g: Int) {

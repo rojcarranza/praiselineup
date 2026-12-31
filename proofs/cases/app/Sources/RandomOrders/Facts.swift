@@ -154,7 +154,6 @@ final class Facts {
                 let change = changes[i]
                 return !change.isTaken && change.person == save.person && change.kind == save.kind && (ids[change.row] ?? change.row) == save.row
             }
-            let isKnown = save.isRepeat && (save.kind == .date || save.kind == .event)
             let row = "the \(save.kind) \(Self.name(save.after ?? save.before ?? [:]))"
             func finish(_ done: (Change) -> Bool) {
                 for i in mine where done(changes[i]) { changes[i].isTaken = true }
@@ -180,9 +179,7 @@ final class Facts {
             }
             for word in save.changed.sorted() {
                 let covered = mine.contains { changes[$0].covers(word) || changes[$0].what == .removed && word == "archived" }
-                if !covered, isKnown {
-                    known = "PL-225"
-                } else if !covered {
+                if !covered {
                     let (was, now) = (save.before![word]?.base ?? "nothing", after[word]?.base ?? "nothing")
                     return Broken(.undone, "\(save.person)'s phone changed the \(Self.plain(word)) of \(row) from \(was) to \(now), which they did not ask now")
                 }

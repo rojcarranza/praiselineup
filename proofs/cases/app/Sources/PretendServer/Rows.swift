@@ -88,8 +88,6 @@ package struct Group {
 package struct Taken {
     package let person: String, group: Int, kind: Kind, row: String, key: String?, version: Int
     package let before: Words?, after: Words?
-    /// The phone sent it before, word for word, and never heard that the server took it.
-    package let isRepeat: Bool
     package let part: Part
 
     /// Which of the requests that a date's save is made of it was: its words go out first, then its songs, then the publish.

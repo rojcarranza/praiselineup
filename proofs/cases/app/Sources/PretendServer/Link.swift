@@ -23,6 +23,7 @@ package final class Link: URLProtocol {
         }
         let name = "\(request.httpMethod!) \(request.url!.path.dropFirst())"
         let since = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "since" }?.value
+        let saveKey = request.value(forHTTPHeaderField: "X-Save-Key")
         let token = request.value(forHTTPHeaderField: "Authorization").map { String($0.dropFirst("Bearer ".count)) } ?? ""
         let sent = body
         let later = Later(link: self)
@@ -30,24 +31,16 @@ package final class Link: URLProtocol {
             MainActor.assumeIsolated {
                 let body = (try? JSONSerialization.jsonObject(with: sent)) as? [String: Any] ?? [:]
                 let server = Server.now
-                guard let (person, answer) = server.hear(name, since: since, token: token, body) else { return .lost }
+                guard let (person, answer) = server.hear(name, since: since, saveKey: saveKey, token: token, body) else { return .lost }
                 let data = try! JSONSerialization.data(withJSONObject: answer.body, options: .fragmentsAllowed)
                 let kind = Server.kind(of: name)
                 if server.holds[person] == kind, kind != nil {
                     server.holds[person] = nil
-                    let save = kind == .saving ? server.saving : nil
-                    if let save { server.unheard.insert(save) }
-                    server.held[person] = {
-                        if let save { server.unheard.remove(save) }
-                        later.deliver(answer.status, data)
-                    }
+                    server.held[person] = { later.deliver(answer.status, data) }
                     server.onHold?(person)
                     return .held
                 }
-                if kind == .saving, server.losesAnswerOf.remove(person) != nil {
-                    server.unheard.insert(server.saving)
-                    return .lost
-                }
+                if kind == .saving, server.losesAnswerOf.remove(person) != nil { return .lost }
                 return .heard(answer.status, data)
             }
         }

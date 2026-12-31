@@ -20,6 +20,8 @@ extension Server {
         }
         guard let i = index(.date, path[1], g), leads || groups[g].rows[i].seen else { return .refused(404) }
         let row = groups[g].rows[i]
+        let isOneSong = verb == "tempo" || verb == "key"
+        if isTakenBefore, !isOneSong { return answer(i, g, for: person) }
         switch (method, verb) {
         case ("DELETE", ""):
             change(i, in: g, by: person) {
@@ -54,9 +56,11 @@ extension Server {
                     if verb == "tempo" { songs[s].tempo = (body["tempo"] as! Int) } else { songs[s].key = body["key"] as! String }
                 }
             }
-            change(i, in: g, by: person) {
-                saved(&$0.setlist.songs)
-                if $0.copy != nil { saved(&$0.copy!.songs) }
+            if !isTakenBefore {
+                change(i, in: g, by: person) {
+                    saved(&$0.setlist.songs)
+                    if $0.copy != nil { saved(&$0.copy!.songs) }
+                }
             }
             let songs = reads(groups[g].rows[i], g, person).songs
             let at = songs.firstIndex { $0.id == path[3] }!

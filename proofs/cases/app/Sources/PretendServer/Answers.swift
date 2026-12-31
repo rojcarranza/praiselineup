@@ -16,7 +16,7 @@ extension Server {
     }
 
     /// The person who asks and the server's answer; nil when the request never reaches it.
-    func hear(_ request: String, since: String?, token: String, _ body: [String: Any]) -> (String, Answer)? {
+    func hear(_ request: String, since: String?, saveKey: String?, token: String, _ body: [String: Any]) -> (String, Answer)? {
         if request == "POST auth/test" {
             let name = body["appleUserID"] as! String
             guard !offline.contains(name) else { return nil }
@@ -24,17 +24,12 @@ extension Server {
         }
         guard let person = person(of: token) else { return ("", .refused(401, "Sign in again")) }
         guard !offline.contains(person) else { return nil }
-        if Self.kind(of: request) == .saving {
-            saving = "\(person) \(request) " + String(decoding: try! JSONSerialization.data(withJSONObject: body, options: .sortedKeys), as: UTF8.self)
-            isRepeat = unheard.remove(saving) != nil || refusedRepeats.remove("\(person) \(request)") != nil
-        }
-        defer { isRepeat = false }
-        let answer = answer(request, since: since, from: person, token: token, body)
-        if isRepeat, answer.status >= 400 { refusedRepeats.insert("\(person) \(request)") }
-        return (person, answer)
+        return (person, answer(request, since: since, saveKey: saveKey, from: person, token: token, body))
     }
 
-    private func answer(_ request: String, since: String?, from person: String, token: String, _ body: [String: Any]) -> Answer {
+    private func answer(
+        _ request: String, since: String?, saveKey: String?, from person: String, token: String, _ body: [String: Any]
+    ) -> Answer {
         let path = request.split(separator: " ")[1].split(separator: "/").map(String.init)
         let method = String(request.prefix { $0 != " " })
         switch request {
@@ -60,7 +55,10 @@ extension Server {
         guard let g = groups.firstIndex(where: { $0.id == path[1] && $0.member(person) != nil }) else { return .refused(404) }
         let rest = Array(path.dropFirst(2))
         if method == "GET" { return read(rest, g, since: since, person) }
+        let key = saveKey.map { "\(person) \(g) \($0)" }
+        isTakenBefore = key.map(saveKeys.contains) ?? false
         let answer = save(method, rest, g, person, body)
+        if let key, answer.status < 400 { saveKeys.insert(key) }
         // A read counts only when it was asked for after the phone's own last save was answered.
         let kinds: [String: [String]] = ["songs": ["song"], "sundays": ["date", "ready"], "events": ["event"], "teams": ["post"], "posts": ["post"]]
         for what in kinds[rest.first ?? ""] ?? [] {
@@ -214,7 +212,7 @@ extension Server {
             change(i, in: g, by: person) { $0.gone = true }
             return .done
         }
-        change(i, in: g, by: person) { $0.words.merge(words) { $1 } }
+        if !isTakenBefore { change(i, in: g, by: person) { $0.words.merge(words) { $1 } } }
         return answer(i, g, for: person)
     }
 
