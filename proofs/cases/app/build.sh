@@ -3,9 +3,10 @@
 # says why, and scripts/proofs.sh shows that line alone.
 #
 # The push check judges each commit in a new checkout at a new path, where Swift would build everything again. So the sources are
-# copied into one folder kept on this computer, PL_PROOF_BUILD else ~/.cache/praiselineup/proof-build, every program is built there
-# at once, and the one asked for is copied into the folder given. A new empty folder there builds from nothing. Whenever the kept
-# folder cannot be used, or its build fails, the checkout itself is built, and that build alone judges the code.
+# copied into a folder kept on this computer, every program is built there at once, and the one asked for is copied into the folder
+# given. Up to three are kept, PL_PROOF_BUILD else ~/.cache/praiselineup/proof-build and the same with -2 and -3, and folder.py gives
+# each check that runs one of its own until it ends. A new empty folder there builds from nothing. Whenever no kept folder can be
+# used, or its build fails, the checkout itself is built, and that build alone judges the code.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
@@ -46,9 +47,11 @@ take() {
   done
 }
 
-# Run by lockf below, so one check at a time reads and writes the kept folder. The program is copied out before the lock is let go.
+# Run by lockf below, so one script at a time reads and writes the kept folder. The program is copied out before the lock is let go.
 if [ "$1" = --kept ]; then
-  kept=$2 product=$3 out=$4
+  kept=$2 product=$3 out=$4 owner=$5
+  # A script that outlived its check may have waited here while another check got the folder.
+  [ "$(cat "$kept/owner")" = "$owner" ] || exit 75
   # A module cache in the checkout would be gone at the next check, while what is kept still names it.
   [ -z "$nested" ] || export CLANG_MODULE_CACHE_PATH="$kept/module-cache"
   # What an earlier build was made with. Another toolchain or SDK starts over.
@@ -84,22 +87,30 @@ if [ "$1" = --kept ]; then
 fi
 
 product=$1 out=${2:-}
-kept=${PL_PROOF_BUILD:-${XDG_CACHE_HOME:-${HOME:-/nonexistent}/.cache}/praiselineup/proof-build}
-failed=""
+first=${PL_PROOF_BUILD:-${XDG_CACHE_HOME:-${HOME:-/nonexistent}/.cache}/praiselineup/proof-build}
+kept="" owner="" failed=""
 # NEW_PROJECT_FRESH asks the proof check to reuse nothing. A sandbox may allow no write outside the checkout, or none in it.
 if [ -z "${NEW_PROJECT_FRESH:-}" ] &&
   { [ -n "$out" ] || { mkdir -p "$here/.build" 2>/dev/null && out=$(mktemp -d "$here/.build/taken.XXXXXX" 2>/dev/null); }; } &&
-  mkdir -p "$kept" 2>/dev/null && (: >>"$kept/lock") 2>/dev/null; then
-  kept=$(cd "$kept" && pwd)
-  # -k keeps the lock file, so every check locks the same one. The system drops the lock if a check is killed. A check that waited
+  mkdir -p "$first" 2>/dev/null; then
+  first=$(cd "$first" && pwd)
+  # "<id> <when it started> <folder>": whom the folder is for, and the folder.
+  given=$(python3 "$here/folder.py" "$first" "$here/.build/no-folder" $$) || given=""
+  kept=${given#* }
+  kept=${kept#* }
+  owner=${given%" $kept"}
+  [ -n "$kept" ] || echo "proof build: this check has no kept folder, so it builds in its checkout" >&2
+fi
+if [ -n "$kept" ]; then
+  # -k keeps the lock file, so every script locks the same one. The system drops the lock if a check is killed. A script that waited
   # 15 minutes builds its own instead.
   status=0
-  lockf -k -t 900 "$kept/lock" sh "$here/build.sh" --kept "$kept" "$product" "$out" || status=$?
+  lockf -k -t 900 "$kept/lock" sh "$here/build.sh" --kept "$kept" "$product" "$out" "$owner" || status=$?
   if [ "$status" = 0 ]; then
     echo "$out/$product"
     exit 0
   fi
-  # 75 is lockf giving up the wait, so nothing is wrong with what is kept.
+  # 75 is lockf giving up the wait, or a folder that is another check's by now, so nothing is wrong with what is kept.
   [ "$status" = 75 ] || failed=yes
   echo "proof build: the kept build in $kept was not used, so this one builds from nothing" >&2
 fi

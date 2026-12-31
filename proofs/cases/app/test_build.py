@@ -1,25 +1,31 @@
 #!/usr/bin/env python3
-"""Checks the kept proof build (build.sh, mirror.py): python3 proofs/cases/app/test_build.py. It needs no Swift.
+"""Checks the kept proof builds (build.sh, folder.py, mirror.py): python3 proofs/cases/app/test_build.py. It needs no Swift.
 
-The rules, from the ask that added the kept build (keep the app's proof build between pushes):
+The rules, 1, 3 and 4 from the ask that added the kept build (keep the app's proof build between pushes), 2 and 5 from the one that
+gave each check its own (two checks at once must not make each other build again):
 1. Whatever the kept copy held before, it holds exactly the files of the commit being judged, and an unchanged file is left alone.
-2. Two checks at once never share a build.
+2. A check that runs keeps one build folder until it ends, no other check takes it meanwhile, and no more than three are kept.
 3. Another tool version, a missing folder or a folder that may not be written builds from nothing.
 4. The rules' scripts do not queue for Swift: one build serves them all, and only while the copy holds what was built.
-Rule 1 runs every ordered pair of the trees below. Rule 2 is tried on seeded rounds of checks started together.
+5. The next check of a branch gets the folder that holds its build, when that is free.
+Rule 1 runs every ordered pair of the trees below. Rule 2 has a spec, docs/state-machines/ProofBuilds.tla: Folders plays the orders that
+break it there, and a seeded order of many steps, with real processes.
 Swift is a stand-in here: it writes down what it was asked and "builds" a program that holds the source it was given.
 """
 
+import fcntl
 import itertools
 import os
 import random
 import shutil
+import signal
 import stat
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
+import folder as folders
 import mirror
 
 HERE = Path(__file__).resolve().parent
@@ -150,7 +156,7 @@ for program in $programs; do cp "$package/main.swift" "$scratch/debug/$program" 
 """
 
 
-class Build(unittest.TestCase):
+class Case(unittest.TestCase):
     def setUp(self):
         self.folder = Path(tempfile.mkdtemp()).resolve()
         self.addCleanup(shutil.rmtree, self.folder)
@@ -167,7 +173,7 @@ class Build(unittest.TestCase):
         app = self.folder / name / "proofs/cases/app"
         app.mkdir(parents=True)
         (self.folder / name / "ios/Packages").mkdir(parents=True)
-        for script in ("build.sh", "mirror.py"):
+        for script in ("build.sh", "folder.py", "mirror.py"):
             shutil.copy(HERE / script, app / script)
         (app / "main.swift").write_text(source)
         return app
@@ -178,15 +184,24 @@ class Build(unittest.TestCase):
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         return process, out / name
 
+    def asked(self):
+        """The builds Swift was asked for since the log was last removed."""
+        log = self.folder / "log"
+        lines = log.read_text().splitlines() if log.exists() else []
+        return [line.removeprefix("start ") for line in lines if line.startswith("start ")]
+
+    def kept_folders(self):
+        return sorted(path.name for path in self.folder.glob("kept*"))
+
+
+class Build(Case):
     def build(self, app, name="Cases", **env):
         """The program's content, or None when the build was refused, and the builds Swift was asked for."""
         log = self.folder / "log"
         log.unlink(missing_ok=True)
         process, program = self.start(app, name, **env)
         process.communicate()
-        lines = log.read_text().splitlines() if log.exists() else []
-        asked = [line.removeprefix("start ") for line in lines if line.startswith("start ")]
-        return (program.read_text() if process.returncode == 0 else None), asked
+        return (program.read_text() if process.returncode == 0 else None), self.asked()
 
     def test_a_new_checkout_builds_again_in_the_kept_folder(self):
         # The first check finds no kept folder, so it builds from nothing.
@@ -232,6 +247,12 @@ class Build(unittest.TestCase):
         self.addCleanup(self.kept.chmod, 0o755)
         self.assertEqual(self.build(app), ("first", [f"from nothing {app}/.build"]))
 
+    def test_a_checkout_that_may_not_be_written_uses_the_kept_folder(self):
+        app = self.checkout("one", "first")
+        app.chmod(stat.S_IRUSR | stat.S_IXUSR)
+        self.addCleanup(app.chmod, 0o755)
+        self.assertEqual(self.build(app), ("first", [f"from nothing {self.kept}/build"]))
+
     def test_broken_code_is_refused_and_the_kept_build_stays(self):
         self.build(self.checkout("one", "first"))
         program, asked = self.build(self.checkout("two", "broken"))
@@ -254,12 +275,173 @@ class Build(unittest.TestCase):
             seconds = str(chance.choice([0.05, 0.1, 0.2]))
             with self.subTest(round=round_, checks=chosen, seconds=seconds):
                 (self.folder / "log").unlink(missing_ok=True)
+                for n in chosen:
+                    (apps[n] / "main.swift").write_text(f"source {n} in round {round_}")
                 running = [(n, *self.start(apps[n], FAKE_SECONDS=seconds)) for n in chosen]
                 for n, process, program in running:
                     process.communicate()
-                    self.assertEqual((process.returncode, program.read_text()), (0, f"source {n}"))
+                    self.assertEqual((process.returncode, program.read_text()), (0, f"source {n} in round {round_}"))
                 lines = (self.folder / "log").read_text().splitlines()
-                self.assertEqual([line.split()[0] for line in lines], ["start", "end"] * (len(lines) // 2), "two builds ran at once")
+                for place in {line.split()[-1] for line in lines}:
+                    here = [line.split()[0] for line in lines if line.endswith(f" {place}")]
+                    self.assertEqual(here, ["start", "end"] * (len(here) // 2), f"two builds ran at once in {place}")
+                self.assertLessEqual(len(self.kept_folders()), 3)
+
+
+# Stands in for scripts/proofs.sh, by its name: each line it reads names programs whose scripts it runs at the same time, each in a
+# shell of its own as there. It answers once they have ended, and ends with its input.
+PROOFS = """while read -r names; do
+  for name in $names; do
+    (program=$(sh "$APP/build.sh" "$name" "$OUT" 2>>"$OUT/errors"); echo "$?" >"$OUT/$name.status") &
+  done
+  wait
+  echo done
+done
+"""
+
+
+class Folders(Case):
+    def check(self, name, source):
+        """Starts a check that stays running, of a new checkout that holds this source."""
+        app = self.checkout(name, source)
+        script = self.folder / name / "scripts/proofs.sh"
+        script.parent.mkdir()
+        script.write_text(PROOFS)
+        out = Path(tempfile.mkdtemp(dir=self.folder))
+        process = subprocess.Popen(["sh", str(script)], env=dict(self.env, APP=str(app), OUT=str(out)), stdin=subprocess.PIPE,
+                                   stdout=subprocess.PIPE, text=True)
+        process.out, process.source, process.app = out, source, app
+        self.addCleanup(self.end, process)
+        return process
+
+    def end(self, check):
+        if not check.stdin.closed:
+            check.stdin.close()
+            check.wait()
+            check.stdout.close()
+
+    def kill(self, check):
+        check.send_signal(signal.SIGKILL)
+        self.end(check)
+
+    def scripts(self, check, *names):
+        """Runs these scripts of the check at once and returns the builds they asked Swift for."""
+        (self.folder / "log").unlink(missing_ok=True)
+        check.stdin.write(" ".join(names) + "\n")
+        check.stdin.flush()
+        self.assertEqual(check.stdout.readline(), "done\n")
+        for name in names:
+            self.assertEqual((check.out / f"{name}.status").read_text(), "0\n", (check.out / "errors").read_text())
+            self.assertEqual((check.out / name).read_text(), check.source)
+        return self.asked()
+
+    def test_two_checks_in_turn_build_once_each(self):
+        one, two = self.check("one", "first"), self.check("two", "second")
+        self.assertEqual(self.scripts(one, "Cases"), [f"from nothing {self.kept}/build"])
+        self.assertEqual(self.scripts(two, "Cases"), [f"from nothing {self.kept}-2/build"])
+        for check in (one, two, one, two):
+            self.assertEqual(self.scripts(check, "Other"), [])
+
+    def test_scripts_of_one_check_at_once_share_a_folder(self):
+        self.assertEqual(self.scripts(self.check("one", "first"), "Cases", "Other"), [f"from nothing {self.kept}/build"])
+        self.assertEqual(self.kept_folders(), ["kept"])
+
+    def test_a_fourth_check_builds_in_its_checkout_to_its_end(self):
+        checks = [self.check(f"check{n}", f"source {n}") for n in range(4)]
+        for check in checks[:3]:
+            self.scripts(check, "Cases")
+        its_own = f"{checks[3].app}/.build"
+        self.assertEqual(self.scripts(checks[3], "Cases"), [f"from nothing {its_own}"])
+        self.end(checks[1])
+        self.assertEqual(self.scripts(checks[3], "Other"), [f"again {its_own}"])
+        # The next check has the folder of the one that ended.
+        self.assertEqual(self.scripts(self.check("next", "new"), "Cases"), [f"again {self.kept}-2/build"])
+        self.assertEqual(self.kept_folders(), ["kept", "kept-2", "kept-3"])
+
+    def test_the_folder_of_a_killed_check_is_used_again(self):
+        one = self.check("one", "first")
+        self.scripts(one, "Cases")
+        self.kill(one)
+        self.assertEqual(self.scripts(self.check("two", "second"), "Cases"), [f"again {self.kept}/build"])
+
+    def test_a_folder_whose_owner_id_went_to_another_person_is_used_again(self):
+        one = self.check("one", "first")
+        self.scripts(one, "Cases")
+        self.end(one)
+        # Process 1 is root's, and macOS hides when it started.
+        (self.kept / "owner").write_text("1 1798554854.693752\n")
+        self.assertEqual(self.scripts(self.check("two", "second"), "Cases"), [f"again {self.kept}/build"])
+
+    def test_a_folder_a_leftover_program_builds_in_is_not_taken(self):
+        one = self.check("one", "first")
+        self.scripts(one, "Cases")
+        self.kill(one)
+        with open(self.kept / "lock", "r+", encoding="utf-8") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            # Asked directly, since a script given this folder would wait 15 minutes for the lock.
+            two = self.checkout("two", "second")
+            given = subprocess.run(["python3", str(two / "folder.py"), str(self.kept), str(two / "note"), str(os.getpid())], check=True,
+                                   capture_output=True, text=True)
+        self.assertEqual(given.stdout.split()[-1], f"{self.kept}-2")
+
+    def test_a_leftover_script_leaves_the_folder_another_check_got(self):
+        one = self.check("one", "first")
+        self.scripts(one, "Cases")
+        before = (self.kept / "owner").read_text().strip()
+        self.kill(one)
+        self.scripts(self.check("two", "second"), "Cases")
+        held = files(self.kept / "src")
+        late = subprocess.run(["sh", str(one.app / "build.sh"), "--kept", str(self.kept), "Cases", str(one.out), before], env=self.env,
+                              check=False)
+        self.assertEqual((late.returncode, files(self.kept / "src")), (75, held))
+
+    def test_the_next_check_of_a_branch_gets_the_folder_with_its_build(self):
+        one, two = self.check("one", "first"), self.check("two", "second")
+        self.scripts(one, "Cases")
+        self.scripts(two, "Cases")
+        self.end(one)
+        self.end(two)
+        # The first folder comes first and the second was used last, so neither of those choices gives both branches their own.
+        self.assertEqual(self.scripts(self.check("two again", "second"), "Cases"), [])
+        self.assertEqual(self.scripts(self.check("one again", "first"), "Cases"), [])
+
+    def test_no_order_of_steps_breaks_the_rules(self):
+        chance = random.Random(SEED)
+        running, places, count = [], {}, 0
+        for step in range(70):
+            move = chance.choice(["start", "script", "script", "script", "end", "kill"])
+            with self.subTest(step=step, move=move, running=len(running)):
+                if move == "start" and len(running) < 5:
+                    count += 1
+                    # A few sources, so a check also meets a folder that holds what it needs.
+                    running.append(self.check(f"check{count}", f"source {chance.randrange(4)}"))
+                elif running and move == "script":
+                    check = chance.choice(running)
+                    new = check.pid not in places
+                    asked = self.scripts(check, *chance.choice([["Cases"], ["Other"], ["Cases", "Other"]]))
+                    owned = [path for path in self.folder.glob("kept*") if (path / "owner").read_text().startswith(f"{check.pid} ")]
+                    place = str(owned[0]) if owned else str(check.app)
+                    self.assertEqual(places.setdefault(check.pid, place), place, "the check moved")
+                    others = [places[other.pid] for other in running if other is not check and other.pid in places]
+                    self.assertNotIn(place, others, "two checks have one folder")
+                    if owned:
+                        self.assertLessEqual(len(asked), 1 if new else 0, "a check built again")
+                    else:
+                        self.assertEqual(len({other for other in others if "kept" in other}) if new else 3, 3, "a folder was free")
+                elif running and move in ("end", "kill"):
+                    check = running.pop(chance.randrange(len(running)))
+                    (self.end if move == "end" else self.kill)(check)
+                    places.pop(check.pid, None)
+                self.assertLessEqual(len(self.kept_folders()), 3)
+        self.assertGreater(count, 6)
+
+    def test_only_the_check_itself_is_the_check(self):
+        for words, expected in {
+            "sh scripts/proofs.sh": True, "/bin/sh -eu /tmp/check/proofs.sh R1": True, "sh -c scripts/proofs.sh": False,
+            "sh -ec scripts/proofs.sh": False, "sh proofs/cases/R1.sh proofs.sh": False, "vim scripts/proofs.sh": False, "": False,
+        }.items():
+            with self.subTest(words=words):
+                self.assertEqual(folders.runs_the_check(words.split()), expected)
 
 
 if __name__ == "__main__":

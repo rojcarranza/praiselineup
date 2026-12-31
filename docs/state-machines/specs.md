@@ -191,6 +191,7 @@ The names are the ones in the map files (`ios/PraiseLineup/.architecture.json` a
 `AwayDates` and `AwayFirstRead` cover no machine of the map files: they are the marks that say a person's away dates still wait to be sent, and that a phone has not read them yet.
 `ProgressMark`, in `proofs/tla/`, covers no machine of the app: it is a person's settings for a song, their progress mark (rule R20) and one other, which go to their other phones.
 `TaskSimulators`, in `proofs/tla/`, covers none either: it is the sharing of simulators between tasks on one Mac, in `ios/Tools/task_simulator.sh`.
+`ProofBuilds` covers none either: it is which kept build folder each proof check on one Mac gets, in `proofs/cases/app/build.sh` and `folder.py` ([ARCHITECTURE.md](../ARCHITECTURE.md#rules-to-prove)).
 
 The others have none, and unit tests pin their moves:
 

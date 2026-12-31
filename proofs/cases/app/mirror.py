@@ -34,6 +34,17 @@ def sources(checkout):
     return found
 
 
+def same(source, target):
+    return os.path.isfile(target) and filecmp.cmp(source, target, shallow=False)
+
+
+def differences(checkout, copy):
+    """How many files the copy lacks, has too many or holds with other bytes."""
+    wanted = sources(checkout)
+    held = {os.path.relpath(os.path.join(folder, name), copy) for folder, _, files in os.walk(copy) for name in files}
+    return len(held - wanted.keys()) + sum(not same(source, os.path.join(copy, relative)) for relative, source in wanted.items())
+
+
 def mirror(checkout, copy, stamp):
     def changing():
         # Before the change itself, so a mirror cut short never leaves the stamp beside other files.
@@ -59,7 +70,7 @@ def mirror(checkout, copy, stamp):
     for relative, source in wanted.items():
         target = os.path.join(copy, relative)
         os.makedirs(os.path.dirname(target), exist_ok=True)
-        if not (os.path.isfile(target) and filecmp.cmp(source, target, shallow=False)):
+        if not same(source, target):
             changing()
             shutil.copyfile(source, target)
 

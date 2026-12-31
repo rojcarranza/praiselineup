@@ -346,16 +346,18 @@ These files are plain ones the check writes itself, so it does not reach what ot
 A file the linked folders gain is built with them, so a new type it takes from a screen needs a stand-in in `proofs/cases/app/Sources/PraiseLineup/StandIns.swift`.
 `proofs/cases/app/build.sh` builds it, and in Claude Code's sandbox on a Mac it builds without Swift's own sandbox, since macOS starts none inside another.
 That sandbox also has to let commands write to the temporary folder macOS gives each person, which Swift's build and the app's saves use there; until it does, the check says so and names the folder ([SETUP-FROM-ZERO.md](SETUP-FROM-ZERO.md), section 5).
-The push check judges each commit in a new checkout, so `proofs/cases/app/build.sh` copies the sources by content into one folder kept on the computer and builds there, and Swift rebuilds only what changed.
+The push check judges each commit in a new checkout, so `proofs/cases/app/build.sh` copies the sources by content into a folder kept on the computer and builds there, and Swift rebuilds only what changed.
 One build makes every program, and while the copy holds what was built, a later script takes its program without asking Swift, which would make it wait its turn.
 A rule's script builds through `run.sh` or `build.sh`, never with `swift build` itself.
-The folder is `PL_PROOF_BUILD`, else `~/.cache/praiselineup/proof-build`, and checks take turns at it.
+The first folder is `PL_PROOF_BUILD`, else `~/.cache/praiselineup/proof-build`, and up to two more stand beside it with `-2` and `-3` at the end, about 1.3 GB each, so checks of different branches at the same time do not build over each other.
+`proofs/cases/app/folder.py` gives each check a folder of its own until its `scripts/proofs.sh` ends or is killed: a free one with the fewest files to change, else a new one, and a check that finds all three in use builds in its checkout to its end.
+[`ProofBuilds`](state-machines/ProofBuilds.tla) is the spec of that; run it with `python3 ios/Tools/check_specs.py ProofBuilds` after a change to `folder.py` or to how `build.sh` locks a folder.
 A new folder, another toolchain or SDK, a folder it may not write or a set `NEW_PROJECT_FRESH` builds from nothing, and so does a kept build that fails: the build of the checkout then judges the code.
 `scripts/proofs.sh` checks several rules at once, so two rules' cases may not use the same port, file or folder at the same time.
 A Lean proof or spec that passed is saved in the check's tools folder (`NEW_PROJECT_TOOLS`, else `~/.cache/new-project`) and reused while the files it reads, the tools, their settings and the script are unchanged, in the same clone; one whose inputs the script cannot list runs every time, as do all replays and cases.
 `--fresh`, or a set `CI`, reuses no saved proof.
 The whole proof check runs from nothing before every release ([RELEASE.md](RELEASE.md)).
-`python3 proofs/cases/app/test_build.py` checks the copy and the turns; run it after a change to either script.
+`python3 proofs/cases/app/test_build.py` checks the copy and the folders; run it after a change to a script there.
 R24's spec plays every order of timings, edits, saves and syncs of two phones, up to two timings on each phone and two edits in all, and `proofs/cases/R24.sh` ties it to the app: it builds the app's own timer, song page reading, store and sync for the Mac through the links in `proofs/cases/app/`, and plays the order that breaks the rule and its neighbours on two phones with a pretend server.
 The replay does not reach the lines of `SongPageHooks`, `SongPageSheets` and `SongChartPane` that call the timer and the store, which it repeats, or the server's own code.
 R30's spec plays every order of picking where a song goes, saving and deleting it, and up to five moves: a group left, a group joined, the server ending the sign-in, the person signing in again; with two groups the person leads and two songs.

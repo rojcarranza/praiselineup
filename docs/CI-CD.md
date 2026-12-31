@@ -52,7 +52,7 @@ flowchart TD
   The proof check reads the rules and pieces from the pushed commit (`NEW_PROJECT_PLAN`), so a committed `.gitattributes` cannot have the checkout hide a finished piece.
   The proof check builds the Lean proofs, runs the TLA+ specs of the finished rules and builds, for their cases, the app's store for the Mac (`proofs/cases/app/`), so a push takes a minute or more, and the first one on a computer also downloads Lean and the TLA+ tools.
   A Lean proof or spec that passed in this clone is reused while nothing it depends on has changed; the replays and cases always run, and `sh scripts/proofs.sh --fresh` runs everything ([ARCHITECTURE.md](ARCHITECTURE.md#rules-to-prove)).
-  The app's Mac build is kept between pushes ([ARCHITECTURE.md](ARCHITECTURE.md#rules-to-prove)); the first push on a computer, or after a tool update, builds it from nothing.
+  The app's Mac build is kept between pushes, in up to three folders so that pushes at the same time each have their own ([ARCHITECTURE.md](ARCHITECTURE.md#rules-to-prove)); the first push on a computer, the first one beside another, or one after a tool update builds it from nothing.
   It refuses a push when a file that build links, such as a new one in the app's `Store` or `Sync` folder, uses a type from a screen: add a stand-in for the type to `proofs/cases/app/Sources/PraiseLineup/StandIns.swift` ([ARCHITECTURE.md](ARCHITECTURE.md#rules-to-prove)).
   The earlier commits of a branch are not checked: a squash merge keeps the newest one's files alone.
   A fix branch cut from `release/X.Y` is judged against that release branch in place of `main`.
@@ -123,7 +123,7 @@ Tests of the scripts:
 - `python3 ios/Tools/test_check_lazy_lists.py`
 - `python3 ios/Tools/test_check_settings_reads.py`
 - `python3 ios/Tools/test_check_specs.py`
-- `python3 proofs/cases/app/test_build.py`, the kept proof build
+- `python3 proofs/cases/app/test_build.py`, the kept proof builds
 - `python3 ios/Tools/test_release.py`
 - `python3 ios/Tools/test_release_changelog.py`
 - `python3 ios/Tools/test_release_login.py`
