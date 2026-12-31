@@ -187,6 +187,77 @@ final class OpenGroupRecordTests: SyncTestCase {
         try await sendsParts(["Vocals", "Keys", "Drums"], engine)
     }
 
+    /// Intent: the parts list is saved whole, as the away days are, so a leader's change must keep what another leader changed since this
+    /// phone last read it. The change is made offline and goes after a restart of the app.
+    func testAChangeOfThePartsKeepsWhatAnotherLeaderChanged() async throws {
+        let theirs = [
+            ("added Bass", ["Vocals", "Keys", "Bass"]), ("took off Vocals", ["Keys"]), ("added Drums too", ["Vocals", "Keys", "Drums"]),
+        ]
+        let mine: [(name: String, lists: [[String]], result: ([String]) -> [String])] = [
+            ("add", [["Vocals", "Keys", "Drums"]], { $0.contains("Drums") ? $0 : $0 + ["Drums"] }),
+            ("edit", [["Vocals", "Piano"]], { $0.filter { $0 != "Keys" } + ["Piano"] }),
+            ("remove", [["Vocals"]], { $0.filter { $0 != "Keys" } }),
+            ("add Bass and take it off", [["Vocals", "Keys", "Bass"], ["Vocals", "Keys"]], { $0.filter { $0 != "Bass" } }),
+            ("take Vocals off and add it again", [["Keys"], ["Keys", "Vocals"]], { $0.filter { $0 != "Vocals" } + ["Vocals"] }),
+        ]
+        for there in theirs {
+            for here in mine {
+                let order = "\(here.name) here, another leader \(there.0)"
+                stubChurch()
+                serve([probe])
+                let folder = dir.appendingPathComponent(order, isDirectory: true)
+                let (before, _, first) = await device(at: folder)
+                await first.syncNow()
+                SyncStub.offline = true
+                for parts in here.lists { before.setParts(parts) }
+                await first.syncNow()
+                XCTAssertEqual(before.outbox, [.parts], order)
+                SyncStub.offline = false
+
+                var changed = probe
+                changed.parts = there.1
+                serve([changed])
+                let (store, _, engine) = await device(at: folder)
+                let sent = try takesParts()
+                await engine.syncNow()
+                XCTAssertEqual(sent() ?? there.1, here.result(there.1), order)
+                XCTAssertEqual(store.parts, here.result(there.1), order)
+                XCTAssertEqual(store.outbox, [], order)
+            }
+        }
+    }
+
+    /// The answer to a save of the parts was lost, and another leader changed the list. When the server took the save, sending it again under its
+    /// own key changes nothing; when it did not, their change stays beside this one.
+    func testPartsWhoseSaveWasNotAnsweredKeepWhatAnotherLeaderChanged() async throws {
+        let (store, _, engine) = await phone(probe)
+        store.setParts(["Vocals", "Keys", "Drums"])
+        SyncStub.routes["PUT churches/\(church)/parts"] = { _ in (503, #"{"error":true,"reason":"No answer"}"#) }
+        await engine.syncLight()
+        XCTAssertEqual(store.outbox, [.parts])
+        var changed = probe
+        changed.parts = ["Vocals", "Keys", "Bass"]
+        serve([changed])
+        let sent = try takesParts()
+        await engine.syncNow()
+        XCTAssertEqual(sent(), ["Vocals", "Keys", "Bass", "Drums"])
+        XCTAssertEqual(store.parts, ["Vocals", "Keys", "Bass", "Drums"])
+    }
+
+    /// From now on the server keeps the parts it is sent; the answer is the last list it took.
+    private func takesParts() throws -> () -> [String]? {
+        nonisolated(unsafe) var taken: [String]?
+        SyncStub.routes["PUT churches/\(church)/parts"] = { [self] body in
+            var changed = probe
+            changed.parts = (try! JSONSerialization.jsonObject(with: body) as! [String: [String]])["parts"]!
+            taken = changed.parts
+            SyncStub.routes["GET churches"] = { _ in (200, "[\(changed.json)]") }
+            SyncStub.routes["GET churches/\(church)"] = { _ in (200, changed.json) }
+            return (204, "")
+        }
+        return { taken }
+    }
+
     private func sendsParts(_ parts: [String], _ engine: SyncEngine) async throws {
         var changed = probe
         changed.parts = parts

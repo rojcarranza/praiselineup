@@ -1,8 +1,8 @@
 import Domain
 import Foundation
 
-/// Away dates (PLS-327) in the store: this person's own list, one for every group, which goes to the server whole; and for a leader
-/// the open group's members' lists, as the server last sent them, which the rota reads.
+/// Away dates (PLS-327) in the store: this person's own list, one for every group, which goes to the server whole, joined with what their
+/// other phones saved meanwhile; and for a leader the open group's members' lists, as the server last sent them, which the rota reads.
 extension Store {
     /// This person's away ranges, soonest first.
     var myAway: [AwayRange] { contentState.myAwayRanges }
@@ -16,7 +16,15 @@ extension Store {
         if case .ended = state.session { return }
         let kept = Array(Set(ranges.filter { !$0.hasEnded() })).sorted()
         let unread = awayNeverRead
-        mutate { $0.myAway = MyAway(userID: $0.account?.user.id, ranges: kept, unsent: $0.account != nil && !unread ? true : nil, unread: unread ? true : nil) }
+        let shown = myAway
+        mutate {
+            let waits = $0.myAway.unsent == true || $0.myAway.unread == true
+            let heard = waits ? $0.myAway.heard ?? [] : unread ? [] : shown
+            let isSignedIn = $0.account != nil
+            $0.myAway = MyAway(
+                userID: $0.account?.user.id, ranges: kept, unsent: isSignedIn && !unread ? true : nil, unread: unread ? true : nil,
+                heard: isSignedIn ? heard.counting(from: shown, to: kept) : nil)
+        }
         if isSynced { onOutboxChange?() }
     }
 
@@ -35,12 +43,28 @@ extension Store {
     /// What Settings and the sign-out question count as not sent: `waitingChangeCount`, and the away days that wait for the list to be read.
     var changesToSend: Int { waitingChangeCount + (contentState.myAway.unread == true && !myAway.isEmpty ? 1 : 0) }
 
+    /// Right before the unsent list goes, and at the first read: joins it with the one the server holds now, so a day marked or taken off on
+    /// another phone since this phone last read them stays so. Where that is the same list, nothing is left to send. In one step, so a phone
+    /// that stops here has either the days that wait or the joined list to send.
+    func joinMyAway(_ theirs: [AwayRange], for userID: UUID) {
+        guard myUserID == userID, awayUnsent || awayNeverRead else { return }
+        let theirs = theirs.sorted()
+        let joined = myAway.joined(with: theirs, from: state.myAway.heard ?? []).filter { !$0.hasEnded() }.sorted()
+        let isSent = joined == theirs.filter { !$0.hasEnded() }
+        mutate { $0.myAway = MyAway(userID: userID, ranges: isSent ? theirs : joined, unsent: isSent ? nil : true, heard: isSent ? nil : theirs) }
+    }
+
     /// The server took `sent` and keeps `kept`. A change made while it was on its way stays unsent, to go next.
-    func awaySent(_ sent: [AwayRange], kept: [AwayRange]) {
-        guard state.myAway.ranges == sent else { return }
+    func awaySent(_ sent: [AwayRange], kept: [AwayRange], by userID: UUID) {
+        guard myUserID == userID, awayUnsent else { return }
+        guard state.myAway.ranges == sent else {
+            mutate { $0.myAway.heard = sent }
+            return
+        }
         mutate {
             $0.myAway.ranges = kept.sorted()
             $0.myAway.unsent = nil
+            $0.myAway.heard = nil
         }
     }
 
@@ -48,6 +72,7 @@ extension Store {
     func awayRefused(because message: String) {
         mutate {
             $0.myAway.unsent = nil
+            $0.myAway.heard = nil
             $0.sync?.lastRefusal = message
         }
     }
@@ -56,15 +81,12 @@ extension Store {
     /// list was ever read join it, and the joined list goes to the server next.
     func adoptMyAway(_ ranges: [AwayRange], for userID: UUID) {
         guard myUserID == userID, !awayUnsent else { return }
-        let added = awayNeverRead ? myAway.filter { !$0.hasEnded() && !ranges.contains($0) } : []
-        guard added.isEmpty else {
-            // In one step, so a phone that stops here has either the days that wait or the joined list to send.
-            mutate { $0.myAway = MyAway(userID: userID, ranges: (ranges.filter { !$0.hasEnded() } + added).sorted(), unsent: true) }
-            onOutboxChange?()
-            return
+        if awayNeverRead {
+            joinMyAway(ranges, for: userID)
+            if awayUnsent { onOutboxChange?() }
+        } else if ranges.sorted() != myAway {
+            mutate { $0.myAway = MyAway(userID: userID, ranges: ranges.sorted()) }
         }
-        guard awayNeverRead || ranges.sorted() != myAway else { return }
-        mutate { $0.myAway = MyAway(userID: userID, ranges: ranges.sorted()) }
     }
 
     /// For a leader: the open group's members' ranges, as the server just sent them.

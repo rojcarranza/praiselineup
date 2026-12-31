@@ -48,8 +48,12 @@ struct Player {
     /// Lets every phone hear, send and read all it can, and looks at both groups on each.
     private func settle(_ order: Order) async -> Broken? {
         let phones = order.phones
+        for g in Server.now.groups.indices { Server.now.setBlocked(false, g) }
         for phone in phones {
             await phone.hear()
+            await phone.hearOfLeaving()
+            if let broken = order.facts.broken(on: phones) { return broken }
+            phone.leads = nil
             Server.now.offline.remove(phone.person)
             Server.now.losesAnswerOf.remove(phone.person)
             if !phone.isSignedIn { await phone.signIn(as: phone.person) }

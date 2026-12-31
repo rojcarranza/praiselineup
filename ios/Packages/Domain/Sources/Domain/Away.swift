@@ -83,11 +83,15 @@ public struct MyAway: Codable, Equatable, Sendable {
     /// Holds only days added here before the server's list was ever read. The server takes a list whole, so these are never sent alone:
     /// they join its days at the first read. Never set together with `unsent`.
     public var unread: Bool?
+    /// While a change waits: the list the changes are counted from (`counting(from:to:)`), so what they added and took off is known when they
+    /// go. Nil on a list an older version left unsent, which then only adds days.
+    public var heard: [AwayRange]?
 
-    public init(userID: UUID? = nil, ranges: [AwayRange] = [], unsent: Bool? = nil, unread: Bool? = nil) {
+    public init(userID: UUID? = nil, ranges: [AwayRange] = [], unsent: Bool? = nil, unread: Bool? = nil, heard: [AwayRange]? = nil) {
         self.userID = userID
         self.ranges = ranges
         self.unsent = unsent
         self.unread = unread
+        self.heard = heard
     }
 }

@@ -157,6 +157,27 @@ final class JoinDuringSyncTests: XCTestCase {
         XCTAssertEqual(names, ["Praise Church"])
     }
 
+    /// Intent: "a late answer to a leave must not remove a group the person was taken out of and rejoined meanwhile". They are in it
+    /// again with the code, or a leader added them and the list of groups brought it.
+    func testALateAnswerToALeaveLeavesAGroupTheyAreInAgain() async {
+        let both = StubServer.routes[list]
+        StubServer.routes["POST invites/N3WL1F/accept"] = (200, group(newLife, "New Life", kind: "church", role: "church_admin"))
+        for joinsHere in [true, false] {
+            let leaving = await holding(leave) { _ = await self.account.leaveChurch() }
+            StubServer.routes[list] = (200, "[\(group(praise, "Praise Church", kind: "church", role: "church_admin"))]")
+            await account.refreshGroups()
+            XCTAssertEqual(names, ["Praise Church"], "a leader took her out")
+            StubServer.routes[list] = both
+            if joinsHere { _ = await account.join(code: "N3W-L1F") } else { await account.refreshGroups() }
+            XCTAssertEqual(names, ["New Life", "Praise Church"])
+
+            StubServer.release(leave)
+            await leaving.value
+            XCTAssertEqual(names, ["New Life", "Praise Church"], joinsHere ? "she joined again since" : "a leader added her again since")
+            store.open(group: UUID(uuidString: newLife)!)
+        }
+    }
+
     /// #1391 for the list the app asks for as it opens: she leaves the open group before that list comes.
     func testAGroupLeftDuringTheLaunchRefreshStaysAway() async {
         let restore = await holding(list) { await self.account.restore() }

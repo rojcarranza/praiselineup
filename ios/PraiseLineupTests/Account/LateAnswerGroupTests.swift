@@ -269,7 +269,8 @@ final class LateAnswerGroupTests: XCTestCase {
                 await asking.value
 
                 var at = order.last!.at
-                if ask.riverside == nil { at.lose(Self.riverside) }
+                // Taken out and joined again since, she is in it now, whatever the leave she asked for before says.
+                if ask.riverside == nil, at.kept(Self.riverside) { at.lose(Self.riverside) }
                 let title = "\(ask.name), \(request.replacing(Self.riverside.path, with: "Riverside")) held, \(order.map(\.move.rawValue)): "
                 let open = Self.churches.first { $0.uuid == store.account?.church?.id }
                 if open?.id != at.open?.id { faults.append(title + "Anna has \(at.open?.name ?? "no church") open, the phone \(open?.name ?? "none")") }
@@ -291,7 +292,10 @@ final class LateAnswerGroupTests: XCTestCase {
     private static let people: [Ask] = [
         Ask(
             name: "add a person", requests: ["POST \(riverside.path)/people"],
-            answers: ["POST \(riverside.path)/people": (200, person("Noor Bakker", id: "4E0D0099-4019-42AF-B2B2-5CA463ED2D9A"))],
+            answers: [
+                "GET \(riverside.path)/people": (200, "[\(person("Maya Jansen", id: maya))]"),
+                "POST \(riverside.path)/people": (200, person("Noor Bakker", id: "4E0D0099-4019-42AF-B2B2-5CA463ED2D9A")),
+            ],
             riverside: Shown(riverside) { $0.withoutApp = ["Maya Jansen", "Noor Bakker"] }
         ) { await $0.addPerson(named: "Noor Bakker") },
         Ask(

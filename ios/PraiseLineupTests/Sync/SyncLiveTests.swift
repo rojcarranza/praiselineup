@@ -11,7 +11,8 @@
 // and a leader's setlist, tempo, note and parts reaching the server after another leader removed what they name, and, in
 // `SyncLiveTests+CatalogKeys`, a licensed song's key keeping its chords when the owner corrects its name while the key is on its way, which
 // needs an owner's id too, and, in `SyncLiveTests+SongSettings`, one setting of a song and one word of an event changed on a phone that has
-// not read the newer others leaving those on the server; skipped when no local server is named or it is unreachable; it never uses the
+// not read the newer others leaving those on the server, and, in `SyncLiveTests+SharedLists`, away days, parts and a person without the app
+// changed on two phones all staying, and a post reported while out of the group showing again after joining again; skipped when no local server is named or it is unreachable; it never uses the
 // shared test server)
 
 import PencilKit

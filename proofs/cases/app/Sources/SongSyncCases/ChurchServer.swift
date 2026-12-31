@@ -103,6 +103,7 @@ final class ChurchServer {
         if offline.contains(person) { return .lost }
         let church = "churches/\(Self.church)"
         let date = "\(church)/sundays/\(Self.date)"
+        let record: [String: Any] = ["id": Self.church, "name": "Church", "role": "church_admin", "country": "NL", "parts": parts]
         func take(_ row: String?, _ change: () -> Void) {
             guard let saveKey else { fatalError("\(request) says no key") }
             guard saveKeys.insert(saveKey).inserted else { return }
@@ -114,7 +115,8 @@ final class ChurchServer {
         case "GET me": return .body(user(person))
         case "GET churches":
             let hope = hopeSongs != nil && person == "A" ? [["id": Self.hope, "name": "Hope", "role": "church_admin", "country": "NL"]] : []
-            return .body([["id": Self.church, "name": "Church", "role": "church_admin", "country": "NL", "parts": parts]] + hope)
+            return .body([record] + hope)
+        case "GET \(church)": return .body(record)
         case "GET churches/\(Self.hope)/members":
             return .body([["userID": Self.people["A"]!, "displayName": "A", "role": "church_admin", "teamIDs": [Self.hopeTeam]] as [String: Any]])
         case "GET churches/\(Self.hope)/teams":

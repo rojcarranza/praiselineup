@@ -501,6 +501,7 @@ final class AccountModel {
         let asked = reads.ask()
         let churches: [GroupDTO] = try await client.value(.get, "churches")
         guard reads.keep(.groups, asked: asked) else { return nil }
+        for church in churches where held(church.id) == nil { reads.keep(.joined(church.id), asked: asked) }
         // A group they changed, or that was read by itself, since this list left has the newer record on the phone (#1536).
         return churches.map { reads.keep(.record($0.id), asked: asked) ? $0 : held($0.id)?.church ?? $0 }
     }
@@ -662,9 +663,10 @@ final class AccountModel {
         await perform {
             try await self.confirmAge()
             let church: GroupDTO = try await self.client.value(.post, "invites/\(Self.plain(code))/accept")
-            self.reads.changed(.groups, .record(church.id))
+            self.reads.changed(.groups, .record(church.id), .joined(church.id))
             // A group this person is already in keeps its card as it was; one they join now gets the Getting started card.
             if !self.store.groups.contains(where: { $0.id == church.id }) { self.store.enrollGuide(group: church.id) }
+            self.store.rejoined(church.id)
             try await self.load(church)
         }
     }
@@ -802,11 +804,16 @@ final class AccountModel {
     // The server's answer goes to the group it was asked for, never to whichever group is open when it lands.
 
     /// Adds someone who serves without the app. They show in the assign chips at once; nobody is told, since they have no app.
+    /// The server makes a person for every add it gets, and an add whose answer was lost goes again from the sheet, so its list is read first:
+    /// whoever is on it under that name is the one.
     @discardableResult
     func addPerson(named name: String) async -> Bool {
         guard let church = snapshot?.church else { return false }
         return await perform {
-            let dto: PersonDTO = try await self.client.value(.post, "churches/\(church.id.uuidString)/people", body: PersonBody(displayName: name))
+            let path = "churches/\(church.id.uuidString)/people"
+            let listed: [PersonDTO] = try await self.client.value(.get, path)
+            let there = listed.first { $0.userID == nil && $0.deletedAt == nil && $0.displayName.localizedCaseInsensitiveCompare(name) == .orderedSame }
+            let dto: PersonDTO = if let there { there } else { try await self.client.value(.post, path, body: PersonBody(displayName: name)) }
             self.reads.changed(.people(church.id))
             self.store.inGroup(church.id) { $0.applyPerson(dto) }
         }
@@ -847,14 +854,16 @@ final class AccountModel {
     }
 
     /// Leaves a group (the open one unless `id` names another). The only admin of a group with other people must hand it over first (the server says so); the last person may leave and the server then deletes the group.
-    /// The group's songs, dates and feed leave this phone; this person's own songs stay.
+    /// The group's songs, dates and feed leave this phone; this person's own songs stay. Taken out of it and back in before the answer came, they
+    /// are in it now, so that late answer takes nothing off.
     @discardableResult
     func leaveChurch(_ id: UUID? = nil) async -> Bool {
         guard let id = id ?? snapshot?.church?.id else { return false }
         return await perform {
+            let asked = self.reads.ask()
             try await self.client.run(.post, "churches/\(id.uuidString)/leave")
             self.reads.changed(.groups)
-            self.store.removeGroup(id)
+            if self.reads.keep(.joined(id), asked: asked) { self.store.removeGroup(id) }
         }
     }
 

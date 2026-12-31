@@ -4,27 +4,31 @@ extension Server {
     package struct Answer {
         package var status = 200, body: Any = [String: Any]()
         static func refused(_ status: Int, _ reason: String = "Not Found") -> Answer {
-            let codes = [400: "invalid", 401: "signedOut", 403: "notAllowed", 404: "notFound", 409: "conflict"]
+            let codes = [400: "invalid", 401: "signedOut", 403: "notAllowed", 404: "notFound", 409: "conflict", 412: "invalid"]
             return Answer(status: status, body: ["error": true, "reason": reason, "code": codes[status]!])
         }
         static var notALeader: Answer { refused(403, "Your role cannot do this") }
+        static var blocked: Answer { Answer(status: 403, body: ["error": true, "code": "groupBlocked", "reason": "church blocked"]) }
         static var done: Answer { Answer(status: 204) }
     }
 
-    /// Whether a request saves or reads a group's rows; nil for a sign-in, an invite or anything else.
+    /// Whether a request saves or reads what an order plays, or leaves a group; nil for a sign-in, an invite or anything else.
     static func kind(of request: String) -> Request? {
-        guard request.contains("churches/"), !request.contains("/invites"), !request.hasSuffix("/leave") else { return nil }
+        if request.hasSuffix("/leave") { return .leaving }
+        if ["PUT blocks/", "DELETE blocks/", "PUT me/away"].contains(where: request.hasPrefix) { return .saving }
+        guard request.contains("churches/"), !request.contains("/invites") else { return nil }
         if !request.hasPrefix("GET ") { return .saving }
         return ["/changes", "/posts", "/sundays", "/events"].contains { request.hasSuffix($0) } ? .reading : nil
     }
 
     /// The person who asks and the server's answer; nil when the request never reaches it.
-    func hear(_ request: String, since: String?, saveKey: String?, token: String, _ body: [String: Any]) -> (String, Answer)? {
+    func hear(_ request: String, _ query: [String: String], saveKey: String?, token: String, _ body: [String: Any]) -> (String, Answer)? {
         isSkipped = false
-        guard let (person, answer) = reach(request, since: since, saveKey: saveKey, token: token, body) else { return nil }
+        guard let (person, answer) = reach(request, query, saveKey: saveKey, token: token, body) else { return nil }
         if let record = Self.record {
             var line: [String: Any] = ["request": request, "token": token, "body": body, "status": answer.status, "answer": answer.body]
-            line["since"] = since
+            line["since"] = query["since"]
+            line["run"] = query["run"]
             line["saveKey"] = saveKey
             if isSkipped { line["skipped"] = true }
             record.add(line)
@@ -32,7 +36,7 @@ extension Server {
         return (person, answer)
     }
 
-    private func reach(_ request: String, since: String?, saveKey: String?, token: String, _ body: [String: Any]) -> (String, Answer)? {
+    private func reach(_ request: String, _ query: [String: String], saveKey: String?, token: String, _ body: [String: Any]) -> (String, Answer)? {
         if request == "POST auth/test" {
             let name = body["appleUserID"] as! String
             guard !offline.contains(name) else { return nil }
@@ -40,11 +44,11 @@ extension Server {
         }
         guard let person = person(of: token) else { return ("", .refused(401, "Unauthorized")) }
         guard !offline.contains(person) else { return nil }
-        return (person, answer(request, since: since, saveKey: saveKey, from: person, token: token, body))
+        return (person, answer(request, query, saveKey: saveKey, from: person, token: token, body))
     }
 
     private func answer(
-        _ request: String, since: String?, saveKey: String?, from person: String, token: String, _ body: [String: Any]
+        _ request: String, _ query: [String: String], saveKey: String?, from person: String, token: String, _ body: [String: Any]
     ) -> Answer {
         let path = request.split(separator: " ")[1].split(separator: "/").map(String.init)
         let method = String(request.prefix { $0 != " " })
@@ -57,6 +61,7 @@ extension Server {
             endSignIn(token)
             return .done
         case "GET churches":
+            readOwn[person, default: [:]]["groups"] = changes
             return Answer(
                 body: groups.filter { $0.member(person) != nil }.sorted { $0.member(person)!.joined < $1.member(person)!.joined }.map {
                     church($0, for: person)
@@ -64,12 +69,14 @@ extension Server {
         default: break
         }
         if method == "POST", path.first == "invites", path.last == "accept" {
-            guard let g = groups.firstIndex(where: { $0.invites.contains { $0.code == path[1] } }) else {
+            guard let g = groups.firstIndex(where: { !$0.isBlocked && $0.invites.contains { $0.code == path[1] } }) else {
                 return .refused(404, "Invite not found or expired")
             }
             takeIn(person, g, by: path[1])
+            readOwn[person, default: [:]]["groups"] = changes
             return Answer(body: church(groups[g], for: person))
         }
+        if let own = answerOwn(method, path, person, body) { return own }
         guard path.first == "churches", path.count > 1 else {
             // The songs the owner licenses are left out: a server that does not know them answers so.
             if request == "GET catalog-songs" { return .refused(404) }
@@ -78,16 +85,25 @@ extension Server {
         }
         guard let g = groups.firstIndex(where: { $0.id == path[1] && $0.member(person) != nil }) else { return .refused(404) }
         let rest = Array(path.dropFirst(2))
-        if method == "GET" { return read(rest, g, since: since, person) }
+        if groups[g].isBlocked, rest != ["leave"] { return .blocked }
+        if method == "GET" { return readShared(rest, g, person) ?? read(rest, g, since: query["since"], person) }
+        if rest.last == "live" {
+            guard groups[g].leads(person) else { return .notALeader }
+            guard let i = index(.date, rest[1], g) else { return .refused(404) }
+            return saveLive(method, i, g, person, token: token, run: query["run"], body)
+        }
         let key = saveKey.map { "\(person) \(g) \($0)" }
         isTakenBefore = key.map(saveKeys.contains) ?? false
         let answer = save(method, rest, g, person, body)
         if let key, answer.status < 400 { saveKeys.insert(key) }
         // A read counts only when it was asked for after the phone's own last save was answered.
-        let kinds: [String: [String]] = ["songs": ["song"], "sundays": ["date", "ready"], "events": ["event"], "teams": ["post"], "posts": ["post"]]
+        let kinds: [String: [String]] = [
+            "songs": ["song"], "sundays": ["date", "ready"], "events": ["event"], "teams": ["post"], "posts": ["post", "reports"],
+            "reports": ["post", "reports"], "people": ["people", "date"], "parts": ["parts"],
+        ]
         for what in kinds[rest.first ?? ""] ?? [] {
             unread(person, g, what)
-            if what != "post", isReadAfter(answer.status, method, rest) { reads(person, g, what) }
+            if ["song", "date", "ready", "event"].contains(what), isReadAfter(answer.status, method, rest) { reads(person, g, what) }
         }
         return answer
     }
@@ -109,11 +125,12 @@ extension Server {
             "libraryLooks": [Any](),
         ]
     }
-    private func church(_ group: Group, for person: String) -> [String: Any] {
+    func church(_ group: Group, for person: String) -> [String: Any] {
         let member = group.member(person)!
+        for g in groups.indices where groups[g].id == group.id { reads(person, g, "parts") }
         return [
             "id": group.id, "name": group.name, "role": member.role, "country": "NL", "kind": "church", "icon": "church", "color": member.color,
-            "blocked": false, "parts": ["Leader", "Acoustic guitar", "Keys", "Drums", "Bass", "Vocals"],
+            "blocked": group.isBlocked, "parts": group.parts,
         ]
     }
 
@@ -136,8 +153,8 @@ extension Server {
                 body: [["id": group.team, "name": "Band", "archived": false, "memberIDs": group.members.map { Self.people[$0.name]! }] as [String: Any]])
         case ["changes"]:
             // A full round takes only the songs of a closed group from this answer, but asks for its events and dates right after. The ready
-            // marks of a closed group are on no screen.
-            for what in ["song", "date", "event"] + (open ? ["ready"] : []) { reads(person, g, what) }
+            // marks and the people without the app of a closed group are on no screen.
+            for what in ["song", "date", "event"] + (open ? ["ready", "people"] : []) { reads(person, g, what) }
             return Answer(body: changed(since: since.flatMap { Self.count(at: $0) } ?? -1, g, for: person))
         case ["sundays"]:
             if !open { reads(person, g, "date") }
@@ -150,7 +167,7 @@ extension Server {
                 body: group.held(.event, by: person).sorted { Self.time($0, "startsAt") < Self.time($1, "startsAt") }.map { json($0, g, for: person) })
         case ["teams", group.team, "posts"]:
             reads(person, g, "post")
-            let newest = group.held(.post, by: person).reversed().map { json($0, g, for: person) }
+            let newest = feed(in: g, for: person).reversed().map { json($0, g, for: person) }
             return Answer(body: newest.filter { $0["pinned"] as! Bool } + newest.filter { !($0["pinned"] as! Bool) })
         case _ where path.count == 2 && ["sundays", "songs"].contains(path[0]):
             let kind: Kind = path[0] == "songs" ? .song : .date
@@ -200,12 +217,20 @@ extension Server {
         }
         return [
             "serverTime": Self.iso(changes), "songs": rows(.song, after: after), "sundays": rows(.date, after: readAfter) + (hasLed ? hidden : []),
-            "events": rows(.event, after: after), "prefs": [Any](), "starterPrefs": [Any](), "notes": [Any](), "people": [Any](), "readyMarks": marks,
+            "events": rows(.event, after: after), "prefs": [Any](), "starterPrefs": [Any](), "notes": [Any](),
+            "people": group.guests.filter { $0.changed > after }.map(json), "readyMarks": marks,
         ]
     }
 
     private func json(_ invite: Invite, _ group: Group) -> [String: Any] {
         ["expiresAt": "2036-11-06T08:51:17Z", "code": invite.code, "role": invite.role, "usedCount": invite.used, "teamID": group.team]
+    }
+
+    /// The posts this person reads: none of somebody they blocked, and none they reported.
+    package func feed(in g: Int, for person: String) -> [Row] {
+        groups[g].held(.post, by: person).filter { post in
+            mine[person]?.blocked.contains(post.author) != true && !post.reports.contains { $0.by == person }
+        }
     }
 
     // MARK: Saves
@@ -221,7 +246,11 @@ extension Server {
         case "songs": return saveSong(method, path, g, person, body)
         case "sundays": return saveDate(method, path, g, person, body)
         case "events": return saveEvent(method, path, g, person, body)
+        case "posts" where path.last == "report": return report(path[1], g, person)
         case "teams", "posts": return savePost(method, path, g, person, body)
+        case "parts": return saveParts(g, person, body)
+        case "people": return saveGuest(method, path, g, person, body)
+        case "reports": return resolve(path[1], g, person)
         default: fatalError("the pretend server has no answer to \(method) \(path)")
         }
     }
@@ -304,7 +333,12 @@ extension Server {
         guard groups[g].leads(person) || groups[g].rows[i].author == person else {
             return .refused(403, "Only the author or a leader can remove this post")
         }
-        change(i, in: g, by: person) { $0.gone = true }
+        change(i, in: g, by: person) {
+            $0.gone = true
+            $0.words["body"] = ""
+            for r in $0.reports.indices { $0.reports[r].isOpen = false }
+        }
+        if !groups[g].rows[i].reports.isEmpty { groups[g].reportsChanged = changes }
         return .done
     }
 
@@ -318,6 +352,8 @@ extension Server {
         switch row.kind {
         case .song: json.merge(["version": row.version, "starter": false, "createdAt": Self.iso(0)]) { $1 }
         case .event: if row.gone { json.merge(["title": "", "place": "", "note": ""]) { $1 } }
+        case .parts: json = ["id": row.id, "parts": row.parts]
+        case .mine: fatalError("no answer lists \(row.kind)")
         case .post:
             json["updatedAt"] = nil
             json.merge([
@@ -328,8 +364,14 @@ extension Server {
         case .date:
             let setlist = reads(row, g, person)
             json.merge([
-                "teamID": groups[g].team, "title": "", "cantMake": false, "scriptNote": setlist.scriptNote, "notes": setlist.link,
-                "roles": row.roles.map { ["userID": Self.people[$0.person]!, "roleName": $0.part] },
+                "teamID": groups[g].team, "title": "", "scriptNote": setlist.scriptNote, "notes": setlist.link,
+                "cantMake": row.cantMake.contains(person),
+                "roles": row.roles.map { role -> [String: Any] in
+                    guard let guest = groups[g].guests.first(where: { $0.id == role.person }) else {
+                        return ["userID": Self.people[role.person]!, "roleName": role.part]
+                    }
+                    return ["personID": guest.id, "personName": guest.name, "roleName": role.part]
+                },
                 "songs": setlist.songs.enumerated().map { songJSON($1, at: $0) },
             ]) { $1 }
             if row.seen { json["firstPublishedAt"] = "2026-10-30T10:56:00Z" }

@@ -24,6 +24,12 @@ final class Phone {
     var editor: (opening: SongEditorOpening, draft: SongEditorDraft)?
     /// A round whose answer is held back.
     private(set) var round: Task<Void, Never>?
+    /// A leave whose answer is held back.
+    private(set) var leaving: Task<Void, Never>?
+    /// The date and run of stage mode this phone leads now.
+    var leads: (date: String, run: LiveRun)?
+    /// The name of a person without the app whose add failed, and the group of the page it stands on.
+    var unanswered: (name: String, group: Int)?
     /// The rounds that apps closed since were in, each with the answer it still waits for.
     private var dropped: [(answer: Server.Held, round: Task<Void, Never>)] = []
     /// What Settings said the server did not take, by group, until the facts have read it: the next round that ends well takes the line away.
@@ -80,6 +86,35 @@ final class Phone {
         let engine = engine
         let person = person
         server.holds[person] = request
+        round = await untilHeld { [self] in
+            await engine.syncLight()
+            ended(engine, for: person)
+        }
+        server.holds[person] = nil
+        if server.held[person] == nil { round = nil }
+    }
+
+    /// Leaves the group that is open: the server has taken it, and its answer is held back.
+    func leaveHeld() async {
+        editor = nil
+        let account = account
+        Server.now.holds[person] = .leaving
+        leaving = await untilHeld { await account.leaveChurch() }
+    }
+
+    func hearOfLeaving() async {
+        guard let leaving else { return }
+        Server.now.held.removeValue(forKey: leavingAnswer)?.hear()
+        await leaving.value
+        self.leaving = nil
+    }
+    private var leavingAnswer: String { "\(person) leaving" }
+
+    /// Starts work and comes back once an answer to this person is held back, or once the work ends without one.
+    private func untilHeld(_ work: @escaping @MainActor () async -> Void) async -> Task<Void, Never>? {
+        let server = Server.now
+        let person = person
+        var task: Task<Void, Never>?
         await withCheckedContinuation { (stopped: CheckedContinuation<Void, Never>) in
             var waiting: CheckedContinuation<Void, Never>? = stopped
             func stop() {
@@ -87,21 +122,24 @@ final class Phone {
                 waiting = nil
             }
             server.onHold = { if $0 == person { stop() } }
-            round = Task {
-                await engine.syncLight()
-                ended(engine, for: person)
+            task = Task {
+                await work()
                 stop()
             }
         }
         server.onHold = nil
-        server.holds[person] = nil
-        if server.held[person] == nil { round = nil }
+        return task
     }
 
     /// The held answer reaches the phone, and the round goes on.
-    func hear() async {
+    func hear() async { await end { $0.hear() } }
+
+    /// The connection breaks with the answer still on its way.
+    func hearNothing() async { await end { $0.lose() } }
+
+    private func end(_ answer: (Server.Held) -> Void) async {
         guard let round else { return }
-        Server.now.held.removeValue(forKey: person)?.hear()
+        Server.now.held.removeValue(forKey: person).map(answer)
         await round.value
         self.round = nil
         guard owesRound else { return }
@@ -113,7 +151,7 @@ final class Phone {
     func reopen() async {
         drop()
         (store, account, engine) = Self.app(at: folder, signIn)
-        editor = nil
+        (editor, leads, unanswered) = (nil, nil, nil)
         await account.restore()
         await sync(full: true)
     }
@@ -121,6 +159,8 @@ final class Phone {
     /// Lets go of a held answer for good. Its round belongs to an app that is no longer there, so it stands still until the order is over.
     private func drop() {
         if let answer = Server.now.held.removeValue(forKey: person), let round { dropped.append((answer, round)) }
+        if let answer = Server.now.held.removeValue(forKey: leavingAnswer), let leaving { dropped.append((answer, leaving)) }
+        leaving = nil
         Server.now.roundEnded(of: person, well: false)
         (round, owesRound) = (nil, false)
     }
@@ -139,7 +179,7 @@ final class Phone {
 
     /// Groups, then the other group (RootView syncs once it is open).
     func switchGroup() async {
-        editor = nil
+        (editor, unanswered) = (nil, nil)
         await account.open(group: store.groups.first { !$0.isOpen }!.id)
         await sync(full: true)
     }
@@ -160,9 +200,12 @@ final class Phone {
         editor = nil
         await account.signOut(keepingSongs ? .keepSongs : .erase)
         if round != nil { await hear() }
+        await hearOfLeaving()
+        unanswered = nil
     }
 
     func signIn(as person: String) async {
+        await hearOfLeaving()
         self.person = person
         await account.signInForTest(id: person, name: person)
         await sync(full: true)

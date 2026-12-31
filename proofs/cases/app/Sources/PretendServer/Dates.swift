@@ -4,10 +4,10 @@ import Foundation
 extension Server {
     func saveDate(_ method: String, _ path: [String], _ g: Int, _ person: String, _ body: [String: Any]) -> Answer {
         let leads = groups[g].leads(person)
-        // PUT sundays/{date}/songs/{song}/tempo and the ready marks are everybody's; the rest is a leader's.
+        // PUT sundays/{date}/songs/{song}/tempo, the ready marks and can't make it are everybody's; the rest is a leader's.
         let verb = path.count > 2 ? path.last! : ""
         let isReady = verb == "ready" || path.count > 3 && path[2] == "ready"
-        guard leads || verb == "tempo" || isReady else { return .notALeader }
+        guard leads || verb == "tempo" || verb == "unavailable" || isReady else { return .notALeader }
         if method == "POST", path.count == 1 {
             var words: Words = ["place": "", "kind": "service", "sets": [AnyHashable]()]
             for name in ["serviceAt", "place", "kind", "sets"] { if let value = body[name] as? AnyHashable { words[name] = value } }
@@ -20,6 +20,7 @@ extension Server {
         }
         guard let i = index(.date, path[1], g), leads || groups[g].rows[i].seen else { return .refused(404) }
         let row = groups[g].rows[i]
+        if verb == "unavailable" { return saveCantMake(method, i, g, person) }
         let isOneSong = verb == "tempo" || verb == "key"
         isSkipped = isTakenBefore
         if isTakenBefore, !isOneSong { return answer(i, g, for: person) }
@@ -45,9 +46,12 @@ extension Server {
         case ("PUT", "songs"): return saveSetlist(i, g, person, body)
         case ("PUT", "roles"):
             let roles = (body["roles"] as! [[String: Any]]).map { role in
-                (Self.people.first { $0.value == role["userID"] as? String }?.key ?? "", role["roleName"] as! String)
+                ((role["userID"] as? String).map { Self.name(of: $0) ?? "" } ?? role["personID"] as? String ?? "", role["roleName"] as! String)
             }
-            guard roles.allSatisfy({ groups[g].member($0.0) != nil }) else { return .refused(404, "Someone on this list is not in the group") }
+            guard !groups[g].guests.contains(where: { guest in guest.member != nil && !guest.gone && roles.contains { $0.0 == guest.id } }) else {
+                return .refused(400, "That person is linked to a member; assign the member")
+            }
+            guard roles.allSatisfy({ groups[g].serves($0.0) }) else { return .refused(404, "Someone on this list is not in the group") }
             change(i, in: g, by: person) { $0.roles = roles }
         case ("POST", "publish"):
             change(i, in: g, by: person, part: .publish) { ($0.copy, $0.seen) = (nil, true) }

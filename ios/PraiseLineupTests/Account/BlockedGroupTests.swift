@@ -62,6 +62,59 @@ final class BlockedGroupTests: SyncTestCase {
         XCTAssertEqual(store.outbox, [], "once the owner unblocks it, the held change goes up")
     }
 
+    /// Intent: "the owner blocks the group while a can't-make-it notice waits: the phone keeps the mark, and the leaders get the notice
+    /// once the block ends"; the same for one taken back, and for a group that is not open.
+    func testACantMakeItNoticeWaitsForTheEndOfABlock() async throws {
+        let path = "churches/\(church)/sundays/\(sunday)/unavailable"
+        for (says, isOpen) in [(true, true), (true, false), (false, true), (false, false)] {
+            let order = "\(says ? "can't make it" : "can make it after all"), the group \(isOpen ? "open" : "closed")"
+            stubChurch(role: "member")
+            for method in ["PUT", "DELETE"] { SyncStub.routes["\(method) \(path)"] = { _ in (204, "") } }
+            let (store, account, engine) = await device(at: dir.appendingPathComponent(order, isDirectory: true))
+            await engine.syncNow()
+            let date = try XCTUnwrap(store.services.first { $0.id == sunday })
+            if !says {
+                store.setCantMake(true, for: date)
+                await engine.syncNow()
+            }
+            for method in ["PUT", "DELETE"] { SyncStub.routes["\(method) \(path)"] = blockedAnswer }
+            store.setCantMake(says, for: date)
+            if !isOpen { try await openABand(store, account) }
+            await engine.syncNow()
+            let group = try XCTUnwrap(UUID(uuidString: church))
+            XCTAssertEqual(store.inGroup(group) { $0.state.cantMake(self.sunday) }, says, "\(order): the mark stays")
+            XCTAssertEqual(store.inGroup(group) { $0.outbox }, [.cantMake(sunday)], "\(order): and the notice waits")
+
+            nonisolated(unsafe) var taken: [String] = []
+            for method in ["PUT", "DELETE"] {
+                SyncStub.routes["\(method) \(path)"] = { _ in
+                    taken.append(method)
+                    return (204, "")
+                }
+            }
+            await engine.syncNow()
+            await engine.syncNow()
+            XCTAssertEqual(taken, [says ? "PUT" : "DELETE"], "\(order): the leaders get it once the block ends")
+            XCTAssertEqual(store.inGroup(group) { $0.state.cantMake(self.sunday) }, says, "\(order): and the mark still stands")
+        }
+    }
+
+    /// Intent: a leader who leaves stage mode while the owner blocks the group still ends the set for the team, once the block ends.
+    func testTheEndOfALiveSetWaitsForTheEndOfABlock() async {
+        let route = "DELETE churches/\(church)/sundays/\(sunday)/live"
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        SyncStub.routes[route] = blockedAnswer
+        store.enqueue(.liveEnd(sunday, run: "evening"))
+        await engine.syncNow()
+        XCTAssertEqual(store.outbox, [.liveEnd(sunday, run: "evening")], "the end waits")
+
+        SyncStub.routes[route] = { _ in (204, "") }
+        let sent = await requests { await engine.syncNow() }
+        XCTAssertEqual(sent.filter { $0 == route }.count, 1, "the set ends once the block does")
+        XCTAssertEqual(store.outbox, [])
+    }
+
     func testAGroupTheListSaysIsBlockedKeepsItsRowsAtLaunch() async {
         stubChurch(role: "member")
         SyncStub.routes["GET churches"] = listed(blocked: true)

@@ -17,7 +17,7 @@ struct Broken {
 @MainActor
 final class Facts {
     /// One change a person made that the server has not taken yet.
-    private struct Change {
+    struct Change {
         enum What { case made, removed, changed }
         let person: String, group: Int, kind: Kind, row: String, what: What
         /// The words of the row it covers, as `Row.register` names them; one that ends in a space covers each word that starts so, and one that
@@ -32,15 +32,25 @@ final class Facts {
         /// False once it need not reach the server any more.
         var mustArrive = true
         var isTaken = false
+        /// A person's away days are the same in every group, and go with their sign-in alone.
+        var isAway: Bool { kind == .mine && words.contains { $0.hasPrefix("away:") } }
     }
+
+    /// The run of a live set a leader left.
+    struct End { var run: String, person: String, group: Int }
 
     /// A song of a setlist, and its note.
     struct Played: Equatable { var song: String, note: String }
 
-    private var changes: [Change] = []
+    var changes: [Change] = []
     private var savesRead = 0
     /// The task that mends a fault this order met, which is why it breaks no fact here.
-    private(set) var known: String?
+    var known: String?
+    var ends: [End] = []
+    var endsRead = 0
+    var awayAnswersRead = 0
+    /// The people without the app whose end or link is known here.
+    var peopleRead: Set<String> = []
     /// The server's id of a row the phone made, by the id the phone gave it.
     private var ids: [String: String] = [:]
     /// The group each typed word was typed in, and by whom.
@@ -63,7 +73,9 @@ final class Facts {
         for i in changes.indices where changes[i].person == person && same(changes[i].row, row) { changes[i].mustArrive = false }
         append(Change(person: person, group: g, kind: kind, row: row, what: .removed))
     }
-    func changed(_ kind: Kind, _ row: String, _ words: Set<String>, to wanted: Words = [:], songs: [Played]? = nil, by person: String, in g: Int) {
+    func changed(
+        _ kind: Kind, _ row: String, _ words: Set<String>, to wanted: Words = [:], songs: [Played]? = nil, isLeaders: Bool = true, by person: String, in g: Int
+    ) {
         // The phone sends a row's words as they are when it is sent, so a later change of the same words takes the place of the earlier one.
         for i in changes.indices where changes[i].person == person && changes[i].what == .changed && same(changes[i].row, row) {
             // An edit of a setlist whose publish is not sent yet goes out before it, and the publish follows or waits with the edit.
@@ -81,7 +93,7 @@ final class Facts {
             }
             if changes[i].wanted.isEmpty, changes[i].songs == nil { changes[i].mustArrive = false }
         }
-        append(Change(person: person, group: g, kind: kind, row: row, what: .changed, words: words, wanted: wanted, songs: songs))
+        append(Change(person: person, group: g, kind: kind, row: row, what: .changed, words: words, wanted: wanted, songs: songs, isLeaders: isLeaders))
     }
     /// A song's tempo or key on a date, saved for the team. It is no edit of the setlist: the song stays out when a teammate took it out.
     func changed(_ word: String, of song: String, onDate row: String, to wanted: AnyHashable, by person: String, in g: Int) {
@@ -96,9 +108,11 @@ final class Facts {
     /// The phone may not have heard yet that the person no longer leads the group.
     private func append(_ change: Change) {
         var change = change
-        if !Server.now.groups[change.group].leads(change.person), change.isLeaders { change.mustArrive = false }
+        let group = Server.now.groups[change.group]
+        if !group.leads(change.person), change.isLeaders { change.mustArrive = false }
+        if group.member(change.person) == nil, !change.isAway { change.mustArrive = false }
         // The server refuses parts for somebody who left, which the phone may not have heard either.
-        if parts(of: change).contains(where: { Server.now.groups[change.group].member($0) == nil }) { change.mustArrive = false }
+        if parts(of: change).contains(where: { !group.serves($0) }) { change.mustArrive = false }
         changes.append(change)
     }
     /// The version of the server's song that a person's change of it starts from.
@@ -123,17 +137,21 @@ final class Facts {
         for i in changes.indices where changes[i].person == person && changes[i].group == g && changes[i].isLeaders {
             changes[i].mustArrive = false
         }
+        ends.removeAll { $0.person == person && $0.group == g }
     }
     /// The server refuses the parts that still wait for a person who left the group.
     func left(_ person: String, in g: Int) {
         for i in changes.indices where changes[i].group == g && parts(of: changes[i]).contains(person) { changes[i].mustArrive = false }
     }
-    private func parts(of change: Change) -> [String] {
+    func parts(of change: Change) -> [String] {
         (change.wanted["roles"]?.base as? [String] ?? []).compactMap { $0.split(separator: " ").last.map(String.init) }
     }
     /// Everything unsent went with the person's sign-in or membership, and may not be sent any more.
     func dropped(_ person: String, in group: Int? = nil) {
-        changes.removeAll { $0.person == person && (group == nil || $0.group == group) }
+        changes.removeAll { $0.person == person && (group == nil || $0.group == group && $0.kind != .mine) }
+        // A block is no group's row, so it may still go once the person left the group they made it in.
+        for i in changes.indices where changes[i].person == person && changes[i].group == group && !changes[i].isAway { changes[i].mustArrive = false }
+        ends.removeAll { $0.person == person && (group == nil || $0.group == group) }
         bases = bases.filter { $0.key.person != person || (group != nil && $0.key.group != group) }
     }
 
@@ -149,7 +167,7 @@ final class Facts {
     private func covers(_ change: Change, _ word: String) -> Bool {
         change.words.contains { serverWord($0) == word || $0.hasSuffix(" ") && word.hasPrefix($0) }
     }
-    private func same(_ a: String, _ b: String) -> Bool { a == b || (ids[a] ?? a) == (ids[b] ?? b) }
+    func same(_ a: String, _ b: String) -> Bool { a == b || (ids[a] ?? a) == (ids[b] ?? b) }
 
     // MARK: What the server took
 
@@ -182,7 +200,7 @@ final class Facts {
                 let change = changes[i]
                 return !change.isTaken && change.person == save.person && change.kind == save.kind && (ids[change.row] ?? change.row) == save.row
             }
-            let row = "the \(save.kind) \(Self.name(save.after ?? save.before ?? [:]))"
+            let row = "the \(save.kind.noun) \(Self.name(save.after ?? save.before ?? [:]))"
             func finish(_ done: (Change) -> Bool) {
                 for i in mine where done(changes[i]) { changes[i].isTaken = true }
             }
@@ -207,7 +225,9 @@ final class Facts {
             }
             for word in save.changed.sorted() {
                 let covered = mine.contains { covers(changes[$0], word) || changes[$0].what == .removed && word == "archived" }
-                if !covered {
+                if !covered, isListSentAgain(save, word) {
+                    known = "PL-534"
+                } else if !covered {
                     let (was, now) = (save.before![word]?.base ?? "nothing", after[word]?.base ?? "nothing")
                     return Broken(.undone, "\(save.person)'s phone changed the \(Self.plain(word)) of \(row) from \(was) to \(now), which they did not ask now")
                 }
@@ -242,12 +262,17 @@ final class Facts {
     }
 
     private func arrived(_ change: Change, in words: Words, of g: Int) -> Bool {
-        guard change.wanted.allSatisfy({ words[serverWord($0.key)] == $0.value }) else { return false }
+        guard change.wanted.allSatisfy({ words[serverWord($0.key)] == $0.value || isPartOff($0.key, $0.value, in: words) }) else { return false }
         guard let songs = change.songs else { return true }
         let there = Set(Server.now.groups[g].rows.filter { $0.kind == .song && !$0.gone }.map(\.id))
         let played = (words["setlist"]?.base as? [String] ?? []).map { $0.split(separator: "|", omittingEmptySubsequences: false).map(String.init) }
         return played.map { Played(song: $0[1], note: $0[4]) }.filter { there.contains($0.song) }
             == songs.map { Played(song: ids[$0.song] ?? $0.song, note: $0.note) }.filter { there.contains($0.song) }
+    }
+
+    /// A part that is not on the list has no word there.
+    private func isPartOff(_ word: String, _ wanted: AnyHashable, in words: Words) -> Bool {
+        word.hasPrefix("part:") && wanted == AnyHashable(false) && words[word] == nil
     }
 
     private static func name(_ words: Words) -> String { (words["title"] ?? words["place"] ?? words["body"])?.base as? String ?? "" }
@@ -262,7 +287,9 @@ final class Facts {
     func broken(on phones: [Phone]) -> Broken? {
         let server = Server.now
         for phone in phones { learnIDs(of: phone) }
-        if let undone = readSaves() { return undone }
+        readPeople()
+        readAway()
+        if let undone = readSaves() ?? brokenShared() { return undone }
         for person in Server.people.keys.sorted() {
             for g in server.groups.indices {
                 for kind in Kind.allCases {
@@ -272,11 +299,12 @@ final class Facts {
                         seen[person, default: []].formUnion(words)
                     }
                 }
+                if server.groups[g].member(person) != nil { seen[person, default: []].formUnion(server.groups[g].parts + server.groups[g].guests.map(\.name)) }
             }
         }
         for g in server.groups.indices {
             for row in server.groups[g].rows {
-                for word in row.register.values.compactMap({ $0.base as? String }) {
+                for word in row.register.values.compactMap({ $0.base as? String }) + row.parts + server.groups[g].guests.map(\.name) {
                     if let home = typed[word], home.group != g {
                         return Broken(.leaked, "\(word), typed in \(server.groups[home.group].name), was sent to \(server.groups[g].name)")
                     }
@@ -293,6 +321,7 @@ final class Facts {
         if !phone.isSignedIn, !phone.store.groups.isEmpty || phone.store.state.services?.isEmpty == false {
             return Broken(.leaked, "phone \(phone.name) shows a group with nobody signed in")
         }
+        if let broken = brokenOwn(on: phone) { return broken }
         for g in server.groups.indices {
             let name = server.groups[g].name
             if phone.isSignedIn {
@@ -332,6 +361,7 @@ final class Facts {
                     )
                 }
             }
+            if let broken = brokenShared(on: phone, in: g) { return broken }
             if g == phone.open, server.isReadyRead(in: g, by: person), server.isRead(.song, in: g, by: person) {
                 let (shown, held) = (phone.shownReady().sorted(), phone.heldReady(in: g).sorted())
                 if shown != held {
@@ -379,10 +409,11 @@ final class Facts {
     func brokenAtTheEnd(on phones: [Phone]) -> Broken? {
         let server = Server.now
         for phone in phones {
+            if let broken = brokenAtTheEnd(shared: phone) { return broken }
             for g in server.groups.indices where server.groups[g].member(phone.person) != nil {
                 let sync = phone.rows(of: g)?.sync
                 if let op = sync?.outbox.waiting.first ?? sync?.outbox.sending { return Broken(.lost, "phone \(phone.name) never sends \(op)") }
-                for change in changes where change.person == phone.person && change.group == g && change.mustArrive {
+                for change in changes where change.person == phone.person && change.group == g && change.kind != .mine && change.mustArrive {
                     let id = ids[change.row] ?? change.row
                     let row = server.groups[g].rows.first { $0.id == id }
                     let isAsked = sync?.conflicts.contains { $0.id == change.row || $0.id == id } == true
@@ -406,7 +437,7 @@ final class Facts {
                         let what = change.what == .removed ? "removal" : "change of the \(change.words.map(Self.plain).sorted().joined(separator: ", "))"
                         return Broken(
                             .lost,
-                            "\(phone.person)'s \(what) of the \(change.kind) \(Self.name(row.words)) never reached the server, and phone \(phone.name) does not say so"
+                            "\(phone.person)'s \(what) of the \(change.kind.noun) \(Self.name(row.words)) never reached the server, and phone \(phone.name) does not say so"
                         )
                     }
                 }

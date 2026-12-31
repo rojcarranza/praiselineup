@@ -151,9 +151,9 @@ bin="$(cd "$backend" && swift build --product Run --scratch-path "$scratch" --sh
 # A free port, asked of the system, so two runs never share one. --env staging is the one that has the test-only sign-in.
 port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
 # OwnerAdminUITests, LicensedCatalogUITests and the catalog key test of SyncLiveTests sign in as the owner: TEST_RUNNER_PL_OWNER_ID, when set,
-# is the id the server treats as the owner (the test sign-in stores "test:<id>"), and the command still gets it for the tests.
-owner_env=""
-[ -z "${TEST_RUNNER_PL_OWNER_ID:-}" ] || owner_env="OWNER_APPLE_USER_ID=test:$TEST_RUNNER_PL_OWNER_ID"
+# is the id the server treats as the owner (the test sign-in stores "test:<id>"), and the command still gets it for the tests. Without it the
+# owner is a new id, which the command finds in PL_SERVER_OWNER: same_answers.py blocks groups as the owner, and those tests go on being skipped.
+owner="${TEST_RUNNER_PL_OWNER_ID:-owner-of-$db}"
 database="postgres://pl:pl@localhost:55432/$db"
 # The backend's main.swift does not wait for the migrations `serve` starts, so /health answers while tables are still missing. `migrate`
 # returns only when they are done, which leaves `serve` none to run.
@@ -162,7 +162,7 @@ pid=$!
 wait "$pid" || { cat "$log" >&2; echo "The database did not migrate." >&2; exit 1; }
 # GET /version names the commit of the checkout, so a command can say which server it ran.
 commit=$(git -C "$backend" rev-parse HEAD 2> /dev/null || echo unknown)
-env ${owner_env:+"$owner_env"} GIT_COMMIT="$commit" DATABASE_URL="$database" "$bin" serve --env staging --hostname 127.0.0.1 --port "$port" >> "$log" 2>&1 &
+env OWNER_APPLE_USER_ID="test:$owner" GIT_COMMIT="$commit" DATABASE_URL="$database" "$bin" serve --env staging --hostname 127.0.0.1 --port "$port" >> "$log" 2>&1 &
 pid=$!
 url="http://127.0.0.1:$port"
 tries=0
@@ -186,4 +186,4 @@ until curl -fsS --max-time 2 "$proxy/health" > /dev/null 2>&1; do
   sleep 1
 done
 
-TEST_RUNNER_PL_SYNC_SERVER="$url" TEST_RUNNER_PL_FIRSTRUN_SERVER="$url" TEST_RUNNER_PL_LINEUP_SERVER="$proxy" TEST_RUNNER_PL_SLOW_RULES="$slow/rules.txt" TEST_RUNNER_PL_JOURNEY_SERVER="$url" "$@"
+PL_SERVER_OWNER="$owner" TEST_RUNNER_PL_SYNC_SERVER="$url" TEST_RUNNER_PL_FIRSTRUN_SERVER="$url" TEST_RUNNER_PL_LINEUP_SERVER="$proxy" TEST_RUNNER_PL_SLOW_RULES="$slow/rules.txt" TEST_RUNNER_PL_JOURNEY_SERVER="$url" "$@"

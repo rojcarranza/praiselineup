@@ -196,12 +196,15 @@ Only the account and sync code call `APIClient`.
   - Can't make it (PLS-289): a member's "Can't make it?
     Tell Anna" on a published date queues `cantMake(sunday)`; it is sent as the state it ended in (`PUT` told, `DELETE` taken back) and the mark is kept on the device (`SyncState.cantMake`).
     The server also sends the person's own answer on every date it reads (`DateDTO.cantMake`, PLS-545), so a second phone or a reinstall shows it, and the phone adopts it unless its own answer is still queued; a date moved by 12 hours or more comes back as not answered (the server's rule; the threshold is unverified from this repository).
-    A refusal (the date is a draft or gone) drops the mark.
+    A refusal (the date is a draft or gone) drops the mark; in a blocked group the notice waits with the mark kept, and goes once the block ends.
     A leader's full refresh reads the list into `SyncState.unavailable`, and the Schedule marks those people's parts "can't make it" and shows a count badge.
     `Rota` (`Domain/Rota.swift`) gives each person on a date one standing (a can't make it notice before away), the badges count only people with a part, as the rows mark them, and the assign sheet and a band's date page show the same marks; a leader reads the list for a date whose edit waits too.
     The server's push to the leaders names the kind of date and the group, never the person.
   - Away dates (PLS-327): a person marks the days they can't serve from the Schedule's Away dates row, once for every group they are in.
     The list is the person's, not a group's, so it lives outside the outbox in `SavedState.myAway`, tagged with the signed-in person's id; a change marks it unsent and the next round, light or full, sends the whole list with `PUT me/away`, which the server keeps as sent.
+    Right before that it reads `GET me/away` and joins the two lists (`ListMerge`): a day marked or taken off on another phone since this one last read them stays so, and a day goes only when the person took it off on one of their phones.
+    Each change is counted from `MyAway.heard`: the server's list it was made on, with a day taken off here in it and one added here not (`counting(from:to:)`), so what was done last here with a day holds, also when it was marked and taken off again.
+    Two cases are left to the server, which keeps the list as sent: a change on another phone in the moment between that read and the send, and a day taken off there after the answer to a send was lost.
     A change made while signed in with no group open (they are in none, or the list of their groups is not read yet) waits the same way and goes in the first round once a group is open (issue #1588, `docs/state-machines/AwayDates.tla`).
     A full refresh reads `GET me/away` unless a change is still unsent, so a change made on another phone shows here.
     Days added on a phone that has never read the person's list, such as a new phone whose first full refresh is slow or fails, are not sent as the list (issue #1592, `docs/state-machines/AwayFirstRead.tla`): they wait marked `MyAway.unread`, join the server's days at the first read, and the joined list goes in the next round.
@@ -250,6 +253,7 @@ Only the account and sync code call `APIClient`.
   `Store.earlierDates` lists dates before today for Home's Earlier list and Schedule; a past date's page is read-only, apart from a leader's Remove (below) and its Practise in stage mode button, which starts a run with `practice: true` (`StageRun.isPractice`, set when `Store.isPassedDate` is true); `Store.stagePlaces` reads the whole schedule so a passed band date keeps its set lines.
 - **People by account (PLS-587):** a date's parts, blocked teammates, a waiting block and a post's author name a member of the group by their account (`PersonKey.account`, `Domain/PersonKey.swift`), since the server names everyone whose sign-in carried no name "Member" and two people may choose the same name.
   A person without the app keeps their name (`PersonKey.name`), which is unique in the group, and so do the sample band and Just me.
+  Before the phone adds one it reads the group's list of them and takes the person who is on it under that name, since the server makes a new person for every add and an add whose answer was lost is sent again (`AccountModel.addPerson`).
   The names on screen come from the member list, so a rename moves no saved row.
   In `church.json` a name is saved as the plain string earlier builds saved and an account as `{"account": id}`.
   A store saved before is moved once at launch (`SavedState.keyMembersByAccount`, marked by `membersByAccount`), in the open group and every parked one: a name one member has becomes their account; a name several members share puts a date's part on the first of them, which is what earlier builds sent, drops a saved or waiting block on that name (the server's block list, read back, names the right account), and makes the group read its dates again from the server.
@@ -295,9 +299,12 @@ Only the account and sync code call `APIClient`.
     A full refresh is a light round plus the members, the groups list and the other groups' dates, `/starter-songs`, the team feed and `/blocks`; for a leader it also reads `GET sundays/{id}/unavailable` for each of the next eight published dates, so the Schedule can mark who cannot make it (PLS-289), and `GET churches/{id}/reports` into `SyncState.reports` for the review list on Members (PLS-352); every full refresh also reads this person's away dates and, for a leader, `GET churches/{id}/away` (PLS-327), and the group's whole date list (above).
     The groups list is read for a person with one group too, and every group on it, the open one included, takes the list's record: this person's role in it, its name, look, licence number and parts (the phone's parts stay while a change of them waits).
     A person made a leader of the open group since then also gets its invite link, by one read of the group, and a person taken out of it loses it.
+    A group that opens in the place of one the person was taken out of is read again in that same round, so a change of it the server refused shows as the server has it (`SyncEngine.flushOthers`).
     It runs on launch, on returning, on pull-to-refresh, Sync now, a push (while the app is open or when tapped, piece 7), a group switch, and as the loop's round once 5 minutes have passed since the last one.
     A muted kind sends no push, so its feed waits up to 5 minutes.
     A list of groups asked for before the person joined, made or left a group may be from before that, so it is dropped and the next full refresh asks again (`AccountModel.listGroups`; the launch refresh reads its list the same way, and a sign-in, which needs the list, asks again at once).
+    An answer to a leave that comes after they were taken out of the group and are in it again takes nothing off the phone (`ReadOrder.Topic.joined`).
+    A person who joins a group still on the phone gets the whole group read again, and a post they removed or reported while they were out of it, which the server never took, shows again (`Store.rejoined`).
     A list asked for before they changed a group's name, look or admin is used, with the phone's newer record of that group in place of the list's.
     A launch or a return to the app, a sign-in and a full refresh can read the same thing at once, and the answers can come in any order.
     Each read takes a number as it leaves (`Account/ReadOrder.swift`), and its answer is kept only when no read of the same thing that left later was kept before it.
@@ -358,6 +365,7 @@ Only the account and sync code call `APIClient`.
   - A save another leader can make too and the server takes as it comes carries `X-Save-Key`, a key of its own: a change to a date, who has a part on it, its setlist, a publish, a song's key or tempo on it, a change to an event and the group's own roles.
     The phone keeps the whole request with its key until the server answers or refuses it (`SyncState.unanswered`, moved only by `UnansweredSave.after(_:from:)`).
     When the answer was lost, that request goes first again, as it was and under the same key.
+    The roles are the exception: where the group's record, read right before, shows another leader changed them, the two lists are joined and go as a new save.
     A server that knows the key changes nothing and answers with what it holds by now, so what another leader saved in between stays: the phone takes a setlist's songs and an event from that answer, and the next pull brings the rest.
     A key or a tempo that went with that setlist and still waits to go on its own as well is let go where the answer holds another leader's newer one (`SavedState.takeSetlist`).
     A key sent again goes under the name it had: where the answer holds that key and the phone has read a corrected name since, the corrected key goes next, as a change of its own (`SavedState.followKeyName`).
@@ -941,7 +949,7 @@ Only the account and sync code call `APIClient`.
   A leader whose first ask failed sends nothing on opening: only their next real turn.
   Opening stage mode sends nothing when another leader leads, and a leader who reopens before their own end was sent takes the end back (`Store.cancel`) and carries on without sending.
   A leader who leads sends each song and page they turn to (`PUT churches/{id}/sundays/{id}/live`, body `{songID, index, page, lead, tapAge, run}`; one position kept), one send at a time, retrying while offline; only the person's own turns (`StageSession.moves`) are sent, never a move the leader made for them.
-  **The end:** when a run that led ends, `OutboxOp.liveEnd(sundayID, run:)` is queued, after any send already on its way, and sent as `DELETE` on the same route when the network allows, so it survives no network and a relaunch (a 403, 404 or 409 counts as done).
+  **The end:** when a run that led ends, `OutboxOp.liveEnd(sundayID, run:)` is queued, after any send already on its way, and sent as `DELETE` on the same route when the network allows, so it survives no network and a relaunch (a 403, 404 or 409 counts as done, but in a blocked group the end waits until the block ends).
   The server removes only the caller's own set, so an end that arrives late leaves the next leader's.
   A position and an end both name the run of stage mode they belong to (`LiveRun`; `run` in the body, `?run=` on the `DELETE`), and a server that reads it ends a set only when the two agree or one of them names none, so a leader's own late end leaves the lead they tapped for since.
   The server does not read it yet ([#1505](https://github.com/rojcarranza/praiselineup/issues/1505)): until then it ignores the name, and the caller's own late end also ends that lead.
@@ -1088,7 +1096,7 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
   Not done here: the 2000-character check in the sheets, and reconciling removed and reported with the server.
 - Report and block from each post's menu.
 - The leader's review queue in Members and teams: every open report the server holds for the group (`GET churches/{id}/reports`, read on each full sync), one post a row.
-  Keep resolves the post's reports (`PATCH reports/{id}` with `resolved`); Remove deletes the post and resolves them.
+  Keep resolves the post's reports (`PATCH reports/{id}` with `resolved`); Remove deletes the post and resolves them; either takes back the leader's own report that has not gone yet.
   A post stays in the leader's feed while it is under report; only the reporter stops seeing it.
 - A contact address in Settings and on the App Store page (rule 1.2, source 6).
 - Posts never expire (task PLS-7, the captain's answer: "No Pray button and no expiry anywhere"); the author or a leader removes one.
@@ -1538,6 +1546,8 @@ The backend repository's own `docs/TECH-SPEC.md` still describes one church per 
 Built in task PLS-4 piece 9 (gigs, rehearsals and sets, M): a date has a kind (service, gig or rehearsal), a place and sets, each with a name and a length the leader types; the app shows the songs' total beside it, estimated at four minutes a song since songs carry no length.
 A lineup song names its set.
 The server keeps these on the Sunday row (migration M012) and the group's list of parts on the church (`PUT /churches/{id}/parts`); every new field is optional, so an older store or server still reads.
+The parts list is saved whole, so the phone reads the group's record right before it sends one and joins the two (`GroupScope.sendParts`, `ListMerge`), as it does for away dates: a part another leader added or took off meanwhile stays so.
+A list whose answer was lost is joined too and goes again under the key it had, so a server that took it changes nothing (`UnansweredSave`, `joined`).
 The Date page, New date sheet and setlist editor are built from the wireframe and design-system components.
 Stage mode keeps one flat song list and shows "Set 1 · Song 1 of 5" per song, with "After the break" before a set's first song.
 `-plState band=1` starts a band with a gig and a rehearsal for pictures and tests.

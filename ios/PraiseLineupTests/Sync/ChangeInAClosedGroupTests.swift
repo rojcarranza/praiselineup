@@ -107,9 +107,10 @@ final class ChangeInAClosedGroupTests: SyncTestCase {
         let server = Server(songs: [Server.row(songJSON), second], events: [event], dates: [date])
 
         stubChurch(role: "leader")
-        SyncStub.routes["GET churches"] = { [church, hope] _ in
-            let probe: [String: Any] = ["name": "Probe Church", "id": church, "role": "leader", "country": "NL", "parts": server.parts]
-            return (200, Server.json([probe, ["name": hope.name, "id": hope.id.uuidString, "role": "member", "country": "NL"]]))
+        func probe() -> [String: Any] { ["name": "Probe Church", "id": church, "role": "leader", "country": "NL", "parts": server.parts] }
+        SyncStub.routes["GET churches/\(church)"] = { _ in (200, Server.json(probe())) }
+        SyncStub.routes["GET churches"] = { [hope] _ in
+            (200, Server.json([probe(), ["name": hope.name, "id": hope.id.uuidString, "role": "member", "country": "NL"]]))
         }
         SyncStub.routes["GET churches/\(church)/changes"] = { [me] _ in
             let marks = server.marks.map { ["lineupSongID": $0, "userID": me, "ready": true, "updatedAt": "2026-10-30T10:55:56Z"] as [String: Any] }

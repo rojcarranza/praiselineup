@@ -1,6 +1,7 @@
 #!/bin/sh
-# Plays random orders of song, setlist, date, event and post changes on two phones of the app's own store and sync, against a pretend server
-# of two groups (Sources/RandomOrders says which facts must hold), then the orders of random-orders.txt, each found by it once.
+# Plays random orders of what people change in a group (songs, setlists, dates, events, posts, the parts list, people without the app, away
+# days, reports, blocks and live sets) on two phones of the app's own store and sync, against a pretend server of two groups
+# (Sources/RandomOrders says which facts must hold), then the orders of random-orders.txt, each found by it once.
 #
 #   random-orders.sh                      500 orders of a fixed seed, on each push (../R28.sh)
 #   random-orders.sh <seed|new> <count>   the long run of the full run: "new" takes the time as its seed. It goes on after a failure,

@@ -27,7 +27,8 @@ package final class Link: URLProtocol {
             stream.close()
         }
         let name = "\(request.httpMethod!) \(request.url!.path.dropFirst())"
-        let since = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "since" }?.value
+        let items = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        let query = items.reduce(into: [String: String]()) { $0[$1.name] = $1.value }
         let saveKey = request.value(forHTTPHeaderField: "X-Save-Key")
         let token = request.value(forHTTPHeaderField: "Authorization").map { String($0.dropFirst("Bearer ".count)) } ?? ""
         let sent = body
@@ -36,16 +37,27 @@ package final class Link: URLProtocol {
             MainActor.assumeIsolated {
                 let body = (try? JSONSerialization.jsonObject(with: sent)) as? [String: Any] ?? [:]
                 let server = Server.now
-                guard !server.isOver, let (person, answer) = server.hear(name, since: since, saveKey: saveKey, token: token, body) else { return .lost }
+                guard !server.isOver else { return .lost }
+                let before = server.taken.count
+                guard let (person, answer) = server.hear(name, query, saveKey: saveKey, token: token, body) else { return .lost }
+                let saves = before..<server.taken.count
                 let data = try! JSONSerialization.data(withJSONObject: answer.body, options: .fragmentsAllowed)
                 let kind = Server.kind(of: name)
                 if server.holds[person] == kind, kind != nil {
                     server.holds[person] = nil
-                    server.held[person] = Server.Held(hear: { later.deliver(answer.status, data) }, lose: { later.lose() })
+                    server.unheard.formUnion(saves)
+                    server.held[kind == .leaving ? "\(person) leaving" : person] = Server.Held(
+                        hear: {
+                            server.unheard.subtract(saves)
+                            later.deliver(answer.status, data)
+                        }, lose: { later.lose() })
                     server.onHold?(person)
                     return .held
                 }
-                if kind == .saving, server.losesAnswerOf.remove(person) != nil { return .lost }
+                if kind == .saving, server.losesAnswerOf.remove(person) != nil {
+                    server.unheard.formUnion(saves)
+                    return .lost
+                }
                 return .heard(answer.status, data)
             }
         }
