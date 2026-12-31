@@ -97,6 +97,8 @@ final class LeavingThePhoneTests {
         let done = "earlierPagesForgotten"
         // The launch before this test's own. The time limit only cancels a test, so a wait that ignored it would hold up the whole run.
         while !defaults.bool(forKey: done), !Task.isCancelled { await Task.yield() }
+        // The erase in `init` empties the same store in a task of its own: by the time this returns, that one has been asked too.
+        await SharedPageWebView.clearKeptPages()
         let cookies = WKWebsiteDataStore.default().httpCookieStore
         let name = "visitor-\(UUID().uuidString)"
         let cookie = HTTPCookie(properties: [.domain: "chords.example", .path: "/", .name: name, .value: "7", .expires: Date.distantFuture])
