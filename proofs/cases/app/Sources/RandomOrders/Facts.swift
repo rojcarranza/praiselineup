@@ -391,6 +391,13 @@ final class Facts {
                 changes[i].mustArrive = false
             }
         }
+        // Two leaders who each take parts off can leave none, and the server refuses an empty list.
+        guard lines.contains("A group has 1 to 20 different parts of 1 to 40 characters"),
+            Server.now.taken.contains(where: { $0.kind == .parts && $0.group == g && $0.person != phone.person })
+        else { return }
+        for i in changes.indices where changes[i].person == phone.person && changes[i].group == g && changes[i].kind == .parts {
+            changes[i].mustArrive = false
+        }
     }
 
     /// The rows the other side does not have; "nothing more" when it has them all.

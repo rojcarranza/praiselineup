@@ -244,6 +244,22 @@ final class OpenGroupRecordTests: SyncTestCase {
         XCTAssertEqual(store.parts, ["Vocals", "Keys", "Bass", "Drums"])
     }
 
+    /// Intent: the server refuses two parts that differ in capitals alone, so when two leaders add the same part each in their own spelling, the
+    /// second phone's other changes still arrive and the part stays once, as the server has it.
+    func testAPartTwoLeadersSpelledInTheirOwnWayStaysOnce() async throws {
+        let (store, _, engine) = await phone(probe)
+        XCTAssertTrue(store.addRole("Cello"))
+        XCTAssertTrue(store.addRole("Drums"))
+        var changed = probe
+        changed.parts = ["Vocals", "Keys", "cello"]
+        serve([changed])
+        let sent = try takesParts()
+        await engine.syncNow()
+        XCTAssertEqual(sent(), ["Vocals", "Keys", "cello", "Drums"])
+        XCTAssertEqual(store.parts, ["Vocals", "Keys", "cello", "Drums"])
+        XCTAssertNil(store.lastRefusal)
+    }
+
     /// From now on the server keeps the parts it is sent; the answer is the last list it took.
     private func takesParts() throws -> () -> [String]? {
         nonisolated(unsafe) var taken: [String]?

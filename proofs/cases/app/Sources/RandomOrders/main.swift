@@ -41,7 +41,7 @@ import PretendServer
 //   A plays|drops|notes|beats|keys|readies date 1 song 2, A turns|scripts|links|publishes date 1
 //   A adds|edits|removes event 1, A writes post|announcement, A removes|retries post 1
 //   A adds person [again], A renames|removes person 1, A links person 1 cas, A assigns date 1 person 2: people without the app
-//   A adds part, A removes part 2, A marks|unmarks away 1 (a day of Server.awayDays), and anna marks|unmarks away 1 on a third phone
+//   A adds part [cello] ("cello" and "Cello" are one part), A removes part 2, A marks|unmarks away 1 (a day of Server.awayDays), and anna marks|unmarks away 1 on a third phone
 //   A misses|makes date 1 ("can't make it"), A leads date 1, A stops leading (stage mode)
 //   server knows runs                        it ends only the run an end names, as it will once PL-399 is done; no random order says so
 //   A reports post 1, A keeps|rejects post 1 (the reported posts), dana keeps post 1 grace, A blocks|unblocks ben

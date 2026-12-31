@@ -175,9 +175,13 @@ extension Server {
 
     func saveParts(_ g: Int, _ person: String, _ body: [String: Any]) -> Answer {
         guard groups[g].leads(person) else { return .notALeader }
+        let parts = body["parts"] as! [String]
+        guard (1...20).contains(parts.count), parts.allSatisfy({ (1...40).contains($0.count) }), Set(parts.map { $0.lowercased() }).count == parts.count else {
+            return .refused(400, "A group has 1 to 20 different parts of 1 to 40 characters")
+        }
         let i = groups[g].rows.firstIndex { $0.kind == .parts }!
         isSkipped = isTakenBefore
-        if !isTakenBefore { change(i, in: g, by: person) { $0.list(body["parts"] as! [String]) } }
+        if !isTakenBefore { change(i, in: g, by: person) { $0.list(parts) } }
         return Answer(body: church(groups[g], for: person))
     }
 
@@ -269,6 +273,6 @@ extension Row {
     fileprivate mutating func list(_ parts: [String]) {
         self.parts = parts
         for name in words.keys { words[name] = false }
-        for part in parts { words["part:\(part)"] = true }
+        for part in parts { words["part:\(part.lowercased())"] = true }
     }
 }

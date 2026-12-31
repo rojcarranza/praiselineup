@@ -18,7 +18,7 @@ extension GroupScope {
 
     /// Joins the parts list that waits with the one the server holds now, also in the save whose answer was lost.
     private func joinParts(with theirs: [String]) throws {
-        let joined = on { store in store.state.sync?.partsHeard.map { store.parts.joined(with: theirs, from: $0) } }
+        let joined = on { store in store.state.sync?.partsHeard.map { store.parts.joinedNames(with: theirs, from: $0) } }
         guard let joined = joined ?? nil else { return }
         let body = try APIClient.encode(PartsBody(parts: joined))
         on { store in

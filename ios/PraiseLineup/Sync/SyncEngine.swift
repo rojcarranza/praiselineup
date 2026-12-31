@@ -515,7 +515,7 @@ final class SyncEngine {
             awayMissing = true
         } catch let error as APIError where error.refusesChange {
             refusedInRound = true
-            store.awayRefused(because: error.message)
+            store.awayRefused(because: error.message, by: me)
             if let uid = store.myUserID, let mine: [AwayRange] = try? await api.value(.get, "me/away") { store.adoptMyAway(mine, for: uid) }
         }
     }

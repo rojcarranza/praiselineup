@@ -1,8 +1,9 @@
 import Foundation
 
-/// The last save a group's queue sent whose answer has not come. The server may have taken it, so it goes again as the same save, in the words
-/// and under the key it had: a server that knows the key changes nothing a second time (PRD 6.6 rule 21). Built anew from what the phone holds, it
-/// would count as a newer save and undo what another leader saved since. A save the leader makes again is a new one.
+/// The last save a group's queue sent whose answer has not come. The server may have taken it, so it goes again as the same save, under
+/// the key it had: a server that knows the key changes nothing a second time (PRD 6.6 rule 21). It goes in the words it had too, but for the parts
+/// list, which is joined with the server's first (`joined`). Built anew from what the phone holds, it would count as a newer save and undo what
+/// another leader saved since. A save the leader makes again is a new one.
 ///
 /// One value holds it and `after(_:from:)` makes every move (docs/state-machines/build-plan.md, rules 1 and 2). A queue sends one change at a time
 /// and stops where an answer is lost, with that change first again, so it never has a second one.

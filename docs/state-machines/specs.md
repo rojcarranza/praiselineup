@@ -94,6 +94,7 @@ Each has an issue that holds the test or the order, or stands in the file of ord
 | `SessionGroups`, LeftStaysAway | Fixed: a person left a group while an older list of their groups was on its way, and the group came back to the phone until the next full sync. | [#1391](https://github.com/rojcarranza/praiselineup/issues/1391) |
 | `AwayDates`, Kept and Reaches | Fixed: a person signed in with no group open, or before the list of their groups was read, changed their away dates; the first sync once a group opened put the older list back, and the change never reached the server. | [#1588](https://github.com/rojcarranza/praiselineup/issues/1588) |
 | `AwayDates`, Kept and Reaches | Fixed: the server ended a person's sign-in and their away dates were changed before they signed in again: the change was filed under nobody and took the kept list's place, so it was gone after signing in, days still waiting to be sent among them. | [#1544](https://github.com/rojcarranza/praiselineup/issues/1544) |
+| `AwayDates`, TheirOwn | Fixed before it was released: the server ended a person's sign-in while their away dates waited to be sent, and somebody else signed in on the phone: a day both had marked left the second person's list on the server. | [#1678](https://github.com/rojcarranza/praiselineup/issues/1678) |
 | `AwayFirstRead`, NeverReplaces | Fixed: a person signed in on a new phone and added an away day before that phone had read their list; the phone sent its own list whole, and the days marked on another phone left the server. | [#1592](https://github.com/rojcarranza/praiselineup/issues/1592) |
 | `AwayFirstRead`, NeverReplaces | Fixed: a person marked an away day on each of two phones before either had read the other's; the second phone sent its list as it was, and the first phone's day left the server. | [#1678](https://github.com/rojcarranza/praiselineup/issues/1678) |
 | `AwayFirstRead`, Goes | Fixed: a person marked an away day and took it off again on one phone while another phone of theirs marked it too; the day came back with the next read. | [#1678](https://github.com/rojcarranza/praiselineup/issues/1678) |
@@ -191,7 +192,7 @@ The names are the ones in the map files (`ios/PraiseLineup/.architecture.json` a
 | `ChordTimingStays`, in `proofs/tla/` | chord timing, for where a timing may go |
 | `OwnSongsStay`, in `proofs/tla/` | session and group rows, for where a new song goes and what leaving takes |
 
-`AwayDates` and `AwayFirstRead` cover no machine of the map files: they are the marks that say a person's away dates still wait to be sent, and that a phone has not read them yet.
+`AwayDates` and `AwayFirstRead` cover no machine of the map files: they are the marks that say a person's away dates still wait to be sent, and that a phone has not read them yet, and whose the list is.
 `ProgressMark`, in `proofs/tla/`, covers no machine of the app: it is a person's settings for a song, their progress mark (rule R20) and one other, which go to their other phones.
 `TaskSimulators`, in `proofs/tla/`, covers none either: it is the sharing of simulators between tasks on one Mac, in `ios/Tools/task_simulator.sh`.
 `ProofBuilds` covers none either: it is which kept build folder each proof check on one Mac gets, in `proofs/cases/app/build.sh` and `folder.py` ([ARCHITECTURE.md](../ARCHITECTURE.md#rules-to-prove)).

@@ -50,7 +50,8 @@ package struct Row {
     // A post's own.
     package var reports: [Report] = []
 
-    /// The parts of a group's list, in its order. Its words say of each part the list ever had whether it has it now.
+    /// The parts of a group's list, in its order. Its words say of each part the list ever had, in small letters, whether it has it
+    /// now.
     package var parts: [String] = []
 
     /// Everything a save can change, by name, so a fact can say which of it a save changed.

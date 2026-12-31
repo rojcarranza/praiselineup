@@ -211,6 +211,7 @@ Only the account and sync code call `APIClient`.
     A server without the route (404) keeps the list unsent until a full round finds it; any other refusal (such as more than 100 ranges) brings the server's copy back and Settings' sync line says why.
     Signing out clears the list.
     While the server has ended the sign-in, the list stays on the phone under that person, hidden, and nothing changes it (`Store.setMyAway`); the same person signing in again finds it as it was, an unsent change still to be sent (issue #1544, `docs/state-machines/AwayDates.tla`).
+    When somebody else signs in, their own list takes its place, and nothing of the first list counts for them (`SavedState.ownAway`).
     A range is two Gregorian day names (YYYY-MM-DD) read in the phone's time zone, so a time zone never moves one.
     A leader's full refresh reads the group's members' ranges that have not ended into `SyncState.away`; the Schedule shows an "N away" badge on a date and "Ruth is away" on her part, and the rota editor names who is away that day and marks their chips.
     A member sees only their own.
@@ -365,7 +366,7 @@ Only the account and sync code call `APIClient`.
   - A save another leader can make too and the server takes as it comes carries `X-Save-Key`, a key of its own: a change to a date, who has a part on it, its setlist, a publish, a song's key or tempo on it, a change to an event and the group's own roles.
     The phone keeps the whole request with its key until the server answers or refuses it (`SyncState.unanswered`, moved only by `UnansweredSave.after(_:from:)`).
     When the answer was lost, that request goes first again, as it was and under the same key.
-    The roles are the exception: where the group's record, read right before, shows another leader changed them, the two lists are joined and go as a new save.
+    The roles go under their key too, though not always as they were: where the group's record, read right before, shows another leader changed them, the two lists are joined first.
     A server that knows the key changes nothing and answers with what it holds by now, so what another leader saved in between stays: the phone takes a setlist's songs and an event from that answer, and the next pull brings the rest.
     A key or a tempo that went with that setlist and still waits to go on its own as well is let go where the answer holds another leader's newer one (`SavedState.takeSetlist`).
     A key sent again goes under the name it had: where the answer holds that key and the phone has read a corrected name since, the corrected key goes next, as a change of its own (`SavedState.followKeyName`).
@@ -1546,7 +1547,7 @@ The backend repository's own `docs/TECH-SPEC.md` still describes one church per 
 Built in task PLS-4 piece 9 (gigs, rehearsals and sets, M): a date has a kind (service, gig or rehearsal), a place and sets, each with a name and a length the leader types; the app shows the songs' total beside it, estimated at four minutes a song since songs carry no length.
 A lineup song names its set.
 The server keeps these on the Sunday row (migration M012) and the group's list of parts on the church (`PUT /churches/{id}/parts`); every new field is optional, so an older store or server still reads.
-The parts list is saved whole, so the phone reads the group's record right before it sends one and joins the two (`GroupScope.sendParts`, `ListMerge`), as it does for away dates: a part another leader added or took off meanwhile stays so.
+The parts list is saved whole, so the phone reads the group's record right before it sends one and joins the two (`GroupScope.sendParts`, `ListMerge`), as it does for away dates: a part another leader added or took off meanwhile stays so, and one that both added in different capitals goes once, as the server has it.
 A list whose answer was lost is joined too and goes again under the key it had, so a server that took it changes nothing (`UnansweredSave`, `joined`).
 The Date page, New date sheet and setlist editor are built from the wireframe and design-system components.
 Stage mode keeps one flat song list and shows "Set 1 · Song 1 of 5" per song, with "After the break" before a set's first song.

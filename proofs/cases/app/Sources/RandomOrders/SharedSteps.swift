@@ -109,12 +109,14 @@ extension Order {
         guard store.isLeader, let row = Server.now.groups[g].rows.first(where: { $0.kind == .parts })?.id else { return false }
         switch verb {
         case "adds":
-            let name = nextWord(by: phone, in: g)
-            facts.changed(.parts, row, ["part:\(name)"], to: ["part:\(name)": true], by: phone.person, in: g)
-            store.setParts(store.parts + [name])
+            let name = rest.count > 1 ? rest[1] : nextWord(by: phone, in: g)
+            guard store.addRole(name) else { return false }
+            let word = "part:\(name.lowercased())"
+            facts.changed(.parts, row, [word], to: [word: true], by: phone.person, in: g)
         case "removes":
             guard store.parts.count > 1, let name = pick(store.parts, rest) else { return false }
-            facts.changed(.parts, row, ["part:\(name)"], to: ["part:\(name)": false], by: phone.person, in: g)
+            let word = "part:\(name.lowercased())"
+            facts.changed(.parts, row, [word], to: [word: false], by: phone.person, in: g)
             store.setParts(store.parts.filter { $0 != name })
         default: return false
         }

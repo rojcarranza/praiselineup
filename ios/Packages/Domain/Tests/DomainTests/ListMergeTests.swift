@@ -40,6 +40,25 @@ struct ListMergeTests {
         }
     }
 
+    /// Intent: the server refuses two parts that differ in capitals alone ("A group has 1 to 20 different parts"), so a part that two leaders
+    /// put in goes once, as the server has it. Every case of two names, each missing or spelled in one of two ways.
+    @Test func aNameSpelledInTwoWaysIsOneName() {
+        let spellings = [["Cello", "cello"], ["Bass", "bass"]]
+        let lists = ([nil] + spellings[0]).flatMap { first in ([nil] + spellings[1]).map { [first, $0] } }
+        for before in lists {
+            for here in lists {
+                for there in lists {
+                    let joined = here.compactMap(\.self).joinedNames(with: there.compactMap(\.self), from: before.compactMap(\.self))
+                    for (i, spelled) in spellings.enumerated() {
+                        let isChangedByBoth = here[i] != nil && there[i] != nil && here[i] != before[i] && there[i] != before[i]
+                        let expected = here[i] == before[i] || isChangedByBoth ? there[i] : here[i]
+                        #expect(joined.filter(spelled.contains) == [expected].compactMap(\.self), "\(before), here \(here), there \(there)")
+                    }
+                }
+            }
+        }
+    }
+
     @Test(arguments: [
         // Another leader's new part stays where they put it, and the new one here goes last.
         (["Keys", "Bass"], ["Keys", "Bass", "Cello"], ["Vocals", "Keys", "Bass"], ["Vocals", "Keys", "Bass", "Cello"]),

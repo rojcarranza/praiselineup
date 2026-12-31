@@ -18,8 +18,9 @@ extension Store {
         let unread = awayNeverRead
         let shown = myAway
         mutate {
-            let waits = $0.myAway.unsent == true || $0.myAway.unread == true
-            let heard = waits ? $0.myAway.heard ?? [] : unread ? [] : shown
+            let own = $0.ownAway
+            let waits = own.unsent == true || own.unread == true
+            let heard = waits ? own.heard ?? [] : unread ? [] : shown
             let isSignedIn = $0.account != nil
             $0.myAway = MyAway(
                 userID: $0.account?.user.id, ranges: kept, unsent: isSignedIn && !unread ? true : nil, unread: unread ? true : nil,
@@ -49,7 +50,7 @@ extension Store {
     func joinMyAway(_ theirs: [AwayRange], for userID: UUID) {
         guard myUserID == userID, awayUnsent || awayNeverRead else { return }
         let theirs = theirs.sorted()
-        let joined = myAway.joined(with: theirs, from: state.myAway.heard ?? []).filter { !$0.hasEnded() }.sorted()
+        let joined = myAway.joined(with: theirs, from: state.ownAway.heard ?? []).filter { !$0.hasEnded() }.sorted()
         let isSent = joined == theirs.filter { !$0.hasEnded() }
         mutate { $0.myAway = MyAway(userID: userID, ranges: isSent ? theirs : joined, unsent: isSent ? nil : true, heard: isSent ? nil : theirs) }
     }
@@ -69,7 +70,8 @@ extension Store {
     }
 
     /// The server refused the list: it is not what leaders see, so the server's copy comes next, and Settings' sync line says why.
-    func awayRefused(because message: String) {
+    func awayRefused(because message: String, by userID: UUID) {
+        guard myUserID == userID, awayUnsent else { return }
         mutate {
             $0.myAway.unsent = nil
             $0.myAway.heard = nil
@@ -106,8 +108,11 @@ extension Store {
 }
 
 extension SavedState {
-    /// The list kept here, when it is the signed-in person's (or, before there is an account, this phone's).
-    var myAwayRanges: [AwayRange] { myAway.userID == account?.user.id ? myAway.ranges : [] }
+    /// The list kept here with its marks, when it is the signed-in person's (or, before there is an account, this phone's), or else an empty one.
+    /// The server may have ended the sign-in of somebody whose change still waits: that change and what it is counted from say nothing of the
+    /// days of the next person.
+    var ownAway: MyAway { myAway.userID == account?.user.id ? myAway : MyAway(userID: account?.user.id) }
+    var myAwayRanges: [AwayRange] { ownAway.ranges }
 
     func awayRanges(of person: PersonKey, me: PersonKey, sample: [String: [AwayRange]] = [:]) -> [AwayRange] {
         if person == me { return myAwayRanges }

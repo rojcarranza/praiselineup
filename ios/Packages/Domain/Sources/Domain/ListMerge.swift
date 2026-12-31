@@ -23,3 +23,15 @@ extension Array where Element: Hashable {
         return filter { was.contains($0) || !now.contains($0) } + old.filter { !now.contains($0) && !base.contains($0) }
     }
 }
+
+extension [String] {
+    /// `joined` for names that are the same in small letters and in capitals, as the server holds a group's parts: a name that both sides put in
+    /// goes once, spelled as theirs, and one taken off here goes however they spelled it.
+    public func joinedNames(with theirs: [String], from base: [String]) -> [String] {
+        func plain(_ names: [String]) -> Set<String> { Set(names.map { $0.lowercased() }) }
+        let all = joined(with: theirs, from: base)
+        let (held, takenOff) = (Set(theirs), plain(base).subtracting(plain(self)))
+        let spelledThere = plain(all.filter(held.contains))
+        return all.filter { !(held.contains($0) ? takenOff : spelledThere).contains($0.lowercased()) }
+    }
+}

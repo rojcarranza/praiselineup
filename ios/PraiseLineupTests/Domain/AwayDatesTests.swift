@@ -190,6 +190,41 @@ final class AwayDatesTests: SyncTestCase {
         }
     }
 
+    /// Intent (docs/TECH-SPEC.md, "Away dates"): "a day goes only when the person took it off on one of their phones". The server ends Anna's
+    /// sign-in while a change of hers waits, and Daniel, who has days of his own, some the same as hers, signs in on her phone.
+    func testTheNextPersonOnThePhoneKeepsTheirOwnDays() async {
+        let newYear = AwayRange(startsOn: "2036-12-31", endsOn: "2037-01-01")
+        let changes: [(name: String, make: (Store) -> Void)] = [
+            ("adds a day", { $0.addAway(self.weekend) }), ("takes a day off", { $0.removeAway(self.christmas) }), ("changed nothing", { _ in }),
+        ]
+        for anna in changes {
+            for marksBeforeTheRead in [false, true] {
+                let order = "Anna \(anna.name), Daniel \(marksBeforeTheRead ? "marks a day at once" : "waits")"
+                stubChurch(role: "member")
+                _ = stubAwayServer(keeping: [christmas])
+                let (store, account, engine) = await device(at: dir.appendingPathComponent(order, isDirectory: true))
+                await engine.syncNow()
+                anna.make(store)
+                SyncStub.routes["GET me"] = { _ in (401, #"{"error":true,"reason":"Unauthorized"}"#) }
+                await account.restore()
+                XCTAssertFalse(account.isSignedIn, order)
+
+                let daniel = #"{"ageConfirmed16":true,"displayName":"Daniel Bakker","id":"\#(other)"}"#
+                SyncStub.routes["POST auth/test"] = { _ in (200, #"{"user":\#(daniel),"token":"tok2"}"#) }
+                SyncStub.routes["GET me"] = { _ in (200, daniel) }
+                let kept = stubAwayServer(keeping: [weekend, christmas])
+                await account.signInForTest(id: "daniel", name: "Daniel Bakker")
+                XCTAssertEqual(store.myAway, [], "\(order): he sees none of hers")
+                if marksBeforeTheRead { store.addAway(newYear) }
+                await engine.syncNow()
+                await engine.syncLight()
+                let his = [weekend, christmas] + (marksBeforeTheRead ? [newYear] : [])
+                XCTAssertEqual(kept(), his, "\(order): on the server")
+                XCTAssertEqual(store.myAway, his, "\(order): on the phone")
+            }
+        }
+    }
+
     /// A server put back to a version from before away dates answers 404: the list stays on the phone and goes once a full round finds the route.
     func testAServerWithoutAwayDatesKeepsTheListUntilItHasThem() async {
         let (store, _, engine) = await signedIn(role: "member")

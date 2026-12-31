@@ -1,4 +1,4 @@
 # The version of the server that the pretend server was last compared with, and a mark of the pretend server's sources then. same-answers.sh
 # writes both once the two gave the same answers, and ../R28.sh refuses a push when either has changed since.
 server 5a2bc51b2844a862e5b97dbc443fcb0253a75d46
-pretend server 28bd848d66b9ef78cefc199362cebf1424e3010c722becda8483eaa99a5837db
+pretend server 7d981c24a51c49c110b2320639f78ae6ade59168296631f243a28d4c55a14380

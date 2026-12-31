@@ -70,7 +70,8 @@ struct Generator {
             let person = "person \(n())"
             return one([
                 "adds person", "adds person", "adds person again", "renames \(person)", "removes \(person)", "links \(person) \(one(["cas", "ben", "dana"]))",
-                "assigns date \(n()) \(person)", "assigns date \(n()) \(person)", "adds part", "adds part", "removes part \(n())",
+                "assigns date \(n()) \(person)", "assigns date \(n()) \(person)", "adds part",
+                "adds part \(one(["cello", "Cello"]))", "removes part \(n())",
             ])
         case "shared":
             let who = one(["anna", "ben", "dana"])
@@ -91,7 +92,7 @@ struct Generator {
         case ..<58: return "\(phone) \(one(["light", "light", "full"]))"
         case ..<62: return "\(phone) offline"
         case ..<68: return "\(phone) online"
-        case ..<69: return "\(one(["anna", "ben"])) \(one(["marks", "unmarks"])) away \(n())"
+        case ..<69: return "\(one(["anna", "ben", "cas"])) \(one(["marks", "unmarks"])) away \(n())"
         case ..<70: return "owner \(one(["blocks", "unblocks", "unblocks"])) \(group())"
         case ..<71: return "dana \(one(["removes ben", "removes anna", "keeps post 1"])) \(group())"
         case ..<72: return "\(phone) \(one(["leaves held", "hears of leaving", "hears of leaving"]))"
@@ -117,7 +118,7 @@ struct Generator {
         let kind = one(["song", "date", "setlist", "event", "post", "people", "shared"])
         let group = group()
         let read = one(["light", "full"])
-        switch Int.random(in: 0..<16, using: &dice) {
+        switch Int.random(in: 0..<17, using: &dice) {
         // The role changes under a change that waits.
         case 0: return ["\(me) offline", "\(me) \(change(of: kind))", "dana demotes \(mine) \(group)", "\(me) online", "\(me) \(read)", "\(me) full"]
         // Two people change the same kind of thing, one of them unheard.
@@ -177,7 +178,8 @@ struct Generator {
             ]
         case 10:
             return [
-                "\(other) \(one(["adds part", "removes part 2"]))", "\(me) \(one(["adds part", "removes part 3"]))", "\(other) light", "\(me) \(read)",
+                "\(other) \(one(["adds part", "adds part cello", "removes part 2"]))",
+                "\(me) \(one(["adds part", "adds part Cello", "removes part 3"]))", "\(other) light", "\(me) \(read)",
                 "\(other) full",
             ]
         // Somebody without the app is added again after the answer was lost, and is given a part.
@@ -205,6 +207,13 @@ struct Generator {
                 "\(me) reports post 1", "\(me) light", "\(other) full", "\(other) \(one(["keeps", "rejects"])) post 1",
                 "\(me) \(one(["keeps", "rejects"])) post 1",
                 "\(other) light", "\(me) full",
+            ]
+        // The server ends a sign-in while a list of theirs waits, and the next person on the phone has a list of their own.
+        case 15:
+            return [
+                "cas joins \(group)", "cas marks away \(n())", "\(mine) marks away \(n())", "\(me) full",
+                "\(me) \(one(["marks", "unmarks"])) away \(n())", "\(me) loses-sign-in", "\(me) signs in cas",
+                "\(me) \(one(["marks", "unmarks"])) away \(n())", "\(me) \(read)",
             ]
         // The app is closed in the middle of a round.
         default:
