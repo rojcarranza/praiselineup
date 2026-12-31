@@ -239,8 +239,9 @@ struct LaunchState {
     /// there is no server behind them.
     var seedsGroups: Bool { int("groups") == 2 }
 
-    /// A seeded church (`groups=2` or `events=...`) has no session on any server, so no sign-in restore or sync round runs.
-    var hasNoServer: Bool { seedsGroups || values["events"] != nil }
+    /// A seeded group (`groups=2`, `events=...` or `band=1`) has no session on any server, so no sign-in restore or sync round runs, and a launch
+    /// does not take its missing sign-in for one the server ended.
+    var hasNoServer: Bool { seedsGroups || values["events"] != nil || flag("band") == true }
 
     /// Writes the song settings the state names into the store, for the song the route opens.
     @MainActor func apply(to store: Store, settings: DisplaySettings, songID: String) {
