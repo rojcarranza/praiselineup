@@ -1,6 +1,6 @@
 #!/bin/sh
-# The full run's stages that start no test runner, for nightly_ui_tests.sh, which reads this file: the release archive, the Mac smoke check and
-# the random orders. Each is one command whose log's `problem:` lines are the words of its row (nightly_summary.py, archive_row).
+# The full run's stages that start no test runner, for nightly_ui_tests.sh, which reads this file: the release archive, the Mac smoke check,
+# the random orders and the comparison of their pretend server with the real one. Each is one command whose log's `problem:` lines are the words of its row (nightly_summary.py, archive_row).
 # It takes the run's folders and functions from that script.
 # shellcheck disable=SC2154
 
@@ -35,4 +35,6 @@ fi
 # Orders each push does not play: many more than its 500, from a seed no run had before. The log names the seed.
 if wanted orders; then
   checked "Random orders" "$run/orders.log" env PL_ORDER_FAILURES=5 PL_ORDER_PARTS=6 sh "$src/proofs/cases/app/random-orders.sh" new 20000
+  # Their pretend server against the newest real one, on a server and a database of this row's own.
+  checked "Pretend server against the real one" "$run/same-answers.log" sh "$here/with_local_server.sh" sh "$src/proofs/cases/app/same-answers.sh" new 1000
 fi

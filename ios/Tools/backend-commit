@@ -1,3 +1,4 @@
 # The backend commit the server tests run against (with_local_server.sh): the live sync, first-run, lineup-server and two-device tests.
 # Bump it, in the change that needs it, to a commit of praiselineup-backend's main that has the routes the tests use.
+# Then compare the random orders' pretend server with it: sh ios/Tools/with_local_server.sh sh proofs/cases/app/same-answers.sh
 5a2bc51b2844a862e5b97dbc443fcb0253a75d46

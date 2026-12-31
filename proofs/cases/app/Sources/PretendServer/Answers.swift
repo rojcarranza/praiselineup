@@ -3,7 +3,10 @@ import Foundation
 extension Server {
     package struct Answer {
         package var status = 200, body: Any = [String: Any]()
-        static func refused(_ status: Int, _ reason: String = "Not found") -> Answer { Answer(status: status, body: ["error": true, "reason": reason]) }
+        static func refused(_ status: Int, _ reason: String = "Not Found") -> Answer {
+            let codes = [400: "invalid", 401: "signedOut", 403: "notAllowed", 404: "notFound", 409: "conflict"]
+            return Answer(status: status, body: ["error": true, "reason": reason, "code": codes[status]!])
+        }
         static var notALeader: Answer { refused(403, "Your role cannot do this") }
         static var done: Answer { Answer(status: 204) }
     }
@@ -17,12 +20,25 @@ extension Server {
 
     /// The person who asks and the server's answer; nil when the request never reaches it.
     func hear(_ request: String, since: String?, saveKey: String?, token: String, _ body: [String: Any]) -> (String, Answer)? {
+        isSkipped = false
+        guard let (person, answer) = reach(request, since: since, saveKey: saveKey, token: token, body) else { return nil }
+        if let record = Self.record {
+            var line: [String: Any] = ["request": request, "token": token, "body": body, "status": answer.status, "answer": answer.body]
+            line["since"] = since
+            line["saveKey"] = saveKey
+            if isSkipped { line["skipped"] = true }
+            record.add(line)
+        }
+        return (person, answer)
+    }
+
+    private func reach(_ request: String, since: String?, saveKey: String?, token: String, _ body: [String: Any]) -> (String, Answer)? {
         if request == "POST auth/test" {
             let name = body["appleUserID"] as! String
             guard !offline.contains(name) else { return nil }
             return (name, Answer(body: ["user": user(name), "token": signIn(name)]))
         }
-        guard let person = person(of: token) else { return ("", .refused(401, "Sign in again")) }
+        guard let person = person(of: token) else { return ("", .refused(401, "Unauthorized")) }
         guard !offline.contains(person) else { return nil }
         return (person, answer(request, since: since, saveKey: saveKey, from: person, token: token, body))
     }
@@ -34,16 +50,24 @@ extension Server {
         let method = String(request.prefix { $0 != " " })
         switch request {
         case "GET me": return Answer(body: user(person))
-        case "PATCH me": return Answer(body: user(person))
+        case "PATCH me":
+            if let shows = body["showStarterSongs"] as? Bool { if shows { showsStarters.insert(person) } else { showsStarters.remove(person) } }
+            return Answer(body: user(person))
         case "DELETE me/session":
             endSignIn(token)
             return .done
-        case "GET churches": return Answer(body: groups.filter { $0.member(person) != nil }.map { church($0, for: person) })
+        case "GET churches":
+            return Answer(
+                body: groups.filter { $0.member(person) != nil }.sorted { $0.member(person)!.joined < $1.member(person)!.joined }.map {
+                    church($0, for: person)
+                })
         default: break
         }
         if method == "POST", path.first == "invites", path.last == "accept" {
-            guard let g = groups.firstIndex(where: { $0.code == path[1] }) else { return .refused(404) }
-            join(person, in: g)
+            guard let g = groups.firstIndex(where: { $0.invites.contains { $0.code == path[1] } }) else {
+                return .refused(404, "Invite not found or expired")
+            }
+            takeIn(person, g, by: path[1])
             return Answer(body: church(groups[g], for: person))
         }
         guard path.first == "churches", path.count > 1 else {
@@ -79,9 +103,18 @@ extension Server {
         }
     }
 
-    private func user(_ name: String) -> [String: Any] { ["id": Self.people[name]!, "displayName": name, "ageConfirmed16": true] }
+    private func user(_ name: String) -> [String: Any] {
+        [
+            "id": Self.people[name]!, "displayName": name, "ageConfirmed16": true, "showStarterSongs": showsStarters.contains(name), "signIns": ["apple"],
+            "libraryLooks": [Any](),
+        ]
+    }
     private func church(_ group: Group, for person: String) -> [String: Any] {
-        ["id": group.id, "name": group.name, "role": group.member(person)!.role, "country": "NL", "kind": "church"]
+        let member = group.member(person)!
+        return [
+            "id": group.id, "name": group.name, "role": member.role, "country": "NL", "kind": "church", "icon": "church", "color": member.color,
+            "blocked": false, "parts": ["Leader", "Acoustic guitar", "Keys", "Drums", "Bass", "Vocals"],
+        ]
     }
 
     // MARK: Reads
@@ -91,6 +124,7 @@ extension Server {
         let open = openGroup(person) == group.id
         switch path {
         case []: return Answer(body: church(group, for: person))
+        case ["invites"]: return group.member(person)!.leads ? Answer(body: group.invites.map { json($0, group) }) : .notALeader
         case ["members"]:
             reads(person, g, "members")
             return Answer(
@@ -104,29 +138,20 @@ extension Server {
             // A full round takes only the songs of a closed group from this answer, but asks for its events and dates right after. The ready
             // marks of a closed group are on no screen.
             for what in ["song", "date", "event"] + (open ? ["ready"] : []) { reads(person, g, what) }
-            let after = since.flatMap { Self.count(at: $0) } ?? -1
-            func rows(_ kind: Kind) -> [[String: Any]] {
-                group.rows.filter { $0.kind == kind && $0.changed > after && (kind != .date || $0.seen || group.leads(person)) }.map {
-                    json($0, g, for: person)
-                }
-            }
-            return Answer(
-                body: [
-                    "serverTime": Self.iso(changes), "songs": rows(.song), "sundays": rows(.date), "events": rows(.event), "prefs": [Any](), "notes": [Any](),
-                    "readyMarks": group.ready.filter { $0.changed > after }.map {
-                        ["lineupSongID": $0.song, "userID": Self.people[$0.person]!, "ready": $0.on] as [String: Any]
-                    },
-                ] as [String: Any])
+            return Answer(body: changed(since: since.flatMap { Self.count(at: $0) } ?? -1, g, for: person))
         case ["sundays"]:
             if !open { reads(person, g, "date") }
-            return Answer(body: group.held(.date, by: person).map { json($0, g, for: person) })
+            return Answer(
+                body: group.held(.date, by: person).sorted { Self.time($0, "serviceAt") > Self.time($1, "serviceAt") }.map { json($0, g, for: person) })
         case ["events"]:
             // The open group's phone reads this list once more, for events an older app dropped: only `/changes` counts as its read.
             if !open { reads(person, g, "event") }
-            return Answer(body: group.held(.event, by: person).map { json($0, g, for: person) })
+            return Answer(
+                body: group.held(.event, by: person).sorted { Self.time($0, "startsAt") < Self.time($1, "startsAt") }.map { json($0, g, for: person) })
         case ["teams", group.team, "posts"]:
             reads(person, g, "post")
-            return Answer(body: group.held(.post, by: person).map { json($0, g, for: person) })
+            let newest = group.held(.post, by: person).reversed().map { json($0, g, for: person) }
+            return Answer(body: newest.filter { $0["pinned"] as! Bool } + newest.filter { !($0["pinned"] as! Bool) })
         case _ where path.count == 2 && ["sundays", "songs"].contains(path[0]):
             let kind: Kind = path[0] == "songs" ? .song : .date
             guard let row = group.held(kind, by: person).first(where: { $0.id == path[1] }) else { return .refused(404) }
@@ -135,16 +160,63 @@ extension Server {
         }
     }
 
+    private static func time(_ row: Row, _ word: String) -> String { row.words[word] as! String }
+
+    /// What changed after a count. A person whose role changed since, or who joined again, gets every date and mark once more, and the removal of
+    /// each that only leaders read when they led until then.
+    private func changed(since after: Int, _ g: Int, for person: String) -> [String: Any] {
+        let group = groups[g]
+        let member = group.member(person)!
+        let isAnew = member.readsChanged.map { $0 > after } ?? false
+        let hasLed = !member.leads && member.ledUntil.map { $0 > after } ?? false
+        let readAfter = isAnew ? -1 : after
+        func rows(_ kind: Kind, after: Int) -> [[String: Any]] {
+            group.rows.filter { $0.kind == kind && $0.changed > after && (kind != .date || $0.seen || member.leads) }.map { json($0, g, for: person) }
+        }
+        let hidden: [[String: Any]] = group.rows.filter { $0.kind == .date && !$0.seen }.map { row in
+            [
+                "id": row.id, "teamID": group.team, "serviceAt": "1970-01-01T00:00:00Z", "title": "", "notes": "", "scriptNote": "",
+                "kind": row.words["kind"]!.base, "place": "", "sets": [Any](), "songs": [Any](), "roles": [Any](), "updatedAt": Self.iso(row.changed),
+                "deletedAt": Self.iso(row.changed),
+            ]
+        }
+        func answer(_ mark: Mark, on: Bool) -> [String: Any] {
+            ["lineupSongID": mark.song, "userID": Self.people[mark.person]!, "ready": on, "updatedAt": Self.iso(mark.changed)]
+        }
+        var read = group.ready.filter { $0.changed > readAfter }
+        if !member.leads {
+            let dates = group.rows.filter { $0.kind == .date }
+            read.removeAll { mark in dates.contains { date in date.setlist.songs.contains { $0.id == mark.song } && date.hides(mark.song) } }
+            read += group.kept.map(\.mark).filter { $0.changed > readAfter }
+        }
+        var marks = read.map { answer($0, on: $0.on) }
+        if hasLed || isAnew && member.leads {
+            marks += (group.ready + group.kept.map(\.mark)).filter { mark in !read.contains { $0.song == mark.song && $0.person == mark.person } }
+                .map { answer($0, on: false) }
+        }
+        for (mark, reachedMembers) in group.erased where mark.changed > readAfter && (member.leads || hasLed || reachedMembers) {
+            if !member.leads, !reachedMembers, read.contains(where: { $0.on && $0.song == mark.song && $0.person == mark.person }) { continue }
+            marks.append(answer(mark, on: false))
+        }
+        return [
+            "serverTime": Self.iso(changes), "songs": rows(.song, after: after), "sundays": rows(.date, after: readAfter) + (hasLed ? hidden : []),
+            "events": rows(.event, after: after), "prefs": [Any](), "starterPrefs": [Any](), "notes": [Any](), "people": [Any](), "readyMarks": marks,
+        ]
+    }
+
+    private func json(_ invite: Invite, _ group: Group) -> [String: Any] {
+        ["expiresAt": "2036-11-06T08:51:17Z", "code": invite.code, "role": invite.role, "usedCount": invite.used, "teamID": group.team]
+    }
+
     // MARK: Saves
 
     private func save(_ method: String, _ path: [String], _ g: Int, _ person: String, _ body: [String: Any]) -> Answer {
         switch path.first {
         case "invites":
-            return Answer(
-                body: ["expiresAt": "2036-11-06T08:51:17Z", "code": groups[g].code, "role": "member", "usedCount": 0, "teamID": groups[g].team] as [String: Any]
-            )
+            guard groups[g].member(person)!.leads else { return .notALeader }
+            return Answer(body: json(makeInvite(role: body["role"] as? String ?? "member", in: g), groups[g]))
         case "leave":
-            leave(person, in: g)
+            letGo(person, g)
             return .done
         case "songs": return saveSong(method, path, g, person, body)
         case "sundays": return saveDate(method, path, g, person, body)
@@ -166,7 +238,7 @@ extension Server {
     /// A song as the server keeps it: it fills in what a body leaves out.
     private static func song(_ body: [String: Any]) -> Words {
         var words: Words = [
-            "artist": "", "writers": "", "publisher": "", "source": "public_domain", "timeSignature": "4/4", "stageNote": "", "feel": "", "countIn": true,
+            "artist": "", "writers": "", "publisher": "", "source": "church_licensed", "timeSignature": "4/4", "stageNote": "", "feel": "", "countIn": true,
             "archived": false,
         ]
         for (name, value) in body where !["baseVersion", "clientID"].contains(name) { words[name] = value as? AnyHashable }
@@ -212,7 +284,7 @@ extension Server {
             change(i, in: g, by: person) { $0.gone = true }
             return .done
         }
-        if !isTakenBefore { change(i, in: g, by: person) { $0.words.merge(words) { $1 } } }
+        if isTakenBefore { isSkipped = true } else { change(i, in: g, by: person) { $0.words.merge(words) { $1 } } }
         return answer(i, g, for: person)
     }
 
@@ -222,14 +294,16 @@ extension Server {
             guard kind != "announcement" || groups[g].leads(person) else { return .notALeader }
             if let i = made(.post, body, g) { return answer(i, g, for: person) }
             let key = body["clientID"] as? String
-            guard key == nil || !groups.contains(where: { $0.rows.contains { $0.kind == .post && $0.key == key } }) else {
+            guard key == nil || !groups.contains(where: { $0.rows.contains { $0.kind == .post && $0.key == key && $0.author == person && !$0.gone } }) else {
                 return .refused(409, "This post was already sent to another group")
             }
             return answer(add(.post, ["kind": AnyHashable(kind), "body": body["body"] as! String], in: g, by: person, key: key), g, for: person)
         }
         precondition(method == "DELETE" && path.count == (path[0] == "posts" ? 2 : 4), "the pretend server has no answer to \(method) \(path)")
         guard let i = index(.post, path.last!, g) else { return .refused(404) }
-        guard groups[g].leads(person) || groups[g].rows[i].author == person else { return .notALeader }
+        guard groups[g].leads(person) || groups[g].rows[i].author == person else {
+            return .refused(403, "Only the author or a leader can remove this post")
+        }
         change(i, in: g, by: person) { $0.gone = true }
         return .done
     }
@@ -242,18 +316,19 @@ extension Server {
         json["updatedAt"] = Self.iso(row.changed)
         if row.gone { json["deletedAt"] = Self.iso(row.changed) }
         switch row.kind {
-        case .song: json.merge(["version": row.version, "starter": false]) { $1 }
-        case .event: break
+        case .song: json.merge(["version": row.version, "starter": false, "createdAt": Self.iso(0)]) { $1 }
+        case .event: if row.gone { json.merge(["title": "", "place": "", "note": ""]) { $1 } }
         case .post:
+            json["updatedAt"] = nil
             json.merge([
                 "teamID": groups[g].team, "authorID": Self.people[row.author]!, "authorName": row.author,
                 "pinned": row.words["kind"] == AnyHashable("announcement"),
-                "createdAt": "2026-11-04T09:00:00Z",
+                "createdAt": "2026-11-04T09:00:00Z", "keep": false, "praying": 0, "prayingByMe": false,
             ]) { $1 }
         case .date:
             let setlist = reads(row, g, person)
             json.merge([
-                "teamID": groups[g].team, "title": "", "scriptNote": setlist.scriptNote, "notes": setlist.link,
+                "teamID": groups[g].team, "title": "", "cantMake": false, "scriptNote": setlist.scriptNote, "notes": setlist.link,
                 "roles": row.roles.map { ["userID": Self.people[$0.person]!, "roleName": $0.part] },
                 "songs": setlist.songs.enumerated().map { songJSON($1, at: $0) },
             ]) { $1 }

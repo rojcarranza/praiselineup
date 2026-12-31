@@ -54,6 +54,7 @@ final class Order {
             server.add(.event, ["title": word("Picnic"), "startsAt": AnyHashable(Self.time(2)), "place": "", "note": ""], in: g, by: "dana")
             server.add(.post, ["kind": "post", "body": word("Welcome")], in: g, by: "dana")
         }
+        server.begin()
         var phones: [Phone] = []
         for (name, person) in [("A", "anna"), ("B", "ben")] { phones.append(await Phone(name, person: person, in: folder.appendingPathComponent(name))) }
         self.phones = phones
@@ -68,6 +69,12 @@ final class Order {
 
     /// Does one step. False, with nothing changed, when no screen offers it now.
     func make(_ step: String) async -> Bool {
+        guard await tryStep(step) else { return false }
+        Server.now.made(step: step)
+        return true
+    }
+
+    private func tryStep(_ step: String) async -> Bool {
         let words = step.split(separator: " ").map(String.init)
         guard words.count > 1 else { return false }
         defer { note() }

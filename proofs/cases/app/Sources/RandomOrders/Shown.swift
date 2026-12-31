@@ -88,7 +88,9 @@ extension Phone {
         let server = Server.now
         let group = server.groups[g]
         return group.held(.date, by: person).flatMap { row in
-            server.reads(row, g, person).songs.filter { song in group.ready.contains { $0.song == song.id && $0.person == person && $0.on } }.map { song in
+            server.reads(row, g, person).songs.filter { song in
+                (group.ready + group.kept.map(\.mark)).contains { $0.song == song.id && $0.person == person && $0.on }
+            }.map { song in
                 "\(row.words["place"]?.base as? String ?? "") \(group.rows.first { $0.id == song.songID }!.words["title"]?.base as? String ?? "")"
             }
         }

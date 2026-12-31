@@ -54,6 +54,7 @@ flowchart TD
   A Lean proof or spec that passed in this clone is reused while nothing it depends on has changed; the replays and cases always run, and `sh scripts/proofs.sh --fresh` runs everything ([ARCHITECTURE.md](ARCHITECTURE.md#rules-to-prove)).
   The app's Mac build is kept between pushes, in up to three folders so that pushes at the same time each have their own ([ARCHITECTURE.md](ARCHITECTURE.md#rules-to-prove)); the first push on a computer, the first one beside another, or one after a tool update builds it from nothing.
   It also plays random orders of two people's changes on that store (`proofs/cases/app/random-orders.sh`), the same ones on each push.
+  It refuses a push that changes their pretend server or `ios/Tools/backend-commit` until `sh ios/Tools/with_local_server.sh sh proofs/cases/app/same-answers.sh` has compared the two servers again and written `proofs/cases/app/compared.txt`.
   It refuses a push when a file that build links, such as a new one in the app's `Store` or `Sync` folder, uses a type from a screen: add a stand-in for the type to `proofs/cases/app/Sources/PraiseLineup/StandIns.swift` ([ARCHITECTURE.md](ARCHITECTURE.md#rules-to-prove)).
   The earlier commits of a branch are not checked: a squash merge keeps the newest one's files alone.
   A fix branch cut from `release/X.Y` is judged against that release branch in place of `main`.
@@ -126,6 +127,7 @@ Tests of the scripts:
 - `python3 ios/Tools/test_check_specs.py`
 - `python3 proofs/cases/app/test_build.py`, the kept proof builds
 - `python3 proofs/cases/app/test_random_orders.py`, how the random orders are shared out and refused
+- `python3 proofs/cases/app/test_same_answers.py`, how the pretend server is compared with the real one
 - `python3 ios/Tools/test_release.py`
 - `python3 ios/Tools/test_release_changelog.py`
 - `python3 ios/Tools/test_release_login.py`
@@ -214,7 +216,7 @@ flowchart TD
     check -- "no" --> ff["Fast-forward a clean clone of main"]
     ff --> ios{"A simulator runtime of the<br/>approved pictures' iOS version?"}
     ios -- "no" --> refuse["Stop: name the version and<br/>how to install it, write no result"]
-    ios -- "yes" --> stages["Stages: live sync tests, two-person journey,<br/>speed stage, unsigned release archive,<br/>Mac smoke check, random orders, Thread Sanitizer stages, the chart fit on every song without the sanitizer,<br/>every UI suite on an iPhone and an iPad"]
+    ios -- "yes" --> stages["Stages: live sync tests, two-person journey,<br/>speed stage, unsigned release archive,<br/>Mac smoke check, random orders, pretend server against the real one, Thread Sanitizer stages, the chart fit on every song without the sanitizer,<br/>every UI suite on an iPhone and an iPad"]
     stages --> result["result file: passed or failed, with the commit<br/>summary.md in the run folder"]
     result --> notify["macOS notification, a comment on issue 690<br/>with the failing test ids and the commit range,<br/>and a commit status on the tested commit"]
     result --> upload["release.py upload reads the result<br/>for the commit it builds"]
@@ -230,7 +232,7 @@ flowchart TD
   (Fact: the script, `test_nightly_stop.py`.)
 - Its iPhone UI stage runs on the iOS version `ios/ShotBaselines/ios-version` names, the only one the approved pictures are compared on; a Mac without that simulator runtime is refused before anything is built, with status 4 and no result.
   (Fact: `ios/Tools/pictures_runtime.sh`, `test_nightly_pictures_ios.py`.)
-- The stages are listed in `docs/TECH-SPEC.md` section 16 ("Full run" and the other rows): the live sync tests, the two-person journey, the speed stage, the unsigned release archive (`ios/Tools/check_archive.py build`: the upload's id writers, then checks that the three ids are not empty, the live server address, the privacy manifest, that the ChordDiagrams resource bundle holds both chord shape files and their licence and the StarterSongs bundle the starter songs, the three extensions, that `Payments.releaseEnabled` is false, and that neither the binary nor its dSYM holds the name of a test seed or stand-in such as `seedTwoGroups` or `FakeStorefront`; PLS-813, part 3), the Mac smoke check (`ios/Tools/mac_smoke.py`, on a Mac whose nightly folder holds `mac-smoke-signing`), the random orders of a new seed (`proofs/cases/app/random-orders.sh`), both Thread Sanitizer stages, the chart fit on every song without the sanitizer (the one test that takes a sample of them under it), and every UI suite on an iPhone 18 Pro and an iPad Pro 11-inch, one simulator each by default (`PL_NIGHTLY_UI_WORKERS`).
+- The stages are listed in `docs/TECH-SPEC.md` section 16 ("Full run" and the other rows): the live sync tests, the two-person journey, the speed stage, the unsigned release archive (`ios/Tools/check_archive.py build`: the upload's id writers, then checks that the three ids are not empty, the live server address, the privacy manifest, that the ChordDiagrams resource bundle holds both chord shape files and their licence and the StarterSongs bundle the starter songs, the three extensions, that `Payments.releaseEnabled` is false, and that neither the binary nor its dSYM holds the name of a test seed or stand-in such as `seedTwoGroups` or `FakeStorefront`; PLS-813, part 3), the Mac smoke check (`ios/Tools/mac_smoke.py`, on a Mac whose nightly folder holds `mac-smoke-signing`), the random orders of a new seed (`proofs/cases/app/random-orders.sh`), their pretend server against the real one (`proofs/cases/app/same-answers.sh`), both Thread Sanitizer stages, the chart fit on every song without the sanitizer (the one test that takes a sample of them under it), and every UI suite on an iPhone 18 Pro and an iPad Pro 11-inch, one simulator each by default (`PL_NIGHTLY_UI_WORKERS`).
 - A finished full run that failed only in tests can be rerun on the same app code with test-only fixes from `main` (`--rerun <commit> --fix <commit>`): only the failed and changed tests run, and when all pass the failed commit is passed by both runs.
   What refuses it is in `docs/RELEASING.md`, "Rerun what failed".
   (Fact: `nightly_rerun.py`, `test_nightly_rerun.py`, `test_nightly_rerun_run.py`.)

@@ -30,7 +30,8 @@
 #      After it, on a Mac that holds the file mac-smoke-signing in PL_NIGHTLY_HOME, the Mac smoke check (ios/Tools/mac_smoke.py):
 #      the app as a Mac runs it, every page and panel, failing on a crash no simulator shows. It signs with that Mac's development
 #      certificate, so the file is its owner's yes to that; a Mac without it has no such row. --only mac runs it without the file.
-#      Then 20,000 random orders of changes on two phones and a pretend server, with a new seed (proofs/cases/app/random-orders.sh).
+#      Then 20,000 random orders of changes on two phones and a pretend server, with a new seed (proofs/cases/app/random-orders.sh),
+#      and 1,000 more whose every request is asked of a real server too, which must answer the same (proofs/cases/app/same-answers.sh).
 #   5. the app's unit tests under the Thread Sanitizer (ios/Tools/tsan_unit_tests.sh), then, without it, the chart fit test that takes
 #      only one song in five under it, on every song,
 #   6. the server's tests under the Thread Sanitizer (the backend's scripts/test-tsan.sh, built in the kept folder PL_TEST_SCRATCH,
@@ -44,7 +45,7 @@
 # which before ran behind them and on 19 November 2026 never ran at all (issue #596).
 # They ran side by side until PLS-1154: on a Mac still loaded from the Thread Sanitizer stages, single accessibility snapshots stalled
 # 37 to 40 s and ended two iPad tests in "Timed out while evaluating UI query", though both passed alone.
-# Stages 1, 2 and 7 run against a server of this run's own (ios/Tools/with_local_server.sh: the backend on a free local
+# Stages 1, 2 and 7, and the comparison in 4, run against a server of this run's own (ios/Tools/with_local_server.sh: the backend on a free local
 # port, a throwaway database), never the shared test server; the UI suites' FirstRunUITests, LineupServerGroupUITests, OwnerAdminUITests
 # and LicensedCatalogUITests take its address. When both UI stages run, the iPad's has a second server of its own (see use_ipad_server).
 # Nothing is retried: a test that fails once is a failure in the result, and the run never passes -retry-tests-on-failure. The one

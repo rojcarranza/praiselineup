@@ -6,10 +6,12 @@ Spotify and TelemetryDeck ids, found only after upload. So each full run builds 
 checker's words, when the archive lacks one of them; a passing row leaves no archive or derived data behind (they are gigabytes).
 
 The random orders (issue #1510): before each TestFlight upload, at least 20,000 orders of a seed no run had before are played, and an order
-that breaks a fact fails the run, with the order in the row's words.
+that breaks a fact fails the run, with the order in the row's words. After them the run plays at least 500 orders against the newest real
+server too, never the live one, and an answer the pretend server gives differently fails its own row, which names the request.
 
 check_archive.py is a stand-in here, as xcodebuild is in test_nightly_stop.py: the real checker is tested in test_check_archive.py, and
-this file tests only how the run records its answer. Its lines are the shape the real one prints (`problem: ...`). So is random-orders.sh, which test_random_orders.py checks.
+this file tests only how the run records its answer. Its lines are the shape the real one prints (`problem: ...`). So are random-orders.sh and same-answers.sh, which
+test_random_orders.py and test_same_answers.py check.
 Run with: python3 ios/Tools/test_nightly_archive.py
 """
 
@@ -30,6 +32,7 @@ print("problem: Payments.releaseEnabled is true; it must be false in a build for
 sys.exit(1)
 """
 ROW = "Release archive, unsigned"
+SAME = "Pretend server against the real one"
 
 
 class ArchiveStage(ScratchCheckouts):
@@ -73,7 +76,7 @@ class RandomOrders(ScratchCheckouts):
 
     def test_the_run_plays_twenty_thousand_orders_of_a_new_seed(self):
         status, out = self.finish(self.start(self.env))
-        self.assertEqual((status, [r[:2] for r in self.stages()]), (0, [["Random orders", "passed"]]), out)
+        self.assertEqual((status, [r[:2] for r in self.stages()]), (0, [["Random orders", "passed"], [SAME, "passed"]]), out)
         self.assertEqual([m for m in self.marks_seen() if m.startswith("random orders")], ["random orders new 20000"])
 
 
@@ -87,6 +90,31 @@ class RandomOrdersFail(ScratchCheckouts):
         self.assertEqual(status, 1, out)
         self.assertEqual(self.stages()[0][:2], ["Random orders", "failed"])
         self.assertEqual(self.stages()[0][5].strip(), self.broken + " (order 41 of seed 1798662000)")
+
+
+class PretendServerAgainstTheRealOne(ScratchCheckouts):
+    only = "orders"
+    app_files = {"ios/Tools/with_local_server.sh": '#!/bin/sh\necho "a server of $PL_BACKEND_DIR" >> "$PL_MARKS"\n'
+                                                   'TEST_RUNNER_PL_SYNC_SERVER=http://127.0.0.1:61786 "$@"\n'}
+
+    def test_the_run_compares_a_thousand_orders_with_a_server_of_its_own_checkout(self):
+        status, out = self.finish(self.start(self.env))
+        self.assertEqual(status, 0, out)
+        seen = [m for m in self.marks_seen() if m.startswith(("a server", "same answers"))]
+        self.assertEqual(seen[1:], ["same answers new 1000 of http://127.0.0.1:61786"])
+        self.assertTrue(seen[0].startswith("a server of " + os.path.join(self.home, "")), seen[0])
+
+
+class PretendServerAnswersOtherwise(ScratchCheckouts):
+    only = "orders"
+    difference = "PATCH /v1/churches/G1/posts/P1: the real server answers 409, the pretend one 200: A writes post ; B edits post (order 7)"
+    app_files = {"proofs/cases/app/same-answers.sh": f"#!/bin/sh\necho 'problem: {difference}'\nexit 1\n"}
+
+    def test_the_request_is_the_rows_words(self):
+        status, out = self.finish(self.start(self.env))
+        self.assertEqual(status, 1, out)
+        self.assertEqual([r[:2] for r in self.stages()], [["Random orders", "passed"], [SAME, "failed"]])
+        self.assertEqual(self.stages()[1][5].strip(), self.difference)
 
 
 if __name__ == "__main__":

@@ -289,7 +289,8 @@ ROWS = ["Live sync tests, iPhone 18 Pro", "Two-person phase A, the leader create
         "Two-person phase D, the member sees the push banner", "Two-person phase E, the two test accounts are deleted",
         "Speed: launch, stage, tab switches", "Release archive, unsigned", "App unit tests, Thread Sanitizer",
         "Chart fit on every song, no sanitizer",
-        "Server tests, Thread Sanitizer", "UI suites, iPhone 18 Pro", "UI suites, iPad Pro 11-inch", "Random orders"]
+        "Server tests, Thread Sanitizer", "UI suites, iPhone 18 Pro", "UI suites, iPad Pro 11-inch", "Random orders",
+        "Pretend server against the real one"]
 # The rows whose failed tests a result bundle names, and the stage each is.
 NAMING = {ROWS[0]: "live", **{row: "journey" for row in ROWS[1:6]}, ROWS[8]: "tsan", ROWS[9]: "chart",
           ROWS[11]: "iphone", ROWS[12]: "ipad"}
@@ -337,7 +338,7 @@ class FirstRun(unittest.TestCase):
 
     def test_a_row_of_anything_else_that_failed_asks_for_a_whole_run(self):
         # Rows the real script writes when something around the tests failed.
-        for row in ("build", "the run", "Local server", "Local server of the iPad UI stage", "Mac smoke check", "Random orders"):
+        for row in ("build", "the run", "Local server", "Local server of the iPad UI stage", "Mac smoke check", "Random orders", "Pretend server against the real one"):
             with self.assertRaisesRegex(rerun.Refused, "without naming a test"):
                 rerun.first_run_failures(self.rows() + [[row, "failed", "0", "0", "0", ""]], {row: 65}, {})
 

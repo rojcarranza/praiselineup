@@ -8,6 +8,9 @@
 #
 # PL_ORDER_PARTS parts (6) play at once. An order mostly waits for its phones' requests, so more parts than free processors still pay.
 #
+# PL_ORDER_RECORDS names a folder that gets, for each part and for the listed orders, a file of what the pretend server heard and answered
+# (same-answers.sh).
+#
 # A failure is one line, "problem: <what broke>: <the shortest order that breaks it> (order <n> of seed <seed>)", and the last line is always
 # such a line, since scripts/proofs.sh shows that one alone. A kind of change the app queues that no order played is a failure too.
 set -eu
@@ -28,7 +31,7 @@ part() {
   first=$((size * $1))
   mine=$((count - first < size ? count - first : size))
   [ "$mine" -gt 0 ] || return 0
-  CFFIXED_USER_HOME="$work/home$1" TMPDIR="$work/home$1/" "$program" random "$seed" "$first" "$mine" >"$work/out$1" 2>"$work/err$1" ||
+  PL_ORDER_RECORD="${PL_ORDER_RECORDS:+$PL_ORDER_RECORDS/$1}" CFFIXED_USER_HOME="$work/home$1" TMPDIR="$work/home$1/" "$program" random "$seed" "$first" "$mine" >"$work/out$1" 2>"$work/err$1" ||
     echo "$?" >"$work/status$1"
 }
 n=0
@@ -57,7 +60,7 @@ if [ -s "$work/missing" ]; then
   exit 1
 fi
 echo "$count random orders of seed $seed kept every fact"
-if ! grep -v '^#' "$here/random-orders.txt" | sh "$here/replay.sh" RandomOrders 2>"$work/hand"; then
+if ! grep -v '^#' "$here/random-orders.txt" | PL_ORDER_RECORD="${PL_ORDER_RECORDS:+$PL_ORDER_RECORDS/listed}" sh "$here/replay.sh" RandomOrders 2>"$work/hand"; then
   cat "$work/hand" >&2
   echo "problem: $(tail -1 "$work/hand")"
   exit 1

@@ -76,6 +76,7 @@ esac
 exit 0
 """
 RANDOM_ORDERS = '#!/bin/sh\necho "random orders $*" >> "$PL_MARKS"\n'
+SAME_ANSWERS = '#!/bin/sh\necho "same answers $* of $TEST_RUNNER_PL_SYNC_SERVER" >> "$PL_MARKS"\n'
 OSASCRIPT = '#!/bin/sh\necho "notification: $*" >> "$PL_MARKS"\n'
 CAFFEINATE = "#!/bin/sh\nexit 0\n"
 
@@ -277,6 +278,8 @@ class ScratchCheckouts(unittest.TestCase):
                 tools[f"ios/Tools/{n}"] = f.read()
         tools["ios/Tools/tsan_unit_tests.sh"] = APP_TSAN
         tools["proofs/cases/app/random-orders.sh"] = RANDOM_ORDERS
+        tools["proofs/cases/app/same-answers.sh"] = SAME_ANSWERS
+        tools["ios/Tools/with_local_server.sh"] = LOCAL_SERVER
         tools.update(self.app_files)
         self.app = self.clone_of_origin("app", tools)
         self.backend = self.clone_of_origin("backend", {"Package.swift": "// swift-tools-version:6.0\n",

@@ -160,7 +160,9 @@ database="postgres://pl:pl@localhost:55432/$db"
 DATABASE_URL="$database" "$bin" migrate --yes --env staging > "$log" 2>&1 &
 pid=$!
 wait "$pid" || { cat "$log" >&2; echo "The database did not migrate." >&2; exit 1; }
-env ${owner_env:+"$owner_env"} DATABASE_URL="$database" "$bin" serve --env staging --hostname 127.0.0.1 --port "$port" >> "$log" 2>&1 &
+# GET /version names the commit of the checkout, so a command can say which server it ran.
+commit=$(git -C "$backend" rev-parse HEAD 2> /dev/null || echo unknown)
+env ${owner_env:+"$owner_env"} GIT_COMMIT="$commit" DATABASE_URL="$database" "$bin" serve --env staging --hostname 127.0.0.1 --port "$port" >> "$log" 2>&1 &
 pid=$!
 url="http://127.0.0.1:$port"
 tries=0
