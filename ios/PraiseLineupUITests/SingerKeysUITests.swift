@@ -1,6 +1,7 @@
 // the lineup editor (remove and add back, reorder, this Sunday's tempo, publish), singers' keys (`SingerKeysUITests`:
-// two singers' keys saved in the song editor and kept on reopening, then the leader's key on the setlist row and
-// first in its sheet, tapped and saved as this Sunday's key)
+// two singers' keys saved in the song editor and kept on reopening, both moved with a corrected name of the song's key,
+// one's old key picked again and kept, then the leader's key on the setlist row and first in its sheet, tapped and saved
+// as this Sunday's key)
 
 import XCTest
 

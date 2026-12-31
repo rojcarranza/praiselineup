@@ -407,7 +407,7 @@ ShotLaunchTests/testWelcomeOnBothLaunchesFailsAndGivesNoAppToPhotograph	21	23
 ShotLooksTests/testEveryHarnessHasOneTestForEachLook	1	-
 ShotLooksTests/testTheFourTestsCompareEachSteadyStateOnceInEveryLook	1	-
 SidebarSelectionUITests/testTappingASectionSelectsOnlyItsRow	-	14
-SingerKeysUITests/testASongKeepsEachSingersKeyAndTheSetlistEditorOffersTheLeadersKey	45	82	over 60 s when this file was first filled
+SingerKeysUITests/testASongKeepsEachSingersKeyAndTheSetlistEditorOffersTheLeadersKey	98	191	one journey: the keys are set in the song editor, then read in the setlist editor of a second launch
 SongChartUITests/testAKeyOnCSharpOrGSharpOnASongInEMinorIsNamedAndSpelledWithSharps	12	18
 SongChartUITests/testAKeySavedAsAMajorNameOnASongInEMinorReadsAsTheMinorKeyItPlays	7	9
 SongChartUITests/testALaunchFromAnEmptyStoreForgetsAPastedLink	17	26
