@@ -191,13 +191,25 @@ final class NewerChartTests: SyncTestCase {
     func testUnsavedWorkOnAnotherGroupsSongIsAddedToNoLibrary() async {
         let (store, _, session) = await editOverAPull(firstPull: onlySong(songJSON), was: #""archived":false"#, now: Self.deleted)
         let page = SongPageModel()
-        page.beginEdit(session, in: UUID(uuidString: "0E0E2D0B-6C5C-4B53-9D34-0B9B1B1F2A11"))
+        let gone = UUID(uuidString: "0E0E2D0B-6C5C-4B53-9D34-0B9B1B1F2A11")
+        page.beginEdit(session, in: gone)
         page.save(in: store)
+        XCTAssertEqual(store.conflicts, [], "the open group's people are asked about a song that is not theirs")
+        XCTAssertEqual(page.edit?.hasChanges, true, "the change is gone")
+
+        // One the server never held has no version to ask about, so its Save offers a new song.
+        var (typed, changed) = (session.saved.song, session.song)
+        typed.id = "typed-holy"
+        changed.id = typed.id
+        var unsent = ChartEditSession(song: typed, marks: [], scope: .all, base: nil)
+        unsent.restore(changed)
+        page.beginEdit(unsent, in: gone)
+        page.save(in: store)
+        XCTAssertTrue(page.askingAsNew)
         XCTAssertFalse(page.saveAsNew(in: store))
         XCTAssertEqual(store.state.customSongs, [], "the song was added to the open group")
         XCTAssertEqual(store.outbox, [])
-        XCTAssertEqual(store.conflicts, [], "the open group's people are asked about a song that is not theirs")
-        XCTAssertEqual(page.edit?.hasChanges, true, "the change is gone")
+        XCTAssertEqual(page.edit?.hasChanges, true, "the change to the unsent song is gone")
     }
 
     /// Intent (docs/TECH-SPEC.md, section 6): Edit chart asks "before anything is sent", a mark made in the same sitting too.
