@@ -8,7 +8,10 @@ import PretendServer
 extension Phone {
     /// Before the dates here, so Home lists them all.
     private static let today = Date(timeIntervalSince1970: 1_793_000_000)
-    private static func time(_ date: Date) -> String { ISO8601DateFormatter().string(from: date) }
+    // Both sides are read after every step, and making a formatter or matching a chart took a fifth of the program's time.
+    private static let clock = ISO8601DateFormatter()
+    private static var chordsRead: [String: String] = [:], singersRead: [String: String] = [:]
+    private static func time(_ date: Date) -> String { clock.string(from: date) }
 
     /// The rows of a kind the phone shows for a group; nil when it has no screen for them. A row its screen marks Not sent is left out: the
     /// screen says the team has not seen it. The server may hold it all the same, when the answer to its first save was lost. A date's keys of
@@ -94,10 +97,18 @@ extension Phone {
     }
 
     private func line(_ words: String...) -> String { words.filter { !$0.isEmpty }.joined(separator: " | ") }
-    private func chords(_ chart: String) -> String { chart.matches(of: /\[([^\]]+)\]/).map { String($0.1) }.joined(separator: ",") }
 
+    private func chords(_ chart: String) -> String {
+        if let read = Self.chordsRead[chart] { return read }
+        let read = chart.matches(of: /\[([^\]]+)\]/).map { String($0.1) }.joined(separator: ",")
+        Self.chordsRead[chart] = read
+        return read
+    }
     private func singers(_ chart: String) -> String {
-        chart.matches(of: /x_singer_key: ([^:]+: [^}]+)\}/).map { String($0.1) }.joined(separator: ",")
+        if let read = Self.singersRead[chart] { return read }
+        let read = chart.matches(of: /x_singer_key: ([^:]+: [^}]+)\}/).map { String($0.1) }.joined(separator: ",")
+        Self.singersRead[chart] = read
+        return read
     }
 
     /// The songs of the open group's dates this person marked ready, as "date song".
