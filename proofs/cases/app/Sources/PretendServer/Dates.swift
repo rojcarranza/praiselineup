@@ -31,8 +31,8 @@ extension Server {
                 ($0.setlist.songs, $0.roles) = ([], [])
             }
             takeMarks(offSongsOf: row, i, g)
+            detachNotes(offSongsOf: row, i, g)
             releaseKept(row, g)
-            detachNotes()
             return .done
         case ("PATCH", ""):
             change(i, in: g, by: person) {
@@ -115,7 +115,7 @@ extension Server {
             if body["keepPublished"] as? Bool == true { $0.setlist = edited } else { $0.edit(to: edited) }
         }
         takeMarks(offSongsOf: before, i, g)
-        detachNotes()
+        detachNotes(offSongsOf: before, i, g)
         return answer(i, g, for: person)
     }
 }

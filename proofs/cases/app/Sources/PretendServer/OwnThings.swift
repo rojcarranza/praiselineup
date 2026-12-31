@@ -3,6 +3,8 @@ import Foundation
 /// A person's settings on one song: what the server holds of each, by its name in a save, and the count at which one last changed.
 package struct Settings {
     package var values: [String: AnyHashable] = [:]
+    /// Whether the person ever turned lyrics only on or off.
+    var choseLyricsOnly = false
     package var changed = 0
 }
 
@@ -11,6 +13,8 @@ package struct Note {
     package let id: String, group: Int, song: String, author: String, section: Int, line: Int
     /// The song's place in a setlist, while the note stands on one.
     package var place: String?
+    /// The place a waiting edit took from it: a member finds the note there until the edit is published or its date goes.
+    var kept: String?
     package var body: String, gone = false, changed: Int
 }
 
@@ -57,6 +61,7 @@ extension Server {
             let value = body[name] as? AnyHashable ?? (name == "progress" ? "" : Self.untouched[name])
             ownTaken.append(OwnSave(phone: phone, person: person, song: song, thing: .setting(name), before: row.values[name], after: value))
             row.values[name] = value
+            if name == "lyricsOnly" { row.choseLyricsOnly = body[name] != nil }
         }
         if !names.isEmpty || settings[person]?[song] == nil {
             row.changed = counted()
@@ -65,7 +70,11 @@ extension Server {
         return json(row, of: song)
     }
 
-    private func json(_ row: Settings, of song: String) -> [String: Any] { row.values.mapValues(\.base).merging(["songID": song]) { $1 } }
+    private func json(_ row: Settings, of song: String) -> [String: Any] {
+        let isOn = row.values["lyricsOnly"] == AnyHashable(true)
+        let rest: [String: Any] = ["songID": song, "lyricsOnlyChosen": isOn || row.choseLyricsOnly, "updatedAt": Self.iso(row.changed)]
+        return row.values.mapValues(\.base).merging(rest) { $1 }
+    }
 
     func settingsJSON(of person: String, after: Int, where isAsked: (String) -> Bool) -> [[String: Any]] {
         (settings[person] ?? [:]).filter { $0.value.changed > after && isAsked($0.key) }.sorted { $0.key < $1.key }.map { json($0.value, of: $0.key) }
@@ -87,7 +96,7 @@ extension Server {
             }
             notes[i].body = body["body"] as? String ?? before
             take(notes[i], from: before, to: notes[i].body)
-            return Answer(body: json(notes[i]))
+            return Answer(body: json(notes[i], for: person))
         }
         let song = path[1]
         guard index(.song, song, g) != nil else {
@@ -109,31 +118,34 @@ extension Server {
             place: place, body: body["body"] as! String, changed: counted())
         notes.append(note)
         take(note, from: nil, to: note.body)
-        return Answer(body: json(note))
+        return Answer(body: json(note, for: person))
     }
 
-    /// A note on a song that left its setlist, or whose date is gone, stands on the song alone.
-    func detachNotes() {
-        let places = Set(groups.flatMap(\.rows).filter { !$0.gone }.flatMap(\.setlist.songs).map(\.id))
-        for i in notes.indices where notes[i].place.map({ !places.contains($0) }) == true {
-            notes[i].place = nil
-            notes[i].changed = counted()
+    /// The notes on the songs a save took off the setlist go to the song alone, at the time of the save. A place that has another song by now
+    /// is one of those. Members find theirs where they were while they read the copy.
+    func detachNotes(offSongsOf before: Row, _ i: Int, _ g: Int) {
+        let row = groups[g].rows[i]
+        for song in before.setlist.songs where !row.setlist.songs.contains(where: { $0.id == song.id && $0.songID == song.songID }) {
+            for n in notes.indices where notes[n].place == song.id {
+                if row.copy?.songs.contains(where: { $0.id == song.id }) == true { notes[n].kept = song.id }
+                (notes[n].place, notes[n].changed) = (nil, changes)
+            }
         }
     }
 
     /// Everybody reads their own notes, and a removal without its words.
     func notesJSON(of person: String, in g: Int, after: Int) -> [[String: Any]] {
-        notes.filter { $0.author == person && $0.group == g && $0.changed > after }.map(json)
+        notes.filter { $0.author == person && $0.group == g && $0.changed > after }.map { json($0, for: person) }
     }
     func notesJSON(of person: String, in g: Int, on song: String) -> [[String: Any]] {
-        notes.filter { $0.author == person && $0.group == g && $0.song == song && !$0.gone }.map(json)
+        notes.filter { $0.author == person && $0.group == g && $0.song == song && !$0.gone }.map { json($0, for: person) }
     }
-    private func json(_ note: Note) -> [String: Any] {
+    private func json(_ note: Note, for reader: String) -> [String: Any] {
         var json: [String: Any] = [
             "id": note.id, "songID": note.song, "sectionIndex": note.section, "lineIndex": note.line, "body": note.gone ? "" : note.body, "shared": false,
             "updatedAt": Self.iso(note.changed),
         ]
-        json["lineupSongID"] = note.place
+        json["lineupSongID"] = note.gone || groups[note.group].leads(reader) ? note.place : note.kept ?? note.place
         if note.gone { json["deletedAt"] = Self.iso(note.changed) } else { json["authorID"] = Self.people[note.author] }
         return json
     }

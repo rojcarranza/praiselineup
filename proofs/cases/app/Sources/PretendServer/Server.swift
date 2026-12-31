@@ -216,6 +216,8 @@ package final class Server {
             groups[g].erased.append((Mark(song: mark.song, person: mark.person, on: false, changed: changes), true))
         }
         groups[g].kept.removeAll { $0.date == row.id }
+        let read = row.copy?.songs.map(\.id) ?? []
+        for n in notes.indices where notes[n].kept.map(read.contains) == true { (notes[n].kept, notes[n].changed) = (nil, changes) }
     }
     /// A publish shows members the marks on songs they had not been shown.
     func showMarks(on before: Row, _ g: Int) {

@@ -236,7 +236,7 @@ extension Server {
             "events": rows(.event, after: after),
             "prefs": settingsJSON(of: person, after: after) { id in group.rows.contains { $0.kind == .song && $0.id == id } },
             "starterPrefs": settingsJSON(of: person, after: after) { UUID(uuidString: $0) == nil },
-            "notes": notesJSON(of: person, in: g, after: after), "people": group.guests.filter { $0.changed > after }.map(json), "readyMarks": marks,
+            "notes": notesJSON(of: person, in: g, after: readAfter), "people": group.guests.filter { $0.changed > after }.map(json), "readyMarks": marks,
         ]
     }
 
