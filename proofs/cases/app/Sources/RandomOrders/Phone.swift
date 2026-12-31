@@ -60,6 +60,8 @@ final class Phone {
     var open: Int? { store.account?.church.flatMap { church in Server.now.groups.firstIndex { $0.id == church.id.uuidString } } }
     /// What the phone keeps of a group, open or not, and also while an ended sign-in hides it.
     func rows(of g: Int) -> GroupRows? { store.state.groups[Server.now.groups[g].id]?.rows }
+    /// Whether the phone says the group is blocked, as it last heard.
+    func showsBlocked(_ g: Int) -> Bool { store.groups.contains { $0.church.id.uuidString == Server.now.groups[g].id && $0.church.blocked } }
     func waits(in g: Int) -> Bool { rows(of: g)?.sync?.outbox.isEmpty == false }
 
     // MARK: Sync, and the app itself

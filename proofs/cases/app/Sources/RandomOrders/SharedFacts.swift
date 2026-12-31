@@ -111,7 +111,15 @@ extension Facts {
             let held = server.groups.filter { $0.member(phone.person) != nil }.map(\.name)
             if let broken = differs(on: phone, "groups of \(phone.person)", phone.store.groups.map(\.church.name), held) { return broken }
         }
-        guard phone.open != nil, server.isAwayRead(by: phone.person), !phone.store.awayUnsent else { return nil }
+        guard let open = phone.open, server.isAwayRead(by: phone.person), !phone.store.awayUnsent else { return nil }
+        // While the open group is blocked the phone asks for the list of groups alone, so after a sign-in there it has never read the person's own
+        // days, and shows only those marked on it since.
+        let own = phone.store.state.myAway
+        let isUnread = own.unread == true || own.userID != phone.store.myUserID
+        if phone.showsBlocked(open), isUnread {
+            if !Set(phone.store.myAway.map(\.startsOn)).isSuperset(of: server.mine[phone.person]?.away ?? []) { known = "PL-548" }
+            return nil
+        }
         return differs(on: phone, "away days of \(phone.person)", phone.store.myAway.map(\.startsOn), Array(server.mine[phone.person]?.away ?? []))
     }
 

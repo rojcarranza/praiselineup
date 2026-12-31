@@ -51,6 +51,8 @@ final class Facts {
     var awayAnswersRead = 0
     /// The people without the app whose end or link is known here.
     var peopleRead: Set<String> = []
+    /// The dates each phone was told are gone.
+    private var takenOff: [String: Set<String>] = [:]
     /// The server's id of a row the phone made, by the id the phone gave it.
     private var ids: [String: String] = [:]
     /// The group each typed word was typed in, and by whom.
@@ -339,7 +341,10 @@ final class Facts {
                 }
             }
             readRefusals(on: phone, in: g)
+            readTakenOff(on: phone, in: g)
             guard phone.isSignedIn, server.groups[g].member(person) != nil, !phone.waits(in: g) else { continue }
+            // A refused change stays on the screen until the whole group is read again, and nobody reads a blocked group.
+            if server.groups[g].isBlocked || phone.showsBlocked(g), let sync = phone.rows(of: g)?.sync, sync.since == nil { continue }
             // With nothing left to send, no question and no open editor, the next change of a song starts from what the phone shows then.
             for song in bases.keys where song.person == person && song.group == g {
                 let isAsked = phone.rows(of: g)?.sync?.conflicts.contains { same($0.id, song.id) } == true
@@ -400,6 +405,20 @@ final class Facts {
         if isNoneLeft, wanted.allSatisfy({ $0.value == AnyHashable(false) }) { for i in mine { changes[i].mustArrive = false } }
     }
 
+    /// An answer from while this person was a member calls a draft date deleted. One that comes late takes the date off the phone with a change
+    /// they made to it as a leader again.
+    private func readTakenOff(on phone: Phone, in g: Int) {
+        let place = "\(phone.name) \(g)"
+        let now = phone.rows(of: g)?.sync?.removedServices ?? []
+        let new = now.subtracting(takenOff.updateValue(now, forKey: place) ?? [])
+        for i in changes.indices where changes[i].person == phone.person && changes[i].group == g && changes[i].kind == .date && changes[i].what == .changed {
+            let id = ids[changes[i].row] ?? changes[i].row
+            guard new.contains(id), changes[i].mustArrive, Server.now.groups[g].rows.contains(where: { $0.id == id && !$0.gone }) else { continue }
+            known = "PL-547"
+            changes[i].mustArrive = false
+        }
+    }
+
     /// The rows the other side does not have; "nothing more" when it has them all.
     private static func list(_ rows: [String], besides others: [String]) -> String {
         var others = others
@@ -419,6 +438,7 @@ final class Facts {
             if let broken = brokenAtTheEnd(shared: phone) { return broken }
             for g in server.groups.indices where server.groups[g].member(phone.person) != nil {
                 let sync = phone.rows(of: g)?.sync
+                if phone.showsBlocked(g) { return Broken(.shown, "phone \(phone.name) shows \(server.groups[g].name) as blocked, and it is not") }
                 if let op = sync?.outbox.waiting.first ?? sync?.outbox.sending { return Broken(.lost, "phone \(phone.name) never sends \(op)") }
                 for change in changes where change.person == phone.person && change.group == g && change.kind != .mine && change.mustArrive {
                     let id = ids[change.row] ?? change.row
