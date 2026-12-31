@@ -376,7 +376,7 @@ final class SyncDrawingTests: SyncTestCase {
     }
 
     /// Intent (the captain's words, "both phones show what the server holds"): a phone sends only the drawing that was changed on it, and an app
-    /// from before drawings were marked, which kept only that one of the song's changed, sends them all once.
+    /// from before drawings were marked, which kept only that one of the song's changed, sends them all once, beside a new one too.
     func testOnlyTheDrawingChangedHereIsSentAndOneChangedInAnEarlierVersionStillGoes() async throws {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
@@ -394,12 +394,24 @@ final class SyncDrawingTests: SyncTestCase {
         await engine.syncNow()
         XCTAssertEqual(patched(), ["PATCH churches/\(church)/notes/\(note2)"])
 
-        store.mutate { $0.sync?.move(.enqueue(.ink(self.song))) }
+        let erased = "DDDDDDDD-0000-4000-8000-000000000003"
+        SyncStub.routes["DELETE churches/\(church)/notes/\(erased)"] = { _ in (204, "") }
+        SyncStub.routes["GET \(inkPath)"] = { _ in (200, "[]") }
+        SyncStub.routes["POST \(inkPath)"] = { body in
+            (200, self.storedNote(from: body, id: "DDDDDDDD-0000-4000-8000-000000000004", authorID: self.me))
+        }
+        store.mutate {
+            $0.ink[self.song]?.append(InkLayer(key: "F", capo: 0, lyricsOnly: false, groups: [], noteID: erased))
+            $0.ink[self.song]?.append(InkLayer(key: "G", capo: 0, lyricsOnly: false, groups: [self.inkGroup(4)]))
+            $0.sync?.move(.enqueue(.ink(self.song)))
+        }
         store.save()
         SyncStub.log.removeAll()
         let updated = await device(at: dir)
         await updated.2.syncNow()
         XCTAssertEqual(patched(), [note1, note2].map { "PATCH churches/\(church)/notes/\($0)" })
+        XCTAssertEqual(SyncStub.log.filter { $0.key.hasPrefix("DELETE") }.map(\.key), ["DELETE churches/\(church)/notes/\(erased)"])
+        XCTAssertEqual(SyncStub.log.filter { $0.key == "POST \(inkPath)" }.count, 1, "the new drawing")
         XCTAssertEqual(updated.0.outbox, [])
     }
 }

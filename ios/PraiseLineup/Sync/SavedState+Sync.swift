@@ -732,7 +732,7 @@ extension SavedState {
             }
         }
         for dto in c.prefs where !hasPendingPrefs(dto.songID.uuidString) { applyPref(dto) }
-        for dto in c.starterPrefs ?? [] where !hasUnsentStarterPrefs(dto.songID) { applyPref(dto, to: dto.songID) }
+        applyStarterPrefs(c.starterPrefs ?? [])
         let leftOutDate = takeDates(c.sundays)
         takeCatalogNames(catalog ?? [], in: c, over: heldLineups, and: heldPrefs)
         takeKeyNames(keyNames, in: c, over: heldLineups, and: heldPrefs)

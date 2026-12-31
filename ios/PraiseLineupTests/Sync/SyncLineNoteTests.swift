@@ -288,23 +288,37 @@ final class SyncLineNoteTests: SyncTestCase {
     }
 
     /// An app from before notes were marked says of a waiting song only that one of its notes changed, not which: all of them go, as they did
-    /// there, and none is lost.
-    func testANoteChangedInAnEarlierVersionOfTheAppStillGoes() async throws {
+    /// there, and none is lost, beside a new one too.
+    func testNotesChangedInAnEarlierVersionOfTheAppStillGo() async throws {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
+        var deleted = LineNote(section: 1, line: 0, text: "build", noteID: note2)
+        deleted.deleted = true
         store.mutate {
-            $0.lineNotes[self.song] = [LineNote(section: 0, line: 0, text: "changed offline", noteID: self.note1)]
+            $0.lineNotes[self.song] = [
+                LineNote(section: 0, line: 0, text: "changed offline", noteID: self.note1), deleted, LineNote(section: 1, line: 1, text: "new offline"),
+            ]
             $0.sync?.move(.enqueue(.lineNote(self.song)))
         }
         store.save()
         var sent: [String] = []
+        func text(_ body: Data) -> String { (try! JSONSerialization.jsonObject(with: body) as! [String: Any])["body"] as! String }
         SyncStub.routes["PATCH churches/\(church)/notes/\(note1)"] = { body in
-            sent.append((try! JSONSerialization.jsonObject(with: body) as! [String: Any])["body"] as! String)
+            sent.append("changed \(text(body))")
             return (200, self.stored(from: body, id: self.note1, authorID: self.me, section: 0, line: 0))
+        }
+        SyncStub.routes["DELETE churches/\(church)/notes/\(note2)"] = { _ in
+            sent.append("deleted")
+            return (204, "")
+        }
+        SyncStub.routes["GET \(notesPath)"] = { _ in (200, "[]") }
+        SyncStub.routes["POST \(notesPath)"] = { body in
+            sent.append("made \(text(body))")
+            return (201, self.stored(from: body, id: "DDDDDDDD-0000-4000-8000-000000000015", authorID: self.me, section: 1, line: 1))
         }
         let updated = await device(at: dir)
         await updated.2.syncNow()
-        XCTAssertEqual(sent, ["changed offline"])
+        XCTAssertEqual(sent.sorted(), ["changed changed offline", "deleted", "made new offline"])
         XCTAssertEqual(updated.0.outbox, [])
     }
 }

@@ -55,7 +55,7 @@ extension SavedState {
     }
 
     private static func marked<Row: NoteCopyRow>(_ rows: [Row]) -> [Row] {
-        rows.contains(where: \.waits) ? rows : rows.markingChanges(since: [])
+        rows.contains { $0.unsent == true } ? rows : rows.markingChanges(since: [])
     }
 }
 

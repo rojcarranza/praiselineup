@@ -22,6 +22,7 @@ struct SingerKeyCorrectionTests {
     @Test func aCorrectedNameMovesEachSingersKeyByTheSameSteps() {
         var draft = SongEditorDraft(song: misnamed)
         draft.key = "G"
+        #expect(draft.keptSingerKeys.map(\.key) == ["G", "A"], "the editor's rows")
         #expect(draft.song(existing: misnamed, id: "grace").singerKeys == [SingerKey(name: "Anna Visser", key: "G"), SingerKey(name: "Ruth Jansen", key: "A")])
     }
 
@@ -35,6 +36,14 @@ struct SingerKeyCorrectionTests {
             saved == [
                 SingerKey(name: "Anna Visser", key: "G"), SingerKey(name: "Ruth Jansen", key: "E"), SingerKey(name: "Esther de Vries", key: "F"),
             ])
+    }
+
+    @Test func theKeyASingerHadPickedAgainAfterTheCorrectionStays() {
+        var draft = SongEditorDraft(song: misnamed)
+        draft.key = "G"
+        draft.setSingerKey("anna visser", to: "C")
+        #expect(draft.keptSingerKeys.map(\.key) == ["C", "A"], "the editor's rows")
+        #expect(draft.song(existing: misnamed, id: "grace").singerKeys.map(\.key) == ["C", "A"])
     }
 
     @Test func aKeyChangedWithItsChordsLeavesEachSingerInTheirKey() {

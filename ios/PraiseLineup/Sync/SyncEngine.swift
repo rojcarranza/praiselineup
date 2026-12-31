@@ -152,6 +152,8 @@ final class SyncEngine {
             }
             if own.on({ _ in true }) == true {
                 try await pull(own, full: round.full)
+                // Those that waited for this read (`applyStarterPrefs`).
+                try await sendStarterPrefs(full: false)
                 // A round whose sign-in left wrote nothing, so the next person's full refresh is still due.
                 if round.full, api.token() == round.signIn { lastFull = clock.now }
             } else {

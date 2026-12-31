@@ -35,10 +35,10 @@ extension SavedState {
     }
 
     /// What a Just me player set with nobody known on this phone goes to the account they sign in to, and is unsent there, so the first pull
-    /// does not put the server's older settings over it.
+    /// does not put the server's older settings over it. What was only found here at an update is not theirs to send yet (`applyStarterPrefs`).
     mutating func handStarterPrefs(to user: UUID) {
         guard starterPrefsUnsent == nil else { return }
-        let songs = prefs.filter { $0.value.unsent != nil && isBundledStarter($0.key) }.keys
+        let songs = prefs.filter { $0.value.holdsChanges && isBundledStarter($0.key) }.keys
         if !songs.isEmpty { starterPrefsUnsent = UnsentStarterPrefs(userID: user, songs: Set(songs)) }
     }
 
@@ -48,10 +48,9 @@ extension SavedState {
     }
 
     /// A store saved by a version that sent every setting with each save does not say which ones the server lacks. Where a save waits, in any
-    /// group's queue or for a starter song, it still goes whole, clears included. On any other starter song what is set counts as unsent: a
-    /// Just me player's settings never left the phone, and the next save would leave them out, for the pull after it to remove. Each group is
-    /// then read whole once, which puts the server's settings on the songs it has them for, so that none counted here goes over a newer one
-    /// later. A progress mark does not count, since it could be lower than the server's.
+    /// group's queue or for a starter song, it still goes whole, clears included. On any other starter song what is set was found here: a Just
+    /// me player's settings never left the phone, but they may as well be old, or a person's who signed out. Each group is then read whole once,
+    /// and that read says which (`applyStarterPrefs`). A progress mark does not count, since it could be lower than the server's.
     mutating func countHeldSettings() {
         guard !heldSettingsCounted else { return }
         heldSettingsCounted = true
@@ -61,10 +60,26 @@ extension SavedState {
             if starterPrefsUnsent?.songs.contains(id) == true || queues.contains(where: { $0.contains(.prefs(id)) }) {
                 for setting in settings where prefs[id]?.isUnsent(setting) == false { prefs[id]?.changed(setting) }
             } else if isBundledStarter(id) {
-                prefs[id]?.countHeld(settings)
+                prefs[id]?.found(settings)
             }
         }
         for key in groups.keys { groups[key]?.rows.sync?.since = nil }
+    }
+
+    /// The signed-in person's settings on the starter songs, as the server has them. What they changed here and it has not taken stays; what was
+    /// only found here at an update gives way to the server's own, and where it has none, goes with the next save.
+    mutating func applyStarterPrefs(_ rows: [StarterPrefDTO]) {
+        for dto in rows {
+            let id = dto.songID
+            guard hasUnsentStarterPrefs(id), let held = prefs[id] else {
+                applyPref(dto, to: id)
+                continue
+            }
+            guard held.holdsFound else { continue }
+            applyPref(dto, to: id)
+            prefs[id]?.keepChanges(of: held)
+        }
+        for id in prefs.keys where prefs[id]?.holdsFound == true { prefs[id]?.serverLacksFound() }
     }
 }
 
@@ -82,10 +97,11 @@ extension Store {
         if !state.prefsWaitInAnotherGroup(id) { prefsSettled(id, sent) }
     }
 
-    /// What goes to the server next: each starter song the signed-in person changed here, with the settings it holds now.
+    /// What goes to the server next: each starter song the signed-in person changed here, with the settings it holds now. One that still holds
+    /// settings found at an update waits for the read that settles them.
     func starterPrefsToSend() -> [(id: String, prefs: SongPrefs)] {
         guard let unsent = state.starterPrefsUnsent, unsent.userID == myUserID else { return [] }
-        return unsent.songs.sorted().map { ($0, prefs($0)) }
+        return unsent.songs.sorted().map { ($0, prefs($0)) }.filter { !$0.prefs.holdsFound }
     }
 
     /// The server took or refused `sent`. A change made while it was on its way stays unsent, to go next.

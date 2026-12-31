@@ -93,7 +93,8 @@ extension SongPrefs {
 }
 
 /// How often the person changed each setting since the server last answered it; one that is missing has nothing to send. A count and not a
-/// switch, so a change made while an earlier one is on its way still goes.
+/// switch, so a change made while an earlier one is on its way still goes. A count of 0 is a setting that was already here when the app was
+/// updated and nobody knows whether the server has: the first read of the server settles it.
 public struct UnsentSettings: Codable, Hashable, Sendable {
     /// By name, so a store saved by a newer version of the app, with a setting this one does not have, still opens.
     private var counts: [String: Int] = [:]
@@ -111,6 +112,10 @@ public struct UnsentSettings: Codable, Hashable, Sendable {
         get { counts[setting.rawValue] }
         set { counts[setting.rawValue] = newValue }
     }
+
+    var holdsFound: Bool { counts.values.contains(0) }
+
+    var holdsChanges: Bool { counts.values.contains { $0 > 0 } }
 }
 
 extension SongPrefs {
@@ -164,12 +169,57 @@ extension SongPrefs {
     }
 
     /// The song has a new id, under which the server may hold none of these settings yet: every one goes with the next save.
-    public mutating func movedToNewSong() { countHeld(KeptSetting.allCases) }
-
-    /// Those of `settings` that are not as on a song nobody touched go with the next save, whether or not the server has them.
-    public mutating func countHeld(_ settings: [KeptSetting]) {
+    public mutating func movedToNewSong() {
         let untouched = SongPrefs()
-        for setting in settings where !isUnsent(setting) && !holds(setting, as: untouched) { changed(setting) }
+        for setting in KeptSetting.allCases where !isUnsent(setting) && !holds(setting, as: untouched) { changed(setting) }
+    }
+
+    // MARK: Settings found at an update
+
+    /// Whether some setting waits for the first read of the server to say if it has one of its own.
+    public var holdsFound: Bool { unsent?.holdsFound == true }
+
+    /// Whether the person changed a setting on this device that the server has not answered.
+    public var holdsChanges: Bool { unsent?.holdsChanges == true }
+
+    /// Those of `settings` that are not as on a song nobody touched were here when the app was updated.
+    public mutating func found(_ settings: [KeptSetting]) {
+        let untouched = SongPrefs()
+        var now = unsent ?? UnsentSettings()
+        for setting in settings where !isUnsent(setting) && !holds(setting, as: untouched) { now[setting] = 0 }
+        if now != UnsentSettings() { unsent = now }
+    }
+
+    /// The server was read and has none of what was found here: it goes with the next save.
+    public mutating func serverLacksFound() {
+        for setting in KeptSetting.allCases where unsent?[setting] == 0 { changed(setting) }
+    }
+
+    /// The server's settings are in place, over `held`: what the person had changed there stays.
+    public mutating func keepChanges(of held: SongPrefs) {
+        for setting in KeptSetting.allCases {
+            guard let count = held.unsent?[setting], count > 0 else { continue }
+            take(setting, from: held)
+            var now = unsent ?? UnsentSettings()
+            now[setting] = count
+            unsent = now
+        }
+    }
+
+    private mutating func take(_ setting: KeptSetting, from other: SongPrefs) {
+        switch setting {
+        case .key: key = other.key
+        case .capo: capo = other.capo
+        case .lyricsOnly: lyricsOnly = other.lyricsOnly
+        case .textSize: (fit, size) = (other.fit, other.size)
+        case .columns: columns = other.columns
+        case .showNotes: showNotes = other.showNotes
+        case .showDiagrams: showDiagrams = other.showDiagrams
+        case .practiceBpm: practiceBpm = other.practiceBpm
+        case .progress: progress = other.progress
+        case .marks: marks = other.marks
+        case .addedChords: addedChords = other.addedChords
+        }
     }
 }
 

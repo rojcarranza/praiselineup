@@ -44,6 +44,8 @@ public struct SongEditorDraft: Equatable, Sendable {
     /// The singer directives already read from pasted or typed ChordPro, so a typed line that stays in the text until save
     /// is read once: a singer removed afterwards stays removed when the text changes again.
     private var absorbedSingerKeys: Set<String> = []
+    /// The singers whose key was set in this edit, the one they had picked again included: a corrected name of the song's key leaves theirs alone.
+    private var singersSet: [SingerKey] = []
     /// The key, tempo and time lines the chart text held at the last read, so each typed line is read once: a key, tempo or time picked
     /// afterwards holds while the line stays in the text, and an edited line is a new line.
     private var absorbedFieldLines: Set<String> = []
@@ -267,6 +269,7 @@ public struct SongEditorDraft: Equatable, Sendable {
         let sung = SingerKey(name: name, key: key)
         guard !sung.name.isEmpty else { return }
         if let i = singerKeys.firstIndex(where: { $0.isFor(sung.name) }) { singerKeys[i] = sung } else { singerKeys.append(sung) }
+        singersSet.append(sung)
     }
 
     public mutating func removeSingerKey(_ name: String) { singerKeys.removeAll { $0.isFor(name) } }
@@ -362,7 +365,7 @@ public struct SongEditorDraft: Equatable, Sendable {
         }
         head += named.directives
         head += ["key", "original_key"].compactMap(headerLine)
-        head += savedSingerKeys.map(\.directive)
+        head += keptSingerKeys.map(\.directive)
         let tags = ChordPro.tags(in: text).reduce(self.tags) { SongTags.adding($1, to: $0) }
         head += ["tempo", "time"].compactMap(headerLine) + tags.map { "{\(SongTags.directive): \($0)}" } + [""]
         let chordPro = head.joined(separator: "\n") + "\n" + Self.body(of: reading.chordPro).trimmingCharacters(in: .newlines) + "\n"
@@ -381,19 +384,18 @@ public struct SongEditorDraft: Equatable, Sendable {
             archived: existing?.archived)
     }
 
-    /// The singers' keys in the song's mode. One nobody set here takes a corrected name of the song's key along (`KeyCorrection`), so its singer
+    /// The singers' keys as the editor shows and saves them, in the song's mode. One nobody set here takes a corrected name of the song's key along (`KeyCorrection`), so its singer
     /// keeps the chords they played.
-    private var savedSingerKeys: [SingerKey] {
+    public var keptSingerKeys: [SingerKey] {
         var steps = 0
-        if let opened {
+        if let opened, !singerKeys.isEmpty {
             var now = opened
             now.key = key
             now.chordPro = reading.chordPro
             steps = KeyCorrection.steps(from: opened, to: now) ?? 0
         }
         return singerKeys.map { singer in
-            let isAsOpened = opened?.singerKeys.contains { $0.isFor(singer.name) && KeyNames.index(of: $0.key) == KeyNames.index(of: singer.key) } == true
-            guard steps != 0, isAsOpened else { return singer.inMode(of: key) }
+            guard steps != 0, !singersSet.contains(where: { $0.isFor(singer.name) }) else { return singer.inMode(of: key) }
             return SingerKey(name: singer.name, key: KeyNames.corrected(singer.key, by: steps, in: key))
         }
     }
