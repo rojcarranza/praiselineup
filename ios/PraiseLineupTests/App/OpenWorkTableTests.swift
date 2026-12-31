@@ -12,8 +12,8 @@ import XCTest
 /// change. A page missing from the table fails the check"): the edits were lost page by page, each on a change nobody had tried on that
 /// page. Every page here is opened in the app's own root view, given work, and met with each change.
 ///
-/// A cell says what becomes of the work today. A `.goes` is what the app does, not a ruling that it should: a change that makes the app keep
-/// that work changes the cell with it.
+/// A cell says what becomes of the work. None may expect `.goes`: work stays until its person saves or discards it (the owner's ruling of
+/// December 2026 on unsaved work). `.goes` is only how a failing cell says that the work was lost.
 ///
 /// The person's own moves to another tab or group are `AppPlaceOrdersTests`, what a page on a draft shows and asks is
 /// `DraftPageTests`, and what a locked form does with its Save is `GroupFormTests`.

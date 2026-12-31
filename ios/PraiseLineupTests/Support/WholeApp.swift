@@ -83,7 +83,7 @@ final class WholeApp {
         window.rootViewController = nil
         window.isHidden = true
         UserDefaults.standard.removePersistentDomain(forName: defaultsName)
-        try await wait("the end of the app's pages") { MacSmoke.panels(showing: "").isEmpty }
+        try await wait("the end of the app's pages") { !MacSmoke.isOffering }
         MacSmoke.isOn = false
         ScreenReading.set(wasRead)
         UIApplication.shared.isIdleTimerDisabled = wasAwake
