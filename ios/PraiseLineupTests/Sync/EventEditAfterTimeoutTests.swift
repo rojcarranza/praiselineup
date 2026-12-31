@@ -12,22 +12,6 @@ final class EventEditAfterTimeoutTests: SyncTestCase {
     private var post: String { "POST churches/\(church)/events" }
     private var patch: String { "PATCH churches/\(church)/events/\(carols)" }
 
-    /// The one event the server holds, in the live server's shape (`Contract/event-create.json`).
-    private final class StoredEvent {
-        var fields: [String: Any]?
-        var title: String? { fields?["title"] as? String }
-        var json: String { fields.map { String(decoding: try! JSONSerialization.data(withJSONObject: $0), as: UTF8.self) } ?? "" }
-
-        func store(_ body: Data, id: String) {
-            var sent = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
-            sent["clientID"] = nil
-            if sent["endsAt"] is NSNull { sent["endsAt"] = nil }
-            sent["id"] = id
-            sent["updatedAt"] = "2036-11-01T10:00:00Z"
-            fields = sent
-        }
-    }
-
     /// A leader's phone against the backend's `createEvent`, which answers a repeated first save with what it holds, and `updateEvent`.
     private func leader() async -> (Store, SyncEngine, StoredEvent) {
         let server = StoredEvent()
@@ -39,11 +23,11 @@ final class EventEditAfterTimeoutTests: SyncTestCase {
             )
         }
         SyncStub.routes[post] = { [carols] body in
-            if server.fields == nil { server.store(body, id: carols) }
+            if server.fields == nil { server.create(body, id: carols) }
             return (200, server.json)
         }
-        SyncStub.routes[patch] = { [carols] body in
-            server.store(body, id: carols)
+        SyncStub.routes[patch] = { body in
+            server.change(body)
             return (200, server.json)
         }
         await engine.syncNow()
@@ -161,8 +145,8 @@ final class EventEditAfterTimeoutTests: SyncTestCase {
 
     func testAnEditIsNotedOnlyWhileTheFirstSaveIsNotAnsweredAndADeleteStillFollowsIt() {
         let event = GroupEvent(id: "local-1", title: "Carols", startsAt: evening)
-        XCTAssertNil(FirstSave.after(.editedHere, from: nil), "nothing was sent yet, so the first save carries the edit")
-        let edited = FirstSave.after(.editedHere, from: FirstSave.after(.start(.event, key: event.id), from: nil))
+        XCTAssertNil(FirstSave.after(.eventEditedHere([.title]), from: nil), "nothing was sent yet, so the first save carries the edit")
+        let edited = FirstSave.after(.eventEditedHere([.title]), from: FirstSave.after(.start(.event, key: event.id), from: nil))
         XCTAssertEqual(edited?.phase, .editedHere)
         XCTAssertEqual(FirstSave.after(.start(.event, key: event.id), from: edited)?.phase, .editedHere, "sent again, the answer may still be older")
         XCTAssertEqual(FirstSave.after(.deletedHere(.event(event)), from: edited)?.phase, .deletedHere)

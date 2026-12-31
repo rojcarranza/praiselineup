@@ -1,23 +1,34 @@
 ---------------------------- MODULE ProgressMark ----------------------------
 (***************************************************************************)
-(* One person's progress mark on one song, on their phones and on the      *)
-(* server: picks, other changes of the song's settings, saves whose        *)
-(* answer is lost, refusals and pulls, in every order.                     *)
+(* One person's settings for one song, on their phones and on the server:  *)
+(* their progress mark and one other setting, such as the capo; changes,   *)
+(* saves whose answer is lost, refusals and pulls, in every order.         *)
 (*                                                                         *)
-(* The rule, in plain words (docs/ARCHITECTURE.md, R20):                   *)
+(* The rules, in plain words (docs/ARCHITECTURE.md, R20, and               *)
+(* docs/TECH-SPEC.md, section 6):                                          *)
 (*                                                                         *)
-(*   R20   The app never lowers a person's progress mark.                  *)
-(*         A mark goes lower only by the person's own pick: on a phone     *)
-(*         when they tap it there or when the server's mark, which they    *)
-(*         picked on another phone, arrives and nothing they picked here   *)
-(*         still waits; on the server only when a phone sends the mark     *)
-(*         they last picked on it and it has not heard an answer yet.      *)
+(*   R20           The app never lowers a person's progress mark.          *)
+(*                 A mark goes lower only by the person's own pick: on a   *)
+(*                 phone when they tap it there or when the server's mark, *)
+(*                 which they picked on another phone, arrives and nothing *)
+(*                 they picked here still waits; on the server only when a *)
+(*                 phone sends the mark they last picked on it and it has  *)
+(*                 not heard an answer yet.                                *)
+(*   SettingsKept  Changing one setting of a song never changes another    *)
+(*                 one the person set on another phone: each setting       *)
+(*                 changes only as R20 says of the mark, up or down.       *)
 (*                                                                         *)
 (* It covers Store.update and setProgress, SongPrefs.noteChanges and       *)
 (* settled, SavedState.prefBody, applyPref and applyChanges, the .prefs    *)
 (* step of SyncEngine.send, sendStarterPrefs and starterPrefSettled        *)
 (* (ios/PraiseLineup, ios/Packages/Domain).  A group's song and a starter  *)
-(* song run through the same steps.                                        *)
+(* song run through the same steps, and so does every setting: the app     *)
+(* counts the changes of each apart (KeptSetting).                         *)
+(*                                                                         *)
+(* A save carries every setting and names the changed ones; the server     *)
+(* writes only those.  A server from before that reads no names: it keeps  *)
+(* its own mark when the save has none, and takes the rest whole           *)
+(* (ReadsNames FALSE).                                                     *)
 (*                                                                         *)
 (* The last save to arrive wins, as for every small field (TECH-SPEC       *)
 (* section 6), so a pick made offline can arrive after a later pick from   *)
@@ -25,101 +36,105 @@
 (*                                                                         *)
 (* Left out: another person signing in on the phone; a song that gets its  *)
 (* server id at its first save; a request that reaches the server after    *)
-(* its phone already sent the next one; progress marks left waiting by a   *)
-(* version of the app from before this rule; and a mark picked on a        *)
-(* starter song as Just me or after the person signed out by choice.  That *)
-(* last one breaks the rule today: the phone does not mark it as waiting   *)
-(* to go, so the first pull after sign-in replaces it with the server's,   *)
-(* also a lower one.  A sign-in that ended by itself keeps marking it.     *)
+(* its phone already sent the next one; settings left waiting by a version *)
+(* of the app from before these rules; and a setting picked on a starter   *)
+(* song as Just me or after the person signed out by choice.  That last    *)
+(* one breaks R20 today: the phone does not mark it as waiting to go, so   *)
+(* the first pull after sign-in replaces it with the server's, also a      *)
+(* lower one.  A sign-in that ended by itself keeps marking it.            *)
 (***************************************************************************)
-EXTENDS Integers, FiniteSets
+EXTENDS Integers, FiniteSets, TLC
 
 CONSTANTS
     Phones,          \* the person's phones
     MaxPicks,        \* how many picks they make, all phones together
-    MaxOthers,       \* how many changes of another setting, such as the capo
+    MaxOthers,       \* how many changes of the other setting, such as the capo
     MaxStops,        \* how many saves lose their request or answer, or are refused
     LeavesOut,       \* TRUE: a save leaves the mark out unless it was picked here and is not answered (as built)
+    ReadsNames,      \* TRUE: a save names the settings changed here and not answered, and the server writes only those (as built)
     CountsPicks,     \* TRUE: a pick made while a save is on its way stays unsent when that save is answered (as built)
-    ForgetsRefused   \* TRUE: a refused mark is no longer unsent (as built)
+    ForgetsRefused   \* TRUE: a refused setting is no longer unsent (as built)
 
-NoMark == 0          \* cleared, or never picked
-Marks == 0..2        \* no mark, a lower one and a higher one
-Out == -1            \* no mark in the save, no pick, or a server that was never sent one
+Settings == {"mark", "other"}
+None == 0            \* cleared, or never picked: the default
+Values == 0..2       \* none, a lower one and a higher one
+\* The other setting has no lower or higher, so one value beside the default shows whether a phone put an old one back.
+ValuesOf(s) == IF s = "mark" THEN Values ELSE 0..1
+Out == -1            \* not in the save, no pick, or a server that was never sent one
+MaxChanges == MaxPicks + MaxOthers
 
 VARIABLES
-    server,    \* the server's mark, Out before any save carried one
-    mark,      \* per phone: the mark it shows
-    unsent,    \* per phone: how many picks since the last answer, 0 for none
+    server,    \* per setting: the server's value, Out before any save
+    shown,     \* per phone and setting: the value it shows
+    unsent,    \* per phone and setting: how many changes since the last answer, 0 for none
     waiting,   \* per phone: a change of the song's settings waits to go
     wire,      \* per phone: the one save on its way, or its answer
     left,      \* what is left of each bound
-    \* What only the rule reads:
-    own        \* per phone: the last pick the person made there that no answer settled, by its number and its mark
+    \* What only the rules read:
+    own        \* per phone and setting: the last change the person made there that no answer settled, by its number and its value
 
-vars == <<server, mark, unsent, waiting, wire, left, own>>
+vars == <<server, shown, unsent, waiting, wire, left, own>>
 
-NoPick == [n |-> 0, mark |-> Out]
-OwnPicks == [n : 0..MaxPicks, mark : Marks \cup {Out}]
+NoPick == [n |-> 0, value |-> Out]
+OwnPicks == [n : 0..MaxChanges, value : Values \cup {Out}]
+NoOwn == [s \in Settings |-> NoPick]
+Counts == [Settings -> 0..MaxChanges]
 
-Idle == [at |-> "idle", mark |-> Out, count |-> 0, own |-> NoPick]
+Idle == [at |-> "idle", values |-> [s \in Settings |-> Out], count |-> [s \in Settings |-> 0], own |-> NoOwn]
 
 TypeOK ==
-    /\ server \in Marks \cup {Out}
-    /\ mark \in [Phones -> Marks]
-    /\ unsent \in [Phones -> 0..MaxPicks]
+    /\ server \in [Settings -> Values \cup {Out}]
+    /\ shown \in [Phones -> [Settings -> Values]]
+    /\ unsent \in [Phones -> Counts]
     /\ waiting \in [Phones -> BOOLEAN]
-    /\ wire \in [Phones -> [at : {"idle", "going", "taken", "refused"}, mark : Marks \cup {Out}, count : 0..MaxPicks, own : OwnPicks]]
-    /\ left \in [picks : 0..MaxPicks, others : 0..MaxOthers, stops : 0..MaxStops]
-    /\ own \in [Phones -> OwnPicks]
+    /\ wire \in [Phones -> [at : {"idle", "going", "taken", "refused"}, values : [Settings -> Values \cup {Out}], count : Counts, own : [Settings -> OwnPicks]]]
+    /\ left \in [mark : 0..MaxPicks, other : 0..MaxOthers, stops : 0..MaxStops]
+    /\ own \in [Phones -> [Settings -> OwnPicks]]
 
 Init ==
-    /\ server = Out
-    /\ mark = [p \in Phones |-> NoMark]
-    /\ unsent = [p \in Phones |-> 0]
+    /\ server = [s \in Settings |-> Out]
+    /\ shown = [p \in Phones |-> [s \in Settings |-> None]]
+    /\ unsent = [p \in Phones |-> [s \in Settings |-> 0]]
     /\ waiting = [p \in Phones |-> FALSE]
     /\ wire = [p \in Phones |-> Idle]
-    /\ left = [picks |-> MaxPicks, others |-> MaxOthers, stops |-> MaxStops]
-    /\ own = [p \in Phones |-> NoPick]
+    /\ left = [mark |-> MaxPicks, other |-> MaxOthers, stops |-> MaxStops]
+    /\ own = [p \in Phones |-> NoOwn]
 
-\* The person taps a mark, or taps the chosen one to clear it.
-Pick(p, m) ==
-    /\ left.picks > 0
-    /\ m # mark[p]
-    /\ mark' = [mark EXCEPT ![p] = m]
-    /\ unsent' = [unsent EXCEPT ![p] = IF CountsPicks THEN @ + 1 ELSE 1]
+\* The person taps a mark or another setting, or clears it.
+Change(p, s, v) ==
+    /\ left[s] > 0
+    /\ v # shown[p][s]
+    /\ shown' = [shown EXCEPT ![p][s] = v]
+    /\ unsent' = [unsent EXCEPT ![p][s] = IF CountsPicks THEN @ + 1 ELSE 1]
     /\ waiting' = [waiting EXCEPT ![p] = TRUE]
-    /\ own' = [own EXCEPT ![p] = [n |-> MaxPicks - left.picks + 1, mark |-> m]]
-    /\ left' = [left EXCEPT !.picks = @ - 1]
+    /\ own' = [own EXCEPT ![p][s] = [n |-> MaxChanges - left.mark - left.other + 1, value |-> v]]
+    /\ left' = [left EXCEPT ![s] = @ - 1]
     /\ UNCHANGED <<server, wire>>
 
-\* They change the capo, the key or another setting of the song.
-ChangeOther(p) ==
-    /\ left.others > 0
-    /\ waiting' = [waiting EXCEPT ![p] = TRUE]
-    /\ left' = [left EXCEPT !.others = @ - 1]
-    /\ UNCHANGED <<server, mark, unsent, wire, own>>
+\* What a save makes the server write: the settings it names, and without names every one but a mark nobody picked here.
+Written(p) == [s \in Settings |->
+    IF unsent[p][s] > 0 \/ (IF s = "mark" THEN ~LeavesOut ELSE ~ReadsNames) THEN shown[p][s] ELSE Out]
 
 \* The phone builds the save from the settings it holds now.
 Send(p) ==
     /\ waiting[p] /\ wire[p].at = "idle"
-    /\ wire' = [wire EXCEPT ![p] =
-         [at |-> "going", mark |-> IF unsent[p] > 0 \/ ~LeavesOut THEN mark[p] ELSE Out, count |-> unsent[p], own |-> own[p]]]
+    /\ wire' = [wire EXCEPT ![p] = [at |-> "going", values |-> Written(p), count |-> unsent[p], own |-> own[p]]]
     /\ waiting' = [waiting EXCEPT ![p] = FALSE]
-    /\ UNCHANGED <<server, mark, unsent, left, own>>
+    /\ UNCHANGED <<server, shown, unsent, left, own>>
 
-\* The server keeps its own mark when the save has none.
+\* The first save makes the server's row, whose other settings are the defaults.
 Arrive(p) ==
     /\ wire[p].at = "going"
-    /\ server' = IF wire[p].mark = Out THEN server ELSE wire[p].mark
+    /\ server' = [s \in Settings |->
+         IF wire[p].values[s] # Out THEN wire[p].values[s] ELSE IF server[s] = Out THEN None ELSE server[s]]
     /\ wire' = [wire EXCEPT ![p].at = "taken"]
-    /\ UNCHANGED <<mark, unsent, waiting, left, own>>
+    /\ UNCHANGED <<shown, unsent, waiting, left, own>>
 
 Refuse(p) ==
     /\ wire[p].at = "going" /\ left.stops > 0
     /\ wire' = [wire EXCEPT ![p].at = "refused"]
     /\ left' = [left EXCEPT !.stops = @ - 1]
-    /\ UNCHANGED <<server, mark, unsent, waiting, own>>
+    /\ UNCHANGED <<server, shown, unsent, waiting, own>>
 
 \* The request or its answer is lost: the change waits again.
 Lose(p) ==
@@ -127,44 +142,61 @@ Lose(p) ==
     /\ wire' = [wire EXCEPT ![p] = Idle]
     /\ waiting' = [waiting EXCEPT ![p] = TRUE]
     /\ left' = [left EXCEPT !.stops = @ - 1]
-    /\ UNCHANGED <<server, mark, unsent, own>>
+    /\ UNCHANGED <<server, shown, unsent, own>>
+
+Settles(p, s) ==
+    /\ wire[p].count[s] > 0
+    /\ wire[p].at = "taken" \/ ForgetsRefused
+    /\ wire[p].count[s] = unsent[p][s] \/ ~CountsPicks
 
 Answer(p) ==
     /\ wire[p].at \in {"taken", "refused"}
-    /\ LET settles == wire[p].count > 0 /\ (wire[p].at = "taken" \/ ForgetsRefused) /\ (wire[p].count = unsent[p] \/ ~CountsPicks)
-       IN unsent' = [unsent EXCEPT ![p] = IF settles THEN 0 ELSE @]
-    /\ own' = [own EXCEPT ![p] = IF @ = wire[p].own /\ wire[p].mark # Out THEN NoPick ELSE @]
+    /\ unsent' = [unsent EXCEPT ![p] = [s \in Settings |-> IF Settles(p, s) THEN 0 ELSE @[s]]]
+    /\ own' = [own EXCEPT ![p] = [s \in Settings |-> IF @[s] = wire[p].own[s] /\ wire[p].values[s] # Out THEN NoPick ELSE @[s]]]
     /\ wire' = [wire EXCEPT ![p] = Idle]
-    /\ UNCHANGED <<server, mark, waiting, left>>
+    /\ UNCHANGED <<server, shown, waiting, left>>
 
 \* A pull leaves the song alone while a change of it waits or is on its way.
 Pull(p) ==
-    /\ ~waiting[p] /\ wire[p].at = "idle" /\ server # Out
-    /\ mark' = [mark EXCEPT ![p] = server]
-    /\ unsent' = [unsent EXCEPT ![p] = 0]
+    /\ ~waiting[p] /\ wire[p].at = "idle" /\ server["mark"] # Out
+    /\ shown' = [shown EXCEPT ![p] = server]
+    /\ unsent' = [unsent EXCEPT ![p] = [s \in Settings |-> 0]]
     /\ UNCHANGED <<server, waiting, wire, left, own>>
 
 Next ==
     \E p \in Phones :
-        \/ \E m \in Marks : Pick(p, m)
-        \/ ChangeOther(p) \/ Send(p) \/ Arrive(p) \/ Refuse(p) \/ Lose(p) \/ Answer(p) \/ Pull(p)
+        \/ \E s \in Settings : \E v \in ValuesOf(s) : Change(p, s, v)
+        \/ Send(p) \/ Arrive(p) \/ Refuse(p) \/ Lose(p) \/ Answer(p) \/ Pull(p)
 
 Spec == Init /\ [][Next]_vars
 
+\* Swapping the two phones changes no rule, so a settings file may check one of each such pair of states.
+Swapped == Permutations(Phones)
+
 -----------------------------------------------------------------------------
 
-\* A save on its way that carries the person's own last pick on that phone.
-CarriesTheirPick(p) == wire[p].at = "going" /\ wire[p].own # NoPick /\ wire[p].mark = wire[p].own.mark
+\* A save on its way that carries the person's own last change of the setting on that phone.
+CarriesTheirs(p, s) == wire[p].at = "going" /\ wire[p].own[s] # NoPick /\ wire[p].values[s] = wire[p].own[s].value
 
-R20 == [][
-    /\ server' < server => \E p \in Phones : CarriesTheirPick(p) /\ wire'[p].at = "taken"
-    /\ \A p \in Phones : mark'[p] < mark[p] => \/ own'[p] # own[p] /\ own'[p].mark = mark'[p]
-                                               \/ own[p] = NoPick /\ mark'[p] = server
-    ]_vars
+\* The server holds no value and the default as one: the first save of any setting makes the row.
+Held(value) == IF value = Out THEN None ELSE value
 
-\* The good outcome, written as what never happens, so the reach run must break it: the server first holds the higher mark, a phone that
-\* never read it saves another setting, and every phone still ends on the higher mark with nothing left to send.
-NeverKeepsTheMark ==
-    ~(/\ left.others < MaxOthers /\ left.stops = 0 /\ server = 2
-      /\ \A p \in Phones : mark[p] = 2 /\ ~waiting[p] /\ wire[p].at = "idle" /\ unsent[p] = 0)
+SettingMoves(s, moved(_, _)) ==
+    /\ moved(Held(server[s]), Held(server'[s])) => \E p \in Phones : CarriesTheirs(p, s) /\ wire'[p].at = "taken"
+    /\ \A p \in Phones : moved(shown[p][s], shown'[p][s]) =>
+         \/ own'[p][s] # own[p][s] /\ own'[p][s].value = shown'[p][s]
+         \/ own[p][s] = NoPick /\ shown'[p][s] = server[s]
+
+Lowered(old, new) == new < old
+Changed(old, new) == new # old
+
+R20 == [][SettingMoves("mark", Lowered)]_vars
+
+SettingsKept == [][\A s \in Settings : SettingMoves(s, Changed)]_vars
+
+\* The good outcome, written as what never happens, so the reach run must break it: each phone changes one setting without having read the
+\* other's, and both end on both changes with nothing left to send.
+NeverKeepsBoth ==
+    ~(/\ left.other < MaxOthers /\ left.stops = 0 /\ server = [mark |-> 2, other |-> 1]
+      /\ \A p \in Phones : shown[p] = server /\ ~waiting[p] /\ wire[p].at = "idle" /\ \A s \in Settings : unsent[p][s] = 0)
 =============================================================================

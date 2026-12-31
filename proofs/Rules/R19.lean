@@ -43,9 +43,9 @@ deriving DecidableEq, Repr
 
 /-- A change that waits on a phone. It names what changed, and the words are read when it is sent. -/
 inductive Item (Song : Type) where
-  /-- The person's settings for a song but their mark, which goes only after a pick here that changed it (R20). -/
-  | own (x : Song)
+  /-- The person's mark on a song. Like their tempo, it goes only after a change here that changed it, so it undoes no other setting (R20). -/
   | mark (x : Song)
+  | practice (x : Song)
   | ready (x : Song)
   | tempo (x : Song)
   | song (x : Song)
@@ -53,7 +53,7 @@ inductive Item (Song : Type) where
 deriving DecidableEq
 
 def Item.shared {Song : Type} : Item Song → Bool
-  | .own _ | .mark _ => false
+  | .mark _ | .practice _ => false
   | _ => true
 
 /-- A change as the group's server got it, where others can read it. -/
@@ -140,34 +140,36 @@ def left (how : Handover) (keeping : Bool) (ph : Phone Person Song) : Phone Pers
 def pulled (ph : Phone Person Song) (sv : Server Person Song) (p : Person) : Phone Person Song :=
   { ph with own := sv.own p, ready := sv.ready p, tempo := sv.tempo, team := sv.ready, waiting := [] }
 
+/-- The person's own tempo for a song becomes `bpm`. -/
+def practising (ph : Phone Person Song) (x : Song) (bpm : Option Nat) : Phone Person Song :=
+  { ph with
+    own := put ph.own x { ph.own x with tempo := bpm }
+    waiting := if (ph.own x).tempo = bpm then ph.waiting else enqueue (.practice x) ph.waiting }
+
 /-- What the person signed in on the phone does there, but for a sync. -/
 def did (leads : Person → Bool) (ph : Phone Person Song) (p : Person) : Act Person Song → Phone Person Song
   | .marks x m =>
-    let own := enqueue (.own x) ph.waiting
     { ph with
       own := put ph.own x { ph.own x with mark := m }
-      waiting := if (ph.own x).mark = m then own else enqueue (.mark x) own }
-  | .practises x a n =>
-    { ph with
-      own := put ph.own x { ph.own x with tempo := if n = ph.tempo a x then none else some n }
-      waiting := enqueue (.own x) ph.waiting }
+      waiting := if (ph.own x).mark = m then ph.waiting else enqueue (.mark x) ph.waiting }
+  | .practises x a n => ph.practising x (if n = ph.tempo a x then none else some n)
   | .plays day => { ph with days := if day ∈ ph.days then ph.days else ph.days ++ [day] }
   | .readies x on => { ph with ready := put ph.ready x on, waiting := enqueue (.ready x) ph.waiting }
   | .saves x a n =>
     if a = .library ∧ leads p = false then ph
     else
-      { ph with
+      let own := ph.practising x none
+      { own with
         tempo := put ph.tempo a (put (ph.tempo a) x n)
-        own := put ph.own x { ph.own x with tempo := none }
-        waiting := enqueue (if a = .date then .tempo x else .song x) (enqueue (.own x) ph.waiting) }
+        waiting := enqueue (if a = .date then .tempo x else .song x) own.waiting }
   | .savesSetlist => if leads p then { ph with waiting := enqueue .setlist ph.waiting } else ph
   | _ => ph
 
 end Phone
 
 def Server.got (sv : Server Person Song) (p : Person) (ph : Phone Person Song) : Item Song → Server Person Song
-  | .own x => { sv with own := put sv.own p (put (sv.own p) x { sv.own p x with tempo := (ph.own x).tempo }) }
   | .mark x => { sv with own := put sv.own p (put (sv.own p) x { sv.own p x with mark := (ph.own x).mark }) }
+  | .practice x => { sv with own := put sv.own p (put (sv.own p) x { sv.own p x with tempo := (ph.own x).tempo }) }
   | .ready x => { sv with ready := put sv.ready p (put (sv.ready p) x (ph.ready x)), sent := sv.sent ++ [.ready p x (ph.ready x)] }
   | .tempo x => { sv with tempo := put sv.tempo .date (put (sv.tempo .date) x (ph.tempo .date x)), sent := sv.sent ++ [.tempo x (ph.tempo .date x)] }
   | .song x =>
@@ -255,10 +257,10 @@ theorem filter_enqueue (i : Item Song) (q : List (Item Song)) :
   unfold enqueue
   by_cases m : i ∈ q <;> by_cases h : i.shared <;> simp [m, h, List.mem_filter]
 
-theorem got_own (p : Person) (ph : Phone Person Song) (x : Song) (sv : Server Person Song) : (sv.got p ph (.own x)).Alike p sv :=
+theorem got_mark (p : Person) (ph : Phone Person Song) (x : Song) (sv : Server Person Song) : (sv.got p ph (.mark x)).Alike p sv :=
   ⟨rfl, fun q h => by simp [Server.got, put, h]⟩
 
-theorem got_mark (p : Person) (ph : Phone Person Song) (x : Song) (sv : Server Person Song) : (sv.got p ph (.mark x)).Alike p sv :=
+theorem got_practice (p : Person) (ph : Phone Person Song) (x : Song) (sv : Server Person Song) : (sv.got p ph (.practice x)).Alike p sv :=
   ⟨rfl, fun q h => by simp [Server.got, put, h]⟩
 
 omit [DecidableEq Person] [DecidableEq Song] in
@@ -275,7 +277,7 @@ theorem got_alike {p q : Person} {a b : Phone Person Song} {s t : Server Person 
   simp only [Server.shares, Shared.mk.injEq] at shared
   obtain ⟨r, m, n⟩ := shared
   cases i with
-  | own x | mark x =>
+  | mark x | practice x =>
     refine ⟨by simp [Server.got, Server.shares, r, m, n], fun o ne => ?_⟩
     by_cases e : o = q
     · subst e; simp [Server.got, put, others o ne, own ne]
@@ -297,10 +299,10 @@ theorem gotAll_shared (p : Person) (ph : Phone Person Song) (l : List (Item Song
   | cons i l ih =>
     intro sv
     cases i with
-    | own x =>
-      exact (ih _).trans (gotAll_alike rfl rfl (fun _ => rfl) _ (got_own p ph x sv))
     | mark x =>
       exact (ih _).trans (gotAll_alike rfl rfl (fun _ => rfl) _ (got_mark p ph x sv))
+    | practice x =>
+      exact (ih _).trans (gotAll_alike rfl rfl (fun _ => rfl) _ (got_practice p ph x sv))
     | _ => exact ih _
 
 theorem synced_alike {p q : Person} {s t : State Person Device Song} (h : s.Alike p t) (d : Device) {a b : Phone Person Song}
@@ -350,6 +352,13 @@ theorem entered_alike {p q : Person} {a b : Phone Person Song} (k : a.Alike p b)
             known := fun r h => h }
 
 omit [DecidableEq Person] in
+/-- A change of a person's own tempo waits as nothing the group can tell. -/
+theorem practising_shared (ph : Phone Person Song) (x : Song) (bpm : Option Nat) :
+    (ph.practising x bpm).waiting.filter Item.shared = ph.waiting.filter Item.shared := by
+  simp only [Phone.practising]
+  split <;> simp [filter_enqueue, Item.shared]
+
+omit [DecidableEq Person] in
 theorem did_alike {p q : Person} (leads : Person → Bool) {a b : Phone Person Song} (k : a.Alike p b) (act : Act Person Song) :
     (a.did leads q act).Alike p (b.did leads q act) := by
   obtain ⟨person, last, ready, tempo, team, waiting, others, known⟩ := k
@@ -358,9 +367,9 @@ theorem did_alike {p q : Person} (leads : Person → Bool) {a b : Phone Person S
     simp only [Phone.did]
     split
     · exact ⟨person, last, ready, tempo, team, waiting, others, known⟩
-    · refine ⟨person, last, ready, by simp [tempo], team, by simp only [filter_enqueue, waiting], fun ne => ?_, known⟩
+    · refine ⟨person, last, ready, by simp [tempo], team, by simp only [filter_enqueue, practising_shared, waiting], fun ne => ?_, known⟩
       obtain ⟨o, d, w⟩ := others ne
-      simp [o, d, w]
+      simp [Phone.practising, o, d, w]
   | savesSetlist =>
     simp only [Phone.did]
     split
@@ -374,6 +383,10 @@ theorem did_alike {p q : Person} (leads : Person → Bool) {a b : Phone Person S
       split <;> split <;> simp [filter_enqueue, Item.shared, waiting]
     · obtain ⟨o, d, w⟩ := others ne
       simp [Phone.did, o, d, w]
+  | practises x at_ n =>
+    refine ⟨person, last, ready, tempo, team, by simp only [Phone.did, practising_shared, waiting], fun ne => ?_, known⟩
+    obtain ⟨o, d, w⟩ := others ne
+    simp [Phone.did, Phone.practising, o, d, w, tempo]
   | _ =>
     refine ⟨person, last, by simp [Phone.did, ready], by simp [Phone.did, tempo], team, by simp only [Phone.did, filter_enqueue, waiting], fun ne => ?_, known⟩
     obtain ⟨o, d, w⟩ := others ne
@@ -419,9 +432,10 @@ theorem practice_alike (leads : Person → Bool) (how : Handover) {p : Person} {
     refine { k with waiting := ?_, others := fun n => absurd last n }
     simp only [Phone.did]
     split <;> simp [filter_enqueue, Item.shared, k.waiting]
-  | practises | plays =>
+  | practises =>
     refine only _ ?_
-    exact { k with waiting := by simp [Phone.did, filter_enqueue, Item.shared, k.waiting], others := fun n => absurd last n }
+    exact { k with waiting := by simp only [Phone.did, practising_shared, k.waiting], others := fun n => absurd last n }
+  | plays => exact only _ { k with others := fun n => absurd last n }
   | _ => simp [Act.isPractice] at practice
 
 theorem run_alike (leads : Person → Bool) (p : Person) (acts : List (Device × Act Person Song)) :
@@ -474,6 +488,12 @@ theorem mark_is_kept :
 theorem newer_mark_stays :
     let acts := [(true, .signsIn false), (false, .signsIn false), (false, .marks () (some .canPlay)), (false, .syncs),
       (true, .practises () .date 60), (true, .syncs)]
+    (((told .clears acts).phone true).own ()) = { mark := some .canPlay, tempo := some 60 } := by decide
+
+/-- So does the newer tempo, also when the other change is Save for team there, which lets go of a tempo of its own alone. -/
+theorem newer_tempo_stays :
+    let acts := [(true, .signsIn true), (false, .signsIn true), (false, .practises () .date 60), (false, .syncs),
+      (true, .marks () (some .canPlay)), (true, .saves () .library 72), (true, .syncs)]
     (((told .clears acts).phone true).own ()) = { mark := some .canPlay, tempo := some 60 } := by decide
 
 /-- A phone that keeps what the person before marked shows it to the leader who signs in next. -/

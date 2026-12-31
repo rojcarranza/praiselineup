@@ -15,8 +15,10 @@
 (*                    once nothing waits.                                  *)
 (*   OthersKept       A phone whose person typed nothing after the first   *)
 (*                    save left never takes back what another leader       *)
-(*                    changed.  A date holds this for each of its words    *)
-(*                    apart: its note, link, time, kind, place and sets.   *)
+(*                    changed.  A date and an event hold this for each of  *)
+(*                    their words apart: a date's note, link, time, kind,  *)
+(*                    place and sets, an event's title, time, place and    *)
+(*                    note.                                                *)
 (*   AsksAboutEdits   A leader is asked which words of a new song to keep  *)
 (*                    only when they changed the song after its first save  *)
 (*                    left.                                                *)
@@ -33,10 +35,11 @@
 (* deleteGroupEvent and removeService, and the server's key for a first    *)
 (* save (clientID).                                                        *)
 (*                                                                         *)
-(* The spec follows one of a date's words, such as its script note.  Once  *)
-(* the date is on the server the app sends only the words edited here, so  *)
-(* an edit to anything else on it (EditBeside) leaves this word at home;   *)
-(* an app that sent a date whole (SendsWhole) sent this word too.          *)
+(* The spec follows one of the words of a date or an event, such as a      *)
+(* date's script note.  Once it is on the server the app sends only the    *)
+(* words edited here, so an edit to anything else on it (EditBeside)       *)
+(* leaves this word at home; an app that sent it whole (SendsWhole) sent   *)
+(* this word too.                                                          *)
 (*                                                                         *)
 (* A song a setlist uses is archived, not deleted: it stays on the phone   *)
 (* and the server, out of the library.  That is one more change to the     *)
@@ -59,10 +62,9 @@
 (* Left out: the pick that answers the question, and a removal refused     *)
 (* over another leader's change (SongSync); a song's words put back as     *)
 (* they were, which the phone counts as an edit when any other words went  *)
-(* out between (SongEditAfterTimeoutTests has that order); two leaders who *)
-(* change different words of one event, which goes whole, so the last save *)
-(* wins; posts, which nobody can edit; another leader who deletes the new  *)
-(* thing before its first save is answered.                                *)
+(* out between (SongEditAfterTimeoutTests has that order); posts, which    *)
+(* nobody can edit; another leader who deletes the new thing before its    *)
+(* first save is answered.                                                 *)
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets
 
@@ -70,7 +72,7 @@ CONSTANTS
     MaxEdits, MaxDrops, MaxCloses,
     MaxRefusals,   \* how often the server or the phone refuses a first save for good, the first send or one sent again
     MaxOthers,     \* how often another leader changes what the server holds
-    MaxBesides,    \* how often something else on the same date is edited here
+    MaxBesides,    \* how often something else on the same date or event is edited here
     SendsWhole,    \* TRUE: a change to a date carries this word also when only something else was edited.  As built this is FALSE
     SendsKey,      \* TRUE: a first save carries a key, and the server answers a repeat with what it already has
     KeyIsID,       \* TRUE: the key is the thing's own id on the phone.  As built this is TRUE for events only
@@ -91,14 +93,14 @@ VARIABLES
     started,   \* a first save left this phone and was not answered
     leaving,   \* the words kept for a first save that a delete waits for, 0 for none
     edited,    \* the phone's note that the words changed after a first save left
-    beside,    \* the same note for something else on the date
+    beside,    \* the same note for something else on the date or event
     save, del, \* a save and a delete waiting in the queue
     base,      \* the server version the phone's words are a change on, 0 where the server checks none
     req,       \* the request on its way: [is, kind, words, copy, ver]
     copies,    \* the server's copies made so far, each the words it holds, 0 once deleted
     others,    \* how many changes another leader made; each holds words of its own, numbered after the phone's
     atFirst,   \* how many words were typed when a first save first left, 0 before
-    besides,   \* how many edits something else on the date had
+    besides,   \* how many edits something else on the date or event had
     told,      \* the words the answer to the first save held, 0 before
     ver,       \* the version of the server's copy, 0 where the server checks none
     held,      \* the newest typed words the server ever held
@@ -152,7 +154,7 @@ Archive ==
     /\ edited' = (edited \/ (started /\ known = 0))
     /\ UNCHANGED <<known, started, leaving, beside, base, del, req, server, others, atFirst, besides, told, held, asked, tookBack, limits, keys>>
 
-\* Something else on the same date is edited here.
+\* Something else on the same date or event is edited here.
 EditBeside ==
     /\ words # 0 /\ besides < MaxBesides
     /\ besides' = besides + 1 /\ save' = (save \/ SendsWhole)

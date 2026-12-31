@@ -6,8 +6,7 @@ import XCTest
 
 /// Intent (the captain's words): "A person's key, capo, chord marks and added chords on a starter song reach their other phones and iPads,
 /// as they do on a group's own songs." The starter songs the app carries have no server id, so before this their settings stayed on the
-/// phone they were made on. The server here keeps them as the backend does, and answers in the shape of its saved answer `starter-prefs-put`,
-/// whose settings are the ones the person makes below.
+/// phone they were made on. The settings the person makes below are those of the backend's saved answer `starter-prefs-put`.
 @MainActor
 final class StarterSongPrefsSyncTests: SyncTestCase {
     /// The backend's saved answer for one person's settings on a starter song, as the app reads it.
@@ -20,41 +19,14 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
         try XCTUnwrap(APIClient.decode(StarterPrefDTO.self, from: JSONSerialization.data(withJSONObject: savedAnswer())))
     }
 
-    private static func text(_ json: Any) -> String { String(decoding: try! JSONSerialization.data(withJSONObject: json), as: UTF8.self) }
-
-    /// The server keeps one row of the person's settings for the song: a PUT writes the body over it (a value left out takes its default, a
-    /// list left out keeps the saved one) and answers the row, and every `/changes` answer carries it as `starterPrefs`. Answers the row kept.
-    private func stubStarterPrefsServer(for song: String) throws -> () -> [String: Any]? {
-        let shape = try savedAnswer()
-        nonisolated(unsafe) var row: [String: Any]?
-        SyncStub.routes["PUT me/starter-prefs/\(song)"] = { body in
-            let sent = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
-            var kept: [String: Any] = [
-                "songID": song, "capo": 0, "lyricsOnly": false, "fitOn": true, "columns": "auto", "showNotes": true,
-                "showDiagrams": false, "chordMarks": row?["chordMarks"] ?? [Any](), "addedChords": row?["addedChords"] ?? [Any](),
-                "updatedAt": shape["updatedAt"] ?? "",
-            ]
-            kept.merge(sent) { $1 }
-            XCTAssertTrue(Set(kept.keys).isSubset(of: shape.keys), "the stand-in answers only what the server's own answer holds: \(kept.keys.sorted())")
-            row = kept
-            return (200, Self.text(kept))
-        }
-        let pull = SyncStub.routes["GET churches/\(church)/changes"]
-        SyncStub.routes["GET churches/\(church)/changes"] = { body in
-            let (status, text) = pull?(body) ?? (200, #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
-            var json = try! JSONSerialization.jsonObject(with: Data(text.utf8)) as! [String: Any]
-            json["starterPrefs"] = row.map { [$0] } ?? [Any]()
-            return (status, Self.text(json))
-        }
-        return { row }
-    }
+    private func starterServer(for song: String) -> SettingsServer { SettingsServer(song: song, isStarter: true, church: church) }
 
     func testKeyCapoChordMarksAndAddedChordsOnAStarterSongReachThePersonsOtherDevice() async throws {
         let saved = try savedSettings()
         let song = saved.songID
         XCTAssertTrue(SampleGroup.bundled.contains { $0.id == song }, "a starter song the app carries")
         let (phone, _, engine) = await signedIn()
-        let server = try stubStarterPrefsServer(for: song)
+        let server = starterServer(for: song)
         await engine.syncNow()
 
         SyncStub.offline = true
@@ -72,7 +44,7 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
         let calls = await requests { await engine.syncLight() }
         XCTAssertEqual(calls.filter { $0.hasPrefix("PUT") }, ["PUT me/starter-prefs/\(song)"], "a light round sends it, under the app's own id for the song")
         XCTAssertFalse(phone.state.hasUnsentStarterPrefs(song))
-        XCTAssertEqual(server()?["capo"] as? Int, saved.capo)
+        XCTAssertEqual(server.row?["capo"] as? Int, saved.capo)
 
         let (ipad, _, ipadEngine) = await device(at: dir.appendingPathComponent("ipad", isDirectory: true))
         await ipadEngine.syncNow()
@@ -88,7 +60,7 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
     func testAChangeMadeWhileARoundIsOnItsWayIsNotUndoneAndGoesNext() async throws {
         let song = try savedSettings().songID
         let (phone, _, engine) = await signedIn()
-        let server = try stubStarterPrefsServer(for: song)
+        let server = starterServer(for: song)
         await engine.syncNow()
 
         let put = try XCTUnwrap(SyncStub.routes["PUT me/starter-prefs/\(song)"])
@@ -98,7 +70,7 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
         }
         phone.update(song) { $0.capo = 2 }
         await engine.syncLight()
-        XCTAssertEqual(server()?["capo"] as? Int, 2, "the server took the capo sent")
+        XCTAssertEqual(server.row?["capo"] as? Int, 2, "the server took the capo sent")
         XCTAssertEqual(phone.prefs(song).capo, 3, "the change made during the send stays")
         XCTAssertTrue(phone.state.hasUnsentStarterPrefs(song), "and waits to go")
         SyncStub.routes["PUT me/starter-prefs/\(song)"] = put
@@ -109,12 +81,12 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
             return pull(body)
         }
         await engine.syncLight()
-        XCTAssertEqual(server()?["capo"] as? Int, 3)
+        XCTAssertEqual(server.row?["capo"] as? Int, 3)
         XCTAssertEqual(phone.prefs(song).capo, 5, "the pull, which brings the server's capo 3, does not undo the change made during it")
         SyncStub.routes["GET churches/\(church)/changes"] = pull
 
         await engine.syncLight()
-        XCTAssertEqual(server()?["capo"] as? Int, 5)
+        XCTAssertEqual(server.row?["capo"] as? Int, 5)
         XCTAssertFalse(phone.state.hasUnsentStarterPrefs(song))
     }
 
@@ -132,9 +104,9 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
         let light = await requests { await engine.syncLight() }
         XCTAssertFalse(light.contains("PUT me/starter-prefs/\(song)"), "light rounds do not ask again")
 
-        let server = try stubStarterPrefsServer(for: song)
+        let server = starterServer(for: song)
         await engine.syncNow()
-        XCTAssertEqual(server()?["capo"] as? Int, 4)
+        XCTAssertEqual(server.row?["capo"] as? Int, 4)
         XCTAssertFalse(phone.state.hasUnsentStarterPrefs(song))
     }
 
@@ -147,7 +119,7 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
             changes: #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#)
         await engine.syncNow()
         _ = stubNewSunday()
-        let server = try stubStarterPrefsServer(for: song)
+        let server = starterServer(for: song)
         let groupRow = try String(contentsOf: XCTUnwrap(Bundle(for: Self.self).url(forResource: "prefs-put", withExtension: "json")), encoding: .utf8)
         SyncStub.routes["PUT churches/\(church)/songs/BBBBBBBB-0000-4000-8000-000000000001/prefs"] = { _ in (200, groupRow) }
 
@@ -159,7 +131,7 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
         XCTAssertNotEqual(copy, song, "the group took the song as its own")
         XCTAssertEqual(phone.prefs(copy).capo, 4, "the group's copy has the settings")
         XCTAssertEqual(phone.prefs(song).capo, 4, "and the starter keeps them, for Just me and the person's other groups")
-        XCTAssertEqual(server()?["capo"] as? Int, 4, "the change not yet sent still went")
+        XCTAssertEqual(server.row?["capo"] as? Int, 4, "the change not yet sent still went")
         XCTAssertFalse(phone.state.hasUnsentStarterPrefs(song))
     }
 
@@ -170,7 +142,7 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
     func testAnUnsentChangeWaitsThroughASignOutAndGoesOnceItsPersonIsBack() async throws {
         let song = try savedSettings().songID
         let (phone, account, engine) = await signedIn()
-        let server = try stubStarterPrefsServer(for: song)
+        let server = starterServer(for: song)
         await engine.syncNow()
 
         SyncStub.offline = true
@@ -181,7 +153,7 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
         SyncStub.offline = false
         await account.signInForTest(id: "anna", name: "Anna Probe")
         await engine.syncNow()
-        XCTAssertEqual(server()?["capo"] as? Int, 4)
+        XCTAssertEqual(server.row?["capo"] as? Int, 4)
     }
 
     /// Intent (issue #1496): the next person to sign in finds none of the last person's settings and sends none of them, and the last person's
@@ -190,7 +162,7 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
         let song = try savedSettings().songID
         let (phone, account, engine) = await signedIn()
         let nothing = SyncStub.routes["GET churches/\(church)/changes"]
-        let server = try stubStarterPrefsServer(for: song)
+        let server = starterServer(for: song)
         await engine.syncNow()
         phone.update(song) { $0.capo = 4 }
         await engine.syncLight()
@@ -212,7 +184,7 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
         (SyncStub.routes["POST auth/test"], SyncStub.routes["GET churches/\(church)/changes"]) = anna
         await account.signInForTest(id: "anna", name: "Anna Probe")
         await engine.syncNow()
-        XCTAssertEqual(server()?["capo"] as? Int, 4, "Anna's settings are as the server last took them")
+        XCTAssertEqual(server.row?["capo"] as? Int, 4, "Anna's settings are as the server last took them")
         XCTAssertEqual(phone.prefs(song).capo, 4)
     }
 
@@ -288,7 +260,7 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
                 let order = "\(move)\(relaunched ? ", relaunched" : "")"
                 let home = dir.appendingPathComponent(order, isDirectory: true)
                 stubChurch()
-                _ = try stubStarterPrefsServer(for: saved.songID)
+                _ = starterServer(for: saved.songID)
                 var (phone, account, engine) = await device(at: home)
                 if move != .add { make(.add, on: phone, saved) }
                 await engine.syncNow()
@@ -314,7 +286,7 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
             for move in Move.allCases {
                 let order = "\(state), \(move)"
                 stubChurch()
-                _ = try stubStarterPrefsServer(for: saved.songID)
+                _ = starterServer(for: saved.songID)
                 let (phone, account, engine) = await device(at: dir.appendingPathComponent(order, isDirectory: true))
                 if move != .add { make(.add, on: phone, saved) }
                 await engine.syncNow()
@@ -343,7 +315,7 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
         for beforeTheEnd in [true, false] {
             let order = beforeTheEnd ? "changed with no connection, then ended" : "changed after the end"
             stubChurch()
-            let annas = try stubStarterPrefsServer(for: song)
+            let annas = starterServer(for: song)
             let annasRoutes = SyncStub.routes
             let (phone, account, engine) = await device(at: dir.appendingPathComponent(order, isDirectory: true))
             phone.update(song) { $0.capo = 2 }
@@ -359,20 +331,20 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
             let daniel = #"{"ageConfirmed16":true,"displayName":"Daniel Bakker","id":"\#(other)"}"#
             SyncStub.routes["POST auth/test"] = { _ in (200, #"{"user":\#(daniel),"token":"daniels"}"#) }
             SyncStub.routes["GET me"] = { _ in (200, daniel) }
-            let daniels = try stubStarterPrefsServer(for: song)
+            let daniels = starterServer(for: song)
             let (ipad, _, ipadEngine) = await device(at: dir.appendingPathComponent("\(order), Daniel's iPad", isDirectory: true))
             ipad.update(song) { $0.capo = 5 }
             await ipadEngine.syncNow()
             await account.signInForTest(id: "daniel", name: "Daniel Bakker")
             await engine.syncNow()
-            XCTAssertEqual(daniels()?["capo"] as? Int, 5, "\(order): Anna's capo is not sent as Daniel's")
+            XCTAssertEqual(daniels.row?["capo"] as? Int, 5, "\(order): Anna's capo is not sent as Daniel's")
             XCTAssertEqual(phone.prefs(song).capo, 5, order)
 
             await endSignIn(of: phone, engine)
             SyncStub.routes = annasRoutes
             await account.signInForTest(id: "anna", name: "Anna Probe")
             await engine.syncNow()
-            XCTAssertEqual(annas()?["capo"] as? Int, 2, "\(order): Daniel's capo is not sent as Anna's")
+            XCTAssertEqual(annas.row?["capo"] as? Int, 2, "\(order): Daniel's capo is not sent as Anna's")
             XCTAssertEqual(phone.prefs(song).capo, 2, order)
         }
     }

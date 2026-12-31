@@ -2,7 +2,7 @@ import Domain
 import Foundation
 import StarterSongs
 
-/// A person's settings on the starter songs the app carries itself: key, capo, chord marks, added chords and the rest of `PrefBody`.
+/// A person's settings on the starter songs the app carries itself: key, capo, chord marks, added chords and the rest of `KeptSetting`.
 /// The server holds no row for those songs, so their settings do not go through a group's queue: the server keeps one row per person
 /// and song for all their groups (`PUT me/starter-prefs/{id}`), and each group's `/changes` brings it to the person's other devices.
 /// A change made here stays marked unsent, with the person who made it, until the server has taken it. It may have been made with none of
@@ -38,17 +38,24 @@ extension SavedState {
         if starterPrefsUnsent?.songs.isEmpty == true { starterPrefsUnsent = nil }
     }
 
-    /// A store saved before `SongPrefs.unsent` does not say which chord marks and added chords the server lacks, so those that could still have
-    /// to go count as unsent: on a song whose settings wait in any group's queue, and on every starter song, which a Just me player's
-    /// never left. The next save would leave them out otherwise, and the pull after it would remove them. A progress mark does not
-    /// count, since it could be lower than the server's.
-    mutating func countHeldChords() {
-        guard !heldChordsCounted else { return }
-        heldChordsCounted = true
+    /// A store saved by a version that sent every setting with each save does not say which ones the server lacks. Where a save waits, in any
+    /// group's queue or for a starter song, it still goes whole, clears included. On any other starter song what is set counts as unsent: a
+    /// Just me player's settings never left the phone, and the next save would leave them out, for the pull after it to remove. Each group is
+    /// then read whole once, which puts the server's settings on the songs it has them for, so that none counted here goes over a newer one
+    /// later. A progress mark does not count, since it could be lower than the server's.
+    mutating func countHeldSettings() {
+        guard !heldSettingsCounted else { return }
+        heldSettingsCounted = true
+        let settings = SongPrefs.KeptSetting.allCases.filter { $0 != .progress }
         let queues = groups.values.compactMap(\.rows.sync?.outbox) + [looseRows.sync?.outbox].compactMap { $0 }
-        for id in prefs.keys where isBundledStarter(id) || queues.contains(where: { $0.contains(.prefs(id)) }) {
-            prefs[id]?.countHeldChords()
+        for id in prefs.keys {
+            if starterPrefsUnsent?.songs.contains(id) == true || queues.contains(where: { $0.contains(.prefs(id)) }) {
+                for setting in settings where prefs[id]?.isUnsent(setting) == false { prefs[id]?.changed(setting) }
+            } else if isBundledStarter(id) {
+                prefs[id]?.countHeld(settings)
+            }
         }
+        for key in groups.keys { groups[key]?.rows.sync?.since = nil }
     }
 }
 
@@ -61,6 +68,11 @@ extension Store {
         mutate { $0.prefs[id] = p }
     }
 
+    /// The server refused a group's save of a song's settings. A save that waits in another group's queue still carries them.
+    func prefsRefused(_ id: String, _ sent: SongPrefs) {
+        if !state.prefsWaitInAnotherGroup(id) { prefsSettled(id, sent) }
+    }
+
     /// What goes to the server next: each starter song the signed-in person changed here, with the settings it holds now.
     func starterPrefsToSend() -> [(id: String, prefs: SongPrefs)] {
         guard let unsent = state.starterPrefsUnsent, unsent.userID == myUserID else { return [] }
@@ -69,9 +81,8 @@ extension Store {
 
     /// The server took or refused `sent`. A change made while it was on its way stays unsent, to go next.
     func starterPrefSettled(_ id: String, _ sent: SongPrefs) {
-        let now = prefs(id)
         prefsSettled(id, sent)
-        guard state.hasUnsentStarterPrefs(id), now.unsent == sent.unsent, state.prefBody(now) == state.prefBody(sent) else { return }
+        guard state.hasUnsentStarterPrefs(id), state.prefs[id]?.unsent == nil else { return }
         mutate { $0.dropStarterPrefsMark(id) }
     }
 

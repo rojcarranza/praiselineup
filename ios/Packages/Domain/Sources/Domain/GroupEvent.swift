@@ -86,13 +86,23 @@ public struct GroupEvent: Codable, Hashable, Identifiable, Sendable {
         self.init(id: dto.id.uuidString, title: dto.title, startsAt: dto.startsAt, endsAt: dto.endsAt, place: dto.place, note: dto.note)
     }
 
-    /// Whether the server's copy says what this event says. A request drops the part of a second a time has, so times are compared without it.
-    public func isSaved(in dto: GroupEventDTO) -> Bool {
+    /// The words that differ from `other`'s. A request drops the part of a second a time has, so times are compared without it.
+    public func words(otherThan other: GroupEvent) -> Set<EventWord> {
         func second(_ date: Date?) -> TimeInterval? { date?.timeIntervalSince1970.rounded(.down) }
-        return title == dto.title && second(startsAt) == second(dto.startsAt) && second(endsAt) == second(dto.endsAt) && place == dto.place
-            && note == dto.note
+        return Set(
+            EventWord.allCases.filter { word in
+                switch word {
+                case .title: title != other.title
+                case .time: second(startsAt) != second(other.startsAt) || second(endsAt) != second(other.endsAt)
+                case .place: place != other.place
+                case .note: note != other.note
+                }
+            })
     }
 }
+
+/// The words of a church event a leader edits. The start and the end are one: a new start sent alone could come after the end another leader set.
+public enum EventWord: String, Codable, CaseIterable, Sendable { case title, time, place, note }
 
 /// `GET churches/{id}/events`, an event in `/changes` (a deleted one has `deletedAt` and empty words) and the answer to a save.
 public struct GroupEventDTO: Codable, Hashable, Sendable {
@@ -125,23 +135,28 @@ public struct GroupEventBody: Encodable, Sendable {
     }
 }
 
-/// `PATCH churches/{id}/events/{eventID}`: every field is sent, and a missing end is sent as null, which takes a set end away.
+/// `PATCH churches/{id}/events/{eventID}`: the words edited here. The server leaves a word it is not sent as it is, so a phone that has not read
+/// another leader's change to the others puts nothing back. A missing end is sent as null, which takes a set end away.
 public struct GroupEventPatch: Encodable, Sendable {
     public var event: GroupEvent
+    public var words: Set<EventWord>
 
     public enum CodingKeys: String, CodingKey, Sendable { case title, startsAt, endsAt, place, note }
 
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
-        try c.encode(event.title, forKey: .title)
-        try c.encode(event.startsAt, forKey: .startsAt)
-        if let end = event.endsAt { try c.encode(end, forKey: .endsAt) } else { try c.encodeNil(forKey: .endsAt) }
-        try c.encode(event.place, forKey: .place)
-        try c.encode(event.note, forKey: .note)
+        if words.contains(.title) { try c.encode(event.title, forKey: .title) }
+        if words.contains(.time) {
+            try c.encode(event.startsAt, forKey: .startsAt)
+            if let end = event.endsAt { try c.encode(end, forKey: .endsAt) } else { try c.encodeNil(forKey: .endsAt) }
+        }
+        if words.contains(.place) { try c.encode(event.place, forKey: .place) }
+        if words.contains(.note) { try c.encode(event.note, forKey: .note) }
     }
 
-    public init(event: GroupEvent) {
+    public init(event: GroupEvent, words: Set<EventWord>) {
         self.event = event
+        self.words = words
     }
 }
 

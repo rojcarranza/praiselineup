@@ -77,9 +77,9 @@ struct SavedState: Codable {
     /// Whether the members a store saved before PLS-587 named by name have been moved to their accounts (`keyMembersByAccount`), which
     /// happens once at launch. nil on a store saved before; a new store is moved, with nothing to move, at its first launch.
     var membersByAccount: Bool?
-    /// Whether the chords a store saved before `SongPrefs.unsent` holds have been counted as unsent (`countHeldChords`), which happens once at
-    /// launch: counted again, chords the server has would go over newer ones. False only on a store saved before.
-    var heldChordsCounted = true
+    /// Whether the settings held by a store saved before `SongPrefs.unsent` have been counted as unsent (`countHeldSettings`), which happens once
+    /// at launch: counted again, settings the server has would go over newer ones. False only on a store saved before.
+    var heldSettingsCounted = true
 }
 
 extension SavedState {
@@ -89,7 +89,7 @@ extension SavedState {
         case customSongs, deletedOwnSongs, prefs, ready, readyByDate, teamBpm, services, memberName, dismissedAnnouncement, team, lineups, revisions
         case account, sessionState, sync, justMe, plus, setlist, showStarterSongs, songbookPicks, libraryName, libraryNameHintSeen, guide, groupGuide
         case starterSongsUnsent, parked, myAway, starterPrefsUnsent, localParts, ink, sharedInk, lineNotes, sharedLineNotes, membersByAccount
-        case heldChordsCounted, libraryLooks, starterSongsOwner
+        case heldSettingsCounted, libraryLooks, starterSongsOwner
     }
 
     /// Every key keeps its name. A key a file from an earlier build lacks reads as its default; the keys the app has always written stay required,
@@ -130,7 +130,7 @@ extension SavedState {
         ink = try c.decode(.ink, default: [:])
         lineNotes = try c.decode(.lineNotes, default: [:])
         membersByAccount = try c.decodeIfPresent(Bool.self, forKey: .membersByAccount)
-        heldChordsCounted = try c.decode(.heldChordsCounted, default: false)
+        heldSettingsCounted = try c.decode(.heldSettingsCounted, default: false)
 
         groups = try c.decode(.parked, default: [:])
         let saved = try c.decodeIfPresent(AccountSnapshot.self, forKey: .account)
@@ -197,7 +197,7 @@ extension SavedState {
         try c.encode(lineNotes, forKey: .lineNotes)
         try c.encode(rows.sharedLineNotes, forKey: .sharedLineNotes)
         try c.encodeIfPresent(membersByAccount, forKey: .membersByAccount)
-        try c.encode(heldChordsCounted, forKey: .heldChordsCounted)
+        try c.encode(heldSettingsCounted, forKey: .heldSettingsCounted)
     }
 }
 
@@ -410,7 +410,7 @@ final class Store {
         held.keyMembersByAccount()
         if held.team == nil { held.team = TeamState(posts: SampleTeam.posts(now: PLClock.now)) }
         held.migrateLegacyAnnouncement()
-        held.countHeldChords()
+        held.countHeldSettings()
         settleGuides()
         refreshAreas()
     }
@@ -619,18 +619,19 @@ final class Store {
 
     func prefs(_ id: String) -> SongPrefs { reading(.prefs) { $0.prefs[id] ?? SongPrefs() } }
 
-    /// Changes this person's settings on a song. On a group's song they wait in the group's queue; on a starter song the app carries they
-    /// are marked unsent for the person, in every group and with none open, when a value the server keeps changed.
+    /// Changes this person's settings on a song. When one the server keeps changed, a group's song waits in the group's queue, and a starter
+    /// song the app carries is marked unsent for the person, in every group and with none open.
     func update(_ id: String, _ change: (inout SongPrefs) -> Void) {
         var p = prefs(id)
         let before = p
         change(&p)
         p.noteChanges(since: before)
         state.prefs[id] = p
-        let starter = state.isBundledStarter(id) && state.prefBody(p) != state.prefBody(before)
+        let changed = p.unsent != before.unsent
+        let starter = changed && state.isBundledStarter(id)
         if starter { state.markStarterPrefsUnsent(id) }
         save()
-        if SavedState.isServerID(id) { enqueue(.prefs(id), forSong: id) }
+        if changed, SavedState.isServerID(id) { enqueue(.prefs(id), forSong: id) }
         if starter, state.isSynced { onOutboxChange?() }
     }
 

@@ -85,7 +85,7 @@ final class StoreAreaFieldsTests: XCTestCase {
             "SavedState.ink": { $0.ink["f"] = [layer] },
             "SavedState.lineNotes": { $0.lineNotes["f"] = [note] },
             "SavedState.membersByAccount": { $0.membersByAccount = !($0.membersByAccount ?? false) },
-            "SavedState.heldChordsCounted": { $0.heldChordsCounted.toggle() },
+            "SavedState.heldSettingsCounted": { $0.heldSettingsCounted.toggle() },
 
             "GroupRows.songs": { $0.currentRows.songs.append(song) },
             "GroupRows.services": { s in
@@ -127,6 +127,7 @@ final class StoreAreaFieldsTests: XCTestCase {
             "SyncState.songVersions": { $0.sync?.songVersions["f"] = 1 },
             "SyncState.unheardSongSaves": { $0.sync?.songSent(SongBody(title: "f", copyright: "c", chordpro: "[C]f", key: "C"), for: "f") },
             "SyncState.unsentDateWords": { $0.sync?.dateEdited([.link], for: "f") },
+            "SyncState.unsentEventWords": { $0.sync?.eventEdited([.place], for: "f") },
             "SyncState.fewestSets": { $0.sync?.setsRemoved(leaving: 1, for: "f") },
             "SyncState.readyMarks": { $0.sync?.readyMarks["f"] = ["g": true] },
             "SyncState.cantMake": { $0.sync?.cantMake.insert("f") },

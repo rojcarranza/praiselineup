@@ -107,8 +107,10 @@ Each has an issue that holds the test or the order, or stands in the file of ord
 | `SoundSession`, TunerComesBack | Fixed: a call ended the note a person was hearing, they tapped Hear the note again during the call, and the tuner stayed silent after it until its page was left and shown again. | [#1528](https://github.com/rojcarranza/praiselineup/issues/1528) |
 | `FirstSave`, LastWordsReach | Fixed: a church event was edited after its first save lost its answer, and the edit never reached the server; the next sync took it off the phone. | [#1359](https://github.com/rojcarranza/praiselineup/issues/1359) |
 | `FirstSave`, OthersKept | Fixed: a new date's first save lost its answer and another leader changed the script note or link; the phone, where nobody edited the date, sent its old words over theirs. | [#1396](https://github.com/rojcarranza/praiselineup/issues/1396) |
+| `FirstSave`, OthersKept | Fixed: a leader changed one word of a church event on a phone that had not read another leader's change to the others, and the old ones came back for everyone. | [#1649](https://github.com/rojcarranza/praiselineup/issues/1649) |
 | `FirstSave`, AsksAboutEdits | Fixed: a new song's first save lost its answer and another leader changed the song; the phone, where nobody edited it, asked its leader whose words to keep. | [#1399](https://github.com/rojcarranza/praiselineup/issues/1399) |
 | `FirstSave`, RemovalReaches | Fixed: a leader removed a new song a setlist uses before its first save was answered, the answer was still in the library, and the song came back for the whole team. | [#1405](https://github.com/rojcarranza/praiselineup/issues/1405) |
+| `ProgressMark`, SettingsKept | Fixed: a person changed one setting of a song on a phone that had not read the key, capo, view, text size, columns, notes, diagrams or practice tempo they set on another phone, and the old ones came back on both. | [#1649](https://github.com/rojcarranza/praiselineup/issues/1649) |
 | `AddSongIntake`, R14 | Fixed: a PDF with one page of text and one page that is a picture of the sheet was read as a whole song, and saved without the picture page's chords. So was a page the reader could make nothing of, and a document's picture. | [#1476](https://github.com/rojcarranza/praiselineup/issues/1476) |
 | `FirstSaves`, R1 | Fixed: a new song or date reached the server and its answer was lost, the server refused it when it was sent again, and the next edit made it there a second time. | [#1484](https://github.com/rojcarranza/praiselineup/issues/1484) |
 | `SetlistSongChange`, R6 | Fixed: a leader changed a song's own key, tempo or time signature after a date was planned with it, and phones that had read the date played the new one while the server, and every phone that read the date later, kept the planned one. | The orders with `songtempo`, `songkey` and `songtime` in [R6.txt](../../proofs/cases/R6.txt) |
@@ -130,6 +132,8 @@ So does `PushRegistration` for [#1498](https://github.com/rojcarranza/praiseline
 `FirstSave` shows [#1359](https://github.com/rojcarranza/praiselineup/issues/1359) the same way, and a second `broken-*` run for the fix itself: an event's words go again only when they were edited on this phone after its first save left, so a phone nobody edited never takes back what another leader changed.
 A date does the same for each of its words ([#1396](https://github.com/rojcarranza/praiselineup/issues/1396)): `FirstSave-broken-answer-not-adopted` is the app before that, which also sent a date whole, so an edit to one word sent the others over another leader's.
 Now the words nobody edited become the server's, and a change to a date carries only the ones edited on the phone; either is enough for the rule.
+An event sends only the words edited on the phone too: `FirstSave-broken-event-goes-whole` is the app before that ([#1649](https://github.com/rojcarranza/praiselineup/issues/1649)).
+`ProgressMark-broken-settings-go-whole` is the app before a save named the settings changed on the phone, or a server that does not read those names ([#1649](https://github.com/rojcarranza/praiselineup/issues/1649)).
 `SetlistRefused` shows its two the same way: `broken-no-second-try` drops a save the server refuses over a removed song, and `broken-publish-goes-on` leaves the publish behind a refused edit.
 `SetlistSync` shows its last three the same way: `broken-publish-leaves-edit` sends no publish after an edit made while Publishing, and `broken-sets-wait-with-note` and `broken-note-with-sets` send a date whole.
 For [#1651](https://github.com/rojcarranza/praiselineup/issues/1651), `SongSync-broken-page-saved-twice`, `SetlistSync-broken-publish-sent-twice` and `SetlistSync-broken-sets-sent-twice` are a server that takes a save sent again as a new one.
@@ -184,7 +188,7 @@ The names are the ones in the map files (`ios/PraiseLineup/.architecture.json` a
 | `OwnSongsStay`, in `proofs/tla/` | session and group rows, for where a new song goes and what leaving takes |
 
 `AwayDates` and `AwayFirstRead` cover no machine of the map files: they are the marks that say a person's away dates still wait to be sent, and that a phone has not read them yet.
-`ProgressMark`, in `proofs/tla/`, covers no machine of the app: it is a person's progress mark on a song, which goes to their other phones with their song settings (rule R20).
+`ProgressMark`, in `proofs/tla/`, covers no machine of the app: it is a person's settings for a song, their progress mark (rule R20) and one other, which go to their other phones.
 `TaskSimulators`, in `proofs/tla/`, covers none either: it is the sharing of simulators between tasks on one Mac, in `ios/Tools/task_simulator.sh`.
 
 The others have none, and unit tests pin their moves:

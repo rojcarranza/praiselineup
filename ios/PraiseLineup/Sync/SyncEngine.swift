@@ -241,12 +241,13 @@ final class SyncEngine {
             guard g.on({ $0.song(id)?.own != true }) == true else { return }
             try await sendSong(id, in: g)
         case .prefs(let id):
-            guard SavedState.isServerID(id), let (sent, body) = g.on({ ($0.prefs(id), $0.state.prefBody($0.prefs(id), of: id)) }) else { return }
+            guard SavedState.isServerID(id), let (sent, body) = g.on({ ($0.prefs(id), $0.state.prefBody($0.prefs(id), of: id)) }), sent.unsent != nil
+            else { return }
             do {
                 let _: PrefDTO = try await api.value(.put, "\(path)/songs/\(id)/prefs", body: body)
                 g.on { $0.prefsSettled(id, sent) }
             } catch let error as APIError where error.refusesChange {
-                g.on { $0.prefsSettled(id, sent) }
+                g.on { $0.prefsRefused(id, sent) }
                 throw error
             }
         case .sunday(let id): try await sendSunday(id, in: g)
@@ -333,7 +334,7 @@ final class SyncEngine {
         case .lineNote(let id): try await sendLineNotes(id, in: g)
         case .removeSong(let id): try await sendRemoveSong(id, in: g)
         case .cantMake(let id): try await sendCantMake(id, in: g)
-        case .event(let id): try await sendEvent(id, in: g)
+        case .event(let id): try await g.sendEvent(id, by: api)
         case .removeEvent(let id):
             guard GroupEvent.isServerID(id) else { return }
             do { try await api.run(.delete, "\(path)/events/\(id)") } catch let error as APIError where error.status == 404 { return }
@@ -352,26 +353,6 @@ final class SyncEngine {
         let members: [MemberDTO] = try await api.value(.get, "\(g.path)/members")
         let people: [PersonDTO] = try await api.value(.get, "\(g.path)/people")
         return account.reads.keep([.members(g.id), .people(g.id)], asked: asked) ? (members, people) : try await whoIsLeft(in: g)
-    }
-
-    /// Creates a church event or saves a change to it, from the store as it stands now. A new one goes with its local id as the key, so a first
-    /// save the phone gave up on is answered with the event the server already has instead of making a second; the local id then becomes the
-    /// server's, and an edit made since goes as a change (`Store.applyEventSaved`). An event the server no longer has (404) is dropped here too.
-    private func sendEvent(_ id: String, in g: GroupScope) async throws {
-        guard let event = g.on({ $0.eventToSend(id) }) ?? nil else { return }
-        if event.isOnServer {
-            do {
-                let (dto, again): (GroupEventDTO, UnansweredSave?) = try await g.save(
-                    .patch, "\(g.path)/events/\(id)", body: GroupEventPatch(event: event), by: api)
-                if again != nil { g.on { store in store.mutate { $0.takeEvent(dto) } } }
-            } catch let error as APIError where error.status == 404 {
-                g.on { $0.dropGroupEvent(id) }
-            }
-            return
-        }
-        let body = GroupEventBody(title: event.title, startsAt: event.startsAt, endsAt: event.endsAt, place: event.place, note: event.note, clientID: event.id)
-        let dto: GroupEventDTO = try await api.value(.post, "\(g.path)/events", body: body)
-        g.on { $0.applyEventSaved(dto, replacing: id) }
     }
 
     /// Sends a song's drawings as song notes, one note a layer (see `sendNoteCopies`). A layer's note is the one this person wrote in that key,
