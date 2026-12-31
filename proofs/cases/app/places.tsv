@@ -53,7 +53,7 @@ church.json looseRows.team	changes	changes	changes	goes	Store.swift:write(to: fi
 church.json looseRows.readyMarks	changes	changes	changes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	empty: the first group to open takes them
 church.json marks	goes	own	waits	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	
 church.json starterSongsOwner	changes	changes	changes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	empty: only a sign-out that keeps the songs writes it, and the next sign-in clears it
-church.json heldChordsCounted	stays	stays	stays	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	empty: it says something only on a store an earlier build saved
+church.json heldSettingsCounted	stays	stays	stays	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	empty: it says something only on a store an earlier build saved
 church.json ready	goes	goes	goes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	empty: builds before 0.5 wrote it, and a launch moves it
 church.json groups.ready	goes	goes	goes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	empty: as ready
 church.json focus	goes	goes	goes	goes	Store.swift:write(to: fileURL | Store.swift:createDirectory(at: dir	empty: only during one call, and never saved

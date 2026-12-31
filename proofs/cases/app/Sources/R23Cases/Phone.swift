@@ -255,7 +255,7 @@ final class Phone {
 
     /// The fields of the store that hold something, but for those read above and those that say how far the app has moved an earlier build's file.
     private static func filled(_ state: SavedState) -> [String] {
-        let elsewhere = ["ownSongs", "setlist", "lineNotes", "membersByAccount", "heldChordsCounted"]
+        let elsewhere = ["ownSongs", "setlist", "lineNotes", "membersByAccount", "heldSettingsCounted"]
         var state = state
         state.looseRows.songs = []
         // `Store.wipe` gives a new store the sample feed, with the time it was made.
