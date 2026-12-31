@@ -196,7 +196,7 @@ final class Facts {
             if save.before == nil {
                 // The server knows a first save sent again only while what it made is still there.
                 if let key = save.key, let old = server.groups[save.group].rows.first(where: { $0.key == key && $0.kind == save.kind && $0.gone }) {
-                    known = "PL-497"
+                    known = "PL-532"
                     for (phoneID, id) in ids where id == old.id { ids[phoneID] = save.row }
                     continue
                 }
