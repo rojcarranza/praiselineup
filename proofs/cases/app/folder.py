@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Gives the proof check that runs now a kept build folder of its own: folder.py <first folder> <note> <pid>.
 
-Prints whom the folder is for and the folder, or nothing when the check has to build in its own checkout. <pid> is the build.sh that asks. The folders are
-the first one, <first>-2 and <first>-3. docs/state-machines/ProofBuilds.tla has the rules that the steps here keep.
+Prints whom the folder is for and the folder, or nothing when the check has to build in its own checkout. <pid> is the build.sh
+that asks. The folders are the first one, <first>-2 and <first>-3. docs/state-machines/ProofBuilds.tla has the rules that the steps here keep.
 
 The file `owner` in a folder names the process the folder is for, by its id and the moment it started, since ids are used again.
 That process is the scripts/proofs.sh the caller runs under, so every script of a check gets the same folder until the check
@@ -27,7 +27,7 @@ libc = ctypes.CDLL(None, use_errno=True)
 
 
 def process(pid):
-    """(parent, when it started) of a process, None when it has ended. Raises PermissionError where a sandbox hides it."""
+    """(parent, when it started) of a process, None when it has ended. Raises PermissionError for another person's and where a sandbox hides it."""
     # struct proc_bsdinfo in <sys/proc_info.h>. ps is no help: it is refused in a sandbox.
     info = ctypes.create_string_buffer(136)
     flavor = 3
@@ -37,6 +37,16 @@ def process(pid):
     if code == errno.ESRCH:
         return None
     raise PermissionError(code, f"process {pid} cannot be read")
+
+
+def another_persons(pid):
+    """Whether a process is known to be another person's. macOS answers this much about any process, but a sandbox may not."""
+    # struct proc_bsdshortinfo in <sys/proc_info.h>.
+    info = ctypes.create_string_buffer(64)
+    flavor = 13
+    if libc.proc_pidinfo(pid, flavor, ctypes.c_uint64(0), info, len(info)) != len(info):
+        return False
+    return struct.unpack_from("I", info, 36)[0] != os.getuid()
 
 
 def arguments(pid):
@@ -108,7 +118,8 @@ def ended(owner):
     try:
         facts = process(int(pid))
     except PermissionError:
-        return False
+        # The check was this person's, so its id has gone to another program.
+        return another_persons(int(pid))
     return facts is None or facts[1] != started
 
 
@@ -142,6 +153,7 @@ def claim(first, note, checkout, pid):
     else:
         folder = next((one for one in folders if one not in kept), None)
         if folder is None:
+            os.makedirs(os.path.dirname(note), exist_ok=True)
             write(note, me)
             return None
         os.mkdir(folder)

@@ -247,6 +247,12 @@ class Build(Case):
         self.addCleanup(self.kept.chmod, 0o755)
         self.assertEqual(self.build(app), ("first", [f"from nothing {app}/.build"]))
 
+    def test_a_checkout_that_may_not_be_written_uses_the_kept_folder(self):
+        app = self.checkout("one", "first")
+        app.chmod(stat.S_IRUSR | stat.S_IXUSR)
+        self.addCleanup(app.chmod, 0o755)
+        self.assertEqual(self.build(app), ("first", [f"from nothing {self.kept}/build"]))
+
     def test_broken_code_is_refused_and_the_kept_build_stays(self):
         self.build(self.checkout("one", "first"))
         program, asked = self.build(self.checkout("two", "broken"))
@@ -356,6 +362,14 @@ class Folders(Case):
         one = self.check("one", "first")
         self.scripts(one, "Cases")
         self.kill(one)
+        self.assertEqual(self.scripts(self.check("two", "second"), "Cases"), [f"again {self.kept}/build"])
+
+    def test_a_folder_whose_owner_id_went_to_another_person_is_used_again(self):
+        one = self.check("one", "first")
+        self.scripts(one, "Cases")
+        self.end(one)
+        # Process 1 is root's, and macOS hides when it started.
+        (self.kept / "owner").write_text("1 1798554854.693752\n")
         self.assertEqual(self.scripts(self.check("two", "second"), "Cases"), [f"again {self.kept}/build"])
 
     def test_a_folder_a_leftover_program_builds_in_is_not_taken(self):

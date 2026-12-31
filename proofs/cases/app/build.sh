@@ -92,7 +92,7 @@ kept="" owner="" failed=""
 # NEW_PROJECT_FRESH asks the proof check to reuse nothing. A sandbox may allow no write outside the checkout, or none in it.
 if [ -z "${NEW_PROJECT_FRESH:-}" ] &&
   { [ -n "$out" ] || { mkdir -p "$here/.build" 2>/dev/null && out=$(mktemp -d "$here/.build/taken.XXXXXX" 2>/dev/null); }; } &&
-  mkdir -p "$first" "$here/.build" 2>/dev/null; then
+  mkdir -p "$first" 2>/dev/null; then
   first=$(cd "$first" && pwd)
   # "<id> <when it started> <folder>": whom the folder is for, and the folder.
   given=$(python3 "$here/folder.py" "$first" "$here/.build/no-folder" $$) || given=""
