@@ -12,6 +12,7 @@ extension Facts {
     func outOfGroup(_ person: String, in g: Int) {
         for i in changes.indices where changes[i].person == person && changes[i].group == g && !changes[i].isAway { changes[i].mustArrive = false }
         left(person, in: g)
+        own.outOfGroup(person, in: g)
         ends.removeAll { $0.person == person && $0.group == g }
     }
 
@@ -58,7 +59,8 @@ extension Facts {
     func readAway() {
         let server = Server.now
         defer { awayAnswersRead = server.awayAnswers.count }
-        for (person, days) in server.awayAnswers[awayAnswersRead...] {
+        // The third phone's read says nothing of what waits on the person's first.
+        for (phone, person, days) in server.awayAnswers[awayAnswersRead...] where phone != "C" {
             for i in changes.indices where changes[i].person == person && changes[i].isAway {
                 let isThere = changes[i].wanted.allSatisfy { AnyHashable(days.contains(String($0.key.dropFirst("away:".count)))) == $0.value }
                 if isThere { changes[i].mustArrive = false }
@@ -107,11 +109,11 @@ extension Facts {
     func brokenOwn(on phone: Phone) -> Broken? {
         let server = Server.now
         guard phone.isSignedIn else { return nil }
-        if server.isGroupListRead(by: phone.person) {
+        if server.isGroupListRead(on: phone.name, of: phone.person) {
             let held = server.groups.filter { $0.member(phone.person) != nil }.map(\.name)
             if let broken = differs(on: phone, "groups of \(phone.person)", phone.store.groups.map(\.church.name), held) { return broken }
         }
-        guard let open = phone.open, server.isAwayRead(by: phone.person), !phone.store.awayUnsent else { return nil }
+        guard let open = phone.open, server.isAwayRead(on: phone.name, of: phone.person), !phone.store.awayUnsent else { return nil }
         // While the open group is blocked the phone asks for the list of groups alone, so after a sign-in there it has never read the person's own
         // days, and shows only those marked on it since.
         let own = phone.store.state.myAway
@@ -129,28 +131,28 @@ extension Facts {
         let (group, person, store) = (server.groups[g], phone.person, phone.store)
         guard let sync = phone.rows(of: g)?.sync else { return nil }
         func differs(_ what: String, _ shown: [String], _ held: [String]) -> Broken? { self.differs(on: phone, "\(what) in \(group.name)", shown, held) }
-        if server.isReadShared("people", in: g, by: person) {
+        if server.isReadShared("people", in: g, on: phone.name) {
             let shown = sync.people.filter { $0.deletedAt == nil && $0.userID == nil }.map(\.displayName)
             if let broken = differs("people without the app", shown, group.guests.filter { !$0.gone && $0.member == nil }.map(\.name)) { return broken }
         }
         guard g == phone.open else { return nil }
-        if server.isRead(.post, in: g, by: person) {
+        if server.isRead(.post, in: g, on: phone.name) {
             let shown = store.team.blocked.map { name(of: $0) }
             if let broken = differs("people blocked", shown, Array(server.mine[person]?.blocked ?? [])) { return broken }
         }
         guard store.isLeader, group.leads(person) else { return nil }
-        if server.isReadShared("reports", in: g, by: person), server.isRead(.post, in: g, by: person) {
+        if server.isReadShared("reports", in: g, on: phone.name), server.isRead(.post, in: g, on: phone.name) {
             let held = Set(group.openReports.map(\.post.id)).map { id in group.rows.first { $0.id == id }?.words["body"]?.base as? String ?? "" }
             if let broken = differs("reported posts", store.reportedPosts.map(\.body), held) { return broken }
         }
-        if server.isReadShared("away", in: g, by: person) {
+        if server.isReadShared("away", in: g, on: phone.name) {
             func days(_ away: (String) -> [String]) -> [String] {
                 group.members.filter { $0.name != person }.flatMap { member in away(member.name).map { "\(member.name) on \($0)" } }
             }
             let shown = days { sync.away[Server.people[$0]!]?.map(\.startsOn) ?? [] }
             if let broken = differs("away days", shown, days { Array(server.mine[$0]?.away ?? []) }) { return broken }
         }
-        for date in store.state.services ?? [] where server.isReadShared("unavailable \(date.id)", in: g, by: person) {
+        for date in store.state.services ?? [] where server.isReadShared("unavailable \(date.id)", in: g, on: phone.name) {
             guard let row = group.rows.first(where: { $0.id == date.id && !$0.gone }) else { continue }
             let shown = store.unavailable(date).map { name(of: $0) }
             if let broken = differs("people who cannot make \(date.place)", shown, Array(row.cantMake)) { return broken }
@@ -170,6 +172,8 @@ extension Facts {
     func brokenAtTheEnd(shared phone: Phone) -> Broken? {
         let server = Server.now
         if phone.open != nil, phone.store.awayUnsent { return Broken(.lost, "phone \(phone.name) never sends the away days of \(phone.person)") }
+        // These are written down by person, and the third phone makes none.
+        guard phone.name != "C" else { return nil }
         for change in changes where change.person == phone.person && change.kind == .mine && change.mustArrive {
             let mine = server.mine[phone.person, default: Own()].register
             if phone.open != nil, let word = change.wanted.first(where: { mine[$0.key] != $0.value })?.key {

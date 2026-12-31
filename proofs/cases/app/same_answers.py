@@ -156,7 +156,7 @@ class Order:
             self.real.must(f"POST {date}/publish", token=token)
 
     def change(self, line):
-        person, dana = line["person"], self.accounts["dana"]
+        person, dana = line.get("person"), self.accounts["dana"]
         group = self.names.get(line.get("group"))
         if line["change"] == "role":
             self.real.must(f"PATCH churches/{group}/members/{self.owners[person]}", {"role": line["role"]}, dana)
@@ -180,7 +180,7 @@ class Order:
                 if report["postID"] == self.names[line["post"]]:
                     self.real.must(f"PATCH churches/{group}/reports/{report['id']}", {"status": "resolved"}, dana)
         elif line["change"] == "end sign-ins":
-            for token in [real for real, owner in self.tokens.values() if owner == person]:
+            for token in [real for real, phone in self.tokens.values() if phone == line["phone"]]:
                 self.real.ask("DELETE me/session", token=token)
         else:
             raise ValueError(f"no such change: {line['change']}")
@@ -220,7 +220,7 @@ class Order:
         if status >= 300:
             return
         if path == "auth/test":
-            self.tokens[line["answer"]["token"]] = (answer["token"], line["body"]["appleUserID"])
+            self.tokens[line["answer"]["token"]] = (answer["token"], line["phone"])
         if path.endswith("/changes"):
             self.times[line["answer"]["serverTime"]] = answer["serverTime"]
 

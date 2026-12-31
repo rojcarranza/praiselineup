@@ -47,7 +47,7 @@ extension Store {
     /// added or taken away earlier in the line leaves each stroke by its word (PLS-112); the moved layers go to the server like any change.
     func remapInk(_ songID: String, section: Int, line: Int, by map: [Int: Int], sends: Bool = true) {
         guard let layers = state.ink[songID], !map.isEmpty else { return }
-        mutate { $0.ink[songID] = layers.following(map, section: section, line: line) }
+        mutate { $0.ink[songID] = layers.following(map, section: section, line: line).markingChanges(since: layers) }
         if sends { queueInk(songID) }
     }
 
@@ -85,7 +85,7 @@ extension Store {
 
     private func changeInk(_ songID: String, _ change: ([InkLayer]) -> [InkLayer]) {
         let song = song(songID)
-        updateInk(songID) { layers in change(layers).map { layer in song.map { layer.kept(on: $0) } ?? layer } }
+        updateInk(songID) { layers in change(layers).map { layer in song.map { layer.kept(on: $0) } ?? layer }.markingChanges(since: layers) }
         queueInk(songID)
     }
 
@@ -95,6 +95,7 @@ extension Store {
             layer.noteID = dto.id.uuidString
             layer.lineupSongID = dto.lineupSongID?.uuidString
             layer.replacesNoteID = nil
+            layer.taken(as: sent)
         }
     }
 

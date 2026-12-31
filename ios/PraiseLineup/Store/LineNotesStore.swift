@@ -38,8 +38,7 @@ extension Store {
         if inEndedGroup(ofSong: songID, { $0.setLineNote(text, for: songID, section: section, line: line) }) != nil { return }
         let counts = lineCounts(songID)
         let sent = sendsLineNotes(songID)
-        updateLineNotes(songID) { $0 = LineNotes.saved(text, in: $0, section: section, line: line, lineCounts: counts, sent: sent) }
-        queueLineNotes(songID)
+        changeLineNotes(songID) { LineNotes.saved(text, in: $0, section: section, line: line, lineCounts: counts, sent: sent) }
     }
 
     /// Deletes this person's notes at a place (`LineNotes.removed`).
@@ -47,8 +46,7 @@ extension Store {
         if inEndedGroup(ofSong: songID, { $0.removeLineNote(for: songID, section: section, line: line) }) != nil { return }
         let counts = lineCounts(songID)
         let sent = sendsLineNotes(songID)
-        updateLineNotes(songID) { $0 = LineNotes.removed(from: $0, section: section, line: line, lineCounts: counts, sent: sent) }
-        queueLineNotes(songID)
+        changeLineNotes(songID) { LineNotes.removed(from: $0, section: section, line: line, lineCounts: counts, sent: sent) }
     }
 
     /// The leader's Share with the team switch for the note at a place, on the lineup song the song is on this Sunday (`LineNotes.sharing`).
@@ -58,19 +56,19 @@ extension Store {
         }
         if saved != nil { return }
         let counts = lineCounts(songID)
-        updateLineNotes(songID) {
-            $0 = LineNotes.sharing(shared, in: $0, section: section, line: line, lineCounts: counts, lineupSongID: lineupSongID)
+        changeLineNotes(songID) {
+            LineNotes.sharing(shared, in: $0, section: section, line: line, lineCounts: counts, lineupSongID: lineupSongID)
         }
-        queueLineNotes(songID)
     }
 
     /// The server's note for a note of this person's, after it was sent: the note now goes by it.
-    func recordLineNote(_ dto: NoteDTO, for songID: String, section: Int, line: Int) {
+    func recordLineNote(_ dto: NoteDTO, for songID: String, sent: LineNote) {
         updateLineNotes(songID) { notes in
-            guard let i = notes.firstIndex(where: { $0.sits(at: section, line) }) else { return }
+            guard let i = notes.firstIndex(where: { $0.sits(at: sent.section, sent.line) }) else { return }
             notes[i].noteID = dto.id.uuidString
             notes[i].lineupSongID = dto.lineupSongID?.uuidString
             notes[i].replacesNoteID = nil
+            notes[i].taken(as: sent)
         }
     }
 
@@ -96,6 +94,11 @@ extension Store {
             all[songID] = notes.isEmpty ? nil : notes
             state.sharedLineNotes = all
         }
+    }
+
+    private func changeLineNotes(_ songID: String, _ change: ([LineNote]) -> [LineNote]) {
+        updateLineNotes(songID) { $0 = change($0).markingChanges(since: $0) }
+        queueLineNotes(songID)
     }
 
     private func updateLineNotes(_ songID: String, _ change: (inout [LineNote]) -> Void) {

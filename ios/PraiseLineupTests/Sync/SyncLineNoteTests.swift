@@ -260,4 +260,51 @@ final class SyncLineNoteTests: SyncTestCase {
         XCTAssertEqual(store.lineNotes("local-only-song").map(\.text), ["softly"])
         _ = engine
     }
+
+    // MARK: Which notes are sent
+
+    /// A second note of this person's, at another line of the song.
+    private let note2 = "DDDDDDDD-0000-4000-8000-000000000014"
+
+    private func patchedNotes() -> [String] { SyncStub.log.map(\.key).filter { $0.hasPrefix("PATCH") } }
+
+    /// Intent (the captain's words, "both phones show what the server holds"): a phone sends only the note that was changed on it, since the
+    /// person may have changed the song's other notes on another device this phone has not read.
+    func testOnlyTheNoteChangedHereIsSent() async throws {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        store.mutate {
+            $0.lineNotes[self.song] = [
+                LineNote(section: 0, line: 0, text: "softly here", noteID: self.note1), LineNote(section: 1, line: 0, text: "build", noteID: self.note2),
+            ]
+        }
+        for id in [note1, note2] {
+            SyncStub.routes["PATCH churches/\(church)/notes/\(id)"] = { body in (200, self.stored(from: body, id: id, authorID: self.me, section: 1, line: 0)) }
+        }
+        store.setLineNote("build slowly", for: song, section: 1, line: 0)
+        await engine.syncNow()
+        XCTAssertEqual(patchedNotes(), ["PATCH churches/\(church)/notes/\(note2)"])
+        XCTAssertEqual(store.outbox, [])
+    }
+
+    /// An app from before notes were marked says of a waiting song only that one of its notes changed, not which: all of them go, as they did
+    /// there, and none is lost.
+    func testANoteChangedInAnEarlierVersionOfTheAppStillGoes() async throws {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        store.mutate {
+            $0.lineNotes[self.song] = [LineNote(section: 0, line: 0, text: "changed offline", noteID: self.note1)]
+            $0.sync?.move(.enqueue(.lineNote(self.song)))
+        }
+        store.save()
+        var sent: [String] = []
+        SyncStub.routes["PATCH churches/\(church)/notes/\(note1)"] = { body in
+            sent.append((try! JSONSerialization.jsonObject(with: body) as! [String: Any])["body"] as! String)
+            return (200, self.stored(from: body, id: self.note1, authorID: self.me, section: 0, line: 0))
+        }
+        let updated = await device(at: dir)
+        await updated.2.syncNow()
+        XCTAssertEqual(sent, ["changed offline"])
+        XCTAssertEqual(updated.0.outbox, [])
+    }
 }

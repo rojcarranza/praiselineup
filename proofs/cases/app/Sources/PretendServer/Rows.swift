@@ -64,6 +64,9 @@ package struct Row {
                 all["open:\(person)"] = report?.isOpen == true
             }
         }
+        if kind == .song, let chart = words["chordpro"]?.base as? String {
+            all["singers"] = chart.matches(of: /x_singer_key: ([^:]+): ([^}]+)\}/).map { "\($0.1) \($0.2)" }
+        }
         guard kind == .date else { return all }
         for person in Server.people.keys { all["cantMake:\(person)"] = cantMake.contains(person) }
         all["scriptNote"] = setlist.scriptNote

@@ -425,6 +425,7 @@ final class Store {
         held.migrateLegacyReady()
         // The first-save values come first, so the person-key migration finds a deleted date's copy in one place.
         held.migrateLegacyFirstSaves()
+        held.migrateUnmarkedNotes()
         held.keyMembersByAccount()
         if held.team == nil { held.team = TeamState(posts: SampleTeam.posts(now: PLClock.now)) }
         held.migrateLegacyAnnouncement()

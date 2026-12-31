@@ -374,4 +374,32 @@ final class SyncDrawingTests: SyncTestCase {
         XCTAssertNil(store.ink(song, key: "D", capo: 0, lyricsOnly: false))
         XCTAssertFalse(SyncStub.log.contains { $0.key.hasPrefix("DELETE") }, "no note existed, so none is deleted")
     }
+
+    /// Intent (the captain's words, "both phones show what the server holds"): a phone sends only the drawing that was changed on it, and an app
+    /// from before drawings were marked, which kept only that one of the song's changed, sends them all once.
+    func testOnlyTheDrawingChangedHereIsSentAndOneChangedInAnEarlierVersionStillGoes() async throws {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        for id in [note1, note2] {
+            SyncStub.routes["PATCH churches/\(church)/notes/\(id)"] = { body in (200, self.storedNote(from: body, id: id, authorID: self.me)) }
+        }
+        func patched() -> [String] { SyncStub.log.map(\.key).filter { $0.hasPrefix("PATCH") }.sorted() }
+        store.mutate {
+            $0.ink[self.song] = [
+                InkLayer(key: "D", capo: 0, lyricsOnly: false, groups: [self.inkGroup(1)], noteID: self.note1),
+                InkLayer(key: "E", capo: 0, lyricsOnly: false, groups: [self.inkGroup(2)], noteID: self.note2),
+            ]
+        }
+        store.setInk([inkGroup(9)], for: song, key: "E", capo: 0, lyricsOnly: false)
+        await engine.syncNow()
+        XCTAssertEqual(patched(), ["PATCH churches/\(church)/notes/\(note2)"])
+
+        store.mutate { $0.sync?.move(.enqueue(.ink(self.song))) }
+        store.save()
+        SyncStub.log.removeAll()
+        let updated = await device(at: dir)
+        await updated.2.syncNow()
+        XCTAssertEqual(patched(), [note1, note2].map { "PATCH churches/\(church)/notes/\($0)" })
+        XCTAssertEqual(updated.0.outbox, [])
+    }
 }

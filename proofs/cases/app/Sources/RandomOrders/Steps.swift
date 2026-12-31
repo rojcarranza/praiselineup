@@ -1,3 +1,4 @@
+import ChordKit
 import Domain
 import Foundation
 import PretendServer
@@ -8,14 +9,17 @@ import PretendServer
 /// the comment at the top of main.swift lists them.
 @MainActor
 final class Order {
-    let phones: [Phone]
+    /// A and B, and C once a step uses it.
+    private(set) var phones: [Phone] = []
+    private let folder: URL
     let facts = Facts()
     /// The kinds of change that waited to be sent on a phone at some step.
     private(set) var queued: Set<String> = []
     /// Counts what is typed. Its first times lie after those the groups begin with.
-    private var words = 9
+    private(set) var words = 9
 
     init(in folder: URL) async {
+        self.folder = folder
         let leader = "leader"
         let server = Server(groups: [
             ("Grace", [Member(name: "dana", role: "church_admin"), Member(name: "anna", role: leader), Member(name: "ben", role: leader)]),
@@ -56,13 +60,20 @@ final class Order {
             server.add(parts: ["Keys", "Bass", "Drums"], in: g, by: "dana")
         }
         server.begin()
-        var phones: [Phone] = []
-        for (name, person) in [("A", "anna"), ("B", "ben")] { phones.append(await Phone(name, person: person, in: folder.appendingPathComponent(name))) }
-        self.phones = phones
-        server.openGroup = { person in phones.first { $0.person == person && $0.isSignedIn }?.store.account?.church?.id.uuidString }
-        // The first round read the open group before the server knew which one it was.
-        for phone in phones { await phone.sync(full: true) }
+        server.openGroup = { [unowned self] name in phones.first { $0.name == name && $0.isSignedIn }?.store.account?.church?.id.uuidString }
+        for (name, person) in [("A", "anna"), ("B", "ben")] { await signIn(add(name, person: person), as: person) }
         facts.begin()
+    }
+
+    private func add(_ name: String, person: String) -> Phone {
+        let phone = Phone(name, person: person, in: folder.appendingPathComponent(name))
+        phones.append(phone)
+        return phone
+    }
+
+    private func signIn(_ phone: Phone, as person: String) async {
+        facts.own.signedIn(person, on: phone.name)
+        await phone.signIn(as: person)
     }
 
     private static func time(_ minutes: Int) -> String { ISO8601DateFormatter().string(from: date(minutes)) }
@@ -79,11 +90,27 @@ final class Order {
         let words = step.split(separator: " ").map(String.init)
         guard words.count > 1 else { return false }
         defer { note() }
-        guard let phone = phones.first(where: { $0.name == words[0] }) else { return others(words[0], words[1], Array(words.dropFirst(2))) }
-        return await make(words[1], Array(words.dropFirst(2)), on: phone)
+        let (verb, rest) = (words[1], Array(words.dropFirst(2)))
+        // A third phone is new, with nobody signed in. It changes only what a person keeps for themselves, as the facts of a group's rows hold
+        // each person to one phone.
+        if words[0] == "C" {
+            guard Self.thirdPhones.contains(verb) else { return false }
+            if !phones.contains(where: { $0.name == "C" }) {
+                guard verb == "plays-alone" || verb == "signs" && rest.count == 2 else { return false }
+                _ = add("C", person: rest.last ?? "anna")
+            }
+        }
+        guard let phone = phones.first(where: { $0.name == words[0] }) else { return others(words[0], verb, rest) }
+        return await make(verb, rest, on: phone)
     }
 
+    private static let thirdPhones: Set<String> = [
+        "offline", "online", "loses", "light", "full", "hears", "reopens", "switches", "signs", "loses-sign-in", "plays-alone",
+        "shows", "hides", "picks", "capos", "sizes", "marks", "jots", "unjots", "draws", "erases",
+    ]
+
     private func note() {
+        queued.formUnion(facts.own.sent.map(\.rawValue))
         for phone in phones {
             for g in Server.now.groups.indices { for op in phone.rows(of: g)?.sync?.outbox.waiting ?? [] { queued.insert(kindOf(op).name) } }
         }
@@ -91,7 +118,7 @@ final class Order {
 
     // MARK: Anybody else
 
-    /// What happens on a phone that is not one of the two: Dana, who runs both groups, gives roles, and Cas comes and goes.
+    /// What happens on a phone that is not one of these: Dana, who runs both groups, gives roles, and Cas comes and goes.
     private func others(_ person: String, _ verb: String, _ rest: [String]) -> Bool {
         let server = Server.now
         if let isMade = sharedByOthers(person, verb, rest) { return isMade }
@@ -128,9 +155,10 @@ final class Order {
             return false
         }
         switch verb {
-        case "offline" where phone.isOnline && !isHeld: server.offline.insert(person)
-        case "online" where !phone.isOnline: server.offline.remove(person)
-        case "loses" where phone.isOnline && phone.isSignedIn && !isHeld && !server.losesAnswerOf.contains(person): server.losesAnswerOf.insert(person)
+        case "offline" where phone.isOnline && !isHeld: server.offline.insert(phone.name)
+        case "online" where !phone.isOnline: server.offline.remove(phone.name)
+        case "loses" where phone.isOnline && phone.isSignedIn && !isHeld && !server.losesAnswerOf.contains(phone.name):
+            server.losesAnswerOf.insert(phone.name)
         case "light" where phone.open != nil && !isHeld:
             if let request = rest.last.flatMap(Server.Request.init) {
                 guard phone.isOnline else { return false }
@@ -149,14 +177,15 @@ final class Order {
             if rest == ["held"] {
                 await phone.leaveHeld()
                 facts.outOfGroup(person, in: g)
-                server.forgetReads(of: person, in: g)
+                server.forgetReads(on: phone.name, in: g)
                 return true
             }
             await phone.leave()
             guard server.groups[g].member(person) == nil else { return false }
             facts.dropped(person, in: g)
             facts.left(person, in: g)
-            server.forgetReads(of: person, in: g)
+            facts.own.left(person, in: g, on: phone.name)
+            server.forgetReads(on: phone.name, in: g)
         case "joins":
             guard let g = server.groups.firstIndex(where: { $0.name.lowercased() == rest.last }), phone.isSignedIn, phone.isOnline, !isHeld,
                 server.groups[g].member(person) == nil, !server.groups[g].isBlocked
@@ -165,39 +194,49 @@ final class Order {
         case "signs" where rest == ["out"] || rest == ["out", "and", "erases"]:
             guard phone.isSignedIn, !isAsked else { return false }
             await phone.signOut(keepingSongs: rest.count == 1)
-            facts.dropped(person)
-            server.forgetReads(of: person)
+            if phone.name != "C" { facts.dropped(person) }
+            facts.own.signedOut(phone.name, erasing: rest.count > 1)
+            server.forgetReads(on: phone.name)
         case "signs" where rest.first == "in":
             let next = rest.count > 1 ? rest[1] : person
-            guard !phone.isSignedIn, !isHeld, Server.people[next] != nil, next != "dana", !phones.contains(where: { $0 !== phone && $0.person == next }) else {
+            guard !phone.isSignedIn, !isHeld, Server.people[next] != nil, next != "dana",
+                phone.name == "C" || !phones.contains(where: { $0 !== phone && $0.name != "C" && $0.person == next })
+            else {
                 return false
             }
-            guard !server.offline.contains(person), !server.offline.contains(next) else { return false }
+            guard phone.isOnline else { return false }
             // What an ended sign-in left unsent waits for the same person, and leaves the phone when somebody else signs in (Store.startSession).
-            if next != person { facts.dropped(person) }
-            await phone.signIn(as: next)
+            if next != person, phone.name != "C" { facts.dropped(person) }
+            if next != person { server.forgetReads(on: phone.name) }
+            await signIn(phone, as: next)
         // The server ends the sign-in, which the phone hears at its next request.
         case "loses-sign-in" where phone.isSignedIn && phone.isOnline && !isHeld:
-            server.endSignIns(of: person)
-            facts.signInEnded(of: person)
+            server.endSignIns(on: phone.name)
+            if phone.name != "C" { facts.signInEnded(of: person) }
             await phone.sync(full: false)
             // RootView closes every page then.
             phone.editor = nil
             phone.leads = nil
+        case "plays-alone":  // Welcome, Just me
+            guard !phone.isSignedIn, !phone.store.isJustMe else { return false }
+            phone.store.startJustMe()
+        case "shows" where rest == ["songbook"], "hides" where rest == ["songbook"]:
+            guard !isAsked else { return false }
+            return await turnSongbook(verb == "shows", on: phone)
         default:
             guard !isAsked || verb == "keeps" && rest.first == "song" else { return false }
             if let isMade = await shared(verb, rest, on: phone) { return isMade }
-            return edit(verb, rest, on: phone)
+            return keep(verb, rest, on: phone) ?? edit(verb, rest, on: phone)
         }
         return true
     }
 
     // MARK: Changes
 
-    func nextWord(by phone: Phone, in g: Int) -> String {
+    func nextWord(by phone: Phone, in g: Int?) -> String {
         words += 1
         let word = "\(phone.person)\(words)"
-        facts.types(word, by: phone.person, in: g)
+        if let g { facts.types(word, by: phone.person, in: g) }
         return word
     }
 
@@ -252,6 +291,24 @@ final class Order {
             facts.starts(id, from: opening.version, by: person, in: g)
             facts.changed(.song, id, ["title", "chordpro"], to: ["title": AnyHashable(draft.title)], by: person, in: g)
             store.saveFromEditor(draft.song(existing: now, id: id), openedOn: opening)
+        case "corrects":  // SongEditorScreen, another name in the Key menu with the chords left as they are
+            guard phone.editor == nil, let song = pick(songs, rest), let i = KeyNames.all.firstIndex(of: song.key) else { return false }
+            var draft = SongEditorDraft(song: song)
+            draft.key = KeyNames.all[(i + 1) % 12]
+            let singers = song.singerKeys.map { "\($0.name) \(KeyNames.chordPro(KeyNames.all[(KeyNames.index(of: $0.key) + 1) % 12]))" }
+            facts.starts(song.id, from: store.songVersion(song.id), by: person, in: g)
+            facts.corrects(song.id)
+            facts.changed(
+                .song, song.id, ["key", "chordpro", "singers"], to: ["key": AnyHashable(draft.key), "singers": AnyHashable(singers)], by: person, in: g)
+            store.saveFromEditor(draft.song(existing: song, id: song.id), openedOn: store.editorOpening(song))
+        case "sings":  // SongEditorScreen, a singer's key
+            guard phone.editor == nil, let song = pick(songs, rest) else { return false }
+            var draft = SongEditorDraft(song: song)
+            words += 1
+            draft.setSingerKey("Eva", to: KeyNames.all[words % 12])
+            facts.starts(song.id, from: store.songVersion(song.id), by: person, in: g)
+            facts.changed(.song, song.id, ["chordpro", "singers"], to: ["singers": ["Eva \(KeyNames.chordPro(KeyNames.all[words % 12]))"]], by: person, in: g)
+            store.saveFromEditor(draft.song(existing: song, id: song.id), openedOn: store.editorOpening(song))
         case "times":  // The song's page, Save for team. The song editor covers the only page that offers it.
             guard phone.editor == nil, let song = pick(songs, rest), store.tempoTarget(for: song.id, from: .library).isOffered else { return false }
             words += 1
@@ -267,7 +324,10 @@ final class Order {
             guard let asked = store.conflicts.first, let mine = rest.last.map({ $0 == "mine" }) else { return false }
             if asked.state == .songGone {
                 facts.answered(asked.id, by: person, mineOn: nil, in: g)
-                if let id = store.resolve(asked, choosing: mine ? .mine : .theirs) { facts.made(.song, id, by: person, in: g) }
+                if let id = store.resolve(asked, choosing: mine ? .mine : .theirs) {
+                    facts.made(.song, id, by: person, in: g)
+                    facts.own.moved(to: id, in: g, on: phone)
+                }
             } else {
                 facts.answered(asked.id, by: person, mineOn: mine ? asked.theirsVersion : nil, in: g)
                 store.resolve(asked, choosing: mine ? .mine : .theirs)
@@ -374,6 +434,8 @@ final class Order {
             guard let song, let now = store.lineupSong(song)?.key, let i = ["D", "E", "G", "A"].firstIndex(of: now) else { return false }
             let next = ["D", "E", "G", "A"][(i + 1) % 4]
             facts.changed("key", of: song.songID, onDate: date.id, to: AnyHashable(next), by: person, in: g)
+            // The leader's own key makes way for the team's.
+            if store.prefs(song.songID).key != nil { facts.own.changed(.setting("viewKey"), of: song.songID, to: nil, in: g, on: phone) }
             store.setLineupKey(next, for: song.songID, on: date.id)
         case "publishes":  // LineupEditorScreen, Publish
             guard !lineup.entries.isEmpty, date.lineup != .published else { return false }

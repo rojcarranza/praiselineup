@@ -25,12 +25,21 @@ extension SavedState {
         return unsent.songs.contains(id)
     }
 
-    /// Marks the song's settings unsent for the person they belong to; marks left by someone else on this phone go.
+    /// Marks the song's settings unsent for the person they belong to; marks left by someone else on this phone go. After a sign-out that is
+    /// the person whose settings stayed. With nobody known they wait for the first who signs in (`handStarterPrefs`).
     mutating func markStarterPrefsUnsent(_ id: String) {
-        guard let user = settingsOwner else { return }
+        guard let user = settingsOwner ?? starterPrefsUnsent?.userID else { return }
         var unsent = starterPrefsUnsent.flatMap { $0.userID == user ? $0 : nil } ?? UnsentStarterPrefs(userID: user)
         unsent.songs.insert(id)
         starterPrefsUnsent = unsent
+    }
+
+    /// What a Just me player set with nobody known on this phone goes to the account they sign in to, and is unsent there, so the first pull
+    /// does not put the server's older settings over it.
+    mutating func handStarterPrefs(to user: UUID) {
+        guard starterPrefsUnsent == nil else { return }
+        let songs = prefs.filter { $0.value.unsent != nil && isBundledStarter($0.key) }.keys
+        if !songs.isEmpty { starterPrefsUnsent = UnsentStarterPrefs(userID: user, songs: Set(songs)) }
     }
 
     mutating func dropStarterPrefsMark(_ id: String) {

@@ -15,56 +15,60 @@ extension Server {
     /// Whether a request saves or reads what an order plays, or leaves a group; nil for a sign-in, an invite or anything else.
     static func kind(of request: String) -> Request? {
         if request.hasSuffix("/leave") { return .leaving }
-        if ["PUT blocks/", "DELETE blocks/", "PUT me/away"].contains(where: request.hasPrefix) { return .saving }
+        if ["PUT blocks/", "DELETE blocks/", "PUT me/away", "PUT me/starter-prefs/"].contains(where: request.hasPrefix) { return .saving }
         guard request.contains("churches/"), !request.contains("/invites") else { return nil }
         if !request.hasPrefix("GET ") { return .saving }
         return ["/changes", "/posts", "/sundays", "/events"].contains { request.hasSuffix($0) } ? .reading : nil
     }
 
-    /// The person who asks and the server's answer; nil when the request never reaches it.
-    func hear(_ request: String, _ query: [String: String], saveKey: String?, token: String, _ body: [String: Any]) -> (String, Answer)? {
+    /// The server's answer; nil when the request never reaches it.
+    func hear(_ request: String, on phone: String, _ query: [String: String], saveKey: String?, token: String, _ body: [String: Any]) -> Answer? {
+        guard !offline.contains(phone) else { return nil }
         isSkipped = false
-        guard let (person, answer) = reach(request, query, saveKey: saveKey, token: token, body) else { return nil }
+        let answer = reach(request, on: phone, query, saveKey: saveKey, token: token, body)
         if let record = Self.record {
-            var line: [String: Any] = ["request": request, "token": token, "body": body, "status": answer.status, "answer": answer.body]
+            var line: [String: Any] = [
+                "request": request, "phone": phone, "token": token, "body": body, "status": answer.status, "answer": answer.body,
+            ]
             line["since"] = query["since"]
             line["run"] = query["run"]
             line["saveKey"] = saveKey
             if isSkipped { line["skipped"] = true }
             record.add(line)
         }
-        return (person, answer)
+        return answer
     }
 
-    private func reach(_ request: String, _ query: [String: String], saveKey: String?, token: String, _ body: [String: Any]) -> (String, Answer)? {
+    private func reach(
+        _ request: String, on phone: String, _ query: [String: String], saveKey: String?, token: String, _ body: [String: Any]
+    ) -> Answer {
         if request == "POST auth/test" {
             let name = body["appleUserID"] as! String
-            guard !offline.contains(name) else { return nil }
-            return (name, Answer(body: ["user": user(name), "token": signIn(name)]))
+            switchHeard[phone] = changes
+            return Answer(body: ["user": user(name), "token": signIn(name, on: phone)])
         }
-        guard let person = person(of: token) else { return ("", .refused(401, "Unauthorized")) }
-        guard !offline.contains(person) else { return nil }
-        return (person, answer(request, query, saveKey: saveKey, from: person, token: token, body))
+        guard let person = person(of: token) else { return .refused(401, "Unauthorized") }
+        return answer(request, on: phone, query, saveKey: saveKey, from: person, token: token, body)
     }
 
     private func answer(
-        _ request: String, _ query: [String: String], saveKey: String?, from person: String, token: String, _ body: [String: Any]
+        _ request: String, on phone: String, _ query: [String: String], saveKey: String?, from person: String, token: String, _ body: [String: Any]
     ) -> Answer {
         let path = request.split(separator: " ")[1].split(separator: "/").map(String.init)
         let method = String(request.prefix { $0 != " " })
         switch request {
-        case "GET me": return Answer(body: user(person))
-        case "PATCH me":
-            if let shows = body["showStarterSongs"] as? Bool { if shows { showsStarters.insert(person) } else { showsStarters.remove(person) } }
+        case "GET me", "PATCH me":
+            if method == "PATCH", let on = body["showStarterSongs"] as? Bool { setShowsSongbook(on, of: person, on: phone) }
+            switchHeard[phone] = changes
             return Answer(body: user(person))
         case "DELETE me/session":
             endSignIn(token)
             return .done
         case "GET churches":
-            readOwn[person, default: [:]]["groups"] = changes
+            readOwn[phone, default: [:]]["groups"] = changes
             return Answer(
                 body: groups.filter { $0.member(person) != nil }.sorted { $0.member(person)!.joined < $1.member(person)!.joined }.map {
-                    church($0, for: person)
+                    church($0, for: person, on: phone)
                 })
         default: break
         }
@@ -73,10 +77,14 @@ extension Server {
                 return .refused(404, "Invite not found or expired")
             }
             takeIn(person, g, by: path[1])
-            readOwn[person, default: [:]]["groups"] = changes
-            return Answer(body: church(groups[g], for: person))
+            readOwn[phone, default: [:]]["groups"] = changes
+            return Answer(body: church(groups[g], for: person, on: phone))
         }
-        if let own = answerOwn(method, path, person, body) { return own }
+        if let own = answerOwn(method, path, person, on: phone, body) { return own }
+        if method == "PUT", path.count == 3, path[1] == "starter-prefs" {
+            for g in groups.indices { unread(phone, g, "own") }
+            return Answer(body: save(body, onSong: path[2], of: person, on: phone))
+        }
         guard path.first == "churches", path.count > 1 else {
             // The songs the owner licenses are left out: a server that does not know them answers so.
             if request == "GET catalog-songs" { return .refused(404) }
@@ -86,7 +94,7 @@ extension Server {
         guard let g = groups.firstIndex(where: { $0.id == path[1] && $0.member(person) != nil }) else { return .refused(404) }
         let rest = Array(path.dropFirst(2))
         if groups[g].isBlocked, rest != ["leave"] { return .blocked }
-        if method == "GET" { return readShared(rest, g, person) ?? read(rest, g, since: query["since"], person) }
+        if method == "GET" { return readShared(rest, g, person, on: phone) ?? read(rest, g, since: query["since"], person, on: phone) }
         if rest.last == "live" {
             guard groups[g].leads(person) else { return .notALeader }
             guard let i = index(.date, rest[1], g) else { return .refused(404) }
@@ -94,7 +102,14 @@ extension Server {
         }
         let key = saveKey.map { "\(person) \(g) \($0)" }
         isTakenBefore = key.map(saveKeys.contains) ?? false
-        let answer = save(method, rest, g, person, body)
+        if rest.last == "prefs" || rest.contains("notes") {
+            unread(phone, g, "own")
+            let answer = saveOwn(method, rest, g, person, on: phone, body)
+            // As for a row below: the phone owes a read after a refusal.
+            if answer.status >= 400, answer.status != 404 || method != "DELETE" { reads(phone, g, "own") }
+            return answer
+        }
+        let answer = save(method, rest, g, person, on: phone, body)
         if let key, answer.status < 400 { saveKeys.insert(key) }
         // A read counts only when it was asked for after the phone's own last save was answered.
         let kinds: [String: [String]] = [
@@ -102,8 +117,8 @@ extension Server {
             "reports": ["post", "reports"], "people": ["people", "date"], "parts": ["parts"],
         ]
         for what in kinds[rest.first ?? ""] ?? [] {
-            unread(person, g, what)
-            if ["song", "date", "ready", "event"].contains(what), isReadAfter(answer.status, method, rest) { reads(person, g, what) }
+            unread(phone, g, what)
+            if ["song", "date", "ready", "event"].contains(what), isReadAfter(answer.status, method, rest) { reads(phone, g, what) }
         }
         return answer
     }
@@ -121,13 +136,13 @@ extension Server {
 
     private func user(_ name: String) -> [String: Any] {
         [
-            "id": Self.people[name]!, "displayName": name, "ageConfirmed16": true, "showStarterSongs": showsStarters.contains(name), "signIns": ["apple"],
-            "libraryLooks": [Any](),
+            "id": Self.people[name]!, "displayName": name, "ageConfirmed16": true, "showStarterSongs": showsSongbook[name]?.on ?? false,
+            "signIns": ["apple"], "libraryLooks": [Any](),
         ]
     }
-    func church(_ group: Group, for person: String) -> [String: Any] {
+    func church(_ group: Group, for person: String, on phone: String) -> [String: Any] {
         let member = group.member(person)!
-        for g in groups.indices where groups[g].id == group.id { reads(person, g, "parts") }
+        for g in groups.indices where groups[g].id == group.id { reads(phone, g, "parts") }
         return [
             "id": group.id, "name": group.name, "role": member.role, "country": "NL", "kind": "church", "icon": "church", "color": member.color,
             "blocked": group.isBlocked, "parts": group.parts,
@@ -136,14 +151,14 @@ extension Server {
 
     // MARK: Reads
 
-    private func read(_ path: [String], _ g: Int, since: String?, _ person: String) -> Answer {
+    private func read(_ path: [String], _ g: Int, since: String?, _ person: String, on phone: String) -> Answer {
         let group = groups[g]
-        let open = openGroup(person) == group.id
+        let open = openGroup(phone) == group.id
         switch path {
-        case []: return Answer(body: church(group, for: person))
+        case []: return Answer(body: church(group, for: person, on: phone))
         case ["invites"]: return group.member(person)!.leads ? Answer(body: group.invites.map { json($0, group) }) : .notALeader
         case ["members"]:
-            reads(person, g, "members")
+            reads(phone, g, "members")
             return Answer(
                 body: group.members.map {
                     ["userID": Self.people[$0.name]!, "displayName": $0.name, "role": $0.role, "teamIDs": [group.team]] as [String: Any]
@@ -153,22 +168,23 @@ extension Server {
                 body: [["id": group.team, "name": "Band", "archived": false, "memberIDs": group.members.map { Self.people[$0.name]! }] as [String: Any]])
         case ["changes"]:
             // A full round takes only the songs of a closed group from this answer, but asks for its events and dates right after. The ready
-            // marks and the people without the app of a closed group are on no screen.
-            for what in ["song", "date", "event"] + (open ? ["ready", "people"] : []) { reads(person, g, what) }
+            // marks and the people without the app of a closed group, and a person's own things on its songs, are on no screen.
+            for what in ["song", "date", "event"] + (open ? ["ready", "people", "own"] : []) { reads(phone, g, what) }
             return Answer(body: changed(since: since.flatMap { Self.count(at: $0) } ?? -1, g, for: person))
         case ["sundays"]:
-            if !open { reads(person, g, "date") }
+            if !open { reads(phone, g, "date") }
             return Answer(
                 body: group.held(.date, by: person).sorted { Self.time($0, "serviceAt") > Self.time($1, "serviceAt") }.map { json($0, g, for: person) })
         case ["events"]:
             // The open group's phone reads this list once more, for events an older app dropped: only `/changes` counts as its read.
-            if !open { reads(person, g, "event") }
+            if !open { reads(phone, g, "event") }
             return Answer(
                 body: group.held(.event, by: person).sorted { Self.time($0, "startsAt") < Self.time($1, "startsAt") }.map { json($0, g, for: person) })
         case ["teams", group.team, "posts"]:
-            reads(person, g, "post")
+            reads(phone, g, "post")
             let newest = feed(in: g, for: person).reversed().map { json($0, g, for: person) }
             return Answer(body: newest.filter { $0["pinned"] as! Bool } + newest.filter { !($0["pinned"] as! Bool) })
+        case _ where path.count == 3 && path[2] == "notes": return Answer(body: notesJSON(of: person, in: g, on: path[1]))
         case _ where path.count == 2 && ["sundays", "songs"].contains(path[0]):
             let kind: Kind = path[0] == "songs" ? .song : .date
             guard let row = group.held(kind, by: person).first(where: { $0.id == path[1] }) else { return .refused(404) }
@@ -217,8 +233,10 @@ extension Server {
         }
         return [
             "serverTime": Self.iso(changes), "songs": rows(.song, after: after), "sundays": rows(.date, after: readAfter) + (hasLed ? hidden : []),
-            "events": rows(.event, after: after), "prefs": [Any](), "starterPrefs": [Any](), "notes": [Any](),
-            "people": group.guests.filter { $0.changed > after }.map(json), "readyMarks": marks,
+            "events": rows(.event, after: after),
+            "prefs": settingsJSON(of: person, after: after) { id in group.rows.contains { $0.kind == .song && $0.id == id } },
+            "starterPrefs": settingsJSON(of: person, after: after) { UUID(uuidString: $0) == nil },
+            "notes": notesJSON(of: person, in: g, after: after), "people": group.guests.filter { $0.changed > after }.map(json), "readyMarks": marks,
         ]
     }
 
@@ -235,7 +253,7 @@ extension Server {
 
     // MARK: Saves
 
-    private func save(_ method: String, _ path: [String], _ g: Int, _ person: String, _ body: [String: Any]) -> Answer {
+    private func save(_ method: String, _ path: [String], _ g: Int, _ person: String, on phone: String, _ body: [String: Any]) -> Answer {
         switch path.first {
         case "invites":
             guard groups[g].member(person)!.leads else { return .notALeader }
@@ -248,7 +266,7 @@ extension Server {
         case "events": return saveEvent(method, path, g, person, body)
         case "posts" where path.last == "report": return report(path[1], g, person)
         case "teams", "posts": return savePost(method, path, g, person, body)
-        case "parts": return saveParts(g, person, body)
+        case "parts": return saveParts(g, person, on: phone, body)
         case "people": return saveGuest(method, path, g, person, body)
         case "reports": return resolve(path[1], g, person)
         default: fatalError("the pretend server has no answer to \(method) \(path)")
@@ -275,11 +293,6 @@ extension Server {
     }
 
     private func saveSong(_ method: String, _ path: [String], _ g: Int, _ person: String, _ body: [String: Any]) -> Answer {
-        // A person's own settings on the song. The server keeps them apart from it.
-        if path.last == "prefs" {
-            let blank: [String: Any] = ["capo": 0, "lyricsOnly": false, "fitOn": true, "columns": "auto", "showNotes": true, "songID": path[1]]
-            return Answer(body: blank.merging(body) { $1 })
-        }
         guard groups[g].leads(person) else { return .notALeader }
         if method == "POST" {
             let i = made(.song, body, g) ?? add(.song, Self.song(body), in: g, by: person, key: body["clientID"] as? String)

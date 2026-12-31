@@ -2,7 +2,8 @@ import Foundation
 
 /// The pretend server the random orders play against: two churches, Grace and Hope, with the songs, dates, setlists, events, posts and ready
 /// marks of each, and everybody's sign-in. It answers as the backend's own rules say (its repository is praiselineup-backend): who may save what,
-/// what a member sees of an edited setlist, a first save sent again, a song saved on an older version, a song a setlist holds.
+/// what a member sees of an edited setlist, a first save sent again, a song saved on an older version, a song a setlist holds, and what each
+/// person keeps for themselves (`OwnThings.swift`).
 /// same-answers.sh asks the real server the same and fails on an answer that differs; every change here needs it to pass again.
 ///
 /// It counts its changes, and `/changes` answers with what changed after the last count read, so a phone that reads past a change is not sent
@@ -31,9 +32,7 @@ package final class Server {
     package internal(set) var endedRuns: [(person: String, asked: String?, ended: String?)] = []
     /// Whether it ends only the run an end names (PL-399).
     package var knowsRuns = false
-    private var signIns: [String: String] = [:]
-    /// Who turned on the starter songs, which a new account has off.
-    var showsStarters: Set<String> = []
+    private var signIns: [String: (person: String, phone: String)] = [:]
     private var idsMade = 0
 
     package init(groups: [(name: String, members: [Member])]) {
@@ -54,6 +53,7 @@ package final class Server {
 
     // MARK: Connections
 
+    // A phone is named by the first part of its server address (`Link`): one person can be signed in on two.
     package var offline: Set<String> = []
     /// Whose next save is taken with its answer never heard.
     package var losesAnswerOf: Set<String> = []
@@ -74,53 +74,82 @@ package final class Server {
     var isTakenBefore = false
     /// Whether it was answered so, with nothing changed for it. The real server does not know the keys yet, so it cannot be asked the same.
     var isSkipped = false
-    /// The id of the group open on a person's phone.
+    /// The id of the group open on a phone.
     package var openGroup: (String) -> String? = { _ in nil }
 
     // MARK: What each phone has read
 
-    /// The count at a person's last read of a group's rows of a kind. It counts once the round that read it ends well.
+    /// The count at a phone's last read of a group's rows of a kind. It counts once the round that read it ends well.
     private var read: [String: Int] = [:]
-    /// The count at a person's last read of what is in no group, by what it is. It counts at once: the phone takes each answer as it comes.
+    /// The count at a phone's last read of what is in no group, by what it is. It counts at once: the phone takes each answer as it comes.
     var readOwn: [String: [String: Int]] = [:]
-    /// The away days each answer about the person's own gave them.
-    package internal(set) var awayAnswers: [(person: String, days: Set<String>)] = []
+    /// The away days each answer about a person's own gave a phone of theirs.
+    package internal(set) var awayAnswers: [(phone: String, person: String, days: Set<String>)] = []
     private var reading: [String: [String: Int]] = [:]
-    private static func name(_ person: String, _ g: Int, _ what: String) -> String { "\(person) \(g) \(what)" }
+    private static func name(_ phone: String, _ g: Int, _ what: String) -> String { "\(phone) \(g) \(what)" }
 
-    func reads(_ person: String, _ g: Int, _ what: String) { reading[person, default: [:]][Self.name(person, g, what)] = changes }
-    func unread(_ person: String, _ g: Int, _ what: String) {
-        read[Self.name(person, g, what)] = nil
-        reading[person]?[Self.name(person, g, what)] = nil
+    func reads(_ phone: String, _ g: Int, _ what: String) { reading[phone, default: [:]][Self.name(phone, g, what)] = changes }
+    func unread(_ phone: String, _ g: Int, _ what: String) {
+        read[Self.name(phone, g, what)] = nil
+        reading[phone]?[Self.name(phone, g, what)] = nil
     }
-    func readAt(_ person: String, _ g: Int, _ what: String) -> Int? { read[Self.name(person, g, what)] }
-    package func roundEnded(of person: String, well: Bool) {
-        if well { read.merge(reading[person] ?? [:]) { $1 } }
-        reading[person] = nil
+    func readAt(_ phone: String, _ g: Int, _ what: String) -> Int? { read[Self.name(phone, g, what)] }
+    package func roundEnded(on phone: String, well: Bool) {
+        if well { read.merge(reading[phone] ?? [:]) { $1 } }
+        reading[phone] = nil
     }
     /// The phone has forgotten what it read: signed out, left the group.
-    package func forgetReads(of person: String, in group: Int? = nil) {
+    package func forgetReads(on phone: String, in group: Int? = nil) {
         for g in groups.indices where group == nil || g == group {
-            for what in read.keys where what.hasPrefix(Self.name(person, g, "")) { read[what] = nil }
-            reading[person] = reading[person]?.filter { !$0.key.hasPrefix(Self.name(person, g, "")) }
+            for what in read.keys where what.hasPrefix(Self.name(phone, g, "")) { read[what] = nil }
+            reading[phone] = reading[phone]?.filter { !$0.key.hasPrefix(Self.name(phone, g, "")) }
         }
-        if group == nil { readOwn[person] = nil }
+        if group == nil { readOwn[phone] = nil }
     }
 
     /// Whether the phone has read the group's rows of a kind since the last of them changed. What of a date it gets and shows hangs on the
-    /// members and on this person's role too, and those are read apart from the rows.
-    package func isRead(_ kind: Kind, in g: Int, by person: String) -> Bool {
+    /// members and on its person's role too, and those are read apart from the rows.
+    package func isRead(_ kind: Kind, in g: Int, on phone: String) -> Bool {
         let group = groups[g]
         let last = group.rows.filter { $0.kind == kind }.map(\.changed).max() ?? 0
-        guard let rows = read[Self.name(person, g, kind.rawValue)], rows >= last else { return false }
+        guard let rows = read[Self.name(phone, g, kind.rawValue)], rows >= last else { return false }
         guard kind == .date else { return true }
-        return rows >= group.membersChanged && read[Self.name(person, g, "members"), default: -1] >= group.membersChanged
+        return rows >= group.membersChanged && read[Self.name(phone, g, "members"), default: -1] >= group.membersChanged
     }
-    package func isReadyRead(in g: Int, by person: String) -> Bool {
-        guard let at = read[Self.name(person, g, "ready")] else { return false }
+    package func isReadyRead(in g: Int, on phone: String) -> Bool {
+        guard let at = read[Self.name(phone, g, "ready")] else { return false }
         let group = groups[g]
         let marks = group.ready + group.kept.map(\.mark) + group.erased.map(\.mark)
-        return at >= (marks.map(\.changed).max() ?? 0) && isRead(.date, in: g, by: person)
+        return at >= (marks.map(\.changed).max() ?? 0) && isRead(.date, in: g, on: phone)
+    }
+    /// Whether the phone has read its person's settings and notes since the last of them changed: those on the group's songs, and the settings
+    /// of the Songbook's, which every group's answer brings.
+    package func isOwnRead(in g: Int, on phone: String, of person: String) -> Bool {
+        guard let at = read[Self.name(phone, g, "own")] else { return false }
+        let songs = Set(groups[g].rows.filter { $0.kind == .song }.map(\.id))
+        let settings = (settings[person] ?? [:]).filter { songs.contains($0.key) || UUID(uuidString: $0.key) == nil }.map(\.value.changed)
+        return at >= (settings + notes.filter { $0.author == person && $0.group == g }.map(\.changed)).max() ?? 0
+    }
+
+    // MARK: What a person keeps for themselves
+
+    /// Each person's settings by song: a group's by the server's id, one of the Songbook's by the app's name for it.
+    package internal(set) var settings: [String: [String: Settings]] = [:]
+    package internal(set) var notes: [Note] = []
+    /// Each person's Starter songs switch, once a phone sent it, with the count at which it last changed.
+    package internal(set) var showsSongbook: [String: (on: Bool, changed: Int)] = [:]
+    /// The count at which each phone last heard the switch.
+    var switchHeard: [String: Int] = [:]
+    /// Every save it took of the above, oldest first.
+    package internal(set) var ownTaken: [OwnSave] = []
+    /// What a phone sent to a group about a song that group never had.
+    package internal(set) var strays: [String] = []
+
+    /// The answers to these saves reached their phone.
+    func heard(_ saves: Range<Int>) { for i in saves { ownTaken[i].isHeard = true } }
+    package func isSwitchHeard(on phone: String, of person: String) -> Bool {
+        guard let at = switchHeard[phone] else { return false }
+        return at >= showsSongbook[person]?.changed ?? 0
     }
 
     // MARK: Changes
@@ -130,6 +159,12 @@ package final class Server {
     func nextID() -> String {
         idsMade += 1
         return "14F4D73A-BD66-42E5-A0E4-" + String(format: "%012X", idsMade)
+    }
+
+    /// The next count of changes.
+    func counted() -> Int {
+        changes += 1
+        return changes
     }
 
     @discardableResult
@@ -276,18 +311,18 @@ package final class Server {
 
     // MARK: Sign-ins
 
-    func signIn(_ person: String) -> String {
+    func signIn(_ person: String, on phone: String) -> String {
         idsMade += 1
         let token = "sign-in \(idsMade)"
-        signIns[token] = person
+        signIns[token] = (person, phone)
         return token
     }
-    func person(of token: String) -> String? { signIns[token] }
+    func person(of token: String) -> String? { signIns[token]?.person }
     func endSignIn(_ token: String) { signIns[token] = nil }
-    /// The server ends every sign-in of this person, as after they erased another phone.
-    package func endSignIns(of person: String) {
-        note("end sign-ins", person)
-        signIns = signIns.filter { $0.value != person }
+    /// The server ends the phone's sign-ins, as after its person erased it from another one.
+    package func endSignIns(on phone: String) {
+        Self.record?.add(["change": "end sign-ins", "phone": phone])
+        signIns = signIns.filter { $0.value.phone != phone }
     }
 
     // MARK: Times

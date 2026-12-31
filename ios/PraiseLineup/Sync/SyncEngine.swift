@@ -242,11 +242,10 @@ final class SyncEngine {
 
     private func send(_ op: OutboxOp, in g: GroupScope) async throws {
         let path = g.path
+        // Only an earlier version queued a change of a song of the person's own (PLS-487), or what they made of it: it is dropped unsent.
+        if let id = op.songKept, g.on({ $0.state.isOwnSong(id) }) != false { return }
         switch op {
-        case .song(let id):
-            // A song save for a person's own song was queued only by an earlier version's Save for team (PLS-487): it is dropped unsent.
-            guard g.on({ $0.song(id)?.own != true }) == true else { return }
-            try await sendSong(id, in: g)
+        case .song(let id): try await sendSong(id, in: g)
         case .prefs(let id):
             guard SavedState.isServerID(id), let (sent, body) = g.on({ ($0.prefs(id), $0.state.prefBody($0.prefs(id), of: id)) }), sent.unsent != nil
             else { return }
@@ -388,12 +387,13 @@ final class SyncEngine {
             body: { $0.text },
             place: { ($0.section, $0.line) },
             clearReplacement: { [g] note in g.on { $0.clearLineNoteReplacement(for: songID, section: note.section, line: note.line) } },
-            record: { [g] note, dto in g.on { $0.recordLineNote(dto, for: songID, section: note.section, line: note.line) } },
+            record: { [g] note, dto in g.on { $0.recordLineNote(dto, for: songID, sent: note) } },
             forget: { [g] note in g.on { $0.forgetLineNoteCopy(for: songID, section: note.section, line: note.line) } })
         try await sendNoteCopies(kind, songID: songID, in: g)
     }
 
-    /// The one loop for a song's drawings and typed notes: a new row is created, a changed one patched, an erased one deleted. A row whose
+    /// The one loop for a song's drawings and typed notes: a new row is created, a changed one patched, an erased one deleted. A row left as the
+    /// server last took it stays out, since the person may have changed it on another device this one has not read from. A row whose
     /// server copy is gone is created again; one a leader shared first deletes the copy that named no lineup song, since only a new note can
     /// name one. Before creating or deleting a note the phone has no id for, the song's notes are read once: a first send the phone gave up on
     /// may have made it, and then it is taken over rather than made twice, or deleted rather than left for the next pull to bring back.
@@ -402,21 +402,21 @@ final class SyncEngine {
         let notesPath = "\(g.path)/songs/\(songID)/notes"
         func gone(_ error: Error) -> Bool { (error as? APIError)?.status == 404 }
         var existing: [NoteDTO]?
-        for row in kind.rows {
+        for row in kind.rows where row.waits {
             if let old = row.replacesNoteID {
                 do { try await api.run(.delete, "\(g.path)/notes/\(old)") } catch  where gone(error) {}
                 kind.clearReplacement(row)
             }
             var noteID = row.noteID
             var bound = row.lineupSongID
-            if noteID == nil {
+            func findCopy() async throws {
                 if existing == nil { existing = try await api.value(.get, notesPath) }
                 let me = store.myUserID
-                if let mine = existing?.first(where: { $0.authorID == me && kind.isCopy(row, $0) }) {
-                    noteID = mine.id.uuidString
-                    bound = mine.lineupSongID?.uuidString
-                }
+                let mine = existing?.first { $0.authorID == me && kind.isCopy(row, $0) }
+                noteID = mine?.id.uuidString
+                if let mine { bound = mine.lineupSongID?.uuidString }
             }
+            if noteID == nil { try await findCopy() }
             if row.isErased {
                 if let noteID {
                     do { try await api.run(.delete, "\(g.path)/notes/\(noteID)") } catch  where gone(error) {}
@@ -427,13 +427,17 @@ final class SyncEngine {
             guard let body = kind.body(row) else { continue }
             func send(on lineupSongID: String?) async throws -> NoteDTO {
                 let shared = row.isShared && lineupSongID != nil
-                if let id = noteID, !(shared && bound != lineupSongID) {
+                while let id = noteID, !(shared && bound != lineupSongID) {
                     do { return try await api.value(.patch, "\(g.path)/notes/\(id)", body: NoteBody(body: body, shared: shared)) } catch
                         where gone(error)
-                    {}
-                } else if let id = noteID {
-                    do { try await api.run(.delete, "\(g.path)/notes/\(id)") } catch  where gone(error) {}
+                    {
+                        // The person's other device took it away, and may have made another in its place.
+                        existing = nil
+                        try await findCopy()
+                        if noteID == id { noteID = nil }
+                    }
                 }
+                if let id = noteID { do { try await api.run(.delete, "\(g.path)/notes/\(id)") } catch  where gone(error) {} }
                 let place = kind.place(row)
                 return try await api.value(
                     .post, notesPath,
@@ -443,9 +447,10 @@ final class SyncEngine {
             }
             let lineupSongID = bound ?? (g.on({ $0.nextDateLineupSongID(songID) }) ?? nil)
             do { kind.record(row, try await send(on: lineupSongID)) } catch let error as APIError where error.mayNameWhatIsGone {
-                // Another leader took the song out of the setlist: the server keeps a note there as a private one of the song, and so does this.
-                guard let named = lineupSongID, case let now = try await placeNow(of: songID, was: named, in: g), now != named else { throw error }
-                kind.record(row, try await send(on: now))
+                // Another leader took the song out of the setlist: the server keeps a note there as a private one of the song, and so does this. A
+                // member reads the song there until that edit is published, though no note can stand on it any more.
+                guard let named = lineupSongID, case let now = try await placeNow(of: songID, was: named, in: g) else { throw error }
+                kind.record(row, try await send(on: now == named ? nil : now))
             }
         }
     }

@@ -36,6 +36,8 @@ public struct InkLayer: Codable, Hashable, Sendable {
     public var shared: Bool?
     /// A note to delete before this layer is sent again: it named no lineup song, or another one, and the server cannot change that.
     public var replacesNoteID: String?
+    /// Changed here since the server last took it.
+    public var unsent: Bool?
     /// On a teammate's shared layer, who drew it. This person's own layers have none.
     public var author: String?
     /// The song's chart when `key` was last named, so the drawing stays with its chords when a leader corrects the name of the song's key

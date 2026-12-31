@@ -109,7 +109,8 @@ extension Store {
         }
         if !own {
             mutate { state in
-                state.sync?.move(.discard { ($0 == .song(id) && !(started && !onItsWay)) || $0 == .prefs(id) || $0 == .ink(id) || $0 == .lineNote(id) })
+                // What the person set, typed and drew on it still goes: an archived song keeps it, and a refused removal shows the song again.
+                state.sync?.move(.discard { $0 == .song(id) && !(started && !onItsWay) })
             }
             if SavedState.isServerID(id) || started {
                 if started, !outbox.contains(.song(id)) { enqueue(.song(id)) }

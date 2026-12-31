@@ -54,7 +54,7 @@ extension Order {
             guard rest[0] != "dana", server.groups[g].member(rest[0]) != nil else { return false }
             server.remove(rest[0], from: g)
             facts.outOfGroup(rest[0], in: g)
-            server.forgetReads(of: rest[0], in: g)
+            for phone in phones where phone.person == rest[0] { server.forgetReads(on: phone.name, in: g) }
         case ("dana", "keeps"):
             var posts: [String] = []
             for (post, _) in server.groups[g].openReports where !posts.contains(post.id) { posts.append(post.id) }

@@ -3,8 +3,9 @@ import PretendServer
 
 @testable import PraiseLineup
 
-// Plays orders of changes on two phones of the app's own store, sign-in and sync, against a pretend server of two groups, and holds these
-// facts after every step and once every phone has sent and read all it can:
+// Plays orders of changes on three phones of the app's own store, sign-in and sync, against a pretend server of two groups, and holds these
+// facts after every step and once every phone has sent and read all it can, for a group's rows (Facts) and for what a person keeps for
+// themselves (OwnFacts):
 //
 //   shown    a phone with nothing left to send shows what the server holds for its person
 //   lost     a change somebody made reaches the server, or their phone says that it did not
@@ -25,7 +26,8 @@ import PretendServer
 //
 // An order's steps are parted by ";". Rows are counted from 1, as the phone lists them:
 //
-//   A is Anna's phone, who leads both groups; B is Ben's, who leads Grace and is a member of Hope
+//   A is Anna's phone, who leads both groups; B is Ben's, who leads Grace and is a member of Hope; C is a new phone with nobody signed in,
+//   where a person changes only what they keep for themselves
 //   A offline, A online                      the phone's connection
 //   A light, A full                          its two sync rounds
 //   A loses the answer                       the server takes its next save, and the phone never hears so
@@ -45,6 +47,14 @@ import PretendServer
 //   A misses|makes date 1 ("can't make it"), A leads date 1, A stops leading (stage mode)
 //   server knows runs                        it ends only the run an end names, as it will once PL-399 is done; no random order says so
 //   A reports post 1, A keeps|rejects post 1 (the reported posts), dana keeps post 1 grace, A blocks|unblocks ben
+//   C plays-alone                            Just me, before anybody signed in
+//   A shows|hides songbook                   the Starter songs switch
+//   A corrects song 1, A sings song 1        the name of its key, with no chord moved; a singer's saved key
+//   A picks|capos|sizes|marks song 1         the person's own key, capo, text size and progress mark
+//   A jots|unjots song 1 line 1              a typed note on the first line; line 2 is the heading of its section
+//   A draws|erases song 1
+//   A capos starter 1, A jots mine 1 line 1  the same on a Songbook song, which takes no note or drawing, and on a song of the person's own
+//   A adds mine                              a song of the person's own
 
 setvbuf(stdout, nil, _IOLBF, 0)
 let folder = FileManager.default.temporaryDirectory.appendingPathComponent("orders-\(UUID().uuidString)")

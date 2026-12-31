@@ -14,7 +14,7 @@ struct Outcome {
     var refused: String?
 }
 
-/// Plays orders, each on two new phones and a new server.
+/// Plays orders, each on new phones and a new server.
 @MainActor
 struct Player {
     let folder: URL
@@ -54,13 +54,15 @@ struct Player {
             await phone.hearOfLeaving()
             if let broken = order.facts.broken(on: phones) { return broken }
             phone.leads = nil
-            Server.now.offline.remove(phone.person)
-            Server.now.losesAnswerOf.remove(phone.person)
-            if !phone.isSignedIn { await phone.signIn(as: phone.person) }
+            Server.now.offline.remove(phone.name)
+            Server.now.losesAnswerOf.remove(phone.name)
         }
         for _ in 0..<2 {
-            for phone in phones where phone.open != nil {
-                await phone.sync(full: true)
+            for phone in phones {
+                // A sign-in that ended before its phone heard so ends at its first request here.
+                if !phone.isSignedIn { _ = await order.make("\(phone.name) signs in \(phone.person)") }
+                // A switch turned with no connection is sent as the app comes back to the screen (RootView).
+                if phone.store.starterSongsUnsent { await phone.reopen() } else if phone.open != nil { await phone.sync(full: true) }
                 if let broken = order.facts.broken(on: phones) { return broken }
             }
         }

@@ -96,7 +96,10 @@ let package = Package(
         .target(name: "PretendServer"),
         .executableTarget(
             name: "RandomOrders",
-            dependencies: ["PraiseLineup", "PretendServer", .product(name: "Domain", package: "Domain")]),
+            dependencies: [
+                "PraiseLineup", "PretendServer", .product(name: "ChordKit", package: "ChordKit"), .product(name: "Domain", package: "Domain"),
+                .product(name: "StarterSongs", package: "Domain"),
+            ]),
     ],
     swiftLanguageModes: [.v6]
 )

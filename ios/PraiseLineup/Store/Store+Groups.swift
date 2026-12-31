@@ -294,6 +294,8 @@ extension SavedState {
     /// A song of this person's own or of the current group's, found without building the list.
     func customSong(_ id: String) -> Song? { ownSongs.first { $0.id == id } ?? currentRows.songs.first { $0.id == id } }
 
+    func isOwnSong(_ id: String) -> Bool { ownSongs.contains { $0.id == id } }
+
     /// Whether any library on this phone holds a song under this id: the person's own, every group's, one hidden while the sign-in is ended
     /// too, and the songs kept while there is no group.
     func holdsSong(_ id: String) -> Bool {
@@ -450,6 +452,8 @@ extension Store {
     /// Queues a change about a song to the group the song belongs to: a tempo, drawing or note on a parked group's song waits in that
     /// group's outbox, and goes to that group's address, never the open group's.
     func enqueue(_ op: OutboxOp, forSong id: String) {
+        // The server has none of the person's own songs, though one can have an id like the server's.
+        if state.isOwnSong(id) { return }
         if let group = parkedGroup(holdingSong: id) {
             inGroup(group) { $0.enqueue(op) }
             onOutboxChange?()

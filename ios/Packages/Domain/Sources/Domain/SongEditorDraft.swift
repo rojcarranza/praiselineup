@@ -39,6 +39,8 @@ public struct SongEditorDraft: Equatable, Sendable {
 
     /// What the song had when it was opened, so an unchanged credit keeps the song's own credit lines.
     private var loaded: (writers: String, copyright: String, ccli: String, chart: ChartCredits)?
+    /// The song the editor opened on.
+    private var opened: Song?
     /// The singer directives already read from pasted or typed ChordPro, so a typed line that stays in the text until save
     /// is read once: a singer removed afterwards stays removed when the text changes again.
     private var absorbedSingerKeys: Set<String> = []
@@ -66,6 +68,7 @@ public struct SongEditorDraft: Equatable, Sendable {
         time = song.time
         tags = song.tags
         loaded = (writers, copyright, ccli, ChartCredits(meta: meta))
+        opened = song
         headers = meta
         tempoWhenRead = bpm
         // An initialiser's own writes skip the observers, so the chart and its lines of chords are read here.
@@ -359,7 +362,7 @@ public struct SongEditorDraft: Equatable, Sendable {
         }
         head += named.directives
         head += ["key", "original_key"].compactMap(headerLine)
-        head += singerKeys.map { $0.inMode(of: key).directive }
+        head += savedSingerKeys.map(\.directive)
         let tags = ChordPro.tags(in: text).reduce(self.tags) { SongTags.adding($1, to: $0) }
         head += ["tempo", "time"].compactMap(headerLine) + tags.map { "{\(SongTags.directive): \($0)}" } + [""]
         let chordPro = head.joined(separator: "\n") + "\n" + Self.body(of: reading.chordPro).trimmingCharacters(in: .newlines) + "\n"
@@ -376,6 +379,23 @@ public struct SongEditorDraft: Equatable, Sendable {
             starter: false, combined: existing?.combined ?? false, credits: credits, chordPro: chordPro,
             stageNote: existing?.stageNote, feel: existing?.feel, subdivision: existing?.subdivision, countInBars: existing?.countInBars ?? 1,
             archived: existing?.archived)
+    }
+
+    /// The singers' keys in the song's mode. One nobody set here takes a corrected name of the song's key along (`KeyCorrection`), so its singer
+    /// keeps the chords they played.
+    private var savedSingerKeys: [SingerKey] {
+        var steps = 0
+        if let opened {
+            var now = opened
+            now.key = key
+            now.chordPro = reading.chordPro
+            steps = KeyCorrection.steps(from: opened, to: now) ?? 0
+        }
+        return singerKeys.map { singer in
+            let isAsOpened = opened?.singerKeys.contains { $0.isFor(singer.name) && KeyNames.index(of: $0.key) == KeyNames.index(of: singer.key) } == true
+            guard steps != 0, isAsOpened else { return singer.inMode(of: key) }
+            return SingerKey(name: singer.name, key: KeyNames.corrected(singer.key, by: steps, in: key))
+        }
     }
 
     /// The new song this draft saves once the song it opened has left the library: the same as an edit of that song would have saved, so what
