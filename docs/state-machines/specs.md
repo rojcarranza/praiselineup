@@ -40,6 +40,7 @@ A fix for a fault below also removes that fault's `today` file, and the fixed co
 ## The rules checked on each push
 
 `sh scripts/proofs.sh` runs on each push, for each rule with files in `proofs/`: `R13.cfg` must hold, `R13.broken.cfg` must break the rule, and `proofs/cases/R13.sh` replays that order on the shipped code.
+The replay runs every time; the two spec runs are skipped while a saved pass still holds, unless `--fresh` is given ([ARCHITECTURE.md](../ARCHITECTURE.md#rules-to-prove)).
 Those two files use the smallest bounds that show the rule; the spec's other runs, which `check_specs.py` takes from both folders, check the same rules within larger ones.
 The replay needs Xcode and no simulator: `proofs/cases/app/` is a Swift package that links to the app's own files.
 
