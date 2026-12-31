@@ -29,7 +29,7 @@ final class Facts {
         var songs: [Played]?
         /// Whether only a leader may do it.
         var isLeaders = true
-        /// False once the server may refuse it for good, since the person no longer leads the group.
+        /// False once it need not reach the server any more.
         var mustArrive = true
         var isTaken = false
     }
@@ -74,7 +74,11 @@ final class Facts {
             let isWhole = wanted.isEmpty && songs == nil
             let replaced = changes[i].wanted.keys.filter { isWhole ? words.contains($0) : wanted[$0] != nil }
             for word in replaced { changes[i].wanted[word] = nil }
-            if songs != nil { changes[i].songs = nil }
+            if let songs {
+                changes[i].songs = nil
+                // A song this setlist leaves out takes its tempo and key along, also when a later one brings it back.
+                if let song = songNamed(in: changes[i]), !songs.contains(where: { same($0.song, song) }) { changes[i].mustArrive = false }
+            }
             if changes[i].wanted.isEmpty, changes[i].songs == nil { changes[i].mustArrive = false }
         }
         append(Change(person: person, group: g, kind: kind, row: row, what: .changed, words: words, wanted: wanted, songs: songs))
@@ -133,6 +137,10 @@ final class Facts {
         bases = bases.filter { $0.key.person != person || (group != nil && $0.key.group != group) }
     }
 
+    /// The song whose tempo or key on a date a change is.
+    private func songNamed(in change: Change) -> String? {
+        change.wanted.keys.lazy.compactMap { word in word.firstIndex(of: " ").map { String(word[word.index(after: $0)...]) } }.first
+    }
     /// A word with its song named as the server names it.
     private func serverWord(_ word: String) -> String {
         guard let space = word.firstIndex(of: " "), let id = ids[String(word[word.index(after: space)...])] else { return word }
@@ -367,6 +375,8 @@ final class Facts {
                     if isAsked || isMarked && change.what != .made { continue }
                     // One removed before it was ever sent has nothing to remove there, and somebody else may have removed it first.
                     if change.what == .removed, row == nil || row?.words["archived"] == AnyHashable(true) { continue }
+                    // A setlist goes without a song the library lost before it was sent, and so do that song's tempo and key.
+                    if let song = songNamed(in: change), server.groups[g].rows.contains(where: { $0.id == (ids[song] ?? song) && $0.gone }) { continue }
                     guard let row else {
                         return Broken(
                             .lost,
