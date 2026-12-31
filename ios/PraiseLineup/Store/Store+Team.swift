@@ -53,6 +53,7 @@ extension Store {
     func startSession(_ account: AccountSnapshot) {
         var account = account
         if account.signedInWith == nil, state.account?.user.id == account.user.id { account.signedInWith = state.account?.signedInWith }
+        removeKeptCopies(notOf: account.user.id)
         mutate { state in
             let ownIDs = state.ownSongIDs
             state.handStarterSongs(to: account.user.id)
@@ -70,10 +71,7 @@ extension Store {
             default: break
             }
             let leaving = state.parked.filter { $0.value.owner != nil && $0.value.owner != account.user.id }.keys.map { $0 }
-            for id in leaving {
-                state.parked[id] = nil
-                state.groupGuide[id] = nil
-            }
+            for id in leaving { state.forgetGroup(id) }
             state.account = account
             state.move(.signedIn(user: account.user.id))
         }
@@ -98,37 +96,23 @@ extension Store {
     /// songs among them, until somebody else signs in. A person who began as Just me lands on Just me, with their songs in view (as leaving
     /// their last group does); one who began with a group sees Welcome next.
     func dropGroups() {
-        mutate { state in
-            // Names whose starter settings stay, for `startSession`; a value that already names them holds what the server has not taken.
-            if let me = state.account?.user.id, state.starterPrefsUnsent?.userID != me { state.starterPrefsUnsent = .init(userID: me) }
-            if state.showStarterSongs != nil { state.starterSongsOwner = state.settingsOwner }
-            state.forgetOpenGroup()
-            let starterSettings = state.prefs.filter { state.isBundledStarter($0.key) }
-            state.forgetMarks(exceptOn: state.ownSongIDs.contains)
-            state.prefs.merge(starterSettings) { own, _ in own }
-            state.parked = [:]
-            state.groupGuide = [:]
-            state.myAway = MyAway()
-            state.account = nil
-            state.memberName = nil
-            state.clearRows(team: TeamState(posts: SampleTeam.posts(now: PLClock.now)))
-            state.move(.signedOut)
-        }
+        mutate { $0.signOutForGood() }
     }
 
-    /// Delete my account, or Start over: nothing of the church or the person stays on this device, as on a new install. Store files kept aside
-    /// go first (`eraseFiles`), Listen's device-only records go with the rows (`DeviceKeys.forgetAll`), and `onWiped` runs `DeviceErase`,
+    /// Delete my account, or Start over: nothing of the church or the person stays on this device, as on a new install. The store's files go
+    /// first (`eraseFiles`), Listen's device-only records go with the rows (`DeviceKeys.forgetAll`), and `onWiped` runs `DeviceErase`,
     /// which forgets every choice kept outside the store.
     func wipe() {
-        eraseFiles()
-        mutate {
-            $0 = SavedState()
-            $0.membersByAccount = true
-            $0.team = TeamState(posts: SampleTeam.posts(now: PLClock.now))
+        eraseFiles {
+            mutate {
+                $0 = SavedState()
+                $0.membersByAccount = true
+                $0.team = TeamState(posts: SampleTeam.posts(now: PLClock.now))
+            }
+            deletedMarkup = [:]
+            DeviceKeys.forgetAll(in: listenDefaults)
+            onWiped?()
         }
-        deletedMarkup = [:]
-        DeviceKeys.forgetAll(in: listenDefaults)
-        onWiped?()
     }
 
     // MARK: The feed
@@ -281,11 +265,29 @@ extension SavedState {
         }
     }
 
+    /// `Store.dropGroups`, and what a launch does for a person whose mark is gone (`forgetUnmarked`).
+    mutating func signOutForGood() {
+        // Names whose starter settings stay, for `startSession`; a value that already names them holds what the server has not taken.
+        if let me = account?.user.id, starterPrefsUnsent?.userID != me { starterPrefsUnsent = .init(userID: me) }
+        if showStarterSongs != nil { starterSongsOwner = settingsOwner }
+        forgetOpenGroup()
+        let starterSettings = prefs.filter { isBundledStarter($0.key) }
+        forgetMarks(exceptOn: ownSongIDs.contains)
+        prefs.merge(starterSettings) { own, _ in own }
+        parked = [:]
+        groupGuide = [:]
+        myAway = MyAway()
+        account = nil
+        memberName = nil
+        clearRows(team: TeamState(posts: SampleTeam.posts(now: PLClock.now)))
+        move(.signedOut)
+    }
+
     fileprivate var ownSongIDs: Set<String> { Set(customSongs.filter { $0.own == true }.map(\.id)) }
 
     /// What people made of songs beside the songs themselves leaves the phone: drawings, line notes, saved versions and settings, but for the
     /// songs `stays` names.
-    fileprivate mutating func forgetMarks(exceptOn stays: (String) -> Bool) {
+    mutating func forgetMarks(exceptOn stays: (String) -> Bool) {
         ink = ink.filter { stays($0.key) }
         lineNotes = lineNotes.filter { stays($0.key) }
         revisions = revisions?.filter { stays($0.key) }

@@ -78,6 +78,20 @@ enum DeviceKeys {
         }
     }
 
+    /// Forgets what is kept for a song or a date this phone does not hold any more, and the answers kept about recordings, which have the songs'
+    /// titles: the picks for a group's songs leave with the group.
+    static func forget(allBut held: HeldThings, in defaults: UserDefaults) {
+        SinceErase.erase(defaults) {
+            for (prefixes, ids) in [(songPrefixes, held.songs), (datePrefixes, held.dates)] {
+                for key in defaults.dictionaryRepresentation().keys {
+                    guard let prefix = prefixes.first(where: key.hasPrefix), !ids.contains(String(key.dropFirst(prefix.count))) else { continue }
+                    defaults.removeObject(forKey: key)
+                }
+            }
+            for key in recordingKeys { defaults.removeObject(forKey: key) }
+        }
+    }
+
     private static func move(_ prefixes: [String], from old: String, to new: String, in defaults: UserDefaults, keepOld: Bool = false) {
         guard old != new else { return }
         for prefix in prefixes {

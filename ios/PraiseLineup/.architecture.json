@@ -68,7 +68,7 @@
     {
       "name": "group rows",
       "in": "Store",
-      "about": "Whether a group is the open one, held beside it, hidden while the person's session has ended, or gone. Every group is held the same way, in SavedState.groups under its church id with its rows (GroupRows), and which one is open is an id (openGroupID). Opening a group moves that id and nothing else; SavedState.clearRows is the only place a group's rows are emptied.",
+      "about": "Whether a group is the open one, held beside it, hidden while the person's session has ended, or gone. Every group is held the same way, in SavedState.groups under its church id with its rows (GroupRows), and which one is open is an id (openGroupID). Opening a group moves that id and nothing else; SavedState.clearRows is the only place a group's rows are emptied. Each group on the phone has a mark beside the saved file (HeldMarks), and deleting it is the moment the group is gone, also when the file cannot be saved.",
       "states": ["open", "held", "hidden", "gone"],
       "moves": [
         { "from": "open", "to": "held", "why": "the person opens another group: the open id moves, no row does, and a change on its way waits again unless a round owns it", "by": "Store" },
@@ -93,9 +93,11 @@
         { "from": "no groups", "to": "loading groups", "why": "the server's list of groups was read and now holds some", "by": "Account" },
         { "from": "loading groups", "to": "in group", "why": "the first group of the list opened", "by": "Account" },
         { "from": "no groups", "to": "in group", "why": "the person joined or made a group", "by": "Account" },
+        { "from": "loading groups", "to": "in group", "why": "a launch finds groups on the phone and none open: the sign-in was cut short before one opened", "by": "Store" },
+        { "from": "no groups", "to": "in group", "why": "a launch finds groups on the phone and none open: a leave was cut short before the next one opened", "by": "Store" },
         { "from": "in group", "to": "in group", "why": "another group opens", "by": "Store" },
         { "from": "in group", "to": "no groups", "why": "the person left their last group, or the server no longer lists it", "by": "Store" },
-        { "from": "in group", "to": "ended", "why": "the server ended the session", "by": "Account" },
+        { "from": "in group", "to": "ended", "why": "the server ended the session, or a launch finds no sign-in kept for the person", "by": "Account" },
         { "from": "loading groups", "to": "ended", "why": "the server ended the session", "by": "Account" },
         { "from": "no groups", "to": "ended", "why": "the server ended the session", "by": "Account" },
         { "from": "in group", "to": "signed out", "why": "the person signed out or deleted their account", "by": "Account" },
@@ -431,11 +433,11 @@
         { "from": "not timed", "to": "waiting", "why": "a day after the answer was reached, the song is on the next lineup and the app comes to the front: it asks again, with the app kept open too", "by": "App shell" },
         { "from": "timed", "to": "waiting", "why": "a day after a timing reached without ReccoBeats' tempo, the song is shown again: it asks the tempo again; a timing with the tempo is kept for good", "by": "Song page" },
         { "from": "timed", "to": "waiting", "why": "a day after a timing reached without ReccoBeats' tempo, the song is on the next lineup and the app comes to the front: it asks the tempo again", "by": "App shell" },
-        { "from": "waiting", "to": "forgotten", "why": "this phone is erased (Start over, or an erasing sign-out or delete): the song is no longer wanted, as on a new install", "by": "Store" },
-        { "from": "timed", "to": "forgotten", "why": "this phone is erased: the answer and the file it was kept in go, as on a new install", "by": "Store" },
-        { "from": "not timed", "to": "forgotten", "why": "this phone is erased: the answer and the file it was kept in go, as on a new install", "by": "Store" },
-        { "from": "unreachable", "to": "forgotten", "why": "this phone is erased: the song is no longer wanted, as on a new install", "by": "Store" },
-        { "from": "running", "to": "forgotten", "why": "the run under way when this phone was erased answers, and its song was not shown or on the next lineup since: nothing is kept (one that was keeps its answer)", "by": "LRCLIB" },
+        { "from": "waiting", "to": "forgotten", "why": "this phone is erased (Start over, or an erasing sign-out or delete), or a group or a person leaves it: the song is no longer wanted, as on a new install", "by": "Store" },
+        { "from": "timed", "to": "forgotten", "why": "this phone is erased, or a group or a person leaves it: the answer goes, and its kept copy too unless the song stays on the phone", "by": "Store" },
+        { "from": "not timed", "to": "forgotten", "why": "this phone is erased, or a group or a person leaves it: the answer goes, and its kept copy too unless the song stays on the phone", "by": "Store" },
+        { "from": "unreachable", "to": "forgotten", "why": "this phone is erased, or a group or a person leaves it: the song is no longer wanted, as on a new install", "by": "Store" },
+        { "from": "running", "to": "forgotten", "why": "the run under way when this phone was erased, or a group or a person left it, answers, and its song was not shown or on the next lineup since: nothing is kept (one that was keeps its answer)", "by": "LRCLIB" },
         { "from": "forgotten", "to": "waiting", "why": "the song is shown again, or is on the next lineup: it is asked again", "by": "Song page" }
       ]
     },

@@ -58,6 +58,12 @@ public final class UNUserNotificationCenter: @unchecked Sendable {
     public func notificationSettings() async -> UNNotificationSettings { UNNotificationSettings(authorizationStatus: .authorized) }
     public func requestAuthorization(options: UNAuthorizationOptions) async throws -> Bool { true }
 
+    /// Every planned notification: a replay that stops an app and opens it again puts them back, as the system keeps them meanwhile.
+    public var planned: [String: UNNotificationRequest] {
+        get { lock.withLock { requests } }
+        set { lock.withLock { requests = newValue } }
+    }
+
     /// The words of each planned notification.
     public var plannedWords: [String] { lock.withLock { requests.values.map { "\($0.content.title) \($0.content.body)" } } }
 

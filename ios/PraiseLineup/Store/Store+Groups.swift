@@ -642,10 +642,7 @@ extension Store {
         let lostOpen = state.account?.church.map { !ids.contains($0.id) } ?? false
         mutate { state in
             if lostOpen { state.forgetOpenGroup() }
-            for id in (state.parked).keys where UUID(uuidString: id).map({ !ids.contains($0) }) ?? true {
-                state.parked[id] = nil
-                state.groupGuide[id] = nil
-            }
+            for id in state.parked.keys where UUID(uuidString: id).map({ !ids.contains($0) }) ?? true { state.forgetGroup(id) }
             for church in churches.map({ state.keepingOwn($0) }) {
                 var group = state.groups[church.id.uuidString] ?? ParkedGroup(church: church, owner: state.account?.user.id)
                 group.take(church)
@@ -668,14 +665,10 @@ extension Store {
 
     /// This person left a group, or the server no longer lists it: its rows leave this device. Their own songs and settings stay.
     func removeGroup(_ id: UUID) {
-        if state.account?.church?.id == id {
-            leaveSync()
-            mutate { $0.forgetOpenGroup() }
-            if let next = groups.first { open(group: next.id) }
-        } else {
-            mutate { $0.parked[id.uuidString] = nil }
-        }
-        mutate { $0.groupGuide[id.uuidString] = nil }
+        let wasOpen = state.account?.church?.id == id
+        // One change: a save in between would leave a part of the group when the app is stopped there.
+        mutate { $0.forgetGroup(id.uuidString) }
+        if wasOpen, let next = groups.first { open(group: next.id) }
     }
 }
 

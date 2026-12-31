@@ -12,8 +12,29 @@ final class SharedPageWebView: NSObject, WKNavigationDelegate {
 
     enum Failure: Error { case needsConnection, unreadable }
 
-    private let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+    /// Its cookies and caches are kept nowhere: Start over could not reach what a page left in the share panel's own store.
+    private let webView: WKWebView = {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
+        return WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 844), configuration: configuration)
+    }()
     private var finished: CheckedContinuation<Void, Error>?
+
+    private static let clearedKey = "earlierPagesForgotten"
+
+    /// Earlier builds read pages with WebKit's own store, which kept their cookies and caches. Clears it, once per phone for the app and once for
+    /// the share panel, whose store is its own. One the app is stopped in runs again at the next launch.
+    static func forgetEarlierPages(in defaults: UserDefaults, clear: @escaping @MainActor () async -> Void = { await clearKeptPages() }) {
+        guard !defaults.bool(forKey: clearedKey) else { return }
+        Task {
+            await clear()
+            defaults.set(true, forKey: clearedKey)
+        }
+    }
+
+    static func clearKeptPages(of store: WKWebsiteDataStore = WKWebsiteDataStore.default()) async {
+        await store.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
+    }
 
     /// Loads the source, waits for the page to finish, and returns what the script collected. A page that builds its chords after it loads is read
     /// again a few times, a second apart, until it shows some.

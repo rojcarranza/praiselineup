@@ -34,12 +34,6 @@ extension Store {
         }
     }
 
-    /// Leaving a church: its songs, Sundays and feed leave this device with it; settings and local-only songs stay.
-    func leaveSync() {
-        guard state.sync != nil else { return }
-        mutate { $0.clearRows(team: TeamState(posts: SampleTeam.posts(now: PLClock.now)), keepingTypedSongs: true) }
-    }
-
     // MARK: The outbox
 
     /// Queues a change for the server. The same change queued twice stays one entry, in its first place, unless that entry is being

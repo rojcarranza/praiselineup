@@ -15,7 +15,10 @@ final class UnreadableStoreTests {
     private let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-unreadable-\(UUID().uuidString)", isDirectory: true)
     private let suite = "pl-unreadable-\(UUID().uuidString)"
     private var file: URL { dir.appendingPathComponent("church.json") }
-    private var folder: [String] { ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).sorted() }
+    /// The store files in the folder, without the marks beside them (`HeldMarks`), which hold nothing of a song.
+    private var folder: [String] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { $0 != HeldMarks.folderName }.sorted()
+    }
 
     deinit {
         try? FileManager.default.removeItem(at: dir)
@@ -112,7 +115,7 @@ final class UnreadableStoreTests {
         store.startJustMe()
         try #require(folder.count == 2, "a copy was kept to delete")
         store.wipe()
-        #expect(folder == ["church.json"])
+        #expect(folder == [])
     }
 
     @Test func startOverErasesAStoreLeftInPlace() throws {
@@ -120,10 +123,7 @@ final class UnreadableStoreTests {
         try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path)
         let store = store()
         store.wipe()
-        // A save over a file keeps that file's permissions, so the file is made readable before it is read, however it was erased.
-        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: file.path)
-        let erased = try JSONDecoder().decode(SavedState.self, from: Data(contentsOf: file))
-        #expect(erased.customSongs.isEmpty, "the person's songs are gone from the device")
-        #expect(!erased.justMe)
+        #expect(folder == [], "the person's songs are gone from the device")
+        #expect(!store.isJustMe)
     }
 }

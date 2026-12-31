@@ -7,18 +7,33 @@ import Foundation
 /// a sign-in it has ended gets a 401. What the real server does is in its own repository and is not checked here.
 @MainActor
 final class GroupsServer {
-    struct Group { var name: String, id: String, song: String, date: String, post: String, team: String, place: String }
+    struct Group { var name: String, id: String, song: String, date: String, post: String, team: String, place: String, tom: String }
     static let groups = ["grace", "hope"].enumerated().map { n, name in
         func id(_ kind: Int) -> String { "4A0DB1BB-1B66-40CF-BFFC-6\(n)\(kind)ED1A59F03" }
-        return Group(name: name, id: id(1), song: id(2), date: id(3), post: id(4), team: id(5), place: id(6))
+        return Group(name: name, id: id(1), song: id(2), date: id(3), post: id(4), team: id(5), place: id(6), tom: id(7))
     }
-    static let anna = "EC277D58-82DD-4585-A5C4-BBCAE641B7B6"
+    static let anna = "EC277D58-82DD-4585-A5C4-BBCAE641B7B6", ben = "3FB299AB-4019-42AF-B2B2-5CA463ED2D9A"
     static var now = GroupsServer()
 
     private(set) var members: Set<String> = ["grace", "hope"]
     /// The groups Anna is outside of as far as her phone has been told: a list without them reached it, or it left them itself.
     private(set) var toldOutside: Set<String> = []
     private var alive = true
+    /// Ben, who is in no group, signs in from here on.
+    var letsBenIn = false
+    /// The phone has no connection.
+    var isOffline = false
+
+    /// Anna's own away dates, as her phone last sent them.
+    private var away: Any = [Any]()
+    func keepAway(_ body: Data) { if let sent = try? JSONSerialization.jsonObject(with: body) as? [String: Any] { away = sent["dates"] ?? [Any]() } }
+
+    /// The server as it is at this moment, for a phone whose app is stopped there.
+    func copy() -> GroupsServer {
+        let copy = GroupsServer()
+        (copy.members, copy.toldOutside, copy.alive, copy.away) = (members, toldOutside, alive, away)
+        return copy
+    }
 
     func remove(from group: String) { members.remove(group) }
     func endSignIn() { alive = false }
@@ -67,13 +82,18 @@ final class GroupsServer {
     }
 
     private func answer(_ request: String) -> Answer {
-        if request == "POST auth/test" { return (200, ["user": Self.user, "token": "anna-1"]) }
+        if request == "POST auth/test" {
+            guard letsBenIn else { return (200, ["user": Self.user, "token": "anna-1"]) }
+            (members, alive) = ([], true)
+            return (200, ["user": user, "token": "ben-1"])
+        }
         guard alive else { return (401, ["error": true, "reason": "Unauthorized"]) }
         switch request {
         case "DELETE me/session":
             alive = false
             return (204, [String: Any]())
-        case "GET me", "PATCH me": return (200, Self.user)
+        case "GET me", "PATCH me": return (200, user)
+        case "GET me/away" where !letsBenIn, "PUT me/away" where !letsBenIn: return (200, away)
         case "GET churches": return (200, Self.groups.filter { members.contains($0.name) }.map(church))
         default: break
         }
@@ -87,6 +107,7 @@ final class GroupsServer {
         return (200, rows(request, of: g))
     }
 
+    private var user: [String: Any] { letsBenIn ? ["id": Self.ben, "displayName": "Ben", "ageConfirmed16": true] : Self.user }
     private static let user: [String: Any] = ["id": anna, "displayName": "Anna", "ageConfirmed16": true]
     private func church(_ g: Group) -> [String: Any] {
         ["id": g.id, "name": "Church in-\(g.name)", "role": "church_admin", "country": "NL", "kind": "church"]
@@ -119,7 +140,11 @@ final class GroupsServer {
         switch request {
         case "GET \(path)": return church(g)
         case "GET \(path)/members":
-            return [["userID": Self.anna, "displayName": "Anna", "role": "church_admin", "teamIDs": [g.team], "part": "Keys \(mark)"] as [String: Any]]
+            return [
+                ["userID": Self.anna, "displayName": "Anna", "role": "church_admin", "teamIDs": [g.team], "part": "Keys \(mark)"] as [String: Any],
+                ["userID": g.tom, "displayName": "Tom \(mark)", "role": "member", "teamIDs": [g.team], "photoVersion": 1] as [String: Any],
+            ]
+        case "GET \(path)/members/\(g.tom)/photo": return Data("a picture of Tom \(mark)".utf8)
         case "GET \(path)/teams": return [["id": g.team, "name": "Band \(mark)", "archived": false, "memberIDs": [Self.anna]] as [String: Any]]
         case "POST \(path)/invites":
             return ["expiresAt": "2036-11-06T08:51:17Z", "code": "RT4MWL", "role": "member", "usedCount": 0, "teamID": g.team] as [String: Any]
@@ -145,15 +170,34 @@ final class GroupsServerLink: URLProtocol, @unchecked Sendable {
     override func stopLoading() {}
     override func startLoading() {
         let name = "\(request.httpMethod!) \(request.url!.path.dropFirst())"
+        let away = name == "PUT me/away" ? request.httpBodyStream.map(Self.read) : nil
         // Held past this call: URLSession lets a protocol answer later, from any thread.
         nonisolated(unsafe) let link = self
-        DispatchQueue.main.sync { MainActor.assumeIsolated { GroupsServer.now.hear(name) { link.pass(on: $0) } } }
+        DispatchQueue.main.sync {
+            MainActor.assumeIsolated {
+                if GroupsServer.now.isOffline {
+                    link.client?.urlProtocol(link, didFailWithError: URLError(.notConnectedToInternet))
+                } else {
+                    if let away { GroupsServer.now.keepAway(away) }
+                    GroupsServer.now.hear(name) { link.pass(on: $0) }
+                }
+            }
+        }
+    }
+
+    private static func read(_ body: InputStream) -> Data {
+        body.open()
+        defer { body.close() }
+        var all = Data()
+        var part = [UInt8](repeating: 0, count: 4096)
+        while case let count = body.read(&part, maxLength: part.count), count > 0 { all.append(contentsOf: part[..<count]) }
+        return all
     }
 
     private func pass(on answer: GroupsServer.Answer) {
         let response = HTTPURLResponse(url: request.url!, statusCode: answer.status, httpVersion: nil, headerFields: nil)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: try! JSONSerialization.data(withJSONObject: answer.body))
+        client?.urlProtocol(self, didLoad: answer.body as? Data ?? (try! JSONSerialization.data(withJSONObject: answer.body)))
         client?.urlProtocolDidFinishLoading(self)
     }
 }

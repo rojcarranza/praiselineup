@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 import UniformTypeIdentifiers
 
@@ -30,12 +31,12 @@ enum PastedClipboard: Equatable {
     }
 
     /// The first thing the providers hold that a song can come from; nil for an empty clipboard or one with nothing readable.
-    static func read(_ providers: Providers) async -> PastedClipboard? {
+    static func read(_ providers: Providers, copyingInto folder: URL = FileManager.default.temporaryDirectory) async -> PastedClipboard? {
         for provider in providers.list {
             let held = provider.registeredTypeIdentifiers.compactMap { UTType($0) }
             switch kind(of: held) {
             case .pdf:
-                if let url = await copyOfPDF(provider) { return .pdf(url) }
+                if let url = await copyOfPDF(provider, into: folder) { return .pdf(url) }
             case .picture:
                 if let data = await data(of: provider, as: .image) { return .picture(data) }
             case .text:
@@ -59,12 +60,21 @@ enum PastedClipboard: Equatable {
         }
     }
 
+    private static let copyPrefix = "pl-pasted-"
+
+    /// Deletes the copies of imports that never ended, since the app was stopped or erased under them. An import deletes its own.
+    static func removeLeftCopies(in folder: URL) {
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] where name.hasPrefix(copyPrefix) {
+            PLLog.attempt("Deleting a pasted PDF's copy", in: PLLog.share) { try FileManager.default.removeItem(at: folder.appendingPathComponent(name)) }
+        }
+    }
+
     /// The provider's file is removed when its handler returns, so the import reads a copy.
-    private static func copyOfPDF(_ provider: NSItemProvider) async -> URL? {
+    private static func copyOfPDF(_ provider: NSItemProvider, into parent: URL) async -> URL? {
         await withCheckedContinuation { continuation in
             _ = provider.loadFileRepresentation(forTypeIdentifier: UTType.pdf.identifier) { url, _ in
                 guard let url else { return continuation.resume(returning: nil) }
-                let folder = FileManager.default.temporaryDirectory.appendingPathComponent("pl-pasted-\(UUID().uuidString)", isDirectory: true)
+                let folder = parent.appendingPathComponent("\(copyPrefix)\(UUID().uuidString)", isDirectory: true)
                 let copy = folder.appendingPathComponent(String(localized: "Pasted PDF") + ".pdf")
                 do {
                     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

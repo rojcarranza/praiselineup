@@ -310,19 +310,30 @@ final class AccountModel {
     /// The server ended the session (a 401): there is no live session to tell anything with.
     func signOut() {
         forgetToken(live: false)
-        photos.eraseAll()
         store.endSession()
         onSignInEnds?()
     }
 
-    /// Tells push and drops the saved sign-in; returns the old session so the server can be told, and the push unregister to wait for.
+    /// Called once at launch: the store still says somebody is signed in, but their sign-in is gone, so the app was stopped, or had no room to
+    /// save, as the server ended it. It ends here, before a page shows their groups.
+    func endLostSignIn() {
+        guard session.isSignedIn, storage.isEmpty else { return }
+        photos.eraseAll()
+        store.endSession()
+    }
+
+    /// Tells push, runs `leave`, and drops the saved sign-in; returns the old session so the server can be told, and the push unregister to wait
+    /// for. A person who leaves for good leaves the store first: with their sign-in gone and the store still theirs, the next launch would
+    /// take it for one the server ended, and keep their groups for them.
     @discardableResult
-    private func forgetToken(live: Bool) -> (session: String?, pushEnded: Task<Void, Never>?) {
+    private func forgetToken(live: Bool, after leave: () -> Void = {}) -> (session: String?, pushEnded: Task<Void, Never>?) {
         let old = storage.token
         var pushEnded: Task<Void, Never>?
         if let old { pushEnded = onSessionEnd?(live ? .signedOut(session: old) : .gone) }
+        leave()
         storage.token = nil
         forgetMade()
+        photos.eraseAll()
         return (old, pushEnded)
     }
 
@@ -330,11 +341,11 @@ final class AccountModel {
     /// push unregister is through; a session the server is never told of runs out on its own.
     /// Keeping songs, their own songs, setlist and settings stay and every group's rows leave; erasing, the iPhone goes back to a new install.
     func signOut(_ leaving: LeaveChoice) async {
-        let (old, pushEnded) = forgetToken(live: true)
-        photos.eraseAll()
-        switch leaving {
-        case .keepSongs: store.dropGroups()
-        case .erase: store.wipe()
+        let (old, pushEnded) = forgetToken(live: true) {
+            switch leaving {
+            case .keepSongs: store.dropGroups()
+            case .erase: store.wipe()
+            }
         }
         if let pushEnded { await pushEnded.value } else if let old { await client.endSession(old) }
     }
@@ -843,14 +854,13 @@ final class AccountModel {
         }
         // Someone who signed in meanwhile keeps their phone as it is.
         if done, storage.token == nil || storage.token == asking {
-            if storage.token != nil { _ = onSessionEnd?(.gone) }
-            storage.token = nil
-            photos.eraseAll()
-            switch leaving {
-            case .keepSongs:
-                store.dropGroups()
-                store.forgetLibraryLooks()
-            case .erase: store.wipe()
+            forgetToken(live: false) {
+                switch leaving {
+                case .keepSongs:
+                    store.dropGroups()
+                    store.forgetLibraryLooks()
+                case .erase: store.wipe()
+                }
             }
         }
         return done

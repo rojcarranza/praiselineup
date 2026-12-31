@@ -38,6 +38,9 @@ enum StoreFile {
             return .read(try JSONDecoder().decode(SavedState.self, from: data))
         } catch {
             let reason = PLLog.describe(error)
+            // Before the file moves: marks with no church.json beside them would say Start over was cut short.
+            var marks = HeldMarks(beside: file)
+            marks.removeAll()
             guard let kept = keepAside(file, now: now, files: files) else {
                 log.fault("church.json could not be decoded (\(reason, privacy: .public)) nor moved aside; left in place, nothing saved this launch")
                 return .leftInPlace
@@ -52,6 +55,25 @@ enum StoreFile {
         let folder = file.deletingLastPathComponent()
         let names = (try? files.contentsOfDirectory(atPath: folder.path)) ?? []
         return names.filter { $0.hasPrefix(keptPrefix) && $0.hasSuffix(".json") }.sorted().map { folder.appendingPathComponent($0) }
+    }
+
+    static func removeKeptCopies(beside file: URL, where leaves: (URL) -> Bool = { _ in true }) {
+        for copy in keptCopies(beside: file) where leaves(copy) {
+            PLLog.attempt("Deleting a store file set aside", in: log) { try FileManager.default.removeItem(at: copy) }
+        }
+    }
+
+    /// Whether the file was this person's, as far as a file this build cannot read says: the account in it, or, when it is not even JSON, the id
+    /// anywhere in it. JSON that names no account and no group was made before anybody signed in, and stays.
+    static func mayBelong(_ copy: URL, to person: UUID) -> Bool {
+        guard let data = try? Data(contentsOf: copy) else { return false }
+        if let state = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            guard let id = ((state["account"] as? [String: Any])?["user"] as? [String: Any])?["id"] as? String else {
+                return (state["parked"] as? [String: Any])?.isEmpty ?? true
+            }
+            return UUID(uuidString: id) == person
+        }
+        return data.range(of: Data(person.uuidString.utf8)) != nil
     }
 
     /// Moves the file to the first free kept name for this second; nil when it cannot be moved.

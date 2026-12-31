@@ -1,5 +1,4 @@
 import AVFoundation
-import ChordDiagrams
 import Domain
 import Foundation
 import PracticeAudio
@@ -7,7 +6,7 @@ import PracticeAudio
 @testable import PraiseLineup
 
 /// One phone in Just me: the app's own store, settings and lookups, joined to the erase as `AppDependencies` joins them. What a case's steps put
-/// on it and what it still holds are read from its folders and settings, never from the objects that wrote them.
+/// on it and what it still holds are read from its folders, its settings and the store the app would save next.
 @MainActor
 final class Phone {
     private let home: URL, group: URL, timings: URL
@@ -38,7 +37,7 @@ final class Phone {
 
     /// One launch of the app.
     @MainActor
-    private final class App {
+    private final class App: KeepsChoices {
         let web = Web()
         let store: Store, display: DisplaySettings, recent: RecentlyOpened, metronome: MetronomeEngine, focus: StageFocusState
         let calendar: CalendarSync, push: PushModel, spotify: SpotifyAccount, status: AppStatusModel, analytics: Analytics, practice: PracticeModel
@@ -62,7 +61,9 @@ final class Phone {
             push = PushModel(settings: NotificationSettings(defaults: settings))
             let web = web
             spotify = SpotifyAccount(clientID: "app", storage: signIn, transport: { (await web.data(for: $0), 200) })
-            status = AppStatusModel(account: AccountModel(store: store, storage: MemorySessionStorage()), defaults: settings)
+            let account = AccountModel(
+                store: store, storage: MemorySessionStorage(), photosDirectory: folder.appendingPathComponent("ProfilePhotos"))
+            status = AppStatusModel(account: account, defaults: settings)
             analytics = Analytics(appID: "app", defaults: settings, signedIn: { true }, send: { _ in })
             practice = PracticeModel(defaults: settings)
             nonisolated(unsafe) let kept = settings
@@ -73,11 +74,11 @@ final class Phone {
                     return try await RecordingTempo.lookup(for: $0, store: answers, send: Self.send(web))
                 })
             let erase = DeviceErase(
-                storeFile: StoreFile.url(in: folder), chordTimer: timer, recentlyOpened: recent, settings: display, metronome: metronome,
+                chordTimer: timer, recentlyOpened: recent, settings: display, metronome: metronome,
                 stageFocus: focus, calendar: calendar, push: push, spotify: spotify, playback: SpotifyPlayback(), appStatus: status,
-                analytics: analytics, practice: practice, defaults: settings, groupDefaults: groupSettings, groupFolder: group,
-                webAnswers: webAnswers, reloadWidgets: {}, appIcon: { _ in })
-            store.onWiped = { erase.run() }
+                analytics: analytics, photos: account.photos, practice: practice, defaults: settings, groupDefaults: groupSettings, groupFolder: group,
+                webAnswers: webAnswers, forgetWebPages: {}, temporaryFolder: home.appendingPathComponent("tmp"), reloadWidgets: {}, appIcon: { _ in })
+            erase.follow(store)
         }
 
         private nonisolated static func send(_ web: Web) -> @Sendable (URLRequest) async throws -> (Data, URLResponse) {
@@ -194,37 +195,10 @@ final class Phone {
     }
 
     private func choose(_ choice: String) async {
-        switch choice {
-        case "part": app.display.choose(.songLeader, holds: .keys)
-        case "appearance": app.display.appearance = .dark
-        case "stage-look": app.display.stageAppearance = .light
-        // Written by builds before the key was renamed.
-        case "old-stage-look": settings.set("Dark", forKey: "stageAppearance")
-        case "theme": app.display.lightTheme = "sunrise"
-        case "text-size": app.display.smallestTextSize = 17
-        case "edit-scope": app.display.lastEditScope = .all
-        case "song-order": app.display.showSongOrder = false
-        case "click-sound": app.metronome.sound = .drums
-        case "click-volume": app.metronome.volume = 0.3
-        case "tuner": TunerChoice(kind: .ukulele, tuning: TunerKind.ukulele.standardTuning).store(in: settings)
-        case "pitch": TunerReference.store(432, in: settings)
-        case "focus": app.focus.turnOn(opensStage: false, hidesBadges: true)
-        case "mute": app.push.settings.setMuted(.rota, true)
-        case "goal": app.practice.setWeeklyGoal(5)
-        case "reminder": app.practice.setReminder(on: true)
-        case "reminder-time": app.practice.setReminderMinutes(600)
-        case "share-target": ShareHandOff.remember(.group(UUID()), in: groupSettings)
-        // The server says these two, about the person who is signed in.
-        case "owner": settings.set(UUID().uuidString, forKey: "plAppOwnerAccount")
-        case "switches": settings.set(Data(#"{"flags":[],"groupFlags":[]}"#.utf8), forKey: "plLastKnownSwitches")
-        case "announcement": app.status.dismiss(AnnouncementDTO(id: UUID(), title: "New", body: "", startsAt: Date()))
-        case "counted": _ = app.analytics.body(for: .stageModeUsed)
-        case "calendar":
-            await app.calendar.turnOn()
-            let event = GroupEvent(id: "e1", title: "Rehearsal", startsAt: PLClock.now.addingTimeInterval(86_400))
-            app.calendar.refresh(groups: [CalendarGroup(services: [], team: "Praise", events: [event], church: "Hope")], me: app.store.me.key)
-        default: fatalError("no choice is named \(choice)")
-        }
+        await Choices.make(choice, in: app, settings: settings, panel: groupSettings)
+        guard choice == "calendar" else { return }
+        let event = GroupEvent(id: "e1", title: "Rehearsal", startsAt: PLClock.now.addingTimeInterval(86_400))
+        app.calendar.refresh(groups: [CalendarGroup(services: [], team: "Praise", events: [event], church: "Hope")], me: app.store.me.key)
     }
 
     private func pick(_ kind: String, for song: String) {
@@ -244,20 +218,19 @@ final class Phone {
 
     // MARK: What is left
 
-    /// Everything the phone keeps, by where it is kept, in order.
+    /// Everything the phone keeps, by where it is kept, in order: in its folders and settings, and in the store the open app holds.
     var left: [String] {
         let folder = home.appendingPathComponent("store")
-        var found: Set<String> = []
+        // An erase saves nothing, so what it forgot to clear stands in no file until the next change is saved with it.
+        var found = Self.held(app.store.state)
         for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] {
             if name.hasPrefix(StoreFile.keptPrefix) {
                 found.insert("copy")
             } else if name == "church.json" {
-                let state = try! JSONDecoder().decode(SavedState.self, from: Data(contentsOf: folder.appendingPathComponent(name)))
-                for song in state.ownSongs + state.looseRows.songs { found.insert("song/\(song.id)") }
-                for (song, notes) in state.lineNotes where !notes.isEmpty { found.insert("note/\(song)") }
-                for song in state.setlist?.songIDs ?? [] { found.insert("setlist/\(song)") }
-            } else {
-                found.insert("store/\(name)")
+                found.formUnion(Self.held(try! JSONDecoder().decode(SavedState.self, from: Data(contentsOf: folder.appendingPathComponent(name)))))
+            } else if name != HeldMarks.folderName || !FileManager.default.subpaths(atPath: folder.appendingPathComponent(name).path)!.isEmpty {
+                // The marks' folder is empty while nobody is signed in.
+                found.insert("file/\(name)")
             }
         }
         for key in (settings.persistentDomain(forName: appSuite) ?? [:]).keys { found.insert("settings/\(key)") }
@@ -271,6 +244,24 @@ final class Phone {
         for page in ["Grace", "Holy", "D1", "D2"]
         where webAnswers.cachedResponse(for: URLRequest(url: URL(string: "https://api.invalid/\(page)")!)) != nil { found.insert("web/\(page)") }
         return found.sorted()
+    }
+
+    private static func held(_ state: SavedState) -> Set<String> {
+        var found = Set((state.ownSongs + state.looseRows.songs).map { "song/\($0.id)" })
+        found.formUnion(state.lineNotes.filter { !$0.value.isEmpty }.keys.map { "note/\($0)" })
+        found.formUnion((state.setlist?.songIDs ?? []).map { "setlist/\($0)" })
+        return found.union(filled(state).map { "store/\($0)" })
+    }
+
+    /// The fields of the store that hold something, but for those read above and those that say how far the app has moved an earlier build's file.
+    private static func filled(_ state: SavedState) -> [String] {
+        let elsewhere = ["ownSongs", "setlist", "lineNotes", "membersByAccount", "heldSettingsCounted"]
+        var state = state
+        state.looseRows.songs = []
+        // `Store.wipe` gives a new store the sample feed, with the time it was made.
+        state.looseRows.team = SavedState().looseRows.team
+        return zip(Mirror(reflecting: state).children, Mirror(reflecting: SavedState()).children)
+            .filter { field, new in !elsewhere.contains(field.label!) && "\(field.value)" != "\(new.value)" }.map { $0.0.label! }
     }
 
     /// The songs the widget's and the share panel's lists name, whoever they are from.

@@ -9,8 +9,6 @@ import WidgetKit
 /// so the app reads as a new install now and on the next launch. What stays on purpose is in TECH-SPEC section 7.
 @MainActor
 struct DeviceErase {
-    /// The store's file (`StoreFile.url(in:)`), nil when the store keeps none. No default, so that a new caller cannot leave the file out.
-    let storeFile: URL?
     var chordTimer: ChordTimer
     var recentlyOpened: RecentlyOpened
     var settings: DisplaySettings
@@ -22,6 +20,7 @@ struct DeviceErase {
     var playback: SpotifyPlayback
     var appStatus: AppStatusModel
     var analytics: Analytics
+    var photos: ProfilePhotos
     var practice: PracticeModel = .shared
     var defaults: UserDefaults = DataRoot.defaults
     /// The app group's settings, which the share panel writes; nil on a build without the app group.
@@ -31,14 +30,17 @@ struct DeviceErase {
     var groupFolder: URL? = ShareHandOff.folder()
     /// Answers iOS kept for the app: `URLSession.keepingNoAnswers` keeps none, but earlier builds asked with the shared session.
     var webAnswers: URLCache = .shared
+    /// What earlier builds let WebKit keep of the web pages a person opened.
+    var forgetWebPages: @MainActor () async -> Void = { await SharedPageWebView.clearKeptPages() }
+    /// Where an import copies a PDF pasted from the clipboard.
+    var temporaryFolder: URL = FileManager.default.temporaryDirectory
     var reloadWidgets: @MainActor () -> Void = { WidgetCenter.shared.reloadAllTimelines() }
     var appIcon: @MainActor (PLLightThemeToken) -> Void = { $0.useAppIcon() }
 
-    /// Answers the task that tells the push registration no kind is muted any more: a signed-out device has no registration, so it
-    /// sends nothing then, and the next sign-in registers with none muted.
+    /// Answers the task that clears the web pages and tells the push registration no kind is muted any more: a signed-out device has no
+    /// registration, so it sends nothing then, and the next sign-in registers with none muted.
     @discardableResult
     func run() -> Task<Void, Never> {
-        forgetStoreFile()
         chordTimer.forgetAll()
         recentlyOpened.forgetAll()
         settings.forget()
@@ -58,10 +60,16 @@ struct DeviceErase {
         forgetSharedSongs()
         AppGroupLists(folder: groupFolder, reloadWidgets: reloadWidgets).forget()
         webAnswers.removeAllCachedResponses()
+        PastedClipboard.removeLeftCopies(in: temporaryFolder)
+        photos.eraseAll()
         push.settings.forget()
         practice.forget()
         let push = push
-        return Task { await push.mutesChanged() }
+        let pages = Task { [forgetWebPages] in await forgetWebPages() }
+        return Task {
+            await push.mutesChanged()
+            await pages.value
+        }
     }
 
     /// The songs still waiting go too: the app would add them to the emptied library the next time it comes to the front.
@@ -72,11 +80,32 @@ struct DeviceErase {
         PLLog.attempt("Erasing the songs waiting from the share panel", in: PLLog.share) { try FileManager.default.removeItem(at: folder) }
     }
 
-    /// `Store.wipe` has just saved the emptied store over the old file, but a phone with no free space refuses that write and keeps the old
-    /// file, songs and all. A delete needs no space, and a launch that finds no file starts a new store, so the file goes either way.
-    private func forgetStoreFile() {
-        guard let storeFile, FileManager.default.fileExists(atPath: storeFile.path) else { return }
-        PLLog.attempt("Erasing the store's file", in: PLLog.store) { try FileManager.default.removeItem(at: storeFile) }
+    // MARK: Who left
+
+    /// Keeps this device rid of whoever leaves it: `run` when it is erased, `forget` when a person or a group leaves, and at launch the end of a
+    /// leave the app was stopped in. The app calls it once, before a page is drawn.
+    func follow(_ store: Store) {
+        store.onWiped = { run() }
+        store.onLeft = { forget(allBut: $0) }
+        PastedClipboard.removeLeftCopies(in: temporaryFolder)
+        var stale = store.finishLeaving()
+        // A sign-in the server ended shows no group.
+        if case .ended = store.state.session { stale = true }
+        // While the app runs `AppGroupLists` follows who leaves. It cannot see who left before this launch, and a full phone cannot write its lists.
+        if stale { AppGroupLists(folder: groupFolder, reloadWidgets: reloadWidgets).forget() }
+    }
+
+    /// Forgets what is kept outside the store for a song, a date or a group this phone does not hold any more. What is kept by a recording's title
+    /// is asked again when wanted, so it all goes. A file is deleted, never only written again: a phone with no free space refuses that.
+    func forget(allBut held: HeldThings) {
+        DeviceKeys.forget(allBut: held, in: defaults)
+        chordTimer.forget(allBut: held.songs)
+        recentlyOpened.forget(allBut: held.songs)
+        if case .group(let id)? = ShareHandOff.lastPick(in: groupDefaults), !held.groups.contains(id.uuidString) {
+            ShareHandOff.forgetLastPick(in: groupDefaults)
+        }
+        webAnswers.removeAllCachedResponses()
+        photos.forgetLeftMembers()
     }
 }
 

@@ -144,10 +144,11 @@ final class ProfilePhotos {
 
     /// Drops the pictures of people who are in none of this person's groups any more, so a left member's file does not stay on this
     /// phone. The folder serves every group, so a teammate of a parked group keeps theirs.
-    private func forgetLeftMembers() {
-        guard let account = store.account, !account.members.isEmpty else { return }
-        let parked = store.parkedMembers
-        let current = Set(account.members.map(\.userID) + parked.map(\.userID) + [account.user.id])
+    func forgetLeftMembers() {
+        let account = store.account
+        // A group just listed has no members until they are read.
+        if account?.church != nil, account?.members.isEmpty == true { return }
+        let current = Set((account?.members ?? []).map(\.userID) + store.parkedMembers.map(\.userID) + [account?.user.id].compactMap(\.self))
         for id in Set(held.keys).union(keptIDs()) where !current.contains(id) { forget(id) }
     }
 

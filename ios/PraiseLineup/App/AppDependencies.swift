@@ -62,6 +62,7 @@ struct AppDependencies {
             launch.seedPractice(.shared)
         #endif
         PlayAlongLeftovers.removeOnce()
+        SharedPageWebView.forgetEarlierPages(in: DataRoot.defaults)
         let recordings = RecordingSession()
         let chordTimer = makeChordTimer()
         let recentlyOpened = RecentlyOpened(defaults: DataRoot.defaults)
@@ -98,10 +99,12 @@ struct AppDependencies {
         if let payload = LaunchState.openPush { push.open(userInfo: payload) }
         let calendar = CalendarSync()
         let erase = DeviceErase(
-            storeFile: StoreFile.url(in: Store.defaultDirectory), chordTimer: chordTimer, recentlyOpened: recentlyOpened, settings: settings,
+            chordTimer: chordTimer, recentlyOpened: recentlyOpened, settings: settings,
             metronome: .shared, stageFocus: .shared, calendar: calendar,
-            push: push, spotify: spotify, playback: playback, appStatus: appStatus, analytics: .shared)
-        store.onWiped = { erase.run() }
+            push: push, spotify: spotify, playback: playback, appStatus: appStatus, analytics: .shared,
+            photos: account.photos)
+        if !launch.hasNoServer { account.endLostSignIn() }
+        erase.follow(store)
         AppGroupLists().follow(store)
         let leaveGate = LeaveGate()
         account.onSignInEnds = { leaveGate.signInEnds() }

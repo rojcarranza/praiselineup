@@ -14,6 +14,8 @@ final class StageActivity {
     private let liveActivities: LiveActivities
     private let marks: UserDefaults
     private var activityID: String?
+    /// The name that activity was started with, which iOS never lets it change.
+    private var shownGroup: String?
     /// The last queued change: each next one waits for it, so the Lock Screen ends on the song stage mode shows.
     private var pending: Task<Void, Never>?
 
@@ -26,6 +28,8 @@ final class StageActivity {
     /// song it shows can have left the phone with its group (issue #1524).
     func show(groupName: String, songs: [(title: String, key: String)], index: Int) {
         guard let state = StageActivityAttributes.state(songs: songs, index: index) else { return end() }
+        // Stage mode can go on with the person's own songs after their group left the phone, so a new name takes a new activity.
+        if groupName != shownGroup { end() }
         if let id = activityID {
             enqueue { [liveActivities] in await liveActivities.update(id, state) }
             return
@@ -34,6 +38,7 @@ final class StageActivity {
         // Marked before the request, so a run stopped straight after it still leaves the mark for the next launch.
         marks.set(true, forKey: Self.mayBeShowingKey)
         activityID = liveActivities.start(StageActivityAttributes(groupName: groupName), state)
+        shownGroup = groupName
         endLeftovers()
     }
 

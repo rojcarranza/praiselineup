@@ -3,6 +3,7 @@
 // in the cases of R23 (`proofs/cases/R23_cases.py`)
 
 import AVFoundation
+import WebKit
 import XCTest
 
 @testable import Domain
@@ -94,6 +95,11 @@ final class DeviceEraseTests: XCTestCase {
         let lyrics = LRCLib.request(for: .init(title: "Amazing Grace", artist: "John Newton"))
         let response = try XCTUnwrap(HTTPURLResponse(url: XCTUnwrap(lyrics.url), statusCode: 200, httpVersion: nil, headerFields: nil))
         webAnswers.storeCachedResponse(CachedURLResponse(response: response, data: Data("[]".utf8)), for: lyrics)
+        // What an earlier build let a shared web page keep. In a store of the test's own, since a launch in another test clears the app's.
+        let pages = WKWebsiteDataStore.nonPersistent()
+        let cookies = pages.httpCookieStore
+        let cookie = HTTPCookie(properties: [.domain: "chords.example", .path: "/", .name: "visitor", .value: "7", .expires: Date.distantFuture])
+        await cookies.setCookie(try XCTUnwrap(cookie))
         var icons: [String] = []
 
         // Each choice took, so the erase below has something to forget.
@@ -107,12 +113,16 @@ final class DeviceEraseTests: XCTestCase {
         XCTAssertNotNil(ShareHandOff.lastPick(in: group))
         XCTAssertEqual(ShareHandOff.pending(in: groupFolder).count, 1)
         XCTAssertNotNil(webAnswers.cachedResponse(for: lyrics))
+        let kept = await cookies.allCookies()
+        XCTAssertEqual(kept.map(\.name), ["visitor"])
 
         let erase = DeviceErase(
-            storeFile: nil, chordTimer: chordTimer, recentlyOpened: recent, settings: settings, metronome: metronome, stageFocus: focus, calendar: calendar,
+            chordTimer: chordTimer, recentlyOpened: recent, settings: settings, metronome: metronome, stageFocus: focus, calendar: calendar,
             push: push,
-            spotify: spotify, playback: playback, appStatus: appStatus, analytics: analytics, defaults: defaults, groupDefaults: group,
-            groupFolder: groupFolder, webAnswers: webAnswers, reloadWidgets: {}, appIcon: { icons.append($0.id) })
+            spotify: spotify, playback: playback, appStatus: appStatus, analytics: analytics, photos: account.photos,
+            defaults: defaults, groupDefaults: group, groupFolder: groupFolder, webAnswers: webAnswers,
+            forgetWebPages: { await SharedPageWebView.clearKeptPages(of: pages) }, temporaryFolder: groupFolder, reloadWidgets: {},
+            appIcon: { icons.append($0.id) })
         await erase.run().value
 
         // Nothing is kept on the device, in the app's settings or the app group's, as on a new install.
@@ -121,6 +131,8 @@ final class DeviceEraseTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: timings.path), "the chord timings outlived the erase")
         XCTAssertEqual(ShareHandOff.pending(in: groupFolder).count, 0, "a song waiting from the share panel would be added to the emptied library")
         XCTAssertNil(webAnswers.cachedResponse(for: lyrics), "iOS still keeps the lyrics answer")
+        let left = await cookies.allCookies()
+        XCTAssertEqual(left.map(\.name), [], "a shared page's cookies outlived the erase")
         // On screen at once, each owner shows what a new install shows.
         XCTAssertEqual(recent.ids, [])
         XCTAssertEqual(settings.myPart, .chords)

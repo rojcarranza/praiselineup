@@ -141,6 +141,7 @@ struct StageView: View {
         // The Lock Screen and Dynamic Island show the song being played and the one after it: they follow exactly what they show, so a
         // swapped song in the same key or a renamed title updates them too, and a change to a song further on does not.
         .onChange(of: activityState, initial: true) { _, _ in showActivity() }
+        .onChange(of: activityName) { _, _ in showActivity() }
         // A pad that is on fades across to each song's key; one in the same key plays on as it was. Every song change follows the
         // song, so a pad a call stopped comes back on the next song even in the same key; a key change on the same song follows too.
         .onChange(of: onScreen) { _, _ in
@@ -167,9 +168,10 @@ struct StageView: View {
         StageActivityAttributes.state(songs: songs.map { ($0.title, shownKey($0)) }, index: session.index)
     }
 
+    private var activityName: String { store.isJustMe ? store.setlist.name : store.teamName }
+
     private func showActivity() {
-        let name = store.isJustMe ? store.setlist.name : store.teamName
-        StageActivity.shared.show(groupName: name, songs: songs.map { ($0.title, shownKey($0)) }, index: session.index)
+        StageActivity.shared.show(groupName: activityName, songs: songs.map { ($0.title, shownKey($0)) }, index: session.index)
     }
 
     /// The key the stage shows for a song: this person's own key for it, else the song's.

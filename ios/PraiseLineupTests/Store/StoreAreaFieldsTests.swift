@@ -40,9 +40,11 @@ final class StoreAreaFieldsTests: XCTestCase {
         ]
     }
 
-    /// Fields that hold other fields: the rows of every group (`GroupRows`, `ParkedGroup.rows`), which this test writes one by one, and the
-    /// length of one `inGroup` call.
-    private let holders: Set<String> = ["SavedState.groups", "SavedState.looseRows", "SavedState.focus", "ParkedGroup.rows", "GroupRows.sync"]
+    /// Fields that hold other fields: the rows of every group (`GroupRows`, `ParkedGroup.rows`), which this test writes one by one, the
+    /// length of one `inGroup` call, and who the file says the phone holds (`HeldMarks`), which the store writes as it saves and no screen shows.
+    private let holders: Set<String> = [
+        "SavedState.groups", "SavedState.looseRows", "SavedState.focus", "SavedState.marks", "ParkedGroup.rows", "GroupRows.sync",
+    ]
 
     private func writers() -> [String: Write] {
         let song = song
