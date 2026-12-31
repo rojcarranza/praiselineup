@@ -156,6 +156,8 @@ final class Order {
         case "loses-sign-in" where phone.isSignedIn && phone.isOnline && !isHeld:
             server.endSignIns(of: person)
             await phone.sync(full: false)
+            // RootView closes every page then.
+            phone.editor = nil
         default: return edit(verb, rest, on: phone)
         }
         return true

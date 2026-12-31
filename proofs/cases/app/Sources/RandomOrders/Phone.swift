@@ -24,6 +24,8 @@ final class Phone {
     var editor: (opening: SongEditorOpening, draft: SongEditorDraft)?
     /// A round whose answer is held back.
     private(set) var round: Task<Void, Never>?
+    /// What Settings said the server did not take, by group, until the facts have read it: the next round that ends well takes the line away.
+    var refusals: [Int: Set<String>] = [:]
     /// The app asked for a round while one was held back; it runs once that one ends.
     private var owesRound = false
 
@@ -62,7 +64,12 @@ final class Phone {
         let engine = engine
         let person = person
         if full { await engine.syncNow() } else { await engine.syncLight() }
+        ended(engine, for: person)
+    }
+
+    private func ended(_ engine: SyncEngine, for person: String) {
         Server.now.roundEnded(of: person, well: engine.status.outcome == .idle)
+        for g in Server.now.groups.indices { if let line = rows(of: g)?.sync?.lastRefusal { refusals[g, default: []].insert(line) } }
     }
 
     /// Starts a round and comes back once its next request of a kind is answered with the answer held back, or once the round ends without one.
@@ -80,7 +87,7 @@ final class Phone {
             server.onHold = { if $0 == person { stop() } }
             round = Task {
                 await engine.syncLight()
-                server.roundEnded(of: person, well: engine.status.outcome == .idle)
+                ended(engine, for: person)
                 stop()
             }
         }

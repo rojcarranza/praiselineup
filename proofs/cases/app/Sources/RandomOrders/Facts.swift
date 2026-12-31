@@ -305,11 +305,11 @@ final class Facts {
                 }
             }
             for asked in phone.rows(of: g)?.sync?.conflicts ?? [] {
-                let song = ids[asked.id] ?? asked.id
-                let base = bases[Song(person: person, group: g, id: song)] ?? 1
-                let others = server.taken.contains { $0.kind == .song && $0.row == song && $0.person != person && ($0.version > base || $0.after == nil) }
-                if !others { return Broken(.asked, "phone \(phone.name) asks \(person) about \(asked.mine.title), which nobody else changed") }
+                if !isChangedByOthers(ids[asked.id] ?? asked.id, for: person, in: g) {
+                    return Broken(.asked, "phone \(phone.name) asks \(person) about \(asked.mine.title), which nobody else changed")
+                }
             }
+            readRefusals(on: phone, in: g)
             guard phone.isSignedIn, server.groups[g].member(person) != nil, !phone.waits(in: g) else { continue }
             // With nothing left to send, no question and no open editor, the next change of a song starts from what the phone shows then.
             for song in bases.keys where song.person == person && song.group == g {
@@ -342,6 +342,25 @@ final class Facts {
             }
         }
         return nil
+    }
+
+    /// Whether somebody else changed a song after the version this person's unsent changes of it are made on.
+    private func isChangedByOthers(_ song: String, for person: String, in g: Int) -> Bool {
+        let base = bases[Song(person: person, group: g, id: song)] ?? 1
+        return Server.now.taken.contains { $0.kind == .song && $0.row == song && $0.person != person && ($0.version > base || $0.after == nil) }
+    }
+
+    /// A song some setlist plays is archived on the version its leader saw. Over somebody else's newer one the server refuses that, and Settings
+    /// names the song.
+    private func readRefusals(on phone: Phone, in g: Int) {
+        let lines = phone.refusals.removeValue(forKey: g) ?? []
+        for i in changes.indices where changes[i].person == phone.person && changes[i].group == g && changes[i].kind == .song && changes[i].what == .removed {
+            let song = ids[changes[i].row] ?? changes[i].row
+            let titles = Server.now.taken.filter { $0.row == song }.compactMap { $0.after?["title"]?.base as? String }
+            if titles.contains(where: { lines.contains("\($0) changed on the server") }), isChangedByOthers(song, for: phone.person, in: g) {
+                changes[i].mustArrive = false
+            }
+        }
     }
 
     /// The rows the other side does not have; "nothing more" when it has them all.

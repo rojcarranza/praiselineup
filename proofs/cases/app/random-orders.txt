@@ -32,3 +32,7 @@ A beats date 1 song 1 ; A drops date 1 song 1 ; A plays date 1 song 1 => kept
 A keys date 1 song 1 ; A drops date 1 song 1 ; A plays date 1 song 1 => kept
 A adds song ; A light ; B light ; A plays date 1 song 1 ; A beats date 1 song 3 ; B removes song 3 ; B light => kept
 A adds song ; A light ; B light ; A plays date 1 song 1 ; A keys date 1 song 3 ; B removes song 3 ; B light => kept
+B drops date 1 song 2 ; A renames song 1 ; A renames song 1 ; B removes song 2 => kept
+B offline ; B drops date 1 song 2 ; A renames song 1 ; A renames song 1 ; B removes song 2 ; A light ; B online ; B switches => kept
+A drops date 1 song 2 ; B renames song 1 ; B renames song 1 ; A removes song 2 ; A switches => kept
+A switches ; A opens song 1 ; A loses-sign-in ; A signs in anna ; A renames song 1 => kept
