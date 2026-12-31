@@ -153,7 +153,7 @@ class TheServersLog(unittest.TestCase):
         bins = self.env["PATH"].split(":")[0]
         os.makedirs(self.env["PL_BIN"])
         for path, body in ((os.path.join(bins, "curl"), "#!/bin/sh\nexit 0\n"),
-                           (os.path.join(self.env["PL_BIN"], "Run"), "#!/bin/sh\n[ \"$1\" != migrate ] || exit 0\necho 'POST /songs -> 500'\nexec sleep 300\n")):
+                           (os.path.join(self.env["PL_BIN"], "Run"), "#!/bin/sh\n[ \"$1\" != migrate ] || exit 0\necho \"commit $GIT_COMMIT\"\necho 'POST /songs -> 500'\nexec sleep 300\n")):
             with open(path, "w") as f:
                 f.write(body)
             os.chmod(path, 0o755)
@@ -187,6 +187,22 @@ class TheServersLog(unittest.TestCase):
             self.assertEqual(proc.returncode, status, proc.stderr)
             with open(log) as f:
                 self.assertIn("POST /songs -> 500", f.read())
+
+    def test_the_server_is_told_the_commit_it_was_built_from(self):
+        """Intent (issue #1510's plan): a comparison with the real server names the server's version, which GET /version gives."""
+        log = os.path.join(self.scratch, "server.log")
+
+        def git(*args):
+            return subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", *args],
+                                  cwd=self.env["PL_BACKEND_DIR"], capture_output=True, text=True, check=True).stdout.strip()
+
+        git("init", "--quiet", "-b", "main")
+        git("add", "-A")
+        git("commit", "--quiet", "-m", "the backend")
+        proc = self.run_command(0, PL_SERVER_LOG=log)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        with open(log) as f:
+            self.assertIn(f"commit {git('rev-parse', 'HEAD')}\n", f.read())
 
 
 # The built server: answers /health on the --port it is given, with a body only it sends.

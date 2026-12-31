@@ -47,7 +47,7 @@ PHASE_ROW = re.compile(r"^Two-person phase ([A-E]), ")
 PHASES_NOT_RUN = "Two-person phases C and D"
 # The rows a finished full run always has. A run without one of them did not try all of its tests.
 WHOLE_RUN = ("Live sync tests", "Two-person phase A", "Two-person phase B", "Two-person phase E", "Speed:", "Release archive", "Random orders",
-             TSAN_ROW, CHART_ROW, "Server tests, Thread Sanitizer", PHONE_ROW, IPAD_ROW)
+             "Pretend server against the real one", TSAN_ROW, CHART_ROW, "Server tests, Thread Sanitizer", PHONE_ROW, IPAD_ROW)
 
 
 class Refused(Exception):

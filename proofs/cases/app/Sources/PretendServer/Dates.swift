@@ -21,13 +21,16 @@ extension Server {
         guard let i = index(.date, path[1], g), leads || groups[g].rows[i].seen else { return .refused(404) }
         let row = groups[g].rows[i]
         let isOneSong = verb == "tempo" || verb == "key"
+        isSkipped = isTakenBefore
         if isTakenBefore, !isOneSong { return answer(i, g, for: person) }
         switch (method, verb) {
         case ("DELETE", ""):
             change(i, in: g, by: person) {
                 $0.gone = true
-                ($0.setlist, $0.copy, $0.roles) = (Setlist(), nil, [])
+                ($0.setlist.songs, $0.roles) = ([], [])
             }
+            takeMarks(offSongsOf: row, i, g)
+            releaseKept(row, g)
             return .done
         case ("PATCH", ""):
             change(i, in: g, by: person) {
@@ -48,8 +51,12 @@ extension Server {
             change(i, in: g, by: person) { $0.roles = roles }
         case ("POST", "publish"):
             change(i, in: g, by: person, part: .publish) { ($0.copy, $0.seen) = (nil, true) }
+            showMarks(on: row, g)
+            releaseKept(row, g)
         case ("PUT", "tempo"), ("PUT", "key"):
-            guard reads(row, g, person).songs.contains(where: { $0.id == path[3] }) else { return .refused(404) }
+            // A leader still changes a song that a waiting edit took out: members go on reading it.
+            let readable = leads ? row.setlist.songs + (row.copy?.songs ?? []) : reads(row, g, person).songs
+            guard readable.contains(where: { $0.id == path[3] }) else { return .refused(404) }
             // It goes to the team at once: into the setlist and into the copy members read, and publishes nothing.
             func saved(_ songs: inout [SetSong]) {
                 for s in songs.indices where songs[s].id == path[3] {
@@ -62,7 +69,9 @@ extension Server {
                     if $0.copy != nil { saved(&$0.copy!.songs) }
                 }
             }
-            let songs = reads(groups[g].rows[i], g, person).songs
+            let now = groups[g].rows[i]
+            let setlists = [reads(now, g, person).songs, now.setlist.songs, now.copy?.songs ?? []]
+            let songs = setlists.first { $0.contains { $0.id == path[3] } }!
             let at = songs.firstIndex { $0.id == path[3] }!
             return Answer(body: songJSON(songs[at], at: at))
         case (_, _) where isReady:
@@ -92,16 +101,23 @@ extension Server {
                     tempo: sent["tempo"] as? Int ?? words["tempo"] as? Int, time: sent["timeSignature"] as? String ?? words["timeSignature"] as! String,
                     notes: sent["notes"] as? String ?? ""))
         }
+        let sets = (groups[g].rows[i].words["sets"] as? [AnyHashable])?.count ?? 0
+        guard songs.allSatisfy({ (0..<max(sets, 1)).contains($0.set) }) else { return .refused(400, "A song's set is one of the date's sets") }
+        let before = groups[g].rows[i]
         change(i, in: g, by: person, part: .songs) {
             var edited = $0.setlist
             edited.songs = songs
             if body["keepPublished"] as? Bool == true { $0.setlist = edited } else { $0.edit(to: edited) }
         }
+        takeMarks(offSongsOf: before, i, g)
         return answer(i, g, for: person)
     }
 }
 
 extension Row {
+    /// Whether members have not been shown this song of the setlist yet.
+    func hides(_ song: String) -> Bool { !seen || copy.map { !$0.songs.contains { $0.id == song } } ?? false }
+
     /// A leader changed the setlist: members go on reading it as it was last published. One never published has no such copy.
     fileprivate mutating func edit(to edited: Setlist) {
         if edited != setlist, seen { copy = copy ?? setlist }

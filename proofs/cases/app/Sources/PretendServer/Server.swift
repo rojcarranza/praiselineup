@@ -2,11 +2,12 @@ import Foundation
 
 /// The pretend server the random orders play against: two churches, Grace and Hope, with the songs, dates, setlists, events, posts and ready
 /// marks of each, and everybody's sign-in. It answers as the backend's own rules say (its repository is praiselineup-backend): who may save what,
-/// what a member sees of an edited setlist, a first save sent again, a song saved on an older version, a song a setlist holds. What the real
-/// server does is checked in its own repository, not here.
+/// what a member sees of an edited setlist, a first save sent again, a song saved on an older version, a song a setlist holds.
+/// same-answers.sh asks the real server the same and fails on an answer that differs; every change here needs it to pass again.
 ///
 /// It counts its changes, and `/changes` answers with what changed after the last count read, so a phone that reads past a change is not sent
-/// it again. The real server sends the last two seconds once more, which hides that fault for a moment only.
+/// it again. The real server sends the last two seconds once more, which hides that fault for a moment only, so
+/// same_answers.py reads once those two seconds are over.
 @MainActor
 package final class Server {
     /// The server the phones of this order talk to.
@@ -23,13 +24,23 @@ package final class Server {
     /// Every save it took, oldest first.
     package private(set) var taken: [Taken] = []
     private var signIns: [String: String] = [:]
+    /// Who turned on the starter songs, which a new account has off.
+    var showsStarters: Set<String> = []
     private var idsMade = 0
 
     package init(groups: [(name: String, members: [Member])]) {
         self.groups = groups.enumerated().map { n, group in
             Group(
                 id: "E880D9ED-9385-4F35-9923-A58B20F4C55\(n)", team: "43E725AC-5216-4FA2-8EBD-2C5382BEFE7\(n)", name: group.name,
-                code: "RT4MW\(n + 2)", members: group.members)
+                code: "RT4MW\(n + 2)", members: [])
+        }
+        for (g, group) in groups.enumerated() {
+            for var member in group.members {
+                changes += 1
+                welcome(&member)
+                self.groups[g].members.append(member)
+            }
+            self.groups[g].invites = [Invite(code: self.groups[g].code, role: "member", used: group.members.filter { !$0.leads }.count)]
         }
     }
 
@@ -53,6 +64,8 @@ package final class Server {
     /// Whether the save being answered was taken before, by its key: it changes nothing and is answered with what the row says now, whatever it
     /// names. A save with no key, as an app from before the keys sends, is always a new one.
     var isTakenBefore = false
+    /// Whether it was answered so, with nothing changed for it. The real server does not know the keys yet, so it cannot be asked the same.
+    var isSkipped = false
     /// The id of the group open on a person's phone.
     package var openGroup: (String) -> String? = { _ in nil }
 
@@ -90,7 +103,9 @@ package final class Server {
     }
     package func isReadyRead(in g: Int, by person: String) -> Bool {
         guard let at = read[Self.name(person, g, "ready")] else { return false }
-        return at >= (groups[g].ready.map(\.changed).max() ?? 0) && isRead(.date, in: g, by: person)
+        let group = groups[g]
+        let marks = group.ready + group.kept.map(\.mark) + group.erased.map(\.mark)
+        return at >= (marks.map(\.changed).max() ?? 0) && isRead(.date, in: g, by: person)
     }
 
     // MARK: Changes
@@ -129,33 +144,103 @@ package final class Server {
     func markReady(_ on: Bool, _ song: String, of person: String, in g: Int) {
         changes += 1
         groups[g].ready.removeAll { $0.song == song && $0.person == person }
-        groups[g].ready.append((song, person, on, changes))
+        groups[g].ready.append(Mark(song: song, person: person, on: on, changed: changes))
     }
 
+    /// The marks on the songs a save took out go, at the time of the save. Members keep those on a song of the copy they read.
+    func takeMarks(offSongsOf before: Row, _ i: Int, _ g: Int) {
+        let row = groups[g].rows[i]
+        let out = before.setlist.songs.map(\.id).filter { id in !row.setlist.songs.contains { $0.id == id } }
+        for mark in groups[g].ready where out.contains(mark.song) {
+            let isKept = row.copy?.songs.contains { $0.id == mark.song } == true
+            if isKept { groups[g].kept.append((row.id, mark)) }
+            groups[g].erased.append((Mark(song: mark.song, person: mark.person, on: false, changed: changes), !isKept && !row.hides(mark.song)))
+        }
+        groups[g].ready.removeAll { out.contains($0.song) }
+    }
+    /// A publish or the date's removal ends what members kept.
+    func releaseKept(_ row: Row, _ g: Int) {
+        for (_, mark) in groups[g].kept.filter({ $0.date == row.id }) {
+            groups[g].erased.append((Mark(song: mark.song, person: mark.person, on: false, changed: changes), true))
+        }
+        groups[g].kept.removeAll { $0.date == row.id }
+    }
+    /// A publish shows members the marks on songs they had not been shown.
+    func showMarks(on before: Row, _ g: Int) {
+        for m in groups[g].ready.indices {
+            let song = groups[g].ready[m].song
+            if before.hides(song), before.setlist.songs.contains(where: { $0.id == song }) { groups[g].ready[m].changed = changes }
+        }
+    }
+
+    /// Leaders read the same and members read less, so a move between the two has the person's phones read the group's dates and marks anew.
     package func setRole(_ role: String, of person: String, in g: Int) {
-        // The server keeps the role apart from the rows, so no row is sent again for it.
         guard let i = groups[g].members.firstIndex(where: { $0.name == person }) else { return }
-        groups[g].members[i].role = role
+        note("role", person, in: g, role: role)
         changes += 1
+        if (role == "member") == groups[g].members[i].leads { groups[g].members[i].readsChanged = changes }
+        if role == "member" { groups[g].members[i].ledUntil = changes }
+        groups[g].members[i].role = role
         groups[g].membersChanged = changes
     }
 
     package func join(_ person: String, in g: Int) {
-        guard groups[g].member(person) == nil else { return }
-        groups[g].members.append(Member(name: person, role: "member"))
+        note("join", person, in: g)
+        takeIn(person, g, by: groups[g].code)
+    }
+    package func leave(_ person: String, in g: Int) {
+        note("leave", person, in: g)
+        letGo(person, g)
+    }
+
+    func makeInvite(role: String, in g: Int) -> Invite {
+        groups[g].invites.append(Invite(code: "\(groups[g].code)-\(groups[g].invites.count)", role: role))
+        return groups[g].invites.last!
+    }
+
+    func takeIn(_ person: String, _ g: Int, by code: String) {
+        guard groups[g].member(person) == nil, let i = groups[g].invites.firstIndex(where: { $0.code == code }) else { return }
+        groups[g].invites[i].used += 1
         changes += 1
+        var member = Member(name: person, role: groups[g].invites[i].role)
+        welcome(&member)
+        // A phone may still hold what they read before they left.
+        if let led = groups[g].left.removeValue(forKey: person) {
+            member.readsChanged = changes
+            if led { member.ledUntil = changes }
+        }
+        groups[g].members.append(member)
         groups[g].membersChanged = changes
     }
 
+    /// A first group is green, and each next one has the first color this person's groups do not have yet.
+    private func welcome(_ member: inout Member) {
+        let taken = groups.compactMap { $0.member(member.name)?.color }
+        member.color = ["green", "gold", "teal"].first { !taken.contains($0) }!
+        member.joined = changes
+    }
+
     /// The parts they had are free again and the ready marks they made are taken back, and the server sends those dates again.
-    package func leave(_ person: String, in g: Int) {
-        guard groups[g].member(person) != nil else { return }
-        for i in groups[g].rows.indices where groups[g].rows[i].roles.contains(where: { $0.person == person }) && !groups[g].rows[i].gone {
+    func letGo(_ person: String, _ g: Int) {
+        guard let member = groups[g].member(person) else { return }
+        for i in groups[g].rows.indices where groups[g].rows[i].kind == .date && !groups[g].rows[i].gone {
+            let row = groups[g].rows[i]
+            var isOnIt = row.roles.contains { $0.person == person }
             groups[g].rows[i].roles.removeAll { $0.person == person }
+            for mark in groups[g].ready where mark.person == person && mark.on && row.setlist.songs.contains(where: { $0.id == mark.song }) {
+                markReady(false, mark.song, of: person, in: g)
+                isOnIt = true
+            }
+            for k in groups[g].kept.indices where groups[g].kept[k].date == row.id && groups[g].kept[k].mark.person == person && groups[g].kept[k].mark.on {
+                changes += 1
+                (groups[g].kept[k].mark.on, groups[g].kept[k].mark.changed) = (false, changes)
+                isOnIt = true
+            }
+            guard isOnIt else { continue }
             changes += 1
             groups[g].rows[i].changed = changes
         }
-        for mark in groups[g].ready where mark.person == person && mark.on { markReady(false, mark.song, of: person, in: g) }
+        groups[g].left[person] = member.leads || member.ledUntil != nil
         groups[g].members.removeAll { $0.name == person }
         changes += 1
         groups[g].membersChanged = changes
@@ -172,7 +257,10 @@ package final class Server {
     func person(of token: String) -> String? { signIns[token] }
     func endSignIn(_ token: String) { signIns[token] = nil }
     /// The server ends every sign-in of this person, as after they erased another phone.
-    package func endSignIns(of person: String) { signIns = signIns.filter { $0.value != person } }
+    package func endSignIns(of person: String) {
+        note("end sign-ins", person)
+        signIns = signIns.filter { $0.value != person }
+    }
 
     // MARK: Times
 

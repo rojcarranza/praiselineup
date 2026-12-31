@@ -524,8 +524,11 @@ An order takes only steps a screen offers: a change by either person, light and 
 Its seed is fixed and printed, so a push plays the same orders each time; a failing order is printed in its shortest form, and goes into `proofs/cases/app/random-orders.txt`, which each push plays too.
 A line there that ends in a task's key is a fault that task mends: the orders that meet it pass until then, and the line fails once the fault is gone.
 `Kinds.swift` names every kind of change the app queues: one it does not name does not build, and one it names as played fails the check when no order queued it.
-The random orders do not show that the pretend server answers as the real one does, and they leave out notes, drawings, practice settings, reports, blocks, days away and a live session's end.
-The full run plays many more, from a seed no run had before ([TECH-SPEC.md](TECH-SPEC.md), section 16).
+`proofs/cases/app/same-answers.sh` holds the pretend server to the real one: it asks a real server, one of its own on the Mac with an empty database, everything the pretend one was asked in these orders, and fails, naming the request, when an answer differs.
+`proofs/cases/app/compared.txt` notes the server version they were compared on, and `R28.sh` refuses a push that changes the pretend server or the pinned version (`ios/Tools/backend-commit`) until `sh ios/Tools/with_local_server.sh sh proofs/cases/app/same-answers.sh` has passed again.
+The comparison leaves out what a phone sees when the real server sends the rows of its last two seconds again.
+The random orders leave out notes, drawings, practice settings, reports, blocks, days away and a live session's end.
+The full run plays many more, from a seed no run had before, and compares 1,000 of its own with the newest server ([TECH-SPEC.md](TECH-SPEC.md), section 16).
 `DatesAndFeedReplay` compares a date's words, parts and number of songs, and leaves out which songs a setlist holds, posts by blocked or reported people, the screens that draw the mark, and the real server's code.
 R32's proof is of one person's phone in any number of churches and bands, whose refresh reads the catalog of every church they are in and the dates of every group, and it measures the rule against what the owner had set at the last refresh.
 The program `R32Cases` in `proofs/cases/app/` plays the cases in `proofs/cases/R32.txt` on the app's own store, sign-in, feature switches and sync, with a pretend server, and `proofs/cases/R32.lean` answers the same cases from the proof's design.

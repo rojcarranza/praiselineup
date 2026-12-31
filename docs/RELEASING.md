@@ -153,7 +153,7 @@ sh ios/Tools/nightly_ui_tests.sh --rerun <failed commit> --fix <fix commit on ma
 - **When it refuses**, before anything is built, and asks for a whole run (`--again`):
   - a fix changes app code, a package, a project file, the run's own scripts, a shared test helper (a `Support` file, a test file with no test, a declaration other test files use, or tests another suite inherits), a document a test reads (`docs/PRIVACY-POLICY.md`), any other file that is no document, or deletes a test file;
   - the full run was cut short, or is from before the run could be rerun;
-  - a stage failed without naming a test: the build, a server, the release archive, the Mac smoke check, the random orders, a speed measurement, a package test, a race report, or a test process that died;
+  - a stage failed without naming a test: the build, a server, the release archive, the Mac smoke check, the random orders, the pretend server against the real one, a speed measurement, a package test, a race report, or a test process that died;
   - a failed test's own code, the code around the tests in its file and its approved pictures are as they were when it failed, since nothing is retried;
   - no approved picture or test file changes, or the commit has passed already;
   - a fix renames or removes the chart fit test the run asks for by name.

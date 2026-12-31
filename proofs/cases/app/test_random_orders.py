@@ -3,7 +3,8 @@
 
 Intent (issue #1510): each push plays about 500 random orders and fails when one breaks a fact, with the seed printed and the order in its
 last line, the only one scripts/proofs.sh shows; a kind of change the app queues that no order played fails too. A check that played
-nothing, or whose program died, must not pass.
+nothing, or whose program died, must not pass. The comparison with the
+real server replays what each part wrote down, so an order without a record is one it never compared.
 
 The program is a stand-in that writes down the orders it was asked for; the real one builds the app, and R28.sh runs it.
 Run with: python3 proofs/cases/app/test_random_orders.py
@@ -21,11 +22,13 @@ case ${1:-} in
 kinds) printf 'song\\npost\\n' ;;
 random)
   echo "$2 $3 $4" >> "$PL_ASKED"
+  [ -z "${PL_ORDER_RECORD:-}" ] || echo "orders from $3" > "$PL_ORDER_RECORD"
   echo "queued song"
   [ "$3" != 0 ] || [ -n "${PL_NO_POST:-}" ] || echo "queued post"
   if [ -n "${PL_CRASHES:-}" ] && [ "$3" != 0 ]; then echo "Fatal error: no answer" >&2; exit 133; fi
   if [ -n "${PL_BREAKS:-}" ] && [ "$3" != 0 ]; then echo "problem: $PL_BREAKS (order $3 of seed $2)"; exit 1; fi ;;
-*) while read -r _; do echo kept; done ;;
+*) [ -z "${PL_ORDER_RECORD:-}" ] || echo "listed orders" > "$PL_ORDER_RECORD"
+  while read -r _; do echo kept; done ;;
 esac
 """
 
@@ -81,6 +84,17 @@ class RandomOrders(unittest.TestCase):
         self.write("random-orders.txt", "A adds song => PL-1\n")
         status, out, _ = self.play("7", "9")
         self.assertEqual((status, out[-1]), (1, 'problem: order "A adds song" ended as "kept", not "PL-1"'))
+
+    def test_every_part_and_the_listed_orders_leave_a_record_for_the_real_server(self):
+        records = os.path.join(self.folder, "records")
+        os.mkdir(records)
+        status, out, _ = self.play("7", "9", PL_ORDER_PARTS="3", PL_ORDER_RECORDS=records)
+        self.assertEqual(status, 0, out)
+        written = {}
+        for name in os.listdir(records):
+            with open(os.path.join(records, name)) as f:
+                written[name] = f.read().strip()
+        self.assertEqual(written, {"0": "orders from 0", "1": "orders from 3", "2": "orders from 6", "listed-1": "listed orders", "listed-2": "listed orders", "listed-3": "listed orders"})
 
 
 if __name__ == "__main__":

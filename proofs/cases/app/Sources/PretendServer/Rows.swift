@@ -61,18 +61,42 @@ package struct Row {
 package struct Member {
     package var name: String, role: String
     package var leads: Bool { role != "member" }
+    /// The color the group has for this person.
+    var color = ""
+    /// The count at which they joined.
+    var joined = 0
+    /// The count at which what they read last changed for another reason than the rows: a role, or joining again.
+    var readsChanged: Int?
+    /// The count until which they led, for one who leads no more.
+    var ledUntil: Int?
 
     package init(name: String, role: String) { (self.name, self.role) = (name, role) }
 }
 
+/// An invite a leader made, which the server keeps a week, and how many joined by it.
+struct Invite { var code: String, role: String, used = 0 }
+
+package struct Mark {
+    package var song: String, person: String, on: Bool
+    /// The count of changes at which it last changed.
+    package var changed: Int
+}
+
 package struct Group {
     package let id: String, team: String, name: String, code: String
+    var invites: [Invite] = []
     package var members: [Member]
     /// The count at which somebody last joined, left or got another role.
     package var membersChanged = 0
     package var rows: [Row] = []
     /// Who marked which setlist song ready.
-    package var ready: [(song: String, person: String, on: Bool, changed: Int)] = []
+    package var ready: [Mark] = []
+    /// The marks members go on reading on songs that a waiting edit took out, each with its date.
+    package var kept: [(date: String, mark: Mark)] = []
+    /// The marks that went with their song, and whether members are told.
+    var erased: [(mark: Mark, reachedMembers: Bool)] = []
+    /// Who left, and whether they had led.
+    var left: [String: Bool] = [:]
 
     package func member(_ name: String) -> Member? { members.first { $0.name == name } }
     package func leads(_ name: String) -> Bool { member(name)?.leads == true }

@@ -13,7 +13,7 @@ program=$(sh "$here/build.sh" "$1" "$work/bin")
 # The app's code reads its settings and folders from the home folder, so each part gets an empty one.
 part() {
   mkdir "$work/home$1"
-  sed -n "$2" "$work/cases" | CFFIXED_USER_HOME="$work/home$1" TMPDIR="$work/home$1/" "$program" >"$work/out$1"
+  sed -n "$2" "$work/cases" | PL_ORDER_RECORD="${PL_ORDER_RECORD:+$PL_ORDER_RECORD-$1}" CFFIXED_USER_HOME="$work/home$1" TMPDIR="$work/home$1/" "$program" >"$work/out$1"
 }
 third=$((($(wc -l <"$work/cases") + 2) / 3))
 part 1 "1,${third}p" &

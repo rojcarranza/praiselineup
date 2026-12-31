@@ -18,6 +18,8 @@ import PretendServer
 //                                             after PL_ORDER_FAILURES of them.
 // RandomOrders kinds                          prints the kinds of change the orders must queue
 //
+// PL_ORDER_RECORD names a file that gets everything the pretend server heard and answered (PretendServer/Record.swift).
+//
 // An order that meets a fault another task mends (Facts.known) prints that task's key, and breaks no fact by it.
 //
 // An order's steps are parted by ";". Rows are counted from 1, as the phone lists them:
@@ -41,6 +43,11 @@ let folder = FileManager.default.temporaryDirectory.appendingPathComponent("orde
 let player = Player(folder: folder)
 let words = Array(CommandLine.arguments.dropFirst())
 var isKept = true
+if let path = ProcessInfo.processInfo.environment["PL_ORDER_RECORD"], !path.isEmpty {
+    // Programs run side by side, and two that wrote one file would lose each other's orders.
+    try Data().write(to: URL(fileURLWithPath: path), options: .withoutOverwriting)
+    Server.record = Record(to: FileHandle(forWritingAtPath: path)!)
+}
 
 if words == ["kinds"] {
     for kind in PlayedKind.allCases { print(kind.rawValue) }
@@ -51,10 +58,14 @@ if words == ["kinds"] {
     for number in first..<first + count {
         var generator = Generator(seed: seed &+ number)
         let outcome = await player.play { await generator.next($0) }
+        Server.now.ended(order: "\(number) of seed \(seed)")
         queued.formUnion(outcome.queued)
         if let task = outcome.known { known[task, default: 0] += 1 }
         guard outcome.broken != nil else { continue }
+        let record = Server.record
+        Server.record = nil
         let shortest = await player.shortest(outcome)
+        Server.record = record
         print("problem: \(shortest.broken!.how): \(shortest.steps.joined(separator: " ; ")) (order \(number) of seed \(seed))")
         isKept = false
         failuresLeft -= 1
@@ -65,6 +76,7 @@ if words == ["kinds"] {
 } else {
     while let line = readLine() {
         let outcome = await player.play(line.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) })
+        Server.now.ended(order: line)
         print(outcome.refused.map { "no screen offers \"\($0)\"" } ?? outcome.broken?.how ?? outcome.known ?? "kept")
     }
 }
