@@ -58,6 +58,24 @@ final class SingerKeysUITests: UITestCase {
         XCTAssertTrue(anna.appears(within: 10), "the saved song lost Anna's key")
         XCTAssertEqual(anna.label, "Key for Anna Visser, A")
         XCTAssertEqual(element(app, "editor-singer-key-Esther de Vries").label, "Key for Esther de Vries, B♭")
+
+        // The leader corrects the name of the song's key: the rows show the keys the save will write, and Anna's old key picked again stays.
+        let songKey = element(app, "editor-key")
+        reveal(songKey, in: app)
+        songKey.tap()
+        let f = app.buttons["F"]
+        XCTAssertTrue(f.appears(within: 5), "the Key menu offers no F")
+        f.tap()
+        reveal(anna, in: app)
+        XCTAssertEqual(anna.label, "Key for Anna Visser, G")
+        XCTAssertEqual(element(app, "editor-singer-key-Esther de Vries").label, "Key for Esther de Vries, A♭")
+        shoot("after-corrected-key", app)
+        anna.tap()
+        let a = app.buttons["A"]
+        XCTAssertTrue(a.appears(within: 5), "Anna's menu offers no A")
+        a.tap()
+        XCTAssertEqual(anna.label, "Key for Anna Visser, A", "the key Anna had, picked again, did not stay")
+        shoot("after-old-key-again", app)
         app.terminate()
 
         // This Sunday is Anna's to lead. The setlist editor adds the song, still in G, and its row names Anna's key.

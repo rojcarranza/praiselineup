@@ -41,7 +41,9 @@ struct SingerKeyCorrectionTests {
     @Test func theKeyASingerHadPickedAgainAfterTheCorrectionStays() {
         var draft = SongEditorDraft(song: misnamed)
         draft.key = "G"
-        draft.setSingerKey("anna visser", to: "C")
+        let corrected = draft
+        draft.setSingerKey("Anna Visser", to: "C")
+        #expect(draft != corrected, "the editor hands on only a draft that differs")
         #expect(draft.keptSingerKeys.map(\.key) == ["C", "A"], "the editor's rows")
         #expect(draft.song(existing: misnamed, id: "grace").singerKeys.map(\.key) == ["C", "A"])
     }

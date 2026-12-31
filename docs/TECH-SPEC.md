@@ -387,8 +387,8 @@ Only the account and sync code call `APIClient`.
     When the group was made and only its load failed, Try again loads it without a second request.
   - A date's setlist goes as `PUT sundays/{id}/songs`, each song with the key, tempo and time signature it is planned with, also where they are the song's own at that moment (`LineupEntry.planned`).
     The phone keeps the three as the server sends them for the date (`SavedState.apply`), so a later change of the song in the library moves no planned date.
-    A corrected key name, one whose chords stay (`KeyCorrection.steps`), moves the key of every held date, each singer's saved key and the person's own key by the same half steps, so their chords stay too; a singer's key set in the same edit stays as set, and the editor's rows show the keys it will save.
-    A singer's key set in the same save stays as it was set (`SongEditorDraft.song(existing:id:)`).
+    A corrected key name, one whose chords stay (`KeyCorrection.steps`), moves the key of every held date, each singer's saved key and the person's own key by the same half steps, so their chords stay too.
+    A singer's key set in the same edit stays as it was set, the key they had included, and the editor's rows show the keys the save will write (`SongEditorDraft.keptSingerKeys`).
     The server holds the song's name and each date's key apart, so the phone keeps how far its name is from the server's (`SyncState.keyNameShifts`), sends a date's key as the server names it until the song's save is answered, and then sends each date's key with `PUT …/key`, which publishes nothing and asks nobody to be ready again.
     A leader's phone that reads a correction made elsewhere does the same for the dates the server has not changed, and a member's phone sends only its own person's key (`SavedState+KeyNames.swift`).
     A correction can also arrive in a group that is not open, whose waiting changes go right after: they take the name first (`Store.applyParkedChanges`).

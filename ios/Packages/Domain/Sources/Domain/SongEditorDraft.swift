@@ -45,7 +45,9 @@ public struct SongEditorDraft: Equatable, Sendable {
     /// is read once: a singer removed afterwards stays removed when the text changes again.
     private var absorbedSingerKeys: Set<String> = []
     /// The singers whose key was set in this edit, the one they had picked again included: a corrected name of the song's key leaves theirs alone.
-    private var singersSet: [SingerKey] = []
+    /// Lower-case names, as `SingerKey.isFor` matches them. Two drafts that differ only here are not equal, since the screen hands the
+    /// sitting only a draft that differs.
+    private var singersSet: Set<String> = []
     /// The key, tempo and time lines the chart text held at the last read, so each typed line is read once: a key, tempo or time picked
     /// afterwards holds while the line stays in the text, and an edited line is a new line.
     private var absorbedFieldLines: Set<String> = []
@@ -79,8 +81,8 @@ public struct SongEditorDraft: Equatable, Sendable {
 
     public static func == (a: SongEditorDraft, b: SongEditorDraft) -> Bool {
         a.text == b.text && a.title == b.title && a.writers == b.writers && a.copyright == b.copyright && a.ccli == b.ccli
-            && a.key == b.key && a.originalKey == b.originalKey && a.singerKeys == b.singerKeys && a.bpm == b.bpm && a.time == b.time && a.tags == b.tags
-            && a.headers == b.headers
+            && a.key == b.key && a.originalKey == b.originalKey && a.singerKeys == b.singerKeys && a.singersSet == b.singersSet
+            && a.bpm == b.bpm && a.time == b.time && a.tags == b.tags && a.headers == b.headers
     }
 
     // MARK: Header lines
@@ -269,10 +271,13 @@ public struct SongEditorDraft: Equatable, Sendable {
         let sung = SingerKey(name: name, key: key)
         guard !sung.name.isEmpty else { return }
         if let i = singerKeys.firstIndex(where: { $0.isFor(sung.name) }) { singerKeys[i] = sung } else { singerKeys.append(sung) }
-        singersSet.append(sung)
+        singersSet.insert(sung.name.lowercased())
     }
 
-    public mutating func removeSingerKey(_ name: String) { singerKeys.removeAll { $0.isFor(name) } }
+    public mutating func removeSingerKey(_ name: String) {
+        for sung in singerKeys where sung.isFor(name) { singersSet.remove(sung.name.lowercased()) }
+        singerKeys.removeAll { $0.isFor(name) }
+    }
 
     /// The keys a singer's key can be: the 12 major keys, or the 12 minor ones for a song in a minor key.
     public var singerKeyOptions: [String] { KeyNames.names(like: key) }
@@ -395,7 +400,7 @@ public struct SongEditorDraft: Equatable, Sendable {
             steps = KeyCorrection.steps(from: opened, to: now) ?? 0
         }
         return singerKeys.map { singer in
-            guard steps != 0, !singersSet.contains(where: { $0.isFor(singer.name) }) else { return singer.inMode(of: key) }
+            guard steps != 0, !singersSet.contains(singer.name.lowercased()) else { return singer.inMode(of: key) }
             return SingerKey(name: singer.name, key: KeyNames.corrected(singer.key, by: steps, in: key))
         }
     }
