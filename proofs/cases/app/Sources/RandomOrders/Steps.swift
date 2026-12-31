@@ -111,6 +111,9 @@ final class Order {
         let server = Server.now
         let person = phone.person
         let isHeld = phone.round != nil
+        // "Your version or theirs" is an alert over the whole app: it closes an open sheet as it comes up, and no page under it can be used
+        // until it is answered. A tapped notification still opens the other group.
+        let isAsked = phone.isSignedIn && !phone.store.conflicts.isEmpty
         switch verb {
         case "offline" where phone.isOnline && !isHeld: server.offline.insert(person)
         case "online" where !phone.isOnline: server.offline.remove(person)
@@ -127,7 +130,7 @@ final class Order {
         case "reopens": await phone.reopen()
         case "switches" where phone.isSignedIn && phone.store.groups.count > 1: await phone.switchGroup()
         case "leaves":
-            guard let g = phone.open, phone.isOnline, !isHeld else { return false }
+            guard let g = phone.open, phone.isOnline, !isHeld, !isAsked else { return false }
             await phone.leave()
             guard server.groups[g].member(person) == nil else { return false }
             facts.dropped(person, in: g)
@@ -139,7 +142,7 @@ final class Order {
             else { return false }
             await phone.join(g)
         case "signs" where rest == ["out"] || rest == ["out", "and", "erases"]:
-            guard phone.isSignedIn else { return false }
+            guard phone.isSignedIn, !isAsked else { return false }
             await phone.signOut(keepingSongs: rest.count == 1)
             facts.dropped(person)
             server.forgetReads(of: person)
@@ -158,7 +161,7 @@ final class Order {
             await phone.sync(full: false)
             // RootView closes every page then.
             phone.editor = nil
-        default: return edit(verb, rest, on: phone)
+        default: return (verb == "keeps" || !isAsked) && edit(verb, rest, on: phone)
         }
         return true
     }
