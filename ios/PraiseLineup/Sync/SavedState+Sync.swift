@@ -432,7 +432,8 @@ extension SavedState {
         var p = prefs[id] ?? SongPrefs()
         p.key = dto.viewKey.map { heldKey($0, of: id) }
         p.capo = dto.capo
-        if dto.lyricsOnly { p.lyricsOnly = true } else if p.lyricsOnly == true { p.lyricsOnly = false }
+        // A choice held here stays one when the server does not call its false chosen: a server from before `lyricsOnlyChosen` did not note it.
+        if dto.lyricsOnly || dto.lyricsOnlyChosen == true || p.lyricsOnly != nil { p.lyricsOnly = dto.lyricsOnly }
         p.size = dto.textSize
         p.fit = dto.fitOn
         p.columns = Int(dto.columns) ?? 0

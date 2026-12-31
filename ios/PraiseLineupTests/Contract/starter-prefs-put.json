@@ -23,6 +23,7 @@
   "columns" : "2",
   "fitOn" : false,
   "lyricsOnly" : false,
+  "lyricsOnlyChosen" : true,
   "practiceTempo" : 70,
   "progress" : "by-heart",
   "scrollSpeed" : 3,

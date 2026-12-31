@@ -94,6 +94,65 @@ final class NewerSettingsStayTests: SyncTestCase {
         }
     }
 
+    /// Intent: "Turning lyrics-only off on one phone reaches another phone whose view follows the person's part." A song whose view nobody chose
+    /// holds nil and follows the part; a singer's or drummer's then starts with lyrics only (docs/PRD.md section 6.1 C). Plays every order of
+    /// two changes, the first on the phone and the second on either, each read by the server at once or not until the end.
+    func testTheLastChoiceToShowOrHideChordsReachesBothPhonesAndNoOtherChangeMakesOne() async throws {
+        enum Change: String, CaseIterable { case hideChords, showChords, capo }
+        struct Step { var onIPad: Bool, change: Change, syncs: Bool }
+        let steps = [false, true].flatMap { iPad in
+            Change.allCases.flatMap { change in [true, false].map { Step(onIPad: iPad, change: change, syncs: $0) } }
+        }
+        let orders = steps.filter { !$0.onIPad }.flatMap { first in steps.map { [first, $0] } }
+        for (number, order) in orders.enumerated() {
+            let name = order.map { "\($0.onIPad ? "iPad" : "phone") \($0.change.rawValue)\($0.syncs ? ", synced" : "")" }.joined(separator: "; ")
+            try await onBothKinds("view \(number) ") { server, phone, ipad in
+                let phones = [phone, ipad]
+                var (shown, waiting): ([Bool?], [Bool?]) = ([nil, nil], [nil, nil])
+                var kept: Bool?
+                func sync(_ i: Int) async {
+                    await phones[i].1.syncNow()
+                    kept = waiting[i] ?? kept
+                    (shown[i], waiting[i]) = (kept, nil)
+                }
+                for (n, step) in order.enumerated() {
+                    let i = step.onIPad ? 1 : 0
+                    phones[i].0.update(server.song) { p in
+                        switch step.change {
+                        case .hideChords: p.lyricsOnly = true
+                        case .showChords: p.lyricsOnly = false
+                        case .capo: p.capo = n + 1
+                        }
+                    }
+                    // Choosing what the phone already shows changes nothing, so nothing goes.
+                    if step.change != .capo, shown[i] != (step.change == .hideChords) {
+                        shown[i] = step.change == .hideChords
+                        waiting[i] = shown[i]
+                    }
+                    if step.syncs { await sync(i) }
+                }
+                await sync(0)
+                await sync(1)
+                await phone.1.syncNow()
+                XCTAssertEqual(phone.0.prefs(server.song).lyricsOnly, kept, "\(server.song), the phone after \(name)")
+                XCTAssertEqual(ipad.0.prefs(server.song).lyricsOnly, kept, "\(server.song), the iPad after \(name)")
+            }
+        }
+    }
+
+    /// A server from before `lyricsOnlyChosen` leaves it out (docs/TECH-SPEC.md section 6): its false still turns off what the person had turned on,
+    /// and still says nothing to a phone where nobody chose.
+    func testAnOlderServersFalseCountsOnlyWhereThePersonHadChosen() throws {
+        let row = #"{"songID":"holy","capo":2,"lyricsOnly":false,"fitOn":true,"columns":"auto","showNotes":true}"#
+        let dto = try JSONDecoder().decode(StarterPrefDTO.self, from: Data(row.utf8))
+        for (held, wanted) in [(true, false), (false, false), (nil, nil)] as [(Bool?, Bool?)] {
+            var state = SavedState()
+            state.prefs["holy"] = SongPrefs(lyricsOnly: held)
+            state.applyPref(dto, to: "holy")
+            XCTAssertEqual(state.prefs["holy"]?.lyricsOnly, wanted, "held \(String(describing: held))")
+        }
+    }
+
     func testAPhoneThatHasNotReadTheNewerMarkAndChordsKeepsThemWhenItSavesItsCapo() async throws {
         try await onBothKinds { server, phone, ipad in
             phone.0.setProgress(.byHeart, for: server.song)
