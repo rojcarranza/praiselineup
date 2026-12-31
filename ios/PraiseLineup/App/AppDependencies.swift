@@ -17,6 +17,8 @@ struct AppDependencies {
     let libraryNav: LibraryNav
     /// Where leaving a screen that holds unsaved work is asked.
     let leaveGate: LeaveGate
+    /// The unsaved work of every page.
+    let drafts: Drafts
     let nav: AppNav
     let push: PushModel
     let calendar: CalendarSync
@@ -107,13 +109,14 @@ struct AppDependencies {
         erase.follow(store)
         AppGroupLists().follow(store)
         let leaveGate = LeaveGate()
-        account.onSignInEnds = { leaveGate.signInEnds() }
-        let facts = NavFacts(store: store, gate: leaveGate)
+        let drafts = Drafts()
+        drafts.follow(account, store, gate: leaveGate)
+        let facts = NavFacts(store: store, drafts: drafts)
         var place = AppPlace(route, facts: facts)
         if route.opensLineupEditor { place = place.after(.opened(.lineupEditor(FormGroup(store))), facts) }
         return AppDependencies(
             settings: settings, store: store, account: account, sync: sync, plus: plus, appStatus: appStatus, recentlyOpened: recentlyOpened,
-            libraryNav: LibraryNav(), leaveGate: leaveGate, nav: AppNav(place, facts: facts), push: push, calendar: calendar,
+            libraryNav: LibraryNav(), leaveGate: leaveGate, drafts: drafts, nav: AppNav(place, facts: facts), push: push, calendar: calendar,
             spotify: spotify, playback: playback, appleMusic: appleMusic, recordings: recordings, chordTimer: chordTimer, diagnostics: makeDiagnostics(),
             songLaunch: SongLaunch(
                 songID: route.songID, playing: launch.flag("playing") == true, loopSection: launch.int("loop"), ladder: launch.flag("ladder") == true,

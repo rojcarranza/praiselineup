@@ -13,6 +13,7 @@ struct SongPageSheets: ViewModifier {
     @Binding var sheet: SongSheet?
 
     @Environment(SyncEngine.self) private var sync
+    @Environment(Drafts.self) private var drafts: Drafts?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var model: SongPageModel { click.model }
@@ -68,6 +69,18 @@ struct SongPageSheets: ViewModifier {
             }, onClose: close)
     }
 
+    /// A sheet with something to type or pick shows the app's draft. The page stays under it once its song is gone, and it says why it cannot save.
+    private func onDraft<Sheet: View>(
+        _ thing: DraftKey.Thing, close: @escaping () -> Void, @ViewBuilder sheet: @escaping (_ close: @escaping () -> Void) -> Sheet
+    ) -> some View {
+        let key = store.draftKey(thing, onSong: song.id)
+        let there = model.isThere(song.id, on: context.lineupDate, in: store)
+        return LocalForm(
+            drafts: drafts, key: key, lock: there ? nil : String(localized: "This song was removed, so this can't be saved."), close: close, form: sheet
+        )
+        .id(thing)
+    }
+
     @ViewBuilder private func sheetView(_ item: SongSheet) -> some View {
         let close = {
             sheet = nil
@@ -90,9 +103,11 @@ struct SongPageSheets: ViewModifier {
                 songID: song.id, key: song.chartKey(prefs), size: Int(model.fittedSize), largest: Int(model.largestSize), lyricsOnly: context.lyricsOnly(prefs),
                 shareLineupSongID: context.fromNextDate && store.isLeader ? store.nextDateLineupSongID(song.id) : nil, onClose: close)
         case .listen(let mode, let changing):
-            ListenSheet(
-                song: song, chartKey: song.chartKey(prefs), singerKeys: song.singerKeys.map(\.key), initialMode: mode,
-                startsChanging: changing, onClose: close)
+            onDraft(.onSong(song.id, sheet: "listen"), close: close) { close in
+                ListenSheet(
+                    song: song, chartKey: song.chartKey(prefs), singerKeys: song.singerKeys.map(\.key), initialMode: mode,
+                    startsChanging: changing, onClose: close)
+            }
         case .sound:
             soundSheet(
                 song, prefs, drummer: click.settings.drums,
@@ -104,9 +119,11 @@ struct SongPageSheets: ViewModifier {
             let teamOrder = store.words.isBand ? String(localized: "The band's order") : String(localized: "The team's order")
             let timed = context.timedChart(song)
             let overRecording = SongOrder.opening(saved: song.chart, timed: timed).fromRecording
-            SongOrderSheet(
-                chart: song.chart, timed: timed, teamOrder: teamOrder, readOnly: songOrderReadOnly(song),
-                onSave: { store.saveSongOrder($0, for: song.id, openedOn: $1, overRecording: overRecording) }, onClose: close)
+            onDraft(.onSong(song.id, sheet: "order"), close: close) { close in
+                SongOrderSheet(
+                    chart: song.chart, timed: timed, teamOrder: teamOrder, readOnly: songOrderReadOnly(song),
+                    onSave: { store.saveSongOrder($0, for: song.id, openedOn: $1, overRecording: overRecording) }, onClose: close)
+            }
         case .ladder:
             SongLadderSheet(song: song, click: click, onClose: { sheet = nil })
         case .chord(let name):
@@ -148,25 +165,37 @@ struct SongPageSheets: ViewModifier {
             let shown = pick.current.map(spell.name(for:))
             let pickScope: ChartEditSession.Scope =
                 if case .add(let word) = pick, !(model.edit?.allows(.addChord, word: word) ?? false) { .me } else { model.edit?.scope ?? .me }
-            ChordPickerSheet(
-                pick: pick, shown: shown,
-                suggestions: ChartEditSession.suggestions(for: shown, songChords: (model.edit?.song ?? song).chart.chords.map(spell.name(for:))),
-                scope: pickScope,
-                onPick: {
-                    picked($0, for: pick, spell: spell)
-                    close()
-                },
-                onEditWord: pick.word.flatMap { word in (model.edit?.allows(.editWord, word: word) ?? false) ? { switchSheet(to: .word(word)) } : nil },
-                onClose: close)
+            onDraft(.inChart(song: song.id, place: pick.id), close: close) { close in
+                ChordPickerSheet(
+                    pick: pick, shown: shown,
+                    suggestions: ChartEditSession.suggestions(for: shown, songChords: (model.edit?.song ?? song).chart.chords.map(spell.name(for:))),
+                    scope: pickScope,
+                    onPick: {
+                        picked($0, for: pick, spell: spell)
+                        close()
+                    },
+                    onEditWord: pick.word.flatMap { word in
+                        guard model.edit?.allows(.editWord, word: word) == true else { return nil }
+                        return {
+                            close()
+                            switchSheet(to: .word(word))
+                        }
+                    },
+                    onClose: close)
+            }
         case .editWord(let word):
-            WordEditSheet(
-                word: word,
-                onSave: { text in
-                    model.withEdit { $0.editWord(word, to: text) }
-                    close()
-                }, onClose: close)
+            onDraft(.inChart(song: song.id, place: item.id), close: close) { close in
+                WordEditSheet(
+                    word: word,
+                    onSave: { text in
+                        model.withEdit { $0.editWord(word, to: text) }
+                        close()
+                    }, onClose: close)
+            }
         case .note(let section, let line):
-            lineNoteSheet(song, section: section, line: line, close: close)
+            onDraft(.note(song: song.id, section: section, line: line), close: close) { close in
+                lineNoteSheet(song, section: section, line: line, close: close)
+            }
         case .versions:
             VersionsSheet(
                 deviceVersions: store.revisions(of: song.id), loadServer: { await sync.serverRevisions(of: song.id) },

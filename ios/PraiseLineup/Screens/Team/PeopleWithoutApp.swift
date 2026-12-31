@@ -1,3 +1,4 @@
+import Domain
 import SwiftUI
 
 extension PersonDTO: Identifiable {}
@@ -44,12 +45,10 @@ struct PeopleWithoutAppSection: View {
                     .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("add-person")
                 }
             }
-            .plSheet(isPresented: $adding, takesTyping: true) { AddPersonSheet { adding = false } }
-            .plSheet(
-                item: $editing, detent: .large, takesTyping: true, smokeItems: Array(store.peopleWithoutApp.prefix(1))
-            ) { person in
-                EditPersonSheet(person: person) { editing = nil }
-            }
+            .plForm(isPresented: $adding, draft: store.draftKey(.form("new person")), takesTyping: true) { AddPersonSheet(done: $0) }
+            .plForm(
+                item: $editing, draft: { store.draftKey(.form("person \($0.id)")) }, detent: .large, takesTyping: true,
+                smokeItems: Array(store.peopleWithoutApp.prefix(1)), content: { EditPersonSheet(person: $0, done: $1) })
         }
     }
 }
@@ -58,11 +57,11 @@ private struct AddPersonSheet: View {
     @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     let done: () -> Void
-    @State private var name = ""
+    @Drafted("name") private var name = ""
 
     private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    var body: some View { GroupForm(store, onLost: done) { form($0) } }
+    var body: some View { GroupForm(store) { form($0) } }
 
     private func form(_ group: FormGroup) -> some View {
         PLSheetContent(title: "Add a person", onClose: done) {
@@ -93,8 +92,8 @@ private struct EditPersonSheet: View {
     @Environment(AccountModel.self) private var account
     let person: PersonDTO
     let done: () -> Void
-    @State private var name = ""
-    @State private var picked: MemberDTO?
+    @Drafted("name") private var name = ""
+    @Drafted("picked") private var picked: MemberDTO? = nil
 
     private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     /// Members nobody is linked to yet; the server allows one person per member.
@@ -103,7 +102,7 @@ private struct EditPersonSheet: View {
         return (store.account?.members ?? []).filter { !linked.contains($0.userID) }
     }
 
-    var body: some View { GroupForm(store, onLost: done) { form($0) } }
+    var body: some View { GroupForm(store) { form($0) } }
 
     private func form(_ group: FormGroup) -> some View {
         PLSheetContent(title: person.displayName, onClose: done) {
@@ -142,7 +141,7 @@ private struct EditPersonSheet: View {
             .disabled(account.busy).accessibilityIdentifier("remove-person")
         }
         .onAppear {
-            name = person.displayName
+            _name.open(person.displayName)
             account.failure = nil
         }
     }

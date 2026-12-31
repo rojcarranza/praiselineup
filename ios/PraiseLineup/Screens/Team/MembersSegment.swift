@@ -76,8 +76,8 @@ struct MembersSegment: View {
                 .id(Self.reviewList)
             }
         }
-        .plSheet(isPresented: $showingRoles, detent: .large, takesTyping: store.isLeader) {
-            PartsListSheet(readOnly: !store.isLeader, onClose: { showingRoles = false })
+        .plForm(isPresented: $showingRoles, draft: store.draftKey(.form("roles")), detent: .large, takesTyping: store.isLeader) {
+            PartsListSheet(readOnly: !store.isLeader, onClose: $0)
         }
         .plSheet(isPresented: $leaving) { LeaveGroupSheet { leaving = false } }
     }

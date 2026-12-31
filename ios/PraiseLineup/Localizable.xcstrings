@@ -2,6 +2,16 @@
   "sourceLanguage": "en",
   "strings": {
     "": {},
+    "%@ was removed, so this can't be saved. Choose another song.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is verwijderd, dus dit kan niet worden opgeslagen. Kies een ander nummer."
+          }
+        }
+      }
+    },
     "Another group is open now, so this can't be saved to %@.": {
       "localizations": {
         "nl": {
@@ -16140,66 +16150,6 @@
         }
       }
     },
-    "What you changed in the song open in Home is not saved.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wat je hebt gewijzigd in het nummer dat open is in Home, is niet bewaard."
-          }
-        }
-      }
-    },
-    "What you changed on this screen and in the song open in Home is not saved.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wat je hebt gewijzigd op dit scherm en in het nummer dat open is in Home, is niet bewaard."
-          }
-        }
-      }
-    },
-    "What you changed in the Library is not saved.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wat je hebt gewijzigd in de bibliotheek, is niet bewaard."
-          }
-        }
-      }
-    },
-    "What you changed on this screen, in the song open in Home and in the Library is not saved.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wat je hebt gewijzigd op dit scherm, in het nummer dat open is in Home en in de bibliotheek, is niet bewaard."
-          }
-        }
-      }
-    },
-    "What you changed on this screen and in the Library is not saved.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wat je hebt gewijzigd op dit scherm en in de bibliotheek, is niet bewaard."
-          }
-        }
-      }
-    },
-    "What you changed in the song open in Home and in the Library is not saved.": {
-      "localizations": {
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wat je hebt gewijzigd in het nummer dat open is in Home en in de bibliotheek, is niet bewaard."
-          }
-        }
-      }
-    },
     "What you changed on this screen is not saved.": {
       "localizations": {
         "nl": {
@@ -19615,6 +19565,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "Geluid van de stemmer"
+          }
+        }
+      }
+    },
+    "What you typed and have not saved is lost.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wat je hebt getypt en niet hebt bewaard, gaat verloren."
+          }
+        }
+      }
+    },
+    "This date was removed, so this can't be saved.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze datum is verwijderd, dus dit kan niet worden opgeslagen."
+          }
+        }
+      }
+    },
+    "This event was removed, so this can't be saved.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit evenement is verwijderd, dus dit kan niet worden opgeslagen."
+          }
+        }
+      }
+    },
+    "This song was removed, so this can't be saved.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit nummer is verwijderd, dus dit kan niet worden opgeslagen."
+          }
+        }
+      }
+    },
+    "Copy the words": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopieer de tekst"
+          }
+        }
+      }
+    },
+    "You are signed out, so this can't be saved. What you wrote is kept for when you sign in again.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je bent uitgelogd, dus dit kan niet worden opgeslagen. Wat je hebt geschreven, blijft bewaard tot je weer inlogt."
           }
         }
       }

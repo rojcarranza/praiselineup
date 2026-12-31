@@ -34,8 +34,6 @@ final class AppNav {
     func send(_ event: AppPlace.Event) {
         let last = place
         let next = last.after(event, facts)
-        // Before the place is written, so the song is never drawn as another group's.
-        if let group = next.groupOfWork(comingFrom: last, facts) { facts.openGroup(group) }
         if tab != next.tab { tab = next.tab }
         if settings != next.settings { settings = next.settings }
         if lineup != next.lineup { lineup = next.lineup }
@@ -74,8 +72,6 @@ final class AppNav {
     var hasPagesThatLeft: Bool { lineup.settled(facts) != lineup || libraryStack.count != library.routes.count || (groupPage && openGroup == nil) }
 
     func showsSong(_ id: String, from setlist: SongScreen.Setlist?) -> Bool { lineup.shows(id, from: setlist, facts) }
-    /// Whether leaving the open group would close a song page out of sight with unsaved changes.
-    var openGroupHoldsHiddenWork: Bool { facts.keepsSongWork(.home) && openSong?.origin?.group == facts.group() }
     func showsInLibrary(_ route: LibraryRoute) -> Bool { library.shows(route, facts) }
 
     /// What a page of the first tab calls to open the next one: the same value on every redraw, as `ShellActions` has it.
@@ -92,7 +88,7 @@ extension AppNav {
 }
 
 extension NavFacts {
-    init(store: Store, gate: LeaveGate) {
+    init(store: Store, drafts: Drafts) {
         self.init(
             home: { LineupHome(store) },
             group: { store.account?.church?.id },
@@ -107,8 +103,7 @@ extension NavFacts {
                 case .here, .ended: store.lineup(for: dateID).entries.contains { store.currentSongID($0.songID) == songID }
                 }
             },
-            holdsSongWork: { gate.holdsChartEdit || gate.holdsSongEditor }, keepsSongWork: { gate.keepsSongWork(in: $0) },
-            isInGroup: { id in store.groups.contains { $0.id == id } }, openGroup: { store.open(group: $0) })
+            hasDraft: { drafts.holdsWork(on: $0) }, isInGroup: { id in store.groups.contains { $0.id == id } })
     }
 }
 

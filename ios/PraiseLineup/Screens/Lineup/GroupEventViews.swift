@@ -95,8 +95,8 @@ struct GroupEventScreen: View {
         .plScreenBackground()
         .navigationTitle("Church event")
         .navigationBarTitleDisplayMode(.inline)
-        .plSheet(isPresented: $editing, detent: .large, takesTyping: true) {
-            if let event = store.churchEvent(eventID) { GroupEventFormSheet(editing: event, onClose: { editing = false }) }
+        .plForm(isPresented: $editing, draft: store.draftKey(.event(eventID)), detent: .large, takesTyping: true) { close in
+            if let event = store.churchEvent(eventID) { GroupEventFormSheet(editing: event, onClose: close) }
         }
         .confirmationDialog("Delete this event?", isPresented: $deleting, titleVisibility: .visible, presenting: store.churchEvent(eventID)) { _ in
             Button("Delete for good", role: .destructive) {
@@ -142,12 +142,12 @@ struct GroupEventFormSheet: View {
     var editing: GroupEvent?
     var onClose: () -> Void
     @Environment(Store.self) private var store
-    @State private var title: String
-    @State private var start: Date
-    @State private var hasEnd: Bool
-    @State private var end: Date
-    @State private var place: String
-    @State private var note: String
+    @Drafted private var title: String
+    @Drafted private var start: Date
+    @Drafted private var hasEnd: Bool
+    @Drafted private var end: Date
+    @Drafted private var place: String
+    @Drafted private var note: String
     /// Which words the filter held back on the last Save, so each field says so until it is changed.
     @State private var held: Set<String> = []
 
@@ -155,12 +155,12 @@ struct GroupEventFormSheet: View {
         self.editing = editing
         self.onClose = onClose
         let start = editing?.startsAt ?? Self.nextEvening()
-        _title = State(initialValue: editing?.title ?? "")
-        _start = State(initialValue: start)
-        _hasEnd = State(initialValue: editing?.endsAt != nil)
-        _end = State(initialValue: editing?.endsAt ?? start.addingTimeInterval(CalendarPlan.length))
-        _place = State(initialValue: editing?.place ?? "")
-        _note = State(initialValue: editing?.note ?? "")
+        _title = Drafted(wrappedValue: editing?.title ?? "", "title")
+        _start = Drafted(wrappedValue: start, "start")
+        _hasEnd = Drafted(wrappedValue: editing?.endsAt != nil, "hasEnd")
+        _end = Drafted(wrappedValue: editing?.endsAt ?? start.addingTimeInterval(CalendarPlan.length), "end")
+        _place = Drafted(wrappedValue: editing?.place ?? "", "place")
+        _note = Drafted(wrappedValue: editing?.note ?? "", "note")
     }
 
     /// Tomorrow at seven in the evening, in the current calendar.
@@ -168,11 +168,16 @@ struct GroupEventFormSheet: View {
         Calendar.current.nextDate(after: now, matching: DateComponents(hour: 19, minute: 0), matchingPolicy: .nextTime) ?? now.addingTimeInterval(86_400)
     }
 
+    private var removed: String? {
+        guard let editing, store.churchEvent(editing.id) == nil else { return nil }
+        return String(localized: "This event was removed, so this can't be saved.")
+    }
+
     private var endsAt: Date? { hasEnd ? end : nil }
 
     private var isValid: Bool { Store.eventIsValid(title: title, startsAt: start, endsAt: endsAt, place: place, note: note) }
 
-    var body: some View { GroupForm(store) { form($0) } }
+    var body: some View { GroupForm(store, removed: removed) { form($0) } }
 
     private func form(_ group: FormGroup) -> some View {
         PLSheetContent(title: editing == nil ? String(localized: "New church event") : String(localized: "Edit church event"), onClose: onClose) {

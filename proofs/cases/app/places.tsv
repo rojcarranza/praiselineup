@@ -122,3 +122,4 @@ settings pushToken	changes	changes	changes	goes	NotificationSettings.swift:Self.
 Diagnostics	stays	stays	stays	stays	DiagnosticsReport.swift:write(to: directory.appendingPathComponent("\(UUID( | DiagnosticsReport.swift:createDirectory(at: directory	empty: Apple's crash reports of the app, which name no person, group or song, wait here to be sent
 a shared page's own data	launch	launch	launch	goes	SharedPageWebView.swift:WKWebView( | SharedPageWebView.swift:WKWebViewConfiguration() | SharedPageWebView.swift:WKWebsiteDataStore.default	earlier builds let it stay; this one opens a page with a store that keeps nothing
 a test's folder	stays	stays	stays	stays	DataRoot.swift:createDirectory(at: folder	empty: only a launch a test starts has one
+the clipboard	stays	stays	stays	stays	SaveQuestionAlerts.swift:UIPasteboard.general.string =	empty: only what a person copies there by their own press, and iOS holds it, not the app

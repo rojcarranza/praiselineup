@@ -41,9 +41,23 @@ struct FormGroup: Equatable {
         return await request()
     }
 
+    /// Why no form can save once the server ended the sign-in.
+    static var signedOut: String {
+        String(localized: "You are signed out, so this can't be saved. What you wrote is kept for when you sign in again.")
+    }
+
+    /// Whether the form cannot save now and can later: the person is still in its group.
+    @MainActor func waits(in store: Store) -> Bool {
+        guard !isOpen(in: store) else { return false }
+        if case .ended = store.session { return true }
+        return store.groups.contains { $0.church.id == id }
+    }
+
     /// Why the form cannot save now; nil while its group is open.
     @MainActor func lock(in store: Store) -> String? {
         if isOpen(in: store) { return nil }
+        // The groups hide with the sign-in, but the person is still in them.
+        if case .ended = store.session { return Self.signedOut }
         return store.groups.contains { $0.church.id == id }
             ? String(localized: "Another group is open now, so this can't be saved to \(name).")
             : String(localized: "You are no longer in \(name), so this can't be saved.")

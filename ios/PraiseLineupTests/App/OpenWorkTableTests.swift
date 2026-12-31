@@ -15,8 +15,8 @@ import XCTest
 /// A cell says what becomes of the work today. A `.goes` is what the app does, not a ruling that it should: a change that makes the app keep
 /// that work changes the cell with it.
 ///
-/// The person's own moves to another tab or group are `AppPlaceOrdersTests`, what the gate knows of a page in a hidden tab is
-/// `HoldsUnsavedWorkTests`, and what a locked form does with its Save is `GroupFormTests`.
+/// The person's own moves to another tab or group are `AppPlaceOrdersTests`, what a page on a draft shows and asks is
+/// `DraftPageTests`, and what a locked form does with its Save is `GroupFormTests`.
 @MainActor
 final class OpenWorkTableTests: XCTestCase {
     enum Outcome {
@@ -26,7 +26,9 @@ final class OpenWorkTableTests: XCTestCase {
         case locks
         /// The work stays on screen.
         case stays
-        /// The work goes with its page, and nothing asks.
+        /// The page closes and the app keeps the work, so the page shows it when the person opens it again.
+        case kept
+        /// The work is lost, and nothing asks.
         case goes
     }
 
@@ -116,7 +118,7 @@ final class OpenWorkTableTests: XCTestCase {
     private static func outcome(of row: Row, in app: WholeApp) -> Outcome {
         if case .left = app.gate.saveQuestion.state { return .asks }
         if app.gate.isAsking { return .asks }
-        guard row.work(app) else { return .goes }
+        guard row.work(app) else { return app.drafts.held.isEmpty ? .goes : .kept }
         return ["can't be saved", "Open its group"].contains(where: app.shows) ? .locks : .stays
     }
 
@@ -140,7 +142,7 @@ final class OpenWorkTableTests: XCTestCase {
         let view = try Regex<(Substring, Substring)>(#"(?m)^\s*(?:private |fileprivate )?struct (\w+)(?:<[^>{]*>)?\s*:[^{]*\bView(?:Modifier)?\b"#)
         let named = try Regex(#"(?:Sheet|Screen|Step|Page|Form)$"#)
         let input = try Regex(
-            #"TextField\(|TextEditor\(|UITextView\(|DatePicker\(|ColorPicker\(|GroupForm\(|InviteCodeField\(|photosPicker\(|holdsUnsavedWork\(|saveQuestion\.follow"#
+            #"TextField\(|TextEditor\(|UITextView\(|DatePicker\(|ColorPicker\(|GroupForm\(|InviteCodeField\(|photosPicker\(|showsDraft\(|keepsDraft\(|@Drafted"#
         )
         var pages: Set<String> = []
         for case let file as URL in try XCTUnwrap(FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil))
@@ -173,33 +175,33 @@ extension OpenWorkTableTests {
 
     private static let groupsTab = [
         Row(
-            pages: ["NewPostSheet"], otherGroupOpens: .locks, groupIsLost: .goes, lastGroupIsLost: .goes, signInEnds: .goes, subjectIsRemoved: [:],
+            pages: ["NewPostSheet"], otherGroupOpens: .locks, groupIsLost: .locks, lastGroupIsLost: .locks, signInEnds: .locks, subjectIsRemoved: [:],
             open: { app in
                 team(app)
                 try await app.open(panel: "NewPostSheet")
                 try await app.type(typed)
             }),
         Row(
-            pages: ["RequestSongSheet"], otherGroupOpens: .locks, groupIsLost: .goes, lastGroupIsLost: .goes, signInEnds: .goes, subjectIsRemoved: [:],
+            pages: ["RequestSongSheet"], otherGroupOpens: .locks, groupIsLost: .locks, lastGroupIsLost: .locks, signInEnds: .locks, subjectIsRemoved: [:],
             open: { app in
                 team(app)
                 try await app.open(panel: "RequestSongSheet")
                 try await app.type(typed)
             }),
         Row(
-            pages: ["PartsListSheet"], otherGroupOpens: .goes, groupIsLost: .goes, lastGroupIsLost: .goes, signInEnds: .goes, subjectIsRemoved: [:],
+            pages: ["PartsListSheet"], otherGroupOpens: .locks, groupIsLost: .locks, lastGroupIsLost: .locks, signInEnds: .locks, subjectIsRemoved: [:],
             open: { app in
                 try await members(app, open: "PartsListSheet")
                 try await app.type(typed)
             }),
         Row(
-            pages: ["AddPersonSheet"], otherGroupOpens: .goes, groupIsLost: .goes, lastGroupIsLost: .goes, signInEnds: .goes, subjectIsRemoved: [:],
+            pages: ["AddPersonSheet"], otherGroupOpens: .locks, groupIsLost: .locks, lastGroupIsLost: .locks, signInEnds: .locks, subjectIsRemoved: [:],
             open: { app in
                 try await members(app, open: "AddPersonSheet")
                 try await app.type(typed)
             }),
         Row(
-            pages: ["EditPersonSheet"], otherGroupOpens: .goes, groupIsLost: .goes, lastGroupIsLost: .goes, signInEnds: .goes, subjectIsRemoved: [:],
+            pages: ["EditPersonSheet"], otherGroupOpens: .locks, groupIsLost: .locks, lastGroupIsLost: .locks, signInEnds: .locks, subjectIsRemoved: [:],
             open: { app in
                 try await members(app, open: "EditPersonSheet")
                 try await app.type(typed)
@@ -220,41 +222,41 @@ extension OpenWorkTableTests {
 
     private static let settingsTab = [
         Row(
-            pages: ["RenameGroupSheet"], otherGroupOpens: .goes, groupIsLost: .goes, lastGroupIsLost: .goes, signInEnds: .goes, subjectIsRemoved: [:],
+            pages: ["RenameGroupSheet"], otherGroupOpens: .locks, groupIsLost: .locks, lastGroupIsLost: .locks, signInEnds: .locks, subjectIsRemoved: [:],
             open: { app in
                 settings(app)
                 try await app.open(panel: "RenameGroupSheet")
                 try await app.type(typed)
             }),
         Row(
-            pages: ["HandOverSheet"], otherGroupOpens: .goes, groupIsLost: .goes, lastGroupIsLost: .goes, signInEnds: .goes, subjectIsRemoved: [:],
+            pages: ["HandOverSheet"], otherGroupOpens: .locks, groupIsLost: .locks, lastGroupIsLost: .locks, signInEnds: .locks, subjectIsRemoved: [:],
             open: { app in
                 settings(app)
                 try await app.open(panel: "HandOverSheet")
                 try await app.press("Anna Visser")
             }, work: { app in app.shows("Hand over to Anna Visser") }),
         Row(
-            pages: ["RemoveMemberSheet"], otherGroupOpens: .goes, groupIsLost: .goes, lastGroupIsLost: .goes, signInEnds: .goes, subjectIsRemoved: [:],
+            pages: ["RemoveMemberSheet"], otherGroupOpens: .locks, groupIsLost: .locks, lastGroupIsLost: .locks, signInEnds: .locks, subjectIsRemoved: [:],
             open: { app in
                 settings(app)
                 try await app.open(panel: "RemoveMemberSheet")
                 try await app.press("Anna Visser")
             }, work: { app in app.shows("Remove Anna Visser") }),
         Row(
-            pages: ["LibraryNameSheet"], otherGroupOpens: .stays, groupIsLost: .goes, lastGroupIsLost: .goes, signInEnds: .goes, subjectIsRemoved: [:],
+            pages: ["LibraryNameSheet"], otherGroupOpens: .stays, groupIsLost: .stays, lastGroupIsLost: .stays, signInEnds: .locks, subjectIsRemoved: [:],
             open: { app in
                 settings(app)
                 try await app.open(panel: "LibraryNameSheet")
                 try await app.type(typed)
             }),
         Row(
-            pages: ["ProfileNameForm"], otherGroupOpens: .goes, groupIsLost: .goes, lastGroupIsLost: .goes, signInEnds: .goes, subjectIsRemoved: [:],
+            pages: ["ProfileNameForm"], otherGroupOpens: .kept, groupIsLost: .kept, lastGroupIsLost: .kept, signInEnds: .kept, subjectIsRemoved: [:],
             open: { app in
                 settings(app, .profile)
                 try await app.type(typed)
             }),
         Row(
-            pages: ["FramePhotoSheet"], otherGroupOpens: .stays, groupIsLost: .goes, lastGroupIsLost: .goes, signInEnds: .goes, subjectIsRemoved: [:],
+            pages: ["FramePhotoSheet"], otherGroupOpens: .stays, groupIsLost: .stays, lastGroupIsLost: .stays, signInEnds: .locks, subjectIsRemoved: [:],
             open: { app in
                 settings(app, .profile)
                 try await app.open(panel: "FramePhotoSheet")
@@ -270,7 +272,7 @@ extension OpenWorkTableTests {
 
     private static let dates = [
         Row(
-            pages: ["DateFormSheet"], with: "a new date", otherGroupOpens: .locks, groupIsLost: .goes, lastGroupIsLost: .goes, signInEnds: .goes,
+            pages: ["DateFormSheet"], with: "a new date", otherGroupOpens: .locks, groupIsLost: .locks, lastGroupIsLost: .locks, signInEnds: .locks,
             subjectIsRemoved: [:],
             open: { app in
                 app.nav.send(.opened(.schedule))
@@ -278,15 +280,15 @@ extension OpenWorkTableTests {
                 try await app.type(typed)
             }),
         Row(
-            pages: ["DateFormSheet"], with: "a date it changes", otherGroupOpens: .goes, groupIsLost: .goes, lastGroupIsLost: .goes, signInEnds: .goes,
-            subjectIsRemoved: [.date: .goes],
+            pages: ["DateFormSheet"], with: "a date it changes", otherGroupOpens: .locks, groupIsLost: .locks, lastGroupIsLost: .locks, signInEnds: .locks,
+            subjectIsRemoved: [.date: .locks],
             open: { app in
                 app.nav.send(.opened(.date(WholeApp.date)))
                 try await app.open(panel: "DateFormSheet")
                 try await app.type(typed)
             }),
         Row(
-            pages: ["GroupEventFormSheet"], with: "a new event", otherGroupOpens: .locks, groupIsLost: .goes, lastGroupIsLost: .goes, signInEnds: .goes,
+            pages: ["GroupEventFormSheet"], with: "a new event", otherGroupOpens: .locks, groupIsLost: .locks, lastGroupIsLost: .locks, signInEnds: .locks,
             subjectIsRemoved: [:],
             open: { app in
                 app.nav.send(.opened(.schedule))
@@ -294,15 +296,17 @@ extension OpenWorkTableTests {
                 try await app.type(typed)
             }),
         Row(
-            pages: ["GroupEventFormSheet"], with: "an event it changes", otherGroupOpens: .goes, groupIsLost: .goes, lastGroupIsLost: .goes, signInEnds: .goes,
-            subjectIsRemoved: [.event: .goes],
+            pages: ["GroupEventFormSheet"], with: "an event it changes", otherGroupOpens: .locks, groupIsLost: .locks, lastGroupIsLost: .locks,
+            signInEnds: .locks,
+            subjectIsRemoved: [.event: .locks],
             open: { app in
                 app.nav.send(.opened(.event(WholeApp.event)))
                 try await app.open(panel: "GroupEventFormSheet")
                 try await app.type(typed)
             }),
         Row(
-            pages: ["AssignSheet", "AddRoleRow"], otherGroupOpens: .locks, groupIsLost: .goes, lastGroupIsLost: .goes, signInEnds: .goes, subjectIsRemoved: [:],
+            pages: ["AssignSheet", "AddRoleRow"], otherGroupOpens: .locks, groupIsLost: .locks, lastGroupIsLost: .locks, signInEnds: .locks,
+            subjectIsRemoved: [:],
             open: { app in
                 app.nav.send(.opened(.schedule))
                 try await app.open(panel: "AssignSheet")
@@ -310,15 +314,15 @@ extension OpenWorkTableTests {
                 try await app.type(typed)
             }),
         Row(
-            pages: ["AwayDatesSheet"], otherGroupOpens: .stays, groupIsLost: .goes, lastGroupIsLost: .goes, signInEnds: .goes, subjectIsRemoved: [:],
+            pages: ["AwayDatesSheet"], otherGroupOpens: .stays, groupIsLost: .stays, lastGroupIsLost: .stays, signInEnds: .locks, subjectIsRemoved: [:],
             open: { app in
                 app.nav.send(.opened(.schedule))
                 try await app.open(panel: "AwayDatesSheet")
                 try await app.pick(day: day)
             }, work: { app in app.datePickers.contains { Calendar.current.isDate($0.date, inSameDayAs: day) } }),
         Row(
-            pages: ["LineupSongSheet"], otherGroupOpens: .goes, groupIsLost: .goes, lastGroupIsLost: .goes, signInEnds: .goes,
-            subjectIsRemoved: [.song: .goes, .date: .stays],
+            pages: ["LineupSongSheet"], otherGroupOpens: .locks, groupIsLost: .locks, lastGroupIsLost: .locks, signInEnds: .locks,
+            subjectIsRemoved: [.song: .locks, .date: .stays],
             open: { app in
                 app.nav.send(.opened(.lineupEditor(FormGroup(app.store))))
                 try await app.open(panel: "LineupSongSheet")
@@ -337,38 +341,46 @@ extension OpenWorkTableTests {
                 try await app.type(typed, in: "John Newton")
             }),
         Row(
-            pages: ["SongEditorScreen"], with: "a new song", otherGroupOpens: .asks, groupIsLost: .stays, lastGroupIsLost: .stays, signInEnds: .goes,
+            pages: ["SongEditorScreen"], with: "a song it left with no title", otherGroupOpens: .asks, groupIsLost: .stays, lastGroupIsLost: .stays,
+            signInEnds: .kept, subjectIsRemoved: [.song: .stays],
+            open: { app in
+                library(app, .songEditor(WholeApp.song))
+                try await app.type(typed, in: "John Newton")
+                try await app.clear("Amazing Grace")
+            }),
+        Row(
+            pages: ["SongEditorScreen"], with: "a new song", otherGroupOpens: .asks, groupIsLost: .stays, lastGroupIsLost: .stays, signInEnds: .kept,
             subjectIsRemoved: [:],
             open: { app in
                 library(app, .newSong(.group(WholeApp.church)))
                 try await app.type(typed, in: "John Newton")
             }),
         Row(
-            pages: ["CombineScreen"], otherGroupOpens: .asks, groupIsLost: .goes, lastGroupIsLost: .goes, signInEnds: .goes, subjectIsRemoved: [.song: .goes],
+            pages: ["CombineScreen"], otherGroupOpens: .asks, groupIsLost: .locks, lastGroupIsLost: .locks, signInEnds: .kept,
+            subjectIsRemoved: [.song: .stays],
             open: { app in
                 library(app, .combine(.group(WholeApp.church)))
                 try await app.type(typed)
             }),
         Row(
-            pages: ["ImportReviewScreen"], otherGroupOpens: .asks, groupIsLost: .stays, lastGroupIsLost: .stays, signInEnds: .goes, subjectIsRemoved: [:],
+            pages: ["ImportReviewScreen"], otherGroupOpens: .asks, groupIsLost: .stays, lastGroupIsLost: .stays, signInEnds: .kept, subjectIsRemoved: [:],
             open: { app in
                 library(app, .importReview(read, .group(WholeApp.church)))
             }),
         Row(
-            pages: ["LookSheet"], otherGroupOpens: .stays, groupIsLost: .stays, lastGroupIsLost: .stays, signInEnds: .goes, subjectIsRemoved: [:],
+            pages: ["LookSheet"], otherGroupOpens: .stays, groupIsLost: .stays, lastGroupIsLost: .stays, signInEnds: .locks, subjectIsRemoved: [:],
             open: { app in
                 library(app)
                 try await app.open(panel: "LookSheet")
                 try await app.press("Heart")
             }, work: { app in app.isPicked("Heart") }),
         Row(
-            pages: ["SongbookPickerSheet"], otherGroupOpens: .stays, groupIsLost: .stays, lastGroupIsLost: .stays, signInEnds: .goes, subjectIsRemoved: [:],
+            pages: ["SongbookPickerSheet"], otherGroupOpens: .stays, groupIsLost: .stays, lastGroupIsLost: .stays, signInEnds: .locks, subjectIsRemoved: [:],
             open: { app in
                 library(app)
                 try await app.open(panel: "SongbookPickerSheet")
-                // The words of the search stand for the ticks, which the sheet holds beside them: a row takes a tap and no press.
-                try await app.type(typed, in: "Title, writer or key")
-            }),
+                try await app.press("Abide with Me")
+            }, work: { app in app.isPicked("Abide with Me") }),
     ]
 
     private static func library(_ app: WholeApp, _ page: LibraryRoute? = nil) {
@@ -382,24 +394,24 @@ extension OpenWorkTableTests {
     private static let listenPanel = 3
     private static let songPage = [
         Row(
-            pages: ["SongEditHost"], launch: SongLaunch(songID: WholeApp.song, edit: "all"), otherGroupOpens: .asks, groupIsLost: .goes,
-            lastGroupIsLost: .goes, signInEnds: .asks, subjectIsRemoved: [.song: .stays],
+            pages: ["SongEditHost"], launch: SongLaunch(songID: WholeApp.song, edit: "all"), otherGroupOpens: .asks, groupIsLost: .stays,
+            lastGroupIsLost: .stays, signInEnds: .asks, subjectIsRemoved: [.song: .stays],
             open: { app in
                 library(app, .song(WholeApp.song))
                 try await app.act("Edit chord")
                 try await app.press("Remove chord")
             }, work: { app in app.shows("Edit as text") && !app.shows("No changes") }),
         Row(
-            pages: ["ChordPickerSheet"], launch: SongLaunch(songID: WholeApp.song, edit: "all"), otherGroupOpens: .stays, groupIsLost: .goes,
-            lastGroupIsLost: .goes, signInEnds: .goes, subjectIsRemoved: [.song: .goes],
+            pages: ["ChordPickerSheet"], launch: SongLaunch(songID: WholeApp.song, edit: "all"), otherGroupOpens: .stays, groupIsLost: .stays,
+            lastGroupIsLost: .stays, signInEnds: .kept, subjectIsRemoved: [.song: .stays],
             open: { app in
                 library(app, .song(WholeApp.song))
                 try await app.arrive { try await app.act("Add a chord") }
                 try await app.type(typed)
             }),
         Row(
-            pages: ["WordEditSheet"], launch: SongLaunch(songID: WholeApp.song, edit: "all"), otherGroupOpens: .stays, groupIsLost: .goes,
-            lastGroupIsLost: .goes, signInEnds: .goes, subjectIsRemoved: [.song: .goes],
+            pages: ["WordEditSheet"], launch: SongLaunch(songID: WholeApp.song, edit: "all"), otherGroupOpens: .stays, groupIsLost: .stays,
+            lastGroupIsLost: .stays, signInEnds: .kept, subjectIsRemoved: [.song: .stays],
             open: { app in
                 library(app, .song(WholeApp.song))
                 try await app.arrive { try await app.act("Add a chord") }
@@ -407,21 +419,22 @@ extension OpenWorkTableTests {
                 try await app.type(typed, in: "Word")
             }),
         Row(
-            pages: ["LineNoteSheet"], otherGroupOpens: .stays, groupIsLost: .goes, lastGroupIsLost: .goes, signInEnds: .goes, subjectIsRemoved: [.song: .goes],
+            pages: ["LineNoteSheet"], otherGroupOpens: .stays, groupIsLost: .locks, lastGroupIsLost: .locks, signInEnds: .kept,
+            subjectIsRemoved: [.song: .locks],
             open: { app in
                 library(app, .song(WholeApp.song))
                 try await app.arrive { try await app.act("Add a note to this line") }
                 try await app.type(typed)
             }),
         Row(
-            pages: ["SongOrderSheet"], launch: SongLaunch(songID: WholeApp.song, sheet: "order"), otherGroupOpens: .locks, groupIsLost: .goes,
-            lastGroupIsLost: .goes, signInEnds: .goes, subjectIsRemoved: [.song: .goes],
+            pages: ["SongOrderSheet"], launch: SongLaunch(songID: WholeApp.song, sheet: "order"), otherGroupOpens: .locks, groupIsLost: .locks,
+            lastGroupIsLost: .locks, signInEnds: .kept, subjectIsRemoved: [.song: .locks],
             open: { app in
                 library(app, .song(WholeApp.song))
                 try await app.act("Move down")
             }, work: { app in app.labels.lastIndex(of: "Chorus") ?? 0 < app.labels.lastIndex(of: "Verse 1") ?? 0 }),
         Row(
-            pages: ["ListenSheet"], otherGroupOpens: .stays, groupIsLost: .goes, lastGroupIsLost: .goes, signInEnds: .goes, subjectIsRemoved: [.song: .goes],
+            pages: ["ListenSheet"], otherGroupOpens: .stays, groupIsLost: .locks, lastGroupIsLost: .locks, signInEnds: .kept, subjectIsRemoved: [.song: .locks],
             open: { app in
                 library(app, .song(WholeApp.song))
                 try await app.open(panel: "ListenSheet", listenPanel)
@@ -443,7 +456,7 @@ extension OpenWorkTableTests {
     /// Every sheet of the owner's page fares the same.
     private static func ownerRow(_ page: String, open: @escaping @MainActor (WholeApp) async throws -> Void) -> Row {
         Row(
-            pages: [page], otherGroupOpens: .stays, groupIsLost: .goes, lastGroupIsLost: .goes, signInEnds: .goes, subjectIsRemoved: [:],
+            pages: [page], otherGroupOpens: .stays, groupIsLost: .stays, lastGroupIsLost: .stays, signInEnds: .locks, subjectIsRemoved: [:],
             open: { app in
                 SyncStub.routes["GET admin/flags"] = { _ in (200, #"[{"key":"backing-band","enabled":false,"churches":[]}]"#) }
                 SyncStub.routes["GET admin/catalog/songs"] = { _ in (200, "[]") }
@@ -473,13 +486,13 @@ extension OpenWorkTableTests {
                 try await app.type(typed, in: "The Wanderers")
             }),
         Row(
-            pages: ["JoinStep", "InviteCodeField"], firstRun: .join, otherGroupOpens: .goes, groupIsLost: .goes, lastGroupIsLost: .stays, signInEnds: .stays,
+            pages: ["JoinStep", "InviteCodeField"], firstRun: .join, otherGroupOpens: .kept, groupIsLost: .kept, lastGroupIsLost: .stays, signInEnds: .stays,
             subjectIsRemoved: [:],
             open: { app in
                 try await app.type("RVS")
             }, work: { app in app.shows("RVS") }),
         Row(
-            pages: ["AddYourNameSheet"], firstRun: .join, otherGroupOpens: .goes, groupIsLost: .goes, lastGroupIsLost: .stays, signInEnds: .stays,
+            pages: ["AddYourNameSheet"], firstRun: .join, otherGroupOpens: .kept, groupIsLost: .kept, lastGroupIsLost: .stays, signInEnds: .stays,
             subjectIsRemoved: [:],
             open: { app in
                 try await app.wait("the page") { app.shows("Invite code") }

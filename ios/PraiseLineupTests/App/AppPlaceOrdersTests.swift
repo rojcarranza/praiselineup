@@ -1,5 +1,5 @@
 // `AppPlaceOrdersTests` (every order of up to four things a person, the server or the system does, from launch and from an unsaved change in
-// an open song, against the rules of one place for both layouts, with the question about unsaved work answered both ways; every order of up to
+// an open song, against the rules of one place for both layouts and what becomes of the unsaved work; every order of up to
 // four around a removed song brought back, against where the pages open on it go)
 
 import Domain
@@ -9,17 +9,18 @@ import XCTest
 
 /// Intent (issue #1261): one navigation model that "checks the open song against the setlist, renamed ids and unsaved edits on every read",
 /// with the iPhone's stack and the iPad's columns "pure projections" of it. The rules, each held after every step of every order:
-/// 1. A song that is not on the setlist it was opened from, in the group it was opened in, is open on neither layout, unless unsaved edits
-///    would be lost with it (issue #1534: also while another tab or Settings is in front, as long as the person is in that group).
+/// 1. A song that is not on the setlist it was opened from, in the group it was opened in, is open on neither layout, unless there is unsaved
+///    work on it that no other page would show (issue #1534): its setlist or its group is gone. The person who opens another group finds the
+///    work again on the song they open in the first one.
 /// 2. A song a person opened stays open, on both layouts, until they go back, open another, open a push's page or sign out, or rule 1 closes
 ///    it. One the iPad picked shows on the iPad alone.
 /// 3. Both layouts have the same pages under it.
 /// 4. Tools shows the tool last picked, until sign-out.
-/// And (issue #1549) an unsaved change in the first tab "is still there, or asked about, when another tab is in front and the person taps a
-/// push for a date, opens another group, or the first tab gets another first page":
-/// 5. A push that would close a song with unsaved edits asks first, wherever the song is, and moves nothing until it is answered.
-/// 6. A song with unsaved edits that comes back to the front has its own group open, where a save belongs. No other move opens a group.
-/// 7. Another first page has none of the pages opened over the last one, and waits for unsaved edits.
+/// And (the owner's approved ruling of December 2026: "What someone types stays when its page closes for any reason. A draft stays until they
+/// save or discard it", and "Keep the question before a person's own Discard"):
+/// 5. A push asks first exactly when unsaved work is on screen, and moves nothing until it is answered.
+/// 6. No move opens a group, and none but Discard changes and signing out ends unsaved work.
+/// 7. Another first page has none of the pages opened over the last one, and waits for unsaved work on the open song.
 @MainActor
 final class AppPlaceOrdersTests: XCTestCase {
     private enum Step: String, CaseIterable {
@@ -35,7 +36,8 @@ final class AppPlaceOrdersTests: XCTestCase {
         var bandIsOpen = false
         var isInChurch = true
         var home = LineupHome.thisSunday
-        var unsaved = false
+        /// The songs with unsaved work.
+        var unsaved: Set<String> = []
         /// Whether the first tab is in front, with nothing of Settings over its song.
         var firstTabIsUp = true
     }
@@ -49,11 +51,11 @@ final class AppPlaceOrdersTests: XCTestCase {
     }
 
     private var world = World()
-    /// The gate as the page tells it of the world's unsaved edits.
+    /// The app's drafts with the world's unsaved work, and the gate as the open page tells it of them.
+    private var drafts = Drafts()
     private var gate = LeaveGate()
     private let page = NSObject()
-    /// What the step under way did by itself: opened a group, or moved before its question was answered.
-    private var openedAGroup = false
+    /// Whether the step under way moved before its question was answered.
     private var movedUnasked = false
     private let church = UUID(uuidString: "C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A")!
     private let band = UUID(uuidString: "A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A")!
@@ -64,12 +66,7 @@ final class AppPlaceOrdersTests: XCTestCase {
         currentSongID: { $0 }, songExists: { _ in true },
         // The band's own Sunday holds neither song.
         setlistHolds: { [unowned self] song, date in date == "sun-1" && !world.bandIsOpen && world.setlist.contains(song) },
-        holdsSongWork: { [unowned self] in gate.holdsChartEdit }, keepsSongWork: { [unowned self] in gate.keepsSongWork(in: $0) },
-        isInGroup: { [unowned self] in $0 == band || world.isInChurch },
-        openGroup: { [unowned self] in
-            world.bandIsOpen = $0 == band
-            openedAGroup = true
-        })
+        hasDraft: { [unowned self] in drafts.holdsWork(on: $0) }, isInGroup: { [unowned self] in $0 == band || world.isInChurch })
 
     override func setUp() async throws {
         // One broken rule breaks thousands of orders; the first says which steps it takes.
@@ -84,7 +81,7 @@ final class AppPlaceOrdersTests: XCTestCase {
     /// Leaving the tab, losing the song, coming back and answering is four steps by itself, so these orders start in Edit chart.
     func testEveryOrderOfFourStepsFromAnUnsavedChange() {
         var expected = Expected()
-        world.unsaved = true
+        world.unsaved = ["holy"]
         let place = take(.openHoly, AppPlace(), &expected)
         walk(place, world, expected, [])
         XCTAssertEqual(orders, 25 + 25 * 25 + 25 * 25 * 25 + 25 * 25 * 25 * 25, "each order once")
@@ -95,12 +92,12 @@ final class AppPlaceOrdersTests: XCTestCase {
         for step in Step.allCases {
             var expected = expected
             world = start
-            tellGate()
-            (openedAGroup, movedUnasked) = (false, false)
+            tellGate(expected)
+            movedUnasked = false
             var next = take(step, place, &expected)
             let order = done + [step]
-            checkStep(from: start, expected, order)
-            tellGate()
+            checkStep(from: start, order)
+            tellGate(expected)
             settle(&expected)
             // Read before the root view answers, as a screen drawn in the same moment does, and after it.
             check(next, expected, order)
@@ -111,22 +108,26 @@ final class AppPlaceOrdersTests: XCTestCase {
         }
     }
 
-    /// To a new gate each time, since a walk goes back to an earlier world.
-    private func tellGate() {
-        gate = LeaveGate()
-        guard world.unsaved else { return }
-        if world.firstTabIsUp { gate.hold(.chartEdit, true, by: ObjectIdentifier(page)) } else { gate.keep(.chartEdit, in: .home, by: ObjectIdentifier(page)) }
+    /// To new ones each time, since a walk goes back to an earlier world.
+    private func tellGate(_ expected: Expected) {
+        (drafts, gate) = (Drafts(), LeaveGate())
+        for song in world.unsaved { draft(on: song).keep("an edit", as: "chart") }
+        if world.firstTabIsUp, let song = expected.song { gate.shows(draft(on: song.shown), on: ObjectIdentifier(page)) }
     }
+
+    private func draft(on song: String) -> Draft { drafts.draft(DraftKey(.chart(song: song))) }
 
     /// Rules 1 and 7, for what a step left open.
     private func settle(_ expected: inout Expected) {
-        if let song = expected.song, song.inBand != world.bandIsOpen || world.bandIsOpen || !world.setlist.contains(song.shown) {
-            let staysForWork = world.unsaved && (world.firstTabIsUp || song.inBand || world.isInChurch)
-            if !staysForWork { expected.song = nil }
+        var works: Bool { expected.song.map { world.unsaved.contains($0.shown) } == true }
+        if let song = expected.song {
+            let isInItsGroup = song.inBand == world.bandIsOpen
+            // The band's own Sunday holds neither song.
+            let isOnItsSetlist = isInItsGroup && !world.bandIsOpen && world.setlist.contains(song.shown)
+            let canOpenItsGroup = song.inBand || world.isInChurch
+            if !isOnItsSetlist, !works || (!isInItsGroup && canOpenItsGroup) { expected.song = nil }
         }
-        if expected.home != world.home, expected.song == nil || !world.unsaved {
-            (expected.song, expected.pages, expected.home) = (nil, 0, world.home)
-        }
+        if expected.home != world.home, !works { (expected.song, expected.pages, expected.home) = (nil, 0, world.home) }
     }
 
     /// One move as the app makes it, with what it asks of the store.
@@ -139,21 +140,20 @@ final class AppPlaceOrdersTests: XCTestCase {
     /// A tapped push for a date, as the root view takes it: the question first, then its group and its page.
     private func push(forBand: Bool, discards: Bool, _ place: AppPlace, _ expected: inout Expected) -> AppPlace {
         var next = place
-        let (asks, bandWasOpen) = (world.unsaved, world.bandIsOpen)
-        gate.request(closing: [.home]) { [self] in
+        let onScreen = world.firstTabIsUp ? expected.song.flatMap { world.unsaved.contains($0.shown) ? $0.shown : nil } : nil
+        let bandWasOpen = world.bandIsOpen
+        gate.request { [self] in
             if forBand { world.bandIsOpen = true }
             next = move(.pushed(.date("sun-1"), keepsSong: false), move(.tab(.lineup), next))
         }
-        if asks {
+        if let onScreen {
             movedUnasked = !gate.isAsking || next != place || world.bandIsOpen != bandWasOpen
             guard discards else {
-                if gate.asksAboutHiddenWork == [.home] { next = move(.backToSong, next) }
                 gate.keepEditing()
-                world.firstTabIsUp = true
                 return next
             }
             gate.discard()
-            world.unsaved = false
+            world.unsaved.remove(onScreen)
         }
         (expected.pages, expected.song, expected.home) = (1, nil, world.home)
         world.firstTabIsUp = true
@@ -211,13 +211,16 @@ final class AppPlaceOrdersTests: XCTestCase {
             return move(.toolSegment(.metronome))
         case .signOut:
             expected = Expected()
+            // The person's own, which takes their unsaved work with it.
+            world.unsaved = []
             defer { world.firstTabIsUp = true }
             return move(.signedOut)
         case .holyLeaves: world.setlist.remove("holy")
         case .fountLeaves: world.setlist.remove("fount")
         case .bothReturn: world.setlist = ["holy", "fount"]
-        case .editStarts: world.unsaved = true
-        case .editEnds: world.unsaved = false
+        case .editStarts:
+            if let song = expected.song { world.unsaved.insert(song.shown) }
+        case .editEnds: world.unsaved = []
         case .bandOpens: world.bandIsOpen = true
         case .churchOpens: world.bandIsOpen = !world.isInChurch
         case .churchIsLost: (world.isInChurch, world.bandIsOpen) = (false, true)
@@ -226,16 +229,12 @@ final class AppPlaceOrdersTests: XCTestCase {
         return place
     }
 
-    /// Rules 5 and 6, before the rules on what is open take away what the step left.
-    private func checkStep(from start: World, _ expected: Expected, _ order: [Step], line: UInt = #line) {
+    /// Rules 5 and 6.
+    private func checkStep(from start: World, _ order: [Step], line: UInt = #line) {
         var steps: String { order.map(\.rawValue).joined(separator: ", ") }
         if movedUnasked { XCTFail("\(steps): the push moved before its question was answered", line: line) }
-        let comesBack = world.firstTabIsUp && !start.firstTabIsUp && world.unsaved
-        if comesBack, let song = expected.song, song.inBand || world.isInChurch {
-            if song.inBand != world.bandIsOpen { XCTFail("\(steps): the unsaved song came back with another group open", line: line) }
-        } else if openedAGroup {
-            XCTFail("\(steps): a group opened by itself", line: line)
-        }
+        guard let step = order.last, step != .signOut, step != .editStarts else { return }
+        XCTAssertEqual(Set(drafts.held.compactMap(\.song)), step == .editEnds ? start.unsaved : world.unsaved, "\(steps): the unsaved work", line: line)
     }
 
     private func check(_ place: AppPlace, _ expected: Expected, _ order: [Step], line: UInt = #line) {
@@ -285,7 +284,7 @@ final class BroughtBackOrdersTests: XCTestCase {
         home: { .practice }, group: { nil }, nextDate: { "sun-1" },
         currentSongID: { [unowned self] in $0 == "new" && world.answered ? "new-on-server" : $0 },
         songExists: { [unowned self] in $0 == "removed" ? !world.deleted : true }, setlistHolds: { _, _ in false },
-        holdsSongWork: { [unowned self] in world.unsaved }, keepsSongWork: { _ in false }, isInGroup: { _ in true }, openGroup: { _ in })
+        hasDraft: { [unowned self] in $0 == "removed" && world.unsaved }, isInGroup: { _ in true })
 
     override func setUp() async throws { continueAfterFailure = false }
 

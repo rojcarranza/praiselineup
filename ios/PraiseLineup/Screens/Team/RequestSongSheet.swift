@@ -6,7 +6,7 @@ import SwiftUI
 struct RequestSongSheet: View {
     @Environment(Store.self) private var store
     let onDone: () -> Void
-    @State private var text = ""
+    @Drafted("text") private var text = ""
     @State private var held = false
     @State private var keyboardTop: CGFloat?
     @FocusState private var focused: Bool

@@ -46,8 +46,6 @@ struct LineupStack: View {
                 .navigationDestination(for: PageRoute.self) { PageView(route: $0) }
         }
         .id(home)
-        // Set here and in the Library's stack, as `PhoneShell` is drawn again on every tab switch and hands a hidden tab nothing new (issue #1492).
-        .environment(\.keptTab, shell == .phone ? .home : nil)
     }
 
     @ViewBuilder private func first(_ home: LineupHome) -> some View {

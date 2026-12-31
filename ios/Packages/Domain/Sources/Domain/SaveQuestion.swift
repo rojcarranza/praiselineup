@@ -6,16 +6,23 @@ import Observation
 /// up stays on screen with buttons that do nothing.
 @MainActor @Observable
 public final class SaveQuestion {
-    /// What a page has to save. `save` holds all it needs, since the page may be gone by the time it runs.
+    /// Unsaved work to ask about. The closures hold all they need, since the page may be gone by the time they run.
     public struct Work {
         public let message: String
         /// The song was deleted since its page opened, so Save adds it again as a new one, and `message` says so.
         public let makesNewSong: Bool
-        public let save: () -> Void
+        /// What the person typed, for them to copy where nothing can save it.
+        public let words: String
+        /// Says whether it saved. Nil when nothing can save it: `message` says why, and no Save is offered.
+        public let save: (() -> Bool)?
+        /// The work was saved or discarded: its draft goes.
+        let done: () -> Void
 
-        public init(message: String, makesNewSong: Bool = false, save: @escaping () -> Void) {
+        public init(message: String, makesNewSong: Bool = false, words: String = "", done: @escaping () -> Void = {}, save: (() -> Bool)?) {
             self.message = message
             self.makesNewSong = makesNewSong
+            self.words = words
+            self.done = done
             self.save = save
         }
     }
@@ -26,7 +33,7 @@ public final class SaveQuestion {
         case quiet
         /// An open page asks on its way out; it does what the answer says.
         case leaving(message: String, answer: (Answer) -> Void)
-        /// The pages went with the sign-in. One question for all of their work, as an iPhone can hold some in two tabs.
+        /// The pages went with the sign-in. One question for all of their work that can be saved, then one for what cannot.
         case left([Work])
     }
 
@@ -34,36 +41,31 @@ public final class SaveQuestion {
         case pageAsks(message: String, answer: (Answer) -> Void)
         /// The page no longer asks: it was answered, or it closed.
         case pageIsDone
-        /// The server ended the sign-in, and every page is about to go; empty when none holds work.
+        /// The server ended the sign-in, and every page is about to go; empty when no draft has work to ask about.
         case signInEnds([Work])
         case answered(Answer)
     }
 
     public private(set) var state = State.quiet
 
-    /// What the one question says about the work of pages that are gone. A deleted song never comes back unasked, so the words that say Save
-    /// makes a new one go before those of any other page.
-    public var leftMessage: String? {
-        guard case .left(let work) = state else { return nil }
-        return (work.first(where: \.makesNewSong) ?? work.first)?.message
+    /// The work the question is about now: what can be saved goes first, and what cannot is never lost behind another one's Save.
+    private var asked: [Work] {
+        guard case .left(let work) = state else { return [] }
+        let saved = work.filter { $0.save != nil }
+        return saved.isEmpty ? work : saved
     }
 
-    /// The open pages that can hold work, asked only once the sign-in ended.
-    @ObservationIgnored private var pages: [ObjectIdentifier: () -> Work?] = [:]
+    /// What the question says about the work of pages that are gone. A deleted song never comes back unasked, so the words that say Save
+    /// makes a new one go before those of any other page.
+    public var leftMessage: String? { (asked.first(where: \.makesNewSong) ?? asked.first)?.message }
+
+    /// What nothing can save, for the person to copy; nil while the question offers Save.
+    public var leftWords: String? {
+        guard !asked.isEmpty, asked.allSatisfy({ $0.save == nil }) else { return nil }
+        return asked.map(\.words).joined(separator: "\n\n")
+    }
 
     init() {}
-
-    /// Asks this page for the unsaved work it takes along when the sign-in ends, for as long as the page lives, also while another tab hides
-    /// it.
-    public func follow<Page: AnyObject>(_ page: Page, _ work: @escaping (Page) -> Work?) {
-        pages[ObjectIdentifier(page)] = { [weak page] in page.flatMap(work) }
-    }
-
-    func signInEnds() {
-        let work = pages.values.compactMap { $0() }
-        pages = [:]
-        handle(.signInEnds(work))
-    }
 
     /// The one place the state changes.
     public func handle(_ event: Event) {
@@ -75,14 +77,21 @@ public final class SaveQuestion {
             state = .quiet
             answer(picked)
         case (.left(let work), .answered(let picked)):
-            state = .quiet
-            if picked == .save { for one in work { one.save() } }
+            let answered = asked
+            let savable = answered.contains { $0.save != nil }
+            guard savable || picked == .discard else { break }
+            let rest = savable ? work.filter { $0.save == nil } : []
+            state = rest.isEmpty ? .quiet : .left(rest)
+            for one in answered {
+                // What a Save could not take stays in the app.
+                if picked != .save || one.save?() == true { one.done() }
+            }
         case (_, .signInEnds(let work)) where work.isEmpty: break
         case (.leaving(_, let answer), .signInEnds(let work)):
             answer(.keepEditing)
             state = .left(work)
-        case (.left(let earlier), .signInEnds(let work)): state = .left(earlier + work)
-        case (.quiet, .signInEnds(let work)): state = .left(work)
+        // The drafts asked about are held until the answer, so `work` has them again.
+        case (.left, .signInEnds(let work)), (.quiet, .signInEnds(let work)): state = .left(work)
         }
     }
 }

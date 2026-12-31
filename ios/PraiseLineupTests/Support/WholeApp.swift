@@ -20,6 +20,7 @@ final class WholeApp {
     let account: AccountModel
     let nav: AppNav
     let gate = LeaveGate()
+    let drafts = Drafts()
     let push = PushModel()
     private let window: UIWindow
     private let wasRead = ScreenReading.isOn
@@ -49,8 +50,8 @@ final class WholeApp {
         account = AccountModel(
             store: store, storage: MemorySessionStorage(token: "tok"), baseURL: URL(string: "https://pe.test")!, session: URLSession(configuration: web),
             photosDirectory: nil)
-        account.onSignInEnds = { [gate] in gate.signInEnds() }
-        nav = AppNav(facts: NavFacts(store: store, gate: gate))
+        drafts.follow(account, store, gate: gate)
+        nav = AppNav(facts: NavFacts(store: store, drafts: drafts))
         let defaults = try XCTUnwrap(UserDefaults(suiteName: defaultsName))
         let recordings = RecordingSession()
         let deps = AppDependencies(
@@ -58,7 +59,8 @@ final class WholeApp {
             sync: SyncEngine(store: store, account: account, clock: ManualClock()),
             plus: PlusModel(store: store, account: account, storefront: FakeStorefront(mode: "empty"), reportsToServer: false),
             appStatus: AppStatusModel(account: account, defaults: defaults), recentlyOpened: RecentlyOpened(defaults: defaults), libraryNav: LibraryNav(),
-            leaveGate: gate, nav: nav, push: push, calendar: CalendarSync(defaults: defaults), spotify: SpotifyAccount(storage: MemorySpotifyStorage()),
+            leaveGate: gate, drafts: drafts, nav: nav, push: push, calendar: CalendarSync(defaults: defaults),
+            spotify: SpotifyAccount(storage: MemorySpotifyStorage()),
             playback: SpotifyPlayback(session: recordings), appleMusic: AppleMusicPlayback(session: recordings), recordings: recordings,
             chordTimer: ChordTimer(), diagnostics: nil, songLaunch: launch, songEditorDemo: nil, firstRunRoute: nil, inviteCode: nil)
         let carry = PLPresentationCarry.Layer { AnyView($0.modifier(SharedObjects(deps: deps))) }
@@ -219,6 +221,16 @@ final class WholeApp {
         try await wait("the keyboard in the field") { input.isFirstResponder || input.becomeFirstResponder() }
         (input as? UIKeyInput)?.insertText(words)
         try await wait("\(words) in the field") { shows(words) }
+    }
+
+    /// Takes everything out of the field with this placeholder.
+    func clear(_ placeholder: String) async throws {
+        let fields = { [self] in inputs(in: panelsUp.last?.view ?? window).compactMap { $0 as? UITextField }.filter { $0.placeholder == placeholder } }
+        try await wait("a field to clear") { !fields().isEmpty }
+        guard let field = fields().last else { return }
+        try await wait("the keyboard in the field") { field.isFirstResponder || field.becomeFirstResponder() }
+        while field.text?.isEmpty == false { field.deleteBackward() }
+        try await rest()
     }
 }
 

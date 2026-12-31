@@ -121,22 +121,26 @@ struct ScheduleList: View {
             case .song, .schedule, .lineupEditor: EmptyView()
             }
         }
-        .plSheet(isPresented: $addingEvent, detent: .large, takesTyping: true) { GroupEventFormSheet(editing: nil, onClose: { addingEvent = false }) }
-        .plSheet(isPresented: $planning, detent: .large, takesTyping: true) {
-            DateFormSheet(editing: nil, onClose: { planning = false }, onPlanned: { planned = $0 })
+        .plForm(isPresented: $addingEvent, draft: store.draftKey(.event(nil)), detent: .large, takesTyping: true) {
+            GroupEventFormSheet(editing: nil, onClose: $0)
+        }
+        .plForm(isPresented: $planning, draft: store.draftKey(.date(nil)), detent: .large, takesTyping: true) {
+            DateFormSheet(editing: nil, onClose: $0, onPlanned: { planned = $0 })
         }
         .navigationDestination(item: $planned) { LineupEditorScreen(subject: .date($0.id)) }
-        .plSheet(isPresented: $markingAway, detent: .large) { AwayDatesSheet(onClose: { markingAway = false }) }
-        .plSheet(item: $editing, detent: .large, smokeItems: Array(store.services.prefix(1))) { service in
+        .plForm(isPresented: $markingAway, draft: DraftKey(.form("away dates")), detent: .large) { AwayDatesSheet(onClose: $0) }
+        .plForm(
+            item: $editing, draft: { store.draftKey(.roles(date: $0.id)) }, detent: .large, smokeItems: Array(store.services.prefix(1))
+        ) { service, close in
             AssignSheet(
-                service: service, onClose: { editing = nil },
+                service: service, onClose: close,
                 onRemove: {
                     store.removeService(service.id)
-                    editing = nil
+                    close()
                 }
             ) { assignments in
                 store.assign(assignments, to: service.id)
-                editing = nil
+                close()
             }
         }
         .removeServiceDialog(service: $removing)
@@ -465,7 +469,7 @@ struct AssignSheet: View {
 
     @Environment(Store.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var assignments: [String: PersonKey]
+    @Drafted private var assignments: [String: PersonKey]
     @State private var confirmingRemove: GroupDate?
 
     /// At the two largest text sizes on a phone the caption goes to the end of the list. Fixed under the list, the footer took half the
@@ -477,10 +481,10 @@ struct AssignSheet: View {
         self.onClose = onClose
         self.onRemove = onRemove
         self.onSave = onSave
-        _assignments = State(initialValue: service.assignments)
+        _assignments = Drafted(wrappedValue: service.assignments, "assignments")
     }
 
-    var body: some View { GroupForm(store) { form($0) } }
+    var body: some View { GroupForm(store, removed: store.dateLock(service.id)) { form($0) } }
 
     private func form(_ group: FormGroup) -> some View {
         PLSheetContent(title: service.longDate, onClose: onClose) {
@@ -516,7 +520,7 @@ struct AddRoleRow: View {
     let group: FormGroup
     @Environment(Store.self) private var store
     @State private var open = false
-    @State private var name = ""
+    @Drafted("name") private var name = ""
     @FocusState private var focused: Bool
 
     private var full: Bool { store.parts.count >= Store.maxRoles }
@@ -551,6 +555,7 @@ struct AddRoleRow: View {
                 Text("Every date gets this role, unassigned until you fill it.").plText(.caption, color: PLColor.textTertiary).padding(.horizontal, 12)
             }
         }
+        .onAppear { if !name.isEmpty { open = true } }
     }
 }
 

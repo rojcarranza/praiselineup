@@ -264,19 +264,32 @@ final class EndedSignInSaveTests: SyncTestCase {
 
     // MARK: Work that is not saved as the sign-in ends
 
-    /// As `AppDependencies` ties the two together.
-    private func gate(of account: AccountModel) -> LeaveGate {
+    /// The app's unsaved work, which outlives the pages these tests open and drop.
+    private var drafts = Drafts()
+
+    /// As `AppDependencies` ties them together.
+    private func gate(of account: AccountModel, _ store: Store) -> LeaveGate {
         let gate = LeaveGate()
-        account.onSignInEnds = { gate.signInEnds() }
+        drafts = Drafts()
+        drafts.follow(account, store, gate: gate)
         return gate
     }
 
-    /// The song's page with Edit chart open and one chord changed, as `SongEditHost` has the app ask about it.
-    private func editing(_ store: Store, _ gate: LeaveGate, _ id: String? = nil) -> SongPageModel {
+    /// The song's page with Edit chart open and one chord changed.
+    private func editing(_ store: Store, _ id: String? = nil) -> SongPageModel {
         let page = SongPageModel()
-        page.beginEdit(edited(store, id), in: store.account?.church?.id)
-        gate.saveQuestion.follow(page) { $0.left(in: store) }
+        page.read(drafts)
+        page.beginEdit(edited(store, id), in: store.account?.church?.id, key: store.draftKey(.chart(song: id ?? song), onSong: id ?? song))
         return page
+    }
+
+    /// The text editor with one chord retyped, whose page is gone by the time anybody asks.
+    private func typeInTheEditor(_ store: Store, _ id: String? = nil, tag: String = "") throws {
+        let typed = try retyped(store, id)
+        var sitting = SongSitting(draft: typed.draft, opened: typed.opening, typedTag: tag)
+        sitting.session = SongEditorSession(mode: .edit(id ?? song), opening: SongEditorDraft(song: typed.opening.song))
+        _ = sitting.session.handle(.changed(typed.draft))
+        drafts.draft(store.draftKey(.text(song: id ?? song), onSong: id ?? song)).keep(sitting, as: SongSitting.name, isWork: sitting.isWork)
     }
 
     private func isAsking(_ gate: LeaveGate) -> Bool { if case .left = gate.saveQuestion.state { true } else { false } }
@@ -285,8 +298,8 @@ final class EndedSignInSaveTests: SyncTestCase {
         for (picked, sent) in [(SaveQuestion.Answer.save, 1), (.discard, 0)] {
             let way = "the person picks \(picked)"
             let (store, account, engine) = await leader()
-            let gate = gate(of: account)
-            var page: SongPageModel? = editing(store, gate)
+            let gate = gate(of: account, store)
+            var page: SongPageModel? = editing(store)
             page?.leave(.done)
             await signInEnds(store, account)
             page = nil
@@ -308,15 +321,9 @@ final class EndedSignInSaveTests: SyncTestCase {
 
     func testUnsavedTextIsAskedAboutAsItsEditorGoesAndSavedWithATagNotAddedYet() async throws {
         let (store, account, engine) = await leader()
-        let gate = gate(of: account)
-        var editor: HeldDraft? = HeldDraft()
-        let typed = try retyped(store)
-        editor?.opened = typed.opening
-        editor?.draft = typed.draft
-        editor?.tag = "easter"
-        gate.saveQuestion.follow(editor!) { $0.left(in: store) }
+        let gate = gate(of: account, store)
+        try typeInTheEditor(store, tag: "easter")
         await signInEnds(store, account)
-        editor = nil
         XCTAssertTrue(isAsking(gate))
         gate.saveQuestion.handle(.answered(.save))
         assertHidden(store, "text saved after its editor went")
@@ -331,17 +338,17 @@ final class EndedSignInSaveTests: SyncTestCase {
     /// A page with nothing unsaved goes without a question, and so does one the person leaves by signing out, which takes the group off the phone.
     func testNothingIsAskedWithNothingUnsavedOrAfterSigningOut() async throws {
         let (store, account, _) = await leader()
-        let gate = gate(of: account)
+        let gate = gate(of: account, store)
         let page = SongPageModel()
+        page.read(drafts)
         page.beginEdit(
             ChartEditSession(song: try XCTUnwrap(store.song(song)), marks: [], added: [], scope: .all, base: store.songVersion(song)),
-            in: store.account?.church?.id)
-        gate.saveQuestion.follow(page) { $0.left(in: store) }
+            in: store.account?.church?.id, key: store.draftKey(.chart(song: song), onSong: song))
         await signInEnds(store, account)
         XCTAssertFalse(isAsking(gate), "nothing changed")
 
         await signInAgain(account)
-        let changed = editing(store, gate)
+        let changed = editing(store)
         await account.signOut(.keepSongs)
         XCTAssertFalse(isAsking(gate), "signed out by choice")
         withExtendedLifetime((page, changed)) {}
@@ -358,13 +365,9 @@ final class EndedSignInSaveTests: SyncTestCase {
                 XCTAssertTrue(
                     store.add(Song(id: id, title: id, artist: "Me", key: "D", time: "4/4", bpm: 90, chordPro: "{title: \(id)}\n[D]Holy"), to: .mine))
             }
-            let gate = gate(of: account)
-            let pages = [editing(store, gate, "mine-1"), editing(store, gate)]
-            let editor = HeldDraft()
-            let typed = try retyped(store, "mine-2")
-            editor.opened = typed.opening
-            editor.draft = typed.draft
-            gate.saveQuestion.follow(editor) { $0.left(in: store) }
+            let gate = gate(of: account, store)
+            let pages = [editing(store, "mine-1"), editing(store)]
+            try typeInTheEditor(store, "mine-2")
             await signInEnds(store, account)
             guard case .left(let work) = gate.saveQuestion.state else { return XCTFail("nothing is asked, \(way)") }
             XCTAssertEqual(work.count, 3, way)
@@ -372,24 +375,18 @@ final class EndedSignInSaveTests: SyncTestCase {
             for id in ["mine-1", "mine-2"] { XCTAssertEqual(store.song(id)?.chordPro.contains("[Bm]Holy"), true, "\(id), \(way)") }
             XCTAssertNil(store.song(song), "the group stays hidden, \(way)")
             XCTAssertEqual(store.state.ownSongs.map(\.id).sorted(), ["mine-1", "mine-2"], "its song is not among the person's own, \(way)")
-            withExtendedLifetime((pages, editor)) {}
+            withExtendedLifetime(pages) {}
             try? FileManager.default.removeItem(at: dir)
         }
     }
 
     // MARK: Work on a song that was deleted before the sign-in ended
 
-    /// The two pages that hold unsaved work on a song, each as the question finds it: open, with one chord changed.
+    /// The two pages that hold unsaved work on a song, each with one chord changed.
     private enum Page: CaseIterable { case editChart, songEditor }
 
-    private func holding(_ page: Page, _ store: Store, _ gate: LeaveGate, _ id: String? = nil) throws -> AnyObject {
-        if page == .editChart { return editing(store, gate, id) }
-        let editor = HeldDraft()
-        let typed = try retyped(store, id)
-        editor.opened = typed.opening
-        editor.draft = typed.draft
-        gate.saveQuestion.follow(editor) { $0.left(in: store) }
-        return editor
+    private func hold(_ page: Page, _ store: Store, _ id: String? = nil) throws {
+        if page == .editChart { _ = editing(store, id) } else { try typeInTheEditor(store, id) }
     }
 
     private let makesANewSong = "The song you opened is no longer in the library. Saving makes a new song."
@@ -402,7 +399,7 @@ final class EndedSignInSaveTests: SyncTestCase {
             for renamed in [false, true] {
                 let way = "\(page), \(renamed ? "first save answered meanwhile" : "on the server at open")"
                 let (store, account, engine) = await leader()
-                let gate = gate(of: account)
+                let gate = gate(of: account, store)
                 var (opened, held) = (song, song)
                 if renamed {
                     opened = store.newSongID(ccli: nil, title: "Evening")
@@ -410,7 +407,7 @@ final class EndedSignInSaveTests: SyncTestCase {
                     store.saveEdited(
                         Song(id: opened, title: "Evening", artist: "Anna", key: "D", time: "4/4", bpm: 72, credits: ["Public domain"], chordPro: "[D]Evening"))
                 }
-                var editor: AnyObject? = try holding(page, store, gate, opened)
+                try hold(page, store, opened)
                 if renamed {
                     SyncStub.routes["POST churches/\(church)/songs"] = { [held] in (200, storedSong(from: $0, id: held)) }
                     await engine.syncNow()
@@ -422,8 +419,6 @@ final class EndedSignInSaveTests: SyncTestCase {
                 await engine.syncNow()
                 XCTAssertNil(store.song(held), "the phone heard of the removal, \(way)")
                 await signInEnds(store, account)
-                editor = nil
-                XCTAssertNil(editor)
                 XCTAssertEqual(
                     gate.saveQuestion.leftMessage, page == .songEditor ? makesANewSong : "You changed everyone's chart and have not saved.", way)
                 gate.saveQuestion.handle(.answered(.save))
@@ -448,17 +443,15 @@ final class EndedSignInSaveTests: SyncTestCase {
             for own in [true, false] {
                 let way = "\(page), \(own ? "the person's own" : "the group's, never sent")"
                 let (store, account, engine) = await leader()
-                let gate = gate(of: account)
+                let gate = gate(of: account, store)
                 let id = try addEvening(store, own: own)
                 store.addPick = own ? .group(try XCTUnwrap(UUID(uuidString: church))) : .mine
                 let picked = store.addPick
                 store.update(id) { $0.capo = 3 }
-                var editor: AnyObject? = try holding(page, store, gate, id)
+                try hold(page, store, id)
                 if own { deletedElsewhere(id, store) } else { store.removeSong(id) }
                 XCTAssertNil(store.song(id), "it is deleted, \(way)")
                 await signInEnds(store, account)
-                editor = nil
-                XCTAssertNil(editor)
                 XCTAssertEqual(gate.saveQuestion.leftMessage, makesANewSong, way)
                 gate.saveQuestion.handle(.answered(.save))
                 XCTAssertEqual(store.state.ownSongs.map { $0.chordPro.contains("[Bm]Evening") }, own ? [true] : [], "among the person's own, \(way)")
@@ -484,10 +477,10 @@ final class EndedSignInSaveTests: SyncTestCase {
     func testAPersonsDeletedSongIsNotSavedOverTheGroupsSongOfTheSameName() async throws {
         for page in Page.allCases {
             let (store, account, _) = await leader()
-            let gate = gate(of: account)
+            let gate = gate(of: account, store)
             let id = try addEvening(store, own: true)
             store.update(id) { $0.capo = 3 }
-            let editor = try holding(page, store, gate, id)
+            try hold(page, store, id)
             deletedElsewhere(id, store)
             XCTAssertEqual(try addEvening(store, own: false), id, "the group's song has the same id, \(page)")
             await signInEnds(store, account)
@@ -496,7 +489,6 @@ final class EndedSignInSaveTests: SyncTestCase {
             XCTAssertEqual(store.state.ownSongs.map { store.prefs($0.id).capo }, [3], "with the person's settings on it, \(page)")
             await signInAgain(account)
             XCTAssertEqual(store.song(id)?.chordPro.contains("[D]Evening"), true, "the group's song is as it was, \(page)")
-            withExtendedLifetime(editor) {}
             try? FileManager.default.removeItem(at: dir)
         }
     }

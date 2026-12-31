@@ -373,10 +373,10 @@ struct SettingsScreen: View {
         .plScreenBackground()
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.large)
-        .plSheet(isPresented: $handingOver) { HandOverSheet { handingOver = false } }
-        .plSheet(isPresented: $namingLibrary, takesTyping: true) { LibraryNameSheet { namingLibrary = false } }
-        .plSheet(isPresented: $renaming, takesTyping: true) { RenameGroupSheet { renaming = false } }
-        .plSheet(isPresented: $removing) { RemoveMemberSheet { removing = false } }
+        .plForm(isPresented: $handingOver, draft: store.draftKey(.form("hand over"))) { HandOverSheet(done: $0) }
+        .plForm(isPresented: $namingLibrary, draft: DraftKey(.form("library name")), takesTyping: true) { LibraryNameSheet(onClose: $0) }
+        .plForm(isPresented: $renaming, draft: store.draftKey(.form("group name")), takesTyping: true) { RenameGroupSheet(done: $0) }
+        .plForm(isPresented: $removing, draft: store.draftKey(.form("remove someone"))) { RemoveMemberSheet(done: $0) }
         .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
         .signInSheet(signInRequest)
         .accountDeleteFailure($deleteFailure)
@@ -439,44 +439,44 @@ private struct HandOverSheet: View {
     @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     let done: () -> Void
-    @State private var picked: MemberDTO?
+    @Drafted("picked") private var picked: MemberDTO? = nil
 
     private var others: [MemberDTO] { (store.account?.members ?? []).filter { $0.userID != store.account?.user.id } }
 
-    var body: some View { GroupForm(store, onLost: done) { form($0) } }
+    var body: some View { GroupForm(store) { form($0) } }
 
     private func form(_ group: FormGroup) -> some View {
-        VStack(alignment: .leading, spacing: PLSpace.s6) {
-            Text("Hand over \(store.churchName)").plText(.title2).accessibilityAddTraits(.isHeader)
-            if others.isEmpty {
-                Text(
-                    verbatim: store.words.isBand
-                        ? String(localized: "Nobody else is in the band yet. Invite someone from Groups, then hand it over.")
-                        : String(localized: "Nobody else is in the church yet. Invite someone from Groups, then hand it over.")
-                ).plText(.callout, color: PLColor.textSecondary)
-            } else {
-                Text(
-                    verbatim: store.words.isBand
-                        ? String(localized: "They become the band's leader. You stay a leader.")
-                        : String(localized: "They become the church admin. You stay a leader.")
-                ).plText(.callout, color: PLColor.textSecondary)
-                PLListGroup(inset: false) {
-                    ForEach(others, id: \.userID) { member in
-                        PLListRow(
-                            title: member.displayName, subtitle: plRoleText(member.role.detail), accessory: picked == member ? .check : .none,
-                            action: { picked = member })
+        PLSheetContent(title: String(localized: "Hand over \(store.churchName)"), onClose: done) {
+            VStack(alignment: .leading, spacing: PLSpace.s5) {
+                if others.isEmpty {
+                    Text(
+                        verbatim: store.words.isBand
+                            ? String(localized: "Nobody else is in the band yet. Invite someone from Groups, then hand it over.")
+                            : String(localized: "Nobody else is in the church yet. Invite someone from Groups, then hand it over.")
+                    ).plText(.callout, color: PLColor.textSecondary)
+                } else {
+                    Text(
+                        verbatim: store.words.isBand
+                            ? String(localized: "They become the band's leader. You stay a leader.")
+                            : String(localized: "They become the church admin. You stay a leader.")
+                    ).plText(.callout, color: PLColor.textSecondary)
+                    PLListGroup(inset: false) {
+                        ForEach(others, id: \.userID) { member in
+                            PLListRow(
+                                title: member.displayName, subtitle: plRoleText(member.role.detail), accessory: picked == member ? .check : .none,
+                                action: { picked = member })
+                        }
                     }
                 }
+                if let failure = account.failure { Text(failure).plText(.subhead, color: PLColor.danger) }
             }
-            if let failure = account.failure { Text(failure).plText(.subhead, color: PLColor.danger) }
+        } footer: {
             PLButton(title: picked.map { String(localized: "Hand over to \($0.displayName)") } ?? String(localized: "Hand over"), size: .lg, full: true) {
                 guard let picked else { return }
                 Task { if await group.ask(in: store, { await account.handOver(to: picked) }) { done() } }
             }
             .disabled(picked == nil || account.busy)
-            Spacer(minLength: 0)
         }
-        .padding(PLSpace.s7)
         .onAppear { account.failure = nil }
     }
 }
@@ -486,11 +486,11 @@ private struct RenameGroupSheet: View {
     @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     let done: () -> Void
-    @State private var name = ""
+    @Drafted("name") private var name = ""
 
     private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    var body: some View { GroupForm(store, onLost: done) { form($0) } }
+    var body: some View { GroupForm(store) { form($0) } }
 
     private func form(_ group: FormGroup) -> some View {
         PLSheetContent(title: store.words.isBand ? String(localized: "Rename the band") : String(localized: "Rename the church"), onClose: done) {
@@ -511,7 +511,7 @@ private struct RenameGroupSheet: View {
             .accessibilityIdentifier("save-group-name")
         }
         .onAppear {
-            name = store.churchName
+            _name.open(store.churchName)
             account.failure = nil
         }
     }
@@ -522,11 +522,11 @@ private struct RemoveMemberSheet: View {
     @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     let done: () -> Void
-    @State private var picked: MemberDTO?
+    @Drafted("picked") private var picked: MemberDTO? = nil
 
     private var others: [MemberDTO] { (store.account?.members ?? []).filter { $0.userID != store.account?.user.id } }
 
-    var body: some View { GroupForm(store, onLost: done) { form($0) } }
+    var body: some View { GroupForm(store) { form($0) } }
 
     private func form(_ group: FormGroup) -> some View {
         PLSheetContent(title: "Remove someone", onClose: done) {

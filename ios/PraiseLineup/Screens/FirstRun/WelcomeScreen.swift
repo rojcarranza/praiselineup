@@ -44,7 +44,9 @@ struct WelcomeScreen: View {
         case .join(let code):
             JoinStep(
                 code: code, back: { send(.back) }, onJoined: { if let id = account.snapshot?.church?.id { send(.joined(id)) } },
-                onSignedIn: { send(.signedIn(hasGroups: $0)) })
+                onSignedIn: { send(.signedIn(hasGroups: $0)) }
+            )
+            .keepsDraft(DraftKey(.form("invite code")))
         case .create(let kind):
             if kind == .band { StartBandStep(back: { send(.back) }, send: send) } else { CreateGroupStep(back: { send(.back) }, send: send) }
         case .made(let id): MadeStep(id: id, back: { send(.back) }, send: send)
@@ -149,7 +151,9 @@ private struct StepPage<Content: View, Bottom: View>: View {
     @Environment(SignInRequest.self) private var signInRequest
     @Environment(\.authorizationController) private var authorization
     @Environment(\.sendFirstRun) private var send
+    @Environment(Drafts.self) private var drafts: Drafts?
     @State private var deleting = false
+    @State private var signingOut = false
     @State private var deleteFailure: String?
 
     /// Who is signed in, when a sign-in found no group (PLS-265): the way out of an account made by mistake.
@@ -159,11 +163,12 @@ private struct StepPage<Content: View, Bottom: View>: View {
                 .plText(.subhead, color: PLColor.textSecondary).accessibilityIdentifier("first-run-signed-in")
             HStack(spacing: 16) {
                 Button {
-                    signOutHere()
+                    if drafts?.held.isEmpty == false { signingOut = true } else { signOutHere() }
                 } label: {
                     Text("Sign out").plText(.subhead, color: PLColor.accent).frame(minHeight: PLLayout.hitMin).contentShape(Rectangle())
                 }
                 .buttonStyle(PLPressStyle()).accessibilityIdentifier("first-run-sign-out")
+                .accountExitQuestion(.signOut, isPresented: $signingOut)
                 Button {
                     deleting = true
                 } label: {
@@ -356,14 +361,15 @@ private struct JoinStep: View {
     let onJoined: () -> Void
     /// After signing in alone; true when the person already belongs to a church, so the app takes over.
     let onSignedIn: (Bool) -> Void
-    @State private var code: String
+    @Environment(\.draft) private var kept
+    @Drafted private var code: String
 
     init(code: String, back: @escaping () -> Void, onJoined: @escaping () -> Void, onSignedIn: @escaping (Bool) -> Void) {
         incoming = code
         self.back = back
         self.onJoined = onJoined
         self.onSignedIn = onSignedIn
-        _code = State(initialValue: code)
+        _code = Drafted(wrappedValue: code, "code")
     }
     @State private var ofAge = false
     /// What the code now typed opens, once looked up; both are cleared the moment the code or the sign-in changes.
@@ -419,7 +425,8 @@ private struct JoinStep: View {
             }
             .onAppear {
                 account.failure = nil
-                if incoming.isEmpty { codeFocused = true }
+                // A tapped link's code takes the place of one typed before.
+                if incoming.isEmpty { codeFocused = true } else { code = incoming }
             }
             .onChange(of: incoming) { _, link in if !link.isEmpty { code = link } }
             // The lookup runs for the code and the sign-in together, so signing in (or a failed join after it) looks the code up again.
@@ -461,7 +468,9 @@ private struct JoinStep: View {
     private func join() {
         Task {
             guard await signInRequest.signIn(account, authorization), await account.ensureName() else { return }
-            if await account.join(code: code) { onJoined() }
+            guard await account.join(code: code) else { return }
+            kept?.done()
+            onJoined()
         }
     }
 }

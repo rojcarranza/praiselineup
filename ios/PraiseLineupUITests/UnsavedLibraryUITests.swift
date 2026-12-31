@@ -1,9 +1,10 @@
 import XCTest
 
 /// Intent (issue #1552: on an iPhone, unsaved work in the Library tab "is still there, or asked about, when the person starts or joins a group
-/// from another tab or opens an invite link"): Edit chart, a song's text and Combine songs, each left unsaved under another tab, and an invite
-/// link tapped outside the app. First run takes the place of every tab, so the question is the only thing between the work and its loss. With
-/// PL_SHOTS_DIR set it photographs each question and what each answer ends on.
+/// from another tab or opens an invite link"; and the owner's ruling of December 2026: "What someone types stays when its page closes for any
+/// reason"): Edit chart, a song's text and Combine songs, each left unsaved under another tab, and an invite link tapped outside the app. First
+/// run takes the place of every tab, so nothing on the pages outlives it: the work under another tab waits unasked, and the page on screen
+/// asks. With PL_SHOTS_DIR set it photographs what each test ends on.
 final class UnsavedLibraryUITests: UITestCase {
     private let church = "C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A"
     private let churchSong = "11111111-1111-1111-1111-111111111111"
@@ -13,23 +14,22 @@ final class UnsavedLibraryUITests: UITestCase {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "an iPhone's tabs keep their pages; an iPad's sections ask as they are left")
     }
 
-    func testStartingOrJoiningAGroupAsksAboutAnUnsavedChord() {
+    func testStartingOrJoiningAGroupKeepsAnUnsavedChord() {
         let app = launch(LaunchScenario(route: "song-\(churchSong)", state: "groups=2"))
         hideAChord(in: app)
 
         startABand(in: app)
-        shoot("chord-start-a-group")
-        answer("Keep editing", about: "What you changed in the Library is not saved.", in: app, "Start a group closed the unsaved chord without a word")
-        expectTheUnsavedChord(in: app, "Keep editing did not go back to the chord")
-        shoot("chord-keep-editing")
+        backToTheLibrary(in: app)
+        expectTheUnsavedChord(in: app, "Start a group lost the unsaved chord")
+        shoot("chord-after-start-a-group")
 
         joinWithACode(in: app)
-        answer("Discard changes", about: "What you changed in the Library is not saved.", in: app, "Join closed the unsaved chord without a word")
-        XCTAssertTrue(app.staticTexts["Invite code"].appears(within: 10), "Join did not open after the answer")
-        shoot("chord-discarded")
+        backToTheLibrary(in: app)
+        expectTheUnsavedChord(in: app, "Join lost the unsaved chord")
+        shoot("chord-after-join")
     }
 
-    func testJoiningAGroupAsksAboutASongsUnsavedText() {
+    func testJoiningAGroupKeepsASongsUnsavedText() {
         let app = launch(LaunchScenario(route: "song-editor", state: "groups=2"))
         let editor = app.textViews["chart-editor"]
         XCTAssertTrue(editor.appears(within: 15), "the song editor did not open")
@@ -42,14 +42,13 @@ final class UnsavedLibraryUITests: UITestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard stayed over the tabs")
 
         joinWithACode(in: app)
-        shoot("text-join")
-        answer("Keep editing", about: "What you changed in the Library is not saved.", in: app, "Join closed the typed song without a word")
-        XCTAssertTrue(editor.appears(within: 5) && editor.isHittable, "Keep editing did not go back to the song editor")
+        backToTheLibrary(in: app)
+        XCTAssertTrue(editor.appears(within: 5) && editor.isHittable, "the song editor is no longer open")
         XCTAssertEqual(editor.value as? String, "[G]Morning has [C]broken")
-        shoot("text-keep-editing")
+        shoot("text-after-join")
     }
 
-    func testAnInviteLinkAsksAboutUnsavedCombinedSongs() throws {
+    func testAnInviteLinkAsksAboutUnsavedCombinedSongsOnScreenOnly() throws {
         // With the Songbook on: the page takes only songs that may go into Mine, which holds one.
         let app = launch(LaunchScenario(route: "combine", state: "groups=2", arguments: ["-showStarterSongs", "1"]))
         let add = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Add ' AND label CONTAINS ' from '")).firstMatch
@@ -61,36 +60,32 @@ final class UnsavedLibraryUITests: UITestCase {
         XCTAssertTrue(order.waitForNonExistence(timeout: 5), "Tools did not come to the front")
 
         try openInviteLink(in: app)
-        shoot("combine-invite-link")
-        answer("Keep editing", about: "What you changed in the Library is not saved.", in: app, "the invite link closed Combine songs without a word")
-        XCTAssertTrue(order.appears(within: 5), "Keep editing did not go back to the five sections")
-        shoot("combine-keep-editing")
+        backToTheLibrary(in: app)
+        XCTAssertTrue(order.appears(within: 5), "the invite link lost the five sections")
+        shoot("combine-after-invite-link")
 
-        // On screen this time: the same question, about this screen.
         try openInviteLink(in: app)
-        answer("Discard changes", about: "What you changed on this screen is not saved.", in: app, "the invite link did not ask again")
+        shoot("combine-asks")
+        answer("Keep editing", in: app, "the invite link closed Combine songs without a word")
+        XCTAssertTrue(order.exists, "Keep editing left the five sections")
+        try openInviteLink(in: app)
+        answer("Discard changes", in: app, "the invite link did not ask again")
         XCTAssertTrue(app.staticTexts["Invite code"].appears(within: 10), "Join did not open after the answer")
         shoot("combine-discarded")
     }
 
-    /// Both tabs hold a changed chord, and both go, so the question names both.
-    func testTheQuestionNamesBothTabsThatHoldUnsavedWork() {
+    /// Intent: "one draft for each song". The song open in Home and in the Library is one song, with one unsaved change.
+    func testASongOpenInTwoTabsHasOneUnsavedChange() {
         let app = launch(LaunchScenario(route: "date-sun-1", state: "groups=2,repro=church-songs"))
         openTheChurchsSong(in: app)
         hideAChord(in: app)
         app.tabBars.buttons["Library"].tap()
         XCTAssertTrue(app.openLibrary(church), "the church's library did not open")
         openTheChurchsSong(in: app)
-        hideAChord(in: app)
-
-        startABand(in: app)
-        shoot("both-start-a-group")
-        answer(
-            "Keep editing", about: "What you changed in the song open in Home and in the Library is not saved.", in: app,
-            "Start a group closed both unsaved chords without a word")
-        expectTheUnsavedChord(in: app, "Keep editing did not go back to the chord in Home")
-        app.tabBars.buttons["Library"].tap()
-        expectTheUnsavedChord(in: app, "the chord in the Library is gone")
+        expectTheUnsavedChord(in: app, "the Library's page of the song does not show the change made in Home")
+        shoot("both-library")
+        app.tabBars.buttons["Home"].tap()
+        expectTheUnsavedChord(in: app, "the chord in Home is gone")
     }
 
     // MARK: Steps
@@ -127,14 +122,23 @@ final class UnsavedLibraryUITests: UITestCase {
         let band = app.buttons["start-group-band"]
         XCTAssertTrue(band.appears(within: 5), line: line)
         band.tap()
-        _ = app.alerts["Discard your changes?"].appears(within: 5)
     }
 
     private func joinWithACode(in app: XCUIApplication, line: UInt = #line) {
         app.tabBars.buttons["Groups"].tap()
         XCTAssertTrue(app.buttons["groups-join"].appears(within: 5), line: line)
         app.buttons["groups-join"].tap()
-        _ = app.alerts["Discard your changes?"].appears(within: 5)
+    }
+
+    /// Goes back from first run, which opened with no question, and to the Library.
+    private func backToTheLibrary(in app: XCUIApplication, line: UInt = #line) {
+        let back = app.buttons["Back"].firstMatch
+        XCTAssertTrue(back.appears(within: 10), "first run did not open", line: line)
+        XCTAssertFalse(app.alerts["Discard your changes?"].exists, "it asked about work that waits", line: line)
+        back.tap()
+        let library = app.tabBars.buttons["Library"]
+        XCTAssertTrue(library.appears(within: 10), "Back did not go to the app", line: line)
+        library.tap()
     }
 
     /// Taps an invite link outside the app. The simulator has no association with the server's own address, so the link takes the app's scheme,
@@ -147,10 +151,10 @@ final class UnsavedLibraryUITests: UITestCase {
         _ = app.alerts["Discard your changes?"].appears(within: 5)
     }
 
-    private func answer(_ button: String, about work: String, in app: XCUIApplication, _ otherwise: String, line: UInt = #line) {
+    private func answer(_ button: String, in app: XCUIApplication, _ otherwise: String, line: UInt = #line) {
         let alert = app.alerts["Discard your changes?"]
         XCTAssertTrue(alert.exists, otherwise, line: line)
-        XCTAssertTrue(alert.staticTexts[work].exists, "the question does not say \"\(work)\"", line: line)
+        XCTAssertTrue(alert.staticTexts["What you changed on this screen is not saved."].exists, "the question does not say what goes", line: line)
         alert.buttons[button].tap()
         XCTAssertTrue(alert.waitForNonExistence(timeout: 5), line: line)
     }

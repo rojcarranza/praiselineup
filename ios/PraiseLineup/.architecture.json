@@ -525,7 +525,11 @@
         { "from": "review ready", "to": "reviewing", "why": "Review is tapped, after the question about typed work", "by": "App shell" },
         { "from": "idle", "to": "reviewing", "why": "a launch for tests opens a review with no read before it", "by": "App shell" },
         { "from": "reviewing", "to": "reviewing", "why": "the person taps Save, and the review's songs go to the library", "by": "App shell" },
-        { "from": "reviewing", "to": "idle", "why": "the review is saved, backed out of or replaced", "by": "App shell" }
+        { "from": "reviewing", "to": "idle", "why": "the review is saved, discarded, or backed out of with nothing left to save", "by": "App shell" },
+        { "from": "reviewing", "to": "review ready", "why": "the review's page goes with songs unsaved, as on Back or when the server ends the sign-in", "by": "App shell" },
+        { "from": "reading", "to": "idle", "why": "the person signs out or starts over, or somebody else signs in", "by": "App shell" },
+        { "from": "review ready", "to": "idle", "why": "the person signs out or starts over, or somebody else signs in", "by": "App shell" },
+        { "from": "reviewing", "to": "idle", "why": "the person signs out or starts over, or somebody else signs in", "by": "App shell" }
       ]
     },
     {
@@ -703,15 +707,14 @@
         { "from": "song the iPad picked", "to": "song open", "why": "the person taps its row, or Next or Previous", "by": "App shell" },
         { "from": "song open", "to": "song open", "why": "Next or Previous moves the page to another song, or the person taps another row", "by": "Song page" },
         { "from": "song open", "to": "song open", "why": "the person brings back their version of the removed song the page shows, and the page turns to the new song it was saved as", "by": "App shell" },
-        { "from": "song open", "to": "first tab", "why": "the person goes back, or taps a push for a date, which asks first about unsaved edits on it, also under another tab", "by": "App shell" },
-        { "from": "song open", "to": "first tab", "why": "the song leaves the setlist it was opened from or another group or another first page opens, with no unsaved edits on it on screen or under another tab, or the person is no longer in its group", "by": "Store" },
+        { "from": "song open", "to": "first tab", "why": "the person goes back, or taps a push for a date, which asks first about unsaved edits on screen; those out of sight stay in the app's draft", "by": "App shell" },
+        { "from": "song open", "to": "first tab", "why": "the song leaves the setlist it was opened from or another first page opens, with no unsaved edits on it; or another group opens, and unsaved edits wait in the app's draft unless the person is no longer in the song's group", "by": "Store" },
         { "from": "song the iPad picked", "to": "first tab", "why": "the song leaves the setlist, or another group opens", "by": "Store" },
         { "from": "first tab", "to": "Settings", "why": "the person taps the avatar, the name card or Settings; an open song waits under it", "by": "App shell" },
         { "from": "Settings", "to": "first tab", "why": "the person goes back on an iPhone, or picks the section on an iPad", "by": "App shell" },
         { "from": "Settings", "to": "another section", "why": "the person picks a section; an iPad closes Settings, an iPhone keeps it under the first tab", "by": "App shell" },
         { "from": "first tab", "to": "another section", "why": "the person picks Library, Tools or Groups; the pages and the song wait", "by": "App shell" },
         { "from": "another section", "to": "first tab", "why": "the person picks the first tab again, or taps a push for a date", "by": "App shell" },
-        { "from": "another section", "to": "song open", "why": "the person comes back to a song with unsaved edits, which opens its own group again", "by": "App shell" },
         { "from": "another section", "to": "first tab", "why": "the person signs out or starts over, which closes every page of every section", "by": "Account" }
       ]
     }

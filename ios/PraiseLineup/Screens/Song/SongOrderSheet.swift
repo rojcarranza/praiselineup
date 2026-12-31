@@ -16,10 +16,19 @@ struct SongOrderSheet: View {
     var onClose: () -> Void
     /// The sheet opened on the order a recording sings, not the chart's own: it is headed so until the person changes it.
     let fromRecording: Bool
-    @State private var draft: SongOrderDraft
-    /// State, since the page draws the sheet again with the newer chart when a sync brings one.
-    @State private var opened: ChordProSong
+    @Drafted private var sitting: Sitting
+    @Environment(\.plSheetLock) private var lock
     @State private var failed = false
+
+    private struct Sitting {
+        var draft: SongOrderDraft
+        /// The chart the sheet opened on, since the page draws the sheet again with the newer one when a sync brings it.
+        let opened: ChordProSong
+    }
+    private var draft: SongOrderDraft {
+        get { sitting.draft }
+        nonmutating set { sitting.draft = newValue }
+    }
 
     /// `chart` is the song's saved chart, which Back to written order and Add a section read; `timed` is the chart as the click plays it while
     /// a recording times the song, whose order the sheet opens on when it differs from the saved chart's own.
@@ -33,8 +42,9 @@ struct SongOrderSheet: View {
         self.readOnly = readOnly
         self.onSave = onSave
         self.onClose = onClose
-        _opened = State(initialValue: chart)
-        _draft = State(initialValue: SongOrderDraft(saved: opening.order, written: SongOrder.written(chart.sections)))
+        _sitting = Drafted(
+            wrappedValue: Sitting(draft: SongOrderDraft(saved: opening.order, written: SongOrder.written(chart.sections)), opened: chart), "order",
+            isWork: \.draft.changed)
     }
 
     private var editable: Bool { readOnly == nil }
@@ -81,9 +91,9 @@ struct SongOrderSheet: View {
                             message: String(localized: "The chart changed while this was open. Close and open Song order again."))
                     }
                     PLButton(title: "Save", size: .md, full: true) {
-                        if onSave(draft.order, opened) { onClose() } else { failed = true }
+                        if onSave(draft.order, sitting.opened) { onClose() } else { failed = true }
                     }
-                    .disabled(!draft.changed)
+                    .disabled(!draft.changed || lock != nil)
                     .accessibilityIdentifier("song-order-save")
                 } else if let readOnly {
                     Text(readOnly).plText(.footnote, color: PLColor.textSecondary).accessibilityIdentifier("song-order-why")

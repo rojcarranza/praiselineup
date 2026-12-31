@@ -53,7 +53,7 @@ final class BroughtBackPageTests: SyncTestCase {
         let other = songJSON.replacingOccurrences(of: song, with: otherSong).replacingOccurrences(of: "Holy", with: "Evening Hymn")
         let (store, _, engine) = await signedIn(changes: changes(songJSON, other))
         await engine.syncNow()
-        let nav = AppNav(facts: NavFacts(store: store, gate: LeaveGate()))
+        let nav = AppNav(facts: NavFacts(store: store, drafts: Drafts()))
         opened(nav, store)
         var session = ChartEditSession(song: store.song(song)!, marks: [], scope: .all, base: store.state.sync?.songVersions[song])
         session.changeChord(ChartChordTarget(anchor: InkAnchor(section: 0, line: 0, segment: 0), chord: "D", mark: nil, offset: 0), to: "A")

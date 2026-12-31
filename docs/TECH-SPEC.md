@@ -231,7 +231,7 @@ Only the account and sync code call `APIClient`.
     A song page that shows the removed song, in the Library or opened from no date, turns to the new song (`AppPlace.after`), and Edit chart left open on it goes on as an edit of the new one.
     Edit chart keeps the song and the server version it opened on: Save for everyone on a song a teammate changed meanwhile, its tempo as much as its chart, asks the same question before anything is sent (`ChartEditSession.save`, `Store.saveChart`).
     A song a teammate removed meanwhile is asked about as removed, and its page stays open while Edit chart holds a change for everyone that is not saved (`SongPageModel.song`).
-    A deleted song the server never held, a person's own or a group's not sent yet, has no version to ask about: its page stays while Edit chart holds any unsaved change, and Save, Done and Edit as text ask whether to save it as a new song, as the song editor does.
+    A deleted song the server never held, a person's own or a group's not sent yet, has no version to ask about: its page stays while there is unsaved work on the song, and Save, Done and Edit as text ask whether to save it as a new song, as the song editor does.
     Nothing is written before that answer; the new song goes to the library the old one was in, under the same id, with what the person had on it and what the edit changed (`Store.saveAsNew`).
     Once a group has left the phone, as after Sign out, Save on its song writes nothing and offers no new song: the group's words stay in the group.
     The song editor does the same: it keeps the song and the server version it opened on, and Save on a song a teammate changed since asks that question; with nothing typed it leaves theirs and sends nothing (`Store.saveFromEditor`).
@@ -328,7 +328,9 @@ Only the account and sync code call `APIClient`.
     A song change queued by someone who is no longer a leader is refused the same way; a refused song removal shows the song again in Library.
     A save a song's page makes after the sign-in ended (Edit chart, Edit as text, Song order, removing the song, the person's marks, notes, drawings and settings, the tempo for the team, a date's key, Mark ready) goes to the song's hidden group, as the person it is hidden for, and the question of whose to keep waits there too (`Store.inEndedGroup`).
     Nothing of it shows, or is sent, before the same person signs in again.
-    Edit chart and the song editor close with their group when the server ends the sign-in, so the app's root asks "Save your changes?" about what they held unsaved (`AccountModel.onSignInEnds`, `SaveQuestion`), over Welcome too and once for all of it, with Save and Discard changes; while a set plays the question waits.
+    Edit chart and the song editor close with their group when the server ends the sign-in, so the app's root asks "Save your changes?" about the unsaved drafts of the person's songs (`AccountModel.onSignInEnds`, `SaveQuestion`), over Welcome too and once for all of it, with Save and Discard changes; while a set plays or a form is up the question waits.
+    What no library can take, such as a removed song of a group the person can no longer add songs to, gets a question of its own after it: it says so and offers Copy and Discard changes, never a Save.
+    Everything else typed waits in the app unasked, for the same person to sign in again (ARCHITECTURE.md, "Unsaved work").
     The question names no song and no group, and Save keeps the change in the song's hidden group as above.
     When the song was deleted before the sign-in ended, Save does what it does on the open page: Edit chart's change to a group's song the server held waits in the question whether to bring the song back, and any other work becomes a new song in the library the old one was in (`Store.saveHeld`, `Store.saveAsNew`).
     No page is left to ask about that, so the question itself says that Save makes a new song, before the words for any other page's work (`Store.savesAsNew`, `SaveQuestion.leftMessage`).
@@ -1151,14 +1153,12 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
   `AppPlace.after(_:_:)` (`App/AppPlace.swift`) is the one function every move goes through, and the machine is listed in `ios/PraiseLineup/.architecture.json`.
   The iPhone's stack (`phonePath`) and the iPad's columns (`padColumns`) are read out of it and hold nothing themselves, so turning a large iPhone or resizing an iPad window moves nothing.
   What each section keeps when it is left, and what sends it back to its first page, is in the comment on `AppPlace`.
-  Every read checks the open song (`LineupPages.resolve`): it shows only while the setlist of the date it was opened from holds it, in the group it was opened in, by the id it goes by now, or while Edit chart or the text editor holds unsaved changes.
-  A song opened from no date, as Practice's are, and a Library song page show while a group on this phone holds the song, or while they hold unsaved changes in the same way.
-  On an iPhone those changes also count while another tab or a page is in front of them: `holdsUnsavedWork` (`Screens/HoldsUnsavedWork.swift`) tells `LeaveGate` of them, by tab (`keptTab`), until they are saved or their page is gone, so a teammate's change to a setlist closes no page with unsaved work under another tab.
-  Home's page waits with them while another of the person's groups is open, and its own group opens again when it comes back to the front (`AppPlace.groupOfWork`), since a save goes to the group that is open; it goes with a group the person is no longer in.
-  Another first page of Home (a second group joined, the last one left) waits for them too (`AppNav.lineupHome`).
-  What closes Home's page by the person's own hand asks first, over whichever tab is in front: a tapped push for a date or an event, first run opened from inside the app or by an invite link, and leaving the group the song belongs to.
-  First run takes the place of every tab, so it asks about the Library's pages as well: Edit chart, a song's text, Combine songs and an import review.
-  Those name the tabs they close (`LeaveGate.request(closing:_:)`), and Keep editing goes back to the work, Home's first when both tabs hold some; every other question is only about work on screen.
+  Every read checks the open song (`LineupPages.resolve`): it shows only while the setlist of the date it was opened from holds it, in the group it was opened in, by the id it goes by now, or while there is unsaved work on it (`Drafts`) that no other page would show.
+  A song opened from no date, as Practice's are, and a Library song page show while a group on this phone holds the song, or while there is unsaved work on it.
+  Another of the person's groups closes it even so: the words stay in the app's draft and show when the song is opened in its own group again.
+  A song of a group the person is no longer in keeps its page while there is unsaved work on it, since they cannot open it again.
+  Another first page of Home (a second group joined, the last one left) waits for unsaved work on the open song too (`AppNav.lineupHome`).
+  Leaving a page asks first when unsaved work is on screen (`LeaveGate.request(_:)`), and only then; work out of sight stays in its draft.
   A page that no longer shows is then let go (`pagesLeft`), so a song put back on the setlist opens no page by itself.
   The song the iPad fills its chart column with is not pushed on an iPhone, since nobody opened it.
   A page that makes songs (Combine, a new song, an import review) carries the library it adds to in its route.
@@ -1310,7 +1310,7 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
   A save of a song the open library does not hold goes to the group that holds it (`Store.add(_:)`, `SameSheetTests`).
   Save adds the new songs to `Store` with the writers, copyright, CCLI song number and licence as credits.
   On an iPhone the review opens over the page the Library holds, and Save closes the review alone (`AppPlace.Event.reviewClosed`): a song page under it shows again, on the song it showed, with what is unsaved in Edit chart or in Edit as text (`LibraryPagesOrdersTests`, `ImportReviewUITests`).
-  Opened from another tab whose own unsaved work the person discards, it still opens over a Library song with unsaved work, since the question was not about that one.
+  A review the person goes back from with songs unsaved, or whose page goes with the sign-in, waits again behind the same bar with what was corrected in it (`ImportRun.Event.reviewPutAway`).
   Edit as text is a page the song page pushes itself, which SwiftUI closes when the stack's path grows, so that editor shows the review instead (`PLPageOver`).
 - ChordPro files go through the ChordPro parser; the credits directives of section 9 become song fields and credits.
 - The owner's church songs are the SongSelect sheets in the `SongSelect` folder of its Worship Chords folder (193 files and 140 songs when the import was built; the church keeps adding sheets), imported this way; nothing in Worship Lineup is read (PRD Q12), and the backend's `scripts/worship-lineup-import` is not needed for them.

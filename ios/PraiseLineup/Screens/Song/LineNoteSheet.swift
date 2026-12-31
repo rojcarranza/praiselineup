@@ -18,8 +18,9 @@ struct LineNoteSheet: View {
     var onSave: (_ text: String, _ shared: Bool) -> Void
     var onDelete: () -> Void
     var onClose: () -> Void
-    @State private var text: String
-    @State private var share: Bool
+    @Drafted private var text: String
+    @Drafted private var share: Bool
+    @Environment(\.plSheetLock) private var lock
     @FocusState private var typing: Bool
 
     init(
@@ -35,8 +36,8 @@ struct LineNoteSheet: View {
         self.onSave = onSave
         self.onDelete = onDelete
         self.onClose = onClose
-        _text = State(initialValue: existing)
-        _share = State(initialValue: wasShared)
+        _text = Drafted(wrappedValue: existing, "text")
+        _share = Drafted(wrappedValue: wasShared, "share")
     }
 
     private var cleaned: String { LineNotes.cleaned(text) }
@@ -67,10 +68,10 @@ struct LineNoteSheet: View {
                 }
                 HStack(spacing: PLSpace.s3) {
                     if !existing.isEmpty {
-                        PLButton(title: "Delete", variant: .destructive, size: .md, action: onDelete).fixedSize()
+                        PLButton(title: "Delete", variant: .destructive, size: .md, action: onDelete).fixedSize().disabled(lock != nil)
                     }
                     PLButton(title: "Save", size: .md, full: true) { onSave(cleaned, share && shareTitle != nil) }
-                        .disabled(!canSave)
+                        .disabled(!canSave || lock != nil)
                         .accessibilityIdentifier("line-note-save")
                 }
             }

@@ -128,18 +128,21 @@ struct LineupEditorScreen: View {
                 change { $0.entries.append(LineupEntry(songID: id, set: set == 0 ? nil : set)) }
             }
         }
-        .plSheet(item: $editing, detent: .large, takesTyping: true, smokeItems: Array(lineup.entries.prefix(1))) { opened in
-            let id = store.currentSongID(opened.songID)
-            if let song = store.song(id) {
-                LineupSongSheet(
-                    entry: lineup.entries.first { $0.songID == id } ?? opened, song: song, lead: service.lead.flatMap(store.name(of:)),
-                    onClose: { editing = nil }
-                ) { saved in
-                    editing = nil
-                    change { l in if let i = l.entries.firstIndex(where: { $0.songID == saved.songID }) { l.entries[i] = saved } }
+        .plForm(
+            item: $editing, draft: { store.draftKey(.setlistSong($0.songID, date: service.id)) }, detent: .large, takesTyping: true,
+            smokeItems: Array(lineup.entries.prefix(1)),
+            content: { opened, close in
+                let id = store.currentSongID(opened.songID)
+                if let song = store.song(id) {
+                    LineupSongSheet(
+                        entry: lineup.entries.first { $0.songID == id } ?? opened, song: song, lead: service.lead.flatMap(store.name(of:)),
+                        onClose: close
+                    ) { saved in
+                        close()
+                        change { l in if let i = l.entries.firstIndex(where: { $0.songID == saved.songID }) { l.entries[i] = saved } }
+                    }
                 }
-            }
-        }
+            })
     }
 
     private func openAdd(set: Int) {
@@ -513,12 +516,12 @@ private struct LineupSongSheet: View {
     var onSave: (LineupEntry) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.verticalSizeClass) private var heightClass
-    @State private var key: String
-    @State private var bpm: Int
-    @State private var time: String
-    @State private var note: String
-    @State private var links: [ReferenceLink]
-    @State private var newLink = ""
+    @Drafted private var key: String
+    @Drafted private var bpm: Int
+    @Drafted private var time: String
+    @Drafted private var note: String
+    @Drafted private var links: [ReferenceLink]
+    @Drafted("newLink") private var newLink = ""
     @State private var linkRejected = false
     @State private var keysUp = false
     @State private var captionOutOfPadFooter = false
@@ -543,11 +546,11 @@ private struct LineupSongSheet: View {
         self.lead = lead
         self.onClose = onClose
         self.onSave = onSave
-        _key = State(initialValue: entry.key.map { KeyNames.inMode($0, of: song.key) } ?? song.key)
-        _bpm = State(initialValue: entry.bpm ?? song.bpm)
-        _time = State(initialValue: entry.time ?? song.time)
-        _note = State(initialValue: entry.note ?? "")
-        _links = State(initialValue: ReferenceLink.links(entry.links))
+        _key = Drafted(wrappedValue: entry.key.map { KeyNames.inMode($0, of: song.key) } ?? song.key, "key")
+        _bpm = Drafted(wrappedValue: entry.bpm ?? song.bpm, "bpm")
+        _time = Drafted(wrappedValue: entry.time ?? song.time, "time")
+        _note = Drafted(wrappedValue: entry.note ?? "", "note")
+        _links = Drafted(wrappedValue: ReferenceLink.links(entry.links), "links")
     }
 
     /// Adds what is in the link field, if it is a Spotify, Apple Music or YouTube link; anything else is refused with a message.

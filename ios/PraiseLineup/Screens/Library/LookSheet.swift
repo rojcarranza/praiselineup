@@ -6,6 +6,13 @@ enum LookTarget: Hashable, Identifiable {
     case group(UUID)
     case library(LookLibrary)
     var id: Self { self }
+
+    var draftKey: DraftKey {
+        switch self {
+        case .group(let id): DraftKey(.form("look"), in: id)
+        case .library(let library): DraftKey(.form("look of \(library)"))
+        }
+    }
 }
 
 extension LibraryEntry {
@@ -59,13 +66,13 @@ struct LookSheet: View {
 
     @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
-    @State private var draft: GroupLook
+    @Drafted private var draft: GroupLook
     @State private var pickingColor = false
 
     init(target: LookTarget, store: Store, onClose: @escaping () -> Void) {
         self.target = target
         self.onClose = onClose
-        _draft = State(initialValue: store.sheetLook(of: target))
+        _draft = Drafted(wrappedValue: store.sheetLook(of: target), "look")
     }
 
     private let columns = [GridItem(.adaptive(minimum: 48), spacing: PLSpace.s4)]

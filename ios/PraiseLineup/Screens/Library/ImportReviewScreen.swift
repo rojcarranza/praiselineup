@@ -8,24 +8,44 @@ struct ImportReviewScreen: View {
     var target: AddTarget
     var onSaved: ([Song]) -> Void
     @Environment(ImportRunHost.self) private var imports
-    @Environment(LeaveGate.self) private var gate
-    @State private var review: ImportReview
+    @Environment(\.draft) private var kept
+    @Drafted private var sitting: Sitting
     @State private var showPlus = false
-    /// Every song read off a picture opens on the check page before the review.
-    @State private var walk: PictureCheckWalk
-    /// The picture songs as the walk began: fixed, so a song the editor saves does not shift the pages after it.
-    private let checkSongs: [ImportSong]
-    /// The picture song being edited in the song editor, which saves it itself.
-    @State private var editing: ImportSong?
+    /// What was read. The app may hold the draft of an earlier import, whose songs are not these.
+    private let read: ImportReview
+
+    private struct Sitting {
+        let read: ImportReview
+        var review: ImportReview
+        /// Every song read off a picture opens on the check page before the review.
+        var walk: PictureCheckWalk
+
+        init(_ read: ImportReview) {
+            self.read = read
+            review = read
+            walk = PictureCheckWalk(songIDs: read.pictureSongs.map(\.id))
+        }
+    }
 
     init(review: ImportReview, target: AddTarget = .mine, onSaved: @escaping ([Song]) -> Void) {
         self.target = target
-        _review = State(initialValue: review)
-        checkSongs = review.pictureSongs
-        _walk = State(initialValue: PictureCheckWalk(songIDs: review.pictureSongs.map(\.id)))
+        read = review
+        _sitting = Drafted(wrappedValue: Sitting(review), "review", isWork: { !$0.review.newSongs.isEmpty })
         self.onSaved = onSaved
     }
 
+    private var review: ImportReview {
+        get { sitting.review }
+        nonmutating set { sitting.review = newValue }
+    }
+    private var walk: PictureCheckWalk {
+        get { sitting.walk }
+        nonmutating set { sitting.walk = newValue }
+    }
+    /// The picture songs as the walk began: fixed, so a song the editor saves does not shift the pages after it.
+    private var checkSongs: [ImportSong] { sitting.read.pictureSongs }
+    /// The picture song being edited in the song editor, which saves it itself.
+    private var editing: ImportSong? { walk.phase == .editing && checkSongs.indices.contains(walk.index) ? checkSongs[walk.index] : nil }
     private var newSongs: [Song] { review.newSongs }
 
     private var summary: String { review.summary }
@@ -82,19 +102,19 @@ struct ImportReviewScreen: View {
         }
         .plScreenBackground()
         .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
-        .holdsUnsavedWork(.importReview, !newSongs.isEmpty, in: gate)
+        // Songs that were read are unsaved work from the start, so the draft holds them before anything is touched.
+        .onAppear {
+            if sitting.read != read { sitting = Sitting(read) } else if kept?.isHeld != true { sitting = sitting }
+        }
         .plFullScreenCover(isPresented: Binding(get: { walk.phase != .reviewing }, set: { if !$0 { walk.skipToReview() } })) {
             NavigationStack {
                 PictureCheckScreen(
                     songs: checkSongs, walk: walk,
                     onLooksRight: { walk.looksRight() },
-                    onEdit: {
-                        walk.edit()
-                        editing = $0
-                    },
+                    onEdit: { _ in walk.edit() },
                     onSkip: { walk.skipToReview() }
                 )
-                .plFullScreenCover(item: $editing) { item in
+                .plFullScreenCover(item: Binding(get: { editing }, set: { if $0 == nil { walk.editorCancelled() } })) { item in
                     NavigationStack {
                         SongEditorScreen(
                             songID: nil, starting: item.song, target: target,
@@ -106,12 +126,10 @@ struct ImportReviewScreen: View {
                                     review.songs[i].picture = nil
                                 }
                                 walk.editorSaved()
-                                editing = nil
                             },
-                            cancelsWith: {
-                                walk.editorCancelled()
-                                editing = nil
-                            })
+                            cancelsWith: { walk.editorCancelled() }
+                        )
+                        .keepsDraft(DraftKey(.pictureSong(item.id)))
                     }
                 }
             }

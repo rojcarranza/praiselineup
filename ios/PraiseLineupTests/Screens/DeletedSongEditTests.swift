@@ -35,13 +35,16 @@ final class DeletedSongEditTests: SyncTestCase {
         return store
     }
 
-    /// The song's page with Edit chart open, as `SongClick.startEditing` opens it.
+    /// The song's page with Edit chart open, as `SongClick.startEditing` opens it, on a draft that goes with the person.
     private func editing(_ store: Store) -> SongPageModel {
         let page = SongPageModel()
+        let drafts = Drafts()
+        store.onPersonLeft = { drafts.clear() }
+        page.read(drafts)
         page.beginEdit(
             ChartEditSession(
                 song: store.song(Self.id)!, marks: store.marks(Self.id), added: store.addedChords(Self.id), scope: .all, base: store.songVersion(Self.id)),
-            in: store.account?.church?.id)
+            in: store.account?.church?.id, key: store.draftKey(.chart(song: Self.id), onSong: Self.id))
         return page
     }
 

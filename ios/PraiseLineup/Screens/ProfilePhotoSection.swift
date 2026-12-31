@@ -1,3 +1,4 @@
+import Domain
 import PhotosUI
 import SwiftUI
 
@@ -43,9 +44,9 @@ struct ProfilePhotoSection: View {
                 }
             }
         }
-        .plSheet(item: $framing, detent: .large, smokeItems: [PickedPhoto(image: UIImage(systemName: "person")!)]) { picked in
-            FramePhotoSheet(image: picked.image) { framing = nil }
-        }
+        .plForm(
+            item: $framing, draft: { DraftKey(.form("photo \($0.id)")) }, detent: .large, smokeItems: [PickedPhoto(image: UIImage(systemName: "person")!)],
+            content: { FramePhotoSheet(image: $0.image, close: $1) })
     }
 
     /// A picture picked from the library, waiting to be framed.
@@ -60,7 +61,8 @@ private struct FramePhotoSheet: View {
     let image: UIImage
     let close: () -> Void
     @Environment(AccountModel.self) private var account
-    @State private var base = ProfilePhotoCrop.Frame()
+    /// The picture is work from the start: once this closes it has to be picked again.
+    @Drafted("frame", isWork: { _ in true }) private var base = ProfilePhotoCrop.Frame()
     @GestureState private var drag: CGSize = .zero
     @GestureState private var pinch: CGFloat = 1
 
@@ -84,6 +86,7 @@ private struct FramePhotoSheet: View {
                 .disabled(account.busy)
                 .accessibilityIdentifier("use-profile-photo")
         }
+        .onAppear { base = base }
     }
 
     private var cropper: some View {

@@ -16,6 +16,13 @@ struct DateFacts: View {
     }
 }
 
+extension Store {
+    /// Why nothing can be saved to a date any more; nil while it is there.
+    func dateLock(_ id: String) -> String? {
+        if case .gone = lookup(id) { String(localized: "This date was removed, so this can't be saved.") } else { nil }
+    }
+}
+
 /// The leader's New date (screen 29) and the same form to edit a date: kind, start, place and the sets with their lengths, then
 /// who plays which part. New date goes on to the setlist editor; an edit saves and closes.
 struct DateFormSheet: View {
@@ -26,22 +33,22 @@ struct DateFormSheet: View {
     var onPlanned: ((GroupDate) -> Void)?
 
     @Environment(Store.self) private var store
-    @State private var kind: DateKind
-    @State private var start: Date
-    @State private var place: String
-    @State private var minutes: [Int]
-    @State private var assignments: [String: PersonKey]
+    @Drafted private var kind: DateKind
+    @Drafted private var start: Date
+    @Drafted private var place: String
+    @Drafted private var minutes: [Int]
+    @Drafted private var assignments: [String: PersonKey]
 
     init(editing: GroupDate?, onClose: @escaping () -> Void, onPlanned: ((GroupDate) -> Void)? = nil) {
         self.editing = editing
         self.onClose = onClose
         self.onPlanned = onPlanned
         let start = editing?.date ?? Self.nextEvening()
-        _kind = State(initialValue: editing?.kind ?? .gig)
-        _start = State(initialValue: start)
-        _place = State(initialValue: editing?.place ?? "")
-        _minutes = State(initialValue: editing.map { $0.sets.map(\.minutes) } ?? [45])
-        _assignments = State(initialValue: editing?.assignments ?? [:])
+        _kind = Drafted(wrappedValue: editing?.kind ?? .gig, "kind")
+        _start = Drafted(wrappedValue: start, "start")
+        _place = Drafted(wrappedValue: editing?.place ?? "", "place")
+        _minutes = Drafted(wrappedValue: editing.map { $0.sets.map(\.minutes) } ?? [45], "minutes")
+        _assignments = Drafted(wrappedValue: editing?.assignments ?? [:], "assignments")
     }
 
     /// The coming Friday at half past eight, which a gig usually is, in the current calendar.
@@ -70,7 +77,7 @@ struct DateFormSheet: View {
             }
     }
 
-    var body: some View { GroupForm(store) { form($0) } }
+    var body: some View { GroupForm(store, removed: editing.flatMap { store.dateLock($0.id) }) { form($0) } }
 
     private func form(_ group: FormGroup) -> some View {
         PLSheetContent(title: title, onClose: onClose) {
@@ -227,18 +234,18 @@ struct DatePageScreen: View {
         // Each date's song opens as that date's lineup plays it.
         .navigationDestination(item: $openedSong) { SongScreen(songID: $0, setlist: .date(serviceID)) }
         .plPush(isPresented: $editingSetlist) { LineupEditorScreen(subject: .date(serviceID)) }
-        .plSheet(isPresented: $editing, detent: .large, takesTyping: true) {
-            if let service { DateFormSheet(editing: service, onClose: { editing = false }) }
+        .plForm(isPresented: $editing, draft: store.draftKey(.date(serviceID)), detent: .large, takesTyping: true) { close in
+            if let service { DateFormSheet(editing: service, onClose: close) }
         }
-        .plSheet(isPresented: $assigning, detent: .large) {
+        .plForm(isPresented: $assigning, draft: store.draftKey(.roles(date: serviceID)), detent: .large) { close in
             if let service {
-                AssignSheet(service: service, onClose: { assigning = false }) {
+                AssignSheet(service: service, onClose: close) {
                     store.assign($0, to: service.id)
-                    assigning = false
+                    close()
                 }
             }
         }
-        .plSheet(isPresented: $editingParts, detent: .large, takesTyping: true) { PartsListSheet(onClose: { editingParts = false }) }
+        .plForm(isPresented: $editingParts, draft: store.draftKey(.form("roles")), detent: .large, takesTyping: true) { PartsListSheet(onClose: $0) }
         .removeServiceDialog(service: $confirmingRemove) { service in
             store.removeService(service.id)
             dismiss()
@@ -372,10 +379,10 @@ struct PartsListSheet: View {
     var readOnly = false
     var onClose: () -> Void
     @Environment(Store.self) private var store
-    @State private var parts: [String] = []
-    @State private var newPart = ""
+    @Drafted("parts") private var parts: [String] = []
+    @Drafted("newPart") private var newPart = ""
 
-    var body: some View { GroupForm(store, onLost: onClose) { form($0) } }
+    var body: some View { GroupForm(store) { form($0) } }
 
     private func form(_ group: FormGroup) -> some View {
         PLSheetContent(title: "Roles", onClose: onClose) {
@@ -416,7 +423,7 @@ struct PartsListSheet: View {
                 }.accessibilityIdentifier("save-parts")
             }
         }
-        .onAppear { parts = store.parts }
+        .onAppear { _parts.open(store.parts) }
     }
 
     private var trimmed: String { newPart.trimmingCharacters(in: .whitespacesAndNewlines) }

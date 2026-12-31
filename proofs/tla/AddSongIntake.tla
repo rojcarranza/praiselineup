@@ -396,12 +396,29 @@ ReviewSave ==
     /\ run' = NoRun
     /\ UNCHANGED <<sheet, door, target, editor>>
 
+\* The review's page goes with songs unsaved: Back, or the server ended the sign-in.  The songs
+\* wait again behind Review.  With nothing left to save the run is over.
 ReviewBack ==
-    /\ run.state = "reviewing"
-    /\ brought' = [i \in Ids |->
-          IF i \in run.ids /\ brought[i].fate = "pending" THEN [brought[i] EXCEPT !.fate = "discarded"] ELSE brought[i]]
+    /\ run.state \in {"checking", "reviewing"}
+    /\ run' = IF \E i \in run.ids : brought[i].fate = "pending" THEN [run EXCEPT !.state = "reviewReady"] ELSE NoRun
+    /\ UNCHANGED <<sheet, door, target, editor, brought>>
+
+Dropped(ids) == [i \in Ids |->
+    IF i \in ids /\ brought[i].fate = "pending" THEN [brought[i] EXCEPT !.fate = "discarded"] ELSE brought[i]]
+
+\* Another page is asked for over the review, and the person answers Discard changes.
+ReviewDiscard ==
+    /\ run.state \in {"checking", "reviewing"}
+    /\ brought' = Dropped(run.ids)
     /\ run' = NoRun
     /\ UNCHANGED <<sheet, door, target, editor>>
+
+\* The person signs out or starts over, or somebody else signs in: nothing of theirs stays.
+PersonLeaves ==
+    /\ sheet' = "closed" /\ door' = "none"
+    /\ brought' = Dropped(Ids)
+    /\ editor' = NoEditor /\ run' = NoRun
+    /\ UNCHANGED target
 
 Next ==
     \/ \E t \in Targets : OpenSheet(t) \/ PickTarget(t)
@@ -417,6 +434,7 @@ Next ==
     \/ EditorSave \/ EditorDiscard
     \/ \E i \in Ids, clear \in BOOLEAN : ReadOne(i, clear)
     \/ FinishRead \/ CancelRun \/ OpenReview \/ DismissReview \/ CheckDone \/ ReviewSave \/ ReviewBack
+    \/ ReviewDiscard \/ PersonLeaves
 
 \* The app's own steps are fair: a read that started goes on until it ends or is cancelled.
 Fairness ==
@@ -464,7 +482,7 @@ GoesWherePicked ==
     \A i \in Ids : brought[i].fate = "saved" => brought[i].savedTo = brought[i].target
 
 \* 7. Typed work is never taken away by the app: what the editor holds leaves it only by
-\*    the person's own Save or Discard, so a finished import waits behind Review.
+\*    the person's own Save or Discard, or with the person, so a finished import waits behind Review.
 TypedWorkIsKept ==
     \A i \in Ids : (brought[i].thing.as \in {"typed", "clipText", "combined"} /\ brought[i].fate = "pending")
                         => (editor.state = "holding" /\ editor.id = i)

@@ -10,6 +10,9 @@ type; paste text; open => nothing saved
 type; paste text; open; save => saved whole
 paste text; leave; save => nothing saved
 type; paste text; dismiss; save => nothing saved
+paste text; away; save => nothing saved
+paste text; away; open; save => saved whole
+paste text; away; gone; open; save => nothing saved
 write => nothing saved
 write; save => saved whole
 ORDERS

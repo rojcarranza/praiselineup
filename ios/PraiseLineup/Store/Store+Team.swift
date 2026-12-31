@@ -112,6 +112,8 @@ extension Store {
             deletedMarkup = [:]
             DeviceKeys.forgetAll(in: listenDefaults)
             onWiped?()
+            // Also for a player on their own, whom no change of session tells of.
+            onPersonLeft?()
         }
     }
 

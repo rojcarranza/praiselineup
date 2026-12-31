@@ -25,8 +25,10 @@ struct AwayDatesRow: View {
 struct AwayDatesSheet: View {
     var onClose: () -> Void
     @Environment(Store.self) private var store
-    @State private var first = AwayDatesSheet.today
-    @State private var last = AwayDatesSheet.today
+    @Environment(\.plSheetLock) private var lock
+    @Environment(\.draft) private var kept
+    @Drafted("first") private var first = AwayDatesSheet.today
+    @Drafted("last") private var last = AwayDatesSheet.today
 
     /// Noon today, so a date picker's day never slips across midnight.
     private static var today: Date { AwayRange.date(AwayRange.day(PLClock.now)) ?? PLClock.now }
@@ -70,8 +72,9 @@ struct AwayDatesSheet: View {
                 .font(PLFont.sans(500, 16, relativeTo: .body))
                 PLButton(title: "Add away days", variant: .tinted, icon: "plus", full: true) {
                     withAnimation(PLMotion.easeOutFast) { store.addAway(AwayRange(from: first, to: last)) }
+                    kept?.done()
                 }
-                .disabled(full).accessibilityIdentifier("away-add")
+                .disabled(full || lock != nil).accessibilityIdentifier("away-add")
             }
         }
     }

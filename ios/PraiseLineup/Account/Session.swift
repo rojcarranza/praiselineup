@@ -43,6 +43,9 @@ enum Session: Codable, Equatable {
         }
     }
 
+    /// The person the phone keeps things for: also one whose sign-in the server ended, until somebody else signs in.
+    var person: UUID? { if case .ended(let user) = self { user } else { user } }
+
     /// Whether a person is signed in: the one answer for the app, analytics, diagnostics and push.
     var isSignedIn: Bool { user != nil }
 

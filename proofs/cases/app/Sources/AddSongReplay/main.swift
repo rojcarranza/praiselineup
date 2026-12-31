@@ -11,7 +11,9 @@ import Foundation
 //   write                    a song is typed into the editor itself
 //   paste <page> ...         a PDF of these pages is pasted and read (SheetPage); "footer" ends the first page with the song's footer
 //   pick <file>              a file of two parts is picked and read (SecondVerse, SheetFile)
-//   open, leave, dismiss     the review is opened; it is left; it is put away unopened
+//   open, leave, dismiss     the review is opened; it is left for good; it is put away unopened
+//   away                     the review's page goes unanswered, as when the server ends the sign-in
+//   gone                     the person signs out
 //   save                     Save is tapped, also where there is no review to tap it on
 //
 // The line prints what the library holds in the end, or the step after which a rule was broken. An order that ends with "rule only" may end
@@ -54,6 +56,8 @@ final class AddSong {
         case "open": host.send(.openReview)
         case "leave": host.send(.reviewClosed)
         case "dismiss": host.send(.dismissReview)
+        case "away": host.send(.reviewPutAway)
+        case "gone": host.send(.personLeft)
         case "save": return try save()
         default: throw Broken(what: "there is no step \(step)")
         }

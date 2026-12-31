@@ -19,13 +19,18 @@ struct AccountExitQuestion: ViewModifier {
     @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     @Environment(SyncEngine.self) private var sync
+    @Environment(Drafts.self) private var drafts: Drafts?
     let exit: AccountExit
     @Binding var isPresented: Bool
 
     private var waiting: Int { store.changesToSend }
     private var songs: String { String(localized: "\(store.ownSongCount) songs of your own") }
+    /// What a person typed goes with them, also where its page is out of sight and Discard changes was never asked.
+    private var unsaved: [String] {
+        drafts?.held.isEmpty == false ? [String(localized: "What you typed and have not saved is lost.")] : []
+    }
     private var signOutMessage: String {
-        var parts: [String] = []
+        var parts = unsaved
         if waiting == 1 {
             parts.append(String(localized: "1 change is not sent yet and is lost if you sign out now."))
         } else if waiting > 1 {
@@ -40,12 +45,12 @@ struct AccountExitQuestion: ViewModifier {
         return parts.joined(separator: " ")
     }
     private var deleteMessage: String {
-        var parts = [
+        var parts = unsaved
+        parts.append(
             account.snapshot?.signedInWith == .google
                 ? String(
                     localized: "This removes you, your posts and your notes from the server. Your Google account lists PraiseLineup until you remove it there.")
-                : String(localized: "This removes you, your posts and your notes from the server and ends your Sign in with Apple link to this app.")
-        ]
+                : String(localized: "This removes you, your posts and your notes from the server and ends your Sign in with Apple link to this app."))
         parts.append(
             store.words.isBand
                 ? String(
@@ -60,7 +65,7 @@ struct AccountExitQuestion: ViewModifier {
         return parts.joined(separator: " ")
     }
     private var startOverMessage: String {
-        var parts = [String(localized: "This erases \(songs), your setlist and your settings from this \(plDeviceName) and shows Welcome.")]
+        var parts = unsaved + [String(localized: "This erases \(songs), your setlist and your settings from this \(plDeviceName) and shows Welcome.")]
         if Payments.enabled { parts.append(String(localized: "Plus comes back by itself if the App Store holds it.")) }
         return parts.joined(separator: " ")
     }

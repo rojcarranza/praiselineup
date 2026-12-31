@@ -114,7 +114,7 @@ The app is one Swift module, so the compiler does not enforce the order of its f
 
 Below all of them are four local Swift packages in `ios/Packages/` (step two and issue #1262): `Domain` (the models and rules; uses ChordKit and PracticeAudio), `ChordKit` (ChordPro, chords, timing, song tags and the anchors of a chart), `ChordDiagrams` (guitar, ukulele and piano shapes; uses ChordKit) and `PracticeAudio` (click, pad, tuner and the backing band; uses ChordKit).
 Each is built in Swift 6 language mode for iOS 27 and macOS 27 and uses nothing of the app, which the compiler enforces; what the app reads from a package is `public`.
-`Domain`'s parts that needed a UI framework sit in the folder that draws them: `holdsUnsavedWork` (`Screens/HoldsUnsavedWork.swift`), the ink's PencilKit drawing (`Screens/Song/InkDrawing.swift`), the profile photo crop (`Account/ProfilePhotoCrop.swift`) and the launch's data root, which reads the app's build settings (`Account/LaunchDataRoot.swift`).
+`Domain`'s parts that needed a UI framework sit in the folder that draws them: the pages and forms on a draft (`showsDraft` in `Screens/DraftPage.swift`, `plForm` in `Screens/FormHost.swift`), the ink's PencilKit drawing (`Screens/Song/InkDrawing.swift`), the profile photo crop (`Account/ProfilePhotoCrop.swift`) and the launch's data root, which reads the app's build settings (`Account/LaunchDataRoot.swift`).
 Middle folders still hold upward references from before the check existed (for example `Store/` reading Sync's types, and `Screens/` reading `App/`'s); `ios/Tools/known_findings.tsv` lists them per file, and a count may shrink but never grow.
 To move a type down, move the declaration to the lowest folder that uses it, or split the part that needs a higher folder into an extension in that folder.
 
@@ -278,13 +278,29 @@ The last pick to reach the server wins, so a pick made offline can replace a lat
 `SongProgressRow` draws the marks, the offer and the practice tempo against the song's at the end of the chart, above Mark ready; `SongChartPane` measures its height, with Mark ready, from a hidden copy of the footer, and the fit keeps that room free.
 `PLSongRow` shows the mark as `PLProgressBadge` from a `PLProgressLabel`, so the design system, which the share extension also builds, needs no app type.
 
+## Unsaved work
+
+`Drafts` (`Domain`) holds what a person typed or picked and has not saved: one draft for each song, date, event, post, note or form (`DraftKey`), with the group a save goes to.
+It is made once for the app, so no page owns the words: a page shows its draft, and closing it, for whatever reason, loses nothing.
+A draft goes when it is saved or discarded (`Draft.done`), and all of them go with the person (`Drafts.clear`): their own sign-out, Start over, or another person's sign-in.
+A sign-in the server ended keeps them for the same person.
+They are in memory only, so they do not outlive the app's process.
+
+- A page of the Library, Combine songs, an import review and the text editor take their draft with `showsDraft`, which also has `LeaveGate` ask before the person leaves it with unsaved words on screen; `keepsDraft` does the same without a question.
+- A form opens with `plForm`, which has the app's root show it (`FormHost`), so it stays up when the page under it goes.
+  When its group, date, event or person is gone it says so over the locked Save, and closing it asks when the words would have nowhere to go back to.
+- Inside either, `@Drafted` keeps a value in the draft and says it is unsaved while it differs from what the page opened with.
+- `Drafts.follow` ties them to the store and the account, and asks about the songs' drafts once the server ends the sign-in (`SaveQuestion`).
+
+`OpenWorkTableTests` meets every page that holds unsaved work with every group and sign-in change.
+
 ## The song page's views
 
 `SongScreen` keeps only what its children share (the page's `SongPageModel`, the song it shows and the sheet that is up) and builds them in `content`.
 `SongChartPane` draws the chart and header and owns how the chart is laid out and scrolled; `SongControlsLayer` owns the heights of the Listen strip, dock and click's bar around it; `SongToolbar` owns the delete and clear-drawing questions; `SongEditHost` owns Edit chart's way out and the text editor, and `RootView` shows the question whether to save (`SaveQuestion`), which outlives the page; `SongPageSheets` shows the sheets; `SongPageHooks` times the song, lights the chord the click is on, reads the recording's parts and keeps the follow, band and loop in step.
 Each of them holds the rest of its own state as `private @State`.
 `SongPageModel` keeps the page's machines, each one value written only from the model: `ChartFollow` through `send(_:)` and `PracticeLoop` through `handle(_:)`.
-The Edit chart draft is written by `beginEdit`, `endEdit`, `save(in:)` and `withEdit(_:)`, and what each move does is decided inside `ChartEditSession` (`send`, `setSide` and its save rule).
+The Edit chart session is in the app's draft of the song ("Unsaved work") and is written by `beginEdit`, `endEdit`, `save(in:)` and `withEdit(_:)`, and what each move does is decided inside `ChartEditSession` (`send`, `setSide` and its save rule).
 `SongClick` carries out what the click, the band and the loop ask for, and `SongContext` reads the song as this person sees it; both are built again on each draw and keep nothing.
 
 ## Looping a section and the tempo ladder (PLS-751)

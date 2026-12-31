@@ -6,8 +6,8 @@ import SwiftUI
 struct NewPostSheet: View {
     @Environment(Store.self) private var store
     let onDone: () -> Void
-    @State private var kind: PostKind = .post
-    @State private var text = ""
+    @Drafted("kind") private var kind: PostKind = .post
+    @Drafted("text") private var text = ""
     @State private var held = false
     @State private var keyboardTop: CGFloat?
     @FocusState private var focused: Bool

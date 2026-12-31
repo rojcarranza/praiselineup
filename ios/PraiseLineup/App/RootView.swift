@@ -67,6 +67,9 @@ struct RootView: View {
     @State private var actions = ShellActions()
     /// The one import run: its overlay, its held review and its open review outlive the Library screen (`ImportRun`).
     @State private var imports: ImportRunHost
+    /// Shows the forms every page opens, so a form outlives its page (`plForm`).
+    @State private var forms = FormHost()
+    @Environment(Drafts.self) private var drafts
     /// `imports`, given again to every sheet and full-screen cover below (`PLPresentationCarry`). State, as it is: a view is made again on
     /// each redraw of the app, and a new layer would carry the new, unused object of that init.
     @State private var carry: PLPresentationCarry.Layer
@@ -76,7 +79,7 @@ struct RootView: View {
         _firstRun = State(initialValue: firstRun)
         let imports = ImportRunHost()
         _imports = State(initialValue: imports)
-        _carry = State(initialValue: PLPresentationCarry.Layer { AnyView($0.environment(imports)) })
+        _carry = State(initialValue: PLPresentationCarry.Layer { AnyView($0.environment(imports).environment(\.formHost, nil)) })
     }
 
     private var layout: Shell { sizeClass == .compact ? .phone : .pad }
@@ -92,30 +95,9 @@ struct RootView: View {
         }
     }
 
-    /// First run takes the place of every screen, so the work of every tab goes with it, also when the person closes it again.
-    private func openFirstRun(_ step: FirstRunStep) { leaveGate.request(closing: Set(LeaveGate.Tab.allCases)) { send(.opened(step)) } }
-    private func openInvite(_ code: String) { leaveGate.request(closing: Set(LeaveGate.Tab.allCases)) { send(.inviteLink(code)) } }
-
-    /// What the question about unsaved work says would go.
-    private var unsavedWork: LocalizedStringKey {
-        let hidden = leaveGate.asksAboutHiddenWork
-        return switch (leaveGate.holdsWork, hidden.contains(.home), hidden.contains(.library)) {
-        case (_, false, false): "What you changed on this screen is not saved."
-        case (true, true, false): "What you changed on this screen and in the song open in Home is not saved."
-        case (false, true, false): "What you changed in the song open in Home is not saved."
-        case (true, false, true): "What you changed on this screen and in the Library is not saved."
-        case (false, false, true): "What you changed in the Library is not saved."
-        case (true, true, true): "What you changed on this screen, in the song open in Home and in the Library is not saved."
-        case (false, true, true): "What you changed in the song open in Home and in the Library is not saved."
-        }
-    }
-
-    /// Keep editing brings work out of sight to the front, Home's first when both tabs hold some. Work on screen is there already.
-    private func keepEditing() {
-        guard !leaveGate.holdsWork else { return }
-        let hidden = leaveGate.asksAboutHiddenWork
-        if hidden.contains(.home) { nav.send(.backToSong) } else if hidden.contains(.library) { nav.send(.tab(.library)) }
-    }
+    /// First run takes the place of every screen. What was typed on one out of sight shows again when the person comes back to it.
+    private func openFirstRun(_ step: FirstRunStep) { leaveGate.request { send(.opened(step)) } }
+    private func openInvite(_ code: String) { leaveGate.request { send(.inviteLink(code)) } }
 
     private var shell: some View {
         let startStage = { self.startStage(on: nil) }
@@ -151,16 +133,22 @@ struct RootView: View {
         .onChange(of: sizeClass, initial: true) { _, _ in
             imports.opensNow = { !leaveGate.holdsWork && section == .library }
             imports.show = { review, target in
+                // A page of the Library that was discarded goes with the question's answer, so the review replaces the stack then, as on iPad. The
+                // question can be about another tab's page: then the Library's keeps its place under the review.
+                let replaces = leaveGate.isDiscarding && section == .library
                 show(.library)
-                // A discarded editor goes with the question's answer, so the review replaces the stack then, as on iPad.
-                nav.send(.libraryOpened(.importReview(review, target), onTop: layout == .phone && !leaveGate.holdsWork))
+                nav.send(.libraryOpened(.importReview(review, target), onTop: layout == .phone && !replaces))
             }
         }
-        // A review that left the stack, saved, backed out of or replaced, ends the run.
+        // A review that left the stack, saved, backed out of or replaced, ends the run. One whose songs are still unsaved went with every other
+        // page, as the server ended the sign-in, and waits for the person again.
         .onChange(of: nav.library.routes) { _, path in
             guard case .reviewing = imports.run.state else { return }
-            if !path.contains(where: { if case .importReview = $0 { true } else { false } }) { imports.send(.reviewClosed) }
+            if !path.contains(where: { if case .importReview = $0 { true } else { false } }) {
+                imports.send(drafts.heldDraft(DraftKey(.importReview)) == nil ? .reviewClosed : .reviewPutAway)
+            }
         }
+        .onChange(of: drafts.clears) { imports.send(.personLeft) }
         .onChange(of: account.isSignedIn, initial: true) { _, signedIn in SessionMirror.shared.set(signedIn) }
         .onChange(of: account.isSignedIn) { _, _ in reportScreen(section) }
         .modifier(NavFollowsStore())
@@ -175,17 +163,18 @@ struct RootView: View {
                     arrive()
                     show(next)
                 }
-            }, askBeforeLosingGroup: { leaveGate.request(closing: nav.openGroupHoldsHiddenWork ? [.home] : [], $0) })
+            }, askBeforeLosingGroup: { leaveGate.request($0) })
         shell
             .environment(imports).environment(\.plPresentationCarry, outerCarry.adding(carry))
             .alert("Discard your changes?", isPresented: Binding(get: { leaveGate.isAsking }, set: { if !$0 { leaveGate.keepEditing() } })) {
                 Button("Discard changes", role: .destructive) { leaveGate.discard() }
-                Button("Keep editing", role: .cancel, action: keepEditing)
+                Button("Keep editing", role: .cancel) { leaveGate.keepEditing() }
             } message: {
-                Text(unsavedWork)
+                Text("What you changed on this screen is not saved.")
             }
-            // Never over a running set: it waits until the set ends.
-            .saveQuestionAlerts(leaveGate.saveQuestion, waits: { run.isPlaying })
+            // Never over a running set or a form that is up: it waits until that closes.
+            .saveQuestionAlerts(leaveGate.saveQuestion, waits: { run.isPlaying || forms.form != nil })
+            .plForms(from: forms)
             .environment(\.startStage, actions.startStage)
             .environment(\.openFirstRun, actions.openFirstRun)
             .environment(\.openSection, actions.openSection)
@@ -341,13 +330,13 @@ struct RootView: View {
     }
 
     /// On iPad a change of section or group takes down the screen that holds work, so it asks first; iPhone tabs keep theirs. A page a push
-    /// opens replaces its section's stack on either, so that asks too, also about a song in Home that another tab hides.
+    /// opens replaces its section's stack on either, so that asks too.
     private func leave(to next: AppSection, changesGroup: Bool = false, opensPage: Bool = false, _ proceed: @escaping () -> Void) {
         guard opensPage || (sizeClass != .compact && (next != section || changesGroup)) else {
             proceed()
             return
         }
-        leaveGate.request(closing: opensPage && next == .lineup ? [.home] : [], proceed)
+        leaveGate.request(proceed)
     }
 
     /// The songs of the next lineup, the charts they have and what names their recording (a pick, else their links), while the app is open.

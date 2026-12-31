@@ -6,20 +6,23 @@ import XCTest
 /// same person signs in again, or the app asks about it". The page goes as the sign-in ends, so its work is asked about from here.
 @MainActor
 final class SaveQuestionTests: XCTestCase {
-    private final class Page {
-        var change: String?
-        init(_ change: String?) { self.change = change }
-    }
-
     private let gate = LeaveGate()
     private var question: SaveQuestion { gate.saveQuestion }
     private var saved: [String] = []
+    private var ended: [String] = []
     private var answers: [SaveQuestion.Answer] = []
 
-    private func open(_ change: String?) -> Page {
-        let page = Page(change)
-        question.follow(page) { page in page.change.map { change in .init(message: "not saved") { self.saved.append(change) } } }
-        return page
+    private func work(_ change: String, isSaved: Bool = true) -> SaveQuestion.Work {
+        SaveQuestion.Work(
+            message: "not saved", done: { self.ended.append(change) },
+            save: {
+                if isSaved { self.saved.append(change) }
+                return isSaved
+            })
+    }
+
+    private func lostWork(_ words: String) -> SaveQuestion.Work {
+        SaveQuestion.Work(message: "cannot be saved", words: words, done: { self.ended.append(words) }, save: nil)
     }
 
     private func ask() { question.handle(.pageAsks(message: "not saved") { self.answers.append($0) }) }
@@ -33,65 +36,81 @@ final class SaveQuestionTests: XCTestCase {
     }
 
     func testAChangeWhosePageGoesWithTheSignInIsAskedAboutAndSavedOnce() {
-        var page: Page? = open("Bm")
-        gate.signInEnds()
-        page = nil
-        XCTAssertNil(page)
+        gate.signInEnds([work("Bm")])
         XCTAssertEqual(asked, "for 1 gone")
         XCTAssertEqual(saved, [], "nothing is saved unasked")
         question.handle(.answered(.save))
         question.handle(.answered(.save))
         XCTAssertEqual(saved, ["Bm"])
+        XCTAssertEqual(ended, ["Bm"], "its draft goes")
         XCTAssertEqual(asked, "nothing")
     }
 
     func testDiscardedWorkIsNotSaved() {
-        let page = open("Bm")
-        gate.signInEnds()
+        gate.signInEnds([work("Bm")])
         question.handle(.answered(.discard))
         XCTAssertEqual(saved, [])
+        XCTAssertEqual(ended, ["Bm"])
         XCTAssertEqual(asked, "nothing")
-        withExtendedLifetime(page) {}
+    }
+
+    /// Intent: "A draft stays until they save or discard it."
+    func testWorkASaveCouldNotTakeKeepsItsDraft() {
+        gate.signInEnds([work("Bm", isSaved: false)])
+        question.handle(.answered(.save))
+        XCTAssertEqual(ended, [])
+        XCTAssertEqual(asked, "nothing")
+    }
+
+    /// Intent: "the Save your changes question never offers a Save that saves nothing: it says the words cannot be saved in the group".
+    func testWorkNothingCanSaveIsAskedAboutAloneAndOffersNoSave() {
+        gate.signInEnds([lostWork("Em"), work("Bm"), lostWork("G")])
+        XCTAssertEqual(question.leftMessage, "not saved")
+        XCTAssertNil(question.leftWords, "what can be saved goes first")
+        question.handle(.answered(.save))
+        XCTAssertEqual(saved, ["Bm"])
+        XCTAssertEqual(ended, ["Bm"], "the words no Save took are still held")
+        XCTAssertEqual(question.leftMessage, "cannot be saved")
+        XCTAssertEqual(question.leftWords, "Em\n\nG")
+        question.handle(.answered(.save))
+        XCTAssertEqual(asked, "for 2 gone", "a Save that would save nothing answers nothing")
+        question.handle(.answered(.discard))
+        XCTAssertEqual(ended, ["Bm", "Em", "G"])
+        XCTAssertEqual(asked, "nothing")
     }
 
     /// The question was up on the page when the phone heard of it: it loses its way back to the page, not the work.
     func testAQuestionThatIsUpIsAskedAgainWithoutThePage() {
-        let page = open("Bm")
         ask()
         XCTAssertEqual(asked, "on the page")
-        gate.signInEnds()
+        gate.signInEnds([work("Bm")])
         XCTAssertEqual(answers, [.keepEditing], "the page stops asking")
         question.handle(.pageIsDone)
         question.handle(.answered(.keepEditing))
         XCTAssertEqual(asked, "for 1 gone", "neither the page as it closes nor a way back that is gone drops the work")
         question.handle(.answered(.save))
         XCTAssertEqual(saved, ["Bm"])
-        withExtendedLifetime(page) {}
     }
 
-    func testAPageWithNothingToSaveAndAPageThatClosedAreNotAskedAbout() {
-        let clean = open(nil)
-        _ = open("closed")
-        gate.signInEnds()
+    func testNoWorkIsNotAskedAbout() {
+        gate.signInEnds([])
         XCTAssertEqual(asked, "nothing")
-        withExtendedLifetime(clean) {}
     }
 
-    /// An iPhone can hold unsaved work in the Home and Library tabs, and the server can end a sign-in only once.
-    func testWorkInTwoTabsIsOneQuestion() {
-        let (home, library) = (open("Bm"), open("Em"))
-        gate.signInEnds()
+    /// Several pages can have left unsaved work, and the server can end a sign-in only once.
+    func testWorkOfTwoPagesIsOneQuestion() {
+        let both = [work("Bm"), work("Em")]
+        gate.signInEnds(both)
         XCTAssertEqual(asked, "for 2 gone")
-        gate.signInEnds()
+        gate.signInEnds(both)
         XCTAssertEqual(asked, "for 2 gone", "the phone hears it a second time")
         question.handle(.answered(.save))
         XCTAssertEqual(saved.sorted(), ["Bm", "Em"])
-        withExtendedLifetime((home, library)) {}
     }
 
     /// Another page's work can be in the same question: without these words a deleted song would come back unasked.
     func testTheQuestionSaysThatSaveMakesANewSongWhicheverPageIsFirst() {
-        let work = [SaveQuestion.Work(message: "not saved") {}, SaveQuestion.Work(message: "makes a new song", makesNewSong: true) {}]
+        let work = [work("Bm"), SaveQuestion.Work(message: "makes a new song", makesNewSong: true) { true }]
         for work in [work, work.reversed()] {
             let question = SaveQuestion()
             question.handle(.signInEnds(work))
@@ -100,30 +119,16 @@ final class SaveQuestionTests: XCTestCase {
     }
 
     func testTheWayOutThatWasAskedAboutGoesWithTheSignIn() {
+        let draft = Draft()
+        draft.keep("Bm", as: "words")
+        gate.shows(draft, on: ObjectIdentifier(self))
         var left = false
-        gate.hold(.chartEdit, true)
         gate.request { left = true }
-        gate.signInEnds()
+        gate.signInEnds([work("Bm")])
         XCTAssertFalse(gate.isAsking)
         gate.discard()
         XCTAssertFalse(left)
-    }
-
-    /// The song waits in Home while another tab is in front, and a tapped push has asked about it (issue #1549). Both questions are about one
-    /// change, and only the one that outlives the page can still save it.
-    func testAQuestionAboutASongUnderAnotherTabGivesWayToTheOneThatCanStillSave() {
-        let page = open("Bm")
-        gate.keep(.chartEdit, in: .home, by: ObjectIdentifier(page))
-        var moved = false
-        gate.request(closing: [.home]) { moved = true }
-        XCTAssertEqual(gate.asksAboutHiddenWork, [.home])
-        gate.signInEnds()
-        XCTAssertFalse(gate.isAsking)
-        XCTAssertEqual(gate.asksAboutHiddenWork, [])
+        XCTAssertTrue(draft.isHeld, "an answer to the question that went drops nothing")
         XCTAssertEqual(asked, "for 1 gone")
-        gate.discard()
-        XCTAssertFalse(moved, "the push went with the question")
-        question.handle(.answered(.save))
-        XCTAssertEqual(saved, ["Bm"])
     }
 }

@@ -57,6 +57,7 @@ struct SharedObjects: ViewModifier {
             .environment(deps.recentlyOpened)
             .environment(deps.libraryNav)
             .environment(deps.leaveGate)
+            .environment(deps.drafts)
             .environment(deps.nav)
             .environment(deps.push)
             .environment(deps.calendar)

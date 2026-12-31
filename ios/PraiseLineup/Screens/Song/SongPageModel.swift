@@ -6,8 +6,8 @@ import SwiftUI
 /// What the song page's children share. Everything one child alone uses is that child's own private `@State`; what is here is read or moved
 /// by two or more of them (the chart, the controls, the top bar, the sheets and the page's tasks).
 /// The page's machines each keep one value here, written only from here: `ChartFollow.send` through `send(_:)` and `PracticeLoop.handle`
-/// through `handle(_:)`. The draft of Edit chart is written by `beginEdit`, `endEdit`, `save(in:)` and `withEdit(_:)`; what it does on each
-/// move is decided inside `ChartEditSession` (`send`, `setSide` and its save rule).
+/// through `handle(_:)`. Edit chart's session is in the app's draft (`Drafts`) and is written by `beginEdit`, `endEdit`, `save(in:)` and
+/// `withEdit(_:)`; what it does on each move is decided inside `ChartEditSession` (`send`, `setSide` and its save rule).
 @MainActor @Observable
 final class SongPageModel {
     /// The Draw button: with it on a finger draws on the chart as well as Apple Pencil, and Apple's tool picker shows.
@@ -19,10 +19,17 @@ final class SongPageModel {
     /// under the top bar, clear of it. Done puts them back.
     var controlsOnTop: Bool { drawing && paletteFloats }
 
-    /// Edit chart (PLS-112): the draft while the chart is edited by tapping, nil while it is read.
-    private(set) var edit: ChartEditSession?
+    /// The app's unsaved work. Nil in a preview and in a test of the page alone, where it goes with the page.
+    @ObservationIgnored private var drafts: Drafts?
+    /// The draft Edit chart shows, nil while the chart is read.
+    private var kept: Draft?
+    private var sitting: ChartSitting? { kept?.isDone == false ? kept?.value(ChartSitting.name) : nil }
+    /// Edit chart (PLS-112): the session while the chart is edited by tapping, nil while it is read.
+    var edit: ChartEditSession? { sitting?.session }
     /// The group Edit chart was opened in.
-    private var editGroup: UUID?
+    private var editGroup: UUID? { sitting?.group }
+    /// The song as the page last had it, for a page that stays for unsaved work once the song is gone.
+    @ObservationIgnored private var lastSeen: Song?
     /// Done, or Edit as text, with unsaved changes: Save, Discard changes or Keep editing.
     var leaving: SongScreen.EditLeave?
     /// Save found the song deleted: Save as a new song, or Keep editing.
@@ -59,51 +66,77 @@ final class SongPageModel {
 
     @discardableResult func handle(_ event: PracticeLoop.Event) -> [PracticeLoop.Effect] { practiceLoop.handle(event) }
 
-    func beginEdit(_ session: ChartEditSession, in group: UUID?) {
+    /// Said before the page reads its song, as unsaved work can be all that keeps the page.
+    func read(_ drafts: Drafts?) { self.drafts = drafts }
+
+    /// Opens Edit chart on the song, or on what was changed there before and is still unsaved.
+    func beginEdit(_ session: ChartEditSession, in group: UUID?, key: DraftKey? = nil) {
         savedNote = nil
-        edit = session
-        editGroup = group
+        kept = key.flatMap { drafts?.draft($0) } ?? Draft()
+        if kept?.isHeld != true { keep(session, group) }
+    }
+
+    /// Shows the chart's unsaved changes, if the app has any from a page that closed.
+    func resume(_ key: DraftKey) {
+        guard edit == nil, let held = drafts?.heldDraft(key) else { return }
+        savedNote = nil
+        kept = held
+    }
+
+    /// Every way of leaving the page asks first about the changes it shows.
+    func onScreen(_ gate: LeaveGate) { gate.shows(kept, on: ObjectIdentifier(self)) }
+
+    private func keep(_ session: ChartEditSession, _ group: UUID?) {
+        kept?.keep(ChartSitting(session: session, group: group), as: ChartSitting.name, isWork: session.hasChanges)
     }
 
     /// The song the page shows, by the id it goes by now: the chart can open just before the song's first save is answered, and the answer
-    /// renames it. A song that left the date's setlist while its chart is open shows as the library has it. One that was deleted stays while Edit
-    /// chart holds an unsaved change that Save would ask about. A group's song stays only in the group the change was made in, or Save would
-    /// add it to another one; the person's own stays whichever group is open, and goes with everything else at Start over.
+    /// renames it. A song that left the date's setlist while its chart is open shows as the library has it. One that is gone, deleted or with its
+    /// group, stays as it was while there is unsaved work on it, in Edit chart or on a sheet over the page.
     func song(_ id: String, on date: String?, in store: Store) -> Song? {
         let id = store.currentSongID(id)
-        if let held = date.flatMap({ store.lineupSong(id, on: $0) }) ?? store.song(id) { return held }
-        guard var edit else { return nil }
-        edit.follow(id: id)
-        let effect = edit.save(stored: nil, version: nil)
-        guard effect == .conflict || effect == .askAsNew else { return nil }
-        let song = edit.saved.song
-        let stays = song.own == true ? store.deletedMarkup[id] != nil : editGroup == store.account?.church?.id
-        return stays ? song : nil
+        if let found = date.flatMap({ store.lineupSong(id, on: $0) }) ?? store.song(id) {
+            lastSeen = found
+            return found
+        }
+        guard drafts?.holdsWork(on: id) ?? (edit?.hasChanges == true) else { return nil }
+        if var edit, edit.hasChanges {
+            edit.follow(id: id)
+            return edit.saved.song
+        }
+        return lastSeen.flatMap { store.currentSongID($0.id) == id ? $0 : nil }
     }
 
-    func endEdit() { edit = nil }
+    /// Whether the song is still where the page opened it, and not only shown for the work on it.
+    func isThere(_ id: String, on date: String?, in store: Store) -> Bool {
+        store.song(id) != nil || date.flatMap { store.lineupSong(id, on: $0) } != nil
+    }
+
+    func endEdit() {
+        if let song = edit?.song.id { drafts?.endEditChart(of: song) }
+        kept?.done()
+        kept = nil
+    }
 
     /// What Edit chart holds unsaved, as Save your changes asks about it on the way out; nil when nothing is.
     func unsaved(in store: Store) -> SaveQuestion.Work? {
         guard let edit, edit.hasChanges else { return nil }
         return SaveQuestion.Work(
-            message: edit.songChanged
-                ? String(localized: "You changed everyone's chart and have not saved.") : String(localized: "You changed the chart and have not saved."),
-            save: { self.save(in: store) })
-    }
-
-    /// The same once the sign-in ended and the page is gone: no page is left to ask about a deleted song after Save, so the question does.
-    func left(in store: Store) -> SaveQuestion.Work? {
-        guard let edit, let unsaved = unsaved(in: store) else { return nil }
-        return store.savesAsNew(edit, openedIn: editGroup) ? .onDeletedSong { _ = self.saveAsNew(in: store) } : unsaved
+            message: ChartSitting.unsaved(edit),
+            save: {
+                self.save(in: store)
+                return true
+            })
     }
 
     /// Changes the draft; a change after a save takes the save's note off the bar.
     func withEdit(_ body: (inout ChartEditSession) -> Void) {
         guard var e = edit else { return }
+        let before = e
         body(&e)
+        guard e != before else { return }
         if e.hasChanges { savedNote = nil }
-        edit = e
+        keep(e, editGroup)
     }
 
     /// The page shows its song by another id: its first save was answered, or a removed song came back as a new one. Edit chart left open goes
@@ -125,20 +158,20 @@ final class SongPageModel {
             savedNote = SavedState.isServerID(e.song.id) ? String(localized: "Saved") : String(localized: "Saved as version \(number)")
         case .savedMarks: savedNote = String(localized: "Saved your marks")
         case .asked:  // A teammate changed the song while this was open: the question of whose to keep is up, so the editor closes on it.
-            edit = nil
+            endEdit()
             leaving = nil
             return
         case .removed: askingAsNew = true
         case .nothing: break
         }
-        edit = e
+        keep(e, editGroup)
     }
 
     /// Save as a new song. False when nothing was saved, and then the change stays in the editor.
     func saveAsNew(in store: Store) -> Bool {
         guard var e = edit, store.saveAsNew(&e, openedIn: editGroup) else { return false }
         savedNote = String(localized: "Saved")
-        edit = e
+        keep(e, editGroup)
         return true
     }
 
