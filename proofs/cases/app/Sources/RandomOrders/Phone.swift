@@ -24,6 +24,8 @@ final class Phone {
     var editor: (opening: SongEditorOpening, draft: SongEditorDraft)?
     /// A round whose answer is held back.
     private(set) var round: Task<Void, Never>?
+    /// The rounds that apps closed since were in, each with the answer it still waits for.
+    private var dropped: [(answer: Server.Held, round: Task<Void, Never>)] = []
     /// What Settings said the server did not take, by group, until the facts have read it: the next round that ends well takes the line away.
     var refusals: [Int: Set<String>] = [:]
     /// The app asked for a round while one was held back; it runs once that one ends.
@@ -99,7 +101,7 @@ final class Phone {
     /// The held answer reaches the phone, and the round goes on.
     func hear() async {
         guard let round else { return }
-        Server.now.held.removeValue(forKey: person)?()
+        Server.now.held.removeValue(forKey: person)?.hear()
         await round.value
         self.round = nil
         guard owesRound else { return }
@@ -116,11 +118,23 @@ final class Phone {
         await sync(full: true)
     }
 
-    /// Lets go of a held answer for good. Its round belongs to an app that is no longer there, and never goes on.
+    /// Lets go of a held answer for good. Its round belongs to an app that is no longer there, so it stands still until the order is over.
     private func drop() {
-        Server.now.held[person] = nil
+        if let answer = Server.now.held.removeValue(forKey: person), let round { dropped.append((answer, round)) }
         Server.now.roundEnded(of: person, well: false)
         (round, owesRound) = (nil, false)
+    }
+
+    /// Ends every round that still waits for an answer. The next order has a server of its own with the same people and sign-ins, where such a
+    /// round would go on sending and count as a read.
+    func close() async {
+        precondition(Server.now.isOver, "a round of a closed app would go on in its order")
+        drop()
+        for (answer, round) in dropped {
+            answer.lose()
+            await round.value
+        }
+        dropped = []
     }
 
     /// Groups, then the other group (RootView syncs once it is open).

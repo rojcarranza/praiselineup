@@ -3,7 +3,12 @@ import Foundation
 /// Carries every phone's requests to `Server.now`; nothing leaves the Mac.
 package final class Link: URLProtocol {
     package override class func canInit(with request: URLRequest) -> Bool { true }
-    package override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    /// The app gives a request 20 seconds, which a held one outlives on a busy Mac: how long an answer takes is the order's to say.
+    package override class func canonicalRequest(for request: URLRequest) -> URLRequest {
+        var request = request
+        request.timeoutInterval = 86_400
+        return request
+    }
     package override func stopLoading() {}
 
     private enum Reply {
@@ -31,12 +36,12 @@ package final class Link: URLProtocol {
             MainActor.assumeIsolated {
                 let body = (try? JSONSerialization.jsonObject(with: sent)) as? [String: Any] ?? [:]
                 let server = Server.now
-                guard let (person, answer) = server.hear(name, since: since, saveKey: saveKey, token: token, body) else { return .lost }
+                guard !server.isOver, let (person, answer) = server.hear(name, since: since, saveKey: saveKey, token: token, body) else { return .lost }
                 let data = try! JSONSerialization.data(withJSONObject: answer.body, options: .fragmentsAllowed)
                 let kind = Server.kind(of: name)
                 if server.holds[person] == kind, kind != nil {
                     server.holds[person] = nil
-                    server.held[person] = { later.deliver(answer.status, data) }
+                    server.held[person] = Server.Held(hear: { later.deliver(answer.status, data) }, lose: { later.lose() })
                     server.onHold?(person)
                     return .held
                 }
@@ -46,10 +51,12 @@ package final class Link: URLProtocol {
         }
         switch reply {
         case .heard(let status, let data): deliver(status, data)
-        case .lost: client?.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost))
+        case .lost: lose()
         case .held: break
         }
     }
+
+    private func lose() { client?.urlProtocol(self, didFailWithError: URLError(.networkConnectionLost)) }
 
     private func deliver(_ status: Int, _ data: Data) {
         let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
@@ -62,5 +69,6 @@ package final class Link: URLProtocol {
     private struct Later: @unchecked Sendable {
         let link: Link
         func deliver(_ status: Int, _ data: Data) { DispatchQueue.global().async { link.deliver(status, data) } }
+        func lose() { DispatchQueue.global().async { link.lose() } }
     }
 }

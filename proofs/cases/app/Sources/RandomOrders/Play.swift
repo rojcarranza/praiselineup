@@ -40,6 +40,8 @@ struct Player {
         }
         if outcome.broken == nil { outcome.broken = await settle(order) }
         (outcome.queued, outcome.known) = (order.queued, order.facts.known)
+        Server.now.isOver = true
+        for phone in order.phones { await phone.close() }
         return outcome
     }
 

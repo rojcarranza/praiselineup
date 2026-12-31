@@ -41,8 +41,11 @@ package final class Server {
     package enum Request: String, Sendable { case saving, reading }
     /// Whose next request of a kind is answered only once the order says so.
     package var holds: [String: Request] = [:]
-    /// The answers held back, by person: calling one lets the phone hear it.
-    package var held: [String: @MainActor () -> Void] = [:]
+    /// An answer held back: the phone hears it, or never does.
+    package struct Held { package let hear: @MainActor () -> Void, lose: @MainActor () -> Void }
+    package var held: [String: Held] = [:]
+    /// The order has ended: what a phone still asks is never answered.
+    package var isOver = false
     /// Called when an answer is held back.
     package var onHold: (@MainActor (String) -> Void)?
     /// The keys of the saves it took, each with its person and group. A refused save leaves none.
