@@ -56,6 +56,8 @@ def cases():
     ]:
         for wanted in chords.split():
             yield f"{song} ; L {mine} ; L chord 2 {wanted}"
+    # A chord whose notes the date's key prints under another letter, D#/G for E/G#, which a phone in a third key names from the song.
+    yield "G 72 G,E/G#,C,D ; L teamkey F# ; M key A"
     draw = random.Random(21)
     for _ in range(132):
         chords = [chord(draw) for _ in range(draw.randint(1, 4))]

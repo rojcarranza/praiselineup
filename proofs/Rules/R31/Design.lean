@@ -332,10 +332,8 @@ def Song.edited (s : Song) (change : Change) : Song :=
     named with
     copyright := if sameCopyright then s.chart.copyright else typed copyright
     number := if sameNumber then s.chart.number <|> foundNumber s.printed else typed number }
-  let church := s.printed.filter (churchTag.isPrefixOf ·)
   let lines :=
-    if sameWriters ∧ sameCopyright ∧ sameNumber then s.printed
-    else if church = [] ∧ number ≠ [] then ["CCLI Licence 1234567".toList] else church
+    if sameWriters ∧ sameCopyright ∧ sameNumber then s.printed else s.printed.filter (churchTag.isPrefixOf ·)
   let artist :=
     if s.artist = [] then writers
     else if sameWriters ∨ (s.writersField ≠ s.artist ∧ holdsWords s.artist none writers) then s.artist else writers

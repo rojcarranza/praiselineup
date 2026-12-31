@@ -113,7 +113,7 @@ public enum ChordMarks: Sendable {
     /// The same marks for the chart written in another key (a Sunday's lineup key): their chords move as the chart's did.
     public static func transposed(_ marks: [ChordMark], from: String, to: String) -> [ChordMark] {
         guard KeyNames.normalized(from) != KeyNames.normalized(to) else { return marks }
-        let t = Transposition(from: KeyNames.note(from), to: KeyNames.note(to))
+        let t = Transposition(playing: from, in: to)
         return marks.map { mark in
             var m = mark
             m.chord = ChordPro.transposed(chord: mark.chord, by: t)

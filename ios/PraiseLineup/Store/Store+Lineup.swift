@@ -16,12 +16,7 @@ extension Store {
     /// song's own. The song in the library keeps its master key and tempo (PRD 6.1 D acceptance).
     func lineupSong(_ entry: LineupEntry) -> Song? {
         guard var song = song(entry.songID) else { return nil }
-        // A minor song's team key saved as a major name ("G") moves its chords to Gm, and the setlist, stage mode and its Key sheet name it so.
-        if let key = entry.key.map({ KeyNames.inMode($0, of: song.key) }), key != song.key {
-            let t = Transposition(from: KeyNames.note(song.key), to: KeyNames.note(key))
-            song.chordPro = ChordPro.write(ChordPro.transposed(song.chart, by: t))
-            song.key = key
-        }
+        if let key = entry.key { song = song.played(in: key) }
         if let bpm = entry.bpm { song.bpm = bpm }
         if let time = entry.time { song.time = time }
         if let note = entry.note?.trimmingCharacters(in: .whitespacesAndNewlines), !note.isEmpty { song.stageNote = note }

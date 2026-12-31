@@ -51,7 +51,7 @@ public enum AddedChords: Sendable {
     /// The same chords for the chart written in another key.
     public static func transposed(_ added: [AddedChord], from: String, to: String) -> [AddedChord] {
         guard KeyNames.normalized(from) != KeyNames.normalized(to) else { return added }
-        let t = Transposition(from: KeyNames.note(from), to: KeyNames.note(to))
+        let t = Transposition(playing: from, in: to)
         return added.map { a in
             var m = a
             m.chord = ChordPro.transposed(chord: a.chord, by: t)

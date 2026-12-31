@@ -67,9 +67,13 @@ deriving DecidableEq, Repr
 
 def Transposition.between (a b : Note) : Transposition := ⟨((b.letter.val : Int) - a.letter.val) % 7, (b.pitch - a.pitch) % 12⟩
 def Transposition.inverse (t : Transposition) : Transposition := ⟨(-t.letters) % 7, (-t.semitones) % 12⟩
-def Transposition.apply (t : Transposition) (n : Note) : Note :=
+/-- A note on the letter its step takes, with as many sharps or flats as that needs: F𝄪 for the third of D♯. -/
+def Transposition.keep (t : Transposition) (n : Note) : Note :=
   let letter := movedLetter n.letter t.letters
-  Note.simplified ⟨letter, accidentalFor letter ((n.pitch + t.semitones) % 12)⟩ 12
+  ⟨letter, accidentalFor letter ((n.pitch + t.semitones) % 12)⟩
+
+/-- A note as a phone prints it, G for that F𝄪. -/
+def Transposition.apply (t : Transposition) (n : Note) : Note := (t.keep n).simplified 12
 
 /-- What stands over a word: a chord with an optional bass, a bass note alone ("/F♯"), or words that are no chord ("N.C."). -/
 inductive Chord where
@@ -81,6 +85,12 @@ deriving DecidableEq, Repr
 def Chord.transposed (t : Transposition) : Chord → Chord
   | named root quality bass => named (t.apply root) quality (bass.map t.apply)
   | bassOnly bass => bassOnly (t.apply bass)
+  | words text => words text
+
+/-- A chord moved to the key a date plays, which a phone then moves again: its notes keep their letters (`Transposition(playing:in:)`). -/
+def Chord.kept (t : Transposition) : Chord → Chord
+  | named root quality bass => named (t.keep root) quality (bass.map t.keep)
+  | bassOnly bass => bassOnly (t.keep bass)
   | words text => words text
 
 /-- What a chord sounds as, whatever its notes are called. -/
@@ -208,7 +218,7 @@ def Team.tempo (t : Team) : Nat := t.dateTempo.getD t.songTempo
 
 /-- The date's chart: the song's, moved to the date's key when that is another (`Store.lineupSong`). -/
 def Team.played (t : Team) : List Chord :=
-  if t.key = t.songKey then t.chart else t.chart.map (Chord.transposed (.between t.songKey.note t.key.note))
+  if t.key = t.songKey then t.chart else t.chart.map (Chord.kept (.between t.songKey.note t.key.note))
 
 def Prefs.chartKey (p : Prefs) (team : Key) : Key := (p.key.map (·.inMode team)).getD team
 
@@ -354,7 +364,10 @@ private theorem pitch_simplified (steps : Nat) (n : Note) : (n.simplified steps)
     · rw [ih, pitch_accidentalFor]; simp only [Note.pitch]; omega
 
 private theorem pitch_apply (t : Transposition) (n : Note) : (t.apply n).pitch = (n.pitch + t.semitones) % 12 := by
-  simp only [Transposition.apply, pitch_simplified, pitch_accidentalFor]; omega
+  simp only [Transposition.apply, Transposition.keep, pitch_simplified, pitch_accidentalFor]; omega
+
+private theorem pitch_keep (t : Transposition) (n : Note) : (t.keep n).pitch = (n.pitch + t.semitones) % 12 := by
+  simp only [Transposition.keep, pitch_accidentalFor]; omega
 
 private theorem pitch_back (t : Transposition) (n : Note) : (t.inverse.apply (t.apply n)).pitch = n.pitch := by
   rw [pitch_apply, pitch_apply]; simp only [Transposition.inverse, Note.pitch]; omega
@@ -401,7 +414,7 @@ private def Note.plain (n : Note) : Prop := n.simplified 12 = n ∧ -1 ≤ n.acc
 
 private theorem plain_apply (t : Transposition) (n : Note) : (t.apply n).plain := by
   have all : ∀ l : Fin 7, ∀ a : Fin 12, (Note.simplified ⟨l, (a.val : Int) - 6⟩ 12).plain := by unfold Note.plain; decide
-  unfold Transposition.apply
+  unfold Transposition.apply Transposition.keep
   generalize movedLetter n.letter t.letters = l
   have h := all l (Fin.ofNat 12 (accidentalFor l ((n.pitch + t.semitones) % 12) + 6).toNat)
   have e : ((Fin.ofNat 12 (accidentalFor l ((n.pitch + t.semitones) % 12) + 6).toNat).val : Int) - 6
@@ -499,6 +512,12 @@ private theorem sound_transposed (t : Transposition) {c d : Chord} (h : c.sound 
   cases c <;> cases d <;> simp_all [Chord.transposed, Chord.sound, pitch_apply]
   rename_i b _ _ b'
   cases b <;> cases b' <;> simp_all [pitch_apply]
+
+private theorem sound_kept (t : Transposition) (c : Chord) : (c.kept t).sound = (c.transposed t).sound := by
+  cases c with
+  | named root quality bass => cases bass <;> simp [Chord.kept, Chord.transposed, Chord.sound, pitch_apply, pitch_keep]
+  | bassOnly bass => simp [Chord.kept, Chord.transposed, Chord.sound, pitch_apply, pitch_keep]
+  | words => rfl
 
 /-- A phone shows a song in a key of the song's own mode, whatever the date, the person and the capo choose. -/
 private theorem shown_in_mode (prefs : Prefs) (team : Team) :
@@ -704,7 +723,7 @@ private theorem played_sound {t t' : Team} (hs : t.songKey = t'.songKey) (hk : t
   simp only [Team.played, hs, hk]
   split
   · exact h
-  · exact map_sound_transposed _ h
+  · simpa only [List.map_map, Function.comp_def, sound_kept] using map_sound_transposed (.between t'.songKey.note t'.key.note) h
 
 /-! ## The rule -/
 
@@ -751,6 +770,13 @@ example : ∀ c ∈ [.named ⟨2, -1⟩ "" none, .named ⟨1, 0⟩ "7" (some ⟨
 /-- Letters alone do not give the name back: D/F♯, picked in F♯, would come back as D/G♭. -/
 example : let t := Transposition.between (Key.note ⟨7, false⟩) (Key.note ⟨6, false⟩)
     (dOverFSharp.transposed t).transposed t.inverse = .named ⟨1, 0⟩ "" (some ⟨4, -1⟩) ∧ Key.writes ⟨7, false⟩ t (dOverFSharp.transposed t) = dOverFSharp := by decide
+
+/-- E/G♯ of a song in G, on a date in F♯, reads F♯/A♯ in A: through D♯/G, as F♯ prints it, it would read F♯/B♭. -/
+example : let chord : Chord := .named ⟨2, 0⟩ "" (some ⟨4, 1⟩)
+    let toDate := Transposition.between (Key.note ⟨7, false⟩) (Key.note ⟨6, false⟩)
+    let toReader := Transposition.between (Key.note ⟨6, false⟩) (Key.note ⟨9, false⟩)
+    (chord.kept toDate).transposed toReader = .named ⟨3, 1⟩ "" (some ⟨5, 1⟩)
+      ∧ (chord.transposed toDate).transposed toReader = .named ⟨3, 1⟩ "" (some ⟨6, -1⟩) := by decide
 
 /-- Every accidental a chart or a move can hold is spelled out well within the steps given: none, one sharp or one flat is left. -/
 example : ∀ l : Fin 7, ∀ a : Fin 13, let n := Note.simplified ⟨l, (a.val : Int) - 6⟩ 12

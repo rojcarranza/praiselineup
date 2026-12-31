@@ -284,7 +284,6 @@ def Song.fields (s : Song) (change : Change) : Chart :=
 def Song.linesLeft (s : Song) (change : Change) : List Text :=
   if change.writers.getD s.writersField = s.writersField ∧ change.copyright.getD s.copyrightField = s.copyrightField
       ∧ change.number.getD s.numberField = s.numberField then s.printed
-  else if s.printed.filter (churchTag.isPrefixOf ·) = [] ∧ change.number.getD s.numberField ≠ [] then ["CCLI Licence 1234567".toList]
   else s.printed.filter (churchTag.isPrefixOf ·)
 
 theorem edited_credits (s : Song) (change : Change) :
@@ -344,10 +343,8 @@ theorem linesLeft_none {s : Song} (h : s.Sound) {change : Change} {credit : Cred
   unfold Song.linesLeft at hl
   split at hl
   · next all => cases credit <;> simp only [Change.of, Song.field] at ht ne <;> simp [ht, ne] at all
-  · split at hl
-    · obtain rfl := List.mem_singleton.1 hl; decide
-    · obtain ⟨hl, church⟩ := List.mem_filter.1 hl
-      exact church_none (h.tidy l hl) church
+  · obtain ⟨hl, church⟩ := List.mem_filter.1 hl
+    exact church_none (h.tidy l hl) church
 
 theorem edited_says {s : Song} (h : s.Sound) {change : Change} {credit : Credit} {t : Text} (ht : change.of credit = some t)
     (ne : t ≠ s.field credit) : (s.edited change).chart.names credit = saying t credit := by

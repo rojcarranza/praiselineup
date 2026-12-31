@@ -136,8 +136,17 @@ extension SongImport {
         if data.starts(with: [0xEF, 0xBB, 0xBF]) { return String(data: data.dropFirst(3), encoding: .utf8) }
         if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) { return String(data: data, encoding: .utf16) }
         guard !data.contains(where: { $0 < 0x09 || ($0 > 0x0D && $0 < 0x20 && $0 != 0x1A && $0 != 0x1B) }) else { return nil }
-        // A head cut inside a multi-byte character fails as UTF-8 and still reads as Windows-1252, which only means "it is text".
-        return String(data: data, encoding: .utf8) ?? String(data: data, encoding: .windowsCP1252) ?? String(data: data, encoding: .isoLatin1)
+        return String(data: data, encoding: .utf8) ?? textBeforeCutLetter(data) ?? String(data: data, encoding: .windowsCP1252)
+            ?? String(data: data, encoding: .isoLatin1)
+    }
+
+    /// The text of a UTF-8 file that ends inside a letter of two to four bytes, without that letter. As Windows-1252 every "é" in it would read
+    /// as "Ã©". One such byte after plain ASCII is a whole Windows-1252 letter, so there it is no sign of UTF-8.
+    private static func textBeforeCutLetter(_ data: Data) -> String? {
+        guard let lead = data.suffix(3).lastIndex(where: { $0 >= 0xC2 }), data[lead...].dropFirst().allSatisfy({ 0x80..<0xC0 ~= $0 }) else { return nil }
+        let before = data[..<lead]
+        guard data.endIndex - lead > 1 || before.contains(where: { $0 >= 0x80 }) else { return nil }
+        return String(data: before, encoding: .utf8)
     }
 
     /// Reads one file. Nothing is saved here; the review does that.
@@ -219,7 +228,7 @@ extension SongImport {
         var problems = reading.problems
         if reading.hasChart { problems.removeAll { $0.hasPrefix(ImportProblem.noKeyLine) } }
         var c = ImportCandidate(
-            url: url, kind: .songSelectPDF, title: reading.title.map(GodRule.text), writers: reading.writers,
+            url: url, kind: .songSelectPDF, title: reading.title.map(GodRule.text), writers: reading.allWriters,
             key: reading.writtenKey ?? (reading.hasChart ? reading.firstChordKey : nil),
             tempo: reading.tempo, time: reading.time, ccliNumber: reading.ccliNumber,
             sectionCount: reading.sections.count, chordCount: reading.chordCount, problems: problems)
@@ -230,23 +239,25 @@ extension SongImport {
     /// The song a complete reading saves: ChordPro with the credits as directives, one id per CCLI number.
     static func song(from reading: SongSelectReading) -> Song? {
         guard let title = reading.title, let writtenKey = reading.writtenKey ?? (reading.hasChart ? reading.firstChordKey : nil) else { return nil }
-        var chart = ChordProSong(sections: reading.sections)
+        var chart = ChordProSong(meta: reading.namedHeaders, sections: reading.sections)
         chart.meta["title"] = title
         if !reading.writers.isEmpty { chart.meta["artist"] = reading.writers.joined(separator: ", ") }
         chart.meta["key"] = writtenKey
-        if let tempo = reading.tempo { chart.meta["tempo"] = String(tempo) }
+        if let tempo = reading.writtenTempo { chart.meta["tempo"] = tempo }
         if let time = reading.time { chart.meta["time"] = time }
         if !reading.copyright.isEmpty { chart.meta["copyright"] = reading.copyright.joined(separator: " | ") }
         if let ccli = reading.ccliNumber { chart.meta["ccli"] = ccli }
         var credits: [String] = []
         if !reading.writers.isEmpty { credits.append(reading.writers.joined(separator: " | ")) }
+        if let composer = reading.namedHeaders["composer"] { credits.append("Music: \(composer)") }
+        if let lyricist = reading.namedHeaders["lyricist"] { credits.append("Words: \(lyricist)") }
         credits += reading.copyright
         if let ccli = reading.ccliNumber { credits.append("CCLI Song #\(ccli)") }
         if let licence = reading.licence { credits.append(licence) }
         // SongSelect's own sheets are one song per CCLI number; any other sheet is one song per title, as it was before it was read by position.
         return Song(
             id: songID(ccli: reading.sawTerms ? reading.ccliNumber : nil, title: title, prefix: reading.sawTerms ? "pdf" : "cho"), title: title,
-            artist: reading.writers.joined(separator: ", "),
+            artist: reading.writers.isEmpty ? reading.allWriters.first ?? "" : reading.writers.joined(separator: ", "),
             key: libraryKey(writtenKey), time: reading.time ?? "4/4", bpm: reading.tempo ?? 80, credits: credits, chordPro: ChordPro.write(chart))
     }
 

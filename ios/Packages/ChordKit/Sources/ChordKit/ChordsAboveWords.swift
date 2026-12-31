@@ -40,7 +40,9 @@ public enum ChordsAboveWords: Sendable {
         var t = Substring(token)
         if t.hasPrefix("("), t.hasSuffix(")"), t.count > 2 { t = t.dropFirst().dropLast() }  // SongSelect's optional chord, "(D/F#)"
         let s = String(t)
-        return chordPattern.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) != nil
+        if chordPattern.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) != nil || s == "N.C." || Chord.bassOnly(s) != nil { return true }
+        guard s.first?.isUppercase == true, let chord = Chord.parse(s) else { return false }
+        return ChordQuality.read(chord.quality) != nil
     }
 
     public static func isLabel(_ line: String) -> Bool {
@@ -77,6 +79,8 @@ public enum ChordsAboveWords: Sendable {
         case blank
         case label
         case chords([(text: String, column: Int)])
+        /// A row of bars with held beats, "| C / / / | Dsus / D / |", which stands on its own line with its bars.
+        case bars(String)
         case lyrics
     }
 
@@ -86,6 +90,10 @@ public enum ChordsAboveWords: Sendable {
         if isLabel(trimmed) { return .label }
         let words = tokens(line).filter { $0.text != "|" }
         let chords = words.filter { isChord($0.text) }
+        let others = tokens(line).map(\.text).filter { !isChord($0) }
+        if !chords.isEmpty, others.contains(where: BarRow.isBarMark), others.contains("/"), others.allSatisfy({ BarRow.isBarMark($0) || BarRow.isHold($0) }) {
+            return .bars(tokens(line).map { isChord($0.text) ? "[\($0.text)]" : $0.text }.joined(separator: " "))
+        }
         if !words.isEmpty, chords.count == words.count { return .chords(tokens(line).filter { $0.text != "|" }) }
         if chords.count >= 2, Double(chords.count) / Double(words.count) >= 0.6 { unreadable.append(trimmed) }
         return .lyrics
@@ -137,6 +145,9 @@ public enum ChordsAboveWords: Sendable {
                     }
                 }
                 out.append(place(chords, over: lyric))
+            case .bars(let row):
+                counts.chord += 1
+                out.append(row)
             case .lyrics:
                 out.append(trimmed)
             }

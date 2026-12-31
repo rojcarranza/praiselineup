@@ -31,8 +31,14 @@ public struct SongEditorDraft: Equatable, Sendable {
     /// time signature changes, as each guesses its beats from the words.
     public private(set) var beatsLines: [BeatsLine] = []
 
+    /// The chart's header lines by name, as the song or a pasted text wrote them; one typed into the chart box stays in the text until the save.
+    /// A line without a field, such as a subtitle, is saved as it came, and one that has a field while it says what the field shows (`isShown`).
+    private var headers: [String: String] = [:]
+    /// The tempo the field had once the song's or a typed or pasted text's tempo line was read.
+    private var tempoWhenRead = 80
+
     /// What the song had when it was opened, so an unchanged credit keeps the song's own credit lines.
-    private var loaded: (writers: String, copyright: String, ccli: String, key: String, writtenKey: String?, chart: ChartCredits)?
+    private var loaded: (writers: String, copyright: String, ccli: String, chart: ChartCredits)?
     /// The singer directives already read from pasted or typed ChordPro, so a typed line that stays in the text until save
     /// is read once: a singer removed afterwards stays removed when the text changes again.
     private var absorbedSingerKeys: Set<String> = []
@@ -59,7 +65,9 @@ public struct SongEditorDraft: Equatable, Sendable {
         bpm = song.bpm
         time = song.time
         tags = song.tags
-        loaded = (writers, copyright, ccli, key, meta["key"], ChartCredits(meta: meta))
+        loaded = (writers, copyright, ccli, ChartCredits(meta: meta))
+        headers = meta
+        tempoWhenRead = bpm
         // An initialiser's own writes skip the observers, so the chart and its lines of chords are read here.
         read()
     }
@@ -67,6 +75,45 @@ public struct SongEditorDraft: Equatable, Sendable {
     public static func == (a: SongEditorDraft, b: SongEditorDraft) -> Bool {
         a.text == b.text && a.title == b.title && a.writers == b.writers && a.copyright == b.copyright && a.ccli == b.ccli
             && a.key == b.key && a.originalKey == b.originalKey && a.singerKeys == b.singerKeys && a.bpm == b.bpm && a.time == b.time && a.tags == b.tags
+            && a.headers == b.headers
+    }
+
+    // MARK: Header lines
+
+    /// The header lines that have a field, or credits read into one.
+    private static let fieldHeaders: Set<String> = [
+        "title", "artist", "composer", "lyricist", "copyright", "ccli", "key", "original_key", "tempo", "time",
+    ]
+
+    /// Whether the key, recording key, tempo or time line says what its field shows: "Dbm" does for C♯m. A tempo that is not a whole number does for
+    /// what the readers of files make of it: the whole beats of "68.5", or the 80 of a song with no tempo, unless 80 was picked after the line was read.
+    private func isShown(_ line: String, for header: String) -> Bool {
+        func names(_ key: String) -> Bool { Note.parse(line) != nil && KeyNames.normalized(line) == KeyNames.normalized(key) }
+        switch header {
+        case "key": return names(key)
+        case "original_key": return originalKey.isEmpty ? Note.parse(line) == nil : names(originalKeyInMode)
+        case "tempo": return Int(line).map { $0 == bpm } ?? (bpm == 80 && tempoWhenRead == 80 || Double(line).map { $0.rounded(.towardZero) } == Double(bpm))
+        default: return line == time
+        }
+    }
+
+    /// What a header line says on a save: the one in the chart box, else the one the song or the pasted text came with, else its field.
+    private func headerLine(_ name: String) -> String? {
+        let lines = [chart.meta[name], headers[name]].compactMap(\.self)
+        let line: String
+        if Self.fieldHeaders.contains(name) {
+            let field =
+                switch name {
+                case "key": KeyNames.chordPro(key)
+                case "original_key": originalKey.isEmpty ? "" : KeyNames.chordPro(originalKeyInMode)
+                case "tempo": "\(bpm)"
+                default: time
+                }
+            line = lines.first { isShown($0, for: name) } ?? field
+        } else {
+            line = lines.first ?? ""
+        }
+        return line.isEmpty ? nil : "{\(name): \(line)}"
     }
 
     // MARK: The chart
@@ -167,6 +214,7 @@ public struct SongEditorDraft: Equatable, Sendable {
     public mutating func paste(_ pasted: String) {
         let read = ChordPro.parse(ChordsAboveWords.convert(pasted).chordPro)
         absorb(read, fillOnly: false)
+        headers.merge(read.meta) { $1 }
         absorb(read.singerKeys, fillOnly: false)
         let body = Self.body(of: pasted)
         text = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? body : text.trimmingCharacters(in: .newlines) + "\n\n" + body
@@ -181,6 +229,7 @@ public struct SongEditorDraft: Equatable, Sendable {
         let read = ChordPro.parse(ChordsAboveWords.convert(page.chordPro).chordPro)
         text = Self.body(of: page.chordPro)
         absorb(read, fillOnly: true)
+        headers.merge(read.meta) { $1 }
         absorb(read.singerKeys, fillOnly: true)
         key = page.key
         return true
@@ -259,7 +308,10 @@ public struct SongEditorDraft: Equatable, Sendable {
             let trimmed = k.trimmingCharacters(in: .whitespaces)
             if Note.parse(trimmed) != nil, !fillOnly || originalKey.isEmpty { originalKey = KeyNames.normalized(trimmed) }
         }
-        if let raw = meta["tempo"], let t = Int(raw), (30...300).contains(t), isFresh("tempo", raw) { bpm = t }
+        if let raw = meta["tempo"], isFresh("tempo", raw) {
+            if let t = Int(raw), (30...300).contains(t) { bpm = t }
+            tempoWhenRead = bpm
+        }
         if let t = meta["time"], t.contains("/"), isFresh("time", t) { time = t }
         // Pasted tags join the song's. A tag typed into the chart joins them on save, so a tag line half edited never becomes a tag.
         if takesTags { for tag in chart.tags { tags = SongTags.adding(tag, to: tags) } }
@@ -296,9 +348,8 @@ public struct SongEditorDraft: Equatable, Sendable {
 
     /// The song this draft saves: the fields as directives above the chart as the text reads; what was not changed stays as it was.
     public func song(existing: Song?, id: String) -> Song {
-        // The key as the song wrote it (an import's "Dbm" stays) or the chosen key in ChordPro's ASCII spelling ("Eb", "C#m").
-        let writtenKey = loaded.flatMap { $0.key == key ? $0.writtenKey : nil } ?? KeyNames.chordPro(key)
         var head = ["{title: \(title.trimmingCharacters(in: .whitespaces))}"]
+        head += ChordPro.headerNames.filter { !Self.fieldHeaders.contains($0) }.compactMap(headerLine)
         var named = ChartCredits(
             artist: writers.isEmpty ? nil : writers, copyright: copyright.isEmpty ? nil : copyright, ccli: ccli.isEmpty ? nil : ccli)
         let sameWriters = existing != nil && loaded?.writers == writers
@@ -307,19 +358,17 @@ public struct SongEditorDraft: Equatable, Sendable {
             (named.artist, named.composer, named.lyricist) = (chart.artist, chart.composer, chart.lyricist)
         }
         head += named.directives
-        head.append("{key: \(writtenKey)}")
-        if !originalKey.isEmpty { head.append("{original_key: \(KeyNames.chordPro(originalKeyInMode))}") }
+        head += ["key", "original_key"].compactMap(headerLine)
         head += singerKeys.map { $0.inMode(of: key).directive }
         let tags = ChordPro.tags(in: text).reduce(self.tags) { SongTags.adding($1, to: $0) }
-        head += ["{tempo: \(bpm)}", "{time: \(time)}"] + tags.map { "{\(SongTags.directive): \($0)}" } + [""]
+        head += ["tempo", "time"].compactMap(headerLine) + tags.map { "{\(SongTags.directive): \($0)}" } + [""]
         let chordPro = head.joined(separator: "\n") + "\n" + Self.body(of: reading.chordPro).trimmingCharacters(in: .newlines) + "\n"
         let credits: [String]
         if let existing, let loaded, sameWriters, loaded.copyright == copyright, loaded.ccli == ccli {
             credits = existing.credits
         } else {
             // The song prints what its chart now names; only the church's own licence line is not in the chart.
-            let licence = (existing?.credits ?? []).filter { $0.hasPrefix("CCLI Lic") }
-            credits = licence.isEmpty && !ccli.isEmpty ? [SampleGroup.ccliLicence] : licence
+            credits = (existing?.credits ?? []).filter { $0.hasPrefix("CCLI Lic") }
         }
         return Song(
             id: id, title: title.trimmingCharacters(in: .whitespaces), artist: shortName(existing: existing, sameWriters: sameWriters), key: key, time: time,

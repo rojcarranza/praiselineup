@@ -130,6 +130,16 @@ enum ImportSampleFiles {
         }
     }
 
+    /// A sheet of text pages.
+    static func pdf(pages: [String]) -> Data {
+        UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 612, height: 792)).pdfData { context in
+            for text in pages {
+                context.beginPage()
+                drawText(text)
+            }
+        }
+    }
+
     static let secondVerse = "Am            D7       G\nThrough many dangers, toils and snares"
     /// The chords the first page does not have.
     static let secondVerseChords = ["Am", "D7"]

@@ -1,3 +1,4 @@
+import ChordKit
 import Foundation
 
 extension Song {
@@ -6,5 +7,6 @@ extension Song {
     public var isOpenLicence: Bool { credits.contains { $0.contains("creativecommons.org/licenses/") } }
 
     /// The chart as ChordPro text (chords in brackets) under its title and writers, with the credits last, for the Share button of an openly licensed song.
-    public var sharedText: String { ([title, artist, "", chordPro, ""] + credits).joined(separator: "\n") }
+    /// A chart moved for a date keeps names such as F## for the app's own next move (`Transposition(playing:in:)`), so each chord is sent under its plain name.
+    public var sharedText: String { ([title, artist, "", ChordPro.plainlyNamed(chordPro), ""] + credits).joined(separator: "\n") }
 }

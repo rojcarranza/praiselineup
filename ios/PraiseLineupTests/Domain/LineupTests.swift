@@ -1,5 +1,6 @@
 // the lineup (built, reordered, published; a lineup tempo or key leaves the song's own alone)
 
+import ChordKit
 import XCTest
 
 @testable import Domain
@@ -32,6 +33,30 @@ final class LineupTests: XCTestCase {
         XCTAssertEqual(again.services[2].lineup, .published)
         XCTAssertEqual(again.lineup.map(\.id), SampleGroup.lineup, "this Sunday still starts from the sample lineup")
         XCTAssertEqual(again.lineup(for: again.nextDate.id).scriptNote, SampleGroup.scriptNote.text)
+    }
+
+    /// Intent: "A chord in brackets, such as (D/F#), moves with the others when a leader sets another key for a date" (it stayed in the old key).
+    func testAChordInBracketsMovesToTheDatesKey() throws {
+        let song = try lineupSong("[G]Hold [(D/F#)]to the [Em]light", key: "A")
+        XCTAssertEqual(song.chart.sections[0].lines[0].segments.compactMap(\.chord), ["A", "(E/G#)", "F#m"])
+    }
+
+    /// Intent: "A song shown through a date's key names each chord as it does when shown straight from its own key, so E/G♯ in a song in G, on
+    /// a date in F♯ and read in A, reads F♯/A♯ and never F♯/B♭."
+    func testAChordReadThroughADatesKeyHasTheNameItsOwnKeyGivesIt() throws {
+        let song = try lineupSong("[G]Hold [E/G#]to the light", key: "F♯")
+        let chord = try XCTUnwrap(song.chart.sections[0].lines[0].segments.compactMap(\.chord).last)
+        XCTAssertEqual(ChordDisplay(writtenKey: song.key, key: "A").name(for: chord), "F♯/A♯")
+    }
+
+    /// A song in G with these chords, as the next date plays it in `key`.
+    private func lineupSong(_ line: String, key: String) throws -> Song {
+        let (store, _) = makeStore()
+        store.add(Song(id: "light", title: "Light", artist: "", key: "G", time: "4/4", bpm: 72, chordPro: "{title: Light}\n{key: G}\n\n\(line)\n"))
+        var lineup = store.lineup(for: store.nextDate.id)
+        lineup.entries.append(LineupEntry(songID: "light", key: key))
+        store.saveLineup(lineup, for: store.nextDate.id)
+        return try XCTUnwrap(store.lineup.first { $0.id == "light" })
     }
 
     func testALineupTempoAndKeyLeaveTheSongsOwnAlone() {

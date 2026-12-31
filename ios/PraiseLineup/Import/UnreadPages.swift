@@ -107,9 +107,11 @@ enum UnreadPages {
         return rows.filter { $0.count >= 3 }.count >= 2
     }
 
-    /// The same for a picture between the words of an RTFD, RTF or Word file. A kind of drawing the system cannot decode counts as none.
+    /// The same for a picture between the words of an RTFD, RTF or Word file. One that is neither a picture the system decodes nor a Windows
+    /// drawing counts as none.
     static func holdsUnreadChords(_ picture: Data) -> Bool {
         autoreleasepool {
+            if let drawing = WindowsDrawing(picture) { return drawing.holdsChords || drawing.pictures.contains(where: holdsUnreadChords) }
             guard let source = CGImageSourceCreateWithData(picture as CFData, nil), let image = PictureSheet.upright(source, at: 0) else { return false }
             return holdsUnreadChords(image, besideChords: true)
         }

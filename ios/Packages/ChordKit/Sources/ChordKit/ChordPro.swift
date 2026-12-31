@@ -224,7 +224,7 @@ public enum SectionKind: Hashable, Sendable {
 
 public struct ChartSectionModel: Hashable, Sendable {
     public var label: String?
-    /// A `{comment}` right after the section starts: "build".
+    /// A `{comment}` right after the section starts, "build", or one right before a repeat.
     public var note: String?
     public var lines: [ChartLineModel] = []
     /// Set for a `{chorus: Verse 1}` reference, shown as "Verse 1 again" instead of lines.
@@ -404,6 +404,12 @@ public enum ChordPro: Sendable {
         "title": "title", "t": "title", "subtitle": "subtitle", "st": "subtitle", "artist": "artist", "composer": "composer",
         "lyricist": "lyricist", "copyright": "copyright", "ccli": "ccli", "key": "key", "original_key": "original_key", "tempo": "tempo", "time": "time",
     ]
+    /// The names a song's header lines are written under, in the order a written chart has them. A name read but not placed here is written last, so a
+    /// header line the app learns to read is never lost on a save.
+    public static let headerNames: [String] = {
+        let placed = ["title", "subtitle", "artist", "composer", "lyricist", "copyright", "ccli", "key", "original_key", "tempo", "time"]
+        return placed + Set(metaDirectives.values).subtracting(placed).sorted()
+    }()
     /// A singer's key (`SingerKey`); one line for each singer.
     public static let singerKeyDirective = "x_singer_key"
     /// The beats of each chord of the chart line before it (`ChordTimeline`): `{x_beats: 4 2 2}`. ChordPro leaves `x_` directives to the app that
@@ -493,11 +499,21 @@ public enum ChordPro: Sendable {
         var current: ChartSectionModel?
         var currentSources: [Int] = []
         var explicit = false
+        /// Comments that stand between two sections. A section of their own would renumber the ones after it, which ink and marks count, so they go
+        /// to the next section's start.
+        var between: String?
 
+        func joined(_ note: String?, _ next: String?) -> String? { note.map { note in next.map { "\(note) · \($0)" } ?? note } ?? next }
         func close() {
-            if let s = current, !s.lines.isEmpty || s.repeatOf != nil || s.label != nil {
-                song.sections.append(s)
-                sources.append(currentSources)
+            if var s = current {
+                if !s.lines.isEmpty || s.label != nil {
+                    s.note = joined(between, s.note)
+                    between = nil
+                    song.sections.append(s)
+                    sources.append(currentSources)
+                } else {
+                    between = joined(between, s.note)
+                }
             }
             current = nil
             currentSources = []
@@ -510,7 +526,11 @@ public enum ChordPro: Sendable {
         }
         func attachNote(_ note: String) {
             if current == nil { current = ChartSectionModel() }
-            if current!.lines.isEmpty { current!.note = note } else { current!.lines[current!.lines.count - 1].note = note }
+            if let last = current!.lines.indices.last {
+                current!.lines[last].note = joined(current!.lines[last].note, note)
+            } else {
+                current!.note = joined(current!.note, note)
+            }
         }
 
         for (index, raw) in rawLines(text).lines.enumerated() {
@@ -558,7 +578,8 @@ public enum ChordPro: Sendable {
                 }
                 if name == "chorus" {
                     close()
-                    song.sections.append(ChartSectionModel(repeatOf: arg ?? "Chorus"))
+                    song.sections.append(ChartSectionModel(note: between, repeatOf: arg ?? "Chorus"))
+                    between = nil
                     sources.append([])
                     continue
                 }
@@ -581,6 +602,14 @@ public enum ChordPro: Sendable {
             currentSources.append(index)
         }
         close()
+        // Comments after the last section stay with the last words of the song, or with the repeat it ends on.
+        if let s = song.sections.indices.last, let between {
+            if let l = song.sections[s].lines.indices.last {
+                song.sections[s].lines[l].note = joined(song.sections[s].lines[l].note, between)
+            } else {
+                song.sections[s].note = joined(song.sections[s].note, between)
+            }
+        }
         return (song, sources)
     }
 
@@ -683,7 +712,7 @@ public enum ChordPro: Sendable {
     /// Writes a song back out as ChordPro, with notes as comments.
     public static func write(_ song: ChordProSong) -> String {
         var out: [String] = []
-        for key in ["title", "subtitle", "artist", "composer", "lyricist", "copyright", "ccli", "key", "original_key", "tempo", "time"] {
+        for key in headerNames {
             if let v = song.meta[key] { out.append("{\(key): \(v)}") }
         }
         out += song.singerKeys.map(\.directive)
@@ -692,20 +721,22 @@ public enum ChordPro: Sendable {
         if !out.isEmpty { out.append("") }
         for section in song.sections {
             if let again = section.repeatOf {
+                if let note = section.note { out.append("{comment: \(note)}") }
                 out.append("{chorus: \(again)}")
                 out.append("")
                 continue
             }
             let lower = section.label?.lowercased() ?? ""
             let kind = lower.hasPrefix("chorus") ? "chorus" : lower.hasPrefix("bridge") ? "bridge" : "verse"
-            out.append(section.label.map { "{start_of_\(kind): \($0)}" } ?? "{start_of_\(kind)}")
+            // A section without a name stands between blank lines alone: `{start_of_verse}` would read back as one named Verse.
+            if let label = section.label { out.append("{start_of_\(kind): \(label)}") }
             if let note = section.note { out.append("{comment: \(note)}") }
             for line in section.lines {
                 out.append(line.chordPro)
                 if let beats = line.beats { out.append("{\(beatsDirective): \(beats.map(String.init).joined(separator: " "))}") }
                 if let note = line.note { out.append("{comment: \(note)}") }
             }
-            out.append("{end_of_\(kind)}")
+            if section.label != nil { out.append("{end_of_\(kind)}") }
             out.append("")
         }
         return out.joined(separator: "\n").trimmingCharacters(in: .newlines) + "\n"
@@ -715,7 +746,7 @@ public enum ChordPro: Sendable {
     public static func transposed(_ song: ChordProSong, by t: Transposition) -> ChordProSong {
         var copy = song
         copy.sections = song.sections.map { transposed($0, by: t) }
-        if let key = song.meta["key"], let (note, rest) = Note.parse(key) { copy.meta["key"] = t.apply(note).name(ascii: true) + rest }
+        if let key = song.meta["key"], let (note, rest) = Note.parse(key) { copy.meta["key"] = t.apply(note).simplified.name(ascii: true) + rest }
         return copy
     }
 
@@ -735,9 +766,19 @@ public enum ChordPro: Sendable {
 
     /// One written chord moved, in ASCII ChordPro spelling; text that is not a chord ("N.C.") stays as it is.
     public static func transposed(chord: String, by t: Transposition) -> String {
-        if let bass = Chord.bassOnly(chord) { return "/" + t.apply(bass).name(ascii: true) }
-        if let parsed = Chord.parse(chord) { return parsed.transposed(t).name(ascii: true) }
-        return chord
+        Chord.moved(chord, by: t, ascii: true)
+    }
+
+    /// `text` with each bracketed chord under the name charts print, "D#/G" for "D#/F##", and nothing else changed.
+    public static func plainlyNamed(_ text: String) -> String {
+        let (lines, separators) = rawLines(text)
+        let named = lines.map { line -> String in
+            guard directive(line) == nil else { return line }
+            var model = ChartLineModel(line)
+            for i in model.segments.indices { model.segments[i].chord = model.segments[i].chord.map { transposed(chord: $0, by: .identity) } }
+            return model.chordPro
+        }
+        return joining(named, separators)
     }
 }
 

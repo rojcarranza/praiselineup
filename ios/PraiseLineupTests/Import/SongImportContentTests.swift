@@ -55,29 +55,6 @@ private enum Sheet: String, CaseIterable, Sendable {
     var isPicture: Bool { self == .picturePDF || self == .picture }
 }
 
-/// A folder of the test's own, removed when the test ends. A file is written into it under any name.
-private struct Scratch: ~Copyable {
-    let root = FileManager.default.temporaryDirectory.appendingPathComponent("pl-content-\(UUID().uuidString)", isDirectory: true)
-
-    init() throws { try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true) }
-    deinit { try? FileManager.default.removeItem(at: root) }
-
-    @discardableResult
-    func write(_ data: Data, named name: String, in folder: URL? = nil) throws -> URL {
-        let dir = folder ?? root.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let url = dir.appendingPathComponent(name)
-        try data.write(to: url)
-        return url
-    }
-
-    func folder(_ name: String) throws -> URL {
-        let url = root.appendingPathComponent(name, isDirectory: true)
-        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        return url
-    }
-}
-
 /// What `SongImport.read` gives, or nil when it has not ended after two minutes: a reader that never comes back cannot be stopped, so it gets a
 /// thread of its own, which is left behind.
 private func readInTime(_ picked: [URL]) -> [ImportCandidate]? {
@@ -299,6 +276,28 @@ private struct NotSheet: Sendable {
         let c = SongImport.candidate(for: try scratch.write(ImportSampleFiles.pdfWithAFooterOnEveryPage(footer, title: title), named: "grace.pdf"))
         #expect(c.problems == [])
         #expect(c.song?.chart.chords == ImportSampleFiles.chords + ImportSampleFiles.secondVerseChords)
+    }
+
+    /// Intent: the review of this reader: an empty tempo took the time signature's first number, "Time: 4", as the song's tempo line.
+    @Test(arguments: [("Time: 4/4", nil), ("· Time: 4/4", nil), ("ca. 80", "ca. 80"), ("68.5", "68.5")])
+    func aPDFsTempoLineIsKeptAsPrintedAndAnEmptyOneIsNone(_ printed: String, _ tempo: String?) throws {
+        let scratch = try Scratch()
+        let sheet = ImportSampleFiles.amazingGrace.replacingOccurrences(of: "Tempo: 72", with: "Tempo: \(printed)")
+        let c = SongImport.candidate(for: try scratch.write(ImportSampleFiles.pdf(pages: [sheet]), named: "grace.pdf"))
+        #expect(c.problems == [])
+        #expect(c.song.map { $0.chart.meta["tempo"] } == tempo)
+    }
+
+    /// Intent: the same review: a sheet that prints its composer's line again on its next page had it among the song's words.
+    @Test func aNamedLineRepeatedOnTheNextPageIsNoneOfTheWords() throws {
+        let scratch = try Scratch()
+        let first = ImportSampleFiles.amazingGrace.replacingOccurrences(of: "John Newton", with: "Composer: John Newton")
+        let pages = [first, "Composer: John Newton\n" + ImportSampleFiles.secondVerse]
+        let c = SongImport.candidate(for: try scratch.write(ImportSampleFiles.pdf(pages: pages), named: "grace.pdf"))
+        let chart = try #require(c.song).chart
+        #expect(chart.meta["composer"] == "John Newton")
+        #expect(chart.chords == ImportSampleFiles.chords + ImportSampleFiles.secondVerseChords)
+        #expect(!chart.sections.contains { $0.lines.contains { $0.lyrics.contains("Composer") } })
     }
 
     /// A picture between the words of a document can hold the rest of the song, and one with no chords, such as a church's name, changes nothing.
