@@ -373,6 +373,21 @@ private struct CarriedItemSheet<Item: Identifiable, Sheet: View>: ViewModifier {
     }
 }
 
+private struct CarriedForm<Item: Identifiable, Form: View>: ViewModifier {
+    @Binding var item: Item?
+    let form: (Item) -> Form
+    @Environment(\.plPresentationCarry) private var carry
+
+    func body(content: Content) -> some View { content.sheet(item: $item) { carry.apply(to: form($0)) } }
+}
+
+extension View {
+    /// Presents a form of `plForm`, which gives it its own style and tells the smoke check of it. Anything else opens with `plSheet`.
+    func plFormSheet<Item: Identifiable, Form: View>(item: Binding<Item?>, @ViewBuilder form: @escaping (Item) -> Form) -> some View {
+        modifier(CarriedForm(item: item, form: form))
+    }
+}
+
 private struct CarriedCover<Cover: View>: ViewModifier {
     let isPresented: Binding<Bool>
     let site: PLPanelSite

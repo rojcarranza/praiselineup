@@ -219,7 +219,15 @@ final class WholeApp {
         guard let input = field else { return }
         // SwiftUI follows a field only while it is the one being typed in.
         try await wait("the keyboard in the field") { input.isFirstResponder || input.becomeFirstResponder() }
-        (input as? UIKeyInput)?.insertText(words)
+        // The keyboard asks a field's delegate first, and one that writes the text itself, as the invite code's does, answers no.
+        if let text = input as? UITextField, let range = text.selectedTextRange {
+            let start = text.offset(from: text.beginningOfDocument, to: range.start)
+            let typed = NSRange(location: start, length: text.offset(from: range.start, to: range.end))
+            let allowed = text.delegate?.textField?(text, shouldChangeCharactersInRanges: [NSValue(range: typed)], replacementString: words)
+            if allowed != false { text.insertText(words) }
+        } else {
+            (input as? UIKeyInput)?.insertText(words)
+        }
         try await wait("\(words) in the field") { shows(words) }
     }
 

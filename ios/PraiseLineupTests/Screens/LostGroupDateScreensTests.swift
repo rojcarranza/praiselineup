@@ -29,7 +29,6 @@ final class LostGroupDateScreensTests: XCTestCase {
         let role = try XCTUnwrap(first(UITextField.self, in: window), "the sheet offers no new role")
         XCTAssertTrue(role.becomeFirstResponder())
         role.insertText("Saxophone")
-        let before = store.state.groups.mapValues(\.rows)
         let turn = expectation(description: "the sheet is drawn for the lost group")
         store.reconcileGroups([newLife])
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { turn.fulfill() }
@@ -37,7 +36,7 @@ final class LostGroupDateScreensTests: XCTestCase {
         XCTAssertEqual(store.churchName, "New Life Church")
         XCTAssertEqual(closed, 0, "the sheet closed with the role typed in it")
         XCTAssertEqual(first(UITextField.self, in: window)?.text, "Saxophone")
-        XCTAssertEqual(store.state.groups[newLife.id]?.rows, before[newLife.id], "the role changed New Life Church")
+        XCTAssertFalse(store.parts.contains("Saxophone"), "the role went into New Life Church")
     }
 
     private func type(_ words: String, in editor: (Store) -> LineupEditorScreen, line: UInt = #line) throws {

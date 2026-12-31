@@ -250,7 +250,7 @@ extension OpenWorkTableTests {
                 try await app.type(typed)
             }),
         Row(
-            pages: ["ProfileNameForm"], otherGroupOpens: .kept, groupIsLost: .kept, lastGroupIsLost: .kept, signInEnds: .kept, subjectIsRemoved: [:],
+            pages: ["ProfileNameForm"], otherGroupOpens: .kept, groupIsLost: .stays, lastGroupIsLost: .stays, signInEnds: .kept, subjectIsRemoved: [:],
             open: { app in
                 settings(app, .profile)
                 try await app.type(typed)
@@ -322,7 +322,7 @@ extension OpenWorkTableTests {
             }, work: { app in app.datePickers.contains { Calendar.current.isDate($0.date, inSameDayAs: day) } }),
         Row(
             pages: ["LineupSongSheet"], otherGroupOpens: .locks, groupIsLost: .locks, lastGroupIsLost: .locks, signInEnds: .locks,
-            subjectIsRemoved: [.song: .locks, .date: .stays],
+            subjectIsRemoved: [.song: .locks, .date: .locks],
             open: { app in
                 app.nav.send(.opened(.lineupEditor(FormGroup(app.store))))
                 try await app.open(panel: "LineupSongSheet")
@@ -357,7 +357,7 @@ extension OpenWorkTableTests {
             }),
         Row(
             pages: ["CombineScreen"], otherGroupOpens: .asks, groupIsLost: .locks, lastGroupIsLost: .locks, signInEnds: .kept,
-            subjectIsRemoved: [.song: .stays],
+            subjectIsRemoved: [.song: .locks],
             open: { app in
                 library(app, .combine(.group(WholeApp.church)))
                 try await app.type(typed)
@@ -379,8 +379,8 @@ extension OpenWorkTableTests {
             open: { app in
                 library(app)
                 try await app.open(panel: "SongbookPickerSheet")
-                try await app.press("Abide with Me")
-            }, work: { app in app.isPicked("Abide with Me") }),
+                try await app.press("Abide with Me, ")
+            }, work: { app in app.shows("Abide with Me, Henry F. Lyte, key E♭, Picked") }),
     ]
 
     private static func library(_ app: WholeApp, _ page: LibraryRoute? = nil) {
@@ -528,6 +528,7 @@ extension OpenWorkTableTests {
                 "TunerPickerSheet",
             ]
         ),
+        ("shows the app's draft for the page inside it, which has its own row", ["DraftPage", "LocalForm"]),
         ("the page it stands on holds its work: the import review, and the photo's frame", ["PictureCheckScreen", "ProfilePhotoSection"]),
         ("the key it found is found again from the same recording", ["KeyDetectionSheet"]),
         ("only for a person playing alone, who has no group and no sign-in to lose", ["SetlistEditorSheet"]),

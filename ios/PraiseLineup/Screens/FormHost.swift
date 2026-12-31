@@ -11,8 +11,9 @@ final class FormHost {
         let id = UUID()
         let draft: Draft
         let style: PLSheetStyle
-        /// Whether the person was known when it opened: it says so once they are not.
-        let hadPerson: Bool
+        /// Whether the person was signed in when it opened: it says so once the server ends that. One opened after it can save what the phone
+        /// keeps by itself.
+        let wasSignedIn: Bool
         let content: AnyView
         /// Tells the page that opened it, if it is still there.
         let closed: () -> Void
@@ -105,8 +106,8 @@ private struct FormPresenter<Item: Identifiable, Form: View>: ViewModifier {
                 .onDisappear { if let shown { host.pageWent(from: shown) } }
                 .plSmokePanel(site, showing: Form.self, $item, smokeItems)
         } else {
-            content.sheet(item: $item) { opened in
-                carry.apply(to: LocalForm(drafts: drafts, key: key(opened), close: { item = nil }, form: { form(opened, $0) }).plSmokeOpened(site))
+            content.plFormSheet(item: $item) { opened in
+                LocalForm(drafts: drafts, key: key(opened), close: { item = nil }, form: { form(opened, $0) }).plSmokeOpened(site)
                     .plSheetPresentation(style)
             }
             .plSmokePanel(site, showing: Form.self, $item, smokeItems)
@@ -117,7 +118,7 @@ private struct FormPresenter<Item: Identifiable, Form: View>: ViewModifier {
         guard let drafts else { return nil }
         let close = CloseForm()
         let next = FormHost.Form(
-            draft: drafts.draft(key(item)), style: style, hadPerson: store.identity != nil,
+            draft: drafts.draft(key(item)), style: style, wasSignedIn: store.session.isSignedIn,
             content: AnyView(carry.apply(to: form(item) { close.now() }.plSmokeOpened(site))),
             closed: {
                 shown = nil
@@ -141,9 +142,9 @@ private struct FormsOfThePages: ViewModifier {
         content
             .environment(\.formHost, host)
             // The system closes it on a swipe down; one that closed otherwise is no longer the host's.
-            .sheet(item: Binding(get: { host.form }, set: { if $0 == nil, let form = host.form { host.putAway(form.id) } })) { form in
+            .plFormSheet(item: Binding(get: { host.form }, set: { if $0 == nil, let form = host.form { host.putAway(form.id) } })) { form in
                 form.content
-                    .modifier(FormOnDraft(draft: form.draft, signedOut: form.hadPerson && store.identity == nil, putAway: { host.putAway(form.id) }))
+                    .modifier(FormOnDraft(draft: form.draft, signedOut: form.wasSignedIn && !store.session.isSignedIn, putAway: { host.putAway(form.id) }))
                     .plSheetPresentation(form.style)
             }
             .onChange(of: drafts.clears) { if let form = host.form { host.putAway(form.id) } }

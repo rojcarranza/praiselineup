@@ -69,12 +69,13 @@ struct SongPageSheets: ViewModifier {
             }, onClose: close)
     }
 
-    /// A sheet with something to type or pick shows the app's draft. The page stays under it once its song is gone, and it says why it cannot save.
+    /// A sheet with something to type or pick shows the app's draft. The page stays under it once its song is gone, and it says why it cannot
+    /// save. A sheet of Edit chart hands its words to the edit, which goes on without the song and asks where to save.
     private func onDraft<Sheet: View>(
-        _ thing: DraftKey.Thing, close: @escaping () -> Void, @ViewBuilder sheet: @escaping (_ close: @escaping () -> Void) -> Sheet
+        _ thing: DraftKey.Thing, inEdit: Bool = false, close: @escaping () -> Void, @ViewBuilder sheet: @escaping (_ close: @escaping () -> Void) -> Sheet
     ) -> some View {
         let key = store.draftKey(thing, onSong: song.id)
-        let there = model.isThere(song.id, on: context.lineupDate, in: store)
+        let there = inEdit || model.isThere(song.id, on: context.lineupDate, in: store)
         return LocalForm(
             drafts: drafts, key: key, lock: there ? nil : String(localized: "This song was removed, so this can't be saved."), close: close, form: sheet
         )
@@ -165,7 +166,7 @@ struct SongPageSheets: ViewModifier {
             let shown = pick.current.map(spell.name(for:))
             let pickScope: ChartEditSession.Scope =
                 if case .add(let word) = pick, !(model.edit?.allows(.addChord, word: word) ?? false) { .me } else { model.edit?.scope ?? .me }
-            onDraft(.inChart(song: song.id, place: pick.id), close: close) { close in
+            onDraft(.inChart(song: song.id, place: pick.id), inEdit: true, close: close) { close in
                 ChordPickerSheet(
                     pick: pick, shown: shown,
                     suggestions: ChartEditSession.suggestions(for: shown, songChords: (model.edit?.song ?? song).chart.chords.map(spell.name(for:))),
@@ -184,7 +185,7 @@ struct SongPageSheets: ViewModifier {
                     onClose: close)
             }
         case .editWord(let word):
-            onDraft(.inChart(song: song.id, place: item.id), close: close) { close in
+            onDraft(.inChart(song: song.id, place: item.id), inEdit: true, close: close) { close in
                 WordEditSheet(
                     word: word,
                     onSave: { text in

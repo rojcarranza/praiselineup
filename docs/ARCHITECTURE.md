@@ -288,7 +288,7 @@ They are in memory only, so they do not outlive the app's process.
 
 - A page of the Library, Combine songs, an import review and the text editor take their draft with `showsDraft`, which also has `LeaveGate` ask before the person leaves it with unsaved words on screen; `keepsDraft` does the same without a question.
 - A form opens with `plForm`, which has the app's root show it (`FormHost`), so it stays up when the page under it goes.
-  When its group, date, event or person is gone it says so over the locked Save, and closing it asks when the words would have nowhere to go back to.
+  When its group, date, event or person is gone, or the sign-in it was opened with, it says so over the locked Save, and closing it asks when the words would have nowhere to go back to.
 - Inside either, `@Drafted` keeps a value in the draft and says it is unsaved while it differs from what the page opened with.
 - `Drafts.follow` ties them to the store and the account, and asks about the songs' drafts once the server ends the sign-in (`SaveQuestion`).
 

@@ -135,12 +135,8 @@ struct LineupEditorScreen: View {
                 let id = store.currentSongID(opened.songID)
                 if let song = store.song(id) {
                     LineupSongSheet(
-                        entry: lineup.entries.first { $0.songID == id } ?? opened, song: song, lead: service.lead.flatMap(store.name(of:)),
-                        onClose: close
-                    ) { saved in
-                        close()
-                        change { l in if let i = l.entries.firstIndex(where: { $0.songID == saved.songID }) { l.entries[i] = saved } }
-                    }
+                        entry: lineup.entries.first { $0.songID == id } ?? opened, song: song, date: service.id,
+                        lead: service.lead.flatMap(store.name(of:)), onClose: close)
                 }
             })
     }
@@ -510,10 +506,12 @@ private struct AddToLineupSheet: View {
 private struct LineupSongSheet: View {
     let entry: LineupEntry
     let song: Song
+    /// The date the sheet was opened for. The page under it can turn to another one, as the next date's page does once that date is gone.
+    let date: String
     /// Who leads the singing on the date: their saved key for the song comes first and is marked (PLS-328).
     var lead: String?
     var onClose: () -> Void
-    var onSave: (LineupEntry) -> Void
+    @Environment(Store.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.verticalSizeClass) private var heightClass
     @Drafted private var key: String
@@ -540,12 +538,12 @@ private struct LineupSongSheet: View {
     /// stepper broke the tempo and BPM across lines, and on an iPhone SE showed "..." for the tempo (PREB-58).
     private var songsOwnCanMove: Bool { isPhone && typeSize > .large }
 
-    init(entry: LineupEntry, song: Song, lead: String?, onClose: @escaping () -> Void, onSave: @escaping (LineupEntry) -> Void) {
+    init(entry: LineupEntry, song: Song, date: String, lead: String?, onClose: @escaping () -> Void) {
         self.entry = entry
         self.song = song
+        self.date = date
         self.lead = lead
         self.onClose = onClose
-        self.onSave = onSave
         _key = Drafted(wrappedValue: entry.key.map { KeyNames.inMode($0, of: song.key) } ?? song.key, "key")
         _bpm = Drafted(wrappedValue: entry.bpm ?? song.bpm, "bpm")
         _time = Drafted(wrappedValue: entry.time ?? song.time, "time")
@@ -597,7 +595,21 @@ private struct LineupSongSheet: View {
         return base.contains(song.time) ? base : [song.time] + base
     }
 
-    var body: some View {
+    /// Where the song stands on the date's setlist now; nil once it is off the setlist or out of the library, which leaves its row there unseen.
+    private func place(in lineup: Lineup) -> Int? {
+        let id = store.currentSongID(entry.songID)
+        guard store.song(id) != nil else { return nil }
+        return lineup.entries.firstIndex { store.currentSongID($0.songID) == id }
+    }
+
+    private var removed: String? {
+        if let lock = store.dateLock(date) { return lock }
+        return place(in: store.lineup(for: date)) == nil ? String(localized: "This song was removed, so this can't be saved.") : nil
+    }
+
+    var body: some View { GroupForm(store, removed: removed) { form($0) } }
+
+    private func form(_ group: FormGroup) -> some View {
         PLSheetContent(title: saveInTitleRow ? "" : song.title, onClose: onClose, footerInTitleRow: saveInTitleRow) {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 VStack(alignment: .leading, spacing: PLSpace.s3) {
@@ -631,29 +643,30 @@ private struct LineupSongSheet: View {
                 if captionScrolls && !saveInTitleRow { caption }
             }
         } footer: {
+            let saveButton = { size, full in self.saveButton(group, size: size, full: full) }
             if saveInTitleRow {
                 // Save goes small beside the title. A title or a text size too large for the two on one line gives Save the title's place, with no word cut.
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: PLSpace.s4) {
                         Text(song.title).plText(.title3).fixedSize().accessibilityAddTraits(.isHeader)
                         Spacer(minLength: 0)
-                        saveButton(size: .sm)
+                        saveButton(.sm, false)
                     }
-                    saveButton(full: true).fixedSize(horizontal: false, vertical: true)
+                    saveButton(.md, true).fixedSize(horizontal: false, vertical: true)
                 }
             } else if !isPhone {
                 ViewThatFits(in: .vertical) {
                     VStack(spacing: PLSpace.s3) {
-                        saveButton(full: true)
+                        saveButton(.md, true)
                         caption
                     }
                     .onAppear { captionOutOfPadFooter = false }
-                    saveButton(full: true).fixedSize(horizontal: false, vertical: true)
+                    saveButton(.md, true).fixedSize(horizontal: false, vertical: true)
                         .onAppear { captionOutOfPadFooter = true }
                 }
             } else {
                 VStack(spacing: PLSpace.s3) {
-                    saveButton(full: true).fixedSize(horizontal: false, vertical: captionScrolls)
+                    saveButton(.md, true).fixedSize(horizontal: false, vertical: captionScrolls)
                     if !captionScrolls { caption }
                 }
             }
@@ -700,9 +713,11 @@ private struct LineupSongSheet: View {
         .accessibilityIdentifier("singer-key-\(sung.name)")
     }
 
-    private func saveButton(size: PLButtonSize = .md, full: Bool = false) -> some View {
+    private func saveButton(_ group: FormGroup, size: PLButtonSize, full: Bool) -> some View {
         PLButton(title: "Save for this Sunday", size: size, full: full) {
-            var saved = entry
+            var lineup = store.lineup(for: date)
+            guard let place = place(in: lineup) else { return }
+            var saved = lineup.entries[place]
             saved.key = KeyNames.inMode(key, of: song.key)
             saved.bpm = bpm
             saved.time = time
@@ -710,7 +725,9 @@ private struct LineupSongSheet: View {
             saved.note = trimmed.isEmpty ? nil : trimmed
             if let pending = ReferenceLink.parse(newLink), !links.contains(pending) { links.append(pending) }
             saved.links = links.isEmpty ? nil : links.map(\.id)
-            onSave(saved)
+            lineup.entries[place] = saved
+            group.save(in: store) { store.saveLineup(lineup, for: date) }
+            onClose()
         }
     }
 

@@ -8,13 +8,19 @@ enum ProfileName {
     static func clean(_ raw: String) -> String { raw.trimmingCharacters(in: .whitespacesAndNewlines) }
 }
 
+extension DraftKey {
+    /// One draft for both places that ask for the name, so what was typed at one is there at the other.
+    fileprivate static let profileName = DraftKey(.form("profile name"))
+}
+
 /// The name field and its Save, shared by the Profile page and the Add your name prompt.
 private struct ProfileNameForm: View {
     @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
+    @Environment(\.draft) private var kept
     /// Runs once the server has taken the new name.
     var saved: () -> Void = {}
-    @State private var name = ""
+    @Drafted("name") private var name = ""
     @State private var held = false
     @FocusState private var focused: Bool
 
@@ -42,7 +48,7 @@ private struct ProfileNameForm: View {
         }
         .onAppear {
             // The server's default "Member" is no name to start from: the field is empty until the person types theirs.
-            name = store.needsName ? "" : store.me.name
+            _name.open(store.needsName ? "" : store.me.name)
             account.failure = nil
         }
     }
@@ -52,7 +58,11 @@ private struct ProfileNameForm: View {
             held = true
             return
         }
-        Task { if await account.rename(to: trimmed) { saved() } }
+        Task {
+            guard await account.rename(to: trimmed) else { return }
+            kept?.done()
+            saved()
+        }
     }
 }
 
@@ -65,7 +75,7 @@ struct ProfileScreen: View {
             VStack(spacing: PLSpace.s7) {
                 ProfilePhotoSection().padding(.top, PLSpace.s5)
                 PLListGroup {
-                    ProfileNameForm().padding(PLSpace.s6)
+                    ProfileNameForm().keepsDraft(.profileName).padding(PLSpace.s6)
                 }
             }
             .padding(.vertical, PLSpace.s4).padding(.bottom, PLSpace.s9)
@@ -87,7 +97,7 @@ struct AddYourNameSheet: View {
             content: {
                 VStack(alignment: .leading, spacing: PLSpace.s5) {
                     Text("Your group sees this name on dates, in the feed and on the member list.").plText(.callout, color: PLColor.textSecondary)
-                    ProfileNameForm(saved: { account.answerName(true) })
+                    ProfileNameForm(saved: { account.answerName(true) }).keepsDraft(.profileName)
                 }
             },
             footer: {

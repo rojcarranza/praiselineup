@@ -336,7 +336,6 @@ Only the account and sync code call `APIClient`.
     No page is left to ask about that, so the question itself says that Save makes a new song, before the words for any other page's work (`Store.savesAsNew`, `SaveQuestion.leftMessage`).
     Someone who began as Just me sees no Welcome, but their pages close too, so the question comes over Practice and takes in the work on their own songs.
     The shells are drawn anew on a sign-out (`AppNav.signOuts`): iOS empties no stack while the question comes up over it.
-    A new song, a song with no title or no chart, and the forms of dates, events and posts are not asked about: what was typed in them goes with the page.
   - A new song's first save carries `clientID`, a key of its own kept until the server answers, because the request can reach the server after the app's 20-second timeout.
     The server answers a repeated key with the song it stored, which another leader may have changed since.
     The phone keeps the words of each send (`FirstSave.sentSongs`), so it knows whether the song was edited on it after that save first left.
