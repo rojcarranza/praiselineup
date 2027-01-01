@@ -1,7 +1,8 @@
 // typed notes (`LineNoteUITests`: a note on a section's heading shows on the chart and Show notes hides it, a tap
 // beside a section's heading or in the gap above it opens that heading's note, tapping a line adds a note that can be
-// edited and deleted, a leader opening a song from the lineup can share a note, and a private note that moved to a
-// shared note's heading is not shared by saving there)
+// edited and deleted, a leader opening a song from the lineup can share a note, whose sheet says the team sees it also
+// when the song is opened from Library, and a private note that moved to a shared note's heading is not shared by
+// saving there)
 
 import XCTest
 
@@ -11,10 +12,11 @@ import XCTest
 final class LineNoteUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
-    private func launch(route: String = "song-grace", state: String = "me=member") -> XCUIApplication {
+    private func launch(route: String = "song-grace", state: String = "me=member", freshRoot: Bool = true) -> XCUIApplication {
         let app = launch(
             LaunchScenario(
-                arguments: ["-plRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light", "-plState", state], freshRoot: true))
+                arguments: ["-plRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light", "-plState", state], freshRoot: freshRoot)
+        )
         return app
     }
 
@@ -104,6 +106,32 @@ final class LineNoteUITests: UITestCase {
         XCTAssertTrue(app.switches["Share with the team"].appears(within: 5), "the leader was not offered Share with the team")
     }
 
+    /// Intent (PRD 6.6 rule 3): words typed into a note the team sees go to the team, so the sheet says so, also when the song is opened from
+    /// Library, where it offers no Share switch.
+    func testASharedNoteOpenedFromLibrarySaysTheTeamSeesIt() {
+        var app = launch(route: "lineup-song-grace", state: "sharedInk=1")
+        var heading = app.chartHeading("Verse 1")
+        XCTAssertTrue(heading.appears(within: 10))
+        heading.tap()
+        let onlyYou = app.staticTexts["Only you see it."]
+        XCTAssertTrue(onlyYou.appears(within: 5), "a new note does not say that only its author sees it")
+        let share = app.switches["Share with the team"]
+        XCTAssertTrue(share.exists, "the leader was not offered Share with the team")
+        share.tap()
+        write("build here", in: app)
+
+        app = launch(route: "song-grace", state: "me=leader", freshRoot: false)
+        heading = app.chartHeading("Verse 1")
+        XCTAssertTrue(heading.appears(within: 10))
+        heading.tap()
+        let save = app.buttons["line-note-save"]
+        XCTAssertTrue(app.standsAboveKeys(save, within: 5), "the heading's note did not open")
+        XCTAssertFalse(app.switches["Share with the team"].exists, "the song from Library offers the Share switch")
+        shot(app, "shared-note-from-library")
+        XCTAssertTrue(app.staticTexts["Your team sees it, with your name."].exists, "the sheet does not say that the team sees the note")
+        XCTAssertFalse(app.staticTexts["Only you see it."].exists, "the sheet says that only the leader sees a note the team sees")
+    }
+
     /// Intent (PRD 6.6 rule 3): a private note is shown to nobody else until its author shares it. Verse 1's heading shows a shared note and a
     /// private one whose line is gone, both in the one field, so Share with the team starts off and Save leaves it off. The team still sees the shared one, so Save works with nothing typed, to stop that.
     func testAPrivateNoteThatMovedToASharedNotesHeadingIsNotSharedBySavingThere() {
@@ -119,6 +147,7 @@ final class LineNoteUITests: UITestCase {
         XCTAssertEqual(field.value as? String, "build here\nwatch my left hand", "the field does not hold both notes")
         shot(app, "moved-note-sheet")
         XCTAssertEqual(share.value as? String, "0", "the switch says the private note is shared")
+        XCTAssertTrue(app.staticTexts["Once you save this, only you see it."].exists, "the sheet does not say that Save stops the sharing")
         let save = app.buttons["line-note-save"]
         XCTAssertTrue(save.isEnabled, "the leader cannot stop sharing the note the team sees")
         write(" softly", in: app)

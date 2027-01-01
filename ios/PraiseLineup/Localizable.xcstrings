@@ -4420,6 +4420,17 @@
         }
       }
     },
+    "Once you save this, only you see it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Na het opslaan ben jij de enige die het ziet."
+          }
+        }
+      }
+    },
     "Only you see it.": {
       "extractionState": "manual",
       "localizations": {
@@ -7487,6 +7498,17 @@
         }
       }
     },
+    "Your band sees it, with your name.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je band ziet het, met je naam."
+          }
+        }
+      }
+    },
     "Your leader hasn't planned a gig or a rehearsal yet.": {
       "localizations": {
         "nl": {
@@ -7566,6 +7588,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jouw nummers, in jouw toonsoort, klaar om te spelen."
+          }
+        }
+      }
+    },
+    "Your team sees it, with your name.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je team ziet het, met je naam."
           }
         }
       }
