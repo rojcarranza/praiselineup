@@ -14,15 +14,23 @@ package final class Server {
     package static var now = Server(groups: [])
 
     /// The accounts, by name. An id is the same in every order, so a printed order plays the same again.
-    package static let people = [
+    package nonisolated static let people = [
         "anna": "EC277D58-82DD-4585-A5C4-BBCAE641B7B6", "ben": "7C0AAD52-6C53-4F1B-8A5B-3D6D6B0C5E11", "cas": "0F4C9A1E-5E0B-4B53-9E53-8B0E3B7A9D21",
         "dana": "5D0C5F0A-7A44-4B8B-9A35-5E9E2B0E6F33",
     ]
 
-    package private(set) var groups: [Group]
-    package private(set) var changes = 1
+    package internal(set) var groups: [Group]
+    package internal(set) var changes = 1
     /// Every save it took, oldest first.
     package private(set) var taken: [Taken] = []
+    /// Which of those the phone never heard the answer of.
+    package var unheard: Set<Int> = []
+    /// What each person has in no group.
+    package internal(set) var mine: [String: Own] = [:]
+    /// The ends of a live set it took: the run the phone asked to end, and the one that ended.
+    package internal(set) var endedRuns: [(person: String, asked: String?, ended: String?)] = []
+    /// Whether it ends only the run an end names (PL-399).
+    package var knowsRuns = false
     private var signIns: [String: String] = [:]
     /// Who turned on the starter songs, which a new account has off.
     var showsStarters: Set<String> = []
@@ -49,7 +57,7 @@ package final class Server {
     package var offline: Set<String> = []
     /// Whose next save is taken with its answer never heard.
     package var losesAnswerOf: Set<String> = []
-    package enum Request: String, Sendable { case saving, reading }
+    package enum Request: String, Sendable { case saving, reading, leaving }
     /// Whose next request of a kind is answered only once the order says so.
     package var holds: [String: Request] = [:]
     /// An answer held back: the phone hears it, or never does.
@@ -73,6 +81,10 @@ package final class Server {
 
     /// The count at a person's last read of a group's rows of a kind. It counts once the round that read it ends well.
     private var read: [String: Int] = [:]
+    /// The count at a person's last read of what is in no group, by what it is. It counts at once: the phone takes each answer as it comes.
+    var readOwn: [String: [String: Int]] = [:]
+    /// The away days each answer about the person's own gave them.
+    package internal(set) var awayAnswers: [(person: String, days: Set<String>)] = []
     private var reading: [String: [String: Int]] = [:]
     private static func name(_ person: String, _ g: Int, _ what: String) -> String { "\(person) \(g) \(what)" }
 
@@ -81,6 +93,7 @@ package final class Server {
         read[Self.name(person, g, what)] = nil
         reading[person]?[Self.name(person, g, what)] = nil
     }
+    func readAt(_ person: String, _ g: Int, _ what: String) -> Int? { read[Self.name(person, g, what)] }
     package func roundEnded(of person: String, well: Bool) {
         if well { read.merge(reading[person] ?? [:]) { $1 } }
         reading[person] = nil
@@ -88,8 +101,10 @@ package final class Server {
     /// The phone has forgotten what it read: signed out, left the group.
     package func forgetReads(of person: String, in group: Int? = nil) {
         for g in groups.indices where group == nil || g == group {
-            for what in ["song", "date", "event", "post", "ready", "members"] { unread(person, g, what) }
+            for what in read.keys where what.hasPrefix(Self.name(person, g, "")) { read[what] = nil }
+            reading[person] = reading[person]?.filter { !$0.key.hasPrefix(Self.name(person, g, "")) }
         }
+        if group == nil { readOwn[person] = nil }
     }
 
     /// Whether the phone has read the group's rows of a kind since the last of them changed. What of a date it gets and shows hangs on the
@@ -109,6 +124,8 @@ package final class Server {
     }
 
     // MARK: Changes
+
+    func note(_ save: Taken) { taken.append(save) }
 
     func nextID() -> String {
         idsMade += 1
@@ -194,7 +211,8 @@ package final class Server {
     }
 
     func makeInvite(role: String, in g: Int) -> Invite {
-        groups[g].invites.append(Invite(code: "\(groups[g].code)-\(groups[g].invites.count)", role: role))
+        groups[g].invitesMade += 1
+        groups[g].invites.append(Invite(code: "\(groups[g].code)N\(groups[g].invitesMade)", role: role))
         return groups[g].invites.last!
     }
 
@@ -211,6 +229,7 @@ package final class Server {
         }
         groups[g].members.append(member)
         groups[g].membersChanged = changes
+        mine[person, default: Own()].groupsChanged = changes
     }
 
     /// A first group is green, and each next one has the first color this person's groups do not have yet.
@@ -220,12 +239,15 @@ package final class Server {
         member.joined = changes
     }
 
-    /// The parts they had are free again and the ready marks they made are taken back, and the server sends those dates again.
+    /// The parts they had are free again, what they cannot make goes, the ready marks they made are taken back, and the server sends those dates
+    /// again. Somebody without the app who was linked to them goes too.
     func letGo(_ person: String, _ g: Int) {
         guard let member = groups[g].member(person) else { return }
         for i in groups[g].rows.indices where groups[g].rows[i].kind == .date && !groups[g].rows[i].gone {
             let row = groups[g].rows[i]
-            var isOnIt = row.roles.contains { $0.person == person }
+            let saidSo = row.cantMake.contains(person)
+            var isOnIt = saidSo || row.roles.contains { $0.person == person }
+            groups[g].rows[i].cantMake.removeAll { $0 == person }
             groups[g].rows[i].roles.removeAll { $0.person == person }
             for mark in groups[g].ready where mark.person == person && mark.on && row.setlist.songs.contains(where: { $0.id == mark.song }) {
                 markReady(false, mark.song, of: person, in: g)
@@ -239,11 +261,17 @@ package final class Server {
             guard isOnIt else { continue }
             changes += 1
             groups[g].rows[i].changed = changes
+            if saidSo { groups[g].rows[i].cantMakeChanged = changes }
+        }
+        for i in groups[g].guests.indices where groups[g].guests[i].member == person && !groups[g].guests[i].gone {
+            changes += 1
+            (groups[g].guests[i].gone, groups[g].guests[i].changed) = (true, changes)
         }
         groups[g].left[person] = member.leads || member.ledUntil != nil
         groups[g].members.removeAll { $0.name == person }
         changes += 1
         groups[g].membersChanged = changes
+        mine[person, default: Own()].groupsChanged = changes
     }
 
     // MARK: Sign-ins

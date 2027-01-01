@@ -52,13 +52,15 @@ def shown(value):
 class Real:
     """A connection to the real server."""
 
-    def __init__(self, address):
+    def __init__(self, address, owner=None):
         self.connection = http.client.HTTPConnection(address, timeout=120)
+        self.owner = owner
         self.caller = "10.0.0.1"
 
-    def ask(self, request, body=None, token="", since=None, key=None):
+    def ask(self, request, body=None, token="", key=None, **query):
         method, path = request.split(" ", 1)
-        path = "/" + urllib.parse.quote(path) + (f"?since={since}" if since else "")
+        query = urllib.parse.urlencode({name: value for name, value in query.items() if value})
+        path = "/" + urllib.parse.quote(path) + (f"?{query}" if query else "")
         # The newest app: a server treats an account that an old one makes in another way.
         headers = {"Content-Type": "application/json", "X-App-Version": "99.0", "X-Forwarded-For": self.caller}
         if token:
@@ -137,6 +139,9 @@ class Order:
 
     def add(self, kind, row, church, team, token):
         body = self.translated(row)
+        if kind == "parts":
+            self.real.must(f"PUT churches/{church}/parts", {"parts": row["parts"]}, token)
+            return
         path = {"song": "songs", "date": "sundays", "event": "events", "post": f"teams/{team}/posts"}[kind]
         made = self.real.must(f"POST churches/{church}/{path}", body, token)
         self.learn(row["id"], made["id"])
@@ -156,10 +161,24 @@ class Order:
         if line["change"] == "role":
             self.real.must(f"PATCH churches/{group}/members/{self.owners[person]}", {"role": line["role"]}, dana)
         elif line["change"] == "join":
-            code = next(self.names[g["code"]] for g in self.groups if g["id"] == line["group"])
+            code = self.names[self.codes[line["group"]]]
             self.real.must(f"POST invites/{code}/accept", token=self.accounts[person])
         elif line["change"] == "leave":
             self.real.must(f"POST churches/{group}/leave", token=self.accounts[person])
+        elif line["change"] == "remove":
+            self.real.must(f"DELETE churches/{group}/members/{self.owners[person]}", token=dana)
+            # That ended the group's invites too.
+            team = next(self.names[g["team"]] for g in self.groups if g["id"] == line["group"])
+            self.learn(line["code"], self.real.must(f"POST churches/{group}/invites", {"teamID": team, "role": "member"}, dana)["code"])
+            self.codes[line["group"]] = line["code"]
+        elif line["change"] == "block":
+            self.real.must(f"PUT admin/churches/{group}/block", {"blocked": line["blocked"]}, self.real.owner)
+        elif line["change"] == "away":
+            self.real.must("PUT me/away", {"dates": line["dates"]}, self.accounts[person])
+        elif line["change"] == "keep post":
+            for report in self.real.must(f"GET churches/{group}/reports", token=dana):
+                if report["postID"] == self.names[line["post"]]:
+                    self.real.must(f"PATCH churches/{group}/reports/{report['id']}", {"status": "resolved"}, dana)
         elif line["change"] == "end sign-ins":
             for token in [real for real, owner in self.tokens.values() if owner == person]:
                 self.real.ask("DELETE me/session", token=token)
@@ -173,6 +192,9 @@ class Order:
         method, path = line["request"].split(" ", 1)
         parts = path.split("/")
         self.kinds.add(" ".join([method, "/".join("…" if ID.fullmatch(p) or p in self.names else p for p in parts)]))
+        if line.get("skipped") and "run" in line:
+            # The end of an earlier run of a live set, which an order had the pretend server know: the real one would end the newer run.
+            return
         if line.get("skipped") and not self.sends_repeats:
             self.repeats += 1
             return
@@ -181,7 +203,7 @@ class Order:
         since = self.times[line["since"]] if "since" in line else None
 
         def ask():
-            return self.real.ask(asked, self.translated(line["body"]), token, since, line.get("saveKey"))
+            return self.real.ask(asked, self.translated(line["body"]), token, line.get("saveKey"), since=since, run=line.get("run"))
 
         if path.endswith("/changes"):
             status, answer = self.settled(ask)
@@ -194,7 +216,7 @@ class Order:
             raise Differs(f"the pretend server answers {line['status']} {shown(line['answer'])}, the real one {status} {shown(answer)}")
         if status == 204:
             return
-        self.compare(line["answer"], answer, "", unordered=path.endswith(("/changes", "/invites")))
+        self.compare(line["answer"], answer, "", unordered=path.endswith(("/changes", "/invites", "/away")) or path == "blocks")
         if status >= 300:
             return
         if path == "auth/test":
@@ -260,7 +282,7 @@ class Order:
         """What a row of a list with no order is known by."""
         if not isinstance(value, dict):
             return str(value)
-        return " ".join(str(value[name]) for name in ("id", "lineupSongID", "songID", "userID", "roleName", "code") if name in value and (name == "id" or "id" not in value))
+        return " ".join(str(value[name]) for name in ("id", "lineupSongID", "songID", "userID", "personID", "roleName", "startsOn", "code") if name in value and (name == "id" or "id" not in value))
 
 
 def play(real, number, name, lines, sends_repeats):
@@ -279,6 +301,7 @@ def play(real, number, name, lines, sends_repeats):
         try:
             if "seed" in line:
                 order.groups = line["seed"]
+                order.codes = {group["id"]: group["code"] for group in order.groups}
                 order.begin(line["seed"], line["people"])
             elif "change" in line:
                 order.change(line)
@@ -327,6 +350,9 @@ def compare(server, records):
     version = real.must("GET version")["commit"]
     nonce = f"{os.getpid()}-{int(time.time())}"
     sends_repeats = knows_repeats(real, nonce)
+    # The one account that may block a group (with_local_server.sh).
+    owner = os.environ.get("PL_SERVER_OWNER")
+    owner = owner and real.must("POST auth/test", {"appleUserID": owner, "displayName": "owner"})["token"]
     # A replay mostly waits for the server's two seconds, so many run at once. The records are far larger than memory should hold.
     room = threading.Semaphore(300)
     wrong, asked, repeats, count, kinds = [], 0, 0, 0, {}
@@ -334,7 +360,7 @@ def compare(server, records):
     thread = threading.local()
 
     def connected():
-        thread.real = Real(url.netloc)
+        thread.real = Real(url.netloc, owner)
 
     def one(number, name, lines):
         try:

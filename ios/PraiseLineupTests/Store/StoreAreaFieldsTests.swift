@@ -150,6 +150,7 @@ final class StoreAreaFieldsTests: XCTestCase {
             "SyncState.plannedValuesRead": { $0.sync?.plannedValuesRead.toggle() },
             "SyncState.keyNameShifts": { $0.sync?.keyNameShifts["f"] = 7 },
             "SyncState.keysSentUnread": { $0.sync?.keysSentUnread.insert("f") },
+            "SyncState.partsHeard": { $0.sync?.partsHeard = ["f"] },
             "SyncState.firstSaves": { _ = $0.sync?.firstSave(.start(.song, key: "k"), for: "f") },
             "SyncState.people": { $0.sync?.people.append(PersonDTO(id: someone, displayName: "f")) },
             "SyncState.reports": {

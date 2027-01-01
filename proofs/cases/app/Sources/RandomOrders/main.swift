@@ -8,7 +8,8 @@ import PretendServer
 //
 //   shown    a phone with nothing left to send shows what the server holds for its person
 //   lost     a change somebody made reaches the server, or their phone says that it did not
-//   undone   the server takes no save that changes words its sender did not change since their last one, as a save sent again would
+//   undone   the server takes no save that changes words its sender did not change since their last one, as a save sent again would,
+//            and holds somebody without the app once however often a leader added them
 //   leaked   what is typed in one group, or by one person, shows only where the server sent it
 //   asked    a question about a song comes only when somebody else changed the song
 //
@@ -28,15 +29,22 @@ import PretendServer
 //   A offline, A online                      the phone's connection
 //   A light, A full                          its two sync rounds
 //   A loses the answer                       the server takes its next save, and the phone never hears so
-//   A light held saving|reading, A hears     the answer to the round's next save or read is on its way until "hears"
+//   A light held saving|reading, A hears     the answer to the round's next save or read is on its way until "hears", and is lost
+//                                            with "A hears nothing"
 //   A switches, A reopens                    the other group is opened; the app is closed and opened again
-//   A leaves, A joins hope                   the group that is open, and one the person is not in
+//   A leaves, A joins hope                   the group that is open, and one the person is not in; the answer to "A leaves held" is on
+//                                            its way until "A hears of leaving"
 //   A signs out [and erases], A signs in cas, A loses-sign-in
-//   dana promotes|demotes ben hope, cas joins|leaves grace
+//   dana promotes|demotes|removes ben hope, cas joins|leaves grace, owner blocks|unblocks grace (the app's owner)
 //   A adds|renames|times|removes|opens song 1, A saves song, A keeps song mine|theirs
 //   A adds|moves|places|removes date 1, A assigns date 1 cas, A resends|discards date
 //   A plays|drops|notes|beats|keys|readies date 1 song 2, A turns|scripts|links|publishes date 1
 //   A adds|edits|removes event 1, A writes post|announcement, A removes|retries post 1
+//   A adds person [again], A renames|removes person 1, A links person 1 cas, A assigns date 1 person 2: people without the app
+//   A adds part [cello] ("cello" and "Cello" are one part), A removes part 2, A marks|unmarks away 1 (a day of Server.awayDays), and anna marks|unmarks away 1 on a third phone
+//   A misses|makes date 1 ("can't make it"), A leads date 1, A stops leading (stage mode)
+//   server knows runs                        it ends only the run an end names, as it will once PL-399 is done; no random order says so
+//   A reports post 1, A keeps|rejects post 1 (the reported posts), dana keeps post 1 grace, A blocks|unblocks ben
 
 setvbuf(stdout, nil, _IOLBF, 0)
 let folder = FileManager.default.temporaryDirectory.appendingPathComponent("orders-\(UUID().uuidString)")

@@ -41,7 +41,7 @@ final class AwayDatesTests: SyncTestCase {
 
         SyncStub.offline = false
         let calls = await requests { await engine.syncLight() }
-        XCTAssertEqual(calls.filter { $0.hasSuffix("away") }, ["PUT me/away"], "a light round sends it")
+        XCTAssertEqual(calls.filter { $0.hasSuffix("away") }, ["GET me/away", "PUT me/away"], "a light round sends it, joined with what the server has")
         XCTAssertEqual(kept(), [weekend, christmas])
         XCTAssertFalse(store.awayUnsent)
 
@@ -74,23 +74,30 @@ final class AwayDatesTests: SyncTestCase {
     func testAwayDaysAddedBeforeTheListIsReadJoinTheServersOnes() async {
         let newYear = AwayRange(startsOn: "2036-12-31", endsOn: "2037-01-01")
         let moves: [(name: String, make: (Store) -> Void, left: [AwayRange])] = [
-            ("add", { $0.addAway(self.weekend) }, [weekend]),
+            ("add", { $0.addAway(self.weekend) }, [weekend, christmas]),
             (
                 "add two and take one off",
                 {
                     $0.addAway(newYear)
                     $0.addAway(self.weekend)
                     $0.removeAway(newYear)
-                }, [weekend]
+                }, [weekend, christmas]
             ),
             (
                 "add and take it off",
                 {
                     $0.addAway(self.weekend)
                     $0.removeAway(self.weekend)
+                }, [christmas]
+            ),
+            ("add the days the server has", { $0.addAway(self.christmas) }, [christmas]),
+            (
+                "add the days the server has and take them off",
+                {
+                    $0.addAway(self.christmas)
+                    $0.removeAway(self.christmas)
                 }, []
             ),
-            ("add the days the server has", { $0.addAway(self.christmas) }, []),
         ]
         for read in FirstRead.allCases {
             for move in moves {
@@ -117,12 +124,13 @@ final class AwayDatesTests: SyncTestCase {
                     }
                 }
                 XCTAssertEqual(kept(), [christmas], "\(order): nothing replaces the list before it is read")
-                if read != .onItsWay { XCTAssertEqual(store.changesToSend, move.name == "add and take it off" ? 0 : 1, "\(order): counted as not sent") }
+                let isLeftWaiting = move.name.hasPrefix("add two") || !move.name.contains("off")
+                if read != .onItsWay { XCTAssertEqual(store.changesToSend, isLeftWaiting ? 1 : 0, "\(order): counted as not sent") }
 
                 SyncStub.routes["GET churches"] = listed
                 if read == .noGroup { await account.restore() }
                 await engine.syncNow()
-                let wanted = (move.left + [christmas]).sorted()
+                let wanted = move.left.sorted()
                 XCTAssertEqual(store.myAway, wanted, "\(order): shown once the list is read")
                 await engine.syncLight()
                 XCTAssertEqual(kept(), wanted, "\(order): on the server, for the leaders and their other phones")
@@ -138,6 +146,83 @@ final class AwayDatesTests: SyncTestCase {
         case missing = "after a round on a server from before away dates"
         case onItsWay = "while the answer is on its way"
         case noGroup = "with no group open"
+    }
+
+    /// Intent: "Away days marked on two phones between refreshes are all kept; a day goes only when the person takes it off on one of
+    /// them." Each change is made here after the other phone changed the list and before this one read it, and goes with a light round. The
+    /// server holds the Christmas week and a summer one, as this phone last read them.
+    func testAChangeOnEachOfTwoPhonesStays() async {
+        let summer = AwayRange(startsOn: "2036-07-12", endsOn: "2036-08-02")
+        let newYear = AwayRange(startsOn: "2036-12-31", endsOn: "2037-01-01")
+        let here: [(name: String, make: (Store) -> Void, adds: [AwayRange], takesOff: [AwayRange])] = [
+            ("add", { $0.addAway(self.weekend) }, [weekend], []),
+            (
+                "edit",
+                {
+                    $0.removeAway(self.christmas)
+                    $0.addAway(newYear)
+                }, [newYear], [christmas]
+            ),
+            ("remove", { $0.removeAway(self.christmas) }, [], [christmas]),
+        ]
+        let march = AwayRange(startsOn: "2036-03-02", endsOn: "2036-03-09")
+        let there: [(name: String, list: [AwayRange])] = [
+            ("adds March", [march, summer, christmas]), ("takes off the summer", [christmas]), ("takes off both", []),
+            ("adds the same", [weekend, summer, christmas]),
+        ]
+        for mine in here {
+            for theirs in there {
+                let order = "\(mine.name) here, the other phone \(theirs.name)"
+                stubChurch(role: "member")
+                _ = stubAwayServer(keeping: [summer, christmas])
+                let (store, _, engine) = await device(at: dir.appendingPathComponent(order, isDirectory: true))
+                await engine.syncNow()
+                XCTAssertEqual(store.myAway, [summer, christmas], order)
+
+                let kept = stubAwayServer(keeping: theirs.list)
+                mine.make(store)
+                await engine.syncLight()
+                let wanted = Set(theirs.list).subtracting(mine.takesOff).union(mine.adds).sorted()
+                XCTAssertEqual(kept(), wanted, "\(order): on the server")
+                XCTAssertEqual(store.myAway, wanted, "\(order): on this phone")
+                XCTAssertFalse(store.awayUnsent, "\(order): waits no longer")
+            }
+        }
+    }
+
+    /// Intent (docs/TECH-SPEC.md, "Away dates"): "a day goes only when the person took it off on one of their phones". The server ends Anna's
+    /// sign-in while a change of hers waits, and Daniel, who has days of his own, some the same as hers, signs in on her phone.
+    func testTheNextPersonOnThePhoneKeepsTheirOwnDays() async {
+        let newYear = AwayRange(startsOn: "2036-12-31", endsOn: "2037-01-01")
+        let changes: [(name: String, make: (Store) -> Void)] = [
+            ("adds a day", { $0.addAway(self.weekend) }), ("takes a day off", { $0.removeAway(self.christmas) }), ("changed nothing", { _ in }),
+        ]
+        for anna in changes {
+            for marksBeforeTheRead in [false, true] {
+                let order = "Anna \(anna.name), Daniel \(marksBeforeTheRead ? "marks a day at once" : "waits")"
+                stubChurch(role: "member")
+                _ = stubAwayServer(keeping: [christmas])
+                let (store, account, engine) = await device(at: dir.appendingPathComponent(order, isDirectory: true))
+                await engine.syncNow()
+                anna.make(store)
+                SyncStub.routes["GET me"] = { _ in (401, #"{"error":true,"reason":"Unauthorized"}"#) }
+                await account.restore()
+                XCTAssertFalse(account.isSignedIn, order)
+
+                let daniel = #"{"ageConfirmed16":true,"displayName":"Daniel Bakker","id":"\#(other)"}"#
+                SyncStub.routes["POST auth/test"] = { _ in (200, #"{"user":\#(daniel),"token":"tok2"}"#) }
+                SyncStub.routes["GET me"] = { _ in (200, daniel) }
+                let kept = stubAwayServer(keeping: [weekend, christmas])
+                await account.signInForTest(id: "daniel", name: "Daniel Bakker")
+                XCTAssertEqual(store.myAway, [], "\(order): he sees none of hers")
+                if marksBeforeTheRead { store.addAway(newYear) }
+                await engine.syncNow()
+                await engine.syncLight()
+                let his = [weekend, christmas] + (marksBeforeTheRead ? [newYear] : [])
+                XCTAssertEqual(kept(), his, "\(order): on the server")
+                XCTAssertEqual(store.myAway, his, "\(order): on the phone")
+            }
+        }
     }
 
     /// A server put back to a version from before away dates answers 404: the list stays on the phone and goes once a full round finds the route.

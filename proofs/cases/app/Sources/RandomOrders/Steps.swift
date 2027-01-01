@@ -53,6 +53,7 @@ final class Order {
             }
             server.add(.event, ["title": word("Picnic"), "startsAt": AnyHashable(Self.time(2)), "place": "", "note": ""], in: g, by: "dana")
             server.add(.post, ["kind": "post", "body": word("Welcome")], in: g, by: "dana")
+            server.add(parts: ["Keys", "Bass", "Drums"], in: g, by: "dana")
         }
         server.begin()
         var phones: [Phone] = []
@@ -93,6 +94,7 @@ final class Order {
     /// What happens on a phone that is not one of the two: Dana, who runs both groups, gives roles, and Cas comes and goes.
     private func others(_ person: String, _ verb: String, _ rest: [String]) -> Bool {
         let server = Server.now
+        if let isMade = sharedByOthers(person, verb, rest) { return isMade }
         guard let g = server.groups.firstIndex(where: { $0.name.lowercased() == rest.last }) else { return false }
         switch (person, verb) {
         case ("dana", "promotes"), ("dana", "demotes"):
@@ -121,6 +123,10 @@ final class Order {
         // "Your version or theirs" is an alert over the whole app: it closes an open sheet as it comes up, and no page under it can be used
         // until it is answered. A tapped notification still opens the other group.
         let isAsked = phone.isSignedIn && !phone.store.conflicts.isEmpty
+        // Stage mode covers the app until the leader leaves it.
+        guard phone.leads == nil || ["offline", "online", "loses", "light", "full", "hears", "stops", "reopens", "loses-sign-in"].contains(verb) else {
+            return false
+        }
         switch verb {
         case "offline" where phone.isOnline && !isHeld: server.offline.insert(person)
         case "online" where !phone.isOnline: server.offline.remove(person)
@@ -133,11 +139,19 @@ final class Order {
                 await phone.sync(full: false)
             }
         case "full" where phone.open != nil && !isHeld: await phone.sync(full: true)
-        case "hears" where isHeld: await phone.hear()
+        case "hears" where rest == ["of", "leaving"] && phone.leaving != nil: await phone.hearOfLeaving()
+        case "hears" where rest == ["nothing"] && isHeld: await phone.hearNothing()
+        case "hears" where rest.isEmpty && isHeld: await phone.hear()
         case "reopens": await phone.reopen()
         case "switches" where phone.isSignedIn && phone.store.groups.count > 1: await phone.switchGroup()
         case "leaves":
-            guard let g = phone.open, phone.isOnline, !isHeld, !isAsked else { return false }
+            guard let g = phone.open, phone.isOnline, !isHeld, !isAsked, phone.leaving == nil else { return false }
+            if rest == ["held"] {
+                await phone.leaveHeld()
+                facts.outOfGroup(person, in: g)
+                server.forgetReads(of: person, in: g)
+                return true
+            }
             await phone.leave()
             guard server.groups[g].member(person) == nil else { return false }
             facts.dropped(person, in: g)
@@ -145,7 +159,7 @@ final class Order {
             server.forgetReads(of: person, in: g)
         case "joins":
             guard let g = server.groups.firstIndex(where: { $0.name.lowercased() == rest.last }), phone.isSignedIn, phone.isOnline, !isHeld,
-                server.groups[g].member(person) == nil
+                server.groups[g].member(person) == nil, !server.groups[g].isBlocked
             else { return false }
             await phone.join(g)
         case "signs" where rest == ["out"] || rest == ["out", "and", "erases"]:
@@ -165,17 +179,22 @@ final class Order {
         // The server ends the sign-in, which the phone hears at its next request.
         case "loses-sign-in" where phone.isSignedIn && phone.isOnline && !isHeld:
             server.endSignIns(of: person)
+            facts.signInEnded(of: person)
             await phone.sync(full: false)
             // RootView closes every page then.
             phone.editor = nil
-        default: return (verb == "keeps" || !isAsked) && edit(verb, rest, on: phone)
+            phone.leads = nil
+        default:
+            guard !isAsked || verb == "keeps" && rest.first == "song" else { return false }
+            if let isMade = await shared(verb, rest, on: phone) { return isMade }
+            return edit(verb, rest, on: phone)
         }
         return true
     }
 
     // MARK: Changes
 
-    private func nextWord(by phone: Phone, in g: Int) -> String {
+    func nextWord(by phone: Phone, in g: Int) -> String {
         words += 1
         let word = "\(phone.person)\(words)"
         facts.types(word, by: phone.person, in: g)
@@ -183,7 +202,7 @@ final class Order {
     }
 
     /// The row of a list a step names, counted from 1.
-    private func pick<T>(_ list: [T], _ rest: [String], after name: String? = nil) -> T? {
+    func pick<T>(_ list: [T], _ rest: [String], after name: String? = nil) -> T? {
         let at = name.flatMap { rest.firstIndex(of: $0) }.map { $0 + 1 } ?? (name == nil ? 1 : rest.count)
         guard rest.indices.contains(at), let n = Int(rest[at]), list.indices.contains(n - 1) else { return nil }
         return list[n - 1]
@@ -322,7 +341,7 @@ final class Order {
         case "assigns":  // AssignSheet
             guard let who = rest.last, let id = Server.people[who].flatMap(UUID.init(uuidString:)),
                 store.account?.members.contains(where: { $0.userID == id }) == true,
-                date.assignments["Keys"] != .account(id)
+                store.parts.contains("Keys"), date.assignments["Keys"] != .account(id)
             else { return false }
             facts.changed(.date, date.id, ["roles"], to: ["roles": ["Keys \(who)"]], by: person, in: g)
             store.assign(date.assignments.merging(["Keys": .account(id)]) { $1 }, to: date.id)

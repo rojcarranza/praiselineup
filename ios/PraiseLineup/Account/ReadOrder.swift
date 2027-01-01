@@ -9,6 +9,8 @@ struct ReadOrder {
         case me, groups, status
         /// A group's own line in the list: its name, look, licence number and this person's role in it.
         case record(UUID)
+        /// That the person is in a group this phone did not hold: they joined it, or the list of groups brought it.
+        case joined(UUID)
         case members(UUID)
         case team(UUID)
         case invite(UUID)

@@ -706,6 +706,8 @@ struct SyncState: Codable, Equatable {
     var people: [PersonDTO] = []
     /// For a leader: the open reports on the group's posts, as the server last said, less the ones decided here.
     var reports: [ReportDTO] = []
+    /// While a change of the parts list waits: the list it is counted from (`counting(from:to:)`). Nil on one an older version left waiting, which goes as it is.
+    var partsHeard: [String]?
     /// The church's events, as the server last said, with the ones added or changed here that are still waiting to be sent.
     var events: [GroupEvent] = []
     /// Local event ids the server has replaced, old to new, so a page opened before an event's first save was answered finds it.
@@ -727,7 +729,7 @@ struct SyncState: Codable, Equatable {
         case unanswered
         case renamedSongs, renamedServices, renamedPosts, removedServices, dateList, eventsRead, removedSongsRead, firstSaves, people, reports, events,
             renamedEvents, removedEvents
-        case plannedValuesRead, keyNameShifts, keysSentUnread
+        case plannedValuesRead, keyNameShifts, keysSentUnread, partsHeard
         case legacySongClientIDs = "songClientIDs"
         case legacySundayClientIDs = "sundayClientIDs"
         case legacyEventsTried = "eventsTried"
@@ -773,6 +775,7 @@ extension SyncState {
         firstSaves = try c.decode(.firstSaves, default: [:])
         people = try c.decode(.people, default: [])
         reports = try c.decode(.reports, default: [])
+        partsHeard = try c.decodeIfPresent([String].self, forKey: .partsHeard)
         events = try c.decode(.events, default: [])
         renamedEvents = try c.decode(.renamedEvents, default: [:])
         removedEvents = try c.decode(.removedEvents, default: [])

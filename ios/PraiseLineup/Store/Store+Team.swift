@@ -230,10 +230,27 @@ extension Store {
         for reportID in resolved { enqueue(.resolveReport(reportID)) }
     }
 
+    /// The leader has decided on the post, so their own report of it that still waits never goes: it would put a kept post back on the list and
+    /// tell the other leaders of a removed one.
     private func takeReports(on postID: String) -> [String] {
+        cancel(.report(postID))
         var taken: [String] = []
         if state.sync?.reports.isEmpty == false { mutate { taken = $0.takeReports(on: postID) } }
         return taken
+    }
+
+    /// The person joined a group that is still on this phone, as after a leader took them out of it. While they were out, the server answered
+    /// that it has no such thing to each removal and report that went, and the queue took that as done. So what is hidden here with nothing
+    /// left to send shows again, and the next pull reads the whole group.
+    func rejoined(_ id: UUID) {
+        _ = inGroup(id) { store in
+            let held = store.state
+            store.mutate {
+                $0.team?.removed.formIntersection((held.team?.removed ?? []).filter { held.hasPending(.removePost($0)) })
+                $0.team?.reported.formIntersection((held.team?.reported ?? []).filter { held.hasPending(.report($0)) })
+                $0.sync?.since = nil
+            }
+        }
     }
 
     func isBlocked(_ person: PersonKey) -> Bool { team.blocked.contains(person) }

@@ -106,6 +106,34 @@ final class SyncTests: SyncTestCase {
             ["Keys:-:\(other)", "Drums:-:\(other)", "Vocals:-:\(me)"], "Maya's keys go to the member she is now")
     }
 
+    /// Intent: "a person without the app who is added to a group is made once on the server, however often the phone sends the add". The first
+    /// add reaches the server and its answer is lost, so the leader taps Add again, before and after a sync has brought the person.
+    func testAPersonAddedAgainAfterALostAnswerIsMadeOnce() async {
+        for syncsBetween in [false, true] {
+            stubChurch(changes: changesWithPeople())
+            let (store, account, engine) = await device(at: dir.appendingPathComponent("\(syncsBetween)", isDirectory: true))
+            await engine.syncNow()
+            nonisolated(unsafe) var made: [String] = []
+            nonisolated(unsafe) var isAnswered = false
+            func json(_ n: Int) -> String {
+                #"{"id":"5E1B7A3C-0000-4000-8000-0000000000B\#(n)","displayName":"Noor Bakker","updatedAt":"2026-10-30T10:58:56Z"}"#
+            }
+            SyncStub.routes["GET churches/\(church)/people"] = { _ in (200, "[\(made.indices.map(json).joined(separator: ","))]") }
+            SyncStub.routes["POST churches/\(church)/people"] = { _ in
+                made.append("Noor Bakker")
+                return isAnswered ? (200, json(made.count - 1)) : (503, #"{"error":true,"reason":"No answer"}"#)
+            }
+            let first = await account.addPerson(named: "Noor Bakker")
+            XCTAssertFalse(first)
+            isAnswered = true
+            if syncsBetween { await engine.syncNow() }
+            let again = await account.addPerson(named: "Noor Bakker")
+            XCTAssertTrue(again, "the sheet closes")
+            XCTAssertEqual(made.count, 1)
+            XCTAssertEqual(store.peopleWithoutApp.map(\.displayName), ["Maya Keys", "Noor Bakker", "Sam Drums"])
+        }
+    }
+
     // Intent (PLS-165, issue #156): the server frees a removed person's dates only until they start (`serviceAt >= now`), and a date
     // that has started keeps the name like a past one. The leader's phone draws the same line, so a removal after this morning's
     // service started leaves the name on it, as every other phone shows it.

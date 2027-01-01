@@ -40,8 +40,8 @@ extension Server {
         ])
     }
 
-    func note(_ change: String, _ person: String, in g: Int? = nil, role: String? = nil) {
-        var line: [String: Any] = ["change": change, "person": person]
+    func note(_ change: String, _ person: String, in g: Int? = nil, role: String? = nil, with more: [String: Any] = [:]) {
+        var line = more.merging(["change": change, "person": person]) { $1 }
         line["group"] = g.map { groups[$0].id }
         line["role"] = role
         Self.record?.add(line)

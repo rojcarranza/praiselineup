@@ -3,7 +3,9 @@ import Foundation
 /// The words of a row, as they stand in its JSON. Two copies of a row are compared word by word.
 package typealias Words = [String: AnyHashable]
 
-package enum Kind: String, CaseIterable, Sendable { case song, date, event, post }
+/// `parts` is a group's own list of the parts a date can have, one row a group; `mine` a person's away days and whom they blocked, which are in no
+/// group.
+package enum Kind: String, CaseIterable, Sendable { case song, date, event, post, parts, mine }
 
 /// One song in a date's setlist.
 package struct SetSong: Equatable {
@@ -39,12 +41,31 @@ package struct Row {
     package var copy: Setlist?
     /// Whether a leader ever published it; members do not see a date that never was.
     package var seen = false
+    /// Someone without the app is named by their id.
     package var roles: [(person: String, part: String)] = []
+    /// The members who said they cannot make it, the first to say so first, and the count at which that last changed.
+    package var cantMake: [String] = [], cantMakeChanged = 0
+    package var live: Live?
+
+    // A post's own.
+    package var reports: [Report] = []
+
+    /// The parts of a group's list, in its order. Its words say of each part the list ever had, in small letters, whether it has it
+    /// now.
+    package var parts: [String] = []
 
     /// Everything a save can change, by name, so a fact can say which of it a save changed.
     package var register: Words {
         var all = words
+        if kind == .post {
+            for person in Server.people.keys {
+                let report = reports.first { $0.by == person }
+                all["reported:\(person)"] = report != nil
+                all["open:\(person)"] = report?.isOpen == true
+            }
+        }
         guard kind == .date else { return all }
+        for person in Server.people.keys { all["cantMake:\(person)"] = cantMake.contains(person) }
         all["scriptNote"] = setlist.scriptNote
         all["notes"] = setlist.link
         all["roles"] = roles.map { "\($0.part) \($0.person)" }.sorted()
@@ -54,6 +75,37 @@ package struct Row {
             all["tempo \(song.songID)"] = song.tempo.map(AnyHashable.init) ?? AnyHashable("none")
         }
         all["published"] = seen && copy == nil
+        return all
+    }
+}
+
+/// Someone who serves without the app; `member` once a leader linked them to one.
+package struct Guest {
+    package let id: String
+    package var name: String, member: String? = nil, gone = false, changed: Int
+}
+
+/// One person's report of a post. A leader who keeps the post closes it.
+package struct Report {
+    package let id: String, by: String, changed: Int
+    package var isOpen = true
+}
+
+/// Who leads a date in stage mode, on which sign-in and in which run of it.
+package struct Live { package let person: String, signIn: String, run: String? }
+
+/// What a person has in no group.
+package struct Own {
+    package var away: Set<String> = [], blocked: Set<String> = []
+    /// The counts at which their away days, and the list of the groups they are in, last changed.
+    package var awayChanged = 0, groupsChanged = 0
+
+    package init() {}
+
+    package var register: Words {
+        var all: Words = [:]
+        for day in Server.awayDays { all["away:\(day)"] = away.contains(day) }
+        for person in Server.people.keys { all["block:\(person)"] = blocked.contains(person) }
         return all
     }
 }
@@ -83,8 +135,10 @@ package struct Mark {
 }
 
 package struct Group {
-    package let id: String, team: String, name: String, code: String
-    var invites: [Invite] = []
+    package let id: String, team: String, name: String
+    /// The invite somebody joins by as a member.
+    package internal(set) var code: String
+    var invites: [Invite] = [], invitesMade = 0
     package var members: [Member]
     /// The count at which somebody last joined, left or got another role.
     package var membersChanged = 0
@@ -97,6 +151,21 @@ package struct Group {
     var erased: [(mark: Mark, reachedMembers: Bool)] = []
     /// Who left, and whether they had led.
     var left: [String: Bool] = [:]
+
+    package var guests: [Guest] = []
+    package var reportsChanged = 0
+    /// The app's owner blocked it.
+    package var isBlocked = false
+
+    package var parts: [String] { rows.first { $0.kind == .parts }?.parts ?? [] }
+    package var openReports: [(post: Row, report: Report)] {
+        rows.flatMap { post in post.reports.filter(\.isOpen).map { (post, $0) } }.sorted { $0.1.changed < $1.1.changed }
+    }
+    package func guest(_ id: String) -> Guest? { guests.first { $0.id == id } }
+    /// Whether a part can go to this person: a member, or somebody without the app who is still there and not linked to one.
+    package func serves(_ person: String) -> Bool {
+        member(person) != nil || guests.contains { $0.id == person && !$0.gone && $0.member == nil }
+    }
 
     package func member(_ name: String) -> Member? { members.first { $0.name == name } }
     package func leads(_ name: String) -> Bool { member(name)?.leads == true }

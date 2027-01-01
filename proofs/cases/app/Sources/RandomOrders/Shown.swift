@@ -27,10 +27,15 @@ extension Phone {
                     let song = store.lineupSong(entry)
                     return [song?.title ?? "a missing song", song?.key ?? "", "\(song?.bpm ?? 0)", song?.time ?? "", entry.note ?? ""].joined(separator: " ")
                 }
-                let parts = date.assignments.map { part, who in "\(part) \(Server.people.first { $0.value == who.account?.uuidString }?.key ?? "nobody")" }
+                let parts = date.assignments.map { part, who in
+                    switch who {
+                    case .account(let id): "\(part) \(Server.name(of: id.uuidString) ?? "nobody")"
+                    case .name(let name): "\(part) \(name)"
+                    }
+                }
                 return line(
                     date.place, Self.time(date.date), parts.sorted().joined(separator: ", "), songs.joined(separator: ", "), lineup.scriptNote ?? "",
-                    lineup.link ?? "", date.lineup.rawValue)
+                    lineup.link ?? "", date.lineup.rawValue, store.cantMake(date) ? "cannot make it" : "")
             }
         case .date:
             return store.builtLineupDates(now: Self.today).filter { $0.group.id.uuidString == id && !$0.refused }.map {
@@ -42,6 +47,8 @@ extension Phone {
             }
         // Only the open group has a feed on a screen.
         case .post: return g == open ? store.feed().filter { $0.deliveryState.refusal == nil }.map { line("\($0.kind)", $0.body) } : nil
+        case .parts: return store.state.groups[id]?.church.parts
+        case .mine: return nil
         }
     }
 
@@ -50,8 +57,10 @@ extension Phone {
         let server = Server.now
         let group = server.groups[g]
         func word(_ row: Row, _ name: String) -> String { row.words[name]?.base as? String ?? "" }
+        if kind == .parts { return group.parts }
         func title(_ song: String) -> Row { group.rows.first { $0.id == song }! }
-        return group.held(kind, by: person).filter { $0.words["archived"] != AnyHashable(true) }.map { row in
+        return (kind == .post ? server.feed(in: g, for: person) : group.held(kind, by: person)).filter { $0.words["archived"] != AnyHashable(true) }.map {
+            row in
             switch kind {
             case .song:
                 line(
@@ -66,11 +75,13 @@ extension Phone {
                         row.seen && (row.copy == nil || !group.leads(person))
                         ? "published" : row.seen ? (setlist.songs.isEmpty ? emptied : "editWaiting") : setlist.songs.isEmpty ? "none" : "draft"
                     return line(
-                        word(row, "place"), word(row, "serviceAt"), row.roles.map { "\($0.part) \($0.person)" }.sorted().joined(separator: ", "),
-                        songs.joined(separator: ", "), setlist.scriptNote, setlist.link, phase)
+                        word(row, "place"), word(row, "serviceAt"),
+                        row.roles.map { "\($0.part) \(server.groups[g].guest($0.person)?.name ?? $0.person)" }.sorted().joined(separator: ", "),
+                        songs.joined(separator: ", "), setlist.scriptNote, setlist.link, phase, row.cantMake.contains(person) ? "cannot make it" : "")
                 }()
             case .event: line(word(row, "title"), word(row, "startsAt"), word(row, "place"), word(row, "note"))
             case .post: line(word(row, "kind"), word(row, "body"))
+            case .parts, .mine: ""
             }
         }
     }
@@ -103,6 +114,8 @@ extension Phone {
         words += (rows.services ?? []).map(\.place)
         words += (rows.lineups ?? [:]).values.flatMap { [$0.scriptNote ?? "", $0.link ?? ""] + $0.entries.compactMap(\.note) }
         words += (rows.sync?.events ?? []).map(\.title) + (rows.team?.posts ?? []).map(\.body)
+        words += (rows.sync?.people ?? []).map(\.displayName) + (rows.sync?.reports ?? []).map(\.postBody)
+        words += store.state.groups[Server.now.groups[g].id]?.church.parts ?? []
         return Set(words.filter { !$0.isEmpty })
     }
 }

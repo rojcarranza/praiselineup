@@ -197,6 +197,8 @@ final class SyncEngine {
             do {
                 try await flush(scope(id, in: round), countsForRound: false)
                 if store.parkedGroupsShowingRefusals.contains(id) { try await pullClosed(scope(id, in: round)) }
+                // This round's group is one they are no longer in, and this one opened in its place: nothing was read there yet.
+                if store.account?.church?.id == id { try await pull(scope(id, in: round), full: false) }
             } catch let error as APIError
                 where error.isUnauthorized || error.isUpdateRequired
             { throw error } catch let error as APIError where error.isGroupBlocked { scope(id, in: round).on { $0.openGroupRefused() } } catch {
@@ -312,9 +314,7 @@ final class SyncEngine {
                 }
                 g.on { $0.serverTookReady(ready, for: lineupSongID) }
             }
-        case .parts:
-            guard let parts = g.on({ $0.parts }) else { return }
-            try await g.save(.put, "\(path)/parts", body: PartsBody(parts: parts), by: api)
+        case .parts: try await g.sendParts(by: api)
         case .post(let id): try await sendPost(id, in: g)
         case .praying, .keep: return
         case .removeService(let id):
@@ -346,9 +346,11 @@ final class SyncEngine {
         case .liveEnd(let id, let run):
             guard let sid = g.on({ $0.state.currentServiceID(id) }), SavedState.isServerID(sid) else { return }
             // No position, a route this server does not have, or a leader no longer allowed to end it (403, 404, 409) is the end already,
-            // and not a refusal worth a line in Settings.
+            // and not a refusal worth a line in Settings. A blocked group's 403 says nothing about the set, so the end waits.
             let end = "\(path)/sundays/\(sid)/live" + (run.map { "?run=\($0)" } ?? "")
-            do { try await api.run(.delete, end) } catch let error as APIError where [403, 404, 409].contains(error.status ?? 0) { return }
+            do { try await api.run(.delete, end) } catch let error as APIError
+                where !error.isGroupBlocked && [403, 404, 409].contains(error.status ?? 0)
+            { return }
         }
     }
 
@@ -458,14 +460,14 @@ final class SyncEngine {
     }
 
     /// Tells the leaders this person cannot make a published date, or takes that back, as the mark stands now. A refused notice (the date
-    /// is gone or not published) drops the mark, since it is not true on the server.
+    /// is gone or not published) drops the mark, since it is not true on the server. In a blocked group the notice waits, and so does the mark.
     private func sendCantMake(_ id: String, in g: GroupScope) async throws {
         guard let sid = g.on({ $0.state.currentServiceID(id) }), SavedState.isServerID(sid) else { return }
         let path = "\(g.path)/sundays/\(sid)/unavailable"
         let saying = g.on { $0.state.cantMake(sid) } ?? false
         do {
             try await api.run(saying ? .put : .delete, path)
-        } catch let error as APIError where error.refusesChange || error.isGroupBlocked {
+        } catch let error as APIError where error.refusesChange {
             if saying { g.on { $0.dropCantMake(sid) } }
             throw error
         }
@@ -493,21 +495,27 @@ final class SyncEngine {
         g.on { $0.applyReports(reports) }
     }
 
-    /// Sends this person's away dates when they changed here (PLS-327): the whole list, which the server keeps as sent, so sending it
-    /// again changes nothing. A server without away dates (404) keeps the list unsent until a full round finds them; any other refusal
+    /// Sends this person's away dates when they changed here (PLS-327): the whole list, which the server keeps as sent, joined first with the
+    /// one it holds now, so a change made on another phone since stays. A server without away dates (404) keeps the list unsent until a full round finds them; any other refusal
     /// brings the server's copy back, so this phone shows what the leaders see.
     private func sendAway(full: Bool) async throws {
-        guard store.awayUnsent, full || !awayMissing else { return }
-        let ranges = store.myAway
+        guard store.awayUnsent, full || !awayMissing, let me = store.myUserID else { return }
         do {
+            store.joinMyAway(try await api.value(.get, "me/away"), for: me)
+            // The same list already, or somebody else's sign-in by now.
+            guard store.awayUnsent, store.myUserID == me else {
+                awayMissing = false
+                return
+            }
+            let ranges = store.myAway
             let kept: [AwayRange] = try await api.value(.put, "me/away", body: AwayBody(dates: ranges))
             awayMissing = false
-            store.awaySent(ranges, kept: kept)
+            store.awaySent(ranges, kept: kept, by: me)
         } catch let error as APIError where error.status == 404 {
             awayMissing = true
         } catch let error as APIError where error.refusesChange {
             refusedInRound = true
-            store.awayRefused(because: error.message)
+            store.awayRefused(because: error.message, by: me)
             if let uid = store.myUserID, let mine: [AwayRange] = try? await api.value(.get, "me/away") { store.adoptMyAway(mine, for: uid) }
         }
     }

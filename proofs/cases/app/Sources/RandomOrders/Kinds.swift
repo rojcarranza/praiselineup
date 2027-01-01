@@ -23,6 +23,7 @@ enum Played {
 /// The kinds the orders must queue, each at least once.
 enum PlayedKind: String, CaseIterable {
     case song, removeSong, sunday, lineup, roles, publish, tempo, key, removeService, ready, post, removePost, event, removeEvent
+    case parts, report, block, resolveReport, cantMake, liveEnd
 }
 
 func kindOf(_ op: OutboxOp) -> Played {
@@ -44,12 +45,12 @@ func kindOf(_ op: OutboxOp) -> Played {
     case .prefs: .left("prefs", to: "PL-485")
     case .ink: .left("ink", to: "PL-485")
     case .lineNote: .left("lineNote", to: "PL-485")
-    case .parts: .left("parts", to: "PL-486")
-    case .report: .left("report", to: "PL-486")
-    case .block: .left("block", to: "PL-486")
-    case .resolveReport: .left("resolveReport", to: "PL-486")
-    case .cantMake: .left("cantMake", to: "PL-486")
-    case .liveEnd: .left("liveEnd", to: "PL-486")
+    case .parts: .played(.parts)
+    case .report: .played(.report)
+    case .block: .played(.block)
+    case .resolveReport: .played(.resolveReport)
+    case .cantMake: .played(.cantMake)
+    case .liveEnd: .played(.liveEnd)
     case .praying, .keep: .never
     }
 }
