@@ -1,6 +1,7 @@
 // Starting stage mode while the app shows something else (`StageStartTests`: in the iPhone's and the iPad's layout, a set asked for from
 // outside the app, as Siri, the widget and a link ask, while a question or a page's own sheet is asked for, comes up or is up, shows and plays; a
-// start with no songs says so at the same moments; and a second start leaves the set up)
+// start with no songs says so at the same moments; a set is up too when a share sheet or a page's own sheet is asked for just after its start,
+// goes when it ends, and the next one shows; a set that cannot be shown ends; and a second start leaves the set up)
 
 import XCTest
 
@@ -31,6 +32,48 @@ final class StageStartTests: XCTestCase {
                 XCTAssertTrue(app.push.holdsStage, "the set is on the screen and does not count as playing, \(moment), wide \(wide)")
             }
         }
+    }
+
+    /// Intent (issue 1722's goal): "A set started in the moment after a tap on Share, before iOS shows its share sheet, is on the screen." The
+    /// sheet is asked for from just before the start to just before the set begins, as iOS does not say how long it takes, and in the moment
+    /// the app shows an empty page to learn whether iOS takes one, which is when it cannot know.
+    func testASetAskedForJustAfterATapOnShareShows() async throws {
+        for wide in [false, true] {
+            for wait in [0, 20, 40, 60] {
+                try await play(wide: wide, "a tap on Share after \(wait) ms") { app in
+                    try await Task.sleep(for: .milliseconds(wait))
+                    app.share()
+                }
+            }
+            try await play(wide: wide, "a tap on Share as the app asks iOS") { app in
+                try await app.wait("a page on its way up") { app.isOpeningAPanel }
+                app.share()
+            }
+        }
+    }
+
+    /// Intent (the same goal): "the app checks after the start that the set is really on the screen." A page's own sheet that comes just after
+    /// the start took the set down, or its place.
+    func testASetShowsWhenAPagesOwnSheetIsAskedForJustAfterTheStart() async throws {
+        let panel = Self.sheet
+        for wide in [false, true] {
+            try await play(wide: wide, "a page's own sheet") { app in
+                try await app.wait("the start") { app.push.holdsStage }
+                try panel(app)
+            }
+        }
+    }
+
+    func testASetThatCannotBeShownEnds() async throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIViewController()
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        let run = StageRun()
+        XCTAssertEqual(run.start(dateID: nil, songIDs: [WholeApp.song], firstRun: false), .none)
+        await StageCover().show(run) {}
+        XCTAssertFalse(run.isPlaying, "the set plays unseen")
     }
 
     func testAStartWithNoSongsSaysSoOverAPagesOwnSheet() async throws {
@@ -65,6 +108,27 @@ final class StageStartTests: XCTestCase {
                 XCTAssertTrue(app.push.holdsStage && app.shows("Hold to exit"), "a second start closed the set that plays, wide \(wide)")
             }
         }
+    }
+
+    /// Starts a set, does `meanwhile`, and looks whether the set is up once nothing moves any more, goes when it ends, and the next one shows.
+    private func play(wide: Bool, _ what: String, meanwhile: (WholeApp) async throws -> Void) async throws {
+        try SlowTests.pages.skipUnlessAsked()
+        let app = try WholeApp(wide: wide)
+        do {
+            app.nav.send(.opened(.lineupEditor(FormGroup(app.store))))
+            try await app.wait("the lineup editor") { !MacSmoke.panels(showing: "AddToLineupSheet").isEmpty }
+            try await app.rest()
+            app.movesAtItsOwnPace()
+            StageRequest.shared.request()
+            try await meanwhile(app)
+            try await app.wait("stage mode with \(what), wide \(wide)") { app.isAtRest && app.shows("Hold to exit") }
+            XCTAssertTrue(app.push.holdsStage, "the set is on the screen and does not count as playing with \(what), wide \(wide)")
+            _ = app.run.exit()
+            try await app.wait("the page after \(what), wide \(wide)") { app.isAtRest && !app.push.holdsStage && !app.shows("Hold to exit") }
+            StageRequest.shared.request()
+            try await app.wait("the next set after \(what), wide \(wide)") { app.isAtRest && app.shows("Hold to exit") }
+        } catch { XCTFail("\(error)") }
+        try await app.close()
     }
 
     /// A song changed on the server while this phone edited it, which a sync asks about with no tap.

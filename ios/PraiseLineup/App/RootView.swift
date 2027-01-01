@@ -56,7 +56,9 @@ struct RootView: View {
     @Environment(AppNav.self) private var nav
     @Environment(LeaveGate.self) private var leaveGate
     /// Stage mode's one run: what it plays, where it is, and whether it is open (`StageRun`).
-    @State private var run = StageRun()
+    @State private var run: StageRun
+    /// The full-screen page the run plays on, and whether it is really on the screen.
+    @State private var cover = StageCover()
     @State private var launchedStage = false
     /// Set when a request for stage mode found nothing to play; the alert tells the person why nothing opened.
     @State private var nothingToPlay = false
@@ -75,8 +77,9 @@ struct RootView: View {
     @State private var carry: PLPresentationCarry.Layer
     @Environment(\.plPresentationCarry) private var outerCarry
 
-    init(firstRun: FirstRunFlow = FirstRunFlow()) {
+    init(firstRun: FirstRunFlow = FirstRunFlow(), run: StageRun = StageRun()) {
         _firstRun = State(initialValue: firstRun)
+        _run = State(initialValue: run)
         let imports = ImportRunHost()
         _imports = State(initialValue: imports)
         _carry = State(initialValue: PLPresentationCarry.Layer { AnyView($0.environment(imports).environment(\.formHost, nil)) })
@@ -152,7 +155,7 @@ struct RootView: View {
         .onChange(of: account.isSignedIn, initial: true) { _, signedIn in SessionMirror.shared.set(signedIn) }
         .onChange(of: account.isSignedIn) { _, _ in reportScreen(section) }
         .modifier(NavFollowsStore())
-        .stageRun(run, launch: { launchStage() }, openPush: openPush)
+        .stageRun(run, on: cover, launch: { launchStage() }, openPush: openPush)
     }
 
     var body: some View {
@@ -283,7 +286,8 @@ struct RootView: View {
 
     /// Asks for stage mode, from a Start button, a link, a widget, Siri or the Stage Focus. A person on first run, or a date with no songs, has
     /// nothing to play, so the request ends there. Any of them can come while an alert or a sheet is opening or open, and a set started then
-    /// could play with nothing on the screen, so the start waits until none is on its way, and a set first closes a sheet of a page's own.
+    /// could play with nothing on the screen, so the start waits until none is on its way, a set first closes a sheet of a page's own, and once it
+    /// began the app looks whether it is there.
     private func startStage(on dateID: String?, index: Int = 0) {
         let asked = Date()
         Task {
@@ -298,6 +302,7 @@ struct RootView: View {
             store.noteStageStarted()
             StageSession.requestedAt = asked
             Analytics.shared.signal(.stageModeUsed)
+            await cover.show(run) { if forms.form == nil { await Panels.closeAPagesOwn() } }
         }
     }
 
@@ -495,44 +500,72 @@ struct LaunchRoute {
 /// push waits for its end.
 private struct StageRunHost: ViewModifier {
     let run: StageRun
+    let cover: StageCover
     let launch: () -> Void
     let openPush: () -> Void
     @Environment(Store.self) private var store
     @Environment(PushModel.self) private var push
-    /// The last set that played, kept so the cover still draws it while it slides away.
-    @State private var shown: StageRun.Play?
+    @Environment(\.plPresentationCarry) private var carry
 
     private var playingSongIDs: [String]? { run.play.map { store.stageSongs(on: $0.dateID).map(\.id) } }
 
-    /// The run's own songs are what the cover draws, so they change in the same step as its position. Set labels come from the lineup, and
-    /// only while it still matches (between a lineup change and the run following it, there are none).
-    private func places(for play: StageRun.Play) -> [StagePlace] {
-        store.stageSongs(on: play.dateID).map(\.id) == play.songIDs ? store.stageSets(on: play.dateID) : []
-    }
-
     func body(content: Content) -> some View {
         content
-            .plFullScreenCover(isPresented: Binding(get: { run.isPlaying }, set: { if !$0 { run.exit() } })) {
-                if let play = run.play ?? shown {
-                    StageView(
-                        songs: StageRun.songs(for: play.songIDs, lineup: store.stageSongs(on: play.dateID), library: store.song), places: places(for: play),
-                        session: run.session, follow: run.follow, practice: run.isPractice
-                    ) { run.exit() }
+            .plFullScreenCover(
+                isPresented: Binding(get: { run.isPlaying && cover.step != .ownPage }, set: { if !$0, cover.step == .settled { run.exit() } })
+            ) { StageRunPage(run: run, cover: cover) }
+            // The same page for when SwiftUI's does not come, given what every cover is given.
+            .onChange(of: carry, initial: true) { _, carry in
+                cover.makePage = { [run, cover] in
+                    let page = UIHostingController(rootView: carry.apply(to: StageRunPage(run: run, cover: cover)))
+                    // As SwiftUI's own, it leaves the app in the window: a root view taken out of it would no longer follow the run.
+                    page.modalPresentationStyle = .overFullScreen
+                    page.modalPresentationCapturesStatusBarAppearance = true
+                    return page
                 }
             }
             // The lineup changes under a running set (a sync, a leader's edit): the run follows at once and keeps the song on screen.
-            .onChange(of: run.play, initial: true) { _, play in if let play { shown = play } }
             .onChange(of: playingSongIDs) { _, ids in if let ids { run.lineupChanged(ids) } }
             .onChange(of: run.isPlaying, initial: true) { _, playing in
                 push.holdsStage = playing
-                if !playing { openPush() }
+                if !playing {
+                    cover.close()
+                    openPush()
+                }
             }
             .onAppear(perform: launch)
     }
 }
 
+private struct StageRunPage: View {
+    let run: StageRun
+    let cover: StageCover
+    @Environment(Store.self) private var store
+    /// The last set that played, kept so the page still draws it while it slides away.
+    @State private var shown: StageRun.Play?
+
+    /// The run's own songs are what the page draws, so they change in the same step as its position. Set labels come from the lineup, and
+    /// only while it still matches (between a lineup change and the run following it, there are none).
+    private func places(for play: StageRun.Play) -> [StagePlace] {
+        store.stageSongs(on: play.dateID).map(\.id) == play.songIDs ? store.stageSets(on: play.dateID) : []
+    }
+
+    var body: some View {
+        ZStack {
+            if let play = run.play ?? shown {
+                StageView(
+                    songs: StageRun.songs(for: play.songIDs, lineup: store.stageSongs(on: play.dateID), library: store.song), places: places(for: play),
+                    session: run.session, follow: run.follow, practice: run.isPractice
+                ) { run.exit() }
+            }
+        }
+        .background { StageCover.Mark(cover: cover) }
+        .onChange(of: run.play, initial: true) { _, play in if let play { shown = play } }
+    }
+}
+
 extension View {
-    fileprivate func stageRun(_ run: StageRun, launch: @escaping () -> Void, openPush: @escaping () -> Void) -> some View {
-        modifier(StageRunHost(run: run, launch: launch, openPush: openPush))
+    fileprivate func stageRun(_ run: StageRun, on cover: StageCover, launch: @escaping () -> Void, openPush: @escaping () -> Void) -> some View {
+        modifier(StageRunHost(run: run, cover: cover, launch: launch, openPush: openPush))
     }
 }

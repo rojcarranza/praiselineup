@@ -511,7 +511,7 @@ extension OpenWorkTableTests {
                 "MadeStep", "InviteStep", "EarlierDatesScreen", "GroupsScreen", "LineupScreen", "LibraryScreen", "LibraryLooksScreen", "ContactPrivacyScreen",
                 "PrivacyPolicyScreen", "DatePageScreen", "GroupEventScreen", "NextDateScreen", "ScheduleScreen", "PracticeScreen", "JustMeGroupsScreen",
                 "ProfileScreen", "SettingsScreen", "SongScreen", "StageFocusSetupScreen", "TeamScreen", "ToolsScreen", "OwnerAdminScreen",
-                "GroupWhereThingsSheet", "WhereThingsSheet", "PlusSheet", "NewReleasesSheet", "SetlistPlaylistSheet", "ChordSheet",
+                "GroupWhereThingsSheet", "WhereThingsSheet", "PlusSheet", "NewReleasesSheet", "SetlistPlaylistSheet", "ChordSheet", "StageRunPage",
             ]
         ),
         (

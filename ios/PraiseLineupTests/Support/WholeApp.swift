@@ -22,7 +22,9 @@ final class WholeApp {
     let gate = LeaveGate()
     let drafts = Drafts()
     let push = PushModel()
+    let run = StageRun()
     private let window: UIWindow
+    private let page: UIHostingController<AnyView>
     private let wasRead = ScreenReading.isOn
     /// Outside a scene of SwiftUI's own the root view reads that the app is in the background. So no server round of its own joins the change a
     /// test makes, but it also lets the screen lock, which `ScreenAwakeTests` reads from the app that hosts the tests.
@@ -64,13 +66,14 @@ final class WholeApp {
             playback: SpotifyPlayback(session: recordings), appleMusic: AppleMusicPlayback(session: recordings), recordings: recordings,
             chordTimer: ChordTimer(), diagnostics: nil, songLaunch: launch, songEditorDemo: nil, firstRunRoute: nil, inviteCode: nil)
         let carry = PLPresentationCarry.Layer { AnyView($0.modifier(SharedObjects(deps: deps))) }
-        let root = RootView(firstRun: FirstRunFlow(route: firstRun, identity: firstRun == nil, signedIn: true, inviteCode: nil))
+        let root = RootView(firstRun: FirstRunFlow(route: firstRun, identity: firstRun == nil, signedIn: true, inviteCode: nil), run: run)
             .modifier(SharedObjects(deps: deps)).environment(\.plPresentationCarry, PLPresentationCarry().adding(carry))
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         // A window of its own, as a person's app has: in one used before, the line note sheet closed on a change it otherwise stays open for.
         window = UIWindow(windowScene: scene)
         window.traitOverrides.horizontalSizeClass = wide ? .regular : .compact
-        window.rootViewController = UIHostingController(rootView: root)
+        page = UIHostingController(rootView: AnyView(root))
+        window.rootViewController = page
         // Every page and panel still comes and goes in its own order, only without the wait for a person's eye.
         window.layer.speed = 100
         window.makeKeyAndVisible()
@@ -81,14 +84,26 @@ final class WholeApp {
     /// Whether the panel in front is still on its way up.
     var isOpeningAPanel: Bool { panelsUp.last?.isBeingPresented == true }
 
+    /// Does to UIKit what a tap on Share does: it asks for the system's share sheet, which UIKit shows, and lets the app see, only some time later.
+    func share() {
+        let sheet = UIActivityViewController(activityItems: ["Morning by morning"], applicationActivities: nil)
+        // An iPad shows it beside what was tapped, and stops an app that does not say what that is.
+        sheet.popoverPresentationController?.sourceView = window.rootViewController?.view
+        window.rootViewController?.present(sheet, animated: true)
+    }
+
     /// Takes the app off the screen and waits until its pages are gone: a page that goes takes back the panels it offered, by a name the
     /// next app's page gives its own too.
     func close() async throws {
+        // A start that still looks for its page would look for it, and show it, in the next app.
+        _ = run.exit()
         window.rootViewController?.dismiss(animated: false)
+        // UIKit keeps the page for a while, and its root view would answer the next app's start too. SwiftUI only takes it down in a window.
+        page.rootView = AnyView(EmptyView())
+        try await wait("the end of the app's pages") { !MacSmoke.isOffering }
         window.rootViewController = nil
         window.isHidden = true
         UserDefaults.standard.removePersistentDomain(forName: defaultsName)
-        try await wait("the end of the app's pages") { !MacSmoke.isOffering }
         MacSmoke.isOn = false
         ScreenReading.set(wasRead)
         UIApplication.shared.isIdleTimerDisabled = wasAwake
@@ -182,6 +197,7 @@ final class WholeApp {
             return same >= 5
         }
     }
+    var isAtRest: Bool { !isMoving }
     private var isMoving: Bool {
         func walk(_ page: UIViewController) -> Bool {
             page.transitionCoordinator != nil || page.isBeingPresented || page.isBeingDismissed || page.children.contains(where: walk)
