@@ -406,7 +406,7 @@
     {
       "name": "song conflict",
       "in": "Sync",
-      "about": "A song changed on the server while the phone edited it: whose version to keep. SongConflict.after(_:) is the only place a move is decided; SyncState.record, songDeleted and choose are the only writers of the list. Save in Edit chart over a song already removed records the question and moves it to song gone at once. While a set plays the question waits: it is asked once stage run is closed.",
+      "about": "A song changed on the server while the phone edited it: whose version to keep. SongConflict.after(_:) is the only place a move is decided; SyncState.record, songDeleted and choose are the only writers of the list. Save in Edit chart over a song already removed records the question and moves it to song gone at once, and so does a refused save over a copy a teammate archived, once the group's dates are read and none plays it. While a set plays the question waits: it is asked once stage run is closed.",
       "states": ["open", "song gone", "answered"],
       "moves": [
         { "from": "open", "to": "open", "why": "a pull brings a teammate's newer copy; Use mine still goes on the version the person was shown, so the newer copy answers 409 and asks again", "by": "Sync" },

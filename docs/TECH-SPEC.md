@@ -229,6 +229,7 @@ Only the account and sync code call `APIClient`.
     Edit chart and the song editor hold them from when they opened (`SongEditorOpening`), because a pull can bring the teammate's chart before Save.
     Save on a person's own song, which has no question, puts them back too when their other device's chart came in meanwhile (`Store.saveUnasked`).
     When a leader deleted the song meanwhile, or archived it while no date uses it, the question says it was removed and Bring mine back saves the person's version as a new song (`SongConflict.after(_:)`).
+    It says so from the first time it is asked, also when the refusal is how the phone hears that the song was archived: the phone then reads the group's dates before it asks, since one it does not have yet may play the song, or one it has may have let it go (`SavedState.asksOnceDatesAreRead`).
     The new song gets what the person put on the old one: their settings, chord marks, added chords, typed notes and drawings, unsent and shared with nobody (`SavedState.takeMyPart`).
     The song editor's Save as a new song, for a song removed while it was open, does the same (`Store.saveAgain`).
     A person's own song has no copy left to read from, since its delete wipes what was on it at once, so `Store.deletedMarkup` holds that in memory, until the app closes or Start over, and the new song gets it from there.
