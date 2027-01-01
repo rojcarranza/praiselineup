@@ -318,6 +318,8 @@ Only the account and sync code call `APIClient`.
     Only the read that opens or refreshes a group, which takes the parts nobody read later, and the app's status, where a later answer holds everything, ask no second time.
   - `/changes` lags 2 seconds, so rows can arrive twice and merging is idempotent.
     A date with a change still waiting on the phone is left out of the answer, and `since` then stays where it was, so the next pull brings that date again.
+    That holds too when the answer says the date was deleted, as one from before the person could see a draft does (`SavedState.takeDates`): the date stays until the server has answered the change.
+    When somebody did delete it, the server refuses the change, Settings says so, and the whole group is read again, which takes the date off the phone.
     The app reads `/starter-songs`, the team feed and `/blocks` on each full refresh.
   - The server's starter library is empty, so a bundled hymn becomes a church song the first time a lineup uses it; one of the eight retired starter songs (PLS-445) becomes an ordinary, listed church song the same way.
     The Sunday link is kept in the server's `notes`.

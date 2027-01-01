@@ -1,6 +1,7 @@
 // `DateListTests` (when the phone reads the group's whole date list again: a part given to a member who joined, a draft after a new role, a read
 // that lost its answer or that the members overtook, a group opened offline that shows the dates Home showed, stage mode started offline on a
-// date published since its group was last opened, and a ready mark sent while its group is closed)
+// date published since its group was last opened, a ready mark sent while its group is closed, and a change of a date that an answer calls
+// deleted before the change is sent)
 
 import XCTest
 
@@ -77,6 +78,61 @@ final class DateListTests: SyncTestCase {
         XCTAssertNotNil(store.service(sunday))
         let light = await requests { await engine.syncLight() }
         XCTAssertFalse(light.contains(dateList), "and only once")
+    }
+
+    /// Intent (docs/PRD.md 6.6 rule 20): a change stays on the phone until the server has it or the app says the server refused it. An answer
+    /// from while this person could not see a draft calls it deleted, and can come after they lead the group again and changed it.
+    func testAChangeOfADateIsSentAlsoWhenALateAnswerCallsTheDateDeleted() async {
+        let date = "churches/\(church)/sundays/\(sunday)"
+        let kinds: [(request: String, change: (Store) -> Void)] = [
+            ("PATCH \(date)", { self.place($0, at: "Chapel") }),
+            ("PUT \(date)/songs/903C3D93-A2A2-43B3-A868-0F10380D4F0E/ready", { $0.setReady(true, for: self.song) }),
+        ]
+        for (request, change) in kinds {
+            SyncStub.reset()
+            dir = dir.appendingPathComponent("next")
+            let (store, engine) = await phone(changing: change)
+            XCTAssertNotNil(store.service(sunday), "\(request): the server has not answered the change yet")
+            let draft = serverDate(sunday, team: team, at: noon, songs: [song], published: false)
+            SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, self.changes([draft])) }
+            SyncStub.routes[dateList] = { _ in (200, "[\(draft)]") }
+            SyncStub.routes[request] = { _ in (200, draft) }
+            let sent = await requests { await engine.syncNow() }
+            XCTAssertTrue(sent.contains(request), "\(request) was not among \(sent)")
+            XCTAssertNil(store.lastRefusal)
+        }
+    }
+
+    /// The other answer that calls a date deleted: a teammate did delete it. The change cannot be saved, and the phone says so before the date goes.
+    func testAChangeOfADateATeammateDeletedIsSaidToBeRefusedBeforeTheDateGoes() async {
+        let (store, engine) = await phone { self.place($0, at: "Chapel") }
+        XCTAssertEqual(store.service(sunday)?.place, "Chapel")
+        await engine.syncNow()
+        XCTAssertEqual(store.lastRefusal, "Not found")
+        XCTAssertNil(store.service(sunday))
+        XCTAssertTrue(store.outbox.isEmpty)
+    }
+
+    private func place(_ store: Store, at place: String) {
+        let date = store.service(sunday)!
+        store.updateDate(sunday, kind: date.kind, date: date.date, place: place, sets: date.sets)
+    }
+
+    /// A leader's phone that changed a date while an answer that calls the date deleted was on its way.
+    private func phone(changing change: @escaping (Store) -> Void) async -> (Store, SyncEngine) {
+        func answer(deleted: Bool) -> String {
+            changes([serverDate(sunday, team: team, at: noon, songs: [song], published: false, deleted: deleted)])
+                .replacingOccurrences(of: #""songs":[]}"#, with: #""songs":[\#(songJSON)]}"#)
+        }
+        let (store, _, engine) = await signedIn(changes: answer(deleted: false))
+        await engine.syncNow()
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
+            change(store)
+            return (200, answer(deleted: true))
+        }
+        await engine.syncLight()
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, answer(deleted: true)) }
+        return (store, engine)
     }
 
     /// Home lists every group's dates from the server, and opening one offline showed the older rows it was left with.
