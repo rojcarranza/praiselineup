@@ -126,7 +126,8 @@ LOAD_AXI = """#!/bin/sh
 # Stands in for infinitary-load-axi run --processors <n> --memory-mib <n> -- <program>: notes the request in $PL_MARKS, waits
 # $PL_LINE_SECONDS and until the file $PL_LINE_UNTIL is there, the first time then boots the simulators the file $PL_TAKEN names,
 # as runs that got their places while this one stood in the Mac's line, and runs the program. With $PL_LINE_STATUS set it exits
-# with that status and starts nothing, as its cancel command ends a run that waits. It adds the program with its arguments to
+# with that status and starts nothing, as its cancel command ends a run that waits. The program learns that it holds a place there
+# from INFINITARY_LOAD_HOLD, as in the Mac's line. It adds the program with its arguments to
 # $PL_LINE_COMMANDS, and with $PL_LINE_ENDS set it passes the program's end on only once that file is there, as the Mac's line
 # reads the run's peak memory first.
 echo "line $2 $3 $4 $5" >> "$PL_MARKS"
@@ -140,6 +141,7 @@ for udid in $taken; do
 done
 shift 6
 echo "$*" >> "$PL_LINE_COMMANDS"
+export INFINITARY_LOAD_HOLD=stand-in
 [ -n "$PL_LINE_ENDS" ] || exec "$@"
 status=0
 "$@" || status=$?

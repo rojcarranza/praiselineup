@@ -131,6 +131,63 @@ class OnePlaceEach(LineOfRuns):
         self.assert_ends(third)
         self.assert_ends(first)
 
+    # A run inside the Mac's line that asked for its task's second simulator held that line's memory for two and a half hours while it
+    # waited for the place.
+
+    def asks_inside(self, *command):
+        """A sized run whose program asks for a second simulator, says how that ended, and ends."""
+        words = " ".join(command)
+        return self.start("run", TASK, *self.SIZES, "--no-udid", "--", "sh", "-c",
+                          f'sh "$1" {words}; echo "second: $?"', "sh", self.script)
+
+    def assert_refused(self, run, why):
+        self.assertEqual(run.stdout.readline(), "second: 75\n")
+        errors = run.communicate(timeout=60)[1]
+        self.assertEqual(run.returncode, 0, errors)
+        self.assertIn(f"refused to wait inside the Mac's line: {why}", errors)
+        self.assertNotIn(NEW_UDID, self.boots())
+
+    SECONDS = (("up", "--task", TASK, "--second"),
+               ("run", "--task", TASK, "--second", "--no-udid", "--", "true"),
+               ("run", "--task", TASK, "--second", "--processors", "2", "--memory-mib", "4000", "--no-udid", "--", "true"))
+
+    def test_a_run_in_the_macs_line_never_waits_there_for_a_second_simulator(self):
+        other = self.starts(BUSY_ID)
+        for command in self.SECONDS:
+            with self.subTest(command=command):
+                self.assert_refused(self.asks_inside(*command), "no run is ahead")
+        self.assert_ends(other)
+
+    def test_a_run_in_the_macs_line_does_not_queue_there_for_a_second_simulator(self):
+        # The first simulator is up, so the task's sized run starts at once though another task's run waits in the line.
+        self.assertEqual(self.run_command("up", "--task", TASK).returncode, 0)
+        other = self.starts(BUSY_ID)
+        waiting = self.start("run", LAST_ID, *self.PROGRAM)
+        self.assertIn("these are running", waiting.stderr.readline())
+        for command in self.SECONDS:
+            with self.subTest(command=command):
+                self.assert_refused(self.asks_inside(*command), "1 run is ahead")
+        self.assert_ends(other)
+        self.assertEqual(waiting.stdout.readline(), "started\n")
+        self.assert_ends(waiting)
+
+    def test_a_run_in_the_macs_line_does_not_wait_there_for_a_run_on_its_second_simulator(self):
+        beside = self.starts(TASK, "--second")
+        open(self.marks, "w").close()
+        for command in self.SECONDS[1:]:
+            with self.subTest(command=command):
+                self.assert_refused(self.asks_inside(*command), f"another run is using {NAME} 2")
+        self.assert_ends(beside)
+
+    def test_a_run_in_the_macs_line_takes_a_second_simulator_whose_place_is_free(self):
+        for command in self.SECONDS:
+            with self.subTest(command=command):
+                run = self.asks_inside(*command)
+                output, errors = run.communicate(timeout=60)
+                self.assertEqual((run.returncode, output.splitlines()[-1]), (0, "second: 0"), errors)
+                self.run_command("down", "--task", TASK, "--second")
+        self.assertEqual(self.boots().count(NEW_UDID), 3)
+
 
 if __name__ == "__main__":
     unittest.main()

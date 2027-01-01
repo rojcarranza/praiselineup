@@ -20,6 +20,8 @@
    - NoStandstill: while a place is free, the commands never all wait for each other.
    - OneRunAtATime: a run boots, readies and uses a simulator only while no other run does, as it first removes the app the other
      would be testing. An up does not wait for a run, nor a run for an up.
+   - NestedNeverWaits: a command for the task's second simulator, started inside a run that holds the Mac's memory, never waits for another
+     command: it goes on to its boot or is refused.
    - RunsItsProgram: a sized run ends only once its program has run or its boot was given up, and runs it once, however often it
      had to wait again.
 
@@ -36,6 +38,8 @@
    "noYield" it never lets go of it. With "oneFile" the sized runs for one simulator share the file, as before each had its own.
    With Broken = "appCount" an app counts only its own simulators, and with "appLine" each app has a line of its own, as before
    the limit was shared: either alone lets a third simulator run.
+   A command that a run with that memory starts for its task's second simulator ("nested") is refused where any other would wait, as the
+   memory is the run's until that command ends (Refuse). With Broken = "nestedWaits" it waits like any other, as before.
    A run that finds another on its simulator waits until that one ends ("wait") and gives up its turn here meanwhile; one the Mac's
    line let in gives the memory back first. With Broken = "together" it goes on beside the other, as before.
    A simulator that does not boot is booted again while its command keeps its turn, which moves nothing here, so a boot may fail any
@@ -118,6 +122,11 @@ SameTask(t, u) == OwnerOf[t] = OwnerOf[u]
 HasAnother(c) == \E t \in Tasks \ {TaskOf[c]} : SameTask(t, TaskOf[c]) /\ on[t] /\ ~OnlyWaits(t)
 AnotherWaits(c) == \E i \in 1..Len(line) : Live(line[i]) /\ ~SameTask(TaskOf[line[i]], TaskOf[c])
 OneIsEnough(c) == HasAnother(c) /\ AnotherWaits(c)
+\* d is the run that c was started in.
+StartedIn(c, d) ==
+  /\ kind[d] \in {"sized", "inside"} /\ pc[d] = "running"
+  /\ TaskOf[d] # TaskOf[c] /\ SameTask(TaskOf[d], TaskOf[c])
+Refused(c) == kind[c] = "nested" /\ Broken # "nestedWaits"
 MemoryFree == \A c \in Commands : ~HoldsMemory(c)
 SameApp(t, u) == AppOf[t] = AppOf[u]
 \* The file of c's own that says so.
@@ -135,7 +144,7 @@ OthersCounted(t) == {u \in Running \ {t} : Broken # "appCount" \/ SameApp(u, t)}
 
 Start(c) ==
   /\ pc[c] = "start"
-  /\ \E k \in Kinds : (k = "inside" => MemoryFree) /\ kind' = [kind EXCEPT ![c] = k]
+  /\ \E k \in Kinds : (k = "inside" => MemoryFree) /\ (k = "nested" => \E d \in Commands : StartedIn(c, d)) /\ kind' = [kind EXCEPT ![c] = k]
   /\ pc' = [pc EXCEPT ![c] = "place"]
   /\ seen' = [seen EXCEPT ![c] = FALSE]
   /\ UNCHANGED <<on, idle, old, mark, pinned, line, came, inner, gone>>
@@ -173,6 +182,13 @@ GiveBack(c) ==
        ELSE UNCHANGED <<line, came>>
   /\ UNCHANGED <<on, idle, seen>>
 
+\* c would have to wait, and the run it was started in holds the Mac's memory meanwhile: it ends with nothing started.
+Refuse(c) ==
+  /\ pc' = [pc EXCEPT ![c] = "start"]
+  /\ line' = Without(line, c)
+  /\ came' = Without(came, c)
+  /\ UNCHANGED <<on, idle, seen, inner, gone>>
+
 \* The command that joined the Mac's line reads the file and waits again; without it, it takes the status as its program's.
 WaitAgain(c) ==
   /\ pc[c] = "ended"
@@ -199,6 +215,8 @@ Place(c) ==
             /\ UNCHANGED <<on, idle, inner, turn, late>>
        ELSE IF inner[c] = "none" /\ \E d \in Commands : Live(d)
          THEN GiveBack(c) /\ UNCHANGED stops
+       ELSE IF Refused(c) /\ \E d \in Commands \ {c} : Live(d)
+         THEN Refuse(c) /\ UNCHANGED stops
          ELSE /\ line' = IF InLine(c) THEN line ELSE Append(line, c)
               /\ came' = IF \E i \in 1..Len(came) : came[i] = c THEN came ELSE Append(came, c)
               /\ inner' = [inner EXCEPT ![c] = IF @ = "none" THEN "own" ELSE @]
@@ -266,7 +284,7 @@ Look(c) ==
          waiting == {w \in Tasks : OnlyWaits(w)}
      IN
      IF GoesBack(c) /\ Broken # "keepsTwo"
-       THEN GoBack(c)
+       THEN IF Refused(c) THEN Refuse(c) /\ UNCHANGED turn ELSE GoBack(c)
      ELSE /\ UNCHANGED turn
           /\ IF Outer(c)
                THEN IF on[t] \/ place \/ waiting # {} THEN LeaveOuter(c) ELSE LookAgain(c)
@@ -278,7 +296,7 @@ Look(c) ==
                THEN /\ pc' = [pc EXCEPT ![c] = "claim"]
                     /\ UNCHANGED <<on, idle, seen, line, came, inner, gone>>
              ELSE IF waiting = {}
-               THEN IF inner[c] # "no" THEN GiveBack(c) ELSE LookAgain(c)
+               THEN IF inner[c] # "no" THEN GiveBack(c) ELSE IF Refused(c) THEN Refuse(c) ELSE LookAgain(c)
              ELSE \E w \in waiting :   \* make room; the script takes the longest waiting, any waiting one here
                     /\ on' = [on EXCEPT ![w] = FALSE]
                     /\ idle' = [idle EXCEPT ![w] = FALSE]
@@ -309,7 +327,7 @@ Claim(c) ==
             /\ seen' = [seen EXCEPT ![c] = FALSE]
             /\ UNCHANGED <<on, idle, mark, line, came, inner, gone>>
      ELSE IF OtherRun(c)
-       THEN /\ IF inner[c] # "no" THEN GiveBack(c) ELSE WaitForRun(c)
+       THEN /\ IF inner[c] # "no" THEN GiveBack(c) ELSE IF Refused(c) THEN Refuse(c) ELSE WaitForRun(c)
             /\ UNCHANGED mark
        ELSE /\ idle' = [idle EXCEPT ![t] = FALSE]
             /\ mark' = [mark EXCEPT ![t] = IF kind[c] = "up" THEN TRUE ELSE (mark[t] /\ on[t])]
@@ -354,9 +372,10 @@ Answer(c) ==
   /\ UNCHANGED <<on, old, kind, seen, line, came, inner, gone>>
 
 \* A run ends: it records that it left the simulator booted, unless up booted it. A sized one that finds the file there takes it
-\* that its program has yet to run.
+\* that its program has yet to run. Its program ends after the command it started.
 Finish(c) ==
   /\ pc[c] = "running"
+  /\ ~\E d \in Commands : kind[d] = "nested" /\ pc[d] # "start" /\ StartedIn(d, c)
   /\ LET t == TaskOf[c] IN
      IF mark[t] /\ Broken # "up"
        THEN UNCHANGED <<idle, old>>
@@ -438,6 +457,8 @@ OneRunAtATime ==
   \A c, d \in Commands : c # d /\ TaskOf[c] = TaskOf[d] /\ kind[c] # "up" /\ kind[d] # "up" =>
     ~(pc[c] \in {"boot", "running"} /\ pc[d] \in {"boot", "running"})
 
+NestedNeverWaits == \A c \in Commands : kind[c] = "nested" /\ pc[c] # "start" => ENABLED Step(c)
+
 RunsItsProgram == \A c \in Commands : pc[c] \notin {"never ran", "runs twice"}
 
 \* Expected to fail: shows that two runs do get to run at once after a third simulator was shut down for one of them.
@@ -450,6 +471,8 @@ OneTaskNeverUsesTwo ==
 \* Expected to fail: shows that a stopped command comes back to the line ahead of one that waited on.
 StoppedNeverFirst ==
   [][\A c \in away : ~(Live(c)' /\ \E i, j \in 1..Len(line) : i < j /\ line'[i] = c /\ Live(line[j]))]_vars
+\* Expected to fail: shows that a command started inside a run gets its second simulator when a place is free.
+NestedNeverRuns == ~ \E c \in Commands : kind[c] = "nested" /\ pc[c] = "running"
 \* Expected to fail: shows that a sized run gets to run in the place whose turn it kept.
 SizedNeverRuns == ~ \E c \in Commands : inner[c] = "kept" /\ pc[c] = "running"
 =============================================================================

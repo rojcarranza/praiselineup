@@ -63,6 +63,8 @@
 # gives it back if another run took the place meanwhile, so no memory is held by a run that waits for a simulator. It keeps its
 # place in the line for simulators until its own has booted, as every other run does, also when it has to wait again: a later run
 # would otherwise take the free place each time this one turns to the Mac's line (keep_ticket).
+# A run or up for a task's second simulator, started inside a run that holds the Mac's line, never waits: that run's memory is held until
+# the command ends. It takes a place that is free, and is refused with exit 75 otherwise (refuse_second_in_macs_line).
 # Each xcodebuild that run's program starts counts its UI tests against the change's limit, is refused when they go over it, and stops
 # a hung test (ui_minutes.py); run refuses before it waits for a simulator when its program is that xcodebuild.
 # run and up also set the checkout's builds to stay inside it (build_in_checkout.sh), so they go when the checkout goes.
@@ -470,8 +472,10 @@ others_running() {
   done
 }
 
-# Prints $1 once, not at every look, while the command waits in the line.
+# Prints $1 once, not at every look, while the command waits in the line. Every wait says so here first, so a command that must not wait
+# ends here.
 say_waiting() {
+  refuse_second_in_macs_line "$1"
   [ "$1" = "$said" ] || echo "waiting in line: $1" >&2
   said=$1
 }
