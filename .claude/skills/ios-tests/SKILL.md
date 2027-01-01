@@ -226,11 +226,13 @@ The first `start` of a release downloads it into `~/Library/Caches/praiselineup/
   While a command of another task waits in that line, a task keeps one place: its next `run` joins the end of the line though the last one left its simulator booted, and a command for its second simulator prints `another task waits for a simulator, and this task has one` and goes back to the end each time a place comes free.
   A `run` on a simulator `up` booted, such as a hot reload session's, still starts at once, as the task has that place anyway.
   So a task that tests on two devices while others wait gets them one after the other; never start a run on a second simulator inside a run on the first.
+  Inside a run with sizes, a `run` or `up` for another simulator of the task takes a place that is free, and otherwise ends at once with exit 75 and `refused to wait inside the Mac's line`, as the outer run's processors and memory would stay taken while it waits.
+  For two copies side by side, build once, then start two `run`s with sizes beside each other, one with `--second`, as `compare_screenshots.sh --two` does: each waits without holding anything.
   `run --processors <n> --memory-mib <n>` waits there before it takes the Mac's line, and keeps its turn there until its simulator has booted, so the runs behind it wait for the Mac's line too.
   When its place was taken meanwhile, or another run uses its simulator, it leaves the Mac's line and waits again, for a place where it stood: the inner run exits with 75 and leaves a file in `booted-simulators` that only its own outer run reads, and 75 without that file is the program's own status.
   A simulator that does not boot, as on an overloaded Mac, is booted again while the command keeps its turn, `boot_tries` times in all; each time prints `did not boot (try`.
   After the last try it prints `did not boot in`, with how many tries, and ends with simctl's status: no program was started, and a simulator it had just made is deleted again, so run the command again once the Mac is quieter.
-  An `up`, and a `run` put inside `infinitary-load-axi run` by hand, keep the Mac's line's memory while they wait.
+  An `up`, and a `run` put inside `infinitary-load-axi run` by hand, keep the Mac's line's memory while they wait for the task's only simulator.
   A run with sizes that is ahead of one and still waits for the Mac's line gives up its turn after about 30 seconds, since each could wait for the other for good.
   A simulator booted with `up`, a hot reload session's included, keeps its place until `down`, so shut it down as soon as its work is done; a task that keeps one up while it starts another device can wait for itself, and waits behind every other task.
   A list that cannot be read does not end a wait: the command reads it again.

@@ -55,6 +55,19 @@ one_is_enough() {
   has_another && another_task_waits
 }
 
+# Ends a command that is about to wait, as $1 says, for its task's second simulator inside the Mac's line: whatever holds that line for it
+# keeps its processors and memory until this command ends. A run that line let in itself (--placed) gives them back instead (give_back).
+refuse_second_in_macs_line() {
+  [ -n "${INFINITARY_LOAD_HOLD:-}" ] && [ -z "$placed" ] && has_another || return 0
+  leave_line
+  cat >&2 <<EOF
+refused to wait inside the Mac's line: $1. Nothing was started on $name.
+This task has another simulator, and the processors and memory this command was started with would stay taken while it waits.
+Start it beside that run instead, not inside it: task_simulator.sh run --second --processors <n> --memory-mib <n> -- <program>
+EOF
+  exit 75
+}
+
 # Goes from the front of the line to its end. A run the Mac's line let in gives its memory back first, and the command that joined that
 # line comes here in its turn.
 let_others_go() {

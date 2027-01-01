@@ -138,7 +138,7 @@ The scripts need Xcode, `python3` and macOS's `lockf`, and find the checkout two
 - A simulator that does not boot, as when the Mac is so loaded that launchd does not answer in time, is booted again while the run keeps its turn, `boot_tries` times in all with `<prefix>_SIM_BOOT_PAUSE` seconds between (both in `task_simulator.sh`).
   Then the run ends with simctl's status and has started nothing; a program that did start is never repeated.
 - One run at a time uses a simulator: a second run of the same task and device waits until the first ends.
-  Give a run that must go beside it `--second`.
+  Give a run that must go beside it `--second`, and start it beside the first, not inside it: inside a run that holds the Mac's line a command for the task's second simulator is refused with exit 75 when it would have to wait.
 - A run that needs a place shuts down the simulator that has waited longest, also when it is another app's, and one that waited too long or whose task is closed goes the same way.
   It never shuts down one that a build or test is using or that `up` booted for an open task, and never deletes another app's.
 - While a run with sizes waits in the Mac's line for processors or memory, it shuts down every simulator that only waits, another app's and its own too.
