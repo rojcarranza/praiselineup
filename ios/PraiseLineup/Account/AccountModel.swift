@@ -30,6 +30,8 @@ final class AccountModel {
     var deleteFailure: String?
     /// Why a sign-in was not linked to this account (Settings, Sign-ins), shown and cleared as `deleteFailure` is.
     var linkFailure: String?
+    /// One of the two waits to be read.
+    var hasFailure: Bool { deleteFailure != nil || linkFailure != nil }
     /// A group the server made that this phone has not loaded yet (the load failed). Creating again loads it instead of making a second one.
     private(set) var madeGroup: GroupDTO?
     /// The request that made `madeGroup`, by kind and trimmed name: only the same request again reuses it.

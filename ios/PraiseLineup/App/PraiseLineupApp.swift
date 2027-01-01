@@ -26,7 +26,6 @@ struct PraiseLineupApp: App {
             .schedulesPracticeReminder()
             .modifier(SharedObjects(deps: deps))
             .environment(\.plPresentationCarry, PLPresentationCarry().adding(carry))
-            .preferredColorScheme(deps.settings.appearance.colorScheme)
             .tint(PLColor.accent)
             .onChange(of: deps.account.isSignedIn) { _, signedIn in if signedIn { deps.diagnostics?.flush() } }
             #if DEBUG

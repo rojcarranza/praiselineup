@@ -6,17 +6,23 @@ import UIKit
 /// until it starts again, all while SwiftUI counts it as up.
 @MainActor
 enum Panels {
-    /// Returns once none is on its way up or down. UIKit hears of a panel only after SwiftUI has drawn the change that asks for it, so one look
-    /// that finds nothing moving is not enough. A share sheet is on its way for up to a second before UIKit names it anywhere, and all that time
+    /// Returns once none is on its way up or down. A share sheet is on its way for up to a second before UIKit names it anywhere, and all that time
     /// UIKit refuses every other panel, so the last look asks it to take one. It gives up on that after some five seconds.
     static func atRest() async {
         for _ in 0..<100 {
-            var looksAtRest = 0
-            while looksAtRest < 3 {
-                try? await Task.sleep(for: .milliseconds(16))
-                looksAtRest = isMoving ? 0 : looksAtRest + 1
-            }
+            await stopMoving()
             if await takesAPanel() { return }
+        }
+    }
+
+    /// Returns once UIKit names none on its way up or down, or the task is cancelled. UIKit hears of a panel only after SwiftUI has drawn the change
+    /// that asks for it, so one look that finds nothing moving is not enough.
+    static func stopMoving() async {
+        var looksAtRest = 0
+        while looksAtRest < 3 {
+            // A cancelled task's sleep ends at once, so the loop would keep the main actor from the panel it waits for.
+            guard (try? await Task.sleep(for: .milliseconds(16))) != nil else { return }
+            looksAtRest = isMoving ? 0 : looksAtRest + 1
         }
     }
 
