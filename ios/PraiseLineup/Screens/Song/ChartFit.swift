@@ -566,13 +566,14 @@ struct ChartFitter {
             category: traits.preferredContentSizeCategory, scale: scale)
         // Only what a height needs is kept: a plan's frames would hold several times the memory of every size and width packing tries.
         return MeasureCache.shared.linePlan(key) {
-            let plan = linePlan(line, size: size, width: width)
+            let plan = linePlan(line, size: size, width: width, findsWords: false)
             return ChartLinePlan(kind: plan.kind, height: plan.height, gap: plan.gap)
         }
     }
 
-    /// A line as it is drawn at `size` in a column `width` wide: for the chosen layout's lines, not for packing (`lineExtent`).
-    func linePlan(_ line: ChartLineModel, size: CGFloat, width: CGFloat) -> ChartLinePlan {
+    /// A line as it is drawn at `size` in a column `width` wide: for the chosen layout's lines, not for packing (`lineExtent`), which has no
+    /// use for where the words of a whole segment stand (`findsWords`).
+    func linePlan(_ line: ChartLineModel, size: CGFloat, width: CGFloat, findsWords: Bool = true) -> ChartLinePlan {
         let chip = chipHeight(size)
         if let row = BarRow(line, beatsPerBar: beatsPerBar) { return ChartLinePlan(kind: .barRow, height: barRowHeight(row, size: size, width: width)) }
         let hasChords = !lyricsOnly && line.hasChords
@@ -586,6 +587,7 @@ struct ChartFitter {
             let itemHeight = chordH + lyricH
             let rowHeight = max(itemHeight, noteWidth == nil ? 0 : chip)
             var plan = ChartLinePlan(kind: .wholeSegments, height: rowHeight + gap, gap: gap)
+            let words = findsWords ? Dictionary(grouping: line.pieces(showingChords: hasChords), by: \.segment) : [:]
             var x: CGFloat = 0
             for run in oneRowRuns(line, size: size, hasChords: hasChords) {
                 var at = x
@@ -594,6 +596,14 @@ struct ChartFitter {
                         index: offset, frame: CGRect(x: at, y: rowHeight - itemHeight, width: width, height: itemHeight), chordHeight: chordH)
                     if offset == run.run.lowerBound, let room = run.room {
                         item.hyphen = CGRect(x: x + run.syllable, y: rowHeight - lyricH, width: room, height: lyricH)
+                    }
+                    if findsWords {
+                        var before = ""
+                        item.wordStarts = (words[offset] ?? []).map { word in
+                            defer { before += word.text }
+                            return before.isEmpty ? 0 : lyricWidth(before, size: size, hasChords: hasChords)
+                        }
+                        if hasChords, let chord = line.segments[offset].chord { item.chordWidth = chordWidth(chord, size: size) }
                     }
                     plan.items.append(item)
                     at += width
@@ -673,6 +683,7 @@ struct ChartFitter {
                 frame: CGRect(x: placement.x, y: tops[placement.row]!, width: frameWidth, height: rowHeights[placement.row]!),
                 chordHeight: pieces[i].chord == nil ? 0 : chordH * chordLines[i], wraps: wraps,
                 chordWraps: pieces[i].chord != nil && items[i].chordWidth > width)
+            item.chordWidth = items[i].chordWidth
             if let from = placement.hyphenFrom { item.hyphen = CGRect(x: from, y: bottom - lyricH, width: placement.x - from, height: lyricH) }
             plan.items.append(item)
         }

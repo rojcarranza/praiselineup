@@ -15,12 +15,12 @@ extension View {
         songID: String, key: String, capo: Int, lyricsOnly: Bool, unit: CGFloat, draws: Bool, editable: Bool = true, shown: Bool = true,
         fingerPassesAbove: CGFloat = 0, paletteFloats: ((Bool) -> Void)? = nil
     ) -> some View {
-        overlayPreferenceValue(InkFramesKey.self) { anchors in
+        overlayPreferenceValue(InkFramesKey.self) { chart in
             if shown {
                 GeometryReader { geo in
                     InkOverlay(
-                        songID: songID, key: key, capo: capo, lyricsOnly: lyricsOnly, unit: unit, frames: anchors.mapValues { geo[$0] }, draws: draws,
-                        editable: editable,
+                        songID: songID, key: key, capo: capo, lyricsOnly: lyricsOnly, unit: unit, frames: chart.pieces(in: geo), words: chart.words(in: geo),
+                        draws: draws, editable: editable,
                         fingerPassesAbove: fingerPassesAbove, paletteFloats: paletteFloats)
                 }
             }
@@ -32,6 +32,7 @@ private struct InkOverlay: View {
     let songID: String, key: String, capo: Int, lyricsOnly: Bool
     let unit: CGFloat
     let frames: InkFrames
+    let words: InkWords
     let draws: Bool
     let editable: Bool
     let fingerPassesAbove: CGFloat
@@ -47,11 +48,13 @@ private struct InkOverlay: View {
                 let theirs = shared.flatMap(\.groups)
                 let names = ListFormatter.localizedString(byJoining: shared.map(\.authorFirstName))
                 InkCanvas(
-                    groups: theirs, frames: frames, unit: unit, editable: false, fingerDraws: false,
+                    groups: theirs, frames: frames, words: words, unit: unit, editable: false, fingerDraws: false,
                     identifier: "song-ink-shared", label: String(localized: "\(names)'s drawing")
                 ) { _ in theirs }
             }
-            InkCanvas(groups: groups, frames: frames, unit: unit, editable: editable, fingerDraws: draws, fingerPassesAbove: fingerPassesAbove) { drawn in
+            InkCanvas(
+                groups: groups, frames: frames, words: words, unit: unit, editable: editable, fingerDraws: draws, fingerPassesAbove: fingerPassesAbove
+            ) { drawn in
                 let merged = InkMath.merge(groups, drawn: drawn, frames: frames)
                 store.drawInk(merged, for: songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
                 return merged
@@ -129,6 +132,7 @@ struct InkCanvas: UIViewRepresentable {
 
     var groups: [InkGroup]
     var frames: InkFrames
+    var words: InkWords
     var unit: CGFloat
     var editable: Bool
     var fingerDraws: Bool
@@ -176,11 +180,12 @@ struct InkCanvas: UIViewRepresentable {
         canvas.label = label
         canvas.drawingPolicy = fingerDraws ? .anyInput : .pencilOnly
         // The ink is drawn again when the chart is laid out differently or the ink changed somewhere else; ink this canvas drew itself is already on it.
-        if c.shownFrames != frames || c.shownUnit != unit || c.emitted != groups {
+        if c.shownFrames != frames || c.shownWords != words || c.shownUnit != unit || c.emitted != groups {
             c.shownFrames = frames
+            c.shownWords = words
             c.shownUnit = unit
             c.emitted = groups
-            let drawing = InkMath.compose(groups, frames: frames, unit: unit)
+            let drawing = InkMath.compose(groups, frames: frames, words: words, unit: unit)
             c.assigned = drawing.dataRepresentation()
             canvas.drawing = drawing
         }
@@ -192,6 +197,7 @@ struct InkCanvas: UIViewRepresentable {
         var parent: InkCanvas?
         weak var canvas: InkCanvasUIView?
         var shownFrames: InkFrames = [:]
+        var shownWords = InkWords()
         var shownUnit: CGFloat = 0
         var emitted: [InkGroup] = []
         var assigned = Data()
@@ -211,7 +217,7 @@ struct InkCanvas: UIViewRepresentable {
             let data = canvasView.drawing.dataRepresentation()
             guard data != assigned else { return }
             assigned = data
-            let drawn = InkMath.groups(of: canvasView.drawing, frames: parent.frames, unit: parent.unit)
+            let drawn = InkMath.groups(of: canvasView.drawing, frames: parent.frames, words: parent.words, unit: parent.unit)
             emitted = parent.onChange(drawn)
             self.canvas?.describeInk()
         }

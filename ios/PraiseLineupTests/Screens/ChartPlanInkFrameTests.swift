@@ -25,9 +25,9 @@ final class ChartPlanInkFrameTests: XCTestCase {
         let content: Content
 
         var body: some View {
-            content.overlayPreferenceValue(InkFramesKey.self) { anchors in
+            content.overlayPreferenceValue(InkFramesKey.self) { chart in
                 GeometryReader { proxy in
-                    frames.keep(anchors.mapValues { proxy[$0] })
+                    frames.keep(chart.pieces(in: proxy))
                 }
             }
         }

@@ -29,7 +29,7 @@ struct PLChordChart: View {
     var onNoteTap: ((_ section: Int, _ line: Int) -> Void)?
     /// How many beats a bar row without bar lines is cut at: the song's time signature.
     var beatsPerBar = 4
-    /// Report where every chord-and-syllable piece stands (InkFramesKey), for the ink drawn on the chart to attach to.
+    /// Report where every chord-and-syllable piece and every word stands (InkFramesKey), for the ink drawn on the chart to attach to.
     var reportsInkFrames = false
     /// Edit mode (PLS-112): the chart is drawn word by word, every chord is a button that opens its menu, and with `words` every word is one too.
     var editing: ChartEditing?
@@ -79,6 +79,7 @@ struct PLChordChart: View {
                 }
             }
         }
+        .inkLetters(PLFont.drawnSize(size, relativeTo: .body, typeSize: typeSize), reports: reportsInkFrames)
     }
 
     private func partTap(_ section: Int) -> ((Int) -> Void)? { partSections.contains(section) ? onPartTap : nil }
@@ -311,15 +312,17 @@ struct PLChordChart: View {
         let mark: ChordMarkKind?
         let text: String
         let at: InkAnchor
+        let firstWord: Int
         if kind == .wholeSegments {
             let segment = line.segments[item.index]
-            (chord, mark, text, at) = (segment.chord, segment.mark, segment.text, anchor.segment(item.index))
+            (chord, mark, text, at, firstWord) = (segment.chord, segment.mark, segment.text, anchor.segment(item.index), 0)
         } else {
             let piece = pieces[item.index]
-            (chord, mark, text, at) = (piece.chord, piece.mark, piece.text, anchor.segment(piece.segment))
+            (chord, mark, text, at, firstWord) = (piece.chord, piece.mark, piece.text, anchor.segment(piece.segment), piece.word)
         }
         // A segment on a one-row line reports its whole frame. A piece of a wrapped line reports its chord, or its words where it has no chord:
         // its planned frame is as tall as its row, and ink is stored from the frame's origin, so a frame a chord row higher would move the ink.
+        // Its words are reported beside that, in the whole frame, which has every row's words on its bottom edge.
         let wholeFrame = kind == .wholeSegments
         return readAsText(chord: chord, mark: mark, text: text, hasChords: hasChords, lit: lit == at) {
             VStack(alignment: .leading, spacing: 0) {
@@ -336,6 +339,7 @@ struct PLChordChart: View {
             .contentShape(.accessibility, Rectangle())
         }
         .inkFrame(at, reports: reportsInkFrames && wholeFrame)
+        .inkWords(at, from: firstWord, starts: item.wordStarts, chordWidth: item.chordWidth, reports: reportsInkFrames)
     }
 
     private func wrappedLine(_ line: ChartLineModel, hasChords: Bool, at anchor: InkAnchor) -> some View {
@@ -357,6 +361,7 @@ struct PLChordChart: View {
                 if let editing {
                     editWord(piece, at: at, hasChords: hasChords, spoken: Self.spokenWord(pieces, at: index), editing)
                         .inkFrame(at, reports: reportsInkFrames && piece.chord == nil)
+                        .inkWords(at, from: piece.word, reports: reportsInkFrames)
                 } else {
                     // The chord is spoken with its word ("chord G mazing"), so it is hidden from VoiceOver and the word's element must
                     // cover the chord's row too: the accessibility audit's element check reads a chord's glyph as text with no element
@@ -370,6 +375,7 @@ struct PLChordChart: View {
                             // The accessibility frame follows a view's content, not the empty room of its frame, so the whole frame is named.
                             .contentShape(.accessibility, Rectangle())
                     }
+                    .inkWords(at, from: piece.word, reports: reportsInkFrames)
                 }
             }
             if showNotes, let note = line.note { noteChip(note).padding(.leading, size * 0.6) }
@@ -712,17 +718,74 @@ enum ChartColumns {
     }
 }
 
-/// Where each chord-and-syllable piece of the chart stands, reported up to whoever draws ink over it. A segment cut over several rows keeps
-/// the first frame reported (its chord, then its first word).
+/// Where the chart stands, reported up to whoever draws ink over it.
+struct ChartInkFrames {
+    /// Each chord-and-syllable piece. A segment cut over several rows keeps the first frame reported (its chord, then its first word).
+    var pieces: [InkAnchor: Anchor<CGRect>] = [:]
+    /// Each text the chart draws in one go, with the words it holds: the words of a piece stand on other rows than its chord in some layouts.
+    var texts: [WordsFrame] = []
+    /// The size the lyrics' letters are drawn at, in points.
+    var letters: CGFloat = 0
+
+    struct WordsFrame {
+        var anchor: InkAnchor
+        /// Which word of the anchor's piece the first one is.
+        var firstWord: Int
+        /// Where each word starts across the frame; the last one ends with it.
+        var starts: [CGFloat]
+        var chordWidth: CGFloat
+        /// The text with the chord row over it.
+        var bounds: Anchor<CGRect>
+    }
+
+    func pieces(in geo: GeometryProxy) -> InkFrames { pieces.mapValues { geo[$0] } }
+
+    func words(in geo: GeometryProxy) -> InkWords {
+        var words = InkWords(letters: letters)
+        for text in texts {
+            let bounds = geo[text.bounds]
+            for (i, start) in text.starts.enumerated() {
+                let end = text.starts.indices.contains(i + 1) ? text.starts[i + 1] : bounds.width
+                words.frames[InkPlace(anchor: text.anchor, word: text.firstWord + i)] = InkWords.Frame(
+                    room: CGRect(x: bounds.minX + start, y: bounds.minY, width: max(end - start, 0), height: bounds.height),
+                    chordWidth: i == 0 ? text.chordWidth : 0)
+            }
+        }
+        return words
+    }
+}
+
 struct InkFramesKey: PreferenceKey {
-    static let defaultValue: [InkAnchor: Anchor<CGRect>] = [:]
-    static func reduce(value: inout [InkAnchor: Anchor<CGRect>], nextValue: () -> [InkAnchor: Anchor<CGRect>]) {
-        value.merge(nextValue()) { first, _ in first }
+    static let defaultValue = ChartInkFrames()
+    static func reduce(value: inout ChartInkFrames, nextValue: () -> ChartInkFrames) {
+        let next = nextValue()
+        value.pieces.merge(next.pieces) { first, _ in first }
+        value.texts += next.texts
+        value.letters = max(value.letters, next.letters)
     }
 }
 
 extension View {
     @ViewBuilder func inkFrame(_ anchor: InkAnchor, reports: Bool) -> some View {
-        if reports { anchorPreference(key: InkFramesKey.self, value: .bounds) { [anchor: $0] } } else { self }
+        if reports { anchorPreference(key: InkFramesKey.self, value: .bounds) { ChartInkFrames(pieces: [anchor: $0]) } } else { self }
+    }
+
+    /// Reports the words in this view, beside the piece's own frame from inside it. Without a plan nothing says how wide the chord is, and
+    /// nothing is drawn on the chart then: it is being edited, or its plan comes with the next render.
+    @ViewBuilder fileprivate func inkWords(_ anchor: InkAnchor, from firstWord: Int, starts: [CGFloat] = [0], chordWidth: CGFloat = 0, reports: Bool)
+        -> some View
+    {
+        if reports {
+            transformAnchorPreference(key: InkFramesKey.self, value: .bounds) { frames, bounds in
+                frames.texts.append(
+                    ChartInkFrames.WordsFrame(anchor: anchor, firstWord: firstWord, starts: starts, chordWidth: chordWidth, bounds: bounds))
+            }
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder fileprivate func inkLetters(_ letters: CGFloat, reports: Bool) -> some View {
+        if reports { transformPreference(InkFramesKey.self) { $0.letters = letters } } else { self }
     }
 }
