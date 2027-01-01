@@ -121,6 +121,41 @@ final class WholeApp {
     }
     private func text(of input: UIView) -> String { (input as? UITextField)?.text ?? (input as? UITextView)?.text ?? "" }
 
+    /// The red, green and blue of every pixel the element with this label covers in light mode, once its page is scrolled to the end.
+    func pixels(of label: String) async throws -> [[UInt8]] {
+        window.overrideUserInterfaceStyle = .light
+        try await wait("something that reads \(label)") { elements.contains { $0.accessibilityLabel == label } }
+        try await rest()
+        for page in pages {
+            let end = page.contentSize.height + page.adjustedContentInset.bottom - page.bounds.height
+            page.contentOffset.y = max(-page.adjustedContentInset.top, end)
+        }
+        try await rest()
+        let element = try XCTUnwrap(elements.last { $0.accessibilityLabel == label })
+        let frame = window.convert(element.accessibilityFrame, from: nil)
+        guard window.bounds.contains(frame) else { throw Stuck(what: "\(label) in sight, which is at \(frame)", screen: labels) }
+        let format = UIGraphicsImageRendererFormat()
+        format.preferredRange = .standard
+        let picture = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        let inPixels = frame.applying(CGAffineTransform(scaleX: picture.scale, y: picture.scale)).integral
+        let drawn = try XCTUnwrap(picture.cgImage?.cropping(to: inPixels))
+        var bytes = [UInt8](repeating: 0, count: drawn.width * drawn.height * 4)
+        try bytes.withUnsafeMutableBytes { place in
+            let context = try XCTUnwrap(
+                CGContext(
+                    data: place.baseAddress, width: drawn.width, height: drawn.height, bitsPerComponent: 8, bytesPerRow: drawn.width * 4,
+                    space: XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.draw(drawn, in: CGRect(x: 0, y: 0, width: drawn.width, height: drawn.height))
+        }
+        return stride(from: 0, to: bytes.count, by: 4).map { Array(bytes[$0..<$0 + 3]) }
+    }
+    private var pages: [UIScrollView] {
+        func walk(_ view: UIView) -> [UIScrollView] { ((view as? UIScrollView).map { [$0] } ?? []) + view.subviews.flatMap(walk) }
+        return walk(window)
+    }
+
     // MARK: Doing
 
     func wait(_ what: String, seconds: Double = 15, until done: () -> Bool) async throws {
