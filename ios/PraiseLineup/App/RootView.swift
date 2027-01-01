@@ -173,8 +173,11 @@ struct RootView: View {
                 Text("What you changed on this screen is not saved.")
             }
             // Never over a running set or a form that is up: it waits until that closes.
-            .saveQuestionAlerts(leaveGate.saveQuestion, waits: { run.isPlaying || forms.form != nil || account.deleteFailure != nil })
-            .accountDeleteFailure(account, waits: { run.isPlaying || forms.form != nil })
+            .saveQuestionAlerts(
+                leaveGate.saveQuestion,
+                waits: { run.isPlaying || forms.form != nil || account.deleteFailure != nil || account.linkFailure != nil }
+            )
+            .accountFailures(account, waits: { run.isPlaying || forms.form != nil })
             .plForms(from: forms)
             .environment(\.startStage, actions.startStage)
             .environment(\.openFirstRun, actions.openFirstRun)

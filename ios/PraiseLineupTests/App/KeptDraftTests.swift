@@ -1,6 +1,6 @@
 // `KeptDraftTests` (work on a song that no library can take when the server ends the sign-in: the question says so and offers no Save; work in
-// Combine whose group is lost keeps the names of its sections; an account deletion refused as the sign-in ended says so before the work is
-// asked about; and work whose page closed is on the page again when the person opens it, for a form, a note, Edit chart, the text editor and
+// Combine whose group is lost keeps the names of its sections; an account deletion or a linked sign-in refused as the sign-in ended says so
+// before the work is asked about; and work whose page closed is on the page again when the person opens it, for a form, a note, Edit chart, the text editor and
 // an import review)
 
 import Domain
@@ -68,7 +68,7 @@ final class KeptDraftTests: XCTestCase {
         }
     }
 
-    // MARK: A deletion the server refused
+    // MARK: A deletion or a link the server refused
 
     /// Intent: "When Delete my account fails because the server has already ended the sign-in, the person is told ... that the account was not
     /// deleted". The refusal signs the person out, so Settings is gone; unsaved work in the Library is asked about once they have read it.
@@ -88,6 +88,28 @@ final class KeptDraftTests: XCTestCase {
             try await app.press("OK")
             try await app.wait("the question about the work") { app.shows("Save your changes?") }
             XCTAssertFalse(app.shows("Could not delete your account"), "On screen: \(app.labels)")
+        }
+    }
+
+    /// Intent: "linking a sign-in that is refused because the sign-in has ended shows a message instead of nothing", in the same order.
+    func testALinkRefusedAsTheSignInEndedSaysSoBeforeTheWorkIsAskedAbout() async throws {
+        let testSignIn = SignInRequest.testSignIn
+        SignInRequest.testSignIn = (id: "other", name: nil)
+        defer { SignInRequest.testSignIn = testSignIn }
+        try await inApp { app in
+            SyncStub.routes["POST me/links/test"] = { _ in (401, #"{"error":true,"reason":"Unauthorized","code":"signedOut"}"#) }
+            app.nav.send(.tab(.library))
+            app.nav.send(.libraryOpened(.songEditor(WholeApp.song), onTop: true))
+            try await app.type(typed, in: "John Newton")
+            app.nav.send(.section(.settings))
+            try await app.press("Link Google sign-in")
+            try await app.wait("the reason") { app.shows("Could not link the sign-in") }
+            try await app.rest()
+            XCTAssertTrue(app.shows("Your sign-in has ended"), "On screen: \(app.labels)")
+            XCTAssertFalse(app.shows("Save your changes?"), "On screen: \(app.labels)")
+            try await app.press("OK")
+            try await app.wait("the question about the work") { app.shows("Save your changes?") }
+            XCTAssertFalse(app.shows("Could not link the sign-in"), "On screen: \(app.labels)")
         }
     }
 
