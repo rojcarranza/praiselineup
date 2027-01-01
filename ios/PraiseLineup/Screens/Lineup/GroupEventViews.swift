@@ -270,6 +270,7 @@ struct LineupEventRow: View {
         .buttonStyle(PLRowPressStyle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(event.day), \(event.title), \(item.group.church.name), church event, \(event.time)")
+        .accessibilityValue(event.deliveryState.refusal != nil ? Text("Not sent") : Text(verbatim: ""))
         .accessibilityIdentifier("lineup-event-\(item.id)")
     }
 }

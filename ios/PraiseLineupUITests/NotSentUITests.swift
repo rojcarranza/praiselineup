@@ -1,5 +1,5 @@
-// `NotSentUITests` opens each screen that shows a new date or song the server refused, and deletes such a date as a member (`PL_SHOTS_DIR`
-// photographs them).
+// `NotSentUITests` opens each screen that shows a new date or song the server refused, and Home with such a church event, and deletes such a
+// date as a member (`PL_SHOTS_DIR` photographs the dates and the song).
 
 import XCTest
 
@@ -44,6 +44,17 @@ final class NotSentUITests: UITestCase {
         row.tap()
         XCTAssertTrue(element("date-refused", in: app).appears(within: 5))
         XCTAssertTrue(app.buttons["date-refused-delete"].isHittable, "a member has no Remove on the Schedule")
+    }
+
+    /// Intent (the same fault, for a person who uses VoiceOver): Home's row of a refused church event draws Not sent, and VoiceOver says it too.
+    func testARefusedEventSaysNotSentOnHome() {
+        let app = launch("sunday", "groups=2,events=refused-leader")
+        let row = app.buttons["lineup-event-\(church)-local-prayer-night"]
+        XCTAssertTrue(row.appears(within: 10))
+        XCTAssertEqual(row.value as? String, "Not sent", row.label)
+        let sent = app.buttons["lineup-event-\(church)-AAAAAAAA-0000-4000-8000-000000000001"]
+        XCTAssertTrue(sent.exists, "an event the church has")
+        XCTAssertNotEqual(sent.value as? String, "Not sent", sent.label)
     }
 
     func testARefusedSongIsMarkedInTheLibrary() {
