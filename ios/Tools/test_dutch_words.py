@@ -34,6 +34,8 @@ TARGETS = ((CATALOG, "ios/PraiseLineup/"), (CATALOG, "ios/Packages/"), (WIDGET_C
 # for the team, not a screen a member reaches), the test builds' group.
 ALLOWED_FILES = ("ios/PraiseLineup/Screens/OwnerAdminScreen.swift", "ios/PraiseLineup/Screens/GalleryScreen.swift",
                  "ios/PraiseLineup/Screens/GallerySamples.swift")
+# Package targets only the tests and the push check link (ios/Packages/Domain/Package.swift): their messages reach no screen.
+TEST_HELPERS = ("ios/Packages/Domain/Sources/SongForms/",)
 # Catalog entries that need no Dutch: a name or sample that is the same in both languages, or not a word.
 ALLOWED_ENGLISH = {
     "Elevated card on linen.", "Outline card.", "Tint card, for notes like the capo explanation.",  # the gallery's samples
@@ -197,9 +199,10 @@ def keys_for(text):
 
 
 def swift_files(folder="ios/PraiseLineup/"):
-    """The folder's Swift files a person's words can come from: a package's own tests (ios/Packages/<package>/Tests) show nothing."""
+    """The folder's Swift files a person's words can come from: a package's own tests (ios/Packages/<package>/Tests) and test helpers
+    show nothing."""
     out = subprocess.run(["git", "ls-files", "-z", folder], capture_output=True, check=True, cwd=ROOT).stdout
-    return [f for f in out.decode().split("\0") if f.endswith(".swift") and not f.startswith(ALLOWED_FILES) and "/Tests/" not in f]
+    return [f for f in out.decode().split("\0") if f.endswith(".swift") and not f.startswith(ALLOWED_FILES + TEST_HELPERS) and "/Tests/" not in f]
 
 
 def user_facing(path):
@@ -246,6 +249,12 @@ class DutchWords(unittest.TestCase):
                     if is_words(text) and not (keys_for(text) & known) and text not in ALLOWED_ENGLISH:
                         missing.append(f"{path}:{line}: {text}")
         self.assertEqual(missing, [], "texts the Dutch word list never sees: add each to its Localizable.xcstrings with its Dutch")
+
+    def test_the_app_uses_no_test_helper_the_check_skips(self):
+        """Intent: a test helper stays out of the check only while no screen can show its texts."""
+        names = "|".join(folder.rstrip("/").rsplit("/", 1)[-1] for folder in TEST_HELPERS)
+        uses = [path for _, folder in TARGETS for path in swift_files(folder) if re.search(rf"(?m)^[^/\n]*\bimport\b.*\b(?:{names})\b", read(path))]
+        self.assertEqual(uses, [], "app code that imports a test helper: take the helper off TEST_HELPERS, so its texts need Dutch")
 
     def test_the_notification_texts_the_server_sends_are_in_the_catalog_with_dutch(self):
         known = catalog()
