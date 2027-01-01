@@ -1,6 +1,6 @@
 // the click's bar hiding into the Click button and coming back, a drummer's tempo panel folding into its strip, chart
 // lines breaking between words (Holy, Holy, Holy at the default size in lyrics-only mode and at the accessibility
-// text sizes)
+// text sizes), a leader's own song opening Listen and Edit chart from its bar, and the menu that holds what the bar has no room for
 //
 // key change and click through the dock
 
@@ -134,10 +134,15 @@ final class SongChartUITests: UITestCase {
         XCTAssertTrue(app.standsAboveKeys(app.buttons["listen-save"], within: 5), "Listen did not come to rest above the keyboard")
         app.buttons["listen-save"].tap()
         XCTAssertTrue(app.staticTexts["That is not a Spotify link."].appears(within: 5))
-        // A fresh sheet has an empty field.
+        // Close asks about words that are not saved; once they are discarded a fresh sheet has an empty field.
         app.buttons["Close"].tap()
+        let asks = app.alerts["Discard your changes?"]
+        XCTAssertTrue(asks.appears(within: 5), "Close did not ask about the words that are not saved")
+        asks.buttons["Discard changes"].tap()
+        XCTAssertTrue(asks.waitForNonExistence(timeout: 5))
         app.buttons["song-listen"].tap()
         XCTAssertTrue(app.buttons["listen-open"].appears(within: 5))
+        XCTAssertEqual(field.value as? String, field.placeholderValue, "the discarded words came back")
         field.tap()
         field.typeText("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc")
         XCTAssertTrue(app.standsAboveKeys(app.buttons["listen-save"], within: 5), "Listen did not come to rest above the keyboard")
@@ -468,5 +473,56 @@ final class SongChartUITests: UITestCase {
             XCTAssertEqual(save.exists, offered, "\(route): Save for team \(offered ? "is missing" : "is offered to a member")")
             app.terminate()
         }
+    }
+
+    /// Intent (issue #1688, the bug this fixes): a leader's own song has five buttons in its bar. On an iPhone held upright iOS moved Listen and
+    /// Edit chart into a menu of its own, which did not open, so neither could be reached.
+    func testALeadersOwnSongOpensListenAndEditChart() {
+        let app = launchOwnSong(seed: "leads")
+        picture("own-song-bar", app)
+        app.buttons["song-listen"].tap()
+        XCTAssertTrue(app.buttons["listen-open"].appears(within: 5), "Listen did not open its sheet")
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.buttons["listen-open"].waitForNonExistence(timeout: 5))
+        app.buttons["song-add-to-group"].tap()
+        XCTAssertTrue(app.buttons["The Wanderers"].appears(within: 5), "Add to a group did not offer the groups")
+        app.buttons["The Wanderers"].tap()
+        app.buttons["song-edit"].tap()
+        XCTAssertTrue(app.buttons["edit-done"].appears(within: 5), "Edit chart did not open")
+        picture("own-song-edit-chart", app)
+        app.terminate()
+    }
+
+    /// Intent (issue #1688): an open licence gives that song a sixth button. What the bar has no room for stands by name in a menu that opens,
+    /// and Draw, Listen and Edit chart stay in the bar.
+    func testTheSongsBarKeepsEveryButtonInReachWhenTheyDoNotAllFit() {
+        let app = launchOwnSong(seed: "leads-licence")
+        for id in ["song-draw", "song-listen", "song-edit"] { XCTAssertTrue(app.buttons[id].isHittable, "\(id) is not in the bar") }
+        picture("own-licensed-song-bar", app)
+        // iOS's own menu, there only where the bar has no room; its identifier is iOS's.
+        let folded = app.navigationBars.buttons["TopOverflowBarButtonItem"]
+        if folded.exists { folded.tap() }
+        XCTAssertTrue(app.buttons["Share chart as text"].appears(within: 5), "Share chart as text is out of reach")
+        picture("own-licensed-song-menu", app)
+        app.buttons["More"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Delete song"].appears(within: 5), "More did not open")
+        app.terminate()
+    }
+
+    /// The own song of a person who leads both their groups, opened from Mine.
+    private func launchOwnSong(seed: String) -> XCUIApplication {
+        let app = launch(
+            LaunchScenario(
+                arguments: [
+                    "-plRoute", "song-own-wayfaring", "-plSilentAudio", "-myPart", "Chords", "-smallestTextSize", "14", "-plState", "groups=2,repro=\(seed)",
+                ], freshRoot: true))
+        XCTAssertTrue(app.buttons["Key, Em"].appears(within: 10), "the song did not open")
+        return app
+    }
+
+    private func picture(_ name: String, _ app: XCUIApplication) {
+        guard let shots = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"] else { return }
+        try? FileManager.default.createDirectory(atPath: shots, withIntermediateDirectories: true)
+        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: shots).appendingPathComponent("\(name).png"))
     }
 }

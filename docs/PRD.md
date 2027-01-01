@@ -976,6 +976,7 @@ The wireframe draws the screens marked with a dagger (†).
     Dock: **Key** (12 keys, original marked, semitone up and down), **Capo** (0 to 11), **Click**, **Lyrics**, **Display**.
     Display: text size (A− and A+), Columns (Auto, 1, 2), Fit to screen, Lyrics only, Chord diagrams, Song order, Nashville numbers, Show notes.
     Top bar: add to a group, share, draw, listen, edit chart, and more (archive, delete).
+    What a narrow bar has no room for stands by name in one menu at its right; draw, listen and edit chart stay in the bar.
     **Metronome bar** at the bottom while the click plays: start and stop, tempo with up, down and Tap, beat lights with beat 1 accented, the song's count-in, Auto-scroll and Sound.
     It floats over the chart and hides 3 seconds after the count-in or the last touch, leaving the tempo and the beat on the Click button, which brings it back (PLS-31).
     **Tap a chord:** a sheet with its guitar, ukulele or piano diagram, picked at its top and remembered on the device: finger numbers, open and muted strings, and other fingerings by swipe, or the keys to press with their notes named.

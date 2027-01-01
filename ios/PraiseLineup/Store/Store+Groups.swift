@@ -854,8 +854,9 @@ extension Store {
                 let at = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
                 return calendar.date(byAdding: .day, value: 7 * weeks, to: at) ?? at
             }
-            // Test seed: `repro=leads` makes this person the leader of both groups, so Add song offers each as a place to add to (PLS-1204).
-            let role: ServerRole = repro == "leads" ? .leader : .member
+            // Test seed: `repro=leads` makes this person the leader of both groups, so Add song offers each as a place to add to (PLS-1204);
+            // `repro=leads-licence` also puts their own song under an open licence, which gives its bar every button it can have.
+            let role: ServerRole = repro?.hasPrefix("leads") == true ? .leader : .member
             let newLife = GroupDTO(id: churchID, name: "New Life Church", country: "NL", ccliLicenceNumber: nil, role: role, kind: .church)
             let wanderers = GroupDTO(id: bandID, name: "The Wanderers", country: "", ccliLicenceNumber: nil, role: role, kind: .band)
             let sam = UUID()
@@ -885,6 +886,7 @@ extension Store {
                 chordPro: "{start_of_verse: Verse 1}\nThere is a [Am]house in New [C]Orleans\n{end_of_verse}")
             let mine = Song(
                 id: "own-wayfaring", title: "Wayfaring Stranger (my version)", artist: "Traditional", key: "Em", time: "4/4", bpm: 72,
+                credits: repro == "leads-licence" ? ["CC BY 4.0: https://creativecommons.org/licenses/by/4.0/"] : [],
                 chordPro: "{start_of_verse: Verse 1}\nI'm a [Em]poor wayfaring [Am]stranger\n{end_of_verse}", own: true)
             var sync = SyncState(churchID: churchID)
             sync.songVersions[churchSong.id] = 1
