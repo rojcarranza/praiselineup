@@ -210,6 +210,7 @@ struct SongChartPane: View {
     private func header(_ song: Song, _ prefs: SongPrefs) -> some View {
         let key = song.chartKey(prefs)
         let notTeam = key != song.key
+        let words = store.words(ofSong: song.id)
         let lyricsOnly = lyricsOnly(prefs)
         // Ink drawn in another key (or capo) is hidden here, so a badge takes the person back to it in one tap.
         let other = inkShown(prefs) ? store.otherInk(song.id, key: key, capo: prefs.capo, lyricsOnly: lyricsOnly) : nil
@@ -223,9 +224,9 @@ struct SongChartPane: View {
                 Button {
                     store.update(song.id) { $0.key = nil }
                 } label: {
-                    PLBadge(text: String(localized: "\(store.words.notGroupKey) · back to \(song.key)"), tone: .warning, icon: "undo-2")
+                    PLBadge(text: String(localized: "\(words.notGroupKey) · back to \(song.key)"), tone: .warning, icon: "undo-2")
                 }
-                .buttonStyle(PLPressStyle()).accessibilityLabel("\(store.words.notGroupKey). Back to \(song.key)")
+                .buttonStyle(PLPressStyle()).accessibilityLabel("\(words.notGroupKey). Back to \(song.key)")
             }
             if let other {
                 // A drawing kept under a minor song's key saved as a major name ("G") was drawn on the chart in Gm, and is named so.
@@ -252,7 +253,7 @@ struct SongChartPane: View {
             }
             if sharedMine {
                 PLBadge(
-                    text: store.words.isBand ? String(localized: "Shared with the band") : String(localized: "Shared with the team"), tone: .accent,
+                    text: words.isBand ? String(localized: "Shared with the band") : String(localized: "Shared with the team"), tone: .accent,
                     icon: "users"
                 ).accessibilityIdentifier("song-ink-shared-badge")
             }

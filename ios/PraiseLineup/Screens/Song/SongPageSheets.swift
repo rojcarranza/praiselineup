@@ -54,7 +54,7 @@ struct SongPageSheets: ViewModifier {
         let here = LineNotes.resolved(store.sharedLineNotes(song.id), lineCounts: sections.map(\.lines.count)).filter { $0.sits(at: section, line) }
         return LineNoteSheet(
             place: place, existing: notes.map(\.text).joined(separator: "\n"), shared: here, marks: notes.map(\.shared),
-            isBand: (store.parkedGroup(holdingSong: song.id).flatMap(store.parkedGroup)?.church.kind ?? store.kind) == .band,
+            isBand: store.words(ofSong: song.id).isBand,
             shareTitle: shareID == nil ? nil : (store.words.isBand ? String(localized: "Share with the band") : String(localized: "Share with the team")),
             onSave: { text, share in
                 store.setLineNote(text, for: song.id, section: section, line: line)
@@ -117,7 +117,7 @@ struct SongPageSheets: ViewModifier {
                     model.touchBar()
                 })
         case .order:
-            let teamOrder = store.words.isBand ? String(localized: "The band's order") : String(localized: "The team's order")
+            let teamOrder = store.words(ofSong: song.id).isBand ? String(localized: "The band's order") : String(localized: "The team's order")
             let timed = context.timedChart(song)
             let overRecording = SongOrder.opening(saved: song.chart, timed: timed).fromRecording
             onDraft(.onSong(song.id, sheet: "order"), close: close) { close in
