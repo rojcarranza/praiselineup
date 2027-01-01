@@ -5,6 +5,7 @@ Why these tests exist: in such a session, R24's replay said only that the app's 
 another and Swift starts its own for each build. The proof check has to build and run the cases there, or say plainly what the sandbox refuses.
 And the programs left some 80,000 settings files in the person's own ~/Library/Preferences, until no app on that Mac could save a setting
 (issue #1686). A program that build.sh makes has to leave none there, in such a session too.
+And macOS itself reaches for the person's Contacts some two seconds into a `swift test` run that holds the app's code, so none may open them.
 Swift, macOS, its settings agent and the sandbox are the real ones; the package is a small one, so that a build takes seconds.
 Run with: python3 scripts/test_proof_cases_sandbox.py
 """
@@ -14,6 +15,7 @@ import plistlib
 import pwd
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -45,6 +47,17 @@ print(UserDefaults.standard.string(forKey: "name") ?? "nothing", name(program + 
 UserDefaults.standard.removePersistentDomain(forName: program + "-removed")
 CFPreferencesAppSynchronize((program + "-removed") as CFString)
 print(name(program + "-removed"))
+"""
+# Says whether a program can reach Contacts: the service that hands them out, which it only looks up, and a file in a folder named as theirs.
+CONTACTS = """import ctypes, sys
+system = ctypes.CDLL(None)
+service = ctypes.c_uint()
+refused = system.bootstrap_look_up(ctypes.c_uint.in_dll(system, "bootstrap_port"), b"com.apple.contactsd.persistence", ctypes.byref(service))
+try:
+    folder = open(sys.argv[1]).read()
+except PermissionError:
+    folder = "refused"
+print("service", "refused" if refused else "open", "folder", folder)
 """
 
 
@@ -152,6 +165,17 @@ class Settings(SmallPackage):
 
     def test_a_program_leaves_none_in_such_a_session_either(self):
         self.check(self.sandboxed(*self.command, writable=[self.scratch]))
+
+
+class Contacts(SmallPackage):
+    def test_a_program_cannot_open_the_persons_contacts(self):
+        people = os.path.join(self.scratch, "Library", "Application Support", "AddressBook", "people")
+        os.makedirs(os.path.dirname(people))
+        with open(people, "w") as file:
+            file.write("open")
+        ran = subprocess.run(["sh", os.path.join(CASES, "app", "settings-in-memory.sh"), sys.executable, "-c", CONTACTS, people],
+                             capture_output=True, text=True, timeout=60)
+        self.assertEqual(ran.stdout, "service refused folder refused\n", ran.stderr[-2000:])
 
 
 if __name__ == "__main__":
