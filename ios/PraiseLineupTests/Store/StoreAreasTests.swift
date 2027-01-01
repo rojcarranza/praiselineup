@@ -341,7 +341,7 @@ final class StoreAreasTests: XCTestCase {
         // The fields changed since that release: each group's sync row gains the new ones, each at its default, `dateList` took the place of the
         // flag `pastDatesRead`, each date gains who the server named without the app, the file says its settings were counted, the person gains
         // the looks of their libraries (issue #1270), and the file names who the phone holds (`HeldMarks`). The settings that wait to be sent say
-        // which: every one but the progress mark (issue #1649).
+        // which: every one but the progress mark (issue #1649), and the note that waits to be sent says that it does.
         // The seed's dates are in no list of the server's, so those with nothing waiting read as refused by that release, each under a new key;
         // `sun-1` waits to be sent.
         let written = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: dir.appendingPathComponent("church.json"))) as? NSDictionary)
@@ -370,6 +370,8 @@ final class StoreAreasTests: XCTestCase {
             "key": 1, "capo": 1, "lyricsOnly": 1, "textSize": 1, "columns": 1, "showNotes": 1, "showDiagrams": 1, "practiceBpm": 1, "marks": 1,
             "addedChords": 1,
         ]
+        let notes = try XCTUnwrap(read.value(forKeyPath: "lineNotes.\(churchSong)") as? [NSMutableDictionary])
+        for note in notes { note["unsent"] = true }
         read["heldSettingsCounted"] = true
         read["marks"] = ["group-\(bandID.uuidString)", "group-\(churchID.uuidString)", "person-3FB299AB-4019-42AF-B2B2-5CA463ED2D9A"]
         read["libraryLooks"] = ["entries": [String: Any](), "clock": 0] as [String: Any]

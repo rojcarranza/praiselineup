@@ -39,9 +39,15 @@ public struct SongEditorDraft: Equatable, Sendable {
 
     /// What the song had when it was opened, so an unchanged credit keeps the song's own credit lines.
     private var loaded: (writers: String, copyright: String, ccli: String, chart: ChartCredits)?
+    /// The song the editor opened on.
+    private var opened: Song?
     /// The singer directives already read from pasted or typed ChordPro, so a typed line that stays in the text until save
     /// is read once: a singer removed afterwards stays removed when the text changes again.
     private var absorbedSingerKeys: Set<String> = []
+    /// The singers whose key was set in this edit, the one they had picked again included: a corrected name of the song's key leaves theirs alone.
+    /// Lower-case names, as `SingerKey.isFor` matches them. Two drafts that differ only here are not equal, since the screen hands the
+    /// sitting only a draft that differs.
+    private var singersSet: Set<String> = []
     /// The key, tempo and time lines the chart text held at the last read, so each typed line is read once: a key, tempo or time picked
     /// afterwards holds while the line stays in the text, and an edited line is a new line.
     private var absorbedFieldLines: Set<String> = []
@@ -66,6 +72,7 @@ public struct SongEditorDraft: Equatable, Sendable {
         time = song.time
         tags = song.tags
         loaded = (writers, copyright, ccli, ChartCredits(meta: meta))
+        opened = song
         headers = meta
         tempoWhenRead = bpm
         // An initialiser's own writes skip the observers, so the chart and its lines of chords are read here.
@@ -74,8 +81,8 @@ public struct SongEditorDraft: Equatable, Sendable {
 
     public static func == (a: SongEditorDraft, b: SongEditorDraft) -> Bool {
         a.text == b.text && a.title == b.title && a.writers == b.writers && a.copyright == b.copyright && a.ccli == b.ccli
-            && a.key == b.key && a.originalKey == b.originalKey && a.singerKeys == b.singerKeys && a.bpm == b.bpm && a.time == b.time && a.tags == b.tags
-            && a.headers == b.headers
+            && a.key == b.key && a.originalKey == b.originalKey && a.singerKeys == b.singerKeys && a.singersSet == b.singersSet
+            && a.bpm == b.bpm && a.time == b.time && a.tags == b.tags && a.headers == b.headers
     }
 
     // MARK: Header lines
@@ -264,9 +271,13 @@ public struct SongEditorDraft: Equatable, Sendable {
         let sung = SingerKey(name: name, key: key)
         guard !sung.name.isEmpty else { return }
         if let i = singerKeys.firstIndex(where: { $0.isFor(sung.name) }) { singerKeys[i] = sung } else { singerKeys.append(sung) }
+        singersSet.insert(sung.name.lowercased())
     }
 
-    public mutating func removeSingerKey(_ name: String) { singerKeys.removeAll { $0.isFor(name) } }
+    public mutating func removeSingerKey(_ name: String) {
+        for sung in singerKeys where sung.isFor(name) { singersSet.remove(sung.name.lowercased()) }
+        singerKeys.removeAll { $0.isFor(name) }
+    }
 
     /// The keys a singer's key can be: the 12 major keys, or the 12 minor ones for a song in a minor key.
     public var singerKeyOptions: [String] { KeyNames.names(like: key) }
@@ -359,7 +370,7 @@ public struct SongEditorDraft: Equatable, Sendable {
         }
         head += named.directives
         head += ["key", "original_key"].compactMap(headerLine)
-        head += singerKeys.map { $0.inMode(of: key).directive }
+        head += keptSingerKeys.map(\.directive)
         let tags = ChordPro.tags(in: text).reduce(self.tags) { SongTags.adding($1, to: $0) }
         head += ["tempo", "time"].compactMap(headerLine) + tags.map { "{\(SongTags.directive): \($0)}" } + [""]
         let chordPro = head.joined(separator: "\n") + "\n" + Self.body(of: reading.chordPro).trimmingCharacters(in: .newlines) + "\n"
@@ -376,6 +387,22 @@ public struct SongEditorDraft: Equatable, Sendable {
             starter: false, combined: existing?.combined ?? false, credits: credits, chordPro: chordPro,
             stageNote: existing?.stageNote, feel: existing?.feel, subdivision: existing?.subdivision, countInBars: existing?.countInBars ?? 1,
             archived: existing?.archived)
+    }
+
+    /// The singers' keys as the editor shows and saves them, in the song's mode. One nobody set here takes a corrected name of the song's key along (`KeyCorrection`), so its singer
+    /// keeps the chords they played.
+    public var keptSingerKeys: [SingerKey] {
+        var steps = 0
+        if let opened, !singerKeys.isEmpty {
+            var now = opened
+            now.key = key
+            now.chordPro = reading.chordPro
+            steps = KeyCorrection.steps(from: opened, to: now) ?? 0
+        }
+        return singerKeys.map { singer in
+            guard steps != 0, !singersSet.contains(singer.name.lowercased()) else { return singer.inMode(of: key) }
+            return SingerKey(name: singer.name, key: KeyNames.corrected(singer.key, by: steps, in: key))
+        }
     }
 
     /// The new song this draft saves once the song it opened has left the library: the same as an edit of that song would have saved, so what

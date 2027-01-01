@@ -31,6 +31,8 @@ package final class Link: URLProtocol {
         let query = items.reduce(into: [String: String]()) { $0[$1.name] = $1.value }
         let saveKey = request.value(forHTTPHeaderField: "X-Save-Key")
         let token = request.value(forHTTPHeaderField: "Authorization").map { String($0.dropFirst("Bearer ".count)) } ?? ""
+        // Each phone has a server address of its own, such as https://a.orders.invalid: a sign-in does not say which of a person's phones asks.
+        let phone = request.url!.host()!.prefix { $0 != "." }.uppercased()
         let sent = body
         let later = Later(link: self)
         let reply: Reply = DispatchQueue.main.sync {
@@ -38,26 +40,28 @@ package final class Link: URLProtocol {
                 let body = (try? JSONSerialization.jsonObject(with: sent)) as? [String: Any] ?? [:]
                 let server = Server.now
                 guard !server.isOver else { return .lost }
-                let before = server.taken.count
-                guard let (person, answer) = server.hear(name, query, saveKey: saveKey, token: token, body) else { return .lost }
-                let saves = before..<server.taken.count
+                let (before, ownBefore) = (server.taken.count, server.ownTaken.count)
+                guard let answer = server.hear(name, on: phone, query, saveKey: saveKey, token: token, body) else { return .lost }
+                let (saves, own) = (before..<server.taken.count, ownBefore..<server.ownTaken.count)
                 let data = try! JSONSerialization.data(withJSONObject: answer.body, options: .fragmentsAllowed)
                 let kind = Server.kind(of: name)
-                if server.holds[person] == kind, kind != nil {
-                    server.holds[person] = nil
+                if server.holds[phone] == kind, kind != nil {
+                    server.holds[phone] = nil
                     server.unheard.formUnion(saves)
-                    server.held[kind == .leaving ? "\(person) leaving" : person] = Server.Held(
+                    server.held[kind == .leaving ? "\(phone) leaving" : phone] = Server.Held(
                         hear: {
                             server.unheard.subtract(saves)
+                            server.heard(own)
                             later.deliver(answer.status, data)
                         }, lose: { later.lose() })
-                    server.onHold?(person)
+                    server.onHold?(phone)
                     return .held
                 }
-                if kind == .saving, server.losesAnswerOf.remove(person) != nil {
+                if kind == .saving, server.losesAnswerOf.remove(phone) != nil {
                     server.unheard.formUnion(saves)
                     return .lost
                 }
+                server.heard(own)
                 return .heard(answer.status, data)
             }
         }

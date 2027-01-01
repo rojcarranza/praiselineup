@@ -68,6 +68,7 @@ extension Store {
                     state.prefs = state.prefs.filter { !state.isBundledStarter($0.key) }
                     state.starterPrefsUnsent = nil
                 }
+                state.handStarterPrefs(to: account.user.id)
             default: break
             }
             let leaving = state.parked.filter { $0.value.owner != nil && $0.value.owner != account.user.id }.keys.map { $0 }

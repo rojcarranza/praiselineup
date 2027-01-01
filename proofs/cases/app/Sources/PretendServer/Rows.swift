@@ -64,6 +64,9 @@ package struct Row {
                 all["open:\(person)"] = report?.isOpen == true
             }
         }
+        if kind == .song, let chart = words["chordpro"]?.base as? String {
+            all["singers"] = chart.matches(of: /x_singer_key: ([^:]+): ([^}]+)\}/).map { "\($0.1) \($0.2)" }
+        }
         guard kind == .date else { return all }
         for person in Server.people.keys { all["cantMake:\(person)"] = cantMake.contains(person) }
         all["scriptNote"] = setlist.scriptNote
@@ -97,8 +100,8 @@ package struct Live { package let person: String, signIn: String, run: String? }
 /// What a person has in no group.
 package struct Own {
     package var away: Set<String> = [], blocked: Set<String> = []
-    /// The counts at which their away days, and the list of the groups they are in, last changed.
-    package var awayChanged = 0, groupsChanged = 0
+    /// The counts at which their away days, whom they blocked, and the list of the groups they are in last changed.
+    package var awayChanged = 0, blockedChanged = 0, groupsChanged = 0
 
     package init() {}
 

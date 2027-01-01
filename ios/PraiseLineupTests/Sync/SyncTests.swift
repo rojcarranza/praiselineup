@@ -566,17 +566,26 @@ final class SyncTests: SyncTestCase {
 
     /// Intent (PLS-487): an earlier version queued that save, so an outbox saved then can still hold it. It is dropped unsent: the
     /// song stays the person's own and never reaches the group's library.
-    func testAnOwnSongsSaveLeftInTheOutboxByAnEarlierVersionIsDroppedUnsent() async {
+    ///
+    /// An earlier version also queued the settings, drawings and notes of an own song whose id looks like the server's.
+    func testAnOwnSongsChangesLeftInTheOutboxByAnEarlierVersionAreDroppedUnsent() async {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
+        var own = annasGroove
+        own.id = "AAAAAAAA-0000-4000-8000-0000000000B1"
         store.mutate {
-            $0.customSongs.append(annasGroove)
-            $0.sync?.move(.enqueue(.song(annasGroove.id)))
+            $0.customSongs.append(own)
+            $0.lineNotes[own.id] = [LineNote(section: 0, line: 0, text: "softly here")]
+        }
+        store.update(own.id) { $0.capo = 2 }
+        store.mutate {
+            for op in [OutboxOp.song(own.id), .prefs(own.id), .ink(own.id), .lineNote(own.id)] { $0.sync?.move(.enqueue(op)) }
         }
         let keys = await requests { await engine.syncNow() }
-        XCTAssertFalse(keys.contains("POST churches/\(church)/songs"), "\(keys)")
+        XCTAssertEqual(keys.filter { !$0.hasPrefix("GET") || $0.contains(own.id) }, [])
         XCTAssertEqual(store.outbox, [])
-        XCTAssertEqual(store.song(annasGroove.id)?.own, true)
+        XCTAssertNil(store.lastRefusal)
+        XCTAssertEqual(store.song(own.id)?.own, true)
         XCTAssertEqual(store.songs.filter { $0.own != true }.map(\.id), [song])
     }
 

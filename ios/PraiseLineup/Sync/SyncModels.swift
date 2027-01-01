@@ -519,6 +519,24 @@ enum OutboxOp: Codable, Hashable {
     /// position, so followers stop following. An app from before the runs had names saved it with none.
     /// Queued so it survives no network and a relaunch; a new run on the date takes it back (PLS-492 change 25).
     case liveEnd(String, run: String?)
+
+    /// The song a change is of, or of what a person keeps for themselves on it.
+    var songKept: String? {
+        switch self {
+        case .song(let id), .prefs(let id), .ink(let id), .lineNote(let id): id
+        default: nil
+        }
+    }
+
+    /// False for a post removed or reported: made while out of the group it is let go, and the post shows again once the person is back
+    /// (`Store.rejoined`). What is added or changed waits for that. Another removal, a settled report and the end of a live set take the 404 as
+    /// done where they are sent, so this is not asked of them.
+    var waitsWhileOutOfGroup: Bool {
+        switch self {
+        case .removePost, .report: false
+        default: true
+        }
+    }
 }
 
 /// One run of stage mode, as a leader's positions and the end of their set both name it: an end that is slow on its way must not end the set

@@ -1,4 +1,4 @@
-# Orders the random orders found, each in its shortest form, and how each must end: "kept", or the key of the task that mends its fault.
+# Orders that broke a fact, most found by the random orders, each in its shortest form, and how each must end: "kept", or the key of the task that mends its fault.
 # When that task merges, the line ends as "kept" and has to say so, and its key goes from Facts.swift.
 B offline ; B switches ; B writes post => kept
 A offline ; A switches ; A writes announcement ; A switches ; A online ; A light ; A light => kept
@@ -70,3 +70,28 @@ ben marks away 1 ; B full ; B loses-sign-in ; B signs in cas ; B signs out ; own
 ben marks away 1 ; B full ; B loses-sign-in ; B signs in cas ; B signs out ; owner blocks grace ; B signs in ben ; B marks away 2 => PL-548
 B full ; B loses-sign-in ; B signs in cas ; B signs out ; owner blocks grace ; B signs in ben ; B marks away 2 => kept
 B loses-sign-in ; B signs in cas ; owner blocks hope ; B signs out and erases ; B signs in ben => kept
+C signs in anna ; C offline ; A marks song 1 ; A light ; C capos song 1 ; C online => kept
+C signs in anna ; C offline ; A sizes song 1 ; A light ; C capos song 1 ; C online => kept
+A shows songbook ; C signs in anna ; A sizes starter 1 ; A light ; C offline ; C capos starter 1 ; C online => kept
+C signs in anna ; C offline ; C shows songbook ; C signs out ; C online ; C signs in cas => kept
+C signs in anna ; C offline ; C shows songbook ; C signs out ; C online ; C signs in anna => kept
+A shows songbook ; A marks starter 1 ; A light ; C plays-alone ; C shows songbook ; C marks starter 1 ; C marks starter 1 ; C signs in anna => kept
+C plays-alone ; C signs in anna ; C shows songbook ; C signs out ; C marks starter 1 ; C signs in anna => kept
+C plays-alone ; C signs in anna ; C shows songbook ; C signs out ; C marks starter 1 ; C signs in cas => kept
+A adds mine ; A capos mine 1 => kept
+A adds mine ; A jots mine 1 line 1 => kept
+A adds mine ; A draws mine 1 => kept
+A sings song 1 ; A corrects song 2 => kept
+A jots song 1 line 1 ; A light ; C signs in anna ; A offline ; C jots song 1 line 1 ; C light ; A jots song 1 line 2 ; A online ; A light => kept
+A draws song 1 ; A light ; C signs in anna ; C draws song 1 ; C light ; A capos song 1 ; A draws song 1 ; A light => kept
+A jots song 1 line 1 ; A light ; C signs in anna ; A offline ; C unjots song 1 line 1 ; C light ; C jots song 1 line 1 ; C light ; A jots song 1 line 1 ; A online ; A light => kept
+A marks song 1 ; A removes song 1 ; dana demotes anna grace => kept
+A draws song 1 ; A removes song 1 ; dana demotes anna grace => kept
+dana demotes anna grace ; B drops date 1 song 2 ; A jots song 2 line 2 ; B light => kept
+dana removes ben grace ; B corrects song 1 => kept
+C signs in anna ; A blocks dana ; C full => kept
+B jots song 1 line 1 ; B leaves held ; B light ; B joins grace => kept
+dana removes anna grace ; A marks song 2 ; A light ; A joins grace => kept
+C signs in cas ; A loses-sign-in ; A signs in cas ; A joins grace => kept
+C signs in anna ; A leaves ; C reopens ; A leaves held ; A joins grace => kept
+A adds song ; dana demotes anna grace ; A sizes song 3 => kept

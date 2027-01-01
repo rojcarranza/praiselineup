@@ -37,25 +37,25 @@ final class Phone {
     /// The app asked for a round while one was held back; it runs once that one ends.
     private var owesRound = false
 
-    init(_ name: String, person: String, in folder: URL) async {
+    /// A new phone with nobody signed in; `person` is who signs in first.
+    init(_ name: String, person: String, in folder: URL) {
         (self.name, self.person, self.folder) = (name, person, folder)
-        (store, account, engine) = Self.app(at: folder, signIn)
-        await account.signInForTest(id: person, name: person)
-        await sync(full: true)
+        (store, account, engine) = Self.app(name, at: folder, signIn)
     }
 
-    private static func app(at folder: URL, _ signIn: MemorySessionStorage) -> (Store, AccountModel, SyncEngine) {
+    private static func app(_ name: String, at folder: URL, _ signIn: MemorySessionStorage) -> (Store, AccountModel, SyncEngine) {
         let store = Store(directory: folder)
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [Link.self]
-        let account = AccountModel(store: store, storage: signIn, baseURL: URL(string: "https://orders.invalid")!, session: URLSession(configuration: config))
+        let account = AccountModel(
+            store: store, storage: signIn, baseURL: URL(string: "https://\(name.lowercased()).orders.invalid")!, session: URLSession(configuration: config))
         return (store, account, SyncEngine(store: store, account: account, clock: StoppedClock()))
     }
 
     // MARK: Where it stands
 
     var isSignedIn: Bool { store.account != nil }
-    var isOnline: Bool { !Server.now.offline.contains(person) }
+    var isOnline: Bool { !Server.now.offline.contains(name) }
     /// The number of the group that is open.
     var open: Int? { store.account?.church.flatMap { church in Server.now.groups.firstIndex { $0.id == church.id.uuidString } } }
     /// What the phone keeps of a group, open or not, and also while an ended sign-in hides it.
@@ -72,13 +72,12 @@ final class Phone {
             return
         }
         let engine = engine
-        let person = person
         if full { await engine.syncNow() } else { await engine.syncLight() }
-        ended(engine, for: person)
+        ended(engine)
     }
 
-    private func ended(_ engine: SyncEngine, for person: String) {
-        Server.now.roundEnded(of: person, well: engine.status.outcome == .idle)
+    private func ended(_ engine: SyncEngine) {
+        Server.now.roundEnded(on: name, well: engine.status.outcome == .idle)
         for g in Server.now.groups.indices { if let line = rows(of: g)?.sync?.lastRefusal { refusals[g, default: []].insert(line) } }
     }
 
@@ -86,21 +85,21 @@ final class Phone {
     func sync(holding request: Server.Request) async {
         let server = Server.now
         let engine = engine
-        let person = person
-        server.holds[person] = request
+        let name = name
+        server.holds[name] = request
         round = await untilHeld { [self] in
             await engine.syncLight()
-            ended(engine, for: person)
+            ended(engine)
         }
-        server.holds[person] = nil
-        if server.held[person] == nil { round = nil }
+        server.holds[name] = nil
+        if server.held[name] == nil { round = nil }
     }
 
     /// Leaves the group that is open: the server has taken it, and its answer is held back.
     func leaveHeld() async {
         editor = nil
         let account = account
-        Server.now.holds[person] = .leaving
+        Server.now.holds[name] = .leaving
         leaving = await untilHeld { await account.leaveChurch() }
     }
 
@@ -110,12 +109,12 @@ final class Phone {
         await leaving.value
         self.leaving = nil
     }
-    private var leavingAnswer: String { "\(person) leaving" }
+    private var leavingAnswer: String { "\(name) leaving" }
 
-    /// Starts work and comes back once an answer to this person is held back, or once the work ends without one.
+    /// Starts work and comes back once an answer to this phone is held back, or once the work ends without one.
     private func untilHeld(_ work: @escaping @MainActor () async -> Void) async -> Task<Void, Never>? {
         let server = Server.now
-        let person = person
+        let name = name
         var task: Task<Void, Never>?
         await withCheckedContinuation { (stopped: CheckedContinuation<Void, Never>) in
             var waiting: CheckedContinuation<Void, Never>? = stopped
@@ -123,7 +122,7 @@ final class Phone {
                 waiting?.resume()
                 waiting = nil
             }
-            server.onHold = { if $0 == person { stop() } }
+            server.onHold = { if $0 == name { stop() } }
             task = Task {
                 await work()
                 stop()
@@ -141,7 +140,7 @@ final class Phone {
 
     private func end(_ answer: (Server.Held) -> Void) async {
         guard let round else { return }
-        Server.now.held.removeValue(forKey: person).map(answer)
+        Server.now.held.removeValue(forKey: name).map(answer)
         await round.value
         self.round = nil
         guard owesRound else { return }
@@ -152,7 +151,7 @@ final class Phone {
     /// The app is closed, by the person or by the system, and opened again (PraiseLineupApp and RootView). What was on its way is never heard.
     func reopen() async {
         drop()
-        (store, account, engine) = Self.app(at: folder, signIn)
+        (store, account, engine) = Self.app(name, at: folder, signIn)
         (editor, leads, unanswered) = (nil, nil, nil)
         await account.restore()
         await sync(full: true)
@@ -160,10 +159,10 @@ final class Phone {
 
     /// Lets go of a held answer for good. Its round belongs to an app that is no longer there, so it stands still until the order is over.
     private func drop() {
-        if let answer = Server.now.held.removeValue(forKey: person), let round { dropped.append((answer, round)) }
+        if let answer = Server.now.held.removeValue(forKey: name), let round { dropped.append((answer, round)) }
         if let answer = Server.now.held.removeValue(forKey: leavingAnswer), let leaving { dropped.append((answer, leaving)) }
         leaving = nil
-        Server.now.roundEnded(of: person, well: false)
+        Server.now.roundEnded(on: name, well: false)
         (round, owesRound) = (nil, false)
     }
 

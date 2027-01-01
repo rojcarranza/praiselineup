@@ -17,6 +17,46 @@ protocol NoteCopyRow {
     var replacesNoteID: String? { get }
     /// Nothing is left to show (a drawing erased, a note deleted) but the server may still hold a copy.
     var isErased: Bool { get }
+    /// Changed here since the server last took it.
+    var unsent: Bool? { get set }
+    /// Whether both are kept for the same place and hold the same.
+    func says(_ other: Self) -> Bool
+}
+
+extension NoteCopyRow {
+    /// Whether the server is still to hear of this row: one changed here, or one without a note of its own there.
+    var waits: Bool { unsent == true || noteID == nil || replacesNoteID != nil }
+
+    /// The server took the row as it was sent; what changed here since is still to go.
+    mutating func taken(as sent: Self) { if says(sent) { unsent = nil } }
+}
+
+extension Array where Element: NoteCopyRow {
+    /// These rows after a change here, the ones it changed marked.
+    func markingChanges(since before: [Element]) -> [Element] {
+        map { row in
+            var row = row
+            if !before.contains(where: { $0.says(row) }) { row.unsent = true }
+            return row
+        }
+    }
+}
+
+extension SavedState {
+    /// An app from before rows were marked kept none, and sent every row of a song whose change waited.
+    mutating func migrateUnmarkedNotes() {
+        for op in ([sync] + parked.values.map(\.rows.sync)).flatMap({ $0.map { Array($0.outbox) } ?? [] }) {
+            switch op {
+            case .ink(let id): ink[id] = ink[id].map(Self.marked)
+            case .lineNote(let id): lineNotes[id] = lineNotes[id].map(Self.marked)
+            default: break
+            }
+        }
+    }
+
+    private static func marked<Row: NoteCopyRow>(_ rows: [Row]) -> [Row] {
+        rows.contains { $0.unsent == true } ? rows : rows.markingChanges(since: [])
+    }
 }
 
 /// How the one send loop reads and writes one kind of row.
@@ -36,9 +76,13 @@ struct NoteCopyKind<Row: NoteCopyRow> {
 extension InkLayer: NoteCopyRow {
     var isShared: Bool { shared == true }
     var isErased: Bool { groups.isEmpty }
+    func says(_ other: InkLayer) -> Bool { matches(other) && groups == other.groups && isShared == other.isShared }
 }
 
 extension LineNote: NoteCopyRow {
     var isShared: Bool { shared == true }
     var isErased: Bool { deleted == true }
+    func says(_ other: LineNote) -> Bool {
+        sits(at: other.section, other.line) && text == other.text && isShared == other.isShared && isErased == other.isErased
+    }
 }

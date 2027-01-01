@@ -56,6 +56,8 @@ struct APIError: Error, Equatable, LocalizedError {
     /// The kind of refusal the server names beside its words (`signedOut`, `notAllowed`, `groupBlocked`, ...); nil from an older server or an answer without one.
     /// Read this, never the status number or the words, to tell one refusal from another.
     var code: String?
+    /// A 404 after which the group could still be read: what the change names is gone, and the person is not out of the group.
+    var isFromInsideGroup = false
 
     /// The `code` of a refusal because the owner blocked the group.
     static let groupBlockedCode = "groupBlocked"

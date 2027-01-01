@@ -537,8 +537,7 @@ struct SongEditorScreen: View {
         if !store.isJustMe {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Singers' keys").plText(.footnote, color: PLColor.textSecondary)
-                // In the song's mode, as the song saves them: a song moved to a minor key shows its singers' keys as minor keys at once.
-                ForEach(draft.singerKeys.map { $0.inMode(of: draft.key) }, id: \.name) { sung in
+                ForEach(draft.keptSingerKeys, id: \.name) { sung in
                     PLBesideOrUnder(spacing: PLSpace.s4, underSpacing: PLSpace.s2) {
                         Text(verbatim: sung.name).plText(.body).frame(maxWidth: .infinity, alignment: .leading)
                         HStack(spacing: PLSpace.s3) {

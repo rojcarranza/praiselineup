@@ -145,13 +145,16 @@ final class SyncEngine {
             }
             try await flush(own)
             try await sendAway(full: round.full)
-            try await sendStarterPrefs(full: round.full)
+            try await sendStarterPrefs(store.starterPrefsToSend(), full: round.full)
             if round.full {
                 await account.refreshMembers()
                 await account.refreshGroups()
             }
             if own.on({ _ in true }) == true {
+                let waited = store.starterPrefsAwaitingRead
                 try await pull(own, full: round.full)
+                // Only those that waited for this read (`applyStarterPrefs`): a change made while the round is on its way goes with the next.
+                try await sendStarterPrefs(store.starterPrefsToSend().filter { waited.contains($0.id) }, full: false)
                 // A round whose sign-in left wrote nothing, so the next person's full refresh is still due.
                 if round.full, api.token() == round.signIn { lastFull = clock.now }
             } else {
@@ -215,21 +218,26 @@ final class SyncEngine {
         while attempts < 500 {
             // The dates' keys follow a corrected name out, so they are read right before it goes: a key a teammate saved meanwhile is corrected,
             // not taken back (KeyNameCorrection.tla, TeammatesKeyStays).
-            if g.on({ $0.state.sendsCorrectedNameNext }) == true { try await pull(g, full: false) }
+            if g.on({ $0.state.sendsCorrectedNameNext }) == true, try await !canRead(g) { return }
             // A key on a catalog song may count from a name the owner corrected since, so the name is read before the first one goes. The
             // server puts right a key that a later correction crosses (`songVersion`).
             if !readCatalog, g.on({ $0.state.sendsCatalogKeyNext }) == true {
-                try await pull(g, full: false, needsCatalog: true)
+                guard try await canRead(g, needsCatalog: true) else { return }
                 readCatalog = true
             }
             guard let op = g.on({ $0.beginSending() }) ?? nil else { break }
             attempts += 1
             do {
-                try await send(op, in: g)
+                do { try await send(op, in: g) } catch let error as APIError where error.refusesChange && op.waitsWhileOutOfGroup {
+                    throw try await refusal(error, in: g)
+                }
                 account.reads.changed(.songs(g.id), .events(g.id), .dates(g.id))
                 // The group's parts are in its record.
                 if op == .parts { account.reads.changed(.record(g.id)) }
                 g.on { $0.finishSending() }
+            } catch is OutOfGroup {
+                g.on { $0.sendStopped() }
+                return
             } catch let error as APIError where error.refusesChange {
                 if countsForRound { refusedInRound = true }
                 g.on { $0.refuseSending(because: error.message) }
@@ -240,13 +248,30 @@ final class SyncEngine {
         }
     }
 
+    /// Reads the group before a change that counts from what the server holds now. False when the server has no such group for this person
+    /// (404): the changes stay, and the round goes on to the list of groups, which takes the group off the phone. A round that ended here
+    /// would end here each time, and the phone would keep a group its person was taken out of.
+    private func canRead(_ g: GroupScope, needsCatalog: Bool = false) async throws -> Bool {
+        do { try await pull(g, full: false, needsCatalog: needsCatalog) } catch let error as APIError where error.status == 404 { return false }
+        return true
+    }
+
+    /// The same answer once it is known to refuse the change. Ask before anything of the change is dropped here: the server answers 404 to every
+    /// change of a person who is out of the group, and that throws `OutOfGroup`, so the change stays whole. The group is read once an answer.
+    private func refusal(_ error: APIError, in g: GroupScope) async throws -> APIError {
+        guard error.status == 404, !error.isFromInsideGroup else { return error }
+        guard try await canRead(g) else { throw OutOfGroup() }
+        var known = error
+        known.isFromInsideGroup = true
+        return known
+    }
+
     private func send(_ op: OutboxOp, in g: GroupScope) async throws {
         let path = g.path
+        // Only an earlier version queued a change of a song of the person's own (PLS-487), or what they made of it: it is dropped unsent.
+        if let id = op.songKept, g.on({ $0.state.isOwnSong(id) }) != false { return }
         switch op {
-        case .song(let id):
-            // A song save for a person's own song was queued only by an earlier version's Save for team (PLS-487): it is dropped unsent.
-            guard g.on({ $0.song(id)?.own != true }) == true else { return }
-            try await sendSong(id, in: g)
+        case .song(let id): try await sendSong(id, in: g)
         case .prefs(let id):
             guard SavedState.isServerID(id), let (sent, body) = g.on({ ($0.prefs(id), $0.state.prefBody($0.prefs(id), of: id)) }), sent.unsent != nil
             else { return }
@@ -254,8 +279,9 @@ final class SyncEngine {
                 let _: PrefDTO = try await api.value(.put, "\(path)/songs/\(id)/prefs", body: body)
                 g.on { $0.prefsSettled(id, sent) }
             } catch let error as APIError where error.refusesChange {
+                let known = try await refusal(error, in: g)
                 g.on { $0.prefsRefused(id, sent) }
-                throw error
+                throw known
             }
         case .sunday(let id): try await sendSunday(id, in: g)
         case .lineup(let id): _ = try await sendLineup(id, in: g)
@@ -339,7 +365,7 @@ final class SyncEngine {
         case .lineNote(let id): try await sendLineNotes(id, in: g)
         case .removeSong(let id): try await sendRemoveSong(id, in: g)
         case .cantMake(let id): try await sendCantMake(id, in: g)
-        case .event(let id): try await g.sendEvent(id, by: api)
+        case .event(let id): try await g.sendEvent(id, by: api) { try await self.refusal($0, in: g) }
         case .removeEvent(let id):
             guard GroupEvent.isServerID(id) else { return }
             do { try await api.run(.delete, "\(path)/events/\(id)") } catch let error as APIError where error.status == 404 { return }
@@ -388,12 +414,13 @@ final class SyncEngine {
             body: { $0.text },
             place: { ($0.section, $0.line) },
             clearReplacement: { [g] note in g.on { $0.clearLineNoteReplacement(for: songID, section: note.section, line: note.line) } },
-            record: { [g] note, dto in g.on { $0.recordLineNote(dto, for: songID, section: note.section, line: note.line) } },
+            record: { [g] note, dto in g.on { $0.recordLineNote(dto, for: songID, sent: note) } },
             forget: { [g] note in g.on { $0.forgetLineNoteCopy(for: songID, section: note.section, line: note.line) } })
         try await sendNoteCopies(kind, songID: songID, in: g)
     }
 
-    /// The one loop for a song's drawings and typed notes: a new row is created, a changed one patched, an erased one deleted. A row whose
+    /// The one loop for a song's drawings and typed notes: a new row is created, a changed one patched, an erased one deleted. A row left as the
+    /// server last took it stays out, since the person may have changed it on another device this one has not read from. A row whose
     /// server copy is gone is created again; one a leader shared first deletes the copy that named no lineup song, since only a new note can
     /// name one. Before creating or deleting a note the phone has no id for, the song's notes are read once: a first send the phone gave up on
     /// may have made it, and then it is taken over rather than made twice, or deleted rather than left for the next pull to bring back.
@@ -402,21 +429,21 @@ final class SyncEngine {
         let notesPath = "\(g.path)/songs/\(songID)/notes"
         func gone(_ error: Error) -> Bool { (error as? APIError)?.status == 404 }
         var existing: [NoteDTO]?
-        for row in kind.rows {
+        for row in kind.rows where row.waits {
             if let old = row.replacesNoteID {
                 do { try await api.run(.delete, "\(g.path)/notes/\(old)") } catch  where gone(error) {}
                 kind.clearReplacement(row)
             }
             var noteID = row.noteID
             var bound = row.lineupSongID
-            if noteID == nil {
+            func findCopy() async throws {
                 if existing == nil { existing = try await api.value(.get, notesPath) }
                 let me = store.myUserID
-                if let mine = existing?.first(where: { $0.authorID == me && kind.isCopy(row, $0) }) {
-                    noteID = mine.id.uuidString
-                    bound = mine.lineupSongID?.uuidString
-                }
+                let mine = existing?.first { $0.authorID == me && kind.isCopy(row, $0) }
+                noteID = mine?.id.uuidString
+                if let mine { bound = mine.lineupSongID?.uuidString }
             }
+            if noteID == nil { try await findCopy() }
             if row.isErased {
                 if let noteID {
                     do { try await api.run(.delete, "\(g.path)/notes/\(noteID)") } catch  where gone(error) {}
@@ -427,13 +454,17 @@ final class SyncEngine {
             guard let body = kind.body(row) else { continue }
             func send(on lineupSongID: String?) async throws -> NoteDTO {
                 let shared = row.isShared && lineupSongID != nil
-                if let id = noteID, !(shared && bound != lineupSongID) {
+                while let id = noteID, !(shared && bound != lineupSongID) {
                     do { return try await api.value(.patch, "\(g.path)/notes/\(id)", body: NoteBody(body: body, shared: shared)) } catch
                         where gone(error)
-                    {}
-                } else if let id = noteID {
-                    do { try await api.run(.delete, "\(g.path)/notes/\(id)") } catch  where gone(error) {}
+                    {
+                        // The person's other device took it away, and may have made another in its place.
+                        existing = nil
+                        try await findCopy()
+                        if noteID == id { noteID = nil }
+                    }
                 }
+                if let id = noteID { do { try await api.run(.delete, "\(g.path)/notes/\(id)") } catch  where gone(error) {} }
                 let place = kind.place(row)
                 return try await api.value(
                     .post, notesPath,
@@ -443,9 +474,10 @@ final class SyncEngine {
             }
             let lineupSongID = bound ?? (g.on({ $0.nextDateLineupSongID(songID) }) ?? nil)
             do { kind.record(row, try await send(on: lineupSongID)) } catch let error as APIError where error.mayNameWhatIsGone {
-                // Another leader took the song out of the setlist: the server keeps a note there as a private one of the song, and so does this.
-                guard let named = lineupSongID, case let now = try await placeNow(of: songID, was: named, in: g), now != named else { throw error }
-                kind.record(row, try await send(on: now))
+                // Another leader took the song out of the setlist: the server keeps a note there as a private one of the song, and so does this. A
+                // member reads the song there until that edit is published, though no note can stand on it any more.
+                guard let named = lineupSongID, case let now = try await placeNow(of: songID, was: named, in: g) else { throw error }
+                kind.record(row, try await send(on: now == named ? nil : now))
             }
         }
     }
@@ -468,8 +500,9 @@ final class SyncEngine {
         do {
             try await api.run(saying ? .put : .delete, path)
         } catch let error as APIError where error.refusesChange {
+            let known = try await refusal(error, in: g)
             if saying { g.on { $0.dropCantMake(sid) } }
-            throw error
+            throw known
         }
     }
 
@@ -523,9 +556,9 @@ final class SyncEngine {
     /// Sends this person's settings on the starter songs the app carries that changed here: the server keeps one row per person and song
     /// for all their groups, and each group's `/changes` brings it to their other devices. A server without them (404) keeps them unsent
     /// until a full round finds them; a refusal drops that song's change, as it does a group song's.
-    private func sendStarterPrefs(full: Bool) async throws {
+    private func sendStarterPrefs(_ songs: [(id: String, prefs: SongPrefs)], full: Bool) async throws {
         guard full || !starterPrefsMissing else { return }
-        for (id, sent) in store.starterPrefsToSend() {
+        for (id, sent) in songs {
             do {
                 let _: StarterPrefDTO = try await api.value(.put, "me/starter-prefs/\(id)", body: store.state.prefBody(sent))
                 starterPrefsMissing = false
@@ -714,8 +747,9 @@ final class SyncEngine {
     /// be the one that sends it first (its setlist, its parts, its publish), and its row then says it was not sent.
     private func firstSave<T>(of id: String, in g: GroupScope, _ send: () async throws -> T) async throws -> T {
         do { return try await send() } catch let error as APIError where error.refusesChange {
-            g.on { $0.firstSaveRefused(id, because: error.message) }
-            throw error
+            let known = try await refusal(error, in: g)
+            g.on { $0.firstSaveRefused(id, because: known.message) }
+            throw known
         }
     }
 
@@ -725,20 +759,21 @@ final class SyncEngine {
     @discardableResult
     private func sendSunday(_ id: String, in g: GroupScope) async throws -> String {
         if SavedState.isServerID(id) {
-            var refusal: APIError?
+            var refused: APIError?
             while let change = g.on({ $0.state.dateChange(id) }) ?? nil {
                 do {
                     let _: (DateDTO, UnansweredSave?) = try await g.save(
                         .patch, "\(g.path)/sundays/\(id)", body: change.body, dateWords: change.words, by: api)
                     g.on { $0.dateHeard(change, for: id) }
                 } catch let error as APIError where error.refusesChange {
+                    let known = try await refusal(error, in: g)
                     // A refused place or set must not take a script note down with it.
-                    if refusal == nil { g.on { $0.partRefused(because: error.message) } }
-                    refusal = refusal ?? error
+                    if refused == nil { g.on { $0.partRefused(because: known.message) } }
+                    refused = refused ?? known
                     g.on { $0.dateRefused(change, for: id) }
                 }
             }
-            if let refusal { throw refusal }
+            if let refused { throw refused }
             return id
         }
         guard

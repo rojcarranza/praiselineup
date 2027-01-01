@@ -35,7 +35,7 @@ extension Store {
             let id = song.id
             if let layers = followed(state.sharedInk[id] ?? [], held: old.sharedInk, from: old.song, to: song) { setSharedInk(layers, for: id) }
             if let layers = followed(state.ink[id] ?? [], held: old.ink, from: old.song, to: song) {
-                mutate { $0.ink[id] = layers }
+                mutate { $0.ink[id] = layers.markingChanges(since: $0.ink[id] ?? []) }
                 queueInk(id)
             }
         }

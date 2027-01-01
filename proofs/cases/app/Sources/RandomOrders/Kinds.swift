@@ -22,8 +22,11 @@ enum Played {
 
 /// The kinds the orders must queue, each at least once.
 enum PlayedKind: String, CaseIterable {
-    case song, removeSong, sunday, lineup, roles, publish, tempo, key, removeService, ready, post, removePost, event, removeEvent
+    case song, removeSong, prefs, ink, lineNote, sunday, lineup, roles, publish, tempo, key, removeService, ready, post, removePost, event, removeEvent
     case parts, report, block, resolveReport, cantMake, liveEnd
+    // One queue entry carries every setting a person changed on a song, and what is not of a group waits outside the queues. So these count
+    // once the server took one.
+    case ownKey, capo, textSize, progress, starterPrefs, starterSongs
 }
 
 func kindOf(_ op: OutboxOp) -> Played {
@@ -42,9 +45,9 @@ func kindOf(_ op: OutboxOp) -> Played {
     case .removePost: .played(.removePost)
     case .event: .played(.event)
     case .removeEvent: .played(.removeEvent)
-    case .prefs: .left("prefs", to: "PL-485")
-    case .ink: .left("ink", to: "PL-485")
-    case .lineNote: .left("lineNote", to: "PL-485")
+    case .prefs: .played(.prefs)
+    case .ink: .played(.ink)
+    case .lineNote: .played(.lineNote)
     case .parts: .played(.parts)
     case .report: .played(.report)
     case .block: .played(.block)

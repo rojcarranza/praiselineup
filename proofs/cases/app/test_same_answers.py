@@ -78,6 +78,8 @@ class RealServer(ThreadingHTTPServer):
         if parts[2] == "changes":
             return 404, {"error": True, "reason": "Not Found"}
         songs = self.songs[parts[1]]
+        if parts[-1] == "notes":
+            return 200, [{"id": row, "body": kept["title"]} for row, kept in reversed(list(songs.items()))]
         if method == "POST":
             row = song(self.new_id(), body["title"], body.get("key", "G"))
             songs[row["id"]] = row
@@ -123,7 +125,7 @@ SEED = {"people": PEOPLE, "seed": [{"id": GROUP, "name": "Grace", "team": TEAM, 
 
 
 def heard(request, status, answer, body=None, **more):
-    return {"request": request, "status": status, "answer": answer, "body": body or {}, "token": "anna 1", **more}
+    return {"request": request, "status": status, "answer": answer, "body": body or {}, "phone": "A", "token": "anna 1", **more}
 
 
 def order():
@@ -225,6 +227,16 @@ class Compares(Case):
         lines = order()
         lines[6]["answer"].reverse()
         self.assertIn(f"problem: GET churches/{GROUP}/songs: [0]", self.problem(lines))
+
+    def test_a_songs_notes_come_in_any_order(self):
+        # The server reads them from its database with no order.
+        notes = [{"id": FIRST, "body": "Amazing Grace"}, {"id": SECOND, "body": "Be Thou My Vision"}]
+        lines = order()
+        lines[6:6] = [heard(f"GET churches/{GROUP}/songs/{FIRST}/notes", 200, notes)]
+        status, out = self.replay(lines)
+        self.assertEqual(status, 0, out)
+        notes[0]["body"] = "Another"
+        self.assertIn('[0].body: the pretend server says "Another", the real one "Amazing Grace"', self.problem(lines))
 
     def test_a_row_named_as_another_differs(self):
         lines = order()

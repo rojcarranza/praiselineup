@@ -68,7 +68,8 @@ final class OutboxStoreTests: SyncTestCase {
     }
     private var songPath: String { "churches/\(church)/songs/\(song)" }
 
-    /// A group song deleted while its edit is on its way: the delete is not dropped by the edit's answer.
+    /// A group song deleted while its edit is on its way: the delete is not dropped by the edit's answer. What the person set on the song goes
+    /// before the delete, since the server can refuse that and the song then shows again (random-orders.txt, `marks song 1 ; A removes song 1`).
     func testADeleteQueuedDuringASongSaveIsNotDropped() async {
         let (store, _, engine) = await signedIn(changes: unusedChanges)
         await engine.syncNow()
@@ -77,9 +78,9 @@ final class OutboxStoreTests: SyncTestCase {
         XCTAssertEqual(store.beginSending(), .song(song))
         store.removeSong(song)
         XCTAssertEqual(store.outbox.sending, .song(song), "the edit on its way stays")
-        XCTAssertEqual(store.outbox.waiting, [.removeSong(song)], "the delete waits behind it; the other waiting edits of the song are dropped")
+        XCTAssertEqual(store.outbox.waiting, [.prefs(song), .removeSong(song)], "the delete waits behind it and the settings")
         store.finishSending()
-        XCTAssertEqual(store.outbox, [.removeSong(song)], "the answer finished the edit, not the delete")
+        XCTAssertEqual(store.outbox, [.prefs(song), .removeSong(song)], "the answer finished the edit, not the delete")
     }
 
     func testAnEditsAnswerDoesNotShowADeletedSongAgain() async {

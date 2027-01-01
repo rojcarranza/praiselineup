@@ -337,6 +337,77 @@ final class NewerSettingsStayTests: SyncTestCase {
         XCTAssertEqual(Shown(ipad.prefs("holy")), Shown(wanted), "their other device")
     }
 
+    /// The person's phone, signed out with an earlier version of the app that kept their settings on the Songbook but not whose they were.
+    private func signOutWithTheEarlierVersion(_ folder: URL) async throws {
+        let (old, account, engine) = await device(at: folder)
+        await engine.syncNow()
+        set(.first, on: old, "holy")
+        await engine.syncNow()
+        await account.signOut(.keepSongs)
+        old.mutate { $0.starterPrefsUnsent = nil }
+        old.save()
+        try saveAsTheEarlierVersion(folder)
+    }
+
+    /// Intent ("both phones show what the server holds"): what a signed-out phone still held at the update may be old, or another person's. Whoever
+    /// signs in reads what the server has for them, and only what they changed since the update goes over it.
+    func testSettingsHeldByASignedOutPhoneAtTheUpdateDoNotGoOverThoseOfWhoeverSignsIn() async throws {
+        for isSamePerson in [true, false] {
+            for changesOne in [false, true] {
+                let order = "\(isSamePerson ? "the same person" : "another person"), \(changesOne ? "a capo set" : "nothing set") since the update"
+                let folder = dir.appendingPathComponent(order, isDirectory: true)
+                stubChurch()
+                var server = serve("holy")
+                try await signOutWithTheEarlierVersion(folder)
+                if !isSamePerson {
+                    stubChurch()
+                    server = serve("holy")
+                }
+                let (ipad, _, ipadEngine) = await device(at: dir.appendingPathComponent("\(order), iPad", isDirectory: true))
+                await ipadEngine.syncNow()
+                set(.other, on: ipad, "holy")
+                await ipadEngine.syncNow()
+
+                let saves = server.saves.count
+                let signedOut = Store(directory: folder)
+                if changesOne { signedOut.update("holy") { self.tap(.capo, .none, &$0) } }
+                signedOut.save()
+                let (phone, _, engine) = await device(at: folder)
+                await engine.syncNow()
+                await ipadEngine.syncNow()
+
+                var wanted = settings(.other)
+                if changesOne { tap(.capo, .none, &wanted) }
+                XCTAssertEqual(Shown(phone.prefs("holy")), Shown(wanted), "\(order): the updated phone")
+                XCTAssertEqual(Shown(ipad.prefs("holy")), Shown(wanted), "\(order): the iPad")
+                XCTAssertEqual(server.saves.dropFirst(saves).map { $0["changed"] as? [String] }, changesOne ? [["capo"]] : [], order)
+            }
+        }
+    }
+
+    /// Where the server has nothing of the person's for the song, all of it goes with what they changed since the update.
+    func testAJustMePlayersSettingsGoWithWhatTheyChangedBeforeTheySignedIn() async throws {
+        stubChurch()
+        let server = serve("holy")
+        let alone = Store(directory: dir)
+        alone.startJustMe()
+        set(.first, on: alone, "holy")
+        try saveAsTheEarlierVersion(dir)
+        let updated = Store(directory: dir)
+        updated.update("holy") { self.tap(.capo, .other, &$0) }
+        updated.save()
+
+        let (phone, _, engine) = await device(at: dir)
+        await engine.syncNow()
+        var wanted = settings(.first)
+        tap(.capo, .other, &wanted)
+        XCTAssertEqual(Shown(phone.prefs("holy")), Shown(wanted), "the phone")
+        let (ipad, _, ipadEngine) = await device(at: dir.appendingPathComponent("ipad", isDirectory: true))
+        await ipadEngine.syncNow()
+        XCTAssertEqual(Shown(ipad.prefs("holy")), Shown(wanted), "their other device")
+        XCTAssertEqual(server.saves.count, 1)
+    }
+
     /// An updated phone does not know that the server has its settings until it has read the group whole. After that, none of them goes over
     /// what the person sets on their other phone.
     func testSettingsTheServerHadBeforeTheUpdateDoNotGoOverNewerOnes() async throws {

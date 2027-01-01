@@ -43,6 +43,7 @@ final class Facts {
     struct Played: Equatable { var song: String, note: String }
 
     var changes: [Change] = []
+    let own = OwnFacts()
     private var savesRead = 0
     /// The task that mends a fault this order met, which is why it breaks no fact here.
     var known: String?
@@ -64,6 +65,9 @@ final class Facts {
     private var bases: [Song: Int] = [:]
 
     // MARK: What people do
+
+    /// Somebody gave a song's key another name with its chords left where they are.
+    func corrects(_ song: String) { own.corrected.insert(ids[song] ?? song) }
 
     func types(_ word: String, by person: String, in g: Int) { typed[word] = (g, person) }
 
@@ -129,7 +133,7 @@ final class Facts {
         guard let version else { return }
         starts(song, from: version, by: person, in: g)
         let whole: Set<String> = [
-            "title", "tempo", "key", "chordpro", "timeSignature", "stageNote", "feel", "countIn", "artist", "writers", "archived",
+            "title", "tempo", "key", "chordpro", "singers", "timeSignature", "stageNote", "feel", "countIn", "artist", "writers", "archived",
         ]
         changed(.song, song, whole, by: person, in: g)
     }
@@ -175,7 +179,7 @@ final class Facts {
 
     /// Learns the server's id of each row a phone made: from the phone once it heard, and by the key its first save came with before that.
     private func learnIDs(of phone: Phone) {
-        for change in changes where change.person == phone.person && ids[change.row] == nil && !SavedState.isServerID(change.row) {
+        for change in changes where phone.name != "C" && change.person == phone.person && ids[change.row] == nil && !SavedState.isServerID(change.row) {
             let group = Server.now.groups[change.group]
             let sync = phone.rows(of: change.group)?.sync
             // Songs and dates have a key of their own; an event's and a post's is the id the phone gave them.
@@ -226,7 +230,8 @@ final class Facts {
                 finish { $0.what == .made }
             }
             for word in save.changed.sorted() {
-                let covered = mine.contains { covers(changes[$0], word) || changes[$0].what == .removed && word == "archived" }
+                let covered =
+                    mine.contains { covers(changes[$0], word) || changes[$0].what == .removed && word == "archived" } || isOfCorrectedSong(word)
                 if !covered, isListSentAgain(save, word) {
                     known = "PL-534"
                 } else if !covered {
@@ -251,7 +256,10 @@ final class Facts {
             changes[i].isTaken = save.changed.contains { covers(changes[i], $0) }
             return
         }
-        for (word, value) in changes[i].wanted where after[serverWord(word)] == value && (word != "published" || save.part == .publish) {
+        for (word, value) in changes[i].wanted
+        where (after[serverWord(word)] == value || isOfCorrectedSong(serverWord(word)) && after[serverWord(word)] != nil)
+            && (word != "published" || save.part == .publish)
+        {
             changes[i].wanted[word] = nil
             if changes[i].songs != nil { changes[i].words.remove(word) }
         }
@@ -264,7 +272,10 @@ final class Facts {
     }
 
     private func arrived(_ change: Change, in words: Words, of g: Int) -> Bool {
-        guard change.wanted.allSatisfy({ words[serverWord($0.key)] == $0.value || isPartOff($0.key, $0.value, in: words) }) else { return false }
+        let isThere = change.wanted.allSatisfy { word, value in
+            words[serverWord(word)] == value || isPartOff(word, value, in: words) || isOfCorrectedSong(serverWord(word))
+        }
+        guard isThere else { return false }
         guard let songs = change.songs else { return true }
         let there = Set(Server.now.groups[g].rows.filter { $0.kind == .song && !$0.gone }.map(\.id))
         let played = (words["setlist"]?.base as? [String] ?? []).map { $0.split(separator: "|", omittingEmptySubsequences: false).map(String.init) }
@@ -276,6 +287,8 @@ final class Facts {
     private func isPartOff(_ word: String, _ wanted: AnyHashable, in words: Words) -> Bool {
         word.hasPrefix("part:") && wanted == AnyHashable(false) && words[word] == nil
     }
+    /// The key on a date of a song whose key name somebody corrected follows the name (`OwnFacts.corrected`).
+    private func isOfCorrectedSong(_ word: String) -> Bool { own.corrected.contains { word == "key \($0)" } }
 
     private static func name(_ words: Words) -> String { (words["title"] ?? words["place"] ?? words["body"])?.base as? String ?? "" }
     private static func plain(_ word: String) -> String { String(word.prefix { $0 != " " }) }
@@ -283,7 +296,10 @@ final class Facts {
     // MARK: The facts
 
     /// The order begins here: what the server took before this is nobody's change.
-    func begin() { savesRead = Server.now.taken.count }
+    func begin() {
+        savesRead = Server.now.taken.count
+        own.begin()
+    }
 
     /// The first fact that does not hold now.
     func broken(on phones: [Phone]) -> Broken? {
@@ -292,6 +308,7 @@ final class Facts {
         readPeople()
         readAway()
         if let undone = readSaves() ?? brokenShared() { return undone }
+        if let broken = own.broken(on: phones, id: { ids[$0] ?? $0 }) { return broken }
         for person in Server.people.keys.sorted() {
             for g in server.groups.indices {
                 for kind in Kind.allCases {
@@ -320,6 +337,8 @@ final class Facts {
     private func broken(on phone: Phone) -> Broken? {
         let server = Server.now
         let person = phone.person
+        // It changes none of a group's rows, so what is written down here of its person was done on another phone.
+        let isThird = phone.name == "C"
         if !phone.isSignedIn, !phone.store.groups.isEmpty || phone.store.state.services?.isEmpty == false {
             return Broken(.leaked, "phone \(phone.name) shows a group with nobody signed in")
         }
@@ -340,22 +359,25 @@ final class Facts {
                     return Broken(.asked, "phone \(phone.name) asks \(person) about \(asked.mine.title), which nobody else changed")
                 }
             }
-            readRefusals(on: phone, in: g)
-            readTakenOff(on: phone, in: g)
+            if !isThird {
+                readRefusals(on: phone, in: g)
+                readTakenOff(on: phone, in: g)
+            }
             guard phone.isSignedIn, server.groups[g].member(person) != nil, !phone.waits(in: g) else { continue }
             // Nobody reads a blocked group. A phone that still has to read all of it, after a refused change or a sign-in, waits for the block to end.
             if server.groups[g].isBlocked || phone.showsBlocked(g), phone.rows(of: g)?.sync?.since == nil { continue }
             // With nothing left to send, no question and no open editor, the next change of a song starts from what the phone shows then.
-            for song in bases.keys where song.person == person && song.group == g {
+            for song in bases.keys where song.person == person && song.group == g && !isThird {
                 let isAsked = phone.rows(of: g)?.sync?.conflicts.contains { same($0.id, song.id) } == true
                 if !isAsked, phone.editor.map({ same($0.opening.song.id, song.id) }) != true { bases[song] = nil }
             }
             // A date shows the titles of its songs.
-            for kind in Kind.allCases where server.isRead(kind, in: g, by: person) && (kind != .date || server.isRead(.song, in: g, by: person)) {
-                guard let shown = phone.shown(kind, in: g)?.sorted() else { continue }
-                let held = phone.held(kind, in: g).sorted()
+            for kind in Kind.allCases where server.isRead(kind, in: g, on: phone.name) && (kind != .date || server.isRead(.song, in: g, on: phone.name)) {
+                if kind == .post, !server.isFeedRead(in: g, on: phone.name, of: person) { continue }
+                guard let shown = phone.shown(kind, in: g, besidesKeysOf: own.corrected)?.sorted() else { continue }
+                let held = phone.held(kind, in: g, besidesKeysOf: own.corrected).sorted()
                 // docs/PRD.md, Setlist editor: an edit to a published setlist reads as edited until it is published again.
-                if shown != held, kind == .date, shown == phone.held(kind, in: g, emptied: "none").sorted() {
+                if shown != held, kind == .date, shown == phone.held(kind, in: g, emptied: "none", besidesKeysOf: own.corrected).sorted() {
                     known = "PL-512"
                     continue
                 }
@@ -367,7 +389,7 @@ final class Facts {
                 }
             }
             if let broken = brokenShared(on: phone, in: g) { return broken }
-            if g == phone.open, server.isReadyRead(in: g, by: person), server.isRead(.song, in: g, by: person) {
+            if g == phone.open, server.isReadyRead(in: g, on: phone.name), server.isRead(.song, in: g, on: phone.name) {
                 let (shown, held) = (phone.shownReady().sorted(), phone.heldReady(in: g).sorted())
                 if shown != held {
                     return Broken(
@@ -437,6 +459,8 @@ final class Facts {
         for phone in phones {
             if let broken = brokenAtTheEnd(shared: phone) { return broken }
             for g in server.groups.indices where server.groups[g].member(phone.person) != nil {
+                // A row's change is written down by person, and the third phone makes none.
+                let changes = phone.name == "C" ? [] : changes
                 let sync = phone.rows(of: g)?.sync
                 if phone.showsBlocked(g) { return Broken(.shown, "phone \(phone.name) shows \(server.groups[g].name) as blocked, and it is not") }
                 if let op = sync?.outbox.waiting.first ?? sync?.outbox.sending { return Broken(.lost, "phone \(phone.name) never sends \(op)") }
@@ -470,6 +494,6 @@ final class Facts {
                 }
             }
         }
-        return nil
+        return own.brokenAtTheEnd(on: phones)
     }
 }

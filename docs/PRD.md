@@ -421,7 +421,7 @@ Stage mode keeps only what is needed while playing.
   The order of a song's sections is set on the song (Song order) and is the same for every date.
   A date keeps the key, tempo and time signature it was planned with, also when a leader later changes the song's own in the library, and everyone in the group reads the same.
   A corrected key name is the one exception: where a leader changes the name of a song's key and leaves its chords, such as G corrected to Em, every date planned with the song, passed ones too, takes the corrected name and keeps its chords.
-  A date a leader set to another key keeps its chords as well, and its key takes the name that goes with them, such as A corrected to F♯m; so does the key a person keeps for themselves.
+  A date a leader set to another key keeps its chords as well, and its key takes the name that goes with them, such as A corrected to F♯m; so do each singer's saved key and the key a person keeps for themselves.
   Nobody is asked and nobody publishes again.
   The same holds when the owner corrects the key name of a licensed catalog song, for every group that plays it and also for a change a phone had not sent yet.
 - **Singers' keys** (PLS-328).

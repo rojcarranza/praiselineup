@@ -9,7 +9,7 @@ extension Server {
     // MARK: Reads
 
     /// Who asked for one of these; nil when the path names something else.
-    func readShared(_ path: [String], _ g: Int, _ person: String) -> Answer? {
+    func readShared(_ path: [String], _ g: Int, _ person: String, on phone: String) -> Answer? {
         let group = groups[g]
         switch path {
         // The phone asks this before it adds somebody, and takes no more of it than that one person.
@@ -18,15 +18,15 @@ extension Server {
         case _ where path.count == 3 && path[0] == "sundays" && path[2] == "unavailable":
             guard group.leads(person) else { return .notALeader }
             guard let i = index(.date, path[1], g) else { return .refused(404) }
-            reads(person, g, "unavailable \(path[1])")
+            reads(phone, g, "unavailable \(path[1])")
             return Answer(body: group.rows[i].cantMake.map { ["userID": Self.people[$0]!, "createdAt": Self.iso(group.rows[i].cantMakeChanged)] })
         case ["reports"]:
             guard group.leads(person) else { return .notALeader }
-            reads(person, g, "reports")
+            reads(phone, g, "reports")
             return Answer(body: group.openReports.map(json))
         case ["away"]:
             guard group.leads(person) else { return .notALeader }
-            reads(person, g, "away")
+            reads(phone, g, "away")
             return Answer(
                 body: group.members.flatMap { member in
                     (mine[member.name]?.away ?? []).sorted().map { ["userID": Self.people[member.name]!, "startsOn": $0, "endsOn": $0] }
@@ -35,10 +35,10 @@ extension Server {
         }
     }
 
-    /// What of a group's shared things this person has read since the last of them changed.
-    package func isReadShared(_ what: String, in g: Int, by person: String) -> Bool {
+    /// What of a group's shared things this phone has read since the last of them changed.
+    package func isReadShared(_ what: String, in g: Int, on phone: String) -> Bool {
         let group = groups[g]
-        guard let at = readAt(person, g, what) else { return false }
+        guard let at = readAt(phone, g, what) else { return false }
         switch what {
         case "people": return at >= (group.guests.map(\.changed).max() ?? 0)
         case "reports": return at >= group.reportsChanged
@@ -65,7 +65,7 @@ extension Server {
     // MARK: A person's own
 
     /// The answer to a request about the person who asks, not a group: their away days and whom they blocked.
-    func answerOwn(_ method: String, _ path: [String], _ person: String, _ body: [String: Any]) -> Answer? {
+    func answerOwn(_ method: String, _ path: [String], _ person: String, on phone: String, _ body: [String: Any]) -> Answer? {
         switch (method, path.first, path.count) {
         case ("GET", "blocks", 1):
             return Answer(
@@ -77,11 +77,11 @@ extension Server {
             if method == "PUT", who == person { return .refused(400, "You cannot block yourself") }
             if method == "PUT", !isSharing(person, who) { return .refused(404) }
             changeOwn(of: person) { if method == "PUT" { $0.blocked.insert(who) } else { $0.blocked.remove(who) } }
-            for g in groups.indices { unread(person, g, "post") }
+            for g in groups.indices { unread(phone, g, "post") }
             return .done
         case ("GET", "me", 2) where path[1] == "away":
-            readOwn[person, default: [:]]["away"] = changes
-            awayAnswers.append((person, mine[person]?.away ?? []))
+            readOwn[phone, default: [:]]["away"] = changes
+            awayAnswers.append((phone, person, mine[person]?.away ?? []))
             return Answer(body: awayJSON(of: person))
         case ("PUT", "me", 2) where path[1] == "away":
             let days = (body["dates"] as! [[String: String]]).map { range -> String in
@@ -89,7 +89,7 @@ extension Server {
                 return range["startsOn"]!
             }
             changeOwn(of: person) { $0.away = Set(days) }
-            readOwn[person]?["away"] = nil
+            readOwn[phone]?["away"] = nil
             return Answer(body: awayJSON(of: person))
         default: return nil
         }
@@ -109,6 +109,7 @@ extension Server {
         changes += 1
         edit(&mine[person, default: Own()])
         if mine[person]!.away != before.away { mine[person]!.awayChanged = changes }
+        if mine[person]!.blocked != before.blocked { mine[person]!.blockedChanged = changes }
         note(
             Taken(
                 person: person, group: 0, kind: .mine, row: person, key: nil, version: 1, before: before.register, after: mine[person]!.register, part: .words))
@@ -124,8 +125,10 @@ extension Server {
         return true
     }
 
-    /// Whether the person's phone has read their own away days since they last changed there.
-    package func isAwayRead(by person: String) -> Bool { readOwn[person]?["away", default: -1] ?? -1 >= mine[person, default: Own()].awayChanged }
+    /// Whether the phone has read its person's own away days since they last changed there.
+    package func isAwayRead(on phone: String, of person: String) -> Bool {
+        readOwn[phone]?["away", default: -1] ?? -1 >= mine[person, default: Own()].awayChanged
+    }
 
     // MARK: People without the app
 
@@ -173,7 +176,7 @@ extension Server {
 
     package func add(parts: [String], in g: Int, by author: String) { add(.parts, [:], in: g, by: author) { $0.list(parts) } }
 
-    func saveParts(_ g: Int, _ person: String, _ body: [String: Any]) -> Answer {
+    func saveParts(_ g: Int, _ person: String, on phone: String, _ body: [String: Any]) -> Answer {
         guard groups[g].leads(person) else { return .notALeader }
         let parts = body["parts"] as! [String]
         guard (1...20).contains(parts.count), parts.allSatisfy({ (1...40).contains($0.count) }), Set(parts.map { $0.lowercased() }).count == parts.count else {
@@ -182,7 +185,7 @@ extension Server {
         let i = groups[g].rows.firstIndex { $0.kind == .parts }!
         isSkipped = isTakenBefore
         if !isTakenBefore { change(i, in: g, by: person) { $0.list(parts) } }
-        return Answer(body: church(groups[g], for: person))
+        return Answer(body: church(groups[g], for: person, on: phone))
     }
 
     func report(_ post: String, _ g: Int, _ person: String) -> Answer {
@@ -264,7 +267,9 @@ extension Server {
     }
 
     /// The groups the phone lists are the server's: it has read the list, or joined one, since the person last joined or left one.
-    package func isGroupListRead(by person: String) -> Bool { readOwn[person]?["groups", default: -1] ?? -1 >= mine[person, default: Own()].groupsChanged }
+    package func isGroupListRead(on phone: String, of person: String) -> Bool {
+        readOwn[phone]?["groups", default: -1] ?? -1 >= mine[person, default: Own()].groupsChanged
+    }
 
     package static func name(of id: String) -> String? { people.first { $0.value == id }?.key }
 }

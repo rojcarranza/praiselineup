@@ -4,7 +4,8 @@ import Foundation
 @testable import PraiseLineup
 
 // R20 and SettingsKept (proofs/tla/ProgressMark.tla) on the app's own store: the orders that break a rule in the spec's broken runs, by name,
-// then every order of the spec's steps with 2 picks, 1 change of the capo and 1 lost or refused save. The engine that sends does not run here:
+// then every order of the spec's steps with 2 picks, 1 change of the capo, 1 lost or refused save, and on a starter song with 1 phone that begins as
+// Just me or signs out in place of the capo. The engine that sends does not run here:
 // `begin`, `answer` and `refuse` call the store as SyncEngine.send and sendStarterPrefs do.
 
 let groupID = UUID(uuidString: "C0C0C0C0-4019-42AF-B2B2-5CA463ED2D9A")!
@@ -65,6 +66,8 @@ enum Step: Hashable {
     case refuse(Int)
     case lose(Int)
     case pull(Int)
+    case signOut(Int)
+    case signIn(Int)
 }
 
 struct World {
@@ -73,6 +76,7 @@ struct World {
     var picks = 0
     var capos = 0
     var stops = 0
+    var outs = 0
 }
 
 struct Broken: Error { var why: String }
@@ -84,12 +88,21 @@ struct Broken: Error { var why: String }
 
     init(song: String) { self.song = song }
 
-    func start() -> World {
+    private let account = AccountSnapshot(
+        user: person, church: GroupDTO(id: groupID, name: "New Life", country: "NL", ccliLicenceNumber: nil, role: .member))
+
+    /// Both phones signed in, or the second still with nobody known on it.
+    func start(justMe: Bool = false) -> World {
         var state = SavedState()
-        state.account = AccountSnapshot(
-            user: person, church: GroupDTO(id: groupID, name: "New Life", country: "NL", ccliLicenceNumber: nil, role: .member))
+        state.account = account
         state.sync = SyncState(churchID: groupID)
-        return World(phones: [Phone(state: state), Phone(state: state)])
+        var other = state
+        if justMe {
+            store.mutate { $0 = SavedState() }
+            store.startJustMe()
+            other = store.state
+        }
+        return World(phones: [Phone(state: state), Phone(state: other)], outs: justMe ? 1 : 0)
     }
 
     private var isGroupSong: Bool { SavedState.isServerID(song) }
@@ -101,7 +114,9 @@ struct Broken: Error { var why: String }
         var w = before
         let n =
             switch step {
-            case .pick(let n, _), .capo(let n), .begin(let n), .arrive(let n), .answer(let n), .refuse(let n), .lose(let n), .pull(let n): n
+            case .pick(let n, _), .capo(let n), .begin(let n), .arrive(let n), .answer(let n), .refuse(let n), .lose(let n), .pull(let n),
+                .signOut(let n), .signIn(let n):
+                n
             }
         var phone = w.phones[n]
         guard canHappen(step, phone, w.row) else { return nil }
@@ -159,6 +174,12 @@ struct Broken: Error { var why: String }
             w.stops += 1
             if isGroupSong { store.sendStopped() }
             phone.save = nil
+        case .signOut:
+            w.outs += 1
+            store.dropGroups()
+        case .signIn:
+            store.startSession(AccountSnapshot(user: person))
+            store.setAccount(account)
         case .pull:
             try pull(w.row)
             let now = store.prefs(song).progress
@@ -176,14 +197,18 @@ struct Broken: Error { var why: String }
 
     /// What the pretend side of a step needs; the store decides the rest.
     private func canHappen(_ step: Step, _ phone: Phone, _ row: Row) -> Bool {
-        switch step {
+        let isSignedIn = phone.state.account != nil
+        return switch step {
         case .pick, .capo: true
-        case .begin: phone.save == nil
+        case .begin: phone.save == nil && isSignedIn
         case .arrive, .refuse: phone.save?.arrived == false
         case .answer: phone.save?.arrived == true
         case .lose: phone.save != nil
         // The engine sends before it pulls and never pulls during a send.
-        case .pull: phone.save == nil && row.json != nil
+        case .pull: phone.save == nil && row.json != nil && isSignedIn
+        // A group's song leaves the phone with its person.
+        case .signOut: phone.save == nil && isSignedIn && !isGroupSong
+        case .signIn: !isSignedIn
         }
     }
 
@@ -216,6 +241,9 @@ struct Broken: Error { var why: String }
             var save: Phone.Save?
             var pick: Phone.Pick?
             var capo: Int?
+            var isSignedIn: Bool
+            /// Whose settings the phone holds, once somebody is known.
+            var owner: UUID?
         }
         /// Without their order, since the two phones are alike.
         var sides: Set<Side>
@@ -230,17 +258,18 @@ struct Broken: Error { var why: String }
                     let box = $0.state.sync?.outbox
                     return .init(
                         prefs: $0.state.prefs[song], waiting: box?.waiting.contains(.prefs(song)) == true || $0.state.hasUnsentStarterPrefs(song),
-                        sending: box?.sending != nil, save: $0.save, pick: $0.pick, capo: $0.capo)
-                }), row: (w.row.json ?? [:]).map { "\($0.key)=\($0.value)" }.sorted(), spent: [w.picks, w.capos, w.stops])
+                        sending: box?.sending != nil, save: $0.save, pick: $0.pick, capo: $0.capo,
+                        isSignedIn: $0.state.account != nil, owner: $0.state.starterPrefsUnsent?.userID)
+                }), row: (w.row.json ?? [:]).map { "\($0.key)=\($0.value)" }.sorted(), spent: [w.picks, w.capos, w.stops, w.outs])
     }
 
     /// Plays every order of the steps within the bounds and answers how many places they lead to.
-    func every(picks: Int, capos: Int, stops: Int) throws -> Int {
-        var places: [(world: World, from: Int, step: Step?)] = [(start(), 0, nil)]
+    func every(picks: Int, capos: Int, stops: Int, outs: Int = 0, from start: World) throws -> Int {
+        var places: [(world: World, from: Int, step: Step?)] = [(start, 0, nil)]
         var seen: Set<Place> = [place(places[0].world)]
         var at = 0
         while at < places.count {
-            for step in all where within(picks, capos, stops, places[at].world, step) {
+            for step in all where within(picks, capos, stops, outs, places[at].world, step) {
                 do {
                     guard let next = try play(step, in: places[at].world), seen.insert(place(next)).inserted else { continue }
                     places.append((next, at, step))
@@ -259,18 +288,22 @@ struct Broken: Error { var why: String }
         return places.count
     }
 
-    private func within(_ picks: Int, _ capos: Int, _ stops: Int, _ w: World, _ step: Step) -> Bool {
+    private func within(_ picks: Int, _ capos: Int, _ stops: Int, _ outs: Int, _ w: World, _ step: Step) -> Bool {
         switch step {
         case .pick: w.picks < picks
         case .capo: w.capos < capos
         case .refuse, .lose: w.stops < stops
-        case .begin, .arrive, .answer, .pull: true
+        case .signOut: w.outs < outs
+        case .begin, .arrive, .answer, .pull, .signIn: true
         }
     }
 
     private var all: [Step] {
         (0..<2).flatMap { n in
-            [.pick(n, nil), .pick(n, .learning), .pick(n, .byHeart), .capo(n), .begin(n), .arrive(n), .answer(n), .refuse(n), .lose(n), .pull(n)] as [Step]
+            [
+                .pick(n, nil), .pick(n, .learning), .pick(n, .byHeart), .capo(n), .begin(n), .arrive(n), .answer(n), .refuse(n), .lose(n), .pull(n),
+                .signOut(n), .signIn(n),
+            ] as [Step]
         }
     }
 }
@@ -287,6 +320,8 @@ func words(_ step: Step) -> String {
     case .refuse(let n): "the server refuses phone \(n + 1)"
     case .lose(let n): "phone \(n + 1) loses the connection"
     case .pull(let n): "phone \(n + 1) reads the server"
+    case .signOut(let n): "the person signs out on phone \(n + 1)"
+    case .signIn(let n): "the person signs in on phone \(n + 1)"
     }
 }
 
@@ -319,13 +354,24 @@ let orders: [(name: String, steps: [Step], ends: SongProgress?, capo: Int)] = [
     ),
 ]
 
+/// On a starter song, which stays on a phone with nobody signed in: the second phone begins as Just me, or its person signs out.
+let signedOutOrders: [(name: String, justMe: Bool, steps: [Step], ends: SongProgress?, capo: Int)] = [
+    ("a pick made as Just me", true, [.pick(0, .learning)] + save(0) + [.pick(1, .byHeart), .signIn(1)] + save(1), .byHeart, 0),
+    ("a capo set as Just me leaves the mark", true, [.pick(0, .byHeart)] + save(0) + [.capo(1), .signIn(1)] + save(1), .byHeart, 1),
+    (
+        "a pick made after signing out", false,
+        [.pick(0, .learning)] + save(0) + [.pull(1), .signOut(1), .pick(1, .byHeart), .signIn(1)] + save(1), .byHeart, 0
+    ),
+]
+
 var failed: String?
 var places = 0
 for song in [groupSong, starterSong] {
     let replay = Replay(song: song)
     do {
-        for order in orders {
-            var world = replay.start()
+        let named = orders.map { ($0.name, false, $0.steps, $0.ends, $0.capo) } + (song == starterSong ? signedOutOrders : [])
+        for order: (name: String, justMe: Bool, steps: [Step], ends: SongProgress?, capo: Int) in named {
+            var world = replay.start(justMe: order.justMe)
             for step in order.steps + [.pull(0), .pull(1)] {
                 do {
                     guard let next = try replay.play(step, in: world) else { throw Broken(why: "\(words(step)) cannot happen") }
@@ -339,7 +385,10 @@ for song in [groupSong, starterSong] {
                 throw Broken(why: "\(order.name): a phone ends on capo \(phone.state.prefs[song]?.capo ?? 0), not on \(order.capo)")
             }
         }
-        places += try replay.every(picks: 2, capos: 1, stops: 1)
+        places += try replay.every(picks: 2, capos: 1, stops: 1, from: replay.start())
+        if song == starterSong {
+            for justMe in [false, true] { places += try replay.every(picks: 2, capos: 0, stops: 1, outs: 1, from: replay.start(justMe: justMe)) }
+        }
     } catch let broken as Broken { failed = "\(song == starterSong ? "a starter song" : "a group's song"): \(broken.why)" }
     if failed != nil { break }
 }
@@ -348,5 +397,5 @@ if let failed {
     exit(1)
 }
 print(
-    "\(orders.count) named orders and every order of 2 picks, 1 other change and 1 stopped save on two phones, for a group's song and a starter song: \(places) places, no mark lowered and no capo undone"
+    "\(orders.count + signedOutOrders.count) named orders and every order of 2 picks, 1 other change and 1 stopped save on two phones, for a group's song and a starter song, and there of 2 picks and 1 stopped save with 1 phone signed out: \(places) places, no mark lowered and no capo undone"
 )

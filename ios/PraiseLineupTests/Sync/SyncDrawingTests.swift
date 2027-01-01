@@ -374,4 +374,44 @@ final class SyncDrawingTests: SyncTestCase {
         XCTAssertNil(store.ink(song, key: "D", capo: 0, lyricsOnly: false))
         XCTAssertFalse(SyncStub.log.contains { $0.key.hasPrefix("DELETE") }, "no note existed, so none is deleted")
     }
+
+    /// Intent (the captain's words, "both phones show what the server holds"): a phone sends only the drawing that was changed on it, and an app
+    /// from before drawings were marked, which kept only that one of the song's changed, sends them all once, beside a new one too.
+    func testOnlyTheDrawingChangedHereIsSentAndOneChangedInAnEarlierVersionStillGoes() async throws {
+        let (store, _, engine) = await signedIn()
+        await engine.syncNow()
+        for id in [note1, note2] {
+            SyncStub.routes["PATCH churches/\(church)/notes/\(id)"] = { body in (200, self.storedNote(from: body, id: id, authorID: self.me)) }
+        }
+        func patched() -> [String] { SyncStub.log.map(\.key).filter { $0.hasPrefix("PATCH") }.sorted() }
+        store.mutate {
+            $0.ink[self.song] = [
+                InkLayer(key: "D", capo: 0, lyricsOnly: false, groups: [self.inkGroup(1)], noteID: self.note1),
+                InkLayer(key: "E", capo: 0, lyricsOnly: false, groups: [self.inkGroup(2)], noteID: self.note2),
+            ]
+        }
+        store.setInk([inkGroup(9)], for: song, key: "E", capo: 0, lyricsOnly: false)
+        await engine.syncNow()
+        XCTAssertEqual(patched(), ["PATCH churches/\(church)/notes/\(note2)"])
+
+        let erased = "DDDDDDDD-0000-4000-8000-000000000003"
+        SyncStub.routes["DELETE churches/\(church)/notes/\(erased)"] = { _ in (204, "") }
+        SyncStub.routes["GET \(inkPath)"] = { _ in (200, "[]") }
+        SyncStub.routes["POST \(inkPath)"] = { body in
+            (200, self.storedNote(from: body, id: "DDDDDDDD-0000-4000-8000-000000000004", authorID: self.me))
+        }
+        store.mutate {
+            $0.ink[self.song]?.append(InkLayer(key: "F", capo: 0, lyricsOnly: false, groups: [], noteID: erased))
+            $0.ink[self.song]?.append(InkLayer(key: "G", capo: 0, lyricsOnly: false, groups: [self.inkGroup(4)]))
+            $0.sync?.move(.enqueue(.ink(self.song)))
+        }
+        store.save()
+        SyncStub.log.removeAll()
+        let updated = await device(at: dir)
+        await updated.2.syncNow()
+        XCTAssertEqual(patched(), [note1, note2].map { "PATCH churches/\(church)/notes/\($0)" })
+        XCTAssertEqual(SyncStub.log.filter { $0.key.hasPrefix("DELETE") }.map(\.key), ["DELETE churches/\(church)/notes/\(erased)"])
+        XCTAssertEqual(SyncStub.log.filter { $0.key == "POST \(inkPath)" }.count, 1, "the new drawing")
+        XCTAssertEqual(updated.0.outbox, [])
+    }
 }

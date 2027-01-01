@@ -29,6 +29,8 @@ public struct LineNote: Codable, Hashable, Sendable {
     public var replacesNoteID: String?
     /// Deleted here, and waiting to be deleted on the server.
     public var deleted: Bool?
+    /// Changed here since the server last took it.
+    public var unsent: Bool?
     /// On a teammate's shared note, who wrote it. This person's own notes have none.
     public var author: String?
 

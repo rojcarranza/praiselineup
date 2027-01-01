@@ -117,6 +117,33 @@ final class CorrectedCatalogKeyTests: SyncTestCase {
         XCTAssertEqual(store.outbox, [])
     }
 
+    /// Intent (found by the random orders of proofs/cases/R28.sh): a leader taken out of the group while such a change waits loses the group at
+    /// the next full round. The phone reads the group before it sends the change, and the server has none for them any more.
+    private func loseTheGroup(while change: (Store) -> Void) async {
+        let (store, _, engine) = await phone()
+        change(store)
+        XCTAssertFalse(store.outbox.isEmpty)
+        SyncStub.routes["GET churches"] = { _ in (200, "[]") }
+        for route in ["", "/changes", "/catalog-songs", "/members", "/teams", "/invites"] {
+            SyncStub.routes["GET churches/\(church)\(route)"] = { _ in (404, #"{"error":true,"reason":"Not Found"}"#) }
+        }
+        await engine.syncNow()
+        XCTAssertEqual(store.groups.map(\.church.name), [])
+    }
+
+    func testAGroupTheLeaderWasTakenOutOfGoesWhileAKeyWaits() async {
+        await loseTheGroup { $0.setLineupKey("A", for: song, on: sunday) }
+    }
+
+    func testAGroupTheLeaderWasTakenOutOfGoesWhileACorrectedNameWaits() async {
+        await loseTheGroup { store in
+            let opened = store.song(ownSong)!
+            var draft = SongEditorDraft(song: opened)
+            draft.key = "Em"
+            store.saveFromEditor(draft.song(existing: opened, id: ownSong), openedOn: store.editorOpening(opened))
+        }
+    }
+
     /// The same phone, with the second church open. Each church's catalog is read on its own, and the person's key is one for both.
     private func phoneInTwoChurches() async -> (Store, AccountModel, SyncEngine) {
         let (_, _, first) = await phone()

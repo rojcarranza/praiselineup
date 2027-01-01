@@ -732,7 +732,7 @@ extension SavedState {
             }
         }
         for dto in c.prefs where !hasPendingPrefs(dto.songID.uuidString) { applyPref(dto) }
-        for dto in c.starterPrefs ?? [] where !hasUnsentStarterPrefs(dto.songID) { applyPref(dto, to: dto.songID) }
+        applyStarterPrefs(c.starterPrefs ?? [])
         let leftOutDate = takeDates(c.sundays)
         takeCatalogNames(catalog ?? [], in: c, over: heldLineups, and: heldPrefs)
         takeKeyNames(keyNames, in: c, over: heldLineups, and: heldPrefs)
@@ -745,7 +745,7 @@ extension SavedState {
     // MARK: Drawings
 
     /// One song note from the server: this person's own drawing (another device drew or erased it) replaces the layer in its view, unless a
-    /// send of this song's ink is still queued, which wins; a teammate's shared drawing goes beside the song, read-only; a tombstone takes the
+    /// change of that layer is still queued, which wins; a teammate's shared drawing goes beside the song, read-only; a tombstone takes the
     /// note's layer away from wherever it was. A note that is not a drawing (a typed note from a later screen) is left alone.
     mutating func applyNote(_ n: NoteDTO) {
         if n.isGone {
@@ -771,14 +771,17 @@ extension SavedState {
             return layer
         }
         func named(_ layer: InkLayer) -> InkLayer { song.map { layer.named(on: $0) } ?? layer }
+        func isCopy(_ mine: InkLayer, of layer: InkLayer) -> Bool {
+            mine.noteID == noteID || mine.noteID == nil && named(mine).matches(named(layer))
+        }
         theirs.removeAll { $0.noteID == noteID }
         if n.isGone {
-            if !pendingMine { mine.removeAll { $0.noteID == noteID } }
+            mine.removeAll { $0.noteID == noteID && !(pendingMine && $0.waits) }
         } else if n.authorID == account?.user.id {
-            if !pendingMine, let layer = received(author: nil) {
+            if let layer = received(author: nil), !(pendingMine && mine.contains { $0.waits && isCopy($0, of: layer) }) {
                 // A layer with a note of its own stays: after a corrected name one view can have two, such as one an older app made anew
                 // when it hid the first. They show together until the person's next change folds them (`InkView.drawn`).
-                mine.removeAll { $0.noteID == noteID || ($0.noteID == nil && named($0).matches(named(layer))) }
+                mine.removeAll { isCopy($0, of: layer) }
                 mine.append(layer)
             }
         } else if let author = n.authorID, let layer = received(author: name(of: author) ?? String(localized: "A teammate")) {
@@ -792,17 +795,18 @@ extension SavedState {
         sharedInk = shared
     }
 
-    /// A typed note from the server: this person's own (another device wrote or changed it) replaces theirs at its place, unless a send of this
-    /// song's notes is still queued, which wins; a teammate's shared note goes beside the song, read-only.
+    /// A typed note from the server: this person's own (another device wrote or changed it) replaces theirs at its place, unless a change of
+    /// it is still queued, which wins; a teammate's shared note goes beside the song, read-only.
     private mutating func applyLineNote(_ n: NoteDTO) {
         let songID = n.songID.uuidString
         let noteID = n.id.uuidString
         var theirs = sharedLineNotes[songID] ?? []
         theirs.removeAll { $0.noteID == noteID }
         if n.authorID == account?.user.id {
-            guard !hasPending(.lineNote(songID)) else { return }
             var mine = lineNotes[songID] ?? []
-            mine.removeAll { $0.noteID == noteID || $0.sits(at: n.sectionIndex ?? 0, n.lineIndex ?? 0) }
+            func isCopy(_ note: LineNote) -> Bool { note.noteID == noteID || note.sits(at: n.sectionIndex ?? 0, n.lineIndex ?? 0) }
+            if hasPending(.lineNote(songID)), mine.contains(where: { $0.waits && isCopy($0) }) { return }
+            mine.removeAll(where: isCopy)
             mine.append(
                 LineNote(
                     section: n.sectionIndex ?? 0, line: n.lineIndex ?? 0, text: n.body, noteID: noteID,
@@ -824,8 +828,9 @@ extension SavedState {
 
     /// A note the server took away (deleted, unshared or moved out of reach) leaves wherever it was kept; one still queued here stays.
     private mutating func removeLineNote(withNoteID noteID: String, on songID: String) {
-        if !hasPending(.lineNote(songID)), var mine = lineNotes[songID] {
-            mine.removeAll { $0.noteID == noteID }
+        let isPending = hasPending(.lineNote(songID))
+        if var mine = lineNotes[songID] {
+            mine.removeAll { $0.noteID == noteID && !(isPending && $0.waits) }
             lineNotes[songID] = mine.isEmpty ? nil : mine
         }
         if var theirs = sharedLineNotes[songID] {

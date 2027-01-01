@@ -31,6 +31,7 @@ extension Server {
                 ($0.setlist.songs, $0.roles) = ([], [])
             }
             takeMarks(offSongsOf: row, i, g)
+            detachNotes(offSongsOf: row, i, g)
             releaseKept(row, g)
             return .done
         case ("PATCH", ""):
@@ -90,6 +91,14 @@ extension Server {
         return answer(i, g, for: person)
     }
 
+    /// Half steps above C, and "m" in a minor key; nil for text that names no key.
+    private static func sound(_ key: String) -> String? {
+        guard let name = key.wholeMatch(of: /([A-G])([#♯b♭]?)(m?)/) else { return nil }
+        let naturals: [Substring: Int] = ["C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11]
+        let mark = name.2.isEmpty ? 0 : "#♯".contains(name.2) ? 1 : -1
+        return "\((naturals[name.1]! + mark + 12) % 12)\(name.3)"
+    }
+
     private func saveSetlist(_ i: Int, _ g: Int, _ person: String, _ body: [String: Any]) -> Answer {
         let old = groups[g].rows[i].setlist.songs
         var songs: [SetSong] = []
@@ -98,10 +107,12 @@ extension Server {
             let id = sent["id"] as? String
             guard id == nil || old.contains(where: { $0.id == id }) && !songs.contains(where: { $0.id == id }) else { return .refused(404) }
             let words = groups[g].rows[at].words
+            var key = sent["key"] as? String ?? words["key"] as! String
+            // A key sent under another of its names, such as E♭ for Eb, is no change.
+            if let stored = old.first(where: { $0.id == id })?.key, let was = Self.sound(stored), was == Self.sound(key) { key = stored }
             songs.append(
                 SetSong(
-                    id: id ?? nextID(), songID: groups[g].rows[at].id, set: sent["setIndex"] as? Int ?? 0,
-                    key: sent["key"] as? String ?? words["key"] as! String,
+                    id: id ?? nextID(), songID: groups[g].rows[at].id, set: sent["setIndex"] as? Int ?? 0, key: key,
                     tempo: sent["tempo"] as? Int ?? words["tempo"] as? Int, time: sent["timeSignature"] as? String ?? words["timeSignature"] as! String,
                     notes: sent["notes"] as? String ?? ""))
         }
@@ -114,6 +125,7 @@ extension Server {
             if body["keepPublished"] as? Bool == true { $0.setlist = edited } else { $0.edit(to: edited) }
         }
         takeMarks(offSongsOf: before, i, g)
+        detachNotes(offSongsOf: before, i, g)
         return answer(i, g, for: person)
     }
 }

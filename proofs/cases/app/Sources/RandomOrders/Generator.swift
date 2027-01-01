@@ -50,7 +50,7 @@ struct Generator {
         case "song":
             return one([
                 "adds song", "renames song \(n())", "renames song \(n())", "times song \(n())", "times song \(n())", "removes song \(n())",
-                "removes song \(n())", "removes song \(n())", "opens song \(n())", "saves song",
+                "removes song \(n())", "removes song \(n())", "opens song \(n())", "saves song", "sings song \(n())", "corrects song \(n())",
             ])
         case "date":
             return one([
@@ -85,7 +85,29 @@ struct Generator {
         }
     }
 
+    /// A change of what a person keeps for themselves, most often of the first songs, so that two phones meet on one.
+    private mutating func own(on place: String? = nil) -> String {
+        let song = "\(place ?? one(["song", "song", "song", "starter", "starter", "mine"])) \(one(["1", "1", "2"]))"
+        let settings = ["picks \(song)", "capos \(song)", "sizes \(song)", "marks \(song)", "marks \(song)"]
+        if song.hasPrefix("starter") { return one(settings) }
+        return one(
+            settings + [
+                "jots \(song) line \(one(["1", "2"]))", "jots \(song) line \(one(["1", "2"]))", "unjots \(song) line 1", "draws \(song)", "erases \(song)",
+            ])
+    }
+
+    /// Anna's second phone, which changes only her own things.
+    private mutating func third() -> String {
+        one([
+            "C signs in anna", "C signs in anna", "C plays-alone", "C \(own())", "C \(own())", "C \(own())", "C \(own())", "C light", "C light", "C full",
+            "C offline", "C online", "C shows songbook", "C hides songbook", "C loses the answer", "C light held \(one(["saving", "reading"]))", "C hears",
+            "C reopens", "C switches", "C \(one(["signs out", "signs out and erases", "loses-sign-in"]))", "C signs in \(one(["anna", "ben", "cas"]))",
+        ])
+    }
+
     private mutating func any() -> String {
+        if chance(18) { return third() }
+        if chance(18) { return "\(phone()) \(one([own(), own(), own(), own(), "shows songbook", "shows songbook", "hides songbook", "adds mine"]))" }
         let phone = phone()
         switch Int.random(in: 0..<100, using: &dice) {
         case ..<41: return "\(phone) \(change())"
@@ -113,6 +135,7 @@ struct Generator {
 
     /// The shapes faults came in before: a change that waits while something else about it moves.
     private mutating func story() -> [String] {
+        if chance(35) { return ownStory() }
         let (me, other) = chance(50) ? ("A", "B") : ("B", "A")
         let mine = me == "A" ? "anna" : "ben"
         let kind = one(["song", "date", "setlist", "event", "post", "people", "shared"])
@@ -220,6 +243,47 @@ struct Generator {
             return [
                 "\(me) \(change(of: kind))", "\(me) light held \(one(["saving", "reading"]))", "\(me) reopens", "\(me) \(change(of: kind))", "\(me) \(read)",
                 "\(other) \(read)",
+            ]
+        }
+    }
+
+    /// One person's two phones, or one phone's two people.
+    private mutating func ownStory() -> [String] {
+        let (me, other) = chance(50) ? ("A", "C") : ("C", "A")
+        let place = one(["song", "song", "starter"])
+        let start = ["C signs in anna"] + (place == "starter" ? ["A shows songbook", "A light", "C shows songbook"] : [])
+        switch Int.random(in: 0..<5, using: &dice) {
+        // One phone has not read what the other changed when it changes something itself.
+        case 0:
+            return start + [
+                "\(me) offline", "\(other) \(own(on: place))", "\(other) light", "\(me) \(own(on: place))", "\(me) online", "\(me) light", "\(other) light",
+            ]
+        // Both change while an answer is on its way.
+        case 1:
+            return start + [
+                "\(me) \(own(on: place))", "\(me) light held \(one(["saving", "reading"]))", "\(me) \(own(on: place))", "\(other) \(own(on: place))",
+                "\(other) light", "\(me) hears", "\(me) light",
+            ]
+        // The answer to a change is lost, and the other phone goes on from it.
+        case 2:
+            return start + [
+                "\(me) \(own(on: place))", "\(me) loses the answer", "\(me) light", "\(other) light", "\(other) \(own(on: place))", "\(other) light",
+                "\(me) light",
+            ]
+        // A Just me player sets something and signs in, where the server may hold something already.
+        case 3:
+            return [
+                "A shows songbook", "A \(own(on: "starter"))", "A light", "C plays-alone", "C shows songbook", "C \(own(on: "starter"))",
+                "C \(own(on: "starter"))",
+                "C signs in \(one(["anna", "anna", "cas"]))", "C light",
+            ]
+        // The person signs out, goes on alone, and somebody signs in.
+        default:
+            return [
+                "C plays-alone", "C signs in anna", "C shows songbook", "C \(own())",
+                "C \(one(["signs out", "signs out", "signs out and erases", "loses-sign-in"]))",
+                "C \(own(on: "starter"))", "C \(one(["hides songbook", "shows songbook", "marks starter 1"]))", "C signs in \(one(["anna", "anna", "cas"]))",
+                "C light",
             ]
         }
     }
