@@ -4,14 +4,14 @@ import Foundation
 extension GroupScope {
     /// Sends the group's parts list whole, joined first with the one the server holds now, so a part another leader added or took off since this
     /// phone last read the list stays so.
-    func sendParts(by api: APIClient) async throws {
+    func sendParts(by api: APIClient, refusal: (APIError) async throws -> APIError) async throws {
         if on({ $0.state.sync?.partsHeard }) ?? nil != nil {
             let group: GroupDTO = try await api.value(.get, path)
             try joinParts(with: group.parts)
             if on({ $0.parts }) == group.parts { return }
         }
         guard let parts = on({ $0.parts }) else { return }
-        try await save(.put, "\(path)/parts", body: PartsBody(parts: parts), by: api)
+        try await save(.put, "\(path)/parts", body: PartsBody(parts: parts), by: api, refusal: refusal)
         // A change made while the list was on its way was made on that list.
         on { store in store.mutate { $0.sync?.partsHeard = parts } }
     }

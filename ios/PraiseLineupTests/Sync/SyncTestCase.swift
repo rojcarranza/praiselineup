@@ -233,6 +233,7 @@ final class SyncStub: URLProtocol {
         var query: String?
         var body: Data
         var appVersion: String? = nil
+        var saveKey: String? = nil
     }
     private struct State {
         var routes: [String: (Data) -> (Int, String)] = [:]
@@ -292,7 +293,9 @@ final class SyncStub: URLProtocol {
             stream.close()
         }
         let key = "\(request.httpMethod ?? "GET") \(request.url!.path.dropFirst())"
-        let call = Call(key: key, query: request.url!.query, body: body, appVersion: request.value(forHTTPHeaderField: "X-App-Version"))
+        let call = Call(
+            key: key, query: request.url!.query, body: body, appVersion: request.value(forHTTPHeaderField: "X-App-Version"),
+            saveKey: request.value(forHTTPHeaderField: "X-Save-Key"))
         let found = Self.state.withLockUnchecked { state -> (picture: Data?, during: (@MainActor () -> Void)?, route: ((Data) -> (Int, String))?)? in
             if state.offline { return nil }
             state.log.append(call)

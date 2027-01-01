@@ -160,6 +160,7 @@ A replay on the app's own code found the first of the two faults of `NewInAClose
 Its run `broken-drops-refused` is the app before [#1550](https://github.com/rojcarranza/praiselineup/issues/1550).
 R2's replay holds one fault its spec, which has one group, cannot show ([#1573](https://github.com/rojcarranza/praiselineup/issues/1573)): a leader made a song from one sheet for each of two libraries before anything was sent, and the second replaced the first or kept it from being sent.
 It holds another, which the spec takes for a phone with no network ([#1583](https://github.com/rojcarranza/praiselineup/issues/1583)): a leader saved from a song's page after the server ended their sign-in, and the change went to no group.
+The specs take a leader who is out of the group for a phone with no network too, so the replays hold [#1729](https://github.com/rojcarranza/praiselineup/issues/1729): a save with a lost answer went as a new one once they were back.
 
 These orders look like faults and are not:
 

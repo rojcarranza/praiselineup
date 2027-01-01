@@ -61,6 +61,10 @@
 (* sends nothing; what a removal takes with it, since it sends no version  *)
 (* and a teammate's newest words go with the song; for a page, one that is *)
 (* removed, and its first save.                                            *)
+(*                                                                         *)
+(* A leader who is out of the group is a phone with no network here: what  *)
+(* waits there keeps its key and goes once they are back.  The replays hold*)
+(* it on the app (proofs/cases/R4.txt, proofs/cases/app/random-orders.txt).*)
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets
 

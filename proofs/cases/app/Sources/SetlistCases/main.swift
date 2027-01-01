@@ -9,9 +9,10 @@ import Foundation
 // keyname <key>" and "owner songkey <key>" change on the server. A step is "<who> <change>", "<who> syncs", "<who> offline",
 // "<who> online", "<who> opens band" or "<who> opens church" (their other group, and back), "<who> refreshes" (a whole round, which also
 // reads the group that is not open, where "syncs" reads the open one), "<who> refused" (the server refuses what only leaders do), "<who>
-// refused <request>" (it refuses the next such request, whoever sends it), "<who> loses <request>" (the server takes it and its answer is
-// lost), "<who> during <request> <change> + <change>" (made after the server took the request and before the phone hears so) or "<who> says
-// <badge>", which the leader's phone must show at that moment.
+// refused <request>" (it refuses the next such request, whoever sends it), "<who> out" or "<who> back" (a leader takes them out of the
+// church, and it has them again), "<who> loses <request>" (the server takes it and its answer is lost), "<who> during <request> <change> +
+// <change>" (made after the server took the request and before the phone hears so) or "<who> says <badge>", which the leader's phone must
+// show at that moment.
 // Printed: what the team reads, whether an edit waits, and each badge that was another; a tab; whether each phone with nothing left to send
 // shows what the server holds for that person.
 
@@ -69,6 +70,8 @@ while let line = readLine() {
         case "loses": SetlistServerLink.loses = step[2]
         case "refused" where step.count == 3: SetlistServer.now.refusesNext = step[2]
         case "refused": SetlistServer.now.refuses.insert(step[0])
+        case "out": SetlistServer.now.out.insert(step[0])
+        case "back": SetlistServer.now.out.remove(step[0])
         case "says": if badge(phone.phase) != step[2] { wrongBadges += ", \(step[0]) read \(badge(phone.phase)), not \(step[2])" }
         case "during":
             SetlistServerLink.during.append((step[2], { for change in step.dropFirst(3).split(separator: "+") { phone.make(Array(change)) } }))

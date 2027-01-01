@@ -55,6 +55,8 @@ final class SetlistServer {
     var bandMembers: Set<String> = []
     /// People the server refuses a leader's change of, as after they lost the role.
     var refuses: Set<String> = []
+    /// People a leader took out of the church: the server has no such group for them.
+    var out: Set<String> = []
     /// The next request whose name ends so is refused for what it says, as a note that is too long is.
     var refusesNext: String?
 
@@ -199,6 +201,7 @@ final class SetlistServer {
     /// The status and answer of one request of `person`'s phone. A change of the date that the server took before, by its key, changes nothing
     /// and is answered with what the date says now, whatever it names. A refused one is not known.
     func answer(_ request: String, since: String?, saveKey: String?, from person: String, _ body: [String: Any]) -> (Int, Any) {
+        if out.contains(person), request.contains(Self.church) { return (404, ["reason": "Not Found"]) }
         let words = request.split(separator: "/").map(String.init)
         let changesDate = !request.hasPrefix("GET ") && request.contains("/sundays/\(Self.date)") && !request.contains("/ready")
         guard changesDate, !refuses.contains(person) else { return take(request, since: since, from: person, body) }
@@ -228,7 +231,7 @@ final class SetlistServer {
         case "GET churches":
             let church = ["id": Self.church, "name": "Church", "role": Self.people[person]!.role, "country": "NL"]
             let band = ["id": Self.band, "name": "Band", "role": "member", "country": "", "kind": "band"]
-            return (200, bandMembers.contains(person) ? [church, band] : [church])
+            return (200, (out.contains(person) ? [] : [church]) + (bandMembers.contains(person) ? [band] : []))
         case "GET churches/\(Self.band)/changes":
             return (200, ["serverTime": Self.iso(clock), "songs": [Any](), "sundays": [Any](), "prefs": [Any](), "readyMarks": [Any]()] as [String: Any])
         case "GET churches/\(Self.band)/members", "GET churches/\(Self.band)/teams", "GET churches/\(Self.band)/sundays": return (200, [Any]())
