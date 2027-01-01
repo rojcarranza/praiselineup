@@ -302,7 +302,7 @@ Only the account and sync code call `APIClient`.
     A person made a leader of the open group since then also gets its invite link, by one read of the group, and a person taken out of it loses it.
     A group that opens in the place of one the person was taken out of is read again in that same round, so a change of it the server refused shows as the server has it (`SyncEngine.flushOthers`).
     A change that first reads its group (a corrected key name, a key on a catalog song) and finds the group gone for this person (404) leaves that read there, and the round goes on to the groups list, which takes the group off the phone (`SyncEngine.canRead`).
-    A change the server answers with 404 is a refusal only when the group can still be read: for a person who is out of the group it waits, and goes once they are in it again, here or on another phone (`SyncEngine.flush`).
+    A change the server answers with 404 is a refusal only when the group can still be read: for a person who is out of the group it waits, and goes once they are in it again, here or on another phone (`SyncEngine.flush`); only a post removed or reported meanwhile is let go (`OutboxOp.waitsWhileOutOfGroup`).
     It runs on launch, on returning, on pull-to-refresh, Sync now, a push (while the app is open or when tapped, piece 7), a group switch, and as the loop's round once 5 minutes have passed since the last one.
     A muted kind sends no push, so its feed waits up to 5 minutes.
     A list of groups asked for before the person joined, made or left a group may be from before that, so it is dropped and the next full refresh asks again (`AccountModel.listGroups`; the launch refresh reads its list the same way, and a sign-in, which needs the list, asks again at once).

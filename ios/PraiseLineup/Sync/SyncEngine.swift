@@ -235,7 +235,7 @@ final class SyncEngine {
                 g.on { $0.finishSending() }
             } catch let error as APIError where error.refusesChange {
                 do {
-                    if try await isOut(of: g, after: error) {
+                    if op.waitsWhileOutOfGroup, try await isOut(of: g, after: error) {
                         g.on { $0.sendStopped() }
                         return
                     }
@@ -261,7 +261,7 @@ final class SyncEngine {
     }
 
     /// Whether the server answered 404 because this person is out of the group, as it does to every change then. That refuses nothing: the change
-    /// waits until the list of groups takes the group off the phone, or until they are in it again, here or on another phone.
+    /// (`waitsWhileOutOfGroup`) waits until the list of groups takes the group off the phone, or until they are in it again, here or on another phone.
     private func isOut(of g: GroupScope, after error: APIError) async throws -> Bool {
         guard error.status == 404 else { return false }
         return try await !canRead(g)

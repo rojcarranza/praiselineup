@@ -527,6 +527,15 @@ enum OutboxOp: Codable, Hashable {
         default: nil
         }
     }
+
+    /// False for a post removed or reported: made while out of the group it is let go, and the post shows again once the person is back
+    /// (`Store.rejoined`). Every other change waits for that.
+    var waitsWhileOutOfGroup: Bool {
+        switch self {
+        case .removePost, .report: false
+        default: true
+        }
+    }
 }
 
 /// One run of stage mode, as a leader's positions and the end of their set both name it: an end that is slow on its way must not end the set
