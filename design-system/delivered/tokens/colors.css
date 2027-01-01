@@ -48,6 +48,7 @@
 --dawn-500:#c98d1e;
 --dawn-600:#9e6c12;
 --red-50:#fceeeb;
+--red-400:#e8705b;
 --red-500:#c8432e;
 --red-600:#a63523;
 --sky-50:#eaf3f8;
@@ -214,6 +215,7 @@
 --overlay-scrim:rgba(0,0,0,.5);
 --warning-soft:rgba(237,196,106,.14);
 --warning-soft-text:var(--dawn-300);
+--danger:var(--red-400);
 --danger-soft:rgba(215,64,42,.18);
 --danger-soft-text:#f2a493;
 }

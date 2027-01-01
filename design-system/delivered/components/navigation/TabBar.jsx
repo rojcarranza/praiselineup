@@ -12,7 +12,7 @@ export function TabBar({ tabs, active, onChange, style }) {
               background: on ? 'var(--accent-soft)' : 'transparent', color: on ? 'var(--accent)' : 'var(--text-primary)', transition: 'background var(--dur-base) var(--ease-out)', position: 'relative' }}>
             <Icon name={t.icon} size={23} />
             <span style={{ font: '600 10px/1 var(--font-sans)' }}>{t.label}</span>
-            {t.badge ? <span style={{ position: 'absolute', top: 5, left: '56%', minWidth: 16, height: 16, padding: '0 4px', borderRadius: 8, background: 'var(--danger)', color: '#fff', font: '700 10px/16px var(--font-sans)' }}>{t.badge}</span> : null}
+            {t.badge ? <span style={{ position: 'absolute', top: 5, left: '56%', minWidth: 16, height: 16, padding: '0 4px', borderRadius: 8, background: 'var(--red-500)', color: '#fff', font: '700 10px/16px var(--font-sans)' }}>{t.badge}</span> : null}
           </button>
         );
       })}
