@@ -234,6 +234,15 @@ final class SyncEngine {
                 if op == .parts { account.reads.changed(.record(g.id)) }
                 g.on { $0.finishSending() }
             } catch let error as APIError where error.refusesChange {
+                do {
+                    if try await isOut(of: g, after: error) {
+                        g.on { $0.sendStopped() }
+                        return
+                    }
+                } catch {
+                    g.on { $0.sendStopped() }
+                    throw error
+                }
                 if countsForRound { refusedInRound = true }
                 g.on { $0.refuseSending(because: error.message) }
             } catch {
@@ -251,6 +260,13 @@ final class SyncEngine {
         return true
     }
 
+    /// Whether the server answered 404 because this person is out of the group, as it does to every change then. That refuses nothing: the change
+    /// waits until the list of groups takes the group off the phone, or until they are in it again, here or on another phone.
+    private func isOut(of g: GroupScope, after error: APIError) async throws -> Bool {
+        guard error.status == 404 else { return false }
+        return try await !canRead(g)
+    }
+
     private func send(_ op: OutboxOp, in g: GroupScope) async throws {
         let path = g.path
         // Only an earlier version queued a change of a song of the person's own (PLS-487), or what they made of it: it is dropped unsent.
@@ -264,7 +280,7 @@ final class SyncEngine {
                 let _: PrefDTO = try await api.value(.put, "\(path)/songs/\(id)/prefs", body: body)
                 g.on { $0.prefsSettled(id, sent) }
             } catch let error as APIError where error.refusesChange {
-                g.on { $0.prefsRefused(id, sent) }
+                if try await !isOut(of: g, after: error) { g.on { $0.prefsRefused(id, sent) } }
                 throw error
             }
         case .sunday(let id): try await sendSunday(id, in: g)
@@ -730,7 +746,7 @@ final class SyncEngine {
     /// be the one that sends it first (its setlist, its parts, its publish), and its row then says it was not sent.
     private func firstSave<T>(of id: String, in g: GroupScope, _ send: () async throws -> T) async throws -> T {
         do { return try await send() } catch let error as APIError where error.refusesChange {
-            g.on { $0.firstSaveRefused(id, because: error.message) }
+            if try await !isOut(of: g, after: error) { g.on { $0.firstSaveRefused(id, because: error.message) } }
             throw error
         }
     }

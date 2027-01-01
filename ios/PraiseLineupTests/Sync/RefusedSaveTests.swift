@@ -45,6 +45,27 @@ final class RefusedSaveTests: SyncTestCase {
         XCTAssertEqual(store.refusal(ofDate: date), why)
     }
 
+    /// Intent (found by the random orders of proofs/cases/R28.sh): what a person keeps for themselves and changes while they are out of the
+    /// group is on the server once they are in it again. The server has no such group for them meanwhile (404), which is no refusal.
+    func testAMarkMadeWhileOutOfTheGroupGoesOnceThePersonIsInItAgain() async {
+        let (store, _, engine) = await signedIn(role: "member")
+        await engine.syncNow()
+        let (changes, save) = ("GET churches/\(church)/changes", "PUT churches/\(church)/songs/\(song)/prefs")
+        let read = SyncStub.routes[changes]
+        for route in [changes, save] { SyncStub.routes[route] = { _ in (404, #"{"error":true,"reason":"Not Found"}"#) } }
+        store.setProgress(.learning, for: song)
+        await engine.syncLight()
+        XCTAssertEqual(store.outbox, [.prefs(song)])
+        XCTAssertNil(store.lastRefusal)
+
+        SyncStub.routes[changes] = read
+        SyncStub.routes[save] = { [song] _ in (200, #"{"songID":"\#(song)","lyricsOnly":false,"progress":"learning"}"#) }
+        let sent = await requests { await engine.syncLight() }
+        XCTAssertEqual(sent.filter { $0 == save }, [save])
+        XCTAssertEqual(store.outbox, [])
+        XCTAssertEqual(store.prefs(song).progress, .learning)
+    }
+
     func testARefusedDateLosesItsMarkOnceItIsSentAgain() async {
         let (store, _, engine) = await signedIn(role: "leader")
         await engine.syncNow()
