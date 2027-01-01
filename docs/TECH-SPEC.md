@@ -1022,6 +1022,7 @@ Settings has a **Language** row, in its own group after Appearance, that shows t
 
 **Every word has Dutch.** `ios/Tools/test_dutch_words.py` fails when (1) a catalog entry with words has no translated Dutch (the app's, the widget's and the App Shortcuts' catalogs), or (2) a text the Swift code hands to a view, a button, an alert or a design-system component, or a word chosen inside a sentence, is not a key of the catalog (`%@` or `%lld` stands for each value).
 A name, a song title or a sample person on its `ALLOWED_ENGLISH` list, and the owner admin page and the design-system gallery, stay English.
+It skips the package targets on its `TEST_HELPERS` list, which only the tests and the push check link, and fails when app code imports one.
 A word that depends on the group's kind (church or band) is never glued into a sentence; each kind has its own whole sentence, so Dutch articles read right.
 `ios/PraiseLineup/AppShortcuts.xcstrings` holds the Dutch App Shortcut phrases.
 
