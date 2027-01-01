@@ -429,9 +429,10 @@ final class Facts {
         if isNoneLeft, wanted.allSatisfy({ $0.value == AnyHashable(false) }) { for i in mine { changes[i].mustArrive = false } }
     }
 
-    /// Whether a change is of a row the server no longer has.
+    /// Whether a change is of a row the server no longer has. A post has no words to edit: what is changed of one is a report or a leader's
+    /// decision on it, and both are done once the post is gone (docs/TECH-SPEC.md, Sync).
     private func isOfGoneRow(_ change: Change) -> Bool {
-        Server.now.groups[change.group].rows.contains { $0.id == (ids[change.row] ?? change.row) && $0.gone }
+        change.kind != .post && Server.now.groups[change.group].rows.contains { $0.id == (ids[change.row] ?? change.row) && $0.gone }
     }
 
     /// The rows the other side does not have; "nothing more" when it has them all.

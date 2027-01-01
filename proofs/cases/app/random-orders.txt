@@ -45,6 +45,7 @@ server knows runs ; A leads date 1 ; A stops leading ; A light held saving ; A l
 B adds part ; A removes part 2 ; B light ; A light => kept
 B reports post 1 ; B keeps post 1 => kept
 B reports post 1 ; B rejects post 1 => kept
+A reports post 1 ; A full ; B full ; A rejects post 1 ; B keeps post 1 => kept
 B removes post 1 ; dana removes ben grace ; B light ; B joins grace => kept
 B removes event 1 ; dana removes ben grace ; B light ; B joins grace => kept
 B reports post 1 ; dana removes ben grace ; B light ; B joins grace => kept
