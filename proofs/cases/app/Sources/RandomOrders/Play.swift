@@ -61,8 +61,9 @@ struct Player {
             for phone in phones {
                 // A sign-in that ended before its phone heard so ends at its first request here.
                 if !phone.isSignedIn { _ = await order.make("\(phone.name) signs in \(phone.person)") }
-                // A switch turned with no connection is sent as the app comes back to the screen (RootView).
-                if phone.store.starterSongsUnsent { await phone.reopen() } else if phone.open != nil { await phone.sync(full: true) }
+                // As the app comes back to the screen (RootView) it sends a switch turned with no connection. With no group open it also hears only
+                // then of one its person joined on another phone, as no round runs without a group.
+                if phone.store.starterSongsUnsent || phone.open == nil { await phone.reopen() } else { await phone.sync(full: true) }
                 if let broken = order.facts.broken(on: phones) { return broken }
             }
         }

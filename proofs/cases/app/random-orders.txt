@@ -92,3 +92,5 @@ dana removes ben grace ; B corrects song 1 => kept
 C signs in anna ; A blocks dana ; C full => kept
 B jots song 1 line 1 ; B leaves held ; B light ; B joins grace => kept
 dana removes anna grace ; A marks song 2 ; A light ; A joins grace => kept
+C signs in cas ; A loses-sign-in ; A signs in cas ; A joins grace => kept
+C signs in anna ; A leaves ; C reopens ; A leaves held ; A joins grace => kept

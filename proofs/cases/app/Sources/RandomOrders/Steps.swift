@@ -177,7 +177,7 @@ final class Order {
             if rest == ["held"] {
                 await phone.leaveHeld()
                 facts.outOfGroup(person, in: g)
-                server.forgetReads(on: phone.name, in: g)
+                forgetReads(of: person, in: g)
                 return true
             }
             await phone.leave()
@@ -185,7 +185,7 @@ final class Order {
             facts.dropped(person, in: g)
             facts.left(person, in: g)
             facts.own.left(person, in: g, on: phone.name)
-            server.forgetReads(on: phone.name, in: g)
+            forgetReads(of: person, in: g)
         case "joins":
             guard let g = server.groups.firstIndex(where: { $0.name.lowercased() == rest.last }), phone.isSignedIn, phone.isOnline, !isHeld,
                 server.groups[g].member(person) == nil, !server.groups[g].isBlocked

@@ -32,6 +32,11 @@ extension Order {
         }
     }
 
+    /// Each phone of a person who is out of a group lets go of it, and reads all of it again once they are in it again.
+    func forgetReads(of person: String, in g: Int) {
+        for phone in phones where phone.person == person { Server.now.forgetReads(on: phone.name, in: g) }
+    }
+
     /// What a page of the app's owner, another phone of the same person, or Dana's phone does. Nil when the step names something else.
     func sharedByOthers(_ person: String, _ verb: String, _ rest: [String]) -> Bool? {
         let server = Server.now
@@ -54,7 +59,7 @@ extension Order {
             guard rest[0] != "dana", server.groups[g].member(rest[0]) != nil else { return false }
             server.remove(rest[0], from: g)
             facts.outOfGroup(rest[0], in: g)
-            for phone in phones where phone.person == rest[0] { server.forgetReads(on: phone.name, in: g) }
+            forgetReads(of: rest[0], in: g)
         case ("dana", "keeps"):
             var posts: [String] = []
             for (post, _) in server.groups[g].openReports where !posts.contains(post.id) { posts.append(post.id) }
