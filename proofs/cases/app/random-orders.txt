@@ -45,6 +45,7 @@ server knows runs ; A leads date 1 ; A stops leading ; A light held saving ; A l
 B adds part ; A removes part 2 ; B light ; A light => kept
 B reports post 1 ; B keeps post 1 => kept
 B reports post 1 ; B rejects post 1 => kept
+A reports post 1 ; A full ; B full ; A rejects post 1 ; B keeps post 1 => kept
 B removes post 1 ; dana removes ben grace ; B light ; B joins grace => kept
 B removes event 1 ; dana removes ben grace ; B light ; B joins grace => kept
 B reports post 1 ; dana removes ben grace ; B light ; B joins grace => kept
@@ -69,6 +70,10 @@ dana demotes ben grace ; B light held reading ; dana promotes ben grace ; B plac
 dana demotes ben grace ; B light held reading ; dana promotes ben grace ; B notes date 2 song 1 => kept
 dana demotes ben grace ; B light held reading ; dana promotes ben grace ; B keys date 2 song 1 => kept
 A removes date 1 ; A light ; B light held reading ; B places date 1 => kept
+A removes event 1 ; B light held reading ; B edits event 1 ; B hears => kept
+B offline ; B edits event 1 ; A removes event 1 ; A light ; B switches ; B online ; B light => kept
+B offline ; B removes event 1 ; A removes event 1 ; A light ; B online ; B light => kept
+B offline ; B renames song 2 ; A removes song 2 ; A light ; B online ; B light => kept
 ben marks away 1 ; B full ; B loses-sign-in ; B signs in cas ; B signs out ; owner blocks grace ; B signs in ben => kept
 ben marks away 1 ; B full ; B loses-sign-in ; B signs in cas ; B signs out ; owner blocks grace ; B signs in ben ; B marks away 2 => kept
 owner blocks grace ; B full ; B marks away 1 ; B light => kept

@@ -413,10 +413,10 @@ final class Facts {
                 changes[i].mustArrive = false
             }
         }
-        // A change of a date somebody else removed first cannot be saved.
+        // A change of something somebody else removed first cannot be saved.
         if !lines.isEmpty {
             for i in changes.indices
-            where changes[i].person == phone.person && changes[i].group == g && changes[i].what == .changed && isOfGoneDate(changes[i]) {
+            where changes[i].person == phone.person && changes[i].group == g && changes[i].what == .changed && isOfGoneRow(changes[i]) {
                 changes[i].mustArrive = false
             }
         }
@@ -429,9 +429,10 @@ final class Facts {
         if isNoneLeft, wanted.allSatisfy({ $0.value == AnyHashable(false) }) { for i in mine { changes[i].mustArrive = false } }
     }
 
-    /// Whether a change is of a date the server no longer has.
-    private func isOfGoneDate(_ change: Change) -> Bool {
-        change.kind == .date && Server.now.groups[change.group].rows.contains { $0.id == (ids[change.row] ?? change.row) && $0.gone }
+    /// Whether a change is of a row the server no longer has. A post has no words to edit: what is changed of one is a report or a leader's
+    /// decision on it, and both are done once the post is gone (docs/TECH-SPEC.md, Sync).
+    private func isOfGoneRow(_ change: Change) -> Bool {
+        change.kind != .post && Server.now.groups[change.group].rows.contains { $0.id == (ids[change.row] ?? change.row) && $0.gone }
     }
 
     /// The rows the other side does not have; "nothing more" when it has them all.
@@ -477,10 +478,10 @@ final class Facts {
                             "\(phone.person)'s new \(change.kind) never reached the server, and phone \(phone.name) \(isMarked ? "marks it as refused" : "does not say so")"
                         )
                     }
-                    if change.what == .changed, isOfGoneDate(change) {
+                    if change.what == .changed, isOfGoneRow(change) {
                         return Broken(
                             .lost,
-                            "somebody removed the date \(Self.name(row.words)) before \(phone.person)'s change of it was sent, and phone \(phone.name) does not say so"
+                            "somebody removed the \(change.kind.noun) \(Self.name(row.words)) before \(phone.person)'s change of it was sent, and phone \(phone.name) does not say so"
                         )
                     }
                     if !row.gone, change.what != .made, change.wanted.isEmpty && change.songs == nil || !arrived(change, in: row.register, of: g) {
