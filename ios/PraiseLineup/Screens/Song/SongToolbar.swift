@@ -182,7 +182,7 @@ struct SongToolbar: ViewModifier {
         let base = String(localized: "This removes everything you drew on \(song.title) in this key and view. Undo brings it back until you leave the song.")
         let shared = store.ink(song.id, key: song.chartKey(prefs), capo: prefs.capo, lyricsOnly: click.context.lyricsOnly(prefs))?.shared == true
         guard shared else { return base }
-        return base + " " + String(localized: "It also leaves your \(store.words.group)'s charts.")
+        return base + " " + String(localized: "It also leaves your \(store.words(ofSong: song.id).group)'s charts.")
     }
 }
 

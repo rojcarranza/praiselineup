@@ -4,6 +4,11 @@ import Foundation
 extension Store {
     var kind: GroupKind { groupStore.kind }
     var words: GroupWords { GroupWords(kind: kind) }
+
+    /// The words of the group that holds a song, which need not be the open one: Library lists every group's songs.
+    func words(ofSong id: String) -> GroupWords {
+        parkedGroup(holdingSong: id).flatMap(parkedGroup).map { GroupWords(kind: $0.church.kind) } ?? words
+    }
 }
 
 extension Store {

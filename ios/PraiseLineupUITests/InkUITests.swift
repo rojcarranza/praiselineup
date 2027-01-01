@@ -10,7 +10,8 @@
 // step one line at a time and survive the phone turning, and Clear drawing asks first and Undo brings the drawing
 // back; a leader's Share drawing with the team switch on a song opened from This Sunday, the page saying Shared with
 // the team, and a teammate seeing Anna's drawing under their own with no switch of their own; a shared drawing
-// beside a private one stops being shared from the switch or by drawing)
+// beside a private one stops being shared from the switch or by drawing; a band's song opened while a church is open
+// names the band on its badges and in what Clear drawing says)
 
 import XCTest
 
@@ -372,6 +373,35 @@ final class InkUITests: UITestCase {
             shot(app, "ink-mixed-after-\(stop)")
             app.terminate()
         }
+    }
+
+    /// Intent (PRD 7.7, a band reads band): Library lists the songs of every group, so a band's song opened there while a church is open names
+    /// the band: on the shared drawing's badge, in what Clear drawing says, and on the badge of another key.
+    func testASongOfABandThatIsNotOpenNamesTheBand() {
+        let bandSong = "song-BA0D0000-0000-4000-8000-000000000000"
+        let groups = "groups=2,repro=leads,large=40"
+        var app = launch(route: bandSong, state: groups + ",mixedInk=1", reset: true)
+        let badge = app.descendants(matching: .any).matching(identifier: "song-ink-shared-badge").firstMatch
+        XCTAssertTrue(badge.appears(within: 20), "the page does not say the band sees a drawing")
+        shot(app, "ink-band-not-open")
+        XCTAssertEqual(badge.label, "Shared with the band")
+        app.buttons["song-draw"].tap()
+        let clear = app.buttons["song-ink-clear"]
+        XCTAssertTrue(clear.appears(within: 5))
+        clear.tap()
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.appears(within: 5), "Clear drawing did not ask first")
+        shot(app, "ink-band-not-open-clear")
+        XCTAssertTrue(
+            alert.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", "It also leaves your band's charts.")).firstMatch.exists,
+            "Clear drawing does not say the drawing leaves the band's charts")
+        app.terminate()
+
+        app = launch(route: bandSong, state: groups + ",key=B", reset: true)
+        let key = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Back to'")).firstMatch
+        XCTAssertTrue(key.appears(within: 20), "no badge says the song is in another key")
+        shot(app, "band-key-not-open")
+        XCTAssertTrue(key.label.hasPrefix("Not the band's key."), "the badge reads \(key.label)")
     }
 
     // MARK: Undo, Redo and Clear (PLS-461)

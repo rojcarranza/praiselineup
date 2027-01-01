@@ -311,8 +311,9 @@ struct LaunchState {
         }
 
         /// This person's own two drawings in the view the lineup shows, kept under both names of its key: one shared with the team, one private.
+        /// On a song no lineup holds, such as one of a group that is not open, they are in the view its Library page shows.
         func seedMixedInk(on songID: String) {
-            guard let song = lineupSong(songID) else { return }
+            guard let song = lineupSong(songID) ?? song(songID) else { return }
             let lineupSongID = nextDateLineupSongID(songID)
             mutate {
                 $0.ink[songID] = [
