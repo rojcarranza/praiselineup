@@ -176,6 +176,29 @@ extension FirstRunUITests {
         XCTAssertEqual(api("DELETE", "me", token: person.token).0, 204)
     }
 
+    /// The same for someone who began by signing in, whose Settings gives way to Welcome.
+    func testALinkRefusedAsTheSignInEndedReadsOverWelcome() throws {
+        looksLight()
+        let id = "ui-link-\(UUID().uuidString.prefix(8))"
+        let leader = signInThroughAPI(id, name: "Anna Visser")
+        _ = makeChurch(for: leader)
+        let app = launch(id, name: "Anna Visser", extra: ["-plRoute", "settings", "-appearance", "Light"])
+        app.buttons["welcome-sign-in"].tap()
+        app.chooseSignIn()
+        XCTAssertTrue(app.buttons["rename-group"].appears(within: 20), "signed in, Settings shows the leader's church")
+        let link = app.buttons["link-google"]
+        app.reveal(link)
+        try endTheAppsSession()
+        link.tap()
+        let refusal = app.alerts["Could not link the sign-in"]
+        XCTAssertTrue(refusal.appears(within: 20), "the app says that the sign-in was not linked")
+        shoot(app, "ended-link-refused-over-welcome")
+        try expectButtonsRead(["OK"], on: refusal, in: app)
+        refusal.buttons["OK"].tap()
+        XCTAssertTrue(app.buttons["welcome-sign-in"].appears(within: 10), "Welcome offers the sign-in again")
+        XCTAssertEqual(api("DELETE", "me", token: leader.token).0, 204)
+    }
+
     private var makesANewSong: String { "The song you opened is no longer in the library. Saving makes a new song." }
 
     // MARK: Steps
