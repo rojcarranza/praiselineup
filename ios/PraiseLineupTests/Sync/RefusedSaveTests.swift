@@ -59,7 +59,7 @@ final class RefusedSaveTests: SyncTestCase {
         XCTAssertNil(store.lastRefusal)
 
         SyncStub.routes[changes] = read
-        SyncStub.routes[save] = { [song] _ in (200, #"{"songID":"\#(song)","lyricsOnly":false,"progress":"learning"}"#) }
+        SyncStub.routes[save] = { [song] _ in (200, #"{"songID":"\#(song)","capo":0,"lyricsOnly":false,"fitOn":true,"columns":"auto","showNotes":true,"progress":"learning"}"#) }
         let sent = await requests { await engine.syncLight() }
         XCTAssertEqual(sent.filter { $0 == save }, [save])
         XCTAssertEqual(store.outbox, [])
