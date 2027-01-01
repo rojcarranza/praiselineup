@@ -1,6 +1,6 @@
 ---
 name: ios-tests
-description: Running PraiseLineup's UI tests, the suites that need a local server or other set-up, the screenshot harnesses, crash failures, which UI suites a change needs as evidence, the tests before each TestFlight build, and how the per-task simulator script decides a simulator is in use. Read before running UI tests, photographing the app or changing ios/Tools/task_simulator.sh.
+description: Running PraiseLineup's UI tests, the suites that need a local server or other set-up, the screenshot harnesses, crash failures, which UI suites a change needs as evidence, how to repeat a test, the tests before each TestFlight build, and how the per-task simulator script decides a simulator is in use. Read before running UI tests, photographing the app or changing ios/Tools/task_simulator.sh.
 ---
 
 # iOS tests and simulators
@@ -107,6 +107,22 @@ A suite that `ios/README.md` or its own file's top comment says runs only on an 
 
 Before each TestFlight build, run the stage mode test with networking off and the onboarding test with an invite code (`docs/TECH-SPEC.md` section 16).
 A change that only touches the domain or import logic needs unit tests alone.
+
+## Repeating tests
+
+To repeat unit tests on a simulator, add these options to the unit test command (AGENTS.md, "Build and test"), with `-only-testing` naming what to repeat:
+
+```sh
+-test-iterations 10 -run-tests-until-failure -test-repetition-relaunch-enabled YES
+```
+
+Each XCTest round then starts a new app, and the first failed round ends the run.
+Without the relaunch option every round runs in one app, which can keep what earlier rounds made and so get slower round by round.
+A Swift Testing test runs ten times in each of those ten apps, 100 runs in all, and the first failure still ends the run.
+
+Xcode refuses `-test-iterations 1` (exit 64), so a second copy beside the repeats asks for 2, or leaves all three options out and runs once.
+
+Interface tests are not repeated this way: an edited one runs three times in a row on each device (below).
 
 ## Unit tests with no simulator
 
