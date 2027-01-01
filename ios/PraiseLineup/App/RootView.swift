@@ -278,17 +278,24 @@ struct RootView: View {
             .songConflictAlert(duringSet: { run.isPlaying }, answer: { nav.answer($0, with: $1, in: store) })
     }
 
-    /// Asks for stage mode. A person on first run, or a date with no songs, has nothing to play, so the request ends there.
+    /// Asks for stage mode, from a Start button, a link, a widget, Siri or the Stage Focus. A person on first run, or a date with no songs, has
+    /// nothing to play, so the request ends there. Any of them can come while an alert or a sheet is opening or open, and a set started then
+    /// could play with nothing on the screen, so the start waits until none is on its way, and a set first closes a sheet of a page's own.
     private func startStage(on dateID: String?, index: Int = 0) {
-        let date = store.isJustMe ? nil : (dateID ?? store.nextDate.id)
-        let ids = store.identity == nil ? [] : store.stageSongs(on: date).map(\.id)
-        let answer = run.start(dateID: date, songIDs: ids, firstRun: store.identity == nil, index: index, practice: store.isPassedDate(date))
-        if answer == .refused(.noSongs) { nothingToPlay = true }
-        guard answer == .none else { return }
-        if !run.isPractice { run.joinLeader(leaderFollow(for: date)) }
-        store.noteStageStarted()
-        StageSession.requestedAt = Date()
-        Analytics.shared.signal(.stageModeUsed)
+        let asked = Date()
+        Task {
+            await Panels.atRest()
+            let date = store.isJustMe ? nil : (dateID ?? store.nextDate.id)
+            let ids = store.identity == nil ? [] : store.stageSongs(on: date).map(\.id)
+            if !run.isPlaying, !ids.isEmpty, forms.form == nil { await Panels.closeAPagesOwn() }
+            let answer = run.start(dateID: date, songIDs: ids, firstRun: store.identity == nil, index: index, practice: store.isPassedDate(date))
+            if answer == .refused(.noSongs) { nothingToPlay = true }
+            guard answer == .none else { return }
+            if !run.isPractice { run.joinLeader(leaderFollow(for: date)) }
+            store.noteStageStarted()
+            StageSession.requestedAt = asked
+            Analytics.shared.signal(.stageModeUsed)
+        }
     }
 
     /// Follow-the-leader for a published date of a group: a leader sends their page turns, anyone else follows them. Just me, a draft,

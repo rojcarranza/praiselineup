@@ -8,7 +8,7 @@ import WidgetKit
 @MainActor @Observable
 final class StageRequest {
     static let shared = StageRequest()
-    /// True from the request until the app has opened stage mode for it.
+    /// True from the request until the app takes it, to open stage mode as soon as no panel is still on its way (`Panels`).
     var pending = false
 
     func request() { pending = true }

@@ -3,8 +3,9 @@
 // panel, a drummer reaching every button on an iPhone at the largest text size, upright and on its side, and the
 // whole page on its side at the ordinary text sizes, a singer reaching the whole chart there by finger, tap and
 // pedal, the chart above the footer with the song's details whole at every accessibility text size, a drummer's title
-// whole there however long, upright and on its side, and the page filling the screen's width in each part from the
-// smallest text size to the largest)
+// whole there however long, upright and on its side, the page filling the screen's width in each part from the
+// smallest text size to the largest, and a set a link starts over an open sheet: a form, which is back after it, and a
+// page's own, which closes)
 
 import XCTest
 
@@ -114,6 +115,38 @@ final class StageModeUITests: UITestCase {
         XCTAssertFalse(app.otherElements["stage-mode"].appears(within: 3), "stage mode opened with no songs to play")
         XCTAssertFalse(app.buttons["Hold to exit"].exists, "a page with no songs opened stage mode")
         XCTAssertTrue(app.staticTexts["No setlist yet"].exists, "the Practice page says there is no setlist yet")
+    }
+
+    /// Intent (issue #1689, and Change 24's stage-cover-hidden): a set a link, a widget or Siri starts over an open sheet shows, and the sheet,
+    /// one that holds work, is back after the set.
+    func testASetStartedOverAnOpenSheetShows() throws {
+        let app = launch(route: "schedule")
+        let edit = app.buttons["Edit Sunday 1 November"].firstMatch
+        XCTAssertTrue(edit.appears(within: 10), "the Schedule did not open")
+        edit.tap()
+        let save = app.buttons["Save and notify team"]
+        XCTAssertTrue(save.appears(within: 5), "the assign sheet did not open")
+        try openStageModesLink()
+        let hold = app.buttons["Hold to exit"]
+        XCTAssertTrue(hold.appears(within: 15), "the link did not open stage mode over the sheet")
+        XCTAssertTrue(hold.isHittable, "the sheet is over the set")
+        hold.press(forDuration: 1.3)
+        XCTAssertTrue(save.appears(within: 10), "the assign sheet did not come back after the set")
+    }
+
+    /// Intent (issue #1689): the same over a sheet a page opened over itself, which closes for the set. On an iPad it stayed up instead, and the
+    /// set played with nothing shown.
+    func testASetStartedOverAPagesOwnSheetShows() throws {
+        let app = launch(route: "song-grace", state: "sheet=key")
+        let close = app.buttons["Close"]
+        XCTAssertTrue(close.appears(within: 10), "the Key sheet did not open")
+        try openStageModesLink()
+        let hold = app.buttons["Hold to exit"]
+        XCTAssertTrue(hold.appears(within: 15), "the link did not open stage mode over the page's own sheet")
+        XCTAssertTrue(hold.isHittable, "the sheet is over the set")
+        hold.press(forDuration: 1.3)
+        XCTAssertTrue(hold.waitForNonExistence(timeout: 10), "the set did not close")
+        XCTAssertFalse(close.exists, "the sheet the set closed is in the way after it")
     }
 
     /// Captain's ask: play only the first part of a song, then go straight to the next without paging through the rest.

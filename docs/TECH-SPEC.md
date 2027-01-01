@@ -947,6 +947,10 @@ Only the account and sync code call `APIClient`.
 - Leaving stage mode takes a deliberate gesture, so a bumped screen never exits (PRD section 7.3).
 - **One run (`StageRun`, `Screens/Stage/StageSession.swift`):** a run pins its date and songs when it starts; a request while one plays is refused.
   A request that finds no songs to play (an empty lineup or setlist, from any button, the Shortcut or the widget) is refused too, and an alert, "No songs to play yet", says why (`RootView.startStage`).
+  Every start first waits until no alert, sheet or full-screen page is still on its way up or down, and a set that begins closes a sheet or full-screen page that a page opened over itself (`Panels`).
+  iOS shows no second one while the first still opens, and on an iPad none of the root's while a page's own is up, so the set would count as playing with nothing on the screen; after a start over an alert that was still opening, the app could show no other until it started again.
+  A form of the root's (`plForm`) gives way to the set and is back after it.
+  One case is left: for up to a second after a tap on Share, iOS does not say that its share sheet is coming, so a set started in that moment is hidden by the sheet and still counts as playing.
   Home's This week card plays that card's date, not This Sunday's.
   When the lineup changes under it (a sync, a leader's edit), the run follows at once and the song on screen stays on screen wherever the lineup moved it (a song in the lineup twice keeps the copy nearest its old place), with its page, click and recording; a song that is gone gives way to the one now at that place.
   A lineup left empty keeps the pinned songs, and only the hold exits.
