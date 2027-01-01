@@ -57,6 +57,14 @@ public struct LineNote: Codable, Hashable, Sendable {
     }
 }
 
+/// Who reads the note being typed at a place (`LineNotes.readers`).
+public enum LineNoteReaders: Hashable, Sendable {
+    case author
+    /// The team reads some of it now, and Save stops that.
+    case authorOnceSaved
+    case team
+}
+
 public enum LineNotes: Sendable {
     /// What a person typed, cleaned up: the ends trimmed, cut to the limit; empty means no note.
     public static func cleaned(_ text: String) -> String {
@@ -123,6 +131,13 @@ public enum LineNotes: Sendable {
             }
         }
         return out
+    }
+
+    /// Who reads what the field of a place holds, for the sheet's words under it. `marks` are the shared marks of the notes the place shows,
+    /// and `share` is the Share switch, nil where the sheet offers none: Save then keeps the note shared only when all of them were.
+    public static func readers(of marks: [Bool?], share: Bool?) -> LineNoteReaders {
+        if share ?? NoteSharing.stays(marks) { return .team }
+        return marks.contains(true) ? .authorOnceSaved : .author
     }
 
     private static func dropping(_ indices: [Int], from notes: [LineNote], sent: Bool) -> [LineNote] {

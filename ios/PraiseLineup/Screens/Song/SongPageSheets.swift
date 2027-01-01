@@ -53,8 +53,8 @@ struct SongPageSheets: ViewModifier {
         let shareID = context.fromNextDate && store.isLeader ? store.nextDateLineupSongID(song.id) : nil
         let here = LineNotes.resolved(store.sharedLineNotes(song.id), lineCounts: sections.map(\.lines.count)).filter { $0.sits(at: section, line) }
         return LineNoteSheet(
-            place: place, existing: notes.map(\.text).joined(separator: "\n"), shared: here, wasShared: NoteSharing.stays(notes.map(\.shared)),
-            teamSees: notes.contains { $0.shared == true },
+            place: place, existing: notes.map(\.text).joined(separator: "\n"), shared: here, marks: notes.map(\.shared),
+            isBand: (store.parkedGroup(holdingSong: song.id).flatMap(store.parkedGroup)?.church.kind ?? store.kind) == .band,
             shareTitle: shareID == nil ? nil : (store.words.isBand ? String(localized: "Share with the band") : String(localized: "Share with the team")),
             onSave: { text, share in
                 store.setLineNote(text, for: song.id, section: section, line: line)
