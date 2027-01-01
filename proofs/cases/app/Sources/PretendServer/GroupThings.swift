@@ -109,6 +109,7 @@ extension Server {
         changes += 1
         edit(&mine[person, default: Own()])
         if mine[person]!.away != before.away { mine[person]!.awayChanged = changes }
+        if mine[person]!.blocked != before.blocked { mine[person]!.blockedChanged = changes }
         note(
             Taken(
                 person: person, group: 0, kind: .mine, row: person, key: nil, version: 1, before: before.register, after: mine[person]!.register, part: .words))

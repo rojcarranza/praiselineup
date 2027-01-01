@@ -100,8 +100,8 @@ package struct Live { package let person: String, signIn: String, run: String? }
 /// What a person has in no group.
 package struct Own {
     package var away: Set<String> = [], blocked: Set<String> = []
-    /// The counts at which their away days, and the list of the groups they are in, last changed.
-    package var awayChanged = 0, groupsChanged = 0
+    /// The counts at which their away days, whom they blocked, and the list of the groups they are in last changed.
+    package var awayChanged = 0, blockedChanged = 0, groupsChanged = 0
 
     package init() {}
 

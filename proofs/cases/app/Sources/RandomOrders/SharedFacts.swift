@@ -109,11 +109,8 @@ extension Facts {
     func brokenOwn(on phone: Phone) -> Broken? {
         let server = Server.now
         guard phone.isSignedIn else { return nil }
-        if server.isGroupListRead(on: phone.name, of: phone.person) {
-            let held = server.groups.filter { $0.member(phone.person) != nil }.map(\.name)
-            if let broken = differs(on: phone, "groups of \(phone.person)", phone.store.groups.map(\.church.name), held) { return broken }
-        }
-        guard let open = phone.open, server.isAwayRead(on: phone.name, of: phone.person), !phone.store.awayUnsent else { return nil }
+        if server.isGroupListRead(on: phone.name, of: phone.person), let broken = brokenGroups(on: phone) { return broken }
+        guard let open = phone.open, !phone.store.awayUnsent else { return nil }
         // While the open group is blocked the phone asks for the list of groups alone, so after a sign-in there it has never read the person's own
         // days, and shows only those marked on it since.
         let own = phone.store.state.myAway
@@ -122,7 +119,14 @@ extension Facts {
             if !Set(phone.store.myAway.map(\.startsOn)).isSuperset(of: server.mine[phone.person]?.away ?? []) { known = "PL-548" }
             return nil
         }
+        guard server.isAwayRead(on: phone.name, of: phone.person) else { return nil }
         return differs(on: phone, "away days of \(phone.person)", phone.store.myAway.map(\.startsOn), Array(server.mine[phone.person]?.away ?? []))
+    }
+
+    /// Every full round asks for the list of groups, so once two are over the phone lists its person's, whatever else a round failed at.
+    func brokenGroups(on phone: Phone) -> Broken? {
+        let held = Server.now.groups.filter { $0.member(phone.person) != nil }.map(\.name)
+        return phone.isSignedIn ? differs(on: phone, "groups of \(phone.person)", phone.store.groups.map(\.church.name), held) : nil
     }
 
     /// What the phone shows of a group in which nothing waits.
@@ -136,12 +140,12 @@ extension Facts {
             if let broken = differs("people without the app", shown, group.guests.filter { !$0.gone && $0.member == nil }.map(\.name)) { return broken }
         }
         guard g == phone.open else { return nil }
-        if server.isRead(.post, in: g, on: phone.name) {
+        if server.isFeedRead(in: g, on: phone.name, of: person) {
             let shown = store.team.blocked.map { name(of: $0) }
             if let broken = differs("people blocked", shown, Array(server.mine[person]?.blocked ?? [])) { return broken }
         }
         guard store.isLeader, group.leads(person) else { return nil }
-        if server.isReadShared("reports", in: g, on: phone.name), server.isRead(.post, in: g, on: phone.name) {
+        if server.isReadShared("reports", in: g, on: phone.name), server.isFeedRead(in: g, on: phone.name, of: person) {
             let held = Set(group.openReports.map(\.post.id)).map { id in group.rows.first { $0.id == id }?.words["body"]?.base as? String ?? "" }
             if let broken = differs("reported posts", store.reportedPosts.map(\.body), held) { return broken }
         }

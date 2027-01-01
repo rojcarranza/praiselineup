@@ -66,6 +66,7 @@ struct Player {
                 if let broken = order.facts.broken(on: phones) { return broken }
             }
         }
+        for phone in phones { if let broken = order.facts.brokenGroups(on: phone) { return broken } }
         for phone in phones where phone.store.groups.count > 1 {
             for _ in 0..<2 {
                 await phone.switchGroup()

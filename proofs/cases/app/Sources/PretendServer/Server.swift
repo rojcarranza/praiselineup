@@ -116,6 +116,10 @@ package final class Server {
         guard kind == .date else { return true }
         return rows >= group.membersChanged && read[Self.name(phone, g, "members"), default: -1] >= group.membersChanged
     }
+    /// Whether the phone has read the group's feed since it, or whom its person blocked, last changed: they may block on another phone.
+    package func isFeedRead(in g: Int, on phone: String, of person: String) -> Bool {
+        isRead(.post, in: g, on: phone) && read[Self.name(phone, g, "post"), default: -1] >= mine[person, default: Own()].blockedChanged
+    }
     package func isReadyRead(in g: Int, on phone: String) -> Bool {
         guard let at = read[Self.name(phone, g, "ready")] else { return false }
         let group = groups[g]
