@@ -88,3 +88,5 @@ A jots song 1 line 1 ; A light ; C signs in anna ; A offline ; C unjots song 1 l
 A marks song 1 ; A removes song 1 ; dana demotes anna grace => kept
 A draws song 1 ; A removes song 1 ; dana demotes anna grace => kept
 dana demotes anna grace ; B drops date 1 song 2 ; A jots song 2 line 2 ; B light => kept
+dana removes ben grace ; B corrects song 1 => kept
+C signs in anna ; A blocks dana ; C full => kept

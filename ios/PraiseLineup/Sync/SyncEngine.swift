@@ -218,11 +218,11 @@ final class SyncEngine {
         while attempts < 500 {
             // The dates' keys follow a corrected name out, so they are read right before it goes: a key a teammate saved meanwhile is corrected,
             // not taken back (KeyNameCorrection.tla, TeammatesKeyStays).
-            if g.on({ $0.state.sendsCorrectedNameNext }) == true { try await pull(g, full: false) }
+            if g.on({ $0.state.sendsCorrectedNameNext }) == true, try await !canRead(g) { return }
             // A key on a catalog song may count from a name the owner corrected since, so the name is read before the first one goes. The
             // server puts right a key that a later correction crosses (`songVersion`).
             if !readCatalog, g.on({ $0.state.sendsCatalogKeyNext }) == true {
-                try await pull(g, full: false, needsCatalog: true)
+                guard try await canRead(g, needsCatalog: true) else { return }
                 readCatalog = true
             }
             guard let op = g.on({ $0.beginSending() }) ?? nil else { break }
@@ -241,6 +241,14 @@ final class SyncEngine {
                 throw error
             }
         }
+    }
+
+    /// Reads the group before a change that counts from what the server holds now. False when the server has no such group for this person
+    /// (404): the changes stay, and the round goes on to the list of groups, which takes the group off the phone. A round that ended here
+    /// would end here each time, and the phone would keep a group its person was taken out of.
+    private func canRead(_ g: GroupScope, needsCatalog: Bool = false) async throws -> Bool {
+        do { try await pull(g, full: false, needsCatalog: needsCatalog) } catch let error as APIError where error.status == 404 { return false }
+        return true
     }
 
     private func send(_ op: OutboxOp, in g: GroupScope) async throws {
