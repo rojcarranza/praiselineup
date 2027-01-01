@@ -372,6 +372,7 @@ Only the account and sync code call `APIClient`.
     A change left waiting by a version that did not keep the words goes whole.
   - A save another leader can make too and the server takes as it comes carries `X-Save-Key`, a key of its own: a change to a date, who has a part on it, its setlist, a publish, a song's key or tempo on it, a change to an event and the group's own roles.
     The phone keeps the whole request with its key until the server answers or refuses it (`SyncState.unanswered`, moved only by `UnansweredSave.after(_:from:)`).
+    A 404 that only says the person is out of the group does neither: a save that went before keeps its key, and goes as the same save once they are in the group again.
     When the answer was lost, that request goes first again, as it was and under the same key.
     The roles go under their key too, though not always as they were: where the group's record, read right before, shows another leader changed them, the two lists are joined first.
     A server that knows the key changes nothing and answers with what it holds by now, so what another leader saved in between stays: the phone takes a setlist's songs and an event from that answer, and the next pull brings the rest.

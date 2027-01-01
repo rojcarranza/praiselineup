@@ -11,7 +11,7 @@ struct UnansweredSave: Codable, Equatable {
     enum Event {
         /// A save is about to go: the unanswered one again when it is that request, or else a new one in its place.
         case sending(UnansweredSave)
-        /// The server took it or refused it.
+        /// The server took it or refused it. A 404 to somebody out of the group is no answer (`GroupScope.heard`).
         case answered
         /// The queue made this move and is now as given.
         case queueMoved(Outbox.Event, to: Outbox)
@@ -80,19 +80,23 @@ struct UnansweredSave: Codable, Equatable {
 
 extension GroupScope {
     /// Sends a save that another leader can make too, under a key that stays with it until it is answered. `again` is the save when it went
-    /// before: the answer may then hold what another leader saved since.
+    /// before: the answer may then hold what another leader saved since. `refusal` is `SyncEngine.refusal`, which throws when the person is out
+    /// of the group.
     func save<R: Decodable>(
-        _ method: APIClient.Method, _ path: String, body: (any Encodable)? = nil, dateWords: Set<DateWord>? = nil, by api: APIClient
+        _ method: APIClient.Method, _ path: String, body: (any Encodable)? = nil, dateWords: Set<DateWord>? = nil, by api: APIClient,
+        refusal: (APIError) async throws -> APIError
     ) async throws -> (answer: R, again: UnansweredSave?) {
         let (save, isAgain) = try start(method, path, body, dateWords)
-        let answer: R = try await heard { try await api.value(save.method, save.path, sending: save.body, saveKey: save.key) }
+        let answer: R = try await heard(isAgain, refusal) { try await api.value(save.method, save.path, sending: save.body, saveKey: save.key) }
         return (answer, isAgain ? save : nil)
     }
 
     /// The same, for a save whose answer has nothing to read.
-    func save(_ method: APIClient.Method, _ path: String, body: any Encodable, by api: APIClient) async throws {
-        let (save, _) = try start(method, path, body, nil)
-        try await heard { try await api.run(save.method, save.path, sending: save.body, saveKey: save.key) }
+    func save(
+        _ method: APIClient.Method, _ path: String, body: any Encodable, by api: APIClient, refusal: (APIError) async throws -> APIError
+    ) async throws {
+        let (save, isAgain) = try start(method, path, body, nil)
+        try await heard(isAgain, refusal) { try await api.run(save.method, save.path, sending: save.body, saveKey: save.key) }
     }
 
     private func start(
@@ -110,16 +114,19 @@ extension GroupScope {
         return started
     }
 
-    /// An answer this version cannot read is none: the save goes again, and the server knows it.
-    private func heard<T>(_ send: () async throws -> T) async throws -> T {
+    /// An answer this version cannot read is none: the save goes again, and the server knows it. So is a 404 that only says the person is out of
+    /// the group: the server may have taken the save before, so it keeps its key until they are back. Of one that never went before, a 404 says
+    /// the server did not take it.
+    private func heard<T>(_ isAgain: Bool, _ refusal: (APIError) async throws -> APIError, _ send: () async throws -> T) async throws -> T {
         func answered() { on { store in store.mutate { $0.sync?.unanswered(.answered) } } }
         do {
             let answer = try await send()
             answered()
             return answer
         } catch let error as APIError where error.refusesChange {
+            let known = isAgain ? try await refusal(error) : error
             answered()
-            throw error
+            throw known
         }
     }
 }

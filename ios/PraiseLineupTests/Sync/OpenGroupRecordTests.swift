@@ -244,6 +244,31 @@ final class OpenGroupRecordTests: SyncTestCase {
         XCTAssertEqual(store.parts, ["Vocals", "Keys", "Bass", "Drums"])
     }
 
+    /// The answer to a save of the parts was lost, and the leader was taken out of the group just after their phone read its record, before the save
+    /// went again. Back in the group, it is still that save, so a server that took it changes nothing (PRD 6.6 rule 21).
+    func testPartsWhoseSaveWasNotAnsweredStayTheSameSaveWhileTheirPersonIsOutOfTheGroup() async throws {
+        let (store, _, engine) = await phone(probe)
+        let save = "PUT churches/\(church)/parts"
+        let changes = "GET churches/\(church)/changes"
+        let read = SyncStub.routes[changes]
+        SyncStub.routes[save] = { _ in (503, #"{"error":true,"reason":"No answer"}"#) }
+        store.setParts(["Vocals", "Keys", "Drums"])
+        await engine.syncLight()
+        for route in [save, changes] { SyncStub.routes[route] = { _ in (404, #"{"error":true,"reason":"Not Found"}"#) } }
+        await engine.syncLight()
+        XCTAssertEqual(store.outbox, [.parts])
+        XCTAssertNil(store.lastRefusal)
+
+        SyncStub.routes[changes] = read
+        _ = try takesParts()
+        await engine.syncLight()
+        XCTAssertEqual(store.outbox, [])
+        let keys = SyncStub.log.filter { $0.key == save }.map(\.saveKey)
+        XCTAssertEqual(keys.count, 3)
+        XCTAssertEqual(Set(keys).count, 1)
+        XCTAssertNotNil(keys[0])
+    }
+
     /// Intent: the server refuses two parts that differ in capitals alone, so when two leaders add the same part each in their own spelling, the
     /// second phone's other changes still arrive and the part stays once, as the server has it.
     func testAPartTwoLeadersSpelledInTheirOwnWayStaysOnce() async throws {

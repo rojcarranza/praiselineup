@@ -275,6 +275,8 @@ final class SyncEngine {
         return known
     }
 
+    private func refusal(in g: GroupScope) -> (APIError) async throws -> APIError { { try await self.refusal($0, in: g) } }
+
     private func send(_ op: OutboxOp, in g: GroupScope) async throws {
         let path = g.path
         // Only an earlier version queued a change of a song of the person's own (PLS-487), or what they made of it: it is dropped unsent.
@@ -297,9 +299,10 @@ final class SyncEngine {
         case .roles(let id):
             let sid = SavedState.isServerID(id) ? id : try await sendSunday(id, in: g)
             guard let roles = g.on({ $0.partsToSend(sid) }) ?? nil else { return }
-            do { try await g.save(.put, "\(path)/sundays/\(sid)/roles", body: RolesBody(roles: roles), by: api) } catch let error as APIError
-                where error.mayNameWhatIsGone
-            {
+            func save(_ roles: [RoleAssignmentDTO]) async throws {
+                try await g.save(.put, "\(path)/sundays/\(sid)/roles", body: RolesBody(roles: roles), by: api, refusal: refusal(in: g))
+            }
+            do { try await save(roles) } catch let error as APIError where error.mayNameWhatIsGone {
                 // Another leader removed a member who has a part, or somebody without the app has joined: this phone reads who is there now,
                 // and for a date that keeps somebody gone, whether another leader has taken them off it.
                 let (members, people) = try await whoIsLeft(in: g)
@@ -310,11 +313,11 @@ final class SyncEngine {
                     left = g.on { $0.partsToSend(sid, onServer: date) } ?? nil
                 }
                 guard let left, Set(left) != Set(roles) else { throw error }
-                try await g.save(.put, "\(path)/sundays/\(sid)/roles", body: RolesBody(roles: left), by: api)
+                try await save(left)
             }
         case .publish(let id):
             let sid = SavedState.isServerID(id) ? id : try await sendLineup(id, in: g)
-            let (dto, _): (DateDTO, UnansweredSave?) = try await g.save(.post, "\(path)/sundays/\(sid)/publish", by: api)
+            let (dto, _): (DateDTO, UnansweredSave?) = try await g.save(.post, "\(path)/sundays/\(sid)/publish", by: api, refusal: refusal(in: g))
             g.on {
                 $0.adoptLineupIDs(dto, for: sid)
                 $0.serverPublished(sid)
@@ -323,7 +326,8 @@ final class SyncEngine {
             try await sendToSong(id, songID, in: g) { date, lineupSongID, entry in
                 let bpm = entry.bpm ?? g.on({ $0.song(songID)?.bpm }) ?? nil
                 guard let bpm else { return }
-                let _: (LineupSongDTO, UnansweredSave?) = try await g.save(.put, "\(date)/songs/\(lineupSongID)/tempo", body: TempoBody(tempo: bpm), by: api)
+                let _: (LineupSongDTO, UnansweredSave?) = try await g.save(
+                    .put, "\(date)/songs/\(lineupSongID)/tempo", body: TempoBody(tempo: bpm), by: api, refusal: refusal(in: g))
             }
         case .key(let id, let songID):
             try await sendToSong(id, songID, in: g) { date, lineupSongID, entry in
@@ -333,7 +337,8 @@ final class SyncEngine {
                 // This route refuses a key written with ♭ or ♯, and a refused change is dropped.
                 guard let named = g.on({ $0.state.serverKey(key, of: songID) }) else { return }
                 let body = KeyBody(key: KeyNames.chordPro(named), songVersion: g.on { $0.state.catalogVersion(of: songID) } ?? nil)
-                let (dto, again): (LineupSongDTO, UnansweredSave?) = try await g.save(.put, "\(date)/songs/\(lineupSongID)/key", body: body, by: api)
+                let (dto, again): (LineupSongDTO, UnansweredSave?) = try await g.save(
+                    .put, "\(date)/songs/\(lineupSongID)/key", body: body, by: api, refusal: refusal(in: g))
                 g.on { store in
                     if let sent = again?.savedKey { store.mutate { $0.followKeyName(of: songID, on: id, sent: sent, held: dto.key) } }
                     store.keysSent(on: id)
@@ -349,7 +354,7 @@ final class SyncEngine {
                 }
                 g.on { $0.serverTookReady(ready, for: lineupSongID) }
             }
-        case .parts: try await g.sendParts(by: api)
+        case .parts: try await g.sendParts(by: api, refusal: refusal(in: g))
         case .post(let id): try await sendPost(id, in: g)
         case .praying, .keep: return
         case .removeService(let id):
@@ -374,7 +379,7 @@ final class SyncEngine {
         case .lineNote(let id): try await sendLineNotes(id, in: g)
         case .removeSong(let id): try await sendRemoveSong(id, in: g)
         case .cantMake(let id): try await sendCantMake(id, in: g)
-        case .event(let id): try await g.sendEvent(id, by: api) { try await self.refusal($0, in: g) }
+        case .event(let id): try await g.sendEvent(id, by: api, refusal: refusal(in: g))
         case .removeEvent(let id):
             guard GroupEvent.isServerID(id) else { return }
             do { try await api.run(.delete, "\(path)/events/\(id)") } catch let error as APIError where error.status == 404 { return }
@@ -764,7 +769,7 @@ final class SyncEngine {
             while let change = g.on({ $0.state.dateChange(id) }) ?? nil {
                 do {
                     let _: (DateDTO, UnansweredSave?) = try await g.save(
-                        .patch, "\(g.path)/sundays/\(id)", body: change.body, dateWords: change.words, by: api)
+                        .patch, "\(g.path)/sundays/\(id)", body: change.body, dateWords: change.words, by: api, refusal: refusal(in: g))
                     g.on { $0.dateHeard(change, for: id) }
                 } catch let error as APIError where error.refusesChange {
                     let known = try await refusal(error, in: g)
@@ -861,7 +866,7 @@ final class SyncEngine {
         while let change = g.on({ $0.state.dateChange(id, of: [.sets]) }) ?? nil {
             do {
                 let _: (DateDTO, UnansweredSave?) = try await g.save(
-                    .patch, "\(g.path)/sundays/\(id)", body: change.body, dateWords: change.words, by: api)
+                    .patch, "\(g.path)/sundays/\(id)", body: change.body, dateWords: change.words, by: api, refusal: refusal(in: g))
             } catch let error as APIError where error.refusesChange { return }
             g.on { $0.dateHeard(change, for: id) }
         }
@@ -881,7 +886,7 @@ final class SyncEngine {
             })
         else { return }
         let body = LineupBody(songs: songs, keepPublished: keep ? true : nil)
-        let (dto, again): (DateDTO, UnansweredSave?) = try await g.save(.put, "\(g.path)/sundays/\(sid)/songs", body: body, by: api)
+        let (dto, again): (DateDTO, UnansweredSave?) = try await g.save(.put, "\(g.path)/sundays/\(sid)/songs", body: body, by: api, refusal: refusal(in: g))
         g.on {
             if let again { $0.mutate { $0.takeSetlist(from: dto, answering: again) } } else { $0.adoptLineupIDs(dto, for: sid) }
             $0.keysSent(on: sid)

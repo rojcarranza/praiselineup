@@ -12,7 +12,7 @@ extension GroupScope {
             guard let words = on({ $0.state.sync?.unsentEventWords[id] }) ?? nil else { return }
             do {
                 let (dto, again): (GroupEventDTO, UnansweredSave?) = try await save(
-                    .patch, "\(path)/events/\(id)", body: GroupEventPatch(event: event, words: words), by: api)
+                    .patch, "\(path)/events/\(id)", body: GroupEventPatch(event: event, words: words), by: api, refusal: refusal)
                 on { store in
                     // First, while the phone still holds the words that were sent.
                     store.eventHeard(words, of: event)
