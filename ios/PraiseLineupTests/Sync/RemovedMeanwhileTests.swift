@@ -3,8 +3,8 @@ import XCTest
 @testable import Domain
 @testable import PraiseLineup
 
-/// Intent (PRD 6.6 rules 20 to 22): a leader's change that names something another leader has just removed still reaches the server, and a
-/// publish never goes on over an edit the server refused. The server refuses the whole change over one id it does not have.
+/// Intent (PRD 6.6 rules 20 to 22): a leader's change that names something another leader has just removed still reaches the server, or the app
+/// says it was refused, and a publish never goes on over an edit the server refused. The server refuses the whole change over one id it does not have.
 /// `sh proofs/cases/R4.sh` plays the orders of two leaders' setlists; these tests hold what the phone sends, and the changes that are no setlist.
 @MainActor
 final class RemovedMeanwhileTests: SyncTestCase {
@@ -223,6 +223,41 @@ final class RemovedMeanwhileTests: SyncTestCase {
         let sent = await changes(engine)
         XCTAssertEqual(sent.filter { $0.hasPrefix("PATCH") }.count, 2)
         XCTAssertEqual(sent.last, "POST \(date)/publish")
+    }
+
+    // MARK: A church event
+
+    /// Another leader deleted the event, and this phone has not read that yet: it says the edit was not saved, and then the event goes.
+    /// Deleting it here as well asks for what is already done, so that says nothing.
+    func testAnEditOfADeletedEventIsSaidToBeRefusedAndADeleteOfItIsNot() async throws {
+        let carols = "AAAAAAAA-1111-4000-8000-000000000001"
+        for edits in [true, false] {
+            SyncStub.reset()
+            dir = dir.appendingPathComponent("\(edits)")
+            let server = StoredEvent()
+            server.create(Data(#"{"title":"Carols","startsAt":"2036-12-24T19:00:00Z","place":"Main hall","note":""}"#.utf8), id: carols)
+            stubChurch(role: "leader")
+            SyncStub.routes["GET churches/\(church)/changes"] = { _ in
+                (200, #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[],"events":[\#(server.json)]}"#)
+            }
+            let (store, _, engine) = await device(at: dir)
+            await engine.syncNow()
+            let event = try XCTUnwrap(store.churchEvents.first)
+            server.fields?["deletedAt"] = "2036-11-01T10:00:00Z"
+            let route = "\(edits ? "PATCH" : "DELETE") churches/\(church)/events/\(carols)"
+            SyncStub.routes[route] = { _ in self.notFound }
+            if edits {
+                XCTAssertTrue(
+                    store.updateGroupEvent(event.id, title: event.title, startsAt: event.startsAt, endsAt: event.endsAt, place: "City park", note: event.note))
+            } else {
+                store.deleteGroupEvent(event.id)
+            }
+            let sent = await changes(engine)
+            XCTAssertEqual(sent, [route])
+            XCTAssertEqual(store.lastRefusal, edits ? "Not Found" : nil)
+            XCTAssertEqual(store.churchEvents, [])
+            XCTAssertEqual(store.outbox.waiting, [])
+        }
     }
 
     // MARK: Notes and parts

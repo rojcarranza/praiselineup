@@ -388,6 +388,7 @@ Only the account and sync code call `APIClient`.
   - A change to a church event the server holds is a `PATCH` with only the words an edit on this phone changed (title, time, place, note; the start and the end go together), which `SyncState.unsentEventWords` keeps until the server has taken or refused them.
     So a phone that has not read another leader's change to the others puts nothing back, as with a date.
     A change left waiting by a version that did not keep the words goes whole.
+    When somebody deleted the event first, the server refuses the change (404): the event leaves the phone and Settings says the change was not taken, as with a date.
   - A group that is not open is read before its waiting changes are sent, and the server's lists do not say which key made a row, so its copy of a new song, event or date cannot be told from another leader's.
     While such a first save is not answered, that read takes only the rows the phone knows by id (`SyncState.takeable`), so the new thing stands once; the others come with the next read after the answer.
   - A new group's `POST churches` carries a `clientID` the same way, kept while the same kind and name are asked for, until the group loads, so a server that knows the key can answer a repeat with the group it made; an older server ignores the field (the server side is unverified here).
