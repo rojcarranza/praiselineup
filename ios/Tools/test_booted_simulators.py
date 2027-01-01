@@ -253,22 +253,85 @@ class PlaceBeforeTheMacsLine(LineOfRuns):
         self.assertEqual(self.boots(), [LAST_UDID])
         self.assert_ends(behind)
 
-    def test_a_run_put_inside_the_macs_line_goes_ahead_of_one_that_waits_for_its_memory(self):
+    # Takes the next place in the line and waits there, as an older copy of the script does for a run put inside the Mac's line by hand.
+    OLDER_COPY = 'exec 8>> "$1"; lockf -s 8; printf "%s holds-memory\\n%s\\n%s\\n" "$$" "$2" "$3" > "$1"; echo waiting; cat'
+
+    def test_a_run_with_sizes_gives_up_its_turn_to_an_older_copys_run_that_waits_inside_the_macs_line(self):
+        self.reads(LINE_LIST)
+        self.env["PL_LINE_UNTIL"] = os.path.join(self.tmp.name, "memory-is-free")
+        front = self.start("run", TASK, *self.SIZES, *self.PROGRAM)
+        self.wait_for_asks(1, front)
+        line = os.path.join(self.home, "Library", "Caches", "praiselineup", "task-simulators")
+        turn = next(name for name in os.listdir(line) if name.isdigit())
+        place = os.path.join(line, str(int(turn) + 1))
+        older = subprocess.Popen(["sh", "-c", self.OLDER_COPY, "sh", place, LAST_ID, f"PL-{LAST_ID} iPhone 18 Pro"], text=True,
+                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, start_new_session=True)
+        self.addCleanup(older.communicate)
+        self.addCleanup(self.stop, older)
+        self.assertEqual(older.stdout.readline(), "waiting\n")
+        until = time.monotonic() + 60
+        while os.path.exists(os.path.join(line, turn)):
+            self.assertLess(time.monotonic(), until, "the run with sizes kept its turn")
+            time.sleep(0.05)
+        older.communicate(timeout=60)
+        os.remove(place)
+        open(self.env["PL_LINE_UNTIL"], "w").close()
+        self.assertEqual(front.stdout.readline(), "started\n")
+        self.assert_ends(front)
+
+    # A command put inside the Mac's line by hand, against AGENTS.md, held that line's memory for as long as it waited for its simulator.
+
+    INSIDE = (("up",), ("run", "--no-udid", "--", "true"), ("run", *LineOfRuns.SIZES, "--no-udid", "--", "true"))
+
+    def inside(self, command, *options, task=TASK):
+        self.env["INFINITARY_LOAD_HOLD"] = HOLD
+        try:
+            return self.start(command, task, *options)
+        finally:
+            del self.env["INFINITARY_LOAD_HOLD"]
+
+    def assert_refused(self, run, why):
+        self.assertIn(f"refused to wait inside the Mac's line: {why}", run.stderr.readline())
+        self.assertEqual(run.wait(timeout=60), 75)
+        self.assertEqual(self.boots(), [])
+
+    def test_a_run_put_inside_the_macs_line_is_refused_behind_one_that_waits_for_its_memory(self):
         self.reads(booted(OPEN_UDID, BUSY_UDID))
         self.env["PL_LINE_UNTIL"] = os.path.join(self.tmp.name, "memory-is-free")
         front = self.start("run", TASK, *self.SIZES, *self.PROGRAM)
         self.assertIn("these are running", front.stderr.readline())
-        self.env["INFINITARY_LOAD_HOLD"] = HOLD
-        inside = self.start("run", LAST_ID, *self.PROGRAM)
-        self.assertIn("1 run is ahead", inside.stderr.readline())
         self.shuts_down(OPEN_UDID)
-        self.assertEqual(inside.stdout.readline(), "started\n")
-        self.assertEqual(self.boots(), [LAST_UDID])
-        self.assert_ends(inside)
+        self.wait_for_asks(1, front)
+        self.assert_refused(self.inside(*self.INSIDE[1], task=LAST_ID), "1 run is ahead")
         with open(self.env["PL_LINE_UNTIL"], "w"):
             pass
         self.assertEqual(front.stdout.readline(), "started\n")
+        self.assertEqual(self.boots(), [UDID])
         self.assert_ends(front)
+
+    def test_a_command_put_inside_the_macs_line_never_waits_there_for_a_place(self):
+        self.reads(booted(OPEN_UDID, BUSY_UDID))
+        for command in self.INSIDE:
+            with self.subTest(command=command):
+                self.assert_refused(self.inside(*command), "no run is ahead")
+
+    def test_a_run_put_inside_the_macs_line_does_not_wait_there_for_another_run_on_its_simulator(self):
+        self.reads(LINE_LIST)
+        other = self.start("run", TASK, *self.PROGRAM)
+        self.assertEqual(other.stdout.readline(), "started\n")
+        open(self.marks, "w").close()
+        for command in self.INSIDE[1:]:
+            with self.subTest(command=command):
+                self.assert_refused(self.inside(*command), f"another run is using {NAME}")
+        self.assert_ends(other)
+
+    def test_a_command_put_inside_the_macs_line_takes_a_place_that_is_free(self):
+        self.reads(booted(BUSY_UDID))
+        for command in self.INSIDE:
+            with self.subTest(command=command):
+                self.assert_ends(self.inside(*command))
+                self.run_command("down", "--task", TASK)
+        self.assertEqual(self.boots(), [UDID] * 3)
 
     def test_it_makes_room_only_once_the_macs_line_let_it_start(self):
         self.reads(booted(BUSY_UDID))

@@ -73,11 +73,7 @@ join_line() {
     exec 8>> "$line/$ticket"
     lockf -s 8
   fi
-  if [ -n "${INFINITARY_LOAD_HOLD:-}" ] && [ -z "$placed" ]; then
-    note_ticket "$$ holds-memory"
-  else
-    note_ticket "$$"
-  fi
+  note_ticket "$$"
   # An earlier command with this number may have ended at the front.
   [ "$(cat "$front" 2> /dev/null)" != "$ticket" ] || rm -f "$front"
   unlock

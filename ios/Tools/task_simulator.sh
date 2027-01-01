@@ -41,8 +41,8 @@
 # run removes the app before it starts the program (remove_app.sh): what an earlier run left of it, such as a stage mode Live Activity,
 # can make iOS open the app by itself in the place of a test's launch, without its arguments (issue #1297).
 # A run waits until any other run on its simulator has ended, as removing the app would end the one that run is testing. It holds
-# no place, turn or memory of the Mac's line meanwhile, unless it was put inside that line by hand. An up, and a run started inside a
-# run on the same simulator, do not wait: that run would wait for them in turn.
+# no place, turn or memory of the Mac's line meanwhile. An up, and a run started inside a run on the same simulator, do not wait: that
+# run would wait for them in turn.
 # A simulator a build or test run is using is never shut down or deleted. See AGENTS.md, "Simulators per task", and .claude/skills/ios-tests/SKILL.md.
 # A simulator a run left booted is waiting: a boot costs several cores for most of a minute, and a waiting one almost no
 # processor time. The next run or up of any task, or the full run's speed stage before it measures (expire), shuts it down once it
@@ -63,8 +63,8 @@
 # gives it back if another run took the place meanwhile, so no memory is held by a run that waits for a simulator. It keeps its
 # place in the line for simulators until its own has booted, as every other run does, also when it has to wait again: a later run
 # would otherwise take the free place each time this one turns to the Mac's line (keep_ticket).
-# A run or up for a task's second simulator, started inside a run that holds the Mac's line, never waits: that run's memory is held until
-# the command ends. It takes a place that is free, and is refused with exit 75 otherwise (refuse_second_in_macs_line).
+# A run or up inside the Mac's line, put there by hand or started by a run that holds it, never waits: that line's memory is held until
+# the command ends. It takes a place that is free, and is refused with exit 75 otherwise (refuse_in_macs_line).
 # Each xcodebuild that run's program starts counts its UI tests against the change's limit, is refused when they go over it, and stops
 # a hung test (ui_minutes.py); run refuses before it waits for a simulator when its program is that xcodebuild.
 # run and up also set the checkout's builds to stay inside it (build_in_checkout.sh), so they go when the checkout goes.
@@ -475,7 +475,7 @@ others_running() {
 # Prints $1 once, not at every look, while the command waits in the line. Every wait says so here first, so a command that must not wait
 # ends here.
 say_waiting() {
-  refuse_second_in_macs_line "$1"
+  refuse_in_macs_line "$1"
   [ "$1" = "$said" ] || echo "waiting in line: $1" >&2
   said=$1
 }
@@ -502,8 +502,8 @@ leave_line() {
 # The ticket's file names the command it is for: "<id> in-macs-line" while this one stands in the Mac's line, then the run that line
 # let in (take_over), and this one again when that run found no place (give_back). The keeper lets go when that command ends,
 # and the place is then kept like any stopped one's. It gives the place up while this one stands in the Mac's line and a command
-# behind it holds memory there, as a run put inside that line by hand does, or each could wait for the other for good. Six looks give
-# the Mac's line time to let this run in first.
+# behind it holds memory there, or each could wait for the other for good: a run put inside that line by hand, of a copy of this script in
+# an older checkout, which still waits there. Six looks give the Mac's line time to let this run in first.
 keep_ticket() {
   if [ -z "$ticket" ] || [ -n "$keeper" ]; then
     return 0
@@ -534,7 +534,7 @@ keep_ticket() {
   exec 8>&-
 }
 
-# Succeeds when a command that waits in the line already holds processors and memory in the Mac's line.
+# Succeeds when a command that waits in the line, of an older copy of this script, already holds processors and memory in the Mac's line.
 memory_held_in_line() {
   for waiting in "$line"/[0-9]*; do
     read -r id where < "$waiting" || continue

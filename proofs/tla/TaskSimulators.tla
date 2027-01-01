@@ -14,14 +14,15 @@
      another task waits in the line.
    - JoinsTheLine: a command whose simulator a run left booted joins the line, like any other, while a command of another task waits there.
    - WaitsWithATurn: a sized run whose simulator a run left booted stands in the Mac's line with a turn in this one, so that it does not
-     go behind a later command when that simulator is shut down meanwhile. A run put inside that line by hand can still take the turn (Yield).
+     go behind a later command when that simulator is shut down meanwhile. An older copy's run put inside that line by hand can still take
+     the turn (Yield).
    - SomeoneElseCan: when a command goes back in the line for that, a command of another task is in it that has no simulator and so takes
      the place: tasks never go on letting each other pass.
    - NoStandstill: while a place is free, the commands never all wait for each other.
    - OneRunAtATime: a run boots, readies and uses a simulator only while no other run does, as it first removes the app the other
      would be testing. An up does not wait for a run, nor a run for an up.
-   - NestedNeverWaits: a command for the task's second simulator, started inside a run that holds the Mac's memory, never waits for another
-     command: it goes on to its boot or is refused.
+   - NeverWaitsWithMemory: a command inside the Mac's line, put there by hand or started for the task's second simulator by a run that holds
+     its memory, never waits for another command: it goes on to its boot or is refused.
    - RunsItsProgram: a sized run ends only once its program has run or its boot was given up, and runs it once, however often it
      had to wait again.
 
@@ -32,8 +33,9 @@
    turns to that line and stays at the front of this one (keep_ticket); the run that line lets in takes the place, or gives the
    memory back when it is gone, and waits again where it stood. It says that the place is gone in a file ("gone"), which the
    command that joined the Mac's line reads once that run ended, as the run's status can be the program's own. A run put inside
-   the Mac's line by hand ("inside") holds that memory while it waits here, so a sized run ahead of it lets go of its turn
-   (Yield), the one way to lose it.
+   the Mac's line by hand ("inside") holds that memory until it ends, so it is refused where any other would wait (Refuse); with
+   Broken = "insideWaits" it waits like any other, as before. One of an older copy of the script ("older") still waits, so a sized run
+   ahead of it lets go of its turn (Yield), the one way to lose it.
    With Broken = "leaves" a sized run leaves this line when it turns to the Mac's line, as before it kept its turn, and with
    "noYield" it never lets go of it. With "oneFile" the sized runs for one simulator share the file, as before each had its own.
    With Broken = "appCount" an app counts only its own simulators, and with "appLine" each app has a line of its own, as before
@@ -57,7 +59,8 @@
    With Broken = "stopLoses" a stopped command's next run joins the end of the line, as before; with "noTurn" one that comes back does not wait
    for the turn, and with "keepsTurn" the command at the front never steps back for it.
    Not modelled: a command stopped while its simulator boots, how long a ticket is kept, and that one whose simulator was booted meanwhile
-   leaves its ticket for its task's next wait (here it is gone). Nor a run started inside a run on the same simulator, which does not wait,
+   leaves its ticket for its task's next wait (here it is gone). Nor a run started inside a run on the same simulator, which does not wait, a
+   sized run put inside the Mac's line by hand, which is refused like any other there,
    how an app's copy knows the other app's simulators, programs run outside the script, sweep, and how long the script waits before it yields
    or shuts down what only waits. Nor deleted simulators: the script deletes only one it could shut down, and the next run makes it again.
    Run it with python3 ios/Tools/check_specs.py TaskSimulators. *)
@@ -111,7 +114,7 @@ InLine(c) == \E i \in 1..Len(line) : line[i] = c
 Live(c) == InLine(c) /\ c \notin away
 Without(q, c) == SelectSeq(q, LAMBDA d : d # c)
 Outer(c) == kind[c] = "sized" /\ inner[c] = "no"
-HoldsMemory(c) == inner[c] # "no" \/ (kind[c] = "inside" /\ pc[c] # "start")
+HoldsMemory(c) == inner[c] # "no" \/ (kind[c] \in {"inside", "older"} /\ pc[c] # "start")
 \* Another run uses c's simulator.
 OtherRun(c) ==
   /\ Broken # "together" /\ kind[c] # "up"
@@ -124,9 +127,10 @@ AnotherWaits(c) == \E i \in 1..Len(line) : Live(line[i]) /\ ~SameTask(TaskOf[lin
 OneIsEnough(c) == HasAnother(c) /\ AnotherWaits(c)
 \* d is the run that c was started in.
 StartedIn(c, d) ==
-  /\ kind[d] \in {"sized", "inside"} /\ pc[d] = "running"
+  /\ kind[d] \in {"sized", "inside", "older"} /\ pc[d] = "running"
   /\ TaskOf[d] # TaskOf[c] /\ SameTask(TaskOf[d], TaskOf[c])
-Refused(c) == kind[c] = "nested" /\ Broken # "nestedWaits"
+\* c ends where any other command would wait.
+Refused(c) == (kind[c] = "nested" /\ Broken # "nestedWaits") \/ (kind[c] = "inside" /\ Broken # "insideWaits")
 MemoryFree == \A c \in Commands : ~HoldsMemory(c)
 SameApp(t, u) == AppOf[t] = AppOf[u]
 \* The file of c's own that says so.
@@ -136,6 +140,7 @@ AtFront(c) == Head(SelectSeq(line, LAMBDA d : Broken # "appLine" \/ SameApp(Task
 Stopping == MayStop # {}
 LiveAhead(c) == \E i, j \in 1..Len(line) : i < j /\ line[j] = c /\ Live(line[i])
 TurnFree(c) == turn \in {"none", c} \/ ~Live(turn) \/ Broken = "noTurn"
+Behind(c) == IF InLine(c) THEN LiveAhead(c) \/ ~TurnFree(c) ELSE \E d \in Commands : Live(d)
 \* c looks for a place now.
 Looks(c) == IF Stopping THEN pc[c] = "turn" ELSE pc[c] = "look" /\ AtFront(c)
 \* c goes on to its boot without asking again who is ahead, unless it finds no place.
@@ -144,7 +149,7 @@ OthersCounted(t) == {u \in Running \ {t} : Broken # "appCount" \/ SameApp(u, t)}
 
 Start(c) ==
   /\ pc[c] = "start"
-  /\ \E k \in Kinds : (k = "inside" => MemoryFree) /\ (k = "nested" => \E d \in Commands : StartedIn(c, d)) /\ kind' = [kind EXCEPT ![c] = k]
+  /\ \E k \in Kinds : (k \in {"inside", "older"} => MemoryFree) /\ (k = "nested" => \E d \in Commands : StartedIn(c, d)) /\ kind' = [kind EXCEPT ![c] = k]
   /\ pc' = [pc EXCEPT ![c] = "place"]
   /\ seen' = [seen EXCEPT ![c] = FALSE]
   /\ UNCHANGED <<on, idle, old, mark, pinned, line, came, inner, gone>>
@@ -182,7 +187,7 @@ GiveBack(c) ==
        ELSE UNCHANGED <<line, came>>
   /\ UNCHANGED <<on, idle, seen>>
 
-\* c would have to wait, and the run it was started in holds the Mac's memory meanwhile: it ends with nothing started.
+\* c would have to wait, and the Mac's memory would stay taken meanwhile: it ends with nothing started.
 Refuse(c) ==
   /\ pc' = [pc EXCEPT ![c] = "start"]
   /\ line' = Without(line, c)
@@ -215,8 +220,8 @@ Place(c) ==
             /\ UNCHANGED <<on, idle, inner, turn, late>>
        ELSE IF inner[c] = "none" /\ \E d \in Commands : Live(d)
          THEN GiveBack(c) /\ UNCHANGED stops
-       ELSE IF Refused(c) /\ \E d \in Commands \ {c} : Live(d)
-         THEN Refuse(c) /\ UNCHANGED stops
+       ELSE IF Refused(c) /\ Behind(c)
+         THEN Refuse(c) /\ away' = away \ {c} /\ UNCHANGED <<turn, late>>
          ELSE /\ line' = IF InLine(c) THEN line ELSE Append(line, c)
               /\ came' = IF \E i \in 1..Len(came) : came[i] = c THEN came ELSE Append(came, c)
               /\ inner' = [inner EXCEPT ![c] = IF @ = "none" THEN "own" ELSE @]
@@ -241,6 +246,12 @@ GiveTurn(c) ==
   /\ pc[c] = "look" /\ turn = c /\ LiveAhead(c)
   /\ turn' = "none"
   /\ UNCHANGED <<on, idle, old, mark, pinned, pc, kind, seen, line, came, inner, gone, away, late>>
+
+\* A stopped command came back ahead of c before c took its turn.
+RefuseBehind(c) ==
+  /\ pc[c] = "look" /\ Refused(c) /\ Behind(c)
+  /\ Refuse(c)
+  /\ UNCHANGED <<old, mark, pinned, kind, turn, away, late>>
 
 \* A time limit or a kill ends the command while it waits, here or in the Mac's line.
 Stop(c) ==
@@ -314,7 +325,7 @@ Admit(c) ==
 Yield(c) ==
   /\ Broken # "noYield"
   /\ pc[c] = "heavy" /\ InLine(c)
-  /\ \E d \in Commands : Live(d) /\ kind[d] = "inside"
+  /\ \E d \in Commands : Live(d) /\ kind[d] = "older"
   /\ line' = Without(line, c)
   /\ came' = Without(came, c)
   /\ UNCHANGED <<on, idle, old, mark, pinned, pc, kind, seen, inner, gone>>
@@ -416,7 +427,7 @@ GiveMemory(t) ==
 
 \* The next step of a command that has started.
 Step(c) ==
-  \/ Place(c) \/ TakeTurn(c) \/ GiveTurn(c) \/ Look(c)
+  \/ Place(c) \/ TakeTurn(c) \/ GiveTurn(c) \/ RefuseBehind(c) \/ Look(c)
   \/ /\ UNCHANGED stops
      /\ \/ Admit(c) \/ WaitAgain(c) \/ RunEnded(c) \/ Yield(c) \/ Claim(c) \/ Boot(c) \/ GiveUp(c) \/ BootLeaves(c) \/ Answer(c) \/ Finish(c)
 
@@ -457,7 +468,7 @@ OneRunAtATime ==
   \A c, d \in Commands : c # d /\ TaskOf[c] = TaskOf[d] /\ kind[c] # "up" /\ kind[d] # "up" =>
     ~(pc[c] \in {"boot", "running"} /\ pc[d] \in {"boot", "running"})
 
-NestedNeverWaits == \A c \in Commands : kind[c] = "nested" /\ pc[c] # "start" => ENABLED Step(c)
+NeverWaitsWithMemory == \A c \in Commands : kind[c] \in {"inside", "nested"} /\ pc[c] \notin {"start", "running"} => ENABLED Step(c)
 
 RunsItsProgram == \A c \in Commands : pc[c] \notin {"never ran", "runs twice"}
 
