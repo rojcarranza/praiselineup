@@ -314,7 +314,11 @@ struct PersonDTO: Codable, Hashable {
     var deletedAt: Date?
 }
 
-struct PersonBody: Encodable { var displayName: String }
+/// `clientID` names one add, so a repeat of it is the same person; a rename sends none, and an older server ignores it.
+struct PersonBody: Encodable {
+    var displayName: String
+    var clientID: UUID?
+}
 struct LinkPersonBody: Encodable { var userID: UUID }
 
 struct RolesBody: Encodable { var roles: [RoleAssignmentDTO] }

@@ -82,9 +82,10 @@ package struct Row {
     }
 }
 
-/// Someone who serves without the app; `member` once a leader linked them to one.
+/// Someone who serves without the app; `member` once a leader linked them to one. `added` is the name they were added under, and `key` what
+/// the phone sent with that add.
 package struct Guest {
-    package let id: String
+    package let id: String, key: String?, added: String
     package var name: String, member: String? = nil, gone = false, changed: Int
 }
 

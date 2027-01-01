@@ -40,6 +40,8 @@ A switches ; A opens song 1 ; A loses-sign-in ; A signs in anna ; A renames song
 B switches ; owner blocks hope ; B misses date 1 ; B light => kept
 A full ; anna marks away 2 ; A marks away 1 ; A light => kept
 A loses the answer ; A adds person ; A adds person again => kept
+A loses the answer ; A adds person ; B full ; B renames person 1 ; A adds person again => kept
+A loses the answer ; A adds person ; B full ; B links person 1 dana ; A adds person again => kept
 A leaves held ; A full ; A joins grace ; A hears of leaving => kept
 A leads date 1 ; A stops leading ; A light held saving ; A leads date 1 ; A hears nothing ; A light => PL-399
 server knows runs ; A leads date 1 ; A stops leading ; A light held saving ; A leads date 1 ; A hears nothing ; A light => kept
