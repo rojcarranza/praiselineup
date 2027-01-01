@@ -199,15 +199,19 @@ extension FirstRunUITests {
     }
 }
 
-/// An HTTP listener on this machine's loopback address that keeps every request body and answers 200, standing in for TelemetryDeck's intake.
+/// An HTTP listener on this machine's loopback address that keeps every request body and answers 200, standing in for TelemetryDeck's intake
+/// or, given the words of its answer, for a server with that one answer.
 /// The simulator shares the Mac's network, so the app reaches the test runner's port.
 final class SignalListener: @unchecked Sendable {
     private let listener: NWListener
     private let lock = NSLock()
     private var received: [String] = []
     private(set) var address = ""
+    /// The body of every answer.
+    private let answer: Data
 
-    init() throws {
+    init(answer: String = "") throws {
+        self.answer = Data(answer.utf8)
         // Bound to the loopback address only, so no other device on the Mac's network can reach it.
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
@@ -244,7 +248,7 @@ final class SignalListener: @unchecked Sendable {
                 if body.count >= length {
                     lock.withLock { received.append(String(decoding: body.prefix(length), as: UTF8.self)) }
                     connection.send(
-                        content: Data("HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8),
+                        content: Data("HTTP/1.1 200 OK\r\nContent-Length: \(answer.count)\r\nConnection: close\r\n\r\n".utf8) + answer,
                         completion: .contentProcessed { _ in connection.cancel() })
                     return
                 }

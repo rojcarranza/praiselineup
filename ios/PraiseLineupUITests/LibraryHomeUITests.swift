@@ -97,6 +97,23 @@ final class LibraryHomeUITests: UITestCase {
         app.terminate()
     }
 
+    /// Intent (issue #1703): holding a song and choosing Delete song asks from that song's row, and only that song goes.
+    func testDeletingASongAsksFromItsRow() {
+        let app = launch(state: "justMe=1,own=2")
+        let song = app.buttons["song-own-1"]
+        XCTAssertTrue(song.appears(within: 15), "Mine lists the person's songs")
+        song.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Delete song"].appears(within: 5), "a long press on the song did not offer Delete song")
+        app.buttons["Delete song"].tap()
+        let confirm = app.buttons["remove-song-confirm"].firstMatch
+        XCTAssertTrue(confirm.appears(within: 5), "Delete song did not ask first")
+        app.assertQuestion(pointsAt: song, "a song in Library")
+        confirm.tap()
+        XCTAssertTrue(song.waitForNonExistence(timeout: 5), "the song is still listed")
+        XCTAssertTrue(app.buttons["song-own-2"].exists, "another song went with it")
+        app.terminate()
+    }
+
     /// Intent (issue #1083): on an iPad, a tap on the search of a library opened from Library's home gives that search the keys.
     func testALibraryOpenedFromTheHomeTakesTypingInItsSearchOnAnIPad() throws {
         try XCTSkipIf(!isPad, "the title that once took this tap is the iPad's")

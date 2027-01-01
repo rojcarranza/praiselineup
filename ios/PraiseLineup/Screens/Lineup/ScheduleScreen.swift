@@ -23,7 +23,6 @@ struct ScheduleList: View {
     @Environment(Store.self) private var store
     @Environment(\.openLineupPage) private var openLineupPage
     @State private var editing: GroupDate?
-    @State private var removing: GroupDate?
     @State private var cantMakeIt: GroupDate?
     @State private var planning = false
     @State private var markingAway = false
@@ -98,10 +97,10 @@ struct ScheduleList: View {
                                 }
                                 if openIDs.contains(service.id) {
                                     ServiceCard(
-                                        service: service, onEdit: { editing = service }, onRemove: { removing = service },
-                                        onCantMakeIt: { cantMakeIt = service }, onFold: toggle, onOpen: { open(.date(service.id)) })
+                                        service: service, onEdit: { editing = service }, onCantMakeIt: { cantMakeIt = service }, onFold: toggle,
+                                        onOpen: { open(.date(service.id)) })
                                 } else {
-                                    ServiceRow(service: service, onOpen: toggle, onEdit: { editing = service }, onRemove: { removing = service })
+                                    ServiceRow(service: service, onOpen: toggle, onEdit: { editing = service })
                                 }
                             }
                         }
@@ -143,7 +142,6 @@ struct ScheduleList: View {
                 close()
             }
         }
-        .removeServiceDialog(service: $removing)
         .alert("Can't make it?", isPresented: Binding(get: { cantMakeIt != nil }, set: { if !$0 { cantMakeIt = nil } }), presenting: cantMakeIt) { service in
             let leader = store.leaderToTell(about: service)
             if !store.isSynced {
@@ -218,7 +216,6 @@ private struct ServiceRow: View {
     let service: GroupDate
     var onOpen: () -> Void
     var onEdit: () -> Void
-    var onRemove: () -> Void
     @Environment(Store.self) private var store
 
     var body: some View {
@@ -249,12 +246,7 @@ private struct ServiceRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(PLPressStyle(dims: false))
-        .contextMenu {
-            if store.isLeader {
-                Button(store.words.editMenuItem, systemImage: "pencil", action: onEdit)
-                Button(store.words.removeMenuItem(service.kind), systemImage: "trash", role: .destructive, action: onRemove)
-            }
-        }
+        .modifier(DateMenu(service: service, onEdit: onEdit))
         .accessibilityLabel(
             [
                 service.longDate, service.time,
@@ -274,7 +266,6 @@ private struct ServiceRow: View {
 private struct ServiceCard: View {
     let service: GroupDate
     var onEdit: () -> Void
-    var onRemove: () -> Void
     var onCantMakeIt: () -> Void
     /// Folds the date back to its one line.
     var onFold: () -> Void
@@ -366,14 +357,28 @@ private struct ServiceCard: View {
             }
         }
         .overlay { if mine { RoundedRectangle(cornerRadius: PLRadius.card, style: .continuous).strokeBorder(PLColor.accent, lineWidth: 1.5) } }
-        .contextMenu {
-            if store.isLeader {
-                Button(store.words.editMenuItem, systemImage: "pencil", action: onEdit)
-                Button(store.words.removeMenuItem(service.kind), systemImage: "trash", role: .destructive, action: onRemove)
-            }
-        }
+        .modifier(DateMenu(service: service, onEdit: onEdit))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("service-\(service.id)")
+    }
+}
+
+/// What holding a date on the Schedule offers a leader. The date holds the question itself, so it opens from the date that was held.
+private struct DateMenu: ViewModifier {
+    let service: GroupDate
+    var onEdit: () -> Void
+    @Environment(Store.self) private var store
+    @State private var removing: GroupDate?
+
+    func body(content: Content) -> some View {
+        content
+            .contextMenu {
+                if store.isLeader {
+                    Button(store.words.editMenuItem, systemImage: "pencil", action: onEdit)
+                    Button(store.words.removeMenuItem(service.kind), systemImage: "trash", role: .destructive) { removing = service }
+                }
+            }
+            .removeServiceDialog(service: $removing)
     }
 }
 
@@ -494,7 +499,9 @@ struct AssignSheet: View {
                 AddRoleRow(group: group)
                 if onRemove != nil {
                     PLButton(title: store.words.removeThis(service.kind), variant: .destructive, icon: "trash", full: true) { confirmingRemove = service }
-                        .accessibilityIdentifier("remove-service").padding(.top, PLSpace.s4)
+                        .accessibilityIdentifier("remove-service")
+                        .removeServiceDialog(service: $confirmingRemove) { _ in group.save(in: store) { onRemove?() } }
+                        .padding(.top, PLSpace.s4)
                 }
                 if captionScrolls { caption }
             }
@@ -506,7 +513,6 @@ struct AssignSheet: View {
                 if !captionScrolls { caption }
             }
         }
-        .removeServiceDialog(service: $confirmingRemove) { _ in group.save(in: store) { onRemove?() } }
     }
 
     private var caption: some View {
@@ -630,7 +636,8 @@ struct PartsPicker: View {
 }
 
 extension View {
-    /// The one confirmation before a date is removed. Removing deletes its setlist and who plays for good, so there is no undo.
+    /// The one confirmation before a date is removed, attached to the button or date that asks it, which it then points at.
+    /// Removing deletes its setlist and who plays for good, so there is no undo.
     func removeServiceDialog(service: Binding<GroupDate?>, onRemove: ((GroupDate) -> Void)? = nil) -> some View {
         modifier(RemoveServiceDialog(service: service, onRemove: onRemove))
     }

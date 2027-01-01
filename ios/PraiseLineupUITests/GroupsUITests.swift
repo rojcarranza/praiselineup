@@ -171,11 +171,12 @@ final class GroupsUITests: UITestCase {
         rows.element(boundBy: 0).tap()
         XCTAssertTrue(app.staticTexts["Passed"].appears(within: 5))
         let remove = app.buttons["remove-service"]
-        if !remove.exists { app.swipeUp() }
         XCTAssertTrue(remove.appears(within: 3), "a leader sees Remove on a passed date")
+        app.reveal(remove)
         shoot("remove-button")
         remove.tap()
         XCTAssertTrue(app.buttons["Remove for good"].appears(within: 5))
+        app.assertQuestion(pointsAt: remove, "a date's own page")
         app.buttons["Remove for good"].tap()
         XCTAssertTrue(app.staticTexts["Earlier"].appears(within: 8), "the page closed back to the list")
         XCTAssertTrue(app.buttons[id].waitForNonExistence(timeout: 5), "the removed date is still under Earlier")

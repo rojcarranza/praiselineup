@@ -110,18 +110,10 @@ struct CalendarLinkSection: View {
                     .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("share-calendar-link")
                 }
                 if isAdmin {
-                    Button {
-                        confirming = Confirm(change: .renew, group: FormGroup(store))
-                    } label: {
-                        PLListRow(title: "Make a new link", subtitle: "The old link stops working", accessory: .chevron)
-                    }
-                    .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("renew-calendar-link").disabled(link.isChanging)
-                    Button {
-                        confirming = Confirm(change: .turnOff, group: FormGroup(store))
-                    } label: {
-                        PLListRow(title: "Turn off the link", accessory: .chevron)
-                    }
-                    .buttonStyle(PLRowPressStyle()).accessibilityIdentifier("turn-off-calendar-link").disabled(link.isChanging)
+                    asking(.renew) { PLListRow(title: "Make a new link", subtitle: "The old link stops working", accessory: .chevron) }
+                        .accessibilityIdentifier("renew-calendar-link")
+                    asking(.turnOff) { PLListRow(title: "Turn off the link", accessory: .chevron) }
+                        .accessibilityIdentifier("turn-off-calendar-link")
                 }
             case .absent where isAdmin:
                 Button {
@@ -148,18 +140,28 @@ struct CalendarLinkSection: View {
             confirming = nil
             send(.opened(churchID))
         }
+    }
+
+    /// A row that asks before it sends its change. The question is attached to the row, so it opens from it.
+    private func asking(_ change: CongregationLink.Change, @ViewBuilder label: () -> some View) -> some View {
+        Button {
+            confirming = Confirm(change: change, group: FormGroup(store))
+        } label: {
+            label()
+        }
+        .buttonStyle(PLRowPressStyle()).disabled(link.isChanging)
         .confirmationDialog(
-            confirming?.change == .turnOff ? "Turn off the calendar link?" : "Make a new calendar link?",
-            isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
+            change == .turnOff ? "Turn off the calendar link?" : "Make a new calendar link?",
+            isPresented: Binding(get: { confirming?.change == change }, set: { if !$0 { confirming = nil } }),
             titleVisibility: .visible, presenting: confirming
         ) { asked in
-            Button(asked.change == .turnOff ? "Turn off" : "Make a new link", role: .destructive) {
-                asked.group.save(in: store) { send(.changeTapped(asked.change)) }
+            Button(change == .turnOff ? "Turn off" : "Make a new link", role: .destructive) {
+                asked.group.save(in: store) { send(.changeTapped(change)) }
             }
             Button("Cancel", role: .cancel) {}
-        } message: { asked in
+        } message: { _ in
             Text(
-                asked.change == .turnOff
+                change == .turnOff
                     ? "Calendars that added the link stop updating. You can turn it on again later."
                     : "Calendars that added the old link stop updating. Share the new one.")
         }

@@ -39,12 +39,6 @@ final class SameNameUITests: UITestCase {
         app.buttons.matching(NSPredicate(format: "identifier == %@ AND label == 'More'", post)).firstMatch
     }
 
-    /// Closes a post's menu, a popover, by a tap outside it, as a finger would.
-    private func closeMenu(in app: XCUIApplication, showing button: String) {
-        app.otherElements.matching(identifier: "PopoverDismissRegion").allElementsBoundByIndex.first(where: \.isHittable)?.tap()
-        XCTAssertTrue(app.buttons[button].waitForNonExistence(timeout: 3), "the menu closed")
-    }
-
     private func members(in app: XCUIApplication) {
         app.buttons["Members"].tap()
         XCTAssertTrue(app.staticTexts["3 members"].appears(within: 3))
@@ -60,15 +54,17 @@ final class SameNameUITests: UITestCase {
         XCTAssertTrue(app.buttons["Block Member"].appears(within: 3), "the other Member's post offers Block")
         XCTAssertTrue(app.buttons["Report post"].exists)
         XCTAssertFalse(app.buttons["Delete my post"].exists, "and is not mine to delete")
+        app.assertQuestion(pointsAt: theirs, "a teammate's post")
         shoot("feed-their-menu")
-        closeMenu(in: app, showing: "Block Member")
+        app.closeQuestion()
 
         let mine = menu(of: myPost, in: app)
         XCTAssertTrue(mine.appears(within: 3))
         mine.tap()
         XCTAssertTrue(app.buttons["Delete my post"].appears(within: 3), "my own post is mine to delete")
         XCTAssertFalse(app.buttons["Block Member"].exists, "and offers no block of myself")
-        closeMenu(in: app, showing: "Delete my post")
+        app.assertQuestion(pointsAt: mine, "my own post")
+        app.closeQuestion()
 
         app.buttons["Schedule"].tap()
         let parts = app.descendants(matching: .any)

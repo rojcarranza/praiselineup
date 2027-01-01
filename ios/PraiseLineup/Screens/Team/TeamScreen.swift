@@ -18,7 +18,6 @@ struct TeamScreen: View {
     @State private var composing = false
     @State private var startingGroup = false
     @State private var requesting = false
-    @State private var menuPost: Post?
     @State private var confirming: PostConfirm?
     /// Set by a tapped report push: Members scrolls to the review list once it is on screen and the list is there.
     @State private var reviewList = ReviewListRequest.idle
@@ -37,10 +36,6 @@ struct TeamScreen: View {
                 RequestSongSheet(onDone: $0)
             }
             .startGroupSheet(isPresented: $startingGroup, onGroups: openFirstRun)
-            .confirmationDialog("Post by \(menuPost.map(store.authorName(of:)) ?? "")", isPresented: menuShown, titleVisibility: .visible, presenting: menuPost)
-        { post in
-            PostMenu(post: post, confirming: $confirming)
-        }
             .alert(item: $confirming) { $0.alert(store: store) }
             // A Getting started step asked for Members.
             .onChange(of: store.pendingMembers, initial: true) { _, asked in
@@ -65,7 +60,7 @@ struct TeamScreen: View {
                     PLSegmentedControl(options: TeamSegment.allCases.map { PLOption(value: $0, label: $0.rawValue) }, selection: $segment)
                         .padding(.bottom, PLSpace.s3)
                     switch segment {
-                    case .feed: FeedList(onRequest: { requesting = true }) { menuPost = $0 }
+                    case .feed: FeedList(onRequest: { requesting = true }, confirming: $confirming)
                     case .schedule: ScheduleList()
                     case .members: MembersSegment()
                     }
@@ -107,10 +102,6 @@ struct TeamScreen: View {
             .sharedBackgroundVisibility(.hidden)  // the design's plain tinted circle, not a circle inside the bar's glass
         }
     }
-
-    private var menuShown: Binding<Bool> {
-        Binding(get: { menuPost != nil }, set: { if !$0 { menuPost = nil } })
-    }
 }
 
 /// A tapped "A post was reported" push asks Members to scroll to the review list. The ask waits until Members shows and the list is there,
@@ -137,7 +128,7 @@ enum ReviewListRequest: Equatable {
 private struct FeedList: View {
     @Environment(Store.self) private var store
     let onRequest: () -> Void
-    let onMenu: (Post) -> Void
+    @Binding var confirming: PostConfirm?
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { _ in
@@ -152,7 +143,7 @@ private struct FeedList: View {
                     PLCard(variant: .tint) { Text(store.words.emptyFeed).plText(.body) }
                 }
                 ForEach(posts) { post in
-                    PostRow(post: post, now: PLClock.now, onMenu: onMenu)
+                    PostRow(post: post, now: PLClock.now, confirming: $confirming)
                 }
                 if let verse = store.words.feedVerse, !store.isJustMe {
                     Text(verse).font(PLFont.display(16, italic: true, relativeTo: .callout)).foregroundStyle(PLColor.textSecondary)
@@ -168,15 +159,21 @@ private struct PostRow: View {
     @Environment(Store.self) private var store
     let post: Post
     let now: Date
-    let onMenu: (Post) -> Void
+    @Binding var confirming: PostConfirm?
+    @State private var choosing = false
 
     var body: some View {
         VStack(spacing: PLSpace.s3) {
             PLPostCard(
                 kind: post.kind.cardKind, kindLabel: store.words.title(of: post.kind), author: store.authorName(of: post), authorID: post.by.account,
                 role: store.role(of: post.by), time: post.timeLabel(now: now),
-                body_: post.body, verse: post.verse, pinned: post.pinned, onMenu: { onMenu(post) }
-            )
+                body_: post.body, verse: post.verse, pinned: post.pinned
+            ) {
+                PLPostMoreButton { choosing = true }
+                    .confirmationDialog("Post by \(store.authorName(of: post))", isPresented: $choosing, titleVisibility: .visible) {
+                        PostMenu(post: post, confirming: $confirming)
+                    }
+            }
             .accessibilityIdentifier("post-\(post.id)")
             if post.deliveryState.refusal != nil { refused }
         }

@@ -352,11 +352,13 @@ struct FeedGallery: View {
             label("PostCard")
             PLPostCard(
                 kind: .announcement, author: "Anna Visser", role: "Leader", time: "2 h ago", title: "Rehearsal moved to Thursday",
-                body_: "We meet at 19:30 in the hall. Bring your charts.", pinned: true, onMenu: {})
+                body_: "We meet at 19:30 in the hall. Bring your charts.", pinned: true
+            ) { PLPostMoreButton() }
             PLPostCard(
                 kind: .post, author: "Ruth Bakker", role: "Vocals", time: "Yesterday", title: "Morning light", body_: "Sing to the Lord a new song.",
-                verse: "“Let everything that has breath praise the Lord.” Psalm 150:6")
-            PLPostCard(kind: .post, author: "Daniel Mensah", role: "Drums", time: "Mon", body_: "Please pray for my dad's surgery on Friday.")
+                verse: "“Let everything that has breath praise the Lord.” Psalm 150:6"
+            ) {}
+            PLPostCard(kind: .post, author: "Daniel Mensah", role: "Drums", time: "Mon", body_: "Please pray for my dad's surgery on Friday.") {}
         }
     }
 }
