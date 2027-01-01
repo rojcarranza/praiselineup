@@ -173,7 +173,7 @@ class Case(unittest.TestCase):
         app = self.folder / name / "proofs/cases/app"
         app.mkdir(parents=True)
         (self.folder / name / "ios/Packages").mkdir(parents=True)
-        for script in ("build.sh", "folder.py", "mirror.py"):
+        for script in ("build.sh", "folder.py", "mirror.py", "settings-in-memory.sh"):
             shutil.copy(HERE / script, app / script)
         (app / "main.swift").write_text(source)
         return app

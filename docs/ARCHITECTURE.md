@@ -361,6 +361,7 @@ These files are plain ones the check writes itself, so it does not reach what ot
 `proofs/cases/app/` builds the app's own files for the Mac once, through links, and each rule that needs them adds a program of its own there.
 A file the linked folders gain is built with them, so a new type it takes from a screen needs a stand-in in `proofs/cases/app/Sources/PraiseLineup/StandIns.swift`.
 `proofs/cases/app/build.sh` builds it, and in Claude Code's sandbox on a Mac it builds without Swift's own sandbox, since macOS starts none inside another.
+The command it prints starts the program through `proofs/cases/app/settings-in-memory.sh`, which keeps it from macOS's settings agent and from `~/Library/Preferences`, so what a pretend phone saves stays in the program's memory and leaves no file on the person's Mac; `ios/Tools/package_tests.py` starts the packages' tests through it as well.
 That sandbox also has to let commands write to the temporary folder macOS gives each person, which Swift's build and the app's saves use there; until it does, the check says so and names the folder ([SETUP-FROM-ZERO.md](SETUP-FROM-ZERO.md), section 5).
 The push check judges each commit in a new checkout, so `proofs/cases/app/build.sh` copies the sources by content into a folder kept on the computer and builds there, and Swift rebuilds only what changed.
 One build makes every program, and while the copy holds what was built, a later script takes its program without asking Swift, which would make it wait its turn.

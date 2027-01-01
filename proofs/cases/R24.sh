@@ -10,7 +10,7 @@ trap 'rm -rf "$work"' EXIT
 mkdir "$work/bin"
 program=$(sh "$here/build.sh" R24Replay "$work/bin")
 
-# The app's code reads its settings and folders from the home folder, so each run gets an empty one.
+# The app's code finds its folders from the home folder, so each run gets an empty one.
 for part in 0 1 2 3 4 5 6 7; do
   mkdir "$work/home$part"
   CFFIXED_USER_HOME="$work/home$part" "$program" "$part" 8 "$work/home$part" >"$work/out$part" 2>&1 || echo "a run stopped early" >>"$work/out$part" &
