@@ -205,6 +205,9 @@ final class OwnFacts {
                 // With no group open, the settings of a Songbook song wait for one.
                 if place.thing != .songbook, phone.open == nil { continue }
                 if let g = values.group, server.groups[g].member(phone.person) == nil { continue }
+                // What was made of a new song waits with it while the phone marks the song Not sent. Whether the server was right to refuse the song is
+                // held by the facts of songs.
+                if let g = values.group, phone.rows(of: g)?.sync?.refusedSongs[place.song] != nil { continue }
                 if values.values.last! == nil, !holdsNote(place, of: values) { continue }
                 let value = values.values.last!.map { "\($0.base)" } ?? "nothing"
                 return Broken(
