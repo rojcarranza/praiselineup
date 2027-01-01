@@ -506,6 +506,7 @@ What to build:
   Fix only if stage mode stays hidden.
   Settled (issue #1689): it stayed hidden while an alert or a page's own sheet was still opening, and on an iPad also over a page's own sheet that was open.
   A start now waits until nothing is on its way, and closes a page's own sheet first.
+  Since issue #1722 it also waits for a share sheet that iOS has not shown yet, and the app looks after the start whether the set is on the screen.
 - stage-request-stale: turn the Stage Focus on with the app in the background, turn it off, open the app.
   Fix only if it opens in stage mode.
   This needs a device or a simulator that can set a Focus; report the gap if neither can.

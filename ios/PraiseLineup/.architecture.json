@@ -303,7 +303,7 @@
       "moves": [
         { "from": "closed", "to": "playing", "why": "Start stage mode resolves to songs", "by": "Stage mode" },
         { "from": "playing", "to": "playing", "why": "the lineup changes and the run follows it", "by": "Stage mode" },
-        { "from": "playing", "to": "closed", "why": "the person holds to exit", "by": "Stage mode" }
+        { "from": "playing", "to": "closed", "why": "the person holds to exit, or iOS never shows the set's page", "by": "Stage mode" }
       ]
     },
     {
