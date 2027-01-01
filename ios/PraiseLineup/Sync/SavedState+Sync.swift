@@ -340,6 +340,10 @@ extension SavedState {
         return true
     }
 
+    /// Whether the dates are read before the question about a teammate's copy. They take a corrected key name on it, so the ones that already have
+    /// it have to be known first. And they decide whether an archived copy was removed: one this phone has not read may play it, or have let it go.
+    func asksOnceDatesAreRead(_ theirs: SongDTO) -> Bool { theirs.archived || movesKeyName(theirs) }
+
     /// My edit and the server's newer copy, side by side. The server's copy is in the library now; both are kept as revisions.
     mutating func recordConflict(mine sent: Song, theirs: SongDTO) {
         // "Your version" is the song as the phone holds it now, which may be newer than the refused save. A save queued behind that one
@@ -348,8 +352,7 @@ extension SavedState {
         sync?.move(.discard { $0 == .song(sent.id) })
         let conflict = SongConflict(
             mine: mine, theirs: song(from: theirs, keeping: mine), theirsVersion: theirs.version, myChords: prefs[mine.id]?.chords ?? MyChords())
-        sync?.record(conflict)
-        keepBoth(conflict)
+        ask(conflict)
         let move = readKeyName(of: conflict.theirs, over: mine)
         if let i = customSongs.firstIndex(where: { $0.id == mine.id }) { customSongs[i] = conflict.theirs }
         sync?.songHeard(mine.id, version: theirs.version)
@@ -367,15 +370,16 @@ extension SavedState {
         // A removed song's version is never sent: Bring mine back makes a new song.
         let conflict = SongConflict(
             mine: mine, theirs: theirs ?? opening.song, theirsVersion: version ?? opening.version ?? 0, myChords: opening.chords)
-        sync?.record(conflict)
-        keepBoth(conflict)
-        // The pull that brought a teammate's removal found no question up to tell (`applyChanges`).
-        if theirs == nil || (theirs?.archived == true && mine.archived != true && !isUsed(mine.id)) { sync?.songDeleted(mine.id) }
+        ask(conflict, gone: theirs == nil)
         return true
     }
 
-    /// Both charts of a question go into the song's saved versions, so whichever is not picked stays in Versions.
-    private mutating func keepBoth(_ conflict: SongConflict) {
+    /// Puts the question up. Over a song that is `gone`, or that a teammate archived while no date plays it, it says so from the start: the
+    /// pull that brings the removal may have come already, and it found no question to tell (`applyChanges`).
+    /// Both charts go into the song's saved versions, so whichever is not picked stays in Versions.
+    private mutating func ask(_ conflict: SongConflict, gone: Bool = false) {
+        sync?.record(conflict)
+        if gone || (conflict.theirs.archived == true && conflict.mine.archived != true && !isUsed(conflict.id)) { sync?.songDeleted(conflict.id) }
         var all = revisions ?? [:]
         var list = all[conflict.id] ?? []
         list.append(SongRevision(date: .now.addingTimeInterval(-1), song: conflict.mine))
@@ -716,6 +720,7 @@ extension SavedState {
         let playedByDatesInAnswer = Set(c.sundays.filter { $0.deletedAt == nil }.flatMap { $0.songs.map(\.songID) })
         let (heldLineups, heldPrefs) = (lineups ?? [:], prefs)
         var keyNames: [String: KeyNameMove] = [:]
+        var archived: [String] = []
         for dto in c.songs where !dto.starter {
             let id = dto.id.uuidString
             if hasPending(.song(id)) || hasPending(.removeSong(id)) {
@@ -728,12 +733,14 @@ extension SavedState {
                 // Archived or not: the server sends an archived song once, and a date that plays it may come in any later answer (a draft its
                 // leader publishes). No list shows it.
                 keyNames[id] = upsertSong(dto)
-                if dto.archived, !isUsed(id), !playedByDatesInAnswer.contains(dto.id) { sync?.songDeleted(id) }
+                if dto.archived, !playedByDatesInAnswer.contains(dto.id) { archived.append(id) }
             }
         }
         for dto in c.prefs where !hasPendingPrefs(dto.songID.uuidString) { applyPref(dto) }
         applyStarterPrefs(c.starterPrefs ?? [])
         let leftOutDate = takeDates(c.sundays)
+        // After the dates: one of them can have let the song go in this same answer.
+        for id in archived where !isUsed(id) { sync?.songDeleted(id) }
         takeCatalogNames(catalog ?? [], in: c, over: heldLineups, and: heldPrefs)
         takeKeyNames(keyNames, in: c, over: heldLineups, and: heldPrefs)
         for m in c.readyMarks { sync?.readyMarks[m.lineupSongID.uuidString, default: [:]][m.userID.uuidString] = m.ready }

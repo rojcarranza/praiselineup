@@ -717,9 +717,8 @@ final class SyncEngine {
             } catch let error as APIError where error.isConflict {
                 guard let data = error.body, let conflict = APIClient.decode(SongConflictDTO.self, from: data) else { throw error }
                 if g.on({ $0.takeOwnSave(conflict.server) }) == true { return }
-                // The dates here take the name on a teammate's copy, so the ones that already have it are read first. `since` stays, because this
-                // pull leaves out the song that is being asked about.
-                if g.on({ $0.state.movesKeyName(conflict.server) }) == true { try await pull(g, full: false, keepsSince: true) }
+                // `since` stays, because this pull leaves out the song that is being asked about.
+                if g.on({ $0.state.asksOnceDatesAreRead(conflict.server) }) == true { try await pull(g, full: false, keepsSince: true) }
                 g.on { $0.recordConflict(mine: song, theirs: conflict.server) }
             }
             return

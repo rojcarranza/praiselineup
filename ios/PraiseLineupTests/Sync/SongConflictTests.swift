@@ -98,6 +98,18 @@ final class SongConflictTests: SyncTestCase {
         _ = conflict
     }
 
+    /// One read brings the archived song and the date that let it go: the question is up already, and no later read brings the song again.
+    func testASongArchivedAndLetGoByItsDateInOneReadAsksToBringMineBack() async {
+        let (store, engine, _) = await openQuestion(firstPull: changesJSON())
+        XCTAssertTrue(store.isUsed(song), "a date plays the song")
+        XCTAssertEqual(store.conflicts.first?.state, .open)
+        let archived = songJSON.replacingOccurrences(of: #""archived":false"#, with: #""archived":true"#)
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, self.changes(songs: archived, date: self.dateWithoutTheSong)) }
+        await engine.syncNow()
+        XCTAssertFalse(store.isUsed(song))
+        XCTAssertEqual(store.conflicts.first?.state, .songGone)
+    }
+
     func testASongArchivedWhileTheAlertIsUpAsksToBringMineBack() async {
         let (store, engine, _) = await openQuestion(firstPull: changes(songs: songJSON))
         XCTAssertFalse(store.isUsed(song), "no date uses the song")
@@ -106,6 +118,83 @@ final class SongConflictTests: SyncTestCase {
         await engine.syncNow()
         XCTAssertFalse(store.librarySongs.contains { $0.id == song }, "an archived song leaves the library")
         XCTAssertEqual(store.conflicts.first?.state, .songGone, "and the question says it was removed, not changed")
+    }
+
+    // MARK: The first question after a refused save
+
+    /// What the group's dates do with the song: none plays it, one the phone has read plays it, one it has not read yet does, or the one it
+    /// read has let the song go since.
+    private enum Played: CaseIterable {
+        case never, read, unread, letGo
+        var atRefusal: Bool { self == .read || self == .unread }
+    }
+
+    private var dateWithoutTheSong: String {
+        sundayJSON().replacingOccurrences(of: #""songs":\[.*\]"#, with: #""songs":[]"#, options: .regularExpression)
+    }
+
+    private func changes(songs: String, date: String?) -> String {
+        changes(songs: songs).replacingOccurrences(of: #""sundays":[]"#, with: #""sundays":[\#(date ?? "")]"#)
+    }
+
+    /// A leader's phone with an unsent edit of the song, whose save the server will refuse over a teammate's copy, archived or not.
+    private func refusedEdit(archived: Bool, _ played: Played) async -> (Store, AccountModel, SyncEngine) {
+        let held = played == .read || played == .letGo ? sundayJSON() : nil
+        let (store, account, engine) = await signedIn(changes: changes(songs: songJSON, date: held))
+        await engine.syncNow()
+        XCTAssertEqual(store.isUsed(song), held != nil, "whether the phone knows a date that plays the song, \(played)")
+        var mine = store.song(song)!
+        mine.chordPro = "{title: Holy}\n[D]Holy mine"
+        store.saveEdited(mine)
+        let theirs = songJSON.replacingOccurrences(of: #""version":1"#, with: #""version":2"#)
+            .replacingOccurrences(of: #""archived":false"#, with: #""archived":\#(archived)"#)
+        let now: String? =
+            switch played {
+            case .never, .read: nil
+            case .unread: sundayJSON()
+            case .letGo: dateWithoutTheSong
+            }
+        SyncStub.routes["PUT churches/\(church)/songs/\(song)"] = { _ in (409, #"{"message":"The song changed on the server","server":\#(theirs)}"#) }
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, self.changes(songs: theirs, date: now)) }
+        return (store, account, engine)
+    }
+
+    /// Intent: "When the server refuses a leader's save because a teammate archived the song and no date uses it, the first question the
+    /// leader sees says the song was removed and offers Bring mine back." Every mix of a copy archived or not and of what the dates do.
+    func testTheFirstQuestionSaysRemovedExactlyWhenTheSongIsArchivedAndNoDatePlaysIt() async throws {
+        let all = dir!
+        defer { dir = all }
+        for archived in [false, true] {
+            for played in Played.allCases {
+                let mix = "archived \(archived), played \(played)"
+                // A phone and a server of its own: the pretend server lists every date it ever gave, also the last mix's.
+                dir = all.appendingPathComponent(mix, isDirectory: true)
+                SyncStub.reset()
+                let (store, _, engine) = await refusedEdit(archived: archived, played)
+                // The round asks for the members once its changes are sent, before it reads the group.
+                let members = "GET churches/\(church)/members"
+                let answer = SyncStub.routes[members]!
+                nonisolated(unsafe) var first: SongConflict.State?
+                SyncStub.routes[members] = { body in
+                    first = MainActor.assumeIsolated { store.conflicts.first?.state }
+                    return answer(body)
+                }
+                await engine.syncNow()
+                XCTAssertEqual(first, archived && !played.atRefusal ? .songGone : .open, mix)
+                XCTAssertEqual(store.conflicts.map(\.state), [first], "the read after it changes nothing, \(mix)")
+                XCTAssertEqual(store.outbox, [], "nothing is sent before the pick, \(mix)")
+            }
+        }
+    }
+
+    /// The same save, refused while the leader has another group open: nothing reads its group again before they come back to it.
+    func testTheQuestionOfAClosedGroupSaysRemovedOnceItsGroupOpens() async throws {
+        let (store, account, engine) = await refusedEdit(archived: true, .never)
+        try await openABand(store, account)
+        await engine.syncNow()
+        XCTAssertEqual(store.conflicts, [], "the band has no question")
+        store.open(group: UUID(uuidString: church)!)
+        XCTAssertEqual(store.conflicts.map(\.state), [.songGone])
     }
 
     func testLetItGoDropsMineWithoutSendingAnything() async throws {
