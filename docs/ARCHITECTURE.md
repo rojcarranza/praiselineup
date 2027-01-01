@@ -363,6 +363,9 @@ A file the linked folders gain is built with them, so a new type it takes from a
 `proofs/cases/app/build.sh` builds it, and in Claude Code's sandbox on a Mac it builds without Swift's own sandbox, since macOS starts none inside another.
 The command it prints starts the program through `proofs/cases/app/settings-in-memory.sh`, which keeps it from macOS's settings agent and from `~/Library/Preferences`, so what a pretend phone saves stays in the program's memory and leaves no file on the person's Mac; `ios/Tools/package_tests.py` starts the packages' tests through it as well.
 That sandbox also has to let commands write to the temporary folder macOS gives each person, which Swift's build and the app's saves use there; until it does, the check says so and names the folder ([SETUP-FROM-ZERO.md](SETUP-FROM-ZERO.md), section 5).
+`settings-in-memory.sh` also keeps the person's Contacts out of reach, since macOS itself reaches for them some two seconds into a `swift test` run that holds the app's code, whatever the test does.
+So a `swift test` run by hand goes through it too: `sh proofs/cases/app/settings-in-memory.sh swift test --disable-sandbox`.
+`ios/Tools/no_simulator_tests.sh` needs no such block: its hidden apps did not reach for Contacts in a run of every unit test (1 January 2027).
 The push check judges each commit in a new checkout, so `proofs/cases/app/build.sh` copies the sources by content into a folder kept on the computer and builds there, and Swift rebuilds only what changed.
 One build makes every program, and while the copy holds what was built, a later script takes its program without asking Swift, which would make it wait its turn.
 A rule's script builds through `run.sh` or `build.sh`, never with `swift build` itself.
