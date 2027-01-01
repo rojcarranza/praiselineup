@@ -5,8 +5,8 @@ extension GroupScope {
     /// Creates a church event or saves the words of it edited here, from the store as it stands now. A new one goes with its local id as the key,
     /// so a first save the phone gave up on is answered with the event the server already has instead of making a second; the local id then
     /// becomes the server's, and an edit made since goes as a change (`Store.applyEventSaved`). An event the server no longer has (404) is
-    /// dropped here too.
-    func sendEvent(_ id: String, by api: APIClient) async throws {
+    /// dropped here too, once `refusal` tells that the person is still in the group.
+    func sendEvent(_ id: String, by api: APIClient, refusal: (APIError) async throws -> APIError) async throws {
         guard let event = on({ $0.eventToSend(id) }) ?? nil else { return }
         if event.isOnServer {
             guard let words = on({ $0.state.sync?.unsentEventWords[id] }) ?? nil else { return }
@@ -19,6 +19,7 @@ extension GroupScope {
                     if again != nil { store.mutate { $0.takeEvent(dto) } }
                 }
             } catch let error as APIError where error.status == 404 {
+                _ = try await refusal(error)
                 on { $0.dropGroupEvent(id) }
             } catch let error as APIError where error.refusesChange {
                 on { $0.eventHeard(words, of: event) }

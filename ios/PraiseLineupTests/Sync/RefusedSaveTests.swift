@@ -45,27 +45,89 @@ final class RefusedSaveTests: SyncTestCase {
         XCTAssertEqual(store.refusal(ofDate: date), why)
     }
 
-    /// Intent (found by the random orders of proofs/cases/R28.sh): what a person keeps for themselves and changes while they are out of the
-    /// group is on the server once they are in it again. The server has no such group for them meanwhile (404), which is no refusal.
-    func testAMarkMadeWhileOutOfTheGroupGoesOnceThePersonIsInItAgain() async {
-        let (store, _, engine) = await signedIn(role: "member")
-        await engine.syncNow()
-        let (changes, save) = ("GET churches/\(church)/changes", "PUT churches/\(church)/songs/\(song)/prefs")
+    /// Makes a change while the person is out of the group, where the server has no such group for them (404), and then has them in it again.
+    /// Answers what the phone sent on `save` after that.
+    private func sentOnceBack(
+        _ save: String, answer: @escaping (Data) -> (Int, String), from store: Store, _ engine: SyncEngine, waits op: OutboxOp, change: () -> Void
+    ) async -> [String] {
+        let changes = "GET churches/\(church)/changes"
         let read = SyncStub.routes[changes]
         for route in [changes, save] { SyncStub.routes[route] = { _ in (404, #"{"error":true,"reason":"Not Found"}"#) } }
-        store.setProgress(.learning, for: song)
+        change()
         await engine.syncLight()
-        XCTAssertEqual(store.outbox, [.prefs(song)])
+        XCTAssertEqual(store.outbox, [op])
         XCTAssertNil(store.lastRefusal)
 
         SyncStub.routes[changes] = read
-        SyncStub.routes[save] = { [song] _ in
-            (200, #"{"songID":"\#(song)","capo":0,"lyricsOnly":false,"fitOn":true,"columns":"auto","showNotes":true,"progress":"learning"}"#)
+        var bodies: [String] = []
+        SyncStub.routes[save] = { body in
+            bodies.append(String(decoding: body, as: UTF8.self))
+            return answer(body)
         }
-        let sent = await requests { await engine.syncLight() }
-        XCTAssertEqual(sent.filter { $0 == save }, [save])
+        await engine.syncLight()
         XCTAssertEqual(store.outbox, [])
+        XCTAssertNil(store.lastRefusal)
+        return bodies
+    }
+
+    /// Intent, of the four tests here (docs/TECH-SPEC.md, `SyncEngine.refusal`; the first was found by the random orders of proofs/cases/R28.sh):
+    /// what a person changes while they are out of the group is on the server once they are in it again.
+    func testAMarkMadeWhileOutOfTheGroupGoesOnceThePersonIsInItAgain() async {
+        let (store, _, engine) = await signedIn(role: "member")
+        await engine.syncNow()
+        let answer = #"{"songID":"\#(song)","capo":0,"lyricsOnly":false,"fitOn":true,"columns":"auto","showNotes":true,"progress":"learning"}"#
+        let sent = await sentOnceBack(
+            "PUT churches/\(church)/songs/\(song)/prefs", answer: { _ in (200, answer) }, from: store, engine, waits: .prefs(song),
+            change: { store.setProgress(.learning, for: song) })
+        XCTAssertEqual(sent.count, 1)
         XCTAssertEqual(store.prefs(song).progress, .learning)
+    }
+
+    /// The mark has to wait with the change: one sent without its mark says that the person can make it.
+    func testACantMakeItSaidWhileOutOfTheGroupGoesOnceThePersonIsInItAgain() async throws {
+        let (store, _, engine) = await signedIn(role: "member")
+        await engine.syncNow()
+        let service = try XCTUnwrap(store.service(sunday))
+        let path = "churches/\(church)/sundays/\(sunday)/unavailable"
+        let sent = await sentOnceBack(
+            "PUT \(path)", answer: { _ in (200, "") }, from: store, engine, waits: .cantMake(sunday), change: { store.setCantMake(true, for: service) })
+        XCTAssertEqual(sent.count, 1)
+        XCTAssertTrue(store.cantMake(service))
+        XCTAssertFalse(SyncStub.log.map(\.key).contains("DELETE \(path)"))
+    }
+
+    func testADatesPlaceChangedWhileOutOfTheGroupGoesOnceThePersonIsInItAgain() async throws {
+        let (store, _, engine) = await signedIn(role: "leader")
+        await engine.syncNow()
+        let date = try XCTUnwrap(store.service(sunday)?.date)
+        let sent = await sentOnceBack(
+            "PATCH churches/\(church)/sundays/\(sunday)", answer: { [sunday, team] _ in (200, serverDate(sunday, team: team, at: date, place: "Main hall")) },
+            from: store,
+            engine, waits: .sunday(sunday), change: { store.updateDate(sunday, kind: .service, date: date, place: "Main hall", sets: []) })
+        XCTAssertEqual(sent.count, 1)
+        XCTAssertTrue(sent.first?.contains("Main hall") == true, "\(sent)")
+    }
+
+    func testAnEventsPlaceChangedWhileOutOfTheGroupGoesOnceThePersonIsInItAgain() async throws {
+        let server = StoredEvent()
+        server.create(Data(#"{"title":"Carols","startsAt":"2036-12-24T19:00:00Z","place":"Chapel","note":""}"#.utf8), id: made)
+        let (store, _, engine) = await signedIn(role: "leader")
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
+            (200, #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[],"events":[\#(server.json)]}"#)
+        }
+        await engine.syncNow()
+        let event = try XCTUnwrap(store.churchEvents.first)
+        let sent = await sentOnceBack(
+            "PATCH churches/\(church)/events/\(made)",
+            answer: { body in
+                server.change(body)
+                return (200, server.json)
+            }, from: store, engine, waits: .event(made),
+            change: {
+                store.updateGroupEvent(event.id, title: event.title, startsAt: event.startsAt, endsAt: event.endsAt, place: "Main hall", note: event.note)
+            })
+        XCTAssertEqual(sent.count, 1)
+        XCTAssertEqual(store.churchEvents.map(\.place), ["Main hall"])
     }
 
     func testARefusedDateLosesItsMarkOnceItIsSentAgain() async {

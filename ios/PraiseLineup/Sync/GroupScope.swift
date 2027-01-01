@@ -16,3 +16,7 @@ struct GroupScope {
     @discardableResult
     func on<T>(_ body: (Store) -> T) -> T? { isSignInCurrent() ? store.inGroup(id, body) : nil }
 }
+
+/// The person is out of the group a change is for, here or through another phone. Deliberately not an `APIError`: it refuses nothing, and what
+/// reads the server's refusals must not see it.
+struct OutOfGroup: Error {}

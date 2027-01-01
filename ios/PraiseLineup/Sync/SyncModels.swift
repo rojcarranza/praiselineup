@@ -529,7 +529,8 @@ enum OutboxOp: Codable, Hashable {
     }
 
     /// False for a post removed or reported: made while out of the group it is let go, and the post shows again once the person is back
-    /// (`Store.rejoined`). Every other change waits for that.
+    /// (`Store.rejoined`). What is added or changed waits for that. Another removal, a settled report and the end of a live set take the 404 as
+    /// done where they are sent, so this is not asked of them.
     var waitsWhileOutOfGroup: Bool {
         switch self {
         case .removePost, .report: false

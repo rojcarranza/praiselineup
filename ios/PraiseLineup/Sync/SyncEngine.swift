@@ -228,21 +228,17 @@ final class SyncEngine {
             guard let op = g.on({ $0.beginSending() }) ?? nil else { break }
             attempts += 1
             do {
-                try await send(op, in: g)
+                do { try await send(op, in: g) } catch let error as APIError where error.refusesChange && op.waitsWhileOutOfGroup {
+                    throw try await refusal(error, in: g)
+                }
                 account.reads.changed(.songs(g.id), .events(g.id), .dates(g.id))
                 // The group's parts are in its record.
                 if op == .parts { account.reads.changed(.record(g.id)) }
                 g.on { $0.finishSending() }
+            } catch is OutOfGroup {
+                g.on { $0.sendStopped() }
+                return
             } catch let error as APIError where error.refusesChange {
-                do {
-                    if op.waitsWhileOutOfGroup, try await isOut(of: g, after: error) {
-                        g.on { $0.sendStopped() }
-                        return
-                    }
-                } catch {
-                    g.on { $0.sendStopped() }
-                    throw error
-                }
                 if countsForRound { refusedInRound = true }
                 g.on { $0.refuseSending(because: error.message) }
             } catch {
@@ -260,11 +256,14 @@ final class SyncEngine {
         return true
     }
 
-    /// Whether the server answered 404 because this person is out of the group, as it does to every change then. That refuses nothing: the change
-    /// (`waitsWhileOutOfGroup`) waits until the list of groups takes the group off the phone, or until they are in it again, here or on another phone.
-    private func isOut(of g: GroupScope, after error: APIError) async throws -> Bool {
-        guard error.status == 404 else { return false }
-        return try await !canRead(g)
+    /// The same answer once it is known to refuse the change. Ask before anything of the change is dropped here: the server answers 404 to every
+    /// change of a person who is out of the group, and that throws `OutOfGroup`, so the change stays whole. The group is read once an answer.
+    private func refusal(_ error: APIError, in g: GroupScope) async throws -> APIError {
+        guard error.status == 404, !error.isFromInsideGroup else { return error }
+        guard try await canRead(g) else { throw OutOfGroup() }
+        var known = error
+        known.isFromInsideGroup = true
+        return known
     }
 
     private func send(_ op: OutboxOp, in g: GroupScope) async throws {
@@ -280,8 +279,9 @@ final class SyncEngine {
                 let _: PrefDTO = try await api.value(.put, "\(path)/songs/\(id)/prefs", body: body)
                 g.on { $0.prefsSettled(id, sent) }
             } catch let error as APIError where error.refusesChange {
-                if try await !isOut(of: g, after: error) { g.on { $0.prefsRefused(id, sent) } }
-                throw error
+                let known = try await refusal(error, in: g)
+                g.on { $0.prefsRefused(id, sent) }
+                throw known
             }
         case .sunday(let id): try await sendSunday(id, in: g)
         case .lineup(let id): _ = try await sendLineup(id, in: g)
@@ -365,7 +365,7 @@ final class SyncEngine {
         case .lineNote(let id): try await sendLineNotes(id, in: g)
         case .removeSong(let id): try await sendRemoveSong(id, in: g)
         case .cantMake(let id): try await sendCantMake(id, in: g)
-        case .event(let id): try await g.sendEvent(id, by: api)
+        case .event(let id): try await g.sendEvent(id, by: api) { try await self.refusal($0, in: g) }
         case .removeEvent(let id):
             guard GroupEvent.isServerID(id) else { return }
             do { try await api.run(.delete, "\(path)/events/\(id)") } catch let error as APIError where error.status == 404 { return }
@@ -500,8 +500,9 @@ final class SyncEngine {
         do {
             try await api.run(saying ? .put : .delete, path)
         } catch let error as APIError where error.refusesChange {
+            let known = try await refusal(error, in: g)
             if saying { g.on { $0.dropCantMake(sid) } }
-            throw error
+            throw known
         }
     }
 
@@ -746,8 +747,9 @@ final class SyncEngine {
     /// be the one that sends it first (its setlist, its parts, its publish), and its row then says it was not sent.
     private func firstSave<T>(of id: String, in g: GroupScope, _ send: () async throws -> T) async throws -> T {
         do { return try await send() } catch let error as APIError where error.refusesChange {
-            if try await !isOut(of: g, after: error) { g.on { $0.firstSaveRefused(id, because: error.message) } }
-            throw error
+            let known = try await refusal(error, in: g)
+            g.on { $0.firstSaveRefused(id, because: known.message) }
+            throw known
         }
     }
 
@@ -757,20 +759,21 @@ final class SyncEngine {
     @discardableResult
     private func sendSunday(_ id: String, in g: GroupScope) async throws -> String {
         if SavedState.isServerID(id) {
-            var refusal: APIError?
+            var refused: APIError?
             while let change = g.on({ $0.state.dateChange(id) }) ?? nil {
                 do {
                     let _: (DateDTO, UnansweredSave?) = try await g.save(
                         .patch, "\(g.path)/sundays/\(id)", body: change.body, dateWords: change.words, by: api)
                     g.on { $0.dateHeard(change, for: id) }
                 } catch let error as APIError where error.refusesChange {
+                    let known = try await refusal(error, in: g)
                     // A refused place or set must not take a script note down with it.
-                    if refusal == nil { g.on { $0.partRefused(because: error.message) } }
-                    refusal = refusal ?? error
+                    if refused == nil { g.on { $0.partRefused(because: known.message) } }
+                    refused = refused ?? known
                     g.on { $0.dateRefused(change, for: id) }
                 }
             }
-            if let refusal { throw refusal }
+            if let refused { throw refused }
             return id
         }
         guard
