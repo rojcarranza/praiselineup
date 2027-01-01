@@ -52,8 +52,6 @@ final class Facts {
     var awayAnswersRead = 0
     /// The people without the app whose end or link is known here.
     var peopleRead: Set<String> = []
-    /// The dates each phone was told are gone.
-    private var takenOff: [String: Set<String>] = [:]
     /// The server's id of a row the phone made, by the id the phone gave it.
     private var ids: [String: String] = [:]
     /// The group each typed word was typed in, and by whom.
@@ -359,10 +357,7 @@ final class Facts {
                     return Broken(.asked, "phone \(phone.name) asks \(person) about \(asked.mine.title), which nobody else changed")
                 }
             }
-            if !isThird {
-                readRefusals(on: phone, in: g)
-                readTakenOff(on: phone, in: g)
-            }
+            if !isThird { readRefusals(on: phone, in: g) }
             guard phone.isSignedIn, server.groups[g].member(person) != nil, !phone.waits(in: g) else { continue }
             // Nobody reads a blocked group. A phone that still has to read all of it, after a refused change or a sign-in, waits for the block to end.
             if server.groups[g].isBlocked || phone.showsBlocked(g), phone.rows(of: g)?.sync?.since == nil { continue }
@@ -418,6 +413,13 @@ final class Facts {
                 changes[i].mustArrive = false
             }
         }
+        // A change of a date somebody else removed first cannot be saved.
+        if !lines.isEmpty {
+            for i in changes.indices
+            where changes[i].person == phone.person && changes[i].group == g && changes[i].what == .changed && isOfGoneDate(changes[i]) {
+                changes[i].mustArrive = false
+            }
+        }
         // Two leaders who each take parts off can leave none, and the server refuses an empty list. Its reason is the same for a part in two
         // spellings, which a phone must not send, so the reason alone excuses nothing.
         guard lines.contains("A group has 1 to 20 different parts of 1 to 40 characters") else { return }
@@ -427,18 +429,9 @@ final class Facts {
         if isNoneLeft, wanted.allSatisfy({ $0.value == AnyHashable(false) }) { for i in mine { changes[i].mustArrive = false } }
     }
 
-    /// An answer from while this person was a member calls a draft date deleted. One that comes late takes the date off the phone with a change
-    /// they made to it as a leader again.
-    private func readTakenOff(on phone: Phone, in g: Int) {
-        let place = "\(phone.name) \(g)"
-        let now = phone.rows(of: g)?.sync?.removedServices ?? []
-        let new = now.subtracting(takenOff.updateValue(now, forKey: place) ?? [])
-        for i in changes.indices where changes[i].person == phone.person && changes[i].group == g && changes[i].kind == .date && changes[i].what == .changed {
-            let id = ids[changes[i].row] ?? changes[i].row
-            guard new.contains(id), changes[i].mustArrive, Server.now.groups[g].rows.contains(where: { $0.id == id && !$0.gone }) else { continue }
-            known = "PL-547"
-            changes[i].mustArrive = false
-        }
+    /// Whether a change is of a date the server no longer has.
+    private func isOfGoneDate(_ change: Change) -> Bool {
+        change.kind == .date && Server.now.groups[change.group].rows.contains { $0.id == (ids[change.row] ?? change.row) && $0.gone }
     }
 
     /// The rows the other side does not have; "nothing more" when it has them all.
@@ -482,6 +475,12 @@ final class Facts {
                         return Broken(
                             .lost,
                             "\(phone.person)'s new \(change.kind) never reached the server, and phone \(phone.name) \(isMarked ? "marks it as refused" : "does not say so")"
+                        )
+                    }
+                    if change.what == .changed, isOfGoneDate(change) {
+                        return Broken(
+                            .lost,
+                            "somebody removed the date \(Self.name(row.words)) before \(phone.person)'s change of it was sent, and phone \(phone.name) does not say so"
                         )
                     }
                     if !row.gone, change.what != .made, change.wanted.isEmpty && change.songs == nil || !arrived(change, in: row.register, of: g) {

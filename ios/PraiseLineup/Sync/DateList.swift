@@ -53,7 +53,8 @@ extension SavedState {
     }
 
     /// Puts the server's dates on the schedule and takes the ones it deleted, and `gone`, off it. Answers whether a date was left out because
-    /// this phone still has a change of it to send.
+    /// this phone still has a change of it to send. A deleted one is left out too until the server has answered that change: the answer may be
+    /// from while this person could not see the draft, and only the server knows whether the date is still there (issue #1692).
     mutating func takeDates(_ dtos: [DateDTO], gone: [String] = []) -> Bool {
         var leftOut = false
         var all = services ?? []
@@ -69,7 +70,10 @@ extension SavedState {
             if let i = all.firstIndex(where: { $0.id == id }) { all[i] = service } else { all.append(service) }
             lineupsNow[id] = lineup
         }
-        for id in dtos.filter({ $0.deletedAt != nil }).map(\.id.uuidString) + gone {
+        let deleted = dtos.filter { $0.deletedAt != nil }.map(\.id.uuidString)
+        let leaving = deleted.filter { !hasPendingSunday($0) }
+        if leaving.count < deleted.count { leftOut = true }
+        for id in leaving + gone {
             noteRemoved(id)
             all.removeAll { $0.id == id }
             lineupsNow[id] = nil
