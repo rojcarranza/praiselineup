@@ -5,16 +5,13 @@ import SwiftUI
 /// Sign out and Delete my account each ask what stays on this device, and Start over (nobody is signed in) erases it.
 /// The words name the device the person holds, this iPad or this iPhone (PLS-612).
 /// Sign out never touches a group's songs on the server. Delete removes the person there; a group where they are the only member goes with them.
-/// Delete writes a failure into the page's binding, so the page that stays on screen shows it (`accountDeleteFailure`).
+/// A delete that failed is told over whatever page is up (`accountDeleteFailure`).
 enum AccountExit {
-    case signOut
-    case delete(failure: Binding<String?>)
-    case startOver
+    case signOut, delete, startOver
 }
 
 /// One of the three questions, attached to the row or button that asks it: iOS 27 opens a confirmation dialog as a popover from the view
 /// it is attached to, so on a whole screen it pointed at the screen's middle and covered other rows (PLS-620); on its row it points there.
-/// The delete failure alert stays on the page, not here: a failed delete that ends the session (a 401) removes the row before the alert could show.
 struct AccountExitQuestion: ViewModifier {
     @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
@@ -84,10 +81,11 @@ struct AccountExitQuestion: ViewModifier {
             } message: {
                 Text(verbatim: signOutMessage)
             }
-        case .delete(let failure):
+        case .delete:
             content.confirmationDialog("Delete your account?", isPresented: $isPresented, titleVisibility: .visible) {
-                Button("Delete and erase this \(plDeviceName)", role: .destructive) { delete(.erase, failure: failure) }.accessibilityIdentifier("delete-erase")
-                Button("Delete but keep my songs here") { delete(.keepSongs, failure: failure) }.accessibilityIdentifier("delete-keep")
+                Button("Delete and erase this \(plDeviceName)", role: .destructive) { Task { await account.deleteAccount(.erase) } }
+                    .accessibilityIdentifier("delete-erase")
+                Button("Delete but keep my songs here") { Task { await account.deleteAccount(.keepSongs) } }.accessibilityIdentifier("delete-keep")
             } message: {
                 // The server keeps no Google token, so there is no link to end there: the person removes the app from their Google account themselves.
                 Text(verbatim: deleteMessage)
@@ -100,10 +98,6 @@ struct AccountExitQuestion: ViewModifier {
             }
         }
     }
-
-    private func delete(_ leaving: LeaveChoice, failure: Binding<String?>) {
-        Task { if !(await account.deleteAccount(leaving)) { failure.wrappedValue = account.failure } }
-    }
 }
 
 extension View {
@@ -112,13 +106,16 @@ extension View {
         modifier(AccountExitQuestion(exit: exit, isPresented: isPresented))
     }
 
-    /// Shows a failed delete on the page that stays on screen, while the Delete question sits on its row:
-    /// a failed delete that ends the session (a 401) removes that row, and the alert with it if it lived there.
-    func accountDeleteFailure(_ failure: Binding<String?>) -> some View {
-        alert("Could not delete your account", isPresented: Binding(get: { failure.wrappedValue != nil }, set: { if !$0 { failure.wrappedValue = nil } })) {
+    /// Says that the account was not deleted, on the root view: a delete refused because the sign-in ended (a 401) signs the person out, which
+    /// closes Settings or the first-run page that asked, and an alert of its own with it. `waits` holds it back, as during a set.
+    func accountDeleteFailure(_ account: AccountModel, waits: @escaping () -> Bool) -> some View {
+        alert(
+            "Could not delete your account",
+            isPresented: Binding(get: { account.deleteFailure != nil && !waits() }, set: { if !$0, !waits() { account.deleteFailure = nil } })
+        ) {
             Button("OK") {}
         } message: {
-            Text(failure.wrappedValue ?? "")
+            Text(account.deleteFailure ?? "")
         }
     }
 }

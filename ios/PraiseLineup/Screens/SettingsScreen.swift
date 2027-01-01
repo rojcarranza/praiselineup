@@ -40,7 +40,6 @@ struct SettingsScreen: View {
     @State private var signingOut = false
     @State private var confirmingDelete = false
     @State private var startingOver = false
-    @State private var deleteFailure: String?
     @Environment(\.openFirstRun) private var openFirstRun
     @Environment(\.openURL) private var openURL
     @State private var signInRequest = SignInRequest()
@@ -331,7 +330,7 @@ struct SettingsScreen: View {
                     } else {
                         PLListRow(title: "Delete my account", destructive: true, action: { confirmingDelete = true })
                             .accessibilityIdentifier("delete-account")
-                            .accountExitQuestion(.delete(failure: $deleteFailure), isPresented: $confirmingDelete)
+                            .accountExitQuestion(.delete, isPresented: $confirmingDelete)
                     }
                 }
                 if let signedIn = store.account {
@@ -379,7 +378,6 @@ struct SettingsScreen: View {
         .plForm(isPresented: $removing, draft: store.draftKey(.form("remove someone"))) { RemoveMemberSheet(done: $0) }
         .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
         .signInSheet(signInRequest)
-        .accountDeleteFailure($deleteFailure)
         .alert(
             "Could not link the sign-in",
             isPresented: Binding(

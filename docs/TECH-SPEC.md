@@ -494,6 +494,9 @@ Only the account and sync code call `APIClient`.
   From piece 1, How will you play? offers Just me with no sign-in, a band, a church team, or join; only starting or joining a group (or buying Plus) signs in and asks the age (section 22).
 - Sign out and Delete my account each ask what stays: keep songs (own songs, setlist and settings stay; every group's songs, dates and feed leave, with the settings, saved versions, drawings and typed notes the person made for those songs) or erase (clears the local store and the Keychain, App Store rule 5.1.1(v), source 6).
   Delete also calls `DELETE /me` to remove the person and revoke their Apple sign-in on the server (source 6); a group where they are the only member is deleted with its songs, and the delete dialog says so (the server side is unverified here).
+  A delete that fails says Could not delete your account and why (`AccountModel.deleteFailure`).
+  The root view shows it, over whatever page is up, since a 401 also signs the person out and closes the page that asked; it waits while a set plays or a form is open.
+  It is also shown when the sign-in ended while the delete was on its way, as by a sync round, unless somebody has signed in since.
   The settings that stay include the Songbook switch and those for the starter songs, which are no group's; they leave the phone when somebody else signs in (`Store.startSession`).
   Sign out has the server end the session with `DELETE me/session`, once this phone's push unregister is through (section 11); a session the server is never told of, as when the app is closed first, runs out on its own.
   An answer to a request whose sign-in has left the phone by then, a refusal included, is dropped (`APIClient`, `SignInChanged`), and a sync round writes no group's rows after its sign-in changed (`GroupScope`), so nothing of one person reaches the next or signs them out.

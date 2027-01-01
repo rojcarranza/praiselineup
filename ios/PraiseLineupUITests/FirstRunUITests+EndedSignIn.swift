@@ -1,6 +1,7 @@
 import XCTest
 
-/// Unsaved work on a song when the server ends the sign-in, against the local server as the rest of `FirstRunUITests`.
+/// Unsaved work on a song when the server ends the sign-in, and an account deletion it refuses for that, against the local server as the rest
+/// of `FirstRunUITests`.
 ///
 /// Intent: "A leader's change in Edit chart to a group's song, saved after the server ended their sign-in, is in the song and sent after the
 /// same person signs in again, or the app asks about it." The page goes with its group, and an alert the page had put up stayed over
@@ -93,6 +94,51 @@ extension FirstRunUITests {
         XCTAssertTrue((app.textViews["chart-editor"].value as? String ?? "").contains("Zz"), "the new song has the typed words")
         XCTAssertTrue(words.contains(makesANewSong), "the question said so: \(words)")
         XCTAssertEqual(api("DELETE", "me", token: person.token).0, 204)
+    }
+
+    /// Intent: "When Delete my account fails because the server has already ended the sign-in, the person is told on iPhone and iPad that the
+    /// account was not deleted." The refusal also signs them out, and Settings went with the alert it held.
+    func testADeletionTheServerRefusesAsTheSignInEndedSaysTheAccountIsStillThere() throws {
+        let (app, person) = signedInAfterJustMe(songs: "own=1,ownSetlist=1")
+        let delete = app.buttons["delete-account"]
+        app.reveal(delete)
+        delete.tap()
+        let confirm = app.buttons.matching(identifier: "delete-erase").firstMatch
+        XCTAssertTrue(confirm.appears(within: 5), "Delete my account asks what stays")
+        try endTheAppsSession()
+        confirm.tap()
+        let refusal = app.alerts["Could not delete your account"]
+        XCTAssertTrue(refusal.appears(within: 20), "the app says that the account was not deleted")
+        XCTAssertTrue(refusal.staticTexts["Your sign-in has ended. Sign in again."].exists, "and why: \(refusal.debugDescription)")
+        shoot(app, "ended-delete-refused")
+        refusal.buttons["OK"].tap()
+        XCTAssertTrue(refusal.waitForNonExistence(timeout: 5), "the alert closes")
+        let practice = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'todays-practice-song-'")).firstMatch
+        XCTAssertTrue(practice.appears(within: 10) && practice.isHittable, "Home is back on Practice, with nothing erased")
+        shoot(app, "ended-delete-refused-after")
+        XCTAssertEqual(api("DELETE", "me", token: person.token).0, 204, "the account was still on the server")
+    }
+
+    /// The same on first run, whose Delete this account asks from a page that the refusal replaces with Welcome.
+    func testADeletionRefusedOnFirstRunAsTheSignInEndedSaysTheAccountIsStillThere() throws {
+        let id = "ui-stuck-\(UUID().uuidString.prefix(8))"
+        let person = signInThroughAPI(id, name: "Gerrit Stuck")
+        let app = launch(id, name: "Gerrit Stuck")
+        app.buttons["welcome-sign-in"].tap()
+        app.chooseSignIn()
+        let delete = app.buttons["first-run-delete"]
+        XCTAssertTrue(delete.appears(within: 20), "a sign-in with no group stays on first run")
+        delete.tap()
+        let confirm = app.buttons.matching(identifier: "delete-erase").firstMatch
+        XCTAssertTrue(confirm.appears(within: 5), "Delete this account asks what stays")
+        try endTheAppsSession()
+        confirm.tap()
+        let refusal = app.alerts["Could not delete your account"]
+        XCTAssertTrue(refusal.appears(within: 20), "the app says that the account was not deleted")
+        shoot(app, "ended-delete-refused-first-run")
+        refusal.buttons["OK"].tap()
+        XCTAssertTrue(app.buttons["welcome-sign-in"].appears(within: 10), "Welcome offers the sign-in again")
+        XCTAssertEqual(api("DELETE", "me", token: person.token).0, 204, "the account was still on the server")
     }
 
     private var makesANewSong: String { "The song you opened is no longer in the library. Saving makes a new song." }
@@ -205,9 +251,15 @@ extension FirstRunUITests {
         XCTAssertEqual(app.staticTexts["edit-status"].label, "1 change for everyone")
     }
 
-    /// Ends the app's own session on the server, with the token the launch keeps in its data root (`FileSessionStorage`). The app asks the
-    /// server again as it comes back to the front.
+    /// Ends the app's own session on the server. The app asks the server again as it comes back to the front.
     private func endTheAppsSignIn(_ app: XCUIApplication) throws {
+        try endTheAppsSession()
+        XCUIDevice.shared.press(.home)
+        app.activate()
+    }
+
+    /// Ends it with the token the launch keeps in its data root (`FileSessionStorage`), and the app hears of it at its next request.
+    private func endTheAppsSession() throws {
         let device = try XCTUnwrap(ProcessInfo.processInfo.environment["SIMULATOR_SHARED_RESOURCES_DIRECTORY"], "a simulator")
         let apps = URL(fileURLWithPath: device).appendingPathComponent("Containers/Data/Application")
         let tokens = try FileManager.default.contentsOfDirectory(at: apps, includingPropertiesForKeys: nil).compactMap {
@@ -216,8 +268,6 @@ extension FirstRunUITests {
         }
         XCTAssertEqual(tokens.count, 1, "the app keeps its session in this test's data root")
         XCTAssertEqual(api("DELETE", "me/session", token: tokens.first).0, 204, "the server ends the session")
-        XCUIDevice.shared.press(.home)
-        app.activate()
     }
 
     private func saveOverWelcome(_ app: XCUIApplication, shot: String) -> [String] {
