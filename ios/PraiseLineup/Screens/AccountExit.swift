@@ -5,7 +5,7 @@ import SwiftUI
 /// Sign out and Delete my account each ask what stays on this device, and Start over (nobody is signed in) erases it.
 /// The words name the device the person holds, this iPad or this iPhone (PLS-612).
 /// Sign out never touches a group's songs on the server. Delete removes the person there; a group where they are the only member goes with them.
-/// A delete that failed is told over whatever page is up (`accountDeleteFailure`).
+/// A delete that failed is told over whatever page is up (`accountFailures`).
 enum AccountExit {
     case signOut, delete, startOver
 }
@@ -106,16 +106,30 @@ extension View {
         modifier(AccountExitQuestion(exit: exit, isPresented: isPresented))
     }
 
-    /// Says that the account was not deleted, on the root view: a delete refused because the sign-in ended (a 401) signs the person out, which
-    /// closes Settings or the first-run page that asked, and an alert of its own with it. `waits` holds it back, as during a set.
-    func accountDeleteFailure(_ account: AccountModel, waits: @escaping () -> Bool) -> some View {
+    /// Says that the account was not deleted, or a sign-in not linked to it, on the root view: a request refused because the sign-in ended
+    /// (a 401) signs the person out, which closes Settings or the first-run page that asked, and an alert of its own with it. `waits` holds
+    /// both back, as during a set, and the second waits for the first.
+    func accountFailures(_ account: AccountModel, waits: @escaping () -> Bool) -> some View {
+        failureAlert("Could not delete your account", account, \.deleteFailure, waits: waits)
+            .failureAlert("Could not link the sign-in", account, \.linkFailure, waits: { waits() || account.deleteFailure != nil })
+    }
+
+    private func failureAlert(
+        _ title: LocalizedStringKey, _ account: AccountModel, _ reason: ReferenceWritableKeyPath<AccountModel, String?>, waits: @escaping () -> Bool
+    ) -> some View {
         alert(
-            "Could not delete your account",
-            isPresented: Binding(get: { account.deleteFailure != nil && !waits() }, set: { if !$0, !waits() { account.deleteFailure = nil } })
+            title,
+            isPresented: Binding(
+                get: { account[keyPath: reason] != nil && !waits() },
+                set: {
+                    guard !$0, !waits() else { return }
+                    account[keyPath: reason] = nil
+                    account.failure = nil
+                })
         ) {
             Button("OK") {}
         } message: {
-            Text(account.deleteFailure ?? "")
+            Text(account[keyPath: reason] ?? "")
         }
     }
 }

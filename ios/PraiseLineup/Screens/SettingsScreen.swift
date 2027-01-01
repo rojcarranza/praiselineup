@@ -44,7 +44,6 @@ struct SettingsScreen: View {
     @Environment(\.openURL) private var openURL
     @State private var signInRequest = SignInRequest()
     @Environment(\.webAuthenticationSession) private var webAuthentication
-    @State private var linkProblem: String?
 
     private var churchFooter: String {
         store.account?.church?.role == .churchAdmin
@@ -378,21 +377,6 @@ struct SettingsScreen: View {
         .plForm(isPresented: $removing, draft: store.draftKey(.form("remove someone"))) { RemoveMemberSheet(done: $0) }
         .plSheet(isPresented: $showPlus, detent: .large) { PlusSheet { showPlus = false } }
         .signInSheet(signInRequest)
-        .alert(
-            "Could not link the sign-in",
-            isPresented: Binding(
-                get: { linkProblem != nil },
-                set: {
-                    if !$0 {
-                        linkProblem = nil
-                        account.failure = nil
-                    }
-                }), presenting: linkProblem
-        ) { _ in
-            Button("OK") {}
-        } message: { text in
-            Text(text)
-        }
     }
 }
 
@@ -422,7 +406,6 @@ extension SettingsScreen {
                         case .apple: await SignInRequest.linkApple(account, authorization)
                         case .google: await SignInRequest.linkGoogle(account, webAuthentication)
                         }
-                        linkProblem = account.failure
                     }
                 }
             )

@@ -1,7 +1,7 @@
 import XCTest
 
-/// Unsaved work on a song when the server ends the sign-in, and an account deletion it refuses for that, against the local server as the rest
-/// of `FirstRunUITests`.
+/// Unsaved work on a song when the server ends the sign-in, and an account deletion and a linked sign-in it refuses for that, against the local
+/// server as the rest of `FirstRunUITests`.
 ///
 /// Intent: "A leader's change in Edit chart to a group's song, saved after the server ended their sign-in, is in the song and sent after the
 /// same person signs in again, or the app asks about it." The page goes with its group, and an alert the page had put up stayed over
@@ -139,6 +139,26 @@ extension FirstRunUITests {
         refusal.buttons["OK"].tap()
         XCTAssertTrue(app.buttons["welcome-sign-in"].appears(within: 10), "Welcome offers the sign-in again")
         XCTAssertEqual(api("DELETE", "me", token: person.token).0, 204, "the account was still on the server")
+    }
+
+    /// Intent: "On the Settings page, linking a sign-in that is refused because the sign-in has ended shows a message instead of nothing." The
+    /// refusal also signs the person out, and Settings went with the alert it held.
+    func testALinkTheServerRefusesAsTheSignInEndedSaysSo() throws {
+        let (app, person) = signedInAfterJustMe(songs: "own=1,ownSetlist=1")
+        let link = app.buttons["link-google"]
+        app.reveal(link)
+        try endTheAppsSession()
+        link.tap()
+        let refusal = app.alerts["Could not link the sign-in"]
+        let told = refusal.appears(within: 20)
+        shoot(app, "ended-link-refused")
+        XCTAssertTrue(told, "the app says that the sign-in was not linked")
+        XCTAssertTrue(refusal.staticTexts["Your sign-in has ended. Sign in again."].exists, "and why: \(refusal.debugDescription)")
+        refusal.buttons["OK"].tap()
+        XCTAssertTrue(refusal.waitForNonExistence(timeout: 5), "the alert closes")
+        let practice = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'todays-practice-song-'")).firstMatch
+        XCTAssertTrue(practice.appears(within: 10) && practice.isHittable, "Home is back on Practice")
+        XCTAssertEqual(api("DELETE", "me", token: person.token).0, 204)
     }
 
     private var makesANewSong: String { "The song you opened is no longer in the library. Saving makes a new song." }

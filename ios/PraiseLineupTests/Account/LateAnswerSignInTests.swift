@@ -222,6 +222,38 @@ final class LateAnswerSignInTests: XCTestCase {
         XCTAssertTrue(account.isSignedIn, "and Ben's own sign-in was never refused")
     }
 
+    /// Intent: "On the Settings page, linking a sign-in that is refused because the sign-in has ended shows a message instead of nothing",
+    /// also when a sync round heard first that the sign-in had ended.
+    func testALinkRefusedAfterASyncEndedTheSignInIsStillTold() async {
+        let (account, _, engine) = phone()
+        await signInAnna(account)
+        StubServer.routes["POST me/links/test"] = refused
+        let link = await holding("POST me/links/test") { await account.linkForTest(id: "anna-google", provider: .google) }
+
+        StubServer.routes[changes] = refused
+        await engine.syncNow()
+        XCTAssertFalse(account.isSignedIn)
+        StubServer.release("POST me/links/test")
+        await link.value
+        XCTAssertEqual(account.linkFailure, "Your sign-in has ended. Sign in again.")
+    }
+
+    func testALinkAnsweredAfterTheNextPersonSignedInIsNotTheirs() async {
+        for answer in [refused, (200, #"{"ageConfirmed16":true,"displayName":"Anna","id":"\#(anna)","signIns":["apple","google"]}"#)] {
+            let (account, store, _) = phone()
+            await signInAnna(account)
+            let link = await holding("POST me/links/test") { await account.linkForTest(id: "anna-google", provider: .google) }
+
+            await handOverToBen(account, store)
+            StubServer.routes["POST me/links/test"] = answer
+            StubServer.release("POST me/links/test")
+            await link.value
+            XCTAssertNil(account.linkFailure, "it was Anna who asked")
+            XCTAssertTrue(account.isSignedIn, "and Ben's own sign-in was never refused")
+            XCTAssertEqual(store.account?.user.displayName, "Ben")
+        }
+    }
+
     /// The same rule for Plus: the last person's own songs are not merged into the phone, and the next person is told of no failure.
     func testOwnSongsAnsweredForTheLastPersonAreNotMergedOrReported() async {
         let payments = Payments.enabled

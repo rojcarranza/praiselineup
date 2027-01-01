@@ -77,7 +77,7 @@ final class AccountTests: XCTestCase {
         StubServer.routes["POST me/links/test"] = (409, #"{"error":true,"reason":"That Google sign-in already opens another account"}"#)
         let linkedOK = await account.linkForTest(id: "other", provider: .google)
         XCTAssertFalse(linkedOK)
-        XCTAssertTrue(account.failure?.contains("already opens another PraiseLineup account") == true)
+        XCTAssertTrue(account.linkFailure?.contains("already opens another PraiseLineup account") == true, "which the alert reads")
         XCTAssertEqual(storage.token, "tok")
         XCTAssertEqual(store.account?.isLinked(.google), false)
     }

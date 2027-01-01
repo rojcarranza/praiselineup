@@ -84,20 +84,20 @@ final class SignInRequest {
 extension SignInRequest {
     /// Apple's sheet, then the server adds that sign-in to the account that is signed in (Settings, Sign-ins).
     static func linkApple(_ account: AccountModel, _ authorization: AuthorizationController) async {
-        account.failure = nil
+        account.linkFailure = nil
         if let test = SignInRequest.testSignIn {
             await account.linkForTest(id: test.id, provider: .apple)
         } else {
             do {
                 guard let credential = try await AppleSignIn.request(using: authorization) else { return }
                 await account.link(apple: credential)
-            } catch { account.failure = error.localizedDescription }
+            } catch { account.linkFailure = error.localizedDescription }
         }
     }
 
     /// Google's page, then the server adds that sign-in to the account that is signed in.
     static func linkGoogle(_ account: AccountModel, _ web: WebAuthenticationSession) async {
-        account.failure = nil
+        account.linkFailure = nil
         if let test = SignInRequest.testSignIn {
             await account.linkForTest(id: test.id, provider: .google)
         } else {
@@ -109,7 +109,7 @@ extension SignInRequest {
                 }
                 guard let credential else { return }
                 await account.link(google: credential)
-            } catch { account.failure = error.localizedDescription }
+            } catch { account.linkFailure = error.localizedDescription }
         }
     }
 }

@@ -28,6 +28,8 @@ final class AccountModel {
     /// Why the server still has the account this person asked to delete. The root view shows it, since a refused sign-in closes the page that
     /// asked; nil once they have read it.
     var deleteFailure: String?
+    /// Why a sign-in was not linked to this account (Settings, Sign-ins), shown and cleared as `deleteFailure` is.
+    var linkFailure: String?
     /// A group the server made that this phone has not loaded yet (the load failed). Creating again loads it instead of making a second one.
     private(set) var madeGroup: GroupDTO?
     /// The request that made `madeGroup`, by kind and trimmed name: only the same request again reuses it.
@@ -181,10 +183,12 @@ final class AccountModel {
     }
 
     private func link(_ path: String, _ body: some Encodable & Sendable, as provider: SignInProvider) async -> Bool {
-        await perform {
+        linkFailure = nil
+        let asking = storage.token
+        let (done, refusal) = await performAndTell(as: asking) { client in
             do {
-                let user: UserDTO = try await self.client.value(.post, "me/links/\(path)", body: body)
-                if var s = self.snapshot {
+                let user: UserDTO = try await client.value(.post, "me/links/\(path)", body: body)
+                if self.storage.token == asking, var s = self.snapshot {
                     s.user = user
                     self.store.setAccount(s)
                 }
@@ -197,6 +201,8 @@ final class AccountModel {
                     ))
             }
         }
+        linkFailure = refusal
+        return done
     }
 
     private func start(_ session: SessionDTO, with provider: SignInProvider) async throws {
@@ -876,24 +882,11 @@ final class AccountModel {
     func deleteAccount(_ leaving: LeaveChoice = .erase) async -> Bool {
         // Asked with one fixed sign-in: another request's 401 may end it while this waits, and the phone still has to be cleared.
         let asking = storage.token
-        var deleting = client
-        deleting.token = { asking }
         deleteFailure = nil
-        var refusal: String?
-        let done = await perform {
-            do { try await deleting.run(.delete, "me") } catch let error as APIError {
-                refusal = error.isUnauthorized ? String(localized: "Your sign-in has ended. Sign in again.") : error.message
-                // Not the phone's sign-in any more, so its refusal signs nobody out.
-                if error.isUnauthorized, self.storage.token != asking { throw SignInChanged() }
-                throw error
-            }
-        }
-        // Someone who signed in meanwhile keeps their phone as it is, and the failure is not theirs to read.
-        guard storage.token == nil || storage.token == asking else { return done }
-        guard done else {
-            deleteFailure = refusal ?? failure
-            return false
-        }
+        let (done, refusal) = await performAndTell(as: asking) { try await $0.run(.delete, "me") }
+        deleteFailure = refusal
+        // Someone who signed in meanwhile keeps their phone as it is.
+        guard done, storage.token == nil || storage.token == asking else { return done }
         forgetToken(live: false) {
             switch leaving {
             case .keepSongs:
@@ -908,6 +901,25 @@ final class AccountModel {
     // MARK: Plumbing
 
     private static func plain(_ code: String) -> String { code.uppercased().filter { $0.isLetter || $0.isNumber } }
+
+    /// `perform` for a request the person is told about even when their sign-in ends while it waits, as by a sync round: `work` gets a client
+    /// that asks with the one sign-in `asking`. Answers why it failed, unless somebody else has signed in since, whose failure it is not.
+    private func performAndTell(as asking: String?, _ work: @escaping (APIClient) async throws -> Void) async -> (done: Bool, refusal: String?) {
+        var fixed = client
+        fixed.token = { asking }
+        let asker = fixed
+        var refusal: String?
+        let done = await perform {
+            do { try await work(asker) } catch let error as APIError {
+                refusal = error.isUnauthorized ? String(localized: "Your sign-in has ended. Sign in again.") : error.message
+                // Not the phone's sign-in any more, so its refusal signs nobody out.
+                if self.storage.token != asking { throw SignInChanged() }
+                throw error
+            }
+        }
+        guard !done, storage.token == nil || storage.token == asking else { return (done, nil) }
+        return (false, refusal ?? failure)
+    }
 
     @discardableResult
     private func perform(_ work: @escaping () async throws -> Void) async -> Bool {
