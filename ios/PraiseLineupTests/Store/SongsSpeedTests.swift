@@ -71,23 +71,29 @@ final class SongsSpeedTests: XCTestCase {
 
     /// The redraw right after a write, before any background build has had a turn: the read builds the rows itself, from what the model
     /// before it worked out for the songs that did not change, so it does not fold, sort or parse all 5,000 songs again.
-    /// Judged in letters: how many times a letter in Library (the same read on every commit, about 3 ms here) the write and the redraw cost, so
-    /// the Mac's other work slows the two alike and the count stays. 20 to 26 letters here; 53 on the commit before the read model.
+    /// Judged in letters: how many times a letter in Library (the same read on every commit, about 4.5 ms on an M2 Max) the write and the redraw
+    /// cost, so a slower Mac slows the two alike and the count stays. Each round types its own letters right before the write and right after the
+    /// redraw, with no `await` between, because the Mac's speed changes while a test runs: against one letter timed at the start, a main thread
+    /// moved to the efficiency cores read 50 letters for unchanged code. About 32 letters; 53 on the commit before the read model.
     func testOneSongWriteAndTheRedrawRightAfterItCostFewLetters() async {
-        let model = store.library
-        let letter = median(Self.letters.map { query in ms { _ = model.songs(in: .library("All"), query: query, tags: []) } })
+        func letter() -> Double {
+            let model = store.library
+            return median(Self.letters.map { query in ms { _ = model.songs(in: .library("All"), query: query, tags: []) } })
+        }
         var counts: [Double] = []
-        for round in 0..<5 {
+        for round in 0..<9 {
             var song = store.songs[10 + round]
             song.title = "Changed title \(round)"
+            let before = letter()
             let write = ms { store.saveEdited(song) }
             let redraw = ms {
                 let found = store.library.songs(in: .library("All"), query: "changed", tags: [])
                 XCTAssertTrue(found.rows.contains { $0.song.id == song.id }, "the redraw shows the write")
                 _ = store.songs.count
             }
-            counts.append((write + redraw) / letter)
-            print("PL-SPEED write \(write) redraw \(redraw) letter \(letter)")
+            let after = letter()
+            counts.append((write + redraw) / ((before + after) / 2))
+            print("PL-SPEED write \(write) redraw \(redraw) letters \(before) \(after)")
             await store.libraryIsReady()
         }
         XCTAssertLessThan(median(counts), 38, "one song write and the redraw right after it, in letters typed in Library")
