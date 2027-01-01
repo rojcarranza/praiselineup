@@ -1,4 +1,4 @@
-// and every light theme's text pairs at 4.5:1 (`LightThemeReadabilityTests`)
+// and every light theme's text pairs, and dark mode's danger colour, at 4.5:1 (`LightThemeReadabilityTests`)
 
 import XCTest
 
@@ -31,7 +31,7 @@ final class LightThemeReadabilityTests: XCTestCase {
         ("text-on-accent", "accent-fill"),
         ("accent-soft-text", "accent-soft"),
         ("note", "note-bg"), ("warning-soft-text", "warning-soft"),
-        ("danger-soft-text", "danger-soft"),
+        ("danger", "bg-app"), ("danger", "surface-card"), ("danger-soft-text", "danger-soft"),
     ]
 
     func testEveryLightThemeKeepsItsTextPairsAt45To1() {
@@ -50,6 +50,17 @@ final class LightThemeReadabilityTests: XCTestCase {
                 XCTAssertGreaterThanOrEqual(ratio, 3, "\(theme.name): \(token) on surface-card is \(String(format: "%.2f", ratio)):1")
             }
         }
+    }
+
+    /// Intent: every red text, such as Delete my account, reads at 4.5:1 in dark mode too: on the page, on a card and on a sheet. The
+    /// white glyph on a row's danger tile keeps 4.5:1 too, so the lighter red never becomes that tile.
+    func testDarkModeKeepsTheDangerColourAt4_5To1() {
+        for ground in ["bg-app", "surface-card", "surface-raised"] {
+            let ratio = contrast(DesignTokens.dark["danger"]!, DesignTokens.dark[ground]!)
+            XCTAssertGreaterThanOrEqual(ratio, 4.5, "danger on \(ground) is \(String(format: "%.2f", ratio)):1")
+        }
+        let tile = contrast(PLRowTile.danger.glyph(dark: true), PLRowTile.danger.tile(dark: true))
+        XCTAssertGreaterThanOrEqual(tile, 4.5, "the glyph on the danger tile is \(String(format: "%.2f", tile)):1")
     }
 
     func testDarkModeDoesNotChangeWithTheTheme() {

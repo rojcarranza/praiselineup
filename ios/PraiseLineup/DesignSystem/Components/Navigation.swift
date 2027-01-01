@@ -95,7 +95,7 @@ struct PLTabBar: View {
                         if t.badge > 0 {
                             Text("\(t.badge)").font(PLFont.sans(700, 10, relativeTo: .caption)).foregroundStyle(.white)
                                 .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16)
-                                .background(PLColor.danger, in: Capsule()).padding(.top, 5).padding(.trailing, 18)
+                                .background(PLColor.palette("red-500"), in: Capsule()).padding(.top, 5).padding(.trailing, 18)
                                 .accessibilityLabel("\(t.badge) new")
                         }
                     }

@@ -188,6 +188,9 @@ These files are ahead of the Claude Design page, which still has to be brought i
   Both were sent to the Claude Design page through its Ask Claude, whose own report says it ran the kit (open, search, no match, pick, close) and viewed the card at 780 x 900.
   Unverified: nobody on the crew has looked at the page itself, so whether the page matches these files, including `MergeScreen.jsx`'s `key={n}` and no-`exclude` edits, is not checked; the repo files were rendered locally only.
   The page keeps the kit's namespace under its earlier name, as the rest of this export does (see the first paragraph).
+- Dark mode's danger red (issue #1730): `--red-400` and the dark `--danger` in `tokens/colors.css` and `tokens.json`, and `--red-500` for the badges in `TabBar.jsx` and `ui_kits/ios/IPadApp.jsx`, are on the Claude Design page too, where they were set first.
+  In dark mode red text reads at 4.5:1 or better on the page, on cards and on sheets, and `LightThemeReadabilityTests` measures it.
+  A fill under white keeps red-500 in both modes, since white on red-400 reads at 3.0:1: the tab bar's badge and the row tile `PLRowTile.danger`.
 
 ## Updating
 

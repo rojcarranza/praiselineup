@@ -154,7 +154,7 @@ enum PLRowTile {
     case sky
     /// Red-500, with a white glyph.
     case red
-    /// The danger colour, with a white glyph.
+    /// Light mode's danger colour, with a white glyph, in both modes: on dark mode's lighter one white reads at 3.0:1.
     case danger
     /// Night-500, with a white glyph.
     case night
@@ -174,7 +174,7 @@ enum PLRowTile {
             // In dark mode the sky group tile turns pale, for a night glyph; a row keeps the light one in both, as its other tiles keep theirs.
             case .sky: DesignTokens.light["look-sky-solid"]
             case .red: DesignTokens.palette["red-500"]
-            case .danger: theme["danger"]
+            case .danger: DesignTokens.light["danger"]
             case .night: DesignTokens.palette["night-500"]
             case .secondary: theme["text-secondary"]
             }
