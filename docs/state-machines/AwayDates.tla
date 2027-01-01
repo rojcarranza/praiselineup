@@ -7,14 +7,15 @@
 (* their days on another phone too.                                        *)
 (*                                                                         *)
 (* The rules, in plain words (docs/TECH-SPEC.md, "Away dates", and issues  *)
-(* #1588, #1544 and #1678):                                                *)
+(* #1588, #1544, #1678 and #1691):                                         *)
 (*                                                                         *)
 (*   Kept       What a person sets stays on the phone until the server has *)
 (*              it, they set it again or somebody else signs in there. It  *)
 (*              does not matter whether a group of theirs was open, or     *)
 (*              whether the server ended their sign-in before or after.    *)
 (*   Reaches    Once a full round ends with nothing set since, the server  *)
-(*              has taken what they set.                                   *)
+(*              has taken what they set. It does not matter whether the    *)
+(*              owner blocked the open group.                              *)
 (*   TheirOwn   A phone puts a day on a person's list, or takes one off,   *)
 (*              only when that same person did so on it.                   *)
 (*                                                                         *)
@@ -45,6 +46,7 @@ CONSTANTS
     MaxEnds,          \* how often the server ends the sign-in
     MarksWithNoGroup, \* TRUE: a change is marked unsent whether or not a group is open (as built)
     ChangesOnceEnded, \* FALSE: once the server ended the sign-in, nothing changes the list until they sign in again (as built)
+    SyncsWhileBlocked, \* TRUE: a round sends and reads the list also while the owner blocks the open group (as built)
     CountsTheirOwn    \* TRUE: the list that changes are counted from is the signed-in person's own (as built); FALSE: whoever's is kept
 
 Days == 1..MaxDay
@@ -204,13 +206,19 @@ GetAnswered ==
             /\ synced' = (list'.mark = "in step")
     /\ UNCHANGED <<server, who, session, left, made, putOn, tookOff, late, foreign>>
 
+\* "in group" is also a group the owner blocked, where a round sends and reads the list as in any other. In the app before issue #1691 it
+\* ended there and did neither.
+BlockedRound ==
+    /\ ~SyncsWhileBlocked /\ session = "in group" /\ wire.is = "none" /\ synced' = TRUE
+    /\ UNCHANGED <<server, list, who, session, wire, left, want, made, putOn, tookOff, late, foreign>>
+
 Lose ==
     /\ wire.is # "none" /\ left.stops > 0
     /\ wire' = Idle /\ left' = [left EXCEPT !.stops = @ - 1]
     /\ UNCHANGED <<server, list, who, session, want, made, putOn, tookOff, late, foreign, synced>>
 
 Next ==
-    \/ Ask \/ AskArrives \/ Join \/ PutArrives \/ PutAnswered \/ Read \/ GetArrives \/ GetAnswered \/ Lose \/ Ends
+    \/ Ask \/ AskArrives \/ Join \/ PutArrives \/ PutAnswered \/ Read \/ GetArrives \/ GetAnswered \/ BlockedRound \/ Lose \/ Ends
     \/ \E d \in Days : Change(d) \/ \E p \in People : Elsewhere(p, d)
     \/ \E p \in People : SignsIn(p)
     \/ \E to \in SignedIn : GroupMoves(to)

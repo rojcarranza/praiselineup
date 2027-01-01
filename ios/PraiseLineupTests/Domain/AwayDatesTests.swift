@@ -310,6 +310,39 @@ final class AwayDatesTests: SyncTestCase {
         }
     }
 
+    /// Intent (docs/TECH-SPEC.md, "Away dates"): "The list is the person's, not a group's", so the owner's block on the group that is open holds
+    /// none of it, whether the phone knew of the block as the person signed in or hears of it in the round.
+    func testABlockOfTheOpenGroupHoldsNoneOfThePersonsAwayDates() async {
+        for role in ["member", "church_admin"] {
+            for isKnown in [true, false] {
+                let order = "\(role), the block \(isKnown ? "known at the sign-in" : "met in the round")"
+                stubChurch(role: role)
+                var kept = stubAwayServer(keeping: [christmas])
+                if isKnown { blockChurch(role: role) }
+                let (store, _, engine) = await device(at: dir.appendingPathComponent(order, isDirectory: true))
+                if !isKnown { blockChurch(role: role) }
+                await engine.syncNow()
+                XCTAssertTrue(store.openGroupBlocked, order)
+                XCTAssertEqual(store.myAway, [christmas], "\(order): the days marked before show")
+
+                store.addAway(weekend)
+                let calls = await requests { await engine.syncLight() }
+                XCTAssertEqual(calls, ["GET churches", "GET me/away", "PUT me/away"], "\(order): and nothing under the group is asked for")
+                XCTAssertEqual(kept(), [weekend, christmas], "\(order): an added one reaches the server")
+                store.removeAway(christmas)
+                await engine.syncLight()
+                XCTAssertEqual(kept(), [weekend], "\(order): one taken off leaves it")
+                XCTAssertFalse(store.awayUnsent, order)
+
+                kept = stubAwayServer(keeping: [christmas])
+                await engine.syncNow()
+                XCTAssertEqual(store.myAway, [christmas], "\(order): a change on another phone shows with a full round")
+                XCTAssertEqual(kept(), [christmas], order)
+                XCTAssertTrue(store.openGroupBlocked, order)
+            }
+        }
+    }
+
     /// A range that has ended leaves the list: the next PUT, once the person edits it, holds only the ranges still to come.
     func testARangeThatEndedIsNotSentWithTheNextEdit() async {
         let ended = AwayRange(startsOn: "2020-03-01", endsOn: "2020-03-08")

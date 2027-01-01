@@ -55,6 +55,23 @@ final class StarterSongPrefsSyncTests: SyncTestCase {
         XCTAssertEqual(there.addedChords, saved.addedChords)
     }
 
+    /// Intent: the same settings are the person's in every group, so the owner's block on the group that is open holds none of them.
+    func testABlockOfTheOpenGroupHoldsNoSettingsOnAStarterSong() async throws {
+        let song = try savedSettings().songID
+        let (phone, _, engine) = await signedIn()
+        let server = starterServer(for: song)
+        await engine.syncNow()
+        blockChurch()
+        // Set, changed and put back.
+        for capo in [3, 5, 0] {
+            phone.update(song) { $0.capo = capo }
+            await engine.syncLight()
+            XCTAssertTrue(phone.openGroupBlocked)
+            XCTAssertEqual(server.row?["capo"] as? Int, capo)
+            XCTAssertFalse(phone.state.hasUnsentStarterPrefs(song), "capo \(capo) waits no longer")
+        }
+    }
+
     /// The server's copy comes with every round's pull. A change made while a round is on its way, during its send or during its pull, is
     /// newer than what that round brings: it stays, and goes with the next round.
     func testAChangeMadeWhileARoundIsOnItsWayIsNotUndoneAndGoesNext() async throws {

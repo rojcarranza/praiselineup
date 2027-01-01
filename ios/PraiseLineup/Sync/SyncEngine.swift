@@ -134,47 +134,14 @@ final class SyncEngine {
         refusedInRound = false
         let own = scope(round.group, in: round)
         do {
-            // A blocked group holds its unsent changes: only the server's list can say the block is over, so ask that and nothing else.
-            if own.on({ $0.openGroupBlocked }) == true {
-                try await account.refreshGroupList()
-                if own.on({ $0.openGroupBlocked }) == true {
-                    try await flushOthers(in: round)
-                    status.after(.roundEnded(.idle))
-                    return
-                }
+            do { try await sync(own, in: round) } catch let error as APIError where error.isGroupBlocked {
+                own.on { $0.openGroupRefused() }
+                try await syncBesidesTheBlocked(round)
             }
-            try await flush(own)
-            try await sendAway(full: round.full)
-            try await sendStarterPrefs(store.starterPrefsToSend(), full: round.full)
-            if round.full {
-                await account.refreshMembers()
-                await account.refreshGroups()
-            }
-            if own.on({ _ in true }) == true {
-                let waited = store.starterPrefsAwaitingRead
-                try await pull(own, full: round.full)
-                // Only those that waited for this read (`applyStarterPrefs`): a change made while the round is on its way goes with the next.
-                try await sendStarterPrefs(store.starterPrefsToSend().filter { waited.contains($0.id) }, full: false)
-                // A round whose sign-in left wrote nothing, so the next person's full refresh is still due.
-                if round.full, api.token() == round.signIn { lastFull = clock.now }
-            } else {
-                // The person is not in this round's group any more, as the list of groups just said: asking about it would only fail, and
-                // the group that is open now has not been read.
-                lastFull = nil
-            }
-            try await flushOthers(in: round)
-            if !refusedInRound { own.on { $0.clearRefusal() } }
             status.after(.roundEnded(.idle))
         } catch let error as APIError {
             if error.isUnauthorized {
                 account.signOut()
-                status.after(.roundEnded(.idle))
-            } else if error.isGroupBlocked {
-                own.on { $0.openGroupRefused() }
-                // A block on this group holds only this group's changes: the others still go.
-                do { try await flushOthers(in: round) } catch {
-                    PLLog.sync.error("The other groups' changes were not sent: \(PLLog.describe(error), privacy: .public)")
-                }
                 status.after(.roundEnded(.idle))
             } else if error.isUpdateRequired {
                 status.after(.roundEnded(.updateRequired(error.minimumAppVersion)))
@@ -188,7 +155,49 @@ final class SyncEngine {
         }
     }
 
+    private func sync(_ own: GroupScope, in round: Round) async throws {
+        // A blocked group holds its unsent changes: only the server's list can say the block is over, so ask that and nothing else of it.
+        if own.on({ $0.openGroupBlocked }) == true {
+            try await account.refreshGroupList()
+            if own.on({ $0.openGroupBlocked }) == true { return try await syncBesidesTheBlocked(round) }
+        }
+        try await flush(own)
+        try await sendOwn(full: round.full)
+        if round.full {
+            await account.refreshMembers()
+            await account.refreshGroups()
+        }
+        if own.on({ _ in true }) == true {
+            let waited = store.starterPrefsAwaitingRead
+            try await pull(own, full: round.full)
+            // Only those that waited for this read (`applyStarterPrefs`): a change made while the round is on its way goes with the next.
+            try await sendStarterPrefs(store.starterPrefsToSend().filter { waited.contains($0.id) }, full: false)
+            // A round whose sign-in left wrote nothing, so the next person's full refresh is still due.
+            if round.full, api.token() == round.signIn { lastFull = clock.now }
+        } else {
+            // The person is not in this round's group any more, as the list of groups just said: asking about it would only fail, and
+            // the group that is open now has not been read.
+            lastFull = nil
+        }
+        try await flushOthers(in: round)
+        if !refusedInRound { own.on { $0.clearRefusal() } }
+    }
+
+    /// The rest of a round whose group is blocked: a block holds only that group's changes. The other groups' still go, and so does what is the
+    /// person's own and in no group, which a full round also reads.
+    private func syncBesidesTheBlocked(_ round: Round) async throws {
+        try await flushOthers(in: round)
+        try await sendOwn(full: round.full)
+        if round.full { await pullAway() }
+    }
+
     // MARK: Sending
+
+    /// Sends what this person changed that is in no group.
+    private func sendOwn(full: Bool) async throws {
+        try await sendAway(full: full)
+        try await sendStarterPrefs(store.starterPrefsToSend(), full: full)
+    }
 
     /// Sends every other group's waiting changes. What goes wrong there (offline, a server fault, a refusal, a block) ends only that group's
     /// send, with its changes kept: it never changes how the round of the group the person is in ended. Only a sign-out or an update the app
@@ -549,7 +558,7 @@ final class SyncEngine {
         } catch let error as APIError where error.refusesChange {
             refusedInRound = true
             store.awayRefused(because: error.message, by: me)
-            if let uid = store.myUserID, let mine: [AwayRange] = try? await api.value(.get, "me/away") { store.adoptMyAway(mine, for: uid) }
+            await pullAway()
         }
     }
 
@@ -636,16 +645,9 @@ final class SyncEngine {
         g.on { $0.applyCatalog(catalog, switchOn: switchOn) }
     }
 
-    /// Reads this person's away dates, so a change made on another phone shows here, and for a leader the group's members', for the
-    /// rota (PLS-327). A server without away dates leaves both as they were.
-    private func pullAway(_ g: GroupScope) async {
+    /// Reads this person's away dates, so a change made on another phone shows here (PLS-327). A server without them leaves them as they were.
+    private func pullAway() async {
         if !store.awayUnsent, let uid = store.myUserID, let mine: [AwayRange] = try? await api.value(.get, "me/away") { store.adoptMyAway(mine, for: uid) }
-        guard g.on({ $0.account?.church?.role.isLeader }) == true else {
-            g.on { $0.clearGroupAway() }
-            return
-        }
-        guard let list: [MemberAwayDTO] = try? await api.value(.get, "\(g.path)/away") else { return }
-        g.on { $0.applyGroupAway(list) }
     }
 
     /// Deletes a group song on the server. A song a date's lineup uses answers 409: it is archived instead, so it leaves the library and keeps playing there.
@@ -986,15 +988,9 @@ final class SyncEngine {
         if full {
             await pullUnavailable(g)
             await pullReports(g)
-            await pullAway(g)
+            await pullAway()
+            await g.pullAway(by: api)
         }
         g.on { $0.recordSync(at: .now, since: leftOutDate || keepsSince ? nil : changes.serverTime) }
     }
-}
-
-/// What asking the server for a song's versions answered.
-enum ServerVersions: Equatable {
-    case list([SongRevision])
-    case notOnServer
-    case unreachable
 }

@@ -75,6 +75,15 @@ class SyncTestCase: XCTestCase {
         return await device(at: dir)
     }
 
+    /// The owner blocks the church, as `BlockedGroupTests` has it: the list of groups says so, and the routes under the church refuse.
+    func blockChurch(role: String = "church_admin") {
+        let groups = #"[{"name":"Probe Church","id":"\#(church)","role":"\#(role)","country":"NL","blocked":true}]"#
+        SyncStub.routes["GET churches"] = { _ in (200, groups) }
+        for path in ["members", "teams", "changes", "invites", "away"] {
+            SyncStub.routes["GET churches/\(church)/\(path)"] = { _ in (403, #"{"error":true,"reason":"church blocked","code":"groupBlocked"}"#) }
+        }
+    }
+
     /// One more phone of the same person, against the routes as they stand.
     func device(at directory: URL) async -> (Store, AccountModel, SyncEngine) {
         let store = Store(directory: directory)
