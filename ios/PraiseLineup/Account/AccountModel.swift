@@ -25,6 +25,9 @@ final class AccountModel {
     private(set) var busy = false
     /// The last failure, in words; the screen that started the request shows it.
     var failure: String?
+    /// Why the server still has the account this person asked to delete. The root view shows it, since a refused sign-in closes the page that
+    /// asked; nil once they have read it.
+    var deleteFailure: String?
     /// A group the server made that this phone has not loaded yet (the load failed). Creating again loads it instead of making a second one.
     private(set) var madeGroup: GroupDTO?
     /// The request that made `madeGroup`, by kind and trimmed name: only the same request again reuses it.
@@ -875,24 +878,31 @@ final class AccountModel {
         let asking = storage.token
         var deleting = client
         deleting.token = { asking }
+        deleteFailure = nil
+        var refusal: String?
         let done = await perform {
-            do { try await deleting.run(.delete, "me") } catch let error as APIError where error.isUnauthorized && self.storage.token != asking {
+            do { try await deleting.run(.delete, "me") } catch let error as APIError {
+                refusal = error.isUnauthorized ? String(localized: "Your sign-in has ended. Sign in again.") : error.message
                 // Not the phone's sign-in any more, so its refusal signs nobody out.
-                throw SignInChanged()
+                if error.isUnauthorized, self.storage.token != asking { throw SignInChanged() }
+                throw error
             }
         }
-        // Someone who signed in meanwhile keeps their phone as it is.
-        if done, storage.token == nil || storage.token == asking {
-            forgetToken(live: false) {
-                switch leaving {
-                case .keepSongs:
-                    store.dropGroups()
-                    store.forgetLibraryLooks()
-                case .erase: store.wipe()
-                }
+        // Someone who signed in meanwhile keeps their phone as it is, and the failure is not theirs to read.
+        guard storage.token == nil || storage.token == asking else { return done }
+        guard done else {
+            deleteFailure = refusal ?? failure
+            return false
+        }
+        forgetToken(live: false) {
+            switch leaving {
+            case .keepSongs:
+                store.dropGroups()
+                store.forgetLibraryLooks()
+            case .erase: store.wipe()
             }
         }
-        return done
+        return true
     }
 
     // MARK: Plumbing

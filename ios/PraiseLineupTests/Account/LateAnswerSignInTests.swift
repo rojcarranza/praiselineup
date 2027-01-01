@@ -16,6 +16,7 @@ final class LateAnswerSignInTests: XCTestCase {
     private let team = "3B0481C8-C4FA-45E4-A5F3-32083E14130E"
     private let song = "4A0DB1BB-1B66-40CF-BFFC-636ED1A59F03"
     private var changes: String { "GET churches/\(newLife)/changes" }
+    private let refused = (401, #"{"error":true,"reason":"Unauthorized"}"#)
     private let empty = #"{"notes":[],"serverTime":"2026-11-04T10:00:00Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[]}"#
 
     override func setUp() async throws {
@@ -189,6 +190,36 @@ final class LateAnswerSignInTests: XCTestCase {
         XCTAssertTrue(deleted)
         XCTAssertTrue(store.groups.isEmpty, "erasing leaves no group of theirs on the phone")
         XCTAssertNil(store.state.session.user)
+    }
+
+    /// Intent: "When Delete my account fails because the server has already ended the sign-in, the person is told ... that the account was not
+    /// deleted", also when a sync round heard first that the sign-in had ended.
+    func testADeletionRefusedAfterASyncEndedTheSignInIsStillTold() async {
+        let (account, store, engine) = phone()
+        await signInAnna(account)
+        StubServer.routes["DELETE me"] = refused
+        let delete = await holding("DELETE me") { await account.deleteAccount(.erase) }
+
+        StubServer.routes[changes] = refused
+        await engine.syncNow()
+        XCTAssertFalse(account.isSignedIn)
+        StubServer.release("DELETE me")
+        await delete.value
+        XCTAssertEqual(account.deleteFailure, "Your sign-in has ended. Sign in again.")
+        XCTAssertNotNil(store.state.session.person, "and nothing of theirs is erased")
+    }
+
+    func testADeletionRefusedAfterTheNextPersonSignedInIsNotToldThem() async {
+        let (account, store, _) = phone()
+        await signInAnna(account)
+        let delete = await holding("DELETE me") { await account.deleteAccount(.erase) }
+
+        await handOverToBen(account, store)
+        StubServer.routes["DELETE me"] = refused
+        StubServer.release("DELETE me")
+        await delete.value
+        XCTAssertNil(account.deleteFailure, "it was Anna who asked")
+        XCTAssertTrue(account.isSignedIn, "and Ben's own sign-in was never refused")
     }
 
     /// The same rule for Plus: the last person's own songs are not merged into the phone, and the next person is told of no failure.

@@ -398,6 +398,7 @@ final class AccountTests: XCTestCase {
         let deleted = await account.deleteAccount()
         XCTAssertFalse(deleted)
         XCTAssertEqual(account.failure, "Hand over your church before deleting your account")
+        XCTAssertEqual(account.deleteFailure, "Hand over your church before deleting your account", "which the alert reads")
         XCTAssertEqual(storage.token, "tok", "a refused deletion keeps the person signed in")
         XCTAssertNotNil(store.identity)
     }
