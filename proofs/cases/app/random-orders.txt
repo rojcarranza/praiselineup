@@ -69,3 +69,4 @@ dana demotes ben grace ; B light held reading ; dana promotes ben grace ; B plac
 ben marks away 1 ; B full ; B loses-sign-in ; B signs in cas ; B signs out ; owner blocks grace ; B signs in ben => PL-548
 ben marks away 1 ; B full ; B loses-sign-in ; B signs in cas ; B signs out ; owner blocks grace ; B signs in ben ; B marks away 2 => PL-548
 B full ; B loses-sign-in ; B signs in cas ; B signs out ; owner blocks grace ; B signs in ben ; B marks away 2 => kept
+B loses-sign-in ; B signs in cas ; owner blocks hope ; B signs out and erases ; B signs in ben => kept

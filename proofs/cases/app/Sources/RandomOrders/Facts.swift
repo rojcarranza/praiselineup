@@ -343,8 +343,8 @@ final class Facts {
             readRefusals(on: phone, in: g)
             readTakenOff(on: phone, in: g)
             guard phone.isSignedIn, server.groups[g].member(person) != nil, !phone.waits(in: g) else { continue }
-            // A refused change stays on the screen until the whole group is read again, and nobody reads a blocked group.
-            if server.groups[g].isBlocked || phone.showsBlocked(g), let sync = phone.rows(of: g)?.sync, sync.since == nil { continue }
+            // Nobody reads a blocked group. A phone that still has to read all of it, after a refused change or a sign-in, waits for the block to end.
+            if server.groups[g].isBlocked || phone.showsBlocked(g), phone.rows(of: g)?.sync?.since == nil { continue }
             // With nothing left to send, no question and no open editor, the next change of a song starts from what the phone shows then.
             for song in bases.keys where song.person == person && song.group == g {
                 let isAsked = phone.rows(of: g)?.sync?.conflicts.contains { same($0.id, song.id) } == true
