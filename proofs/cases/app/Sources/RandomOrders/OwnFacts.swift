@@ -217,11 +217,14 @@ final class OwnFacts {
         return nil
     }
 
-    /// Whether the server still holds the note or drawing somebody took away. One that never reached it has no removal to send.
+    /// Whether the server still holds the note or drawing somebody took away. One that never reached it has no removal to send, also when their
+    /// other phone made one in its place since. The phone knows no id of one the server took while its answer was lost.
     private func holdsNote(_ place: Place, of removal: Values) -> Bool {
         if case .setting = place.thing { return true }
+        let isAnswerLost = removal.taken > removal.answered && removal.values[removal.taken - 1] != nil
         return Server.now.notes.contains { note in
-            !note.gone && note.author == removal.person && note.song == place.song && note.thing == place.thing && (removal.removed ?? note.id) == note.id
+            !note.gone && note.author == removal.person && note.song == place.song && note.thing == place.thing
+                && (removal.removed.map { $0 == note.id } ?? isAnswerLost)
         }
     }
 }
