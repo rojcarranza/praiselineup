@@ -76,10 +76,12 @@ CAFFEINATE = "#!/bin/sh\nexit 0\n"
 # A stand-in afplay: the silent clip audio_output_probe.py plays ends at once, or fails with $FAKE_AFPLAY_STATUS.
 AFPLAY = '#!/bin/sh\nexit ${FAKE_AFPLAY_STATUS:-0}\n'
 # A stand-in swift that logs its arguments and prints $FAKE/swift-output, where a line "SLEEP <seconds>" waits instead. As the real
-# `swift test` does when it writes to a pipe, it holds every line until it ends unless NSUnbufferedIO is YES.
+# `swift test` does when it writes to a pipe, it holds every line until it ends unless NSUnbufferedIO is YES. It saves settings as well,
+# where a program that does not reach macOS's settings agent writes them.
 SWIFT = """#!/bin/sh
 echo "swift $*" >> "$FAKE/log"
 echo "${PL_MAC_OUTPUT_STALLED:-unset}" >> "$FAKE/stalled"
+{ echo settings > "$FAKE/Library/Preferences/suite.plist"; } 2> /dev/null
 say() {
   while IFS= read -r line; do
     case $line in "SLEEP "*) sleep "${line#SLEEP }" ;; *) printf '%s\\n' "$line" ;; esac
@@ -99,7 +101,7 @@ class GateFixture(unittest.TestCase):
         for name, text in (("xcrun", XCRUN), ("xcodebuild", XCODEBUILD), ("caffeinate", CAFFEINATE), ("afplay", AFPLAY), ("swift", SWIFT)):
             self.program(name, text)
         self.fake = os.path.join(self.scratch, "fake")
-        os.makedirs(self.fake)
+        os.makedirs(os.path.join(self.fake, "Library", "Preferences"))
         with open(os.path.join(self.fake, "devices"), "w") as f:
             f.write("00000000-0000-0000-0000-000000000001 PL-gate iPhone 18 Pro\n")
         # The script runs from its own repository's root, so a copy of the tools folder keeps the real project untouched.
@@ -108,6 +110,9 @@ class GateFixture(unittest.TestCase):
         for name in ("gate_unit_tests.sh", "make_gate_simulator.sh", "build_in_checkout.sh", "ios_project.sh", "package_tests.py", "audio_output_probe.py",
                      "tsan_unit_tests.sh", "slow_tests.py"):
             shutil.copy(os.path.join(TOOLS, name), os.path.join(self.repo, "ios", "Tools", name))
+        in_memory = os.path.join("proofs", "cases", "app", "settings-in-memory.sh")
+        os.makedirs(os.path.dirname(os.path.join(self.repo, in_memory)))
+        shutil.copy(os.path.join(TOOLS, "..", "..", in_memory), os.path.join(self.repo, in_memory))
         for package in ("ChordKit", "Domain"):
             os.makedirs(os.path.join(self.repo, "ios", "Packages", package, "Tests", package + "Tests"))
             with open(os.path.join(self.repo, "ios", "Packages", package, "Package.swift"), "w") as f:
@@ -233,20 +238,20 @@ class GatePackages(GateFixture):
     def swift_calls(self):
         return [line for line in self.log() if line.startswith("swift ")]
 
-    def package(self, name):
-        return os.path.join(self.repo, "ios", "Packages", name)
+    def swift_test(self, package, options=""):
+        """The call that tests a package. Swift reads Package.swift without its own sandbox there, which macOS starts none of inside another."""
+        return f"swift test --package-path {os.path.join(self.repo, 'ios', 'Packages', package)}{options} --disable-sandbox"
 
     def test_a_run_naming_only_package_tests_copies_no_simulator_and_builds_no_app(self):
         done = self.run_script(["sh", "ios/Tools/gate_unit_tests.sh", "-only-testing:DomainTests/PadTests"])
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertEqual(self.swift_calls(), [f"swift test --package-path {self.package('Domain')} --filter ^DomainTests\\.PadTests(/|$)"])
+        self.assertEqual(self.swift_calls(), [self.swift_test("Domain", " --filter ^DomainTests\\.PadTests(/|$)")])
         self.assertFalse([line for line in self.log() if line.startswith(("xcodebuild", "xcrun simctl clone"))])
 
     def test_a_full_run_tests_every_package_whole_and_the_app_target(self):
         done = self.run_script(["sh", "ios/Tools/gate_unit_tests.sh"])
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertEqual(self.swift_calls(), [f"swift test --package-path {self.package('ChordKit')}",
-                                              f"swift test --package-path {self.package('Domain')}"])
+        self.assertEqual(self.swift_calls(), [self.swift_test("ChordKit"), self.swift_test("Domain")])
         runs = [line for line in self.log() if line.startswith("xcodebuild") and line.endswith(" test")]
         self.assertEqual(len(runs), 1)
         self.assertIn("-only-testing:PraiseLineupTests ", runs[0])
@@ -255,14 +260,23 @@ class GatePackages(GateFixture):
         done = self.run_script(["sh", "ios/Tools/gate_unit_tests.sh", "-only-testing:ChordKitTests",
                                 "-only-testing:PraiseLineupTests/SyncTests", "-only-testing:DomainTests/PadTests/testPadHoldsTheKey"])
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertEqual(self.swift_calls(), [f"swift test --package-path {self.package('ChordKit')} --filter ^ChordKitTests\\.",
-                                              f"swift test --package-path {self.package('Domain')} --filter "
-                                              "^DomainTests\\.PadTests/testPadHoldsTheKey(\\(\\))?$"])
+        self.assertEqual(self.swift_calls(), [self.swift_test("ChordKit", " --filter ^ChordKitTests\\."),
+                                              self.swift_test("Domain", " --filter ^DomainTests\\.PadTests/testPadHoldsTheKey(\\(\\))?$")])
         runs = [line for line in self.log() if line.startswith("xcodebuild") and line.endswith(" test")]
         self.assertEqual(len(runs), 1)
         self.assertIn("-only-testing:PraiseLineupTests/SyncTests", runs[0])
         self.assertNotIn("DomainTests", runs[0])
         self.assertNotIn("-only-testing:PraiseLineupTests ", runs[0])
+
+    def test_the_settings_a_package_test_saves_stay_out_of_the_persons_own(self):
+        """Issue #1686: each run left a file of every suite its tests made in the person's ~/Library/Preferences. What the script that starts
+        Swift keeps in memory is test_proof_cases_sandbox.py's."""
+        if subprocess.run(["sandbox-exec", "-p", "(version 1)(allow default)", "/usr/bin/true"], capture_output=True).returncode:
+            self.skipTest("this session is in a sandbox itself, and macOS starts none inside another")
+        done = self.run_script(["python3", "ios/Tools/package_tests.py", "-only-testing:DomainTests"])
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertEqual(self.swift_calls(), [self.swift_test("Domain", " --filter ^DomainTests\\.")])
+        self.assertEqual(os.listdir(os.path.join(self.fake, "Library", "Preferences")), [])
 
     def test_a_failed_package_run_fails_the_run_though_the_app_passed(self):
         done = self.run_script(["sh", "ios/Tools/gate_unit_tests.sh"], FAKE_SWIFT_STATUS="1")
@@ -272,7 +286,7 @@ class GatePackages(GateFixture):
     def test_the_thread_sanitizer_run_builds_the_packages_with_it_and_sets_no_limit(self):
         done = self.run_script(["sh", "ios/Tools/tsan_unit_tests.sh"])
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertEqual(self.swift_calls()[0], f"swift test --package-path {self.package('ChordKit')} --sanitize thread")
+        self.assertEqual(self.swift_calls()[0], self.swift_test("ChordKit", " --sanitize thread"))
         self.assertIn("-enableThreadSanitizer YES", [line for line in self.log() if line.startswith("xcodebuild")][0])
 
     def change(self, *paths):
@@ -295,7 +309,7 @@ class GatePackages(GateFixture):
         self.change("ios/Packages/Domain/Sources/Domain/SavedField.swift", "ios/PraiseLineup/Store/Store.swift")
         done = self.run_script(["python3", "ios/Tools/package_tests.py", "--changed"])
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertEqual(self.swift_calls(), [f"swift test --package-path {self.package('Domain')}"])
+        self.assertEqual(self.swift_calls(), [self.swift_test("Domain")])
 
     def test_a_change_outside_the_packages_runs_none_of_them(self):
         self.change("ios/PraiseLineup/Store/Store.swift")
@@ -307,8 +321,7 @@ class GatePackages(GateFixture):
     def test_a_change_that_cannot_be_read_runs_every_package(self):
         done = self.run_script(["python3", "ios/Tools/package_tests.py", "--changed"])
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertEqual(self.swift_calls(), [f"swift test --package-path {self.package('ChordKit')}",
-                                              f"swift test --package-path {self.package('Domain')}"])
+        self.assertEqual(self.swift_calls(), [self.swift_test("ChordKit"), self.swift_test("Domain")])
 
     def test_the_package_tests_are_told_when_the_macs_audio_output_takes_nothing(self):
         """The captain's choice on PLS-826: "the real-player check while the Mac's sound works". That check moved to the Domain package, where

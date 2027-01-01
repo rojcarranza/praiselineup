@@ -1,6 +1,7 @@
 #!/bin/sh
-# Builds one of this package's programs for the Mac and prints where it is: build.sh <program> [folder]. When it cannot, its last line
-# says why, and scripts/proofs.sh shows that line alone.
+# Builds one of this package's programs for the Mac and prints what starts it: build.sh <program> [folder]. That is a copy of
+# settings-in-memory.sh beside the program, so no script can start one that leaves settings on the person's Mac. When it cannot build, its
+# last line says why, and scripts/proofs.sh shows that line alone.
 #
 # The push check judges each commit in a new checkout at a new path, where Swift would build everything again. So the sources are
 # copied into a folder kept on this computer, every program is built there at once, and the one asked for is copied into the folder
@@ -45,6 +46,11 @@ take() {
   for bundle in "$1"/*.bundle; do
     [ ! -d "$bundle" ] || cp -R "$bundle" "$out/" || return 1
   done
+}
+
+# give: prints what starts the program in $out.
+give() {
+  cp "$here/settings-in-memory.sh" "$out/$product.sh" && chmod +x "$out/$product.sh" && echo "$out/$product.sh"
 }
 
 # Run by lockf below, so one script at a time reads and writes the kept folder. The program is copied out before the lock is let go.
@@ -107,8 +113,8 @@ if [ -n "$kept" ]; then
   status=0
   lockf -k -t 900 "$kept/lock" sh "$here/build.sh" --kept "$kept" "$product" "$out" "$owner" || status=$?
   if [ "$status" = 0 ]; then
-    echo "$out/$product"
-    exit 0
+    give
+    exit
   fi
   # 75 is lockf giving up the wait, or a folder that is another check's by now, so nothing is wrong with what is kept.
   [ "$status" = 75 ] || failed=yes
@@ -123,9 +129,5 @@ bin=$(compile "$here" "$here/.build" --product "$product") || {
 } >&2
 # The checkout built what the kept folder could not, so what is kept is at fault. A check that holds the lock now keeps it.
 [ -z "$failed" ] || lockf -k -t 0 "$kept/lock" rm -rf "$kept/src" "$kept/build" "$kept/built" "$kept/tools" 2>/dev/null || true
-if [ -n "$out" ]; then
-  take "$bin"
-  echo "$out/$product"
-else
-  echo "$bin/$product"
-fi
+if [ -n "$out" ]; then take "$bin"; else out=$bin; fi
+give

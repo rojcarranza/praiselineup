@@ -10,7 +10,8 @@ import Foundation
 setvbuf(stdout, nil, _IOLBF, 0)
 // Before anything reads the date, and before `Analytics.shared` is made: it then sends to that address in place of TelemetryDeck's.
 PLClock.pinToTestDay()
-// Its random number is kept in the settings, which programs of one name share on a Mac whatever their home folder, so each has its own data root.
+// Its random number is kept in the settings. Started by hand, without settings-in-memory.sh, programs of one name share those on a Mac whatever
+// their home folder, so each has its own data root.
 let root = "r22-\(UUID().uuidString)"
 UserDefaults.standard.register(defaults: ["plAnalyticsEcho": SignalService.address, "plDataRoot": root])
 precondition(DataRoot.current?.id == root, "the program has no settings of its own")

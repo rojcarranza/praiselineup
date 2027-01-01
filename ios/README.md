@@ -18,9 +18,11 @@ sh ios/Tools/task_simulator.sh run -- xcodebuild -project ios/PraiseLineup.xcode
 The local packages' tests run on the Mac with no simulator, one package at a time:
 
 ```sh
-swift test --package-path ios/Packages/Domain
+python3 ios/Tools/package_tests.py -only-testing:DomainTests   # one package; DomainTests/DataRootTests for one suite of it
 python3 ios/Tools/package_tests.py   # every package
 ```
+
+Run them this way, not with a bare `swift test`, which leaves a file of each settings suite a test makes in your own `~/Library/Preferences`.
 
 The app's builds stay in the checkout, in `DerivedData/` at its root (git ignores it), so removing a checkout removes its builds; Xcode's own default is a folder per checkout in `~/Library/Developer/Xcode/DerivedData` that nothing removes.
 The app's names, devices and lowest iOS are in `ios/Tools/ios_project.sh`, which the build and simulator scripts read; `docs/IOS-RUNS.md` has what runs cost and how another app takes the scripts.

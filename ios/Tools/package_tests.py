@@ -19,6 +19,9 @@ The packages' tests play on the Mac itself, whose audio output takes in nothing 
 a silent clip is played first (audio_output_probe.py), and when it does not finish, PL_MAC_OUTPUT_STALLED is set for the tests and the one
 test that opens the output skips.
 
+The settings a test saves stay in memory (proofs/cases/app/settings-in-memory.sh), or macOS would keep a file of each test's suite in the
+person's own ~/Library/Preferences.
+
 The exit status is 0 only when every package's run passed.
 """
 
@@ -36,6 +39,7 @@ from audio_output_probe import mac_output_takes_sound
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PACKAGES = os.path.join("ios", "Packages")
+IN_MEMORY = os.path.join("proofs", "cases", "app", "settings-in-memory.sh")
 ONLY = "-only-testing:"
 
 XCTEST_START = re.compile(r"^Test Case '(.+)' started\.")
@@ -174,8 +178,10 @@ def main(argv=None, root=ROOT):
         command = ["swift", "test", "--package-path", os.path.join(root, PACKAGES, name)]
         command += [word for pattern in filters for word in ("--filter", pattern)]
         command += ["--sanitize", args.sanitize] if args.sanitize else []
+        # Swift starts a sandbox of its own to read Package.swift, and macOS starts none inside the one that keeps the settings in memory.
+        command += ["--disable-sandbox"]
         print(f"package_tests.py: {name}: {' '.join(command[1:])}", flush=True)
-        status, stopped = watch(command, args.limit, extra)
+        status, stopped = watch(["sh", os.path.join(root, IN_MEMORY), *command], args.limit, extra)
         if stopped:
             print(f"error: {stopped} ran longer than {args.limit:g} seconds, so the {name} run was stopped", flush=True)
         if status != 0:
