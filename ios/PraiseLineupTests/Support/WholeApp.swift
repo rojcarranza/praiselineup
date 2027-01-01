@@ -30,8 +30,8 @@ final class WholeApp {
     private let defaultsName = "whole-app-\(UUID().uuidString)"
 
     /// Ruth leads New Life Church, which is open, and The Wanderers. The church has a song on its next date, an event and a person without
-    /// the app.
-    init(launch: SongLaunch = SongLaunch(), firstRun: FirstRunStep? = nil) throws {
+    /// the app. `wide` draws the iPad's pages beside each other in place of the iPhone's tabs.
+    init(launch: SongLaunch = SongLaunch(), firstRun: FirstRunStep? = nil, wide: Bool = false) throws {
         MacSmoke.isOn = true
         ScreenReading.set(true)
         SyncStub.reset()
@@ -69,12 +69,17 @@ final class WholeApp {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         // A window of its own, as a person's app has: in one used before, the line note sheet closed on a change it otherwise stays open for.
         window = UIWindow(windowScene: scene)
-        window.traitOverrides.horizontalSizeClass = .compact
+        window.traitOverrides.horizontalSizeClass = wide ? .regular : .compact
         window.rootViewController = UIHostingController(rootView: root)
         // Every page and panel still comes and goes in its own order, only without the wait for a person's eye.
         window.layer.speed = 100
         window.makeKeyAndVisible()
     }
+
+    /// Lets the panels come and go as slowly as they do for a person, for a test of a moment in between.
+    func movesAtItsOwnPace() { window.layer.speed = 1 }
+    /// Whether the panel in front is still on its way up.
+    var isOpeningAPanel: Bool { panelsUp.last?.isBeingPresented == true }
 
     /// Takes the app off the screen and waits until its pages are gone: a page that goes takes back the panels it offered, by a name the
     /// next app's page gives its own too.

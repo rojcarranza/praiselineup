@@ -525,6 +525,7 @@ R26 holds in the spec for every order of pushes, reminders, sets, saves and midn
 `proofs/cases/R26.sh` ties it to the app: `StageReplay` plays the orders in `proofs/cases/app/stage-quiet.txt` on the app's own store, sync, push and stage run, with the choice of what to ask that the alert itself makes.
 The alert and the stage mode cover are drawn by iOS, so the replay repeats the worst an iPhone simulator showed: the alert closes the cover when it comes up, and a set that starts puts the alert away for good, although iOS brought it back after the set in most tries.
 `LineupServerGroupUITests` plays both cases on the screen, an iPad's included, with the real server.
+The replay starts a set at once: how the app first makes room for it among the alerts and sheets that are up (`docs/TECH-SPEC.md` section 10) is tested in `StageStartTests`, on the app's own root view.
 Neither reaches the sounds that `StageView` stops as it opens, or a push that comes while the app is behind another one, which the system shows without asking the app.
 R27's proof is of a design of one phone, its dates, its clock and time zone, stage mode, the plans on their way to the system and the server's day-before reminder.
 R27 holds in it for every order of these, because a plan waits for the one before it, a reminder comes at the moment it was planned for, and nothing is planned while stage mode runs.

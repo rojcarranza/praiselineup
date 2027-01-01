@@ -2901,6 +2901,8 @@ What to build:
   Check each with one run first, and change code only if the run shows the fault.
 - stage-cover-hidden: one StageModeUITests case opens a sheet, then praiselineup://stage.
   Fix only if stage mode stays hidden.
+  Settled (issue #1689): it stayed hidden while an alert or a page's own sheet was still opening, and on an iPad also over a page's own sheet that was open.
+  A start now waits until nothing is on its way, and closes a page's own sheet first.
 - stage-request-stale: turn the Stage Focus on with the app in the background, turn it off, open the app.
   Fix only if it opens in stage mode.
   This needs a device or a simulator that can set a Focus; report the gap if neither can.

@@ -11,7 +11,7 @@ import XCTest
 /// The three under "An open screen when the first save's answer renames the song" own task PREB-35's goal: "A song a leader has just
 /// typed in a church on the server keeps showing its chart after the server answers its first save, instead of Song not found." The one
 /// under "A refresh slower than the pull" owns task PLS-862's goal, quoted on it, the two under "Publish changes" issue #1195's, and the
-/// two under "A question during a set" issue #1591's.
+/// three under "A question during a set" issue #1591's, the last of them with issue #1689's.
 final class LineupServerGroupUITests: UITestCase {
     private var server: URL!
     private let env = ProcessInfo.processInfo.environment
@@ -914,18 +914,31 @@ final class LineupServerGroupUITests: UITestCase {
         try hold("")
         wait(question(app), 30, "the save's refusal asks whose version to keep")
         shootAtRest("question-over-1-asked")
-
         // The widget is on the Home Screen, so the person leaves the app first.
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended, "the app is still in front")
-        XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: "praiselineup://stage")))
+        try openStageModesLink()
+        expectTheSetOverTheQuestion(app, "question-over")
+    }
+
+    /// The same intent, for a set a link starts while the question is still fading in (issue #1689).
+    func testASetStartedWhileAQuestionFadesInShows() throws {
+        let app = try leaderWhoseSaveMeetsATeammates("lineup-question-fades-\(UUID().uuidString.prefix(8))")
+        try withSlowAnimations {
+            try hold("")
+            wait(question(app), 30, "the save's refusal asks whose version to keep")
+            try openStageModesLink()
+        }
+        expectTheSetOverTheQuestion(app, "question-fades")
+    }
+
+    private func expectTheSetOverTheQuestion(_ app: XCUIApplication, _ picture: String) {
         let leave = app.otherElements["stage-mode"].buttons["Hold to exit"]
-        let opened = leave.appears(within: 15)
-        shootAtRest("question-over-2-set-plays")
-        XCTAssertTrue(opened, "the widget's link did not open stage mode over the question")
+        wait(leave, 15, "the link did not open stage mode over the question")
+        shootAtRest("\(picture)-2-set-plays")
         XCTAssertFalse(question(app).appears(within: 3), "the question shows over the set")
         XCTAssertTrue(leave.isHittable, "the set does not play on")
-        endTheSetAndAnswer(app, "question-over-3")
+        endTheSetAndAnswer(app, "\(picture)-3")
     }
 
     // MARK: A song brought back after a teammate removed it
