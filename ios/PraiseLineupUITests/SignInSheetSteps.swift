@@ -7,6 +7,8 @@ extension XCUIApplication {
         let button = buttons["sign-in-\(provider)"]
         XCTAssertTrue(button.appears(within: 10), "the sign-in sheet offers sign-in-\(provider)", file: file, line: line)
         button.tap()
+        // The sheet stays up until the person is signed in, with the app already drawn under it, and iOS can drop a tap made there.
+        XCTAssertTrue(button.waitForNonExistence(timeout: 30), "signing in closes the sheet", file: file, line: line)
     }
 
     /// On Join with a code, taps Sign in, which opens the sign-in sheet. The code field takes the keyboard as the page slides in and the

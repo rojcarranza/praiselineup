@@ -19,7 +19,9 @@ extension FirstRunUITests {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'group-' AND label CONTAINS %@", name)).firstMatch
     }
 
-    private func finish(_ app: XCUIApplication, seesBoth names: [String], as shot: String) {
+    private func finish(_ app: XCUIApplication, closing last: XCUIElement, seesBoth names: [String], as shot: String) {
+        // The tabs come up under the page that is closing, so they are tapped once its button has gone.
+        XCTAssertTrue(last.waitForNonExistence(timeout: 20), "the last step closes")
         XCTAssertTrue(app.section("Groups").appears(within: 20))
         app.section("Groups").tap()
         for name in names { XCTAssertTrue(groupRow(name, in: app).appears(within: 20), "Groups lists \(name)") }
@@ -49,7 +51,7 @@ extension FirstRunUITests {
         shoot(app, "church-join-code")
         app.buttons["I am 16 or older"].tap()
         app.buttons["Join"].tap()
-        finish(app, seesBoth: ["Riverside Church", "The Wanderers"], as: "church-then-both")
+        finish(app, closing: app.buttons["Join"], seesBoth: ["Riverside Church", "The Wanderers"], as: "church-then-both")
     }
 
     func testABandMemberStartsAChurchFromTheBandsPage() {
@@ -78,6 +80,6 @@ extension FirstRunUITests {
         app.buttons["Create church"].tap()
         XCTAssertTrue(app.staticTexts["Invite your team"].appears(within: 20), "the new church shows its invite")
         app.buttons["Done"].tap()
-        finish(app, seesBoth: ["The Wanderers", "Riverside Church"], as: "band-then-both")
+        finish(app, closing: app.buttons["Done"], seesBoth: ["The Wanderers", "Riverside Church"], as: "band-then-both")
     }
 }
