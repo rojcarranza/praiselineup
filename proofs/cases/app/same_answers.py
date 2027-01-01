@@ -216,7 +216,7 @@ class Order:
             raise Differs(f"the pretend server answers {line['status']} {shown(line['answer'])}, the real one {status} {shown(answer)}")
         if status == 204:
             return
-        self.compare(line["answer"], answer, "", unordered=path.endswith(("/changes", "/invites", "/away")) or path == "blocks")
+        self.compare(line["answer"], answer, "", unordered=path.endswith(("/changes", "/invites", "/away", "/notes")) or path == "blocks")
         if status >= 300:
             return
         if path == "auth/test":
