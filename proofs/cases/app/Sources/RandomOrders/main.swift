@@ -7,8 +7,10 @@ import PretendServer
 // facts after every step and once every phone has sent and read all it can, for a group's rows (Facts) and for what a person keeps for
 // themselves (OwnFacts):
 //
-//   shown    a phone with nothing left to send shows what the server holds for its person
-//   lost     a change somebody made reaches the server, or their phone says that it did not
+//   shown    a phone with nothing left to send shows what the server holds for its person; each full round that ends well reads their away
+//            days, whether or not the open group is blocked
+//   lost     a change somebody made reaches the server, or their phone says that it did not; one of their own things, which are in no
+//            group, with the first round that ends well, whether or not the open group is blocked
 //   undone   the server takes no save that changes words its sender did not change since their last one, as a save sent again would,
 //            and holds somebody without the app once however often a leader added them
 //   leaked   what is typed in one group, or by one person, shows only where the server sent it

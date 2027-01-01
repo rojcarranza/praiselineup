@@ -6,13 +6,14 @@
 (* ended by the server.                                                    *)
 (*                                                                         *)
 (* The rules, in plain words (docs/TECH-SPEC.md section 6, and issue       *)
-(* #1554):                                                                 *)
+(* #1554 and, for a blocked group, #1691):                                 *)
 (*                                                                         *)
 (*   Kept       What a person sets stays on the phone until the server has *)
 (*              it, they set it again, or somebody else signs in there.    *)
 (*              It does not matter whether a group of theirs was open.     *)
 (*   Reaches    Once a sync ends with nothing set since, the server has    *)
-(*              what they set.                                             *)
+(*              what they set. It does not matter whether the owner       *)
+(*              blocked the open group.                                    *)
 (*   OnlyOwn    The server never holds for a person what somebody else     *)
 (*              set, and never takes settings nobody set.                  *)
 (*   FoundWaits Settings a phone already held when the app was updated     *)
@@ -24,7 +25,8 @@
 (* SavedState.markStarterPrefsUnsent, handStarterPrefs, countHeldSettings  *)
 (* and applyStarterPrefs, starterPrefsToSend and starterPrefSettled, and   *)
 (* the order of SyncEngine's round: it sends what is marked, pulls, and    *)
-(* then sends what had to wait for that pull.                              *)
+(* then sends what had to wait for that pull. While the owner blocks the   *)
+(* open group it only sends.                                               *)
 (*                                                                         *)
 (* One value stands for all the settings of the song, because the app      *)
 (* sends and takes them together.                                          *)
@@ -54,6 +56,7 @@ CONSTANTS
     MaxSignIns,
     MaxStops,         \* how many requests or answers are lost, a relaunch of the app included
     MarksWithNoGroup, \* TRUE: a change is marked unsent whether or not a group is open (as built)
+    SendsWhileBlocked, \* TRUE: a sync sends what is marked also while the owner blocks the open group (as built)
     DropsOthersMark,  \* TRUE: a mark leaves as somebody else signs in, with what the phone holds for the song (as built); FALSE: it stays
     FoundIsUnsent,    \* TRUE: what was found at the update counts as changed here, so it is marked at a sign-in and sent at once
     FoundAtFirst      \* whether the phone starts with found settings: {TRUE, FALSE} plays both
@@ -198,6 +201,12 @@ PullApplied ==
           /\ synced' = (theirs /\ mark # who)
     /\ UNCHANGED <<server, mark, session, who, holds, signIn, left, made, count, last, taken>>
 
+\* "in group" is also a group the owner blocked, where a sync ends with no pull once what is marked has gone. In the app before issue #1691
+\* it ended with that still marked.
+BlockedSync ==
+    /\ session = "in group" /\ wire.is = "none" /\ (mark # who \/ ~SendsWhileBlocked) /\ synced' = TRUE
+    /\ UNCHANGED <<server, here, mark, session, who, holds, found, signIn, wire, left, made, count, last, taken>>
+
 Lose ==
     /\ wire.is # "none" /\ left.stops > 0
     /\ wire' = Idle /\ left' = [left EXCEPT !.stops = @ - 1]
@@ -205,7 +214,7 @@ Lose ==
 
 Next ==
     \/ Change \/ OpenGroup \/ LeaveLastGroup \/ ServerEndsSignIn \/ SignOut
-    \/ Send \/ PutArrives \/ PutAnswered \/ Pull \/ PullRead \/ PullApplied \/ Lose
+    \/ Send \/ PutArrives \/ PutAnswered \/ Pull \/ PullRead \/ PullApplied \/ BlockedSync \/ Lose
     \/ \E p \in People : Elsewhere(p) \/ SignIn(p)
 
 Spec == Init /\ [][Next]_vars

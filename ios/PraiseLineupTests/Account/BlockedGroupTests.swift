@@ -1,5 +1,6 @@
 import XCTest
 
+@testable import Domain
 @testable import PraiseLineup
 
 /// Intent (PLS-492 change 11, the captain's answer `blocked` = `kept-may-leave`): a group the owner blocked stays on the phone with its rows and
@@ -52,7 +53,7 @@ final class BlockedGroupTests: SyncTestCase {
 
         SyncStub.routes["GET churches"] = listed(blocked: true)
         let held = await requests { await engine.syncNow() }
-        XCTAssertEqual(held, ["GET churches"], "while the list still says blocked, a round asks only the list")
+        XCTAssertEqual(held, ["GET churches", "GET me/away"], "while the list still says blocked, a round asks for nothing of the group")
         XCTAssertEqual(store.outbox, [.ready(sunday, song)])
 
         SyncStub.routes["GET churches"] = listed(blocked: false)
@@ -60,6 +61,22 @@ final class BlockedGroupTests: SyncTestCase {
         await engine.syncNow()
         XCTAssertFalse(store.openGroupBlocked)
         XCTAssertEqual(store.outbox, [], "once the owner unblocks it, the held change goes up")
+    }
+
+    /// Intent: a round that meets the block and then loses the connection ends as any other does, so Settings never calls the person's own
+    /// change synced while it still waits.
+    func testARoundThatMeetsTheBlockStillSaysThatItLostTheConnection() async {
+        let (store, _, engine) = await signedIn(role: "member")
+        SyncStub.routes["GET me/away"] = { _ in (200, "[]") }
+        await engine.syncNow()
+        SyncStub.routes[readyRoute(self)] = blockedAnswer
+        SyncStub.lostAnswers = ["GET me/away"]
+        store.setReady(true, for: song)
+        store.addAway(AwayRange(startsOn: "2036-12-20", endsOn: "2036-12-27"))
+        await engine.syncLight()
+        XCTAssertTrue(store.openGroupBlocked)
+        XCTAssertTrue(store.awayUnsent)
+        XCTAssertEqual(engine.status.outcome, .offline)
     }
 
     /// Intent: "the owner blocks the group while a can't-make-it notice waits: the phone keeps the mark, and the leaders get the notice

@@ -81,6 +81,13 @@ struct RevisionDTO: Decodable, Hashable {
     var savedAt: Date?
 }
 
+/// What asking the server for a song's versions answered.
+enum ServerVersions: Equatable {
+    case list([SongRevision])
+    case notOnServer
+    case unreachable
+}
+
 /// Answer to a stale `baseVersion`: the server's copy.
 struct SongConflictDTO: Decodable { var server: SongDTO }
 

@@ -69,8 +69,11 @@ dana demotes ben grace ; B light held reading ; dana promotes ben grace ; B plac
 dana demotes ben grace ; B light held reading ; dana promotes ben grace ; B notes date 2 song 1 => kept
 dana demotes ben grace ; B light held reading ; dana promotes ben grace ; B keys date 2 song 1 => kept
 A removes date 1 ; A light ; B light held reading ; B places date 1 => kept
-ben marks away 1 ; B full ; B loses-sign-in ; B signs in cas ; B signs out ; owner blocks grace ; B signs in ben => PL-548
-ben marks away 1 ; B full ; B loses-sign-in ; B signs in cas ; B signs out ; owner blocks grace ; B signs in ben ; B marks away 2 => PL-548
+ben marks away 1 ; B full ; B loses-sign-in ; B signs in cas ; B signs out ; owner blocks grace ; B signs in ben => kept
+ben marks away 1 ; B full ; B loses-sign-in ; B signs in cas ; B signs out ; owner blocks grace ; B signs in ben ; B marks away 2 => kept
+owner blocks grace ; B full ; B marks away 1 ; B light => kept
+B shows songbook ; owner blocks grace ; B full ; B capos starter 1 ; B light => kept
+B readies date 1 song 1 ; B marks away 1 ; owner blocks grace ; B light => kept
 B full ; B loses-sign-in ; B signs in cas ; B signs out ; owner blocks grace ; B signs in ben ; B marks away 2 => kept
 B loses-sign-in ; B signs in cas ; owner blocks hope ; B signs out and erases ; B signs in ben => kept
 C signs in anna ; C offline ; A marks song 1 ; A light ; C capos song 1 ; C online => kept

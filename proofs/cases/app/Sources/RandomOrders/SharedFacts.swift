@@ -105,21 +105,14 @@ extension Facts {
         return readEnds()
     }
 
-    /// What the phone shows of what is in no group.
+    /// What is in no group: what the phone shows of it, and that it is sent and read, also while the open group is blocked.
     func brokenOwn(on phone: Phone) -> Broken? {
         let server = Server.now
         guard phone.isSignedIn else { return nil }
         if server.isGroupListRead(on: phone.name, of: phone.person), let broken = brokenGroups(on: phone) { return broken }
-        guard let open = phone.open, !phone.store.awayUnsent else { return nil }
-        // While the open group is blocked the phone asks for the list of groups alone, so after a sign-in there it has never read the person's own
-        // days, and shows only those marked on it since.
-        let own = phone.store.state.myAway
-        let isUnread = own.unread == true || own.userID != phone.store.myUserID
-        if phone.showsBlocked(open), isUnread {
-            if !Set(phone.store.myAway.map(\.startsOn)).isSuperset(of: server.mine[phone.person]?.away ?? []) { known = "PL-548" }
-            return nil
-        }
-        guard server.isAwayRead(on: phone.name, of: phone.person) else { return nil }
+        if let left = phone.leftBehind { return Broken(.lost, "phone \(phone.name) ended a round well and kept \(phone.person)'s \(left) to itself") }
+        if phone.missedAwayDays { return Broken(.shown, "phone \(phone.name) ended a full round well and never read \(phone.person)'s away days") }
+        guard phone.open != nil, !phone.store.awayUnsent, server.isAwayRead(on: phone.name, of: phone.person) else { return nil }
         return differs(on: phone, "away days of \(phone.person)", phone.store.myAway.map(\.startsOn), Array(server.mine[phone.person]?.away ?? []))
     }
 

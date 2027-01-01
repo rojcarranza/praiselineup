@@ -34,6 +34,10 @@ final class Phone {
     private var dropped: [(answer: Server.Held, round: Task<Void, Never>)] = []
     /// What Settings said the server did not take, by group, until the facts have read it: the next round that ends well takes the line away.
     var refusals: [Int: Set<String>] = [:]
+    /// Something of the person's own that waited before the last round and waits still, though that round ended well.
+    private(set) var leftBehind: String?
+    /// The last round was a full one that ended well, and it never read the person's away days.
+    private(set) var missedAwayDays = false
     /// The app asked for a round while one was held back; it runs once that one ends.
     private var owesRound = false
 
@@ -63,6 +67,8 @@ final class Phone {
     /// Whether the phone says the group is blocked, as it last heard.
     func showsBlocked(_ g: Int) -> Bool { store.groups.contains { $0.church.id.uuidString == Server.now.groups[g].id && $0.church.blocked } }
     func waits(in g: Int) -> Bool { rows(of: g)?.sync?.outbox.isEmpty == false }
+    /// What the person changed that is in no group and not sent yet.
+    private var ownWaiting: [String] { (store.awayUnsent ? ["away days"] : []) + store.starterPrefsToSend().map { "settings on \($0.id)" } }
 
     // MARK: Sync, and the app itself
 
@@ -72,8 +78,16 @@ final class Phone {
             return
         }
         let engine = engine
+        // No round runs without a group.
+        let opened = open
+        let waited = opened == nil ? [] : ownWaiting
         if full { await engine.syncNow() } else { await engine.syncLight() }
         ended(engine)
+        let isWell = engine.status.outcome == .idle
+        leftBehind = isWell ? ownWaiting.first { waited.contains($0) } : nil
+        // A round that finds the person out of its group leaves the reading to the next.
+        missedAwayDays =
+            full && isWell && isSignedIn && opened != nil && open == opened && !store.awayUnsent && !Server.now.isAwayRead(on: name, of: person)
     }
 
     private func ended(_ engine: SyncEngine) {
