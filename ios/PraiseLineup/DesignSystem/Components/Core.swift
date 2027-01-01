@@ -68,7 +68,9 @@ struct PLIcon: View {
 
 // MARK: Button
 
-enum PLButtonVariant { case filled, tinted, secondary, plain, destructive }
+/// A button colours its own words and icons, so a colour set on it from outside never shows: each colour is a variant here. `plainDestructive` is
+/// the design's plain button in the danger colour, for deleting or leaving at the end of a page.
+enum PLButtonVariant { case filled, tinted, secondary, plain, destructive, plainDestructive }
 enum PLButtonSize {
     case sm, md, lg
     var height: CGFloat {
@@ -126,6 +128,7 @@ struct PLButton: View {
         case .secondary: (PLColor.surfaceSunken, PLColor.textPrimary)
         case .plain: (.clear, PLColor.accent)
         case .destructive: (PLColor.dangerSoft, PLColor.dangerSoftText)
+        case .plainDestructive: (.clear, PLColor.danger)
         }
     }
 

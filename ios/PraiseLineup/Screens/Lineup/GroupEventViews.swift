@@ -78,8 +78,8 @@ struct GroupEventScreen: View {
                                 PLButton(title: "Edit", variant: .secondary, icon: "pencil", full: true) { editing = true }.accessibilityIdentifier(
                                     "edit-church-event")
                             }
-                            PLButton(title: "Delete this event", variant: .plain, full: true) { deleting = true }
-                                .tint(PLColor.danger).foregroundStyle(PLColor.danger).accessibilityIdentifier("delete-church-event")
+                            PLButton(title: "Delete this event", variant: .plainDestructive, full: true) { deleting = true }
+                                .accessibilityIdentifier("delete-church-event")
                         }
                     }
                 }

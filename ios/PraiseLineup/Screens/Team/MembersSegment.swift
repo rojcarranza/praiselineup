@@ -56,8 +56,8 @@ struct MembersSegment: View {
             }
             if store.canEditEvents { CalendarLinkSection() }
             if store.isSynced {
-                PLButton(title: String(localized: "Leave \(store.churchName)"), variant: .plain, full: true, action: leave)
-                    .tint(PLColor.danger).foregroundStyle(PLColor.danger).accessibilityIdentifier("leave-group")
+                PLButton(title: String(localized: "Leave \(store.churchName)"), variant: .plainDestructive, full: true, action: leave)
+                    .accessibilityIdentifier("leave-group")
             }
             if store.isLeader, !store.reportedPosts.isEmpty {
                 PLListGroup(
