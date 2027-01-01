@@ -509,6 +509,23 @@ final class SongChartUITests: UITestCase {
         app.terminate()
     }
 
+    /// Intent (issue #1703): Delete song asks from the button it was chosen from, More, also where the bar has no room for More and iOS
+    /// moves it into a menu of its own.
+    func testDeleteSongAsksFromTheButtonItWasChosenFrom() {
+        for seed in ["leads", "leads-licence"] {
+            let app = launchOwnSong(seed: seed)
+            let folded = app.navigationBars.buttons["TopOverflowBarButtonItem"]
+            let button = (folded.exists ? folded : app.buttons["song-more"]).frame
+            if folded.exists { folded.tap() }
+            app.buttons["More"].firstMatch.tap()
+            XCTAssertTrue(app.buttons["Delete song"].appears(within: 5), "\(seed): More did not open")
+            app.buttons["Delete song"].tap()
+            XCTAssertTrue(app.buttons["remove-song-confirm"].appears(within: 5), "\(seed): Delete song did not ask first")
+            app.assertQuestion(opensOver: button, "the song page, \(seed)")
+            app.terminate()
+        }
+    }
+
     /// The own song of a person who leads both their groups, opened from Mine.
     private func launchOwnSong(seed: String) -> XCUIApplication {
         let app = launch(

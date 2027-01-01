@@ -174,15 +174,21 @@ final class SundayUITests: UITestCase {
         XCTAssertTrue(remove.appears(within: 5), "the Edit sheet did not end in Remove this service")
         remove.tap()
         XCTAssertTrue(app.buttons["Remove for good"].appears(within: 5), "no confirmation stood before removing")
-        // The confirmation is a popover: tapping outside it keeps the service. On an iPad the Edit sheet keeps two dismiss regions
-        // of its own under the popover's, so the tap goes to the one a finger reaches.
-        let outside = app.otherElements.matching(identifier: "PopoverDismissRegion").allElementsBoundByIndex.filter(\.isHittable)
-        XCTAssertEqual(outside.count, 1, "not one dismiss region a finger reaches outside the confirmation")
-        outside.first?.tap()
-        XCTAssertTrue(app.buttons["Remove for good"].waitForNonExistence(timeout: 5))
+        app.assertQuestion(pointsAt: remove, "the Edit sheet's Remove this service")
+        // The confirmation is a popover: tapping outside it keeps the service.
+        app.closeQuestion()
         XCTAssertTrue(app.buttons["Save and notify team"].exists, "Keep it closed the sheet")
         app.buttons["Close"].tap()
         XCTAssertTrue(edit.appears(within: 5))
+
+        // The long-press menu on the open date's card.
+        let card = element(app, "service-n15")
+        card.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Remove service"].appears(within: 5), "a long press on the card did not offer Remove service")
+        app.buttons["Remove service"].tap()
+        XCTAssertTrue(app.buttons["Remove for good"].appears(within: 5))
+        app.assertQuestion(pointsAt: card, "the open date's card")
+        app.closeQuestion()
 
         // The long-press menu on the 22 November row.
         let other = app.buttons["service-n22"]
@@ -191,6 +197,7 @@ final class SundayUITests: UITestCase {
         XCTAssertTrue(app.buttons["Edit who plays"].appears(within: 5), "the long press did not offer Edit who plays")
         app.buttons["Remove service"].tap()
         XCTAssertTrue(app.buttons["Remove for good"].appears(within: 5))
+        app.assertQuestion(pointsAt: other, "a date's row on the Schedule")
         app.buttons["Remove for good"].tap()
         XCTAssertTrue(app.buttons["service-n22"].waitForNonExistence(timeout: 5), "the removed service is still on the schedule")
         XCTAssertTrue(app.descendants(matching: .any)["service-n15"].exists, "another service went with it")
@@ -219,20 +226,18 @@ final class SundayUITests: UITestCase {
     /// Intent (issue #459): on a phone set to the Japanese or Buddhist calendar, a month heading in another year reads the year a
     /// Gregorian phone reads, the year of the English month name beside it. It took the phone's own year: "January 9" (Japanese)
     /// or "January 2570" (Buddhist) for January 2027. The leader adds six Sundays after the sample church's last, 22 November 2026,
-    /// which reaches Sunday 3 January 2027; a heading carries its year only when that is not this year.
+    /// which reaches Sunday 3 January 2027; a heading carries its year only when that is not this year, which is 2026 on the app's pinned
+    /// test day, whatever day the test runs.
     func testMonthHeadingsReadTheGregorianYearOnAJapaneseOrBuddhistCalendar() {
-        let thisYear = Calendar(identifier: .gregorian).component(.year, from: .now)
-        func heading(_ month: String, _ year: Int) -> String { year == thisYear ? month : "\(month) \(year)" }
         for calendar in ["japanese", "buddhist"] {
             let app = launch(route: "schedule", extra: ["-AppleLanguages", "(en)", "-AppleLocale", "en_GB@calendar=\(calendar)"])
             let add = app.buttons["Add service"]
             XCTAssertTrue(add.appears(within: 10), "the leader's Schedule did not offer Add service")
             for _ in 0..<6 { add.tap() }
             let headings = { app.staticTexts.allElementsBoundByIndex.map(\.label).filter { $0.hasPrefix("November") || $0.hasPrefix("January") } }
-            for (month, year) in [("November", 2026), ("January", 2027)] {
+            for heading in ["November", "January 2027"] {
                 XCTAssertTrue(
-                    app.staticTexts[heading(month, year)].appears(within: 5),
-                    "on the \(calendar) calendar no heading reads \(heading(month, year)); the Schedule shows \(headings())")
+                    app.staticTexts[heading].appears(within: 5), "on the \(calendar) calendar no heading reads \(heading); the Schedule shows \(headings())")
             }
             app.terminate()
         }

@@ -204,6 +204,10 @@ struct DatePageScreen: View {
                     if store.isLeader {
                         PLButton(title: store.words.removeThis(service.kind), variant: .destructive, icon: "trash", full: true) { confirmingRemove = service }
                             .accessibilityIdentifier("remove-service")
+                            .removeServiceDialog(service: $confirmingRemove) { service in
+                                store.removeService(service.id)
+                                dismiss()
+                            }
                     }
                 }
                 .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s9)
@@ -246,10 +250,6 @@ struct DatePageScreen: View {
             }
         }
         .plForm(isPresented: $editingParts, draft: store.draftKey(.form("roles")), detent: .large, takesTyping: true) { PartsListSheet(onClose: $0) }
-        .removeServiceDialog(service: $confirmingRemove) { service in
-            store.removeService(service.id)
-            dismiss()
-        }
     }
 
     private func setlist(_ service: GroupDate) -> some View {

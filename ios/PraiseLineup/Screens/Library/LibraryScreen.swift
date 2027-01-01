@@ -18,7 +18,6 @@ struct LibraryScreen: View {
     @FocusState private var searchFocused: Bool
     @State private var showAdd = false
     @State private var showPlus = false
-    @State private var removing: Song?
     @State private var showName = false
     @State private var changingLook: LookTarget?
     @State private var showSongbook = false
@@ -26,7 +25,7 @@ struct LibraryScreen: View {
     @Environment(ImportRunHost.self) private var imports
 
     var body: some View {
-        list(store.libraryEntries, removable: store.removableSongIDs).removeSongDialog($removing, store: store)
+        list(store.libraryEntries, removable: store.removableSongIDs)
             .plForm(isPresented: $showName, draft: DraftKey(.form("library name")), detent: .auto, takesTyping: true) { LibraryNameSheet(onClose: $0) }
             .plForm(item: $changingLook, draft: \.draftKey, detent: .large, smokeItems: [.library(.mine)]) {
                 LookSheet(target: $0, store: store, onClose: $1)
@@ -184,11 +183,7 @@ struct LibraryScreen: View {
             onOpen(.song(song.id))
         }.progress(store.shownProgress(song.id)).notSent(store.refusal(ofSong: song.id) != nil)
             .accessibilityIdentifier("song-\(song.id)")
-            .contextMenu {
-                if removable.contains(song.id) {
-                    Button(store.isUsed(song.id) ? "Archive song" : "Delete song", systemImage: "trash", role: .destructive) { removing = song }
-                }
-            }
+            .modifier(RemoveSongMenu(song: song, removable: removable.contains(song.id)))
     }
 
     /// A Getting started step asked for Add song: it opens on the group the step names, or on the person's own songs.

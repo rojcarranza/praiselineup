@@ -38,7 +38,10 @@ final class GroupEventsUITests: UITestCase {
         edited.typeText(" together")
         app.buttons["save-church-event"].tap()
         XCTAssertTrue(app.staticTexts["Prayer night together"].appears(within: 5), "the edit shows on the event page")
-        app.buttons["delete-church-event"].tap()
+        let delete = app.buttons["delete-church-event"]
+        delete.tap()
+        XCTAssertTrue(app.buttons["Delete for good"].appears(within: 5), "one question stands before the event goes")
+        app.assertQuestion(pointsAt: delete, "Delete this event")
         let confirm = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Delete'")).element(boundBy: 1)
         if confirm.appears(within: 3) { confirm.tap() }
         XCTAssertTrue(app.buttons["new-church-event"].appears(within: 5), "back on the Schedule")
@@ -81,6 +84,25 @@ final class GroupEventsUITests: UITestCase {
     func testAChurchAdminSeesTheCalendarLinkInMembers() {
         let app = launch("team-members", "events=solo-admin")
         XCTAssertTrue(app.descendants(matching: .any)["calendar-link-section"].firstMatch.appears(within: 10), "the Calendar link is in Members")
+    }
+
+    /// Intent (issue #1703): the calendar link's two questions open from the rows that ask them.
+    func testTheCalendarLinksQuestionsOpenFromTheirRows() throws {
+        let church = try SignalListener(answer: #"{"path": "/calendar/riverside.ics", "token": "riverside"}"#)
+        let app = launch(
+            LaunchScenario(
+                route: "team-members", state: "events=solo-admin", server: try XCTUnwrap(URL(string: church.address)),
+                arguments: ["-myPart", "Chords", "-smallestTextSize", "14"], freshRoot: true))
+        defer { withExtendedLifetime(church) {} }
+        for (title, answer) in [("Make a new link", "Make a new link"), ("Turn off the link", "Turn off")] {
+            let asked = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+            XCTAssertTrue(asked.appears(within: 10), "a church admin sees \(title)")
+            app.reveal(asked)
+            asked.tap()
+            XCTAssertTrue(app.popovers.buttons[answer].appears(within: 5), "\(title) asks first")
+            app.assertQuestion(pointsAt: asked, title)
+            app.closeQuestion()
+        }
     }
 
     func testAMemberHasNoCalendarLink() {

@@ -80,6 +80,19 @@ struct GroupEventScreen: View {
                             }
                             PLButton(title: "Delete this event", variant: .plainDestructive, full: true) { deleting = true }
                                 .accessibilityIdentifier("delete-church-event")
+                                .confirmationDialog("Delete this event?", isPresented: $deleting, titleVisibility: .visible) {
+                                    Button("Delete for good", role: .destructive) {
+                                        store.deleteGroupEvent(eventID)
+                                        dismiss()
+                                    }
+                                    Button("Keep it", role: .cancel) {}
+                                } message: {
+                                    if event.deliveryState.refusal != nil {
+                                        Text("It is only on this device. This can't be undone.")
+                                    } else {
+                                        Text("It leaves everyone's Schedule and the congregation's calendar link. This can't be undone.")
+                                    }
+                                }
                         }
                     }
                 }
@@ -97,19 +110,6 @@ struct GroupEventScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .plForm(isPresented: $editing, draft: store.draftKey(.event(eventID)), detent: .large, takesTyping: true) { close in
             if let event = store.churchEvent(eventID) { GroupEventFormSheet(editing: event, onClose: close) }
-        }
-        .confirmationDialog("Delete this event?", isPresented: $deleting, titleVisibility: .visible, presenting: store.churchEvent(eventID)) { _ in
-            Button("Delete for good", role: .destructive) {
-                store.deleteGroupEvent(eventID)
-                dismiss()
-            }
-            Button("Keep it", role: .cancel) {}
-        } message: { event in
-            if event.deliveryState.refusal != nil {
-                Text("It is only on this device. This can't be undone.")
-            } else {
-                Text("It leaves everyone's Schedule and the congregation's calendar link. This can't be undone.")
-            }
         }
     }
 

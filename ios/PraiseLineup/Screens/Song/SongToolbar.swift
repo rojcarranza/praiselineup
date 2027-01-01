@@ -36,7 +36,6 @@ struct SongToolbar: ViewModifier {
             } message: {
                 Text(clearMessage)
             }
-            .removeSongDialog($removing, store: click.store) { dismiss() }
     }
 
     @ToolbarContentBuilder private var bar: some ToolbarContent {
@@ -88,6 +87,7 @@ struct SongToolbar: ViewModifier {
                 }
                 .menuStyle(.button).buttonStyle(SongBarCircle())
                 .accessibilityLabel("More").accessibilityIdentifier("song-more")
+                .removeSongDialog($removing, store: click.store) { dismiss() }
             }
             .sharedBackgroundVisibility(.hidden).visibilityPriority(.low)
         }
