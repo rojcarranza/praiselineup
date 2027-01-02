@@ -119,6 +119,9 @@ def Choice.fields : Choice → List String
 /-- What the first song says too: the person is in Just me. -/
 def inJustMe : Entry := .field "justMe".toList
 
+/-- The record of own songs the server has never held, which a new own song joins. -/
+def songWaits : Entry := .field "unsent".toList
+
 def Pick.prefix : Pick → Text
   | .link => "spotifyLink.".toList
   | .spotify => "spotifyTrack.".toList
@@ -240,9 +243,9 @@ def listed : Entry → Option Entry
   | _ => none
 
 def after (s : State) : Event → State
-  | .save x => s.keep [.song x, inJustMe]
+  | .save x => s.keep [.song x, inJustMe, songWaits]
   | .note x => s.keep [.note x]
-  | .plan x => s.keep [.song x, .setlist x, inJustMe]
+  | .plan x => s.keep [.song x, .setlist x, inJustMe, songWaits]
   | .publish room => if room then { s with held := s.held.filterMap listed ++ s.held.filter (!isListed ·) } else s
   | .choose .shareTarget => s.keep [.panel _root_.shareTarget]
   | .choose .calendar => if s.access then s.keep [.setting calendarSwitch, .setting calendarEvents] else s
@@ -260,7 +263,7 @@ def after (s : State) : Event → State
   | .connect => if s.asked.any (·.kind == .connect) then s else s.ask .connect [[], [.spotify]]
   | .useSpotify => if s.held.contains .spotify then s.ask .refresh [[.spotify]] else s
   | .answer => s.answered
-  | .front => { s with held := s.held.map pickedUp }
+  | .front => { s with held := (if s.held.any isShared then [songWaits] else []) ++ s.held.map pickedUp }
   | .noAccess => { s with access := false }
   | .relaunch => { s with asked := [], held := .setting launchMark :: s.held }
   | .unreadable => { s with asked := [], held := .copy :: s.held.filter (!inStoreFile ·) }
@@ -343,12 +346,12 @@ private theorem Sound.after {s : State} (h : Sound s) (e : Event) : Sound (s.aft
   | save x =>
     refine h.keep fun e mem => known_cleared fun _ => ?_
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl <;> rfl
+    rcases mem with rfl | rfl | rfl <;> rfl
   | note x => exact h.keep (one (known_cleared fun _ => rfl))
   | plan x =>
     refine h.keep fun e mem => known_cleared fun _ => ?_
     simp only [List.mem_cons, List.not_mem_nil, or_false] at mem
-    rcases mem with rfl | rfl | rfl <;> rfl
+    rcases mem with rfl | rfl | rfl | rfl <;> rfl
   | publish room =>
     simp only [State.after]
     split
@@ -413,6 +416,10 @@ private theorem Sound.after {s : State} (h : Sound s) (e : Event) : Sound (s.aft
   | answer => exact h.answered
   | front =>
     refine ⟨fun e mem => ?_, h.2⟩
+    rcases List.mem_append.mp mem with mem | mem
+    · split at mem
+      · exact List.mem_singleton.mp mem ▸ known_cleared fun _ => rfl
+      · cases mem
     obtain ⟨old, was, rfl⟩ := List.mem_map.mp mem
     cases old with
     | shared x => exact known_cleared fun _ => rfl
@@ -455,7 +462,10 @@ private theorem Cleared.after {s : State} (h : Cleared s) (e : Event) (alone : e
         simp [unwanted] at wanted
       · exact ⟨h.1, fun l mem => h.2 l (by simp [eq, mem])⟩
   | front =>
+    have none : s.held.any State.isShared = false := List.any_eq_false.mpr fun e mem => by
+      rcases h.1 e mem with rfl | ⟨rfl, _⟩ <;> simp [State.isShared]
     refine ⟨fun e mem => ?_, h.2⟩
+    simp only [State.after, none, Bool.false_eq_true, if_false, List.nil_append] at mem
     obtain ⟨old, was, rfl⟩ := List.mem_map.mp mem
     rcases h.1 old was with rfl | ⟨rfl, off⟩
     · exact .inl rfl

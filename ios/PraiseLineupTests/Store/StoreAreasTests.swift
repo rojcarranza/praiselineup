@@ -343,7 +343,8 @@ final class StoreAreasTests: XCTestCase {
         // the looks of their libraries (issue #1270), and the file names who the phone holds (`HeldMarks`). The settings that wait to be sent say
         // which: every one but the progress mark (issue #1649), and the note that waits to be sent says that it does.
         // The seed's dates are in no list of the server's, so those with nothing waiting read as refused by that release, each under a new key;
-        // `sun-1` waits to be sent.
+        // `sun-1` waits to be sent. The file and each group's sync row gain the record of unsent changes, in which the person's own song waits
+        // to go whole, since that release kept nothing of what the server holds of it.
         let written = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: dir.appendingPathComponent("church.json"))) as? NSDictionary)
         for (row, refused) in [("sync", ["sun-2"]), ("parked.\(bandID.uuidString).rows.sync", ["gig-1", "gig-2", "reh-1"])] {
             let sync = try XCTUnwrap(read.value(forKeyPath: row) as? NSMutableDictionary, row)
@@ -360,7 +361,9 @@ final class StoreAreasTests: XCTestCase {
             sync["firstSaves"] = firstSaves
             sync["keyNameShifts"] = [String: Any]()
             sync["keysSentUnread"] = [Any]()
+            sync["unsent"] = ["ownSongs": [String: Any]()]
         }
+        read["unsent"] = ["ownSongs": [ownSong: NSNull()]]
         for row in ["services", "parked.\(bandID.uuidString).rows.services"] {
             let dates = try XCTUnwrap(read.value(forKeyPath: row) as? [NSMutableDictionary], row)
             for date in dates { date["people"] = [String: Any]() }
