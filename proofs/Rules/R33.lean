@@ -1,4 +1,5 @@
-import Rules.SongCases -- the check builds this file alone, and its cases need that one too
+-- The check builds this file alone, and its cases need Rules/SongCases.lean too.
+import Rules.SongCases
 
 /-!
 R33: Nobody in a group can change, delete or copy a licensed catalog song.

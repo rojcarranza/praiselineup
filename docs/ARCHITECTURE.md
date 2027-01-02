@@ -376,6 +376,7 @@ The first folder is `PL_PROOF_BUILD`, else `~/.cache/praiselineup/proof-build`, 
 A new folder, another toolchain or SDK, a folder it may not write or a set `NEW_PROJECT_FRESH` builds from nothing, and so does a kept build that fails: the build of the checkout then judges the code.
 `scripts/proofs.sh` checks several rules at once, so two rules' cases may not use the same port, file or folder at the same time.
 A Lean proof or spec that passed is saved in the check's tools folder (`NEW_PROJECT_TOOLS`, else `~/.cache/new-project`) and reused while the files it reads, the tools, their settings and the script are unchanged, in the same clone; one whose inputs the script cannot list runs every time, as do all replays and cases.
+So no file in `proofs/Rules` holds a program or the word import outside an import line, which `scripts/test_proof_reuse.py` checks.
 `--fresh`, or a set `CI`, reuses no saved proof.
 The whole proof check runs from nothing before every release ([RELEASE.md](RELEASE.md)).
 `python3 proofs/cases/app/test_build.py` checks the copy and the folders; run it after a change to a script there.
