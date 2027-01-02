@@ -101,7 +101,7 @@ It lets go after two hours at most.
 Versions, the change log, What's New text and release tags: `docs/RELEASING.md`; `python3 ios/Tools/test_release.py` tests `ios/Tools/release.py`, `python3 ios/Tools/test_release_changelog.py` tests which commits its change log draft and proposed version read, and `python3 ios/Tools/test_release_login.py` tests its release login (`release_login.py`) and the environment a one-tap run starts with.
 `PL_REAL_CLONE_ARCHIVE=1 python3 ios/Tools/test_release.py RealCloneArchiveTests` also archives a clean clone of this repository with the real Xcode (unsigned, a few minutes, stand-in Infisical and Apple); it skips without the variable, so run it when `upload`'s clone path changes.
 
-Dutch: `python3 ios/Tools/test_dutch_words.py` fails on a catalog entry with no Dutch or a user-facing Swift text that is not in the catalog (`docs/TECH-SPEC.md` section 10a).
+Dutch: `python3 ios/Tools/test_dutch_words.py` fails on a catalog entry with no Dutch, a user-facing Swift text that is not in the catalog, or a Dutch text that starts with a small letter (`docs/TECH-SPEC.md` section 10a).
 Settings has a Language row that opens iOS's per-app Language page.
 
 

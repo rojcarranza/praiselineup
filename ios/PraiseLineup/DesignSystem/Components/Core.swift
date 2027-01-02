@@ -360,6 +360,10 @@ func plRoleText(_ role: String) -> String {
     role.components(separatedBy: " · ").map(plLocalizedString).joined(separator: " · ")
 }
 
+/// A translated text that opens with a word or a day put into it, with its capital. English opens these with a verb ("Open gig"); Dutch
+/// puts the verb last ("Optreden openen") and writes the word it opens with small ("zondag 1 november").
+func plSentence(_ text: String) -> String { text.prefix(1).uppercased() + text.dropFirst() }
+
 func plLocalized(_ text: String) -> Text { Text(verbatim: plLocalizedString(text)) }
 
 /// The device the person holds, as words name it. Words that say what stays on, or is erased from, this device use these, so an iPad
