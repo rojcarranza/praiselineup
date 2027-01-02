@@ -14,6 +14,7 @@ script reads the run's output and stops the run when one test has run --limit se
 takes that long hangs, and without a limit the run would never end. XCTest names a test as it starts
 and ends ("Test Case '-[DomainTests.PadTests testX]' started."); Swift Testing does too ("◇ Test x() started.", "✔ Test x() passed
 after 0.1 seconds."), running several at once, so each test is timed from its own start line.
+No process of a run outlives it, whether the limit or a signal to this script stopped it (end_session.py).
 
 The packages' tests play on the Mac itself, whose audio output takes in nothing while it is in a dark wake, as in night runs. So
 a silent clip is played first (audio_output_probe.py), and when it does not finish, PL_MAC_OUTPUT_STALLED is set for the tests and the one
@@ -29,13 +30,13 @@ import argparse
 import os
 import queue
 import re
-import signal
 import subprocess
 import sys
 import threading
 import time
 
 from audio_output_probe import mac_output_takes_sound
+from end_session import end_session, exit_when_stopped
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PACKAGES = os.path.join("ios", "Packages")
@@ -117,6 +118,14 @@ def watch(command, limit, extra, out=sys.stdout):
     live = dict(os.environ, NSUnbufferedIO="YES", **extra)
     process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
                                start_new_session=True, env=live)
+    try:
+        return follow(process, limit, out)
+    finally:
+        end_session(process)
+
+
+def follow(process, limit, out):
+    """Passes the output on until the run ends or a test runs over the limit. Returns (status, the test over the limit)."""
     lines = queue.Queue()
 
     def read():
@@ -145,8 +154,6 @@ def watch(command, limit, extra, out=sys.stdout):
                 running[started.group(1)] = time.monotonic()
         over = [name for name, since in running.items() if limit and time.monotonic() - since > limit]
         if over:
-            os.killpg(process.pid, signal.SIGKILL)
-            process.wait()
             return 1, over[0]
     return process.wait(), None
 
@@ -168,6 +175,7 @@ def main(argv=None, root=ROOT):
     if args.changed:
         known = changed_packages(root, known)
         print(f"package_tests.py: changed packages: {', '.join(known) or 'none'}", flush=True)
+    exit_when_stopped()
     failed = []
     runs = plan(only, known)
     extra = {}

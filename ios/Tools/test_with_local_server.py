@@ -14,6 +14,7 @@ built. The server's log tests use stand-ins for the server too. Run with: python
 
 import os
 import re
+import signal
 import subprocess
 import tempfile
 import time
@@ -87,13 +88,16 @@ class DockerForTheTestPostgres(unittest.TestCase):
         self.assertTrue(any("createdb" in m for m in marks), "the script did not go on to make its database")
 
 
-# Docker answers everything; swift records its arguments and, for PL_SWIFT_HANGS, never ends, as a build waiting on GitHub.
+# Docker answers everything; swift records its arguments and, for PL_SWIFT_HANGS, never ends, as a build waiting on GitHub. Its compiler never
+# ends either and has a process group of its own, as the real swift-frontend has (seen with Xcode 27.3).
 DOCKER_UP = "#!/bin/sh\nexit 0\n"
-SWIFT = """#!/bin/sh
+SWIFT = """#!/bin/bash
 echo "swift $*" >> "$PL_MARKS"
 case "$*" in *--show-bin-path*) echo "$PL_BIN"; exit 0 ;; esac
-[ -z "${PL_SWIFT_HANGS:-}" ] || { echo "$$" > "$PL_SWIFT_PID"; exec sleep 300; }
-exit 0
+[ -n "${PL_SWIFT_HANGS:-}" ] || exit 0
+set -m; sleep 60 & set +m  # job control gives the background job its own group
+echo "$$ $!" > "$PL_SWIFT_PID"
+wait
 """
 
 
@@ -138,10 +142,39 @@ class TheServerBuild(unittest.TestCase):
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("swift build stopped after 2 seconds", proc.stderr)
         self.assertIn("The server did not build.", proc.stderr)
+        self.assertEqual(self.still_running(), [])
+
+    def still_running(self, wait=0):
+        """Which of swift and its compiler still run `wait` seconds from now at the latest; each is stopped, so that a failing test leaves none."""
         with open(self.env["PL_SWIFT_PID"]) as f:
-            pid = int(f.read())
-        with self.assertRaises(ProcessLookupError):
-            os.kill(pid, 0)
+            running = dict(zip(("swift", "its compiler"), map(int, f.read().split())))
+        os.remove(self.env["PL_SWIFT_PID"])
+        deadline = time.monotonic() + wait
+        while True:
+            for name, pid in list(running.items()):
+                try:
+                    os.getsid(pid)  # refused for a process that has ended, also before its parent collects it
+                except ProcessLookupError:
+                    del running[name]
+            if not running or time.monotonic() >= deadline:
+                break
+            time.sleep(0.05)
+        for pid in running.values():
+            os.kill(pid, signal.SIGKILL)
+        return list(running)
+
+    def test_a_stop_of_the_script_ends_its_build(self):
+        """A terminal sends Ctrl-C and its own end to the whole group; the full run stops this script alone."""
+        for sent in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            with self.subTest(sent.name):
+                run = subprocess.Popen(["/bin/sh", SCRIPT, "true"], env=dict(self.env, PL_SWIFT_HANGS="1"), start_new_session=True,
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                       preexec_fn=lambda: [signal.signal(each, signal.SIG_DFL) for each in (signal.SIGINT, signal.SIGHUP)])
+                while run.poll() is None and not (os.path.exists(self.env["PL_SWIFT_PID"]) and os.path.getsize(self.env["PL_SWIFT_PID"])):
+                    time.sleep(0.05)
+                (os.kill if sent == signal.SIGTERM else os.killpg)(run.pid, sent)
+                run.wait(timeout=60)
+                self.assertEqual(self.still_running(wait=10), [])
 
 
 class TheServersLog(unittest.TestCase):
