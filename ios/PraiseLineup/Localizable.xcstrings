@@ -12223,6 +12223,76 @@
         }
       }
     },
+    "Could not save your name": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je naam kon niet worden opgeslagen"
+          }
+        }
+      }
+    },
+    "Could not remove your photo": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je foto kon niet worden verwijderd"
+          }
+        }
+      }
+    },
+    "Could not leave the group": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je kon de groep niet verlaten"
+          }
+        }
+      }
+    },
+    "Could not change the calendar link": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De agendalink kon niet worden gewijzigd"
+          }
+        }
+      }
+    },
+    "Could not join the group": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je kon niet lid worden van de groep"
+          }
+        }
+      }
+    },
+    "Could not create the group": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De groep kon niet worden gemaakt"
+          }
+        }
+      }
+    },
+    "Could not open your group": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je groep kon niet worden geopend"
+          }
+        }
+      }
+    },
     "Could not link the sign-in": {
       "localizations": {
         "nl": {

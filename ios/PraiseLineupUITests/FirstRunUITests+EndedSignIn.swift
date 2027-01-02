@@ -1,7 +1,7 @@
 import XCTest
 
-/// Unsaved work on a song when the server ends the sign-in, and an account deletion and a linked sign-in it refuses for that, against the local
-/// server as the rest of `FirstRunUITests`.
+/// Unsaved work on a song when the server ends the sign-in, and the requests it refuses for that (an account deletion, a linked sign-in, a
+/// name, a leave and a new group), against the local server as the rest of `FirstRunUITests`.
 ///
 /// Intent: "A leader's change in Edit chart to a group's song, saved after the server ended their sign-in, is in the song and sent after the
 /// same person signs in again, or the app asks about it." The page goes with its group, and an alert the page had put up stayed over
@@ -199,6 +199,76 @@ extension FirstRunUITests {
         XCTAssertEqual(api("DELETE", "me", token: leader.token).0, 204)
     }
 
+    /// Intent: "On Profile, a request refused because the sign-in has ended shows that refusal instead of nothing." Profile goes with the
+    /// sign-in, and the line under the name field with it.
+    func testANameRefusedAsTheSignInEndedSaysSo() throws {
+        let (app, person) = signedInAfterJustMe(songs: "own=1,ownSetlist=1")
+        app.buttons["settings-profile"].tap()
+        let name = app.textFields["profile-name"]
+        XCTAssertTrue(name.appears(within: 10), "Profile is open")
+        name.tap()
+        name.typeText(" Jr")
+        try endTheAppsSession()
+        app.buttons["save-profile-name"].tap()
+        read("Could not save your name", app, shot: "ended-name-refused")
+        XCTAssertEqual(api("DELETE", "me", token: person.token).0, 204)
+    }
+
+    /// The same for the Leave sheet, which the Members page puts up and which goes with that page.
+    func testALeaveRefusedAsTheSignInEndedSaysSo() throws {
+        let leader = signInThroughAPI("ui-lead-\(UUID().uuidString.prefix(8))", name: "Anna Visser")
+        let church = makeChurch(for: leader, named: "Praise Church")
+        let id = "ui-member-\(UUID().uuidString.prefix(8))"
+        let member = signInThroughAPI(id, name: "Daniel Bakker")
+        XCTAssertEqual(api("PATCH", "me", token: member.token, body: ["ageConfirmed16": true]).0, 200)
+        XCTAssertEqual(api("POST", "invites/\(church.code)/accept", token: member.token).0, 200)
+        let app = launch(id, name: "Daniel Bakker")
+        signIn(app)
+        app.section("Groups").tap()
+        app.buttons["Members"].tap()
+        let leave = app.buttons["Leave Praise Church"]
+        app.reveal(leave)
+        leave.tap()
+        let confirm = app.buttons["leave-confirm"]
+        XCTAssertTrue(confirm.appears(within: 5), "Leave asks first")
+        try endTheAppsSession()
+        confirm.tap()
+        let refusal = app.alerts["Could not leave the group"]
+        XCTAssertTrue(refusal.appears(within: 20), "the app says that the group was not left")
+        shoot(app, "ended-leave-refused")
+        refusal.buttons["OK"].tap()
+        XCTAssertTrue(app.buttons["welcome-sign-in"].appears(within: 10), "Welcome offers the sign-in again")
+        XCTAssertEqual(api("DELETE", "me", token: member.token).0, 204)
+        XCTAssertEqual(api("DELETE", "me", token: leader.token).0, 204)
+    }
+
+    /// The same on first run, where the refusal replaces the Create form with Welcome.
+    func testACreateRefusedAsTheSignInEndedSaysSo() throws {
+        looksLight()
+        let id = "ui-stuck-\(UUID().uuidString.prefix(8))"
+        let person = signInThroughAPI(id, name: "Gerrit Stuck")
+        let app = launch(id, name: "Gerrit Stuck", extra: ["-appearance", "Light"])
+        app.buttons["welcome-sign-in"].tap()
+        app.chooseSignIn()
+        XCTAssertTrue(app.buttons["choice-band"].appears(within: 20), "a sign-in with no group stays on first run")
+        app.buttons["choice-band"].tap()
+        let name = app.textFields["band-name"]
+        XCTAssertTrue(name.appears(within: 10))
+        name.tap()
+        name.typeText("The Wanderers")
+        app.staticTexts["Start your band"].tap()
+        app.buttons["I am 16 or older"].tap()
+        try endTheAppsSession()
+        app.buttons["Start band"].tap()
+        let refusal = app.alerts["Could not create the group"]
+        XCTAssertTrue(refusal.appears(within: 20), "the app says that the band was not made")
+        shoot(app, "ended-create-refused")
+        try expectButtonsRead(["OK"], on: refusal, in: app)
+        refusal.buttons["OK"].tap()
+        XCTAssertTrue(app.buttons["welcome-sign-in"].appears(within: 10), "Welcome offers the sign-in again")
+        XCTAssertEqual(api("DELETE", "me", token: person.token).0, 204)
+    }
+
     private var makesANewSong: String { "The song you opened is no longer in the library. Saving makes a new song." }
 
     // MARK: Steps
@@ -222,6 +292,19 @@ extension FirstRunUITests {
             print("contrast of \(name): \(ratio)")
             XCTAssertGreaterThanOrEqual(ratio, least, "\(name) reads at \(String(format: "%.2f", ratio)):1 on its button")
         }
+    }
+
+    /// Reads the refusal, closes it, and finds Home again.
+    private func read(_ title: String, _ app: XCUIApplication, shot: String) {
+        let refusal = app.alerts[title]
+        let told = refusal.appears(within: 20)
+        shoot(app, shot)
+        XCTAssertTrue(told, "the app says \(title)")
+        XCTAssertTrue(refusal.staticTexts["Your sign-in has ended. Sign in again."].exists, "and why: \(refusal.debugDescription)")
+        refusal.buttons["OK"].tap()
+        XCTAssertTrue(refusal.waitForNonExistence(timeout: 5), "the alert closes")
+        let practice = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'todays-practice-song-'")).firstMatch
+        XCTAssertTrue(practice.appears(within: 10) && practice.isHittable, "Home is back on Practice")
     }
 
     private func question(_ app: XCUIApplication) -> XCUIElement { app.alerts["Save your changes?"] }

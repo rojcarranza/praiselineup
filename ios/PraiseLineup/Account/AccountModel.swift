@@ -30,8 +30,10 @@ final class AccountModel {
     var deleteFailure: String?
     /// Why a sign-in was not linked to this account (Settings, Sign-ins), shown and cleared as `deleteFailure` is.
     var linkFailure: String?
-    /// One of the two waits to be read.
-    var hasFailure: Bool { deleteFailure != nil || linkFailure != nil }
+    /// The request the server's end of the sign-in refused, whose page went with that sign-in. The root view shows it, as `deleteFailure`.
+    var endedRequest: EndedRequest?
+    /// One of the three waits to be read.
+    var hasFailure: Bool { deleteFailure != nil || linkFailure != nil || endedRequest != nil }
     /// A group the server made that this phone has not loaded yet (the load failed). Creating again loads it instead of making a second one.
     private(set) var madeGroup: GroupDTO?
     /// The request that made `madeGroup`, by kind and trimmed name: only the same request again reuses it.
@@ -83,6 +85,11 @@ final class AccountModel {
     /// "https://<server>/join/<code>" for the live invite, if this person is a leader with one.
     var inviteLink: URL? { snapshot?.inviteCode.map { ServerConfig.inviteLink($0, base: base) } }
 
+    /// A request asked from a page or a sheet that closes as the sign-in ends, named by what it did not do.
+    enum EndedRequest: CaseIterable {
+        case saveName, removePhoto, leave, calendarLink, join, create, openGroup
+    }
+
     // MARK: Calendar link
 
     /// Where the open church's calendar link stands (PLS-309): the address, none yet, or the server could not be reached.
@@ -106,7 +113,7 @@ final class AccountModel {
     func makeCalendarLink() async -> CalendarLinkAnswer {
         guard let church = snapshot?.church else { return .absent }
         var answer = CalendarLinkAnswer.unreachable
-        await perform {
+        await performOnPage(.calendarLink) {
             let dto: CalendarLinkDTO = try await self.client.value(.post, "churches/\(church.id.uuidString)/calendar-link")
             answer = ServerConfig.calendarLink(path: dto.path, base: self.base).map { .link($0) } ?? .absent
         }
@@ -116,7 +123,7 @@ final class AccountModel {
     /// A church admin turns the calendar link off for good. True when the server has no link now.
     func turnOffCalendarLink() async -> Bool {
         guard let church = snapshot?.church else { return false }
-        return await perform { try await self.client.run(.delete, "churches/\(church.id.uuidString)/calendar-link") }
+        return await performOnPage(.calendarLink) { try await self.client.run(.delete, "churches/\(church.id.uuidString)/calendar-link") }
     }
 
     // MARK: Sign in
@@ -232,7 +239,7 @@ final class AccountModel {
     @discardableResult
     func loadGroups() async -> Bool {
         guard isLoadingGroups else { return false }
-        return await perform { try await self.readGroups() }
+        return await performOnPage(.openGroup) { try await self.readGroups() }
     }
 
     /// Opens the app signed in: asks the server who this is and refreshes the church. Offline, the saved copy stays.
@@ -581,14 +588,14 @@ final class AccountModel {
     /// false with no failure, which first run reads as "found your groups".
     private func mayCreate(freshSignIn: Bool) async -> Bool {
         let unread = isLoadingGroups
-        if unread, !(await perform({ try await self.readGroups() })) { return false }
+        if unread, !(await performOnPage(.create, { try await self.readGroups() })) { return false }
         return !((freshSignIn || unread) && hasChurch)
     }
 
     @discardableResult
     func createGroup(name: String, country: String, ccli: String, team: String, freshSignIn: Bool = false) async -> Bool {
         guard await mayCreate(freshSignIn: freshSignIn) else { return false }
-        return await perform {
+        return await performOnPage(.create) {
             try await self.confirmAge()
             try await self.make(.church, name: name) { clientID in
                 let body = CreateGroupBody(name: name, country: country, ccliLicenceNumber: ccli.isEmpty ? nil : ccli, firstTeamName: team, clientID: clientID)
@@ -601,7 +608,7 @@ final class AccountModel {
     @discardableResult
     func createBand(name: String, part: String, freshSignIn: Bool = false) async -> Bool {
         guard await mayCreate(freshSignIn: freshSignIn) else { return false }
-        return await perform {
+        return await performOnPage(.create) {
             try await self.confirmAge()
             try await self.make(.band, name: name) { clientID in
                 let body = CreateGroupBody(name: name, kind: .band, part: part.isEmpty ? nil : part, clientID: clientID)
@@ -642,7 +649,7 @@ final class AccountModel {
     @discardableResult
     func loadMadeGroup() async -> Bool {
         guard madeGroup != nil else { return false }
-        return await perform {
+        return await performOnPage(.openGroup) {
             guard let made = self.madeGroup else { return }
             try await self.loadMade(made)
         }
@@ -671,7 +678,7 @@ final class AccountModel {
 
     @discardableResult
     func join(code: String) async -> Bool {
-        await perform {
+        await performOnPage(.join) {
             try await self.confirmAge()
             let church: GroupDTO = try await self.client.value(.post, "invites/\(Self.plain(code))/accept")
             self.reads.changed(.groups, .record(church.id), .joined(church.id))
@@ -687,7 +694,7 @@ final class AccountModel {
     @discardableResult
     func rename(to name: String) async -> Bool {
         guard snapshot != nil else { return false }
-        return await perform {
+        return await performOnPage(.saveName) {
             let updated: UserDTO = try await self.client.value(.patch, "me", body: UpdateMeBody(displayName: name))
             self.reads.changed(.me)
             self.store.renameMe(updated)
@@ -711,7 +718,7 @@ final class AccountModel {
     @discardableResult
     func removePhoto() async -> Bool {
         guard let me = snapshot?.user.id else { return false }
-        return await perform {
+        return await performOnPage(.removePhoto) {
             try await self.client.run(.delete, "me/photo")
             self.reads.changed(.me)
             if var user = self.snapshot?.user {
@@ -870,7 +877,7 @@ final class AccountModel {
     @discardableResult
     func leaveChurch(_ id: UUID? = nil) async -> Bool {
         guard let id = id ?? snapshot?.church?.id else { return false }
-        return await perform {
+        return await performOnPage(.leave) {
             let asked = self.reads.ask()
             try await self.client.run(.post, "churches/\(id.uuidString)/leave")
             self.reads.changed(.groups)
@@ -921,6 +928,16 @@ final class AccountModel {
         }
         guard !done, storage.token == nil || storage.token == asking else { return (done, nil) }
         return (false, refusal ?? failure)
+    }
+
+    /// `perform` for a request whose page cannot say why it failed once the server ended the sign-in, by this refusal or by a sync round
+    /// while it waited: the root view says so instead. Somebody who signed out or in meanwhile is told nothing.
+    @discardableResult
+    private func performOnPage(_ request: EndedRequest, _ work: @escaping () async throws -> Void) async -> Bool {
+        endedRequest = nil
+        let done = await perform(work)
+        if !done, case .ended = session { endedRequest = request }
+        return done
     }
 
     @discardableResult
