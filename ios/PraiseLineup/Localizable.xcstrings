@@ -9794,6 +9794,16 @@
         }
       }
     },
+    "No songs to practise": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen nummers om te oefenen"
+          }
+        }
+      }
+    },
     "You're ready for the gig": {
       "localizations": {
         "nl": {
