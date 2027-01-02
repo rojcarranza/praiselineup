@@ -194,17 +194,23 @@ public enum ChordMarks: Sendable {
     }
 
     /// The one line the person reads once about marks the team's change took away. `name` spells a chord the way their chart does.
-    public static func notice(for dropped: [Dropped], name: (String) -> String = { $0 }) -> String? {
+    public static func notice(for dropped: [Dropped], isBand: Bool = false, name: (String) -> String = { $0 }) -> String? {
         guard let first = dropped.first else { return nil }
         if dropped.count == 1 {
             let chord = name(first.mark.chord)
             if let now = first.now, !sameChord(now, first.mark.chord) {
-                return String(localized: "Your mark on \(chord) was removed: the team changed it to \(name(now)).")
+                return isBand
+                    ? String(localized: "Your mark on \(chord) was removed: the band changed it to \(name(now)).")
+                    : String(localized: "Your mark on \(chord) was removed: the team changed it to \(name(now)).")
             }
-            return String(localized: "Your mark on \(chord) was removed: the team took that chord out.")
+            return isBand
+                ? String(localized: "Your mark on \(chord) was removed: the band took that chord out.")
+                : String(localized: "Your mark on \(chord) was removed: the team took that chord out.")
         }
         let names = dropped.map { name($0.mark.chord) }
         let list = names.dropLast().joined(separator: ", ")
-        return String(localized: "Your marks on \(list) and \(names.last!) were removed: the team changed those chords.")
+        return isBand
+            ? String(localized: "Your marks on \(list) and \(names.last!) were removed: the band changed those chords.")
+            : String(localized: "Your marks on \(list) and \(names.last!) were removed: the team changed those chords.")
     }
 }

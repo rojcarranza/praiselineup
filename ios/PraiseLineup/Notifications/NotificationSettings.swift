@@ -7,22 +7,22 @@ enum NotificationKind: String, CaseIterable, Identifiable, Codable {
     case lineup, rota, reminder, announcement, teamPost
     var id: String { rawValue }
 
-    var title: String {
+    func title(isBand: Bool) -> String {
         switch self {
         case .lineup: "Setlist published"
         case .rota: "Rota changes"
         case .reminder: "Day-before reminders"
         case .announcement: "Announcements"
-        case .teamPost: "Team posts"
+        case .teamPost: isBand ? "Band posts" : "Team posts"
         }
     }
 
-    var detail: String {
+    func detail(isBand: Bool) -> String {
         switch self {
         case .lineup: "A Sunday you play on has its songs"
         case .rota: "Your part on a Sunday changes"
         case .reminder: "The songs you haven't marked Ready"
-        case .announcement: "A leader posts to the team or adds an event"
+        case .announcement: isBand ? "A leader posts to the band or adds an event" : "A leader posts to the team or adds an event"
         case .teamPost: "A teammate shares a post"
         }
     }

@@ -182,8 +182,10 @@ private struct PostRow: View {
     /// A post the server turned down stays here, marked, so its author can send it again or delete it (change 32, answer post_refused).
     private var refused: some View {
         VStack(alignment: .leading, spacing: PLSpace.s3) {
-            Text("Not sent. The team has not seen this post.").plText(.footnote, color: PLColor.danger)
-                .accessibilityIdentifier("post-refused-\(post.id)")
+            Text(store.words.isBand ? "Not sent. The band has not seen this post." : "Not sent. The team has not seen this post.").plText(
+                .footnote, color: PLColor.danger
+            )
+            .accessibilityIdentifier("post-refused-\(post.id)")
             HStack(spacing: PLSpace.s4) {
                 PLButton(title: String(localized: "Try again"), variant: .secondary, size: .sm, action: { store.retry(post.id) })
                     .accessibilityIdentifier("post-retry-\(post.id)")

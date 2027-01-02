@@ -335,13 +335,16 @@ struct NextDateScreen: View {
         } label: {
             HStack(spacing: 4) {
                 PLIcon(name: "pencil", size: 14, color: PLColor.accent)
-                Text("Edit team").font(PLFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PLColor.accent)
+                Text(editTeamTitle).font(PLFont.sans(600, 14, relativeTo: .subheadline)).foregroundStyle(PLColor.accent)
             }
             .fixedSize(horizontal: true, vertical: false)  // never squeezed to a sliver; the count beside it wraps instead
             .frame(minHeight: PLLayout.hitMin).contentShape(Rectangle())
         }
-        .buttonStyle(PLPressStyle()).accessibilityLabel("Edit team")
+        .buttonStyle(PLPressStyle()).accessibilityLabel(editTeamTitle)
     }
+
+    /// A band's people on a date are its parts, as the date's menu calls them.
+    private var editTeamTitle: String { store.words.isBand ? store.words.editMenuItem : String(localized: "Edit team") }
 
     /// The leader's script note and reference link from the lineup (piece 6); nothing when the lineup has none.
     @ViewBuilder private var scriptNote: some View {

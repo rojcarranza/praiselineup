@@ -272,6 +272,20 @@ final class ChordEditTests: XCTestCase {
         XCTAssertEqual(store.marks("hymn"), [hidden])
     }
 
+    /// Intent (issue #1739 named the band on its songs): the notice about a mark a band's change took away says band.
+    func testTheNoticeOnABandsSongNamesTheBand() throws {
+        let (store, _) = makeStore()
+        store.startSampleBand()
+        store.add(hymn)
+        let mark = ChordMark(anchor: anchor(0, 0, 1), chord: "D/F#", word: "me, fast", kind: .strike)
+        store.setMarks([mark], for: "hymn")
+        var changed = hymn
+        changed.chordPro = hymn.chordPro.replacingOccurrences(of: "[D/F#]me", with: "[D]me")
+        store.saveEdited(changed)
+        store.reconcileMarks("hymn", name: ChordDisplay.identity.name(for:))
+        XCTAssertEqual(store.prefs("hymn").markNotice, "Your mark on D/F♯ was removed: the band changed it to D.")
+    }
+
     func testDrawingsAndMarksFollowTheirWordsWhenAChordIsAddedOrRemovedInTheirLine() {
         let old = ChartLineModel("[D]Abide with [G]me")
         let added = old.settingChord(at: 6, to: "A")

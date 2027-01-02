@@ -210,7 +210,7 @@ extension Store {
         var dropped: [ChordMarks.Dropped] = []
         if !marks.isEmpty { (kept, dropped) = ChordMarks.reconcile(marks, with: song.chart.sections) }
         guard kept != marks || !dropped.isEmpty || keptAdded != added else { return }
-        let notice = ChordMarks.notice(for: dropped, name: name)
+        let notice = ChordMarks.notice(for: dropped, isBand: words(ofSong: songID).isBand, name: name)
         update(songID) { p in
             p.marks = kept.isEmpty ? nil : kept
             p.addedChords = keptAdded.isEmpty ? nil : keptAdded
