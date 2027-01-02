@@ -413,10 +413,13 @@ final class AwayDatesTests: SyncTestCase {
         await engine.syncNow()
         store.addAway(christmas)
         await engine.syncLight()
+        store.addAway(weekend)
+        XCTAssertNotNil(store.state.unsent.awayDays, "a day still waits as they sign out")
         account.signOut()
         XCTAssertEqual(store.myAway, [], "the next person to sign in does not see them")
         await account.signOut(.keepSongs)
         XCTAssertEqual(store.state.myAway, MyAway())
+        XCTAssertNil(store.state.unsent.awayDays, "and none waits for the next person")
     }
 
     /// Where the kept list stands as the server ends the sign-in.

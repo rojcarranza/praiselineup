@@ -54,9 +54,12 @@ extension SyncLiveTests {
     /// the server as it was typed, not as the deleted one.
     func testASongTypedAgainAfterDeletingItReachesTheServerAsTyped() async throws {
         try await requireLocalServer()
+        let run = UUID().uuidString.prefix(8)
         let phone = person("phone")
-        await phone.account.signInForTest(id: "typed-again-\(UUID().uuidString.prefix(8))", name: "Sam")
+        let ipad = person("ipad")
+        await phone.account.signInForTest(id: "typed-again-\(run)", name: "Sam")
         addTeardownBlock { _ = await phone.account.deleteAccount() }
+        await ipad.account.signInForTest(id: "typed-again-\(run)", name: "Sam")
         let sync = plus(phone)
         var song = Song(id: "mine", title: "Mine", artist: "Me", key: "G", time: "4/4", bpm: 90, chordPro: "[G]La")
         XCTAssertTrue(phone.store.add(song))
@@ -69,9 +72,16 @@ extension SyncLiveTests {
         try await nextSecond()
         await sync.syncSongs()
 
+        let other = plus(ipad)
+        await other.syncSongs()
+
         XCTAssertNil(sync.syncProblem)
-        XCTAssertEqual(phone.store.song(song.id)?.chordPro, "[C]Lo")
-        XCTAssertEqual(phone.store.song(song.id)?.bpm, 120)
+        XCTAssertNil(other.syncProblem)
+        // The phone keeps its own words also when the server did not take them; the iPad shows what the server holds.
+        for (name, store) in [("phone", phone.store), ("iPad", ipad.store)] {
+            XCTAssertEqual(store.song(song.id)?.chordPro, "[C]Lo", name)
+            XCTAssertEqual(store.song(song.id)?.bpm, 120, name)
+        }
     }
 
     private struct Edit {
