@@ -145,22 +145,41 @@ public struct ChartLineModel: Hashable, Sendable {
         return ChartLineModel(lyrics: new, chords: places, note: note)
     }
 
-    /// Where each segment of `old` is in this line: the segment its words now start in.
+    /// Where each segment of `old` is in this line: the segment its words now start in. A chord with no words of its own, as the first of two at
+    /// one place ("[G][C]word"), is told from the others there by the chords written at that place.
     /// Ink and marks addressed by segment follow their words through a chord added, moved or taken away (PLS-112).
     public func segmentMap(from old: ChartLineModel) -> [Int: Int] {
-        let moved = offsets(movedFrom: old)
-        let mine = segmentStarts
+        let moved = Self.places(of: Array(old.lyrics), in: Array(lyrics))
+        let (theirs, mine) = (old.segmentStarts, segmentStarts)
         var map: [Int: Int] = [:]
-        for (index, start) in old.segmentStarts.enumerated() {
+        for (index, start) in theirs.enumerated() {
             map[index] = mine.lastIndex { $0 <= moved[start] } ?? 0
+            guard old.segments[index].text.isEmpty else { continue }
+            // The place is between the letter before it and the letter after it, which a rewritten word can put some way apart.
+            let from = start == 0 ? 0 : min(moved[start - 1] + 1, moved[start])
+            let before = theirs.indices.filter { theirs[$0] == start }
+            let after = mine.indices.filter { mine[$0] >= from && mine[$0] <= moved[start] }
+            guard !after.isEmpty else { continue }
+            let chords = Self.chords(before.map { old.segments[$0].chord }, in: after.map { segments[$0].chord })
+            map[index] = after[chords[index - before[0]]]
         }
         return map
+    }
+
+    /// Where each of the chords at one place is among those written there now. As many as before are the same ones, changed or not.
+    private static func chords(_ before: [String?], in after: [String?]) -> [Int] {
+        guard before.count != after.count else { return Array(after.indices) }
+        return zip(before, places(of: before, in: after)).map { chord, place in
+            let at = min(place, after.count - 1)
+            // Of two alike side by side, the line does not say which one was taken away: both are the one that is left.
+            return at > 0 && after[at] != chord && after[at - 1] == chord ? at - 1 : at
+        }
     }
 
     /// Where each word of `old` is in this line: the word its first letter is now in. A chord taken away or added changes which segment a
     /// word is in and how many words come before it there, so ink drawn by a word is found by both.
     public func wordMap(from old: ChartLineModel) -> [InkSegmentWord: InkSegmentWord] {
-        let moved = offsets(movedFrom: old)
+        let moved = Self.places(of: Array(old.lyrics), in: Array(lyrics))
         let segments = segmentMap(from: old)
         let mine = placedWords
         var map: [InkSegmentWord: InkSegmentWord] = [:]
@@ -199,11 +218,9 @@ public struct ChartLineModel: Hashable, Sendable {
         return out
     }
 
-    /// Where each character of `old`'s words is in this line's words, and last where their end is. A character that was written over keeps
-    /// its place among those written instead of it.
-    private func offsets(movedFrom old: ChartLineModel) -> [Int] {
-        let before = Array(old.lyrics)
-        let after = Array(lyrics)
+    /// Where each of `before`, a line's letters or the chords at one place, is in `after`, and last where their end is. One that was written over
+    /// keeps its place among those written instead of it.
+    private static func places<Written: Equatable>(of before: [Written], in after: [Written]) -> [Int] {
         var removed = Set<Int>()
         var inserted = Set<Int>()
         for change in after.difference(from: before) {
