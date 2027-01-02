@@ -78,7 +78,7 @@ NOTIFICATION_TEXTS = (
 )
 # The call sites whose first or labelled string is shown to a person.
 LABELS = ("title", "subtitle", "detail", "header", "footer", "label", "placeholder", "message", "button", "hint", "prompt", "caption",
-          "heading", "help", "empty", "note", "reason", "summary", "body", "text", "localized")
+          "heading", "help", "helper", "error", "empty", "note", "reason", "summary", "body", "text", "localized")
 CALLS = ("Text", "Button", "Label", "Toggle", "TextField", "SecureField", "Section", "navigationTitle", "accessibilityLabel",
          "accessibilityHint", "accessibilityValue", "PLButton", "plLocalizedString", "plLocalized",
          "LocalizedStringKey", "Picker", "Menu", "confirmationDialog", "alert", "detailText")
