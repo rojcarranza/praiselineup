@@ -1,4 +1,4 @@
-// group looks (automatic colours assigned in order, persistence across refreshes, accessibility)
+// group looks (automatic colours assigned in order, what each answer of the server means for a pick, persistence across refreshes, accessibility)
 
 import UIKit
 import XCTest
@@ -69,8 +69,8 @@ final class GroupLookTests: XCTestCase {
 
     // MARK: Saving a pick
 
-    private func signedInModel() async -> (AccountModel, Store) {
-        let store = Store(directory: dir)
+    private func signedInModel(in folder: String = "") async -> (AccountModel, Store) {
+        let store = Store(directory: dir.appendingPathComponent(folder, isDirectory: true))
         store.seedTwoGroups()
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubServer.self]
@@ -98,6 +98,7 @@ final class GroupLookTests: XCTestCase {
         let (account, store) = await signedInModel()
         let parked = store.groups.first { !$0.isOpen }!
         StubServer.routes["PUT churches/\(parked.id.uuidString)/look"] = (404, #"{"reason":"Not found"}"#)
+        StubServer.routes["GET churches"] = (200, try list(store.groups.map(\.church)))
         let saved = await account.setLook(GroupLook(icon: .mountain, color: .indigo), for: parked.id)
         XCTAssertTrue(saved, "a server without the route leaves the pick on this phone")
         store.reconcileGroups(
@@ -121,6 +122,61 @@ final class GroupLookTests: XCTestCase {
         XCTAssertFalse(saved)
         XCTAssertEqual(account.failure, "That icon is not one of ours.")
         XCTAssertEqual(store.look(of: open), before)
+    }
+
+    private func list(_ churches: [GroupDTO]) throws -> String { String(decoding: try JSONEncoder().encode(churches), as: UTF8.self) }
+
+    /// The rule: a pick for a group is called saved only when the server took it, or when the server has no place for looks yet and the
+    /// person is still in the group. Otherwise the group keeps its look and the sheet can say why: the server's words, or the group is gone
+    /// from the phone. Every kind of answer to the pick, and to the list of groups where the pick's answer leaves open which of the two it is,
+    /// for the open group and another one; also with a list that something newer overtakes, which says nothing and is asked for again.
+    func testAPickIsCalledSavedOnlyWhenTheServerTookItOrHasNoPlaceForLooksYet() async throws {
+        enum List: CaseIterable { case names, namesNot, fails, unreadable, endsTheSignIn }
+        let pick = GroupLook(icon: .leaf, color: .teal)
+        var cases: [(put: Int, list: List?, overtaken: Bool)] = [204, 400, 401, 403, 409, 426, 500].map { ($0, nil, false) }
+        for answer in List.allCases { for overtaken in [false, true] { cases.append((404, answer, overtaken)) } }
+        for (number, (put, answer, overtaken)) in cases.enumerated() {
+            for isOpen in [true, false] {
+                StubServer.reset()
+                let (account, store) = await signedInModel(in: "\(number)-\(isOpen)")
+                let group = try XCTUnwrap(store.groups.first { $0.isOpen == isOpen }).church
+                let others = store.groups.map(\.church).filter { $0.id != group.id }
+                let name =
+                    "\(put), list \(answer.map { "\($0)" } ?? "not asked")\(overtaken ? " after an overtaken one" : ""), \(isOpen ? "open" : "parked") group"
+                StubServer.routes["PUT churches/\(group.id.uuidString)/look"] = (put, #"{"reason":"The server said \#(put)."}"#)
+                StubServer.routes["GET churches"] =
+                    switch answer {
+                    case .names: (200, try list([group] + others))
+                    case .namesNot: (200, try list(others))
+                    case .fails: (500, #"{"reason":"The list failed."}"#)
+                    case .unreadable: (200, "{")
+                    case .endsTheSignIn: (401, #"{"reason":"Sign in."}"#)
+                    case nil: nil
+                    }
+
+                if overtaken { StubServer.hold("GET churches") }
+                let saving = Task { await account.setLook(pick, for: group.id) }
+                if overtaken {
+                    await StubServer.waitUntilHeld("GET churches")
+                    account.reads.changed(.groups)
+                    StubServer.release("GET churches")
+                }
+                let saved = await saving.value
+
+                XCTAssertEqual(saved, put == 204 || answer == .names, name)
+                let now = store.groups.first { $0.id == group.id }?.church
+                if saved {
+                    XCTAssertEqual(store.look(of: group.id), pick, name)
+                } else if answer == .namesNot {
+                    XCTAssertNil(now, "\(name): the sheet says they are no longer in it")
+                    XCTAssertEqual(store.groups.map(\.id), others.map(\.id), name)
+                } else {
+                    XCTAssertFalse(account.failure?.isEmpty ?? true, "\(name): the sheet says why")
+                    XCTAssertNil(now?.icon, "\(name): the group keeps its look")
+                    XCTAssertEqual(now == nil, put == 401 || answer == .endsTheSignIn, "\(name): only an ended sign-in hides the group")
+                }
+            }
+        }
     }
 
     func testAnotherDevicesPickArrivesWithTheNextListAndReplacesThisPhonesOwn() {
