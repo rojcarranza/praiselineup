@@ -53,7 +53,7 @@ struct AwayDatesSheet: View {
                     PLListGroup(inset: false) {
                         ForEach(ranges) { range in
                             PLListRow(icon: "calendar-x", tile: .warning, title: range.label()) {
-                                PLIconButton(icon: "trash", variant: .plain, size: 36, label: String(localized: "Remove \(range.label())")) {
+                                PLIconButton(icon: "trash", variant: .plain, size: 36, label: plSentence(String(localized: "Remove \(range.label())"))) {
                                     withAnimation(PLMotion.easeOutFast) { store.removeAway(range) }
                                 }
                                 .accessibilityIdentifier("away-remove-\(range.id)")

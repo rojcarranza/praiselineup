@@ -275,7 +275,8 @@ private struct ServiceCard: View {
 
     private var openLabel: some View {
         HStack {
-            Text("Open \(service.kind.title.lowercased())").font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PLColor.accent)
+            Text(verbatim: plSentence(String(localized: "Open \(service.kind.title.lowercased())")))
+                .font(PLFont.sans(600, 15, relativeTo: .subheadline)).foregroundStyle(PLColor.accent)
             PLIcon(name: "chevron-right", size: 16, color: PLColor.accent)
         }
         .frame(maxWidth: .infinity, minHeight: PLLayout.hitMin)
@@ -303,7 +304,7 @@ private struct ServiceCard: View {
                                 PLIcon(name: "chevron-up", size: 16, color: PLColor.textTertiary)
                             }
                         }
-                        .buttonStyle(PLPressStyle(dims: false)).accessibilityLabel("Fold \(service.longDate)")
+                        .buttonStyle(PLPressStyle(dims: false)).accessibilityLabel(plSentence(String(localized: "Fold \(service.longDate)")))
                         PLFlowLayout(alignment: .center, spacing: 6, lineSpacing: 6) {
                             PLBadge(text: service.time, icon: "clock")
                             if service.sets.count > 0 { PLBadge(text: String(localized: "\(service.sets.count) sets"), icon: "list-music") }
@@ -329,7 +330,8 @@ private struct ServiceCard: View {
                     if store.isLeader {
                         PLButton(title: store.words.isBand ? "Parts" : "Edit", variant: .secondary, size: .sm, icon: "pencil", action: onEdit)
                             .accessibilityLabel(
-                                store.words.isBand ? String(localized: "Parts for \(service.longDate)") : String(localized: "Edit \(service.longDate)"))
+                                store.words.isBand
+                                    ? String(localized: "Parts for \(service.longDate)") : plSentence(String(localized: "Edit \(service.longDate)")))
                     } else if mine {
                         PLBadge(text: "You're on", tone: .solid, icon: "check")
                     }
@@ -660,7 +662,7 @@ private struct RemoveServiceDialog: ViewModifier {
 
     func body(content: Content) -> some View {
         content.confirmationDialog(
-            service.map { String(localized: "Remove \($0.longDate)?") } ?? String(localized: "Remove this date?"),
+            service.map { plSentence(String(localized: "Remove \($0.longDate)?")) } ?? String(localized: "Remove this date?"),
             isPresented: Binding(get: { service != nil }, set: { if !$0 { service = nil } }),
             titleVisibility: .visible, presenting: service
         ) { service in

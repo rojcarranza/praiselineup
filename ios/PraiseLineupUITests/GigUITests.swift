@@ -113,6 +113,28 @@ final class GigUITests: UITestCase {
         XCTAssertTrue(app.staticTexts["The Pavilion, Utrecht"].appears(within: 10), "Open gig did not open the gig's date page")
     }
 
+    /// Intent (found while checking the band's Dutch words): Dutch puts the verb last, so "Open gig" and "Remove Saturday 14 November?" open with the
+    /// kind or the day there, which Dutch writes small inside a sentence. At the start each takes a capital; the button read "optreden openen".
+    func testInDutchADatesButtonAndQuestionStartWithACapital() {
+        let app = launch(route: "schedule", extra: ["-AppleLanguages", "(nl)", "-AppleLocale", "nl_NL"])
+        func text(endingIn end: String) -> String {
+            let found = app.descendants(matching: .any).matching(NSPredicate(format: "label ENDSWITH %@", end)).firstMatch
+            XCTAssertTrue(found.appears(within: 10), "the Schedule shows no text ending in \(end)")
+            return found.label
+        }
+        var texts = [text(endingIn: " openen"), text(endingIn: " inklappen")]
+        Thread.sleep(forTimeInterval: 1)
+        shoot("schedule-band-dutch")
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'service-'")).firstMatch.press(forDuration: 1.2)
+        let remove = app.buttons["Optreden verwijderen"]
+        XCTAssertTrue(remove.appears(within: 5), "holding the gig did not offer to remove it")
+        remove.tap()
+        texts.append(text(endingIn: " verwijderen?"))
+        Thread.sleep(forTimeInterval: 1)
+        shoot("remove-gig-dutch")
+        XCTAssertEqual(texts.filter { $0.first?.isUppercase != true }, [], "these start with a small letter")
+    }
+
     /// Intent (PLS-655, the captain's "Tapping a song in a date page's setlist opens it for practice"): a song in a date page's setlist opens its chart.
     func testATapOnASongOfTheDatePageOpensItsChart() {
         let app = launch(route: "schedule")

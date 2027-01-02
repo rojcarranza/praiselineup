@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Tests that PraiseLineup reads in Dutch everywhere (PLS-325, the captain's ask: "multilingual feature where can switch dutch in the app").
 
-Intent: with the phone set to Nederlands, no screen shows an English sentence the Dutch word list has no Dutch for. Two facts are
+Intent: with the phone set to Nederlands, no screen shows an English sentence the Dutch word list has no Dutch for. Three facts are
 checked, with no simulator:
 
 1. Every entry of `ios/PraiseLineup/Localizable.xcstrings` that holds letters has a translated Dutch value (or Dutch plural variations),
    unless the entry is on ALLOWED_ENGLISH (sample names and gallery text that stay as they are).
 2. Every user-facing text the Swift code passes to a view, a button, an alert or a design-system component is a key of that catalog.
    A text with a value in it (`"Last synced \\(time)"`) is the key with `%@` or `%lld` in its place.
+3. A Dutch text that opens with a day or a word in small letters, where the English opens with a verb, gets its capital from `plSentence`.
 
 Texts that are not words (a symbol, a number, an id, a name) are skipped by shape. Anything else that must stay English goes on
 ALLOWED_ENGLISH below with its reason. Run with: python3 ios/Tools/test_dutch_words.py
@@ -84,6 +85,8 @@ CALLS = ("Text", "Button", "Label", "Toggle", "TextField", "SecureField", "Secti
          "LocalizedStringKey", "Picker", "Menu", "confirmationDialog", "alert", "detailText")
 # Labels whose text is a symbol, an id or a name, not words.
 NOT_WORDS = {"icon", "systemName", "systemImage", "name", "id", "symbol", "image", "key", "identifier", "tile"}
+# Values Dutch writes in small letters inside a sentence: a word made small, and a day ("zondag 1 november").
+SMALL_VALUES = re.compile(r"\blowercased\(\)|\b(?:longDate|shortDate|monthName|whenLine)\b|\brange\.label\(\)")
 NESTED = "inside a value"
 RAW = re.compile(r'(#+)"(?!"")(.*?)"\1')
 INTERPOLATION = re.compile(r"\\\(\u2022\)")
@@ -260,6 +263,26 @@ class DutchWords(unittest.TestCase):
         known = catalog()
         for key in NOTIFICATION_TEXTS:
             self.assertTrue(has_dutch(known.get(key, {})), f"notification text without Dutch: {key}")
+
+    def test_a_dutch_text_that_opens_with_a_small_word_gets_its_capital(self):
+        """Intent: "Open gig" is "Optreden openen" in Dutch, never "optreden openen". Dutch puts the verb last, so a text that opens with a
+        verb in English opens with its value there. A day or a word put in small letters takes its capital from plSentence."""
+        texts = {k: v["localizations"]["nl"]["stringUnit"]["value"] for k, v in catalog().items()
+                 if "stringUnit" in v.get("localizations", {}).get("nl", {})}
+        opens_with_value = [k for k, dutch in texts.items() if re.match(PLACEHOLDER, dutch) and not re.match(PLACEHOLDER, k)]
+        small, seen = [], 0
+        for key in opens_with_value:
+            first, *rest = [re.escape(part) for part in re.split(r"%(?:\d+\$)?l{0,2}[@dfsi]", key)]
+            written = re.compile(r'"%s\\\(([^"\n]*?)\)%s"' % (first, r"\\\([^\"\n]*?\)".join(rest)))
+            for path in swift_files():
+                text = read(path)
+                for use in written.finditer(text):
+                    if SMALL_VALUES.search(use[1]):
+                        seen += 1
+                        if not text[:use.start()].endswith("plSentence(String(localized: "):
+                            small.append(f"{path}:{text.count(chr(10), 0, use.start()) + 1}: {use[0]}")
+        self.assertEqual(small, [], "Dutch texts that start with a small letter: wrap each in plSentence(String(localized: ...))")
+        self.assertGreater(seen, 0, "the check found no such text, so it reads the code wrongly")
 
     def test_the_check_sees_a_formatted_ternary_and_call(self):
         source = (
