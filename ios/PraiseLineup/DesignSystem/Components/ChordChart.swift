@@ -29,7 +29,7 @@ struct PLChordChart: View {
     var onNoteTap: ((_ section: Int, _ line: Int) -> Void)?
     /// How many beats a bar row without bar lines is cut at: the song's time signature.
     var beatsPerBar = 4
-    /// Report where every chord-and-syllable piece and every word stands (InkFramesKey), for the ink drawn on the chart to attach to.
+    /// Report where every chord-and-syllable piece, word and bar stands (InkFramesKey), for the ink drawn on the chart to attach to.
     var reportsInkFrames = false
     /// Edit mode (PLS-112): the chart is drawn word by word, every chord is a button that opens its menu, and with `words` every word is one too.
     var editing: ChartEditing?
@@ -267,8 +267,12 @@ struct PLChordChart: View {
                 .accessibilityLabel(
                     BarRow.cells(of: bar).map { $0.map { String(localized: "chord \(display.shown(for: $0))") } ?? String(localized: "held") }.joined(
                         separator: ", "))
+                .inkWords(anchor, from: barIndex, bar: true, reports: reportsInkFrames)
             }
-            if let extra = row.extra { Text(extra).font(PLFont.sans(600, size * 0.8, relativeTo: .body)).foregroundStyle(PLColor.textSecondary) }
+            if let extra = row.extra {
+                Text(extra).font(PLFont.sans(600, size * 0.8, relativeTo: .body)).foregroundStyle(PLColor.textSecondary)
+                    .inkWords(anchor, from: row.bars.count, bar: true, reports: reportsInkFrames)
+            }
         }
         .padding(.bottom, size * ChartSpacing.underChord)
     }
@@ -740,7 +744,8 @@ struct ChartInkFrames {
         /// Where each word starts across the frame; the last one ends with it.
         var starts: [CGFloat]
         var chordWidth: CGFloat
-        /// The text with the chord row over it.
+        var isBar: Bool
+        /// The text with the chord row over it, or a bar's box.
         var bounds: Anchor<CGRect>
     }
 
@@ -754,7 +759,7 @@ struct ChartInkFrames {
                 let end = text.starts.indices.contains(i + 1) ? text.starts[i + 1] : bounds.width
                 words.frames[InkPlace(anchor: text.anchor, word: text.firstWord + i)] = InkWords.Frame(
                     room: CGRect(x: bounds.minX + start, y: bounds.minY, width: max(end - start, 0), height: bounds.height),
-                    chordWidth: i == 0 ? text.chordWidth : 0)
+                    chordWidth: i == 0 ? text.chordWidth : 0, isBar: text.isBar)
             }
         }
         return words
@@ -773,18 +778,18 @@ struct InkFramesKey: PreferenceKey {
 
 extension View {
     @ViewBuilder func inkFrame(_ anchor: InkAnchor, reports: Bool) -> some View {
-        if reports { anchorPreference(key: InkFramesKey.self, value: .bounds) { ChartInkFrames(pieces: [anchor: $0]) } } else { self }
+        if reports { transformAnchorPreference(key: InkFramesKey.self, value: .bounds) { $0.pieces[anchor] = $1 } } else { self }
     }
 
-    /// Reports the words in this view, beside the piece's own frame from inside it. Without a plan nothing says how wide the chord is, and
+    /// Reports the words in this view, or the bar it is, beside the piece's own frame from inside it. Without a plan nothing says how wide the chord is, and
     /// nothing is drawn on the chart then: it is being edited, or its plan comes with the next render.
-    @ViewBuilder fileprivate func inkWords(_ anchor: InkAnchor, from firstWord: Int, starts: [CGFloat] = [0], chordWidth: CGFloat = 0, reports: Bool)
-        -> some View
-    {
+    @ViewBuilder fileprivate func inkWords(
+        _ anchor: InkAnchor, from firstWord: Int, starts: [CGFloat] = [0], chordWidth: CGFloat = 0, bar: Bool = false, reports: Bool
+    ) -> some View {
         if reports {
             transformAnchorPreference(key: InkFramesKey.self, value: .bounds) { frames, bounds in
                 frames.texts.append(
-                    ChartInkFrames.WordsFrame(anchor: anchor, firstWord: firstWord, starts: starts, chordWidth: chordWidth, bounds: bounds))
+                    ChartInkFrames.WordsFrame(anchor: anchor, firstWord: firstWord, starts: starts, chordWidth: chordWidth, isBar: bar, bounds: bounds))
             }
         } else {
             self

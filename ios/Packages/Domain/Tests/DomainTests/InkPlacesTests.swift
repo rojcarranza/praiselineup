@@ -72,6 +72,23 @@ struct InkPlacesTests {
         #expect(places([line(2...38, at: 96)], on: page) == [at(1, 0)], "a line under a word went to the bars under it")
     }
 
+    @Test func aMarkOnABarIsThatBarsAndANoteWrittenOverTheRowStaysInOnePiece() {
+        let row = InkAnchor(section: 0, line: 1, segment: 0)
+        func bar(_ index: Int) -> InkPlace { InkPlace(anchor: row, word: index) }
+        var page = wrapped
+        page.frames[row] = CGRect(x: 0, y: 150, width: 130, height: 34)
+        for i in 0..<2 { page.words.frames[bar(i)] = .init(room: CGRect(x: CGFloat(i) * 70, y: 150, width: 60, height: 34), isBar: true) }
+        // Across the middle of a bar, and under it: the box ends at 184.
+        for y: CGFloat in [167, 182, 187] {
+            #expect(places([line(5...55, at: y), line(75...125, at: y)], on: page) == [bar(0), bar(1)])
+        }
+        // Two strokes written over the row, the second nearer the other bar.
+        let note = [CGRect(x: 52, y: 130, width: 10, height: 15), CGRect(x: 66, y: 130, width: 10, height: 15)]
+        #expect(places(note, on: page) == [bar(0), bar(0)])
+        // A stroke on the next bar's box is that bar's, however near the note.
+        #expect(places([note[0], CGRect(x: 66, y: 152, width: 10, height: 12)], on: page) == [bar(0), bar(1)])
+    }
+
     @Test func aStrokeGoesBackBesideItsWordOnAnotherRowAndAtAnotherSize() throws {
         // "shall" stood 50 across and 46 down from its piece, at a text size of 20 drawn as 20 points.
         let drawn = InkGroup(anchor: at(0, 1).anchor, drawing: Data(), word: InkWord(index: 1, x: 2.5, y: 2.3, letters: 1))
@@ -93,6 +110,16 @@ struct InkPlacesTests {
         // A line this page does not show keeps its ink off the page, word or no word.
         let elsewhere = InkGroup(anchor: InkAnchor(section: 2, line: 0, segment: 0), drawing: Data(), word: drawn.word)
         #expect(InkMath.placement(of: elsewhere, frames: frames, words: narrow, unit: 30) == nil)
+    }
+
+    /// The bar's middle stood 2 across and 1 down from its piece, its box 2 tall; on this page the box is wider and half as tall again.
+    @Test func aStrokeGoesBackToItsBarsMiddleAndGrowsWithItsBox() throws {
+        let row = InkAnchor(section: 0, line: 1, segment: 0)
+        let drawn = InkGroup(anchor: row, drawing: Data(), word: InkWord(index: 1, x: 2, y: 1, letters: 2))
+        let words = InkWords(frames: [InkPlace(anchor: row, word: 1): .init(room: CGRect(x: 10, y: 80, width: 100, height: 60), isBar: true)], letters: 45)
+        let placed = try #require(InkMath.placement(of: drawn, frames: [row: CGRect(x: 0, y: 0, width: 110, height: 140)], words: words, unit: 30))
+        #expect(placed.unit == 30)
+        #expect(placed.origin == CGPoint(x: 60 - 2 * 30, y: 110 - 1 * 30))
     }
 
     @Test func aDrawingsNoteCarriesItsWordsAndReadsWithoutThem() throws {

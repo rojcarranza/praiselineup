@@ -21,12 +21,14 @@ extension InkMath {
             if let place { strokes[place, default: []].append(stroke) }
         }
         return strokes.sorted { $0.key.order < $1.key.order }.compactMap { place, list in
-            let room = words.frames[place]?.room
-            guard let origin = frames[place.anchor]?.origin ?? room?.origin else { return nil }
+            let frame = words.frames[place]
+            guard let origin = frames[place.anchor]?.origin ?? frame?.room.origin else { return nil }
             let scaled = PKDrawing(strokes: list).transformed(using: CGAffineTransform(scaleX: 1 / unit, y: 1 / unit).translatedBy(x: -origin.x, y: -origin.y))
             var group = InkGroup(anchor: place.anchor, drawing: scaled.dataRepresentation())
-            if let room, let word = place.word {
-                group.word = InkWord(index: word, x: (room.minX - origin.x) / unit, y: (room.maxY - origin.y) / unit, letters: words.letters / unit)
+            if let frame, let word = place.word {
+                group.word = InkWord(
+                    index: word, x: (frame.hold.x - origin.x) / unit, y: (frame.hold.y - origin.y) / unit,
+                    letters: frame.measure(letters: words.letters) / unit)
             }
             return group
         }
