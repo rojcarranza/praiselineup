@@ -110,6 +110,9 @@ final class OpenWorkTableTests: XCTestCase {
                 try? await app.wait("\(expected)") { Self.outcome(of: row, in: app) == expected }
                 try await app.rest()
                 XCTAssertEqual(Self.outcome(of: row, in: app), expected, "\(row.name)\(removed). On screen: \(app.labels)")
+                // Intent: "Once signed out, the Remove someone and Hand over forms do not say 'Nobody else is in the church yet', since the member
+                // list is only gone with the sign-in." The list goes with a lost group too. Every row opens its page in a group with others in it.
+                XCTAssertFalse(app.shows("Nobody else is in"), "\(row.name)\(removed). On screen: \(app.labels)")
             } catch { XCTFail("\(row.name): \(error)") }
             try await app.close()
         } catch { XCTFail("\(row.name): \(error)") }
