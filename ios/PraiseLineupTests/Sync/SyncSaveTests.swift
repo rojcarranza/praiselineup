@@ -445,6 +445,23 @@ final class SyncSaveTests: SyncTestCase {
         XCTAssertFalse(store.canAddPerson("Sam Drums"), "name of existing person should be blocked")
     }
 
+    /// A post for a group the server has no team for is refused in the words of its kind: a band is never told of a team.
+    func testAPostForAGroupWithNoTeamSaysSoInTheGroupsWords() async throws {
+        for (kind, words) in [("church", "This church has no team yet."), ("band", "This band is not set up for posts and dates yet.")] {
+            SyncStub.reset()
+            stubChurch()
+            SyncStub.routes["GET churches"] = { _ in
+                (200, #"[{"name":"Probe","id":"\#(self.church)","role":"church_admin","country":"NL","kind":"\#(kind)"}]"#)
+            }
+            SyncStub.routes["GET churches/\(church)/teams"] = { _ in (200, "[]") }
+            let (store, _, engine) = await device(at: dir.appendingPathComponent(kind))
+            await engine.syncNow()
+            let post = store.post(.post, body: "Pray for us")
+            await engine.syncNow()
+            XCTAssertEqual(store.post(post.id)?.deliveryState.refusal, words, kind)
+        }
+    }
+
     // MARK: A refusal (PLS-492 Sync fixes)
 
     /// Intent (PLS-492, refused-change): "After the server refuses a change, the phone shows what the team sees, and Settings keeps saying a

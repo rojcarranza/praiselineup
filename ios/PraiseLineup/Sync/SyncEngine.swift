@@ -918,7 +918,7 @@ final class SyncEngine {
 
     private func teamID(in g: GroupScope) async throws -> UUID {
         guard let id = try await account.team(of: g.id) else {
-            throw APIError(status: 400, message: String(localized: "This church has no team yet."))
+            throw APIError(status: 400, message: g.on(\.words.noTeam) ?? "")
         }
         return id
     }
