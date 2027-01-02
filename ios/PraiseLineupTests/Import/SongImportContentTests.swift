@@ -300,6 +300,28 @@ private struct NotSheet: Sendable {
         #expect(!chart.sections.contains { $0.lines.contains { $0.lyrics.contains("Composer") } })
     }
 
+    /// Intent: a second line under the title that no name explains, a subtitle or more writers, was left out of the saved song with no word about it,
+    /// and stood among the words when the next page printed it again. The sheet does not say which it is, so the song keeps it as its subtitle.
+    @Test(arguments: [
+        ("John Newton\nEvening hymn", "Evening hymn"),
+        ("John Newton\nAnna Visser | Sam Mulder\n(based on the recording by Ruth)", "Anna Visser | Sam Mulder | (based on the recording by Ruth)"),
+        ("(based on the recording by Ruth)\nJohn Newton", "(based on the recording by Ruth)"),
+        ("John Newton\nArranged by Ruth\nSubtitle: Evening hymn", "Evening hymn | Arranged by Ruth"),
+    ])
+    func aPDFsUnnamedLineUnderTheTitleIsKeptAsTheSubtitle(_ underTitle: String, _ subtitle: String) throws {
+        let scratch = try Scratch()
+        let first = ImportSampleFiles.amazingGrace.replacingOccurrences(of: "John Newton", with: underTitle)
+        let pages = [first, "Amazing Grace\n\(underTitle)\n\(ImportSampleFiles.secondVerse)"]
+        let c = SongImport.candidate(for: try scratch.write(ImportSampleFiles.pdf(pages: pages), named: "grace.pdf"))
+        #expect(c.problems == [])
+        let chart = try #require(c.song).chart
+        #expect(chart.meta["artist"] == "John Newton")
+        #expect(chart.meta["subtitle"] == subtitle)
+        #expect(chart.chords == ImportSampleFiles.chords + ImportSampleFiles.secondVerseChords)
+        let words = chart.sections.flatMap { $0.lines.map(\.lyrics) }
+        #expect(!words.contains { underTitle.components(separatedBy: "\n").contains($0) }, "\(words)")
+    }
+
     /// A picture between the words of a document can hold the rest of the song, and one with no chords, such as a church's name, changes nothing.
     @Test(arguments: [(ImportSampleFiles.amazingGrace, false), (ImportSampleFiles.lastWords, true)])
     func aWordFileIsSavedOnlyWhenItsPicturesHoldNoChords(_ inPicture: String, _ isSaved: Bool) throws {

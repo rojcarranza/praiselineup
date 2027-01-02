@@ -21,7 +21,11 @@ enum SongFile: String, CaseIterable {
     func said(of form: SongForm) -> SongForm {
         guard self != .chordPro else { return form }
         var sheet = form.printed
-        if self != .pdf {
+        if self == .pdf {
+            if let at = sheet.headers.firstIndex(where: { $0.name == "subtitle" }), Self.subtitleStyle(of: form) == .inBrackets {
+                sheet.headers[at].value = "(\(sheet.headers[at].value))"
+            }
+        } else {
             for s in sheet.sections.indices {
                 guard let played = sheet.sections[s].repeatOf else { continue }
                 sheet.sections[s].label = played
@@ -32,6 +36,17 @@ enum SongFile: String, CaseIterable {
         return sheet
     }
 
+    /// How a PDF prints the song's subtitle: as "Subtitle: Evening hymn", or as a line under the writers that no name explains, which can stand in
+    /// brackets. A sheet with no writers names it, since a line right under the title is read as the writers, unless it is in brackets.
+    private enum SubtitleStyle { case named, plain, inBrackets }
+    private static func subtitleStyle(of form: SongForm) -> SubtitleStyle {
+        switch form.number % 3 {
+        case 0: .named
+        case 1: form.value("artist") == nil ? .named : .plain
+        default: .inBrackets
+        }
+    }
+
     /// The file's text, before the format is put around it.
     func text(of form: SongForm) -> String {
         let form = said(of: form)
@@ -39,15 +54,18 @@ enum SongFile: String, CaseIterable {
         case .chordPro: return form.chordPro
         case .sheet, .word, .rtf: return form.chordsAboveWords
         case .pdf:
-            // As such sheets have them: the writers under the title, then the other header lines by name and the facts, in one row as SongSelect prints
-            // them or a line each, and the credits at the foot.
+            // As such sheets have them: the writers under the title, then the other header lines, most of them by name, and the facts, in one row as
+            // SongSelect prints them or a line each, and the credits at the foot.
             let isRow = form.number.isMultiple(of: 2)
             var facts = [("key", "Key"), ("tempo", "Tempo"), ("time", "Time")].compactMap { name, printed in
                 form.value(name).map { printed + (isRow ? " - " : ": ") + $0 }
             }
             if isRow { facts = [facts.joined(separator: " | ")] }
             let named = form.headers.filter { ["subtitle", "composer", "lyricist", "original_key"].contains($0.name) }
-                .map { "\($0.name.replacingOccurrences(of: "_", with: " ").capitalized): \($0.value)" }
+                .map { header in
+                    header.name == "subtitle" && Self.subtitleStyle(of: form) != .named
+                        ? header.value : "\(header.name.replacingOccurrences(of: "_", with: " ").capitalized): \(header.value)"
+                }
             let foot = [form.value("ccli").map { "CCLI Song # \($0)" }, form.value("copyright")].compactMap(\.self)
             return ([form.title] + [form.value("artist")].compactMap(\.self) + named + facts + form.chartAboveWords + [""] + foot).joined(separator: "\n")
         }

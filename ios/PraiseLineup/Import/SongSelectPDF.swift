@@ -25,6 +25,8 @@ struct SongSelectReading {
     var time: String?
     /// The header lines the sheet prints by name that have no place of their own above, such as "Subtitle: Evening hymn", by directive.
     var namedHeaders: [String: String] = [:]
+    /// The lines under the title that are neither the writers nor printed by name, such as "(based on the recording by …)", in the sheet's order.
+    var unnamedHeaders: [String] = []
     /// The copyright line or lines under the song.
     var copyright: [String] = []
     var ccliNumber: String?
@@ -53,6 +55,11 @@ struct SongSelectReading {
 
     /// The writers under the title, then those the sheet names as composer and lyricist.
     var allWriters: [String] { writers + [namedHeaders["composer"], namedHeaders["lyricist"]].compactMap(\.self) }
+    /// The subtitle the sheet names, then its unnamed lines: a second line of writers looks the same as a subtitle, so none is taken for a credit.
+    var subtitle: String? {
+        let lines = [namedHeaders["subtitle"]].compactMap(\.self) + unnamedHeaders
+        return lines.isEmpty ? nil : lines.joined(separator: " | ")
+    }
     var chordCount: Int { sections.reduce(0) { $0 + $1.lines.reduce(0) { $0 + $1.segments.filter { $0.chord != nil }.count } } }
     var isComplete: Bool { problems.isEmpty }
     /// True when the sheet has a title and chords, whether or not it is SongSelect's.
@@ -444,6 +451,8 @@ enum SongSelectPDF {
                 }
                 let named = namedHeader(text)
                 if pageIndex > 0, let named, reading.namedHeaders[named.name] == named.value { continue }
+                // Only above the page's words, since a song can sing its subtitle.
+                if pageIndex > 0, columnIndex == 0, lines.isEmpty, reading.unnamedHeaders.contains(text) { continue }
                 if pageIndex > 0,
                     text == reading.title || text == reading.writers.joined(separator: " | ")
                         || (line.first.map { $0.minY > bounds.height - 60 } ?? false) && matches(pageHeaderPattern, text)
@@ -465,14 +474,15 @@ enum SongSelectPDF {
                     if reading.title != nil, family == titleFamily, classify(line, bodyHasBold: false) == .lyrics,
                         reading.writers.isEmpty || (factsY.map { (line.first?.minY ?? 0) > $0 - 1 } ?? false)
                     {
-                        if text.hasPrefix("(") { continue }  // "(based on the recording by …)"
-                        if reading.writers.isEmpty {
+                        if text.hasPrefix("(") || !reading.writers.isEmpty {
+                            reading.unnamedHeaders.append(text)
+                        } else {
                             // Some sheets print the same name once for each of its credits: "A / A / A".
                             var seen = Set<String>()
                             reading.writers = text.components(separatedBy: " | ").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
                                 .map { $0.components(separatedBy: " / ").filter { seen.insert($0).inserted }.joined(separator: " / ") }.filter { !$0.isEmpty }
                         }
-                        continue  // a second writers line or a subtitle
+                        continue
                     }
                     inHeader = false
                 }
