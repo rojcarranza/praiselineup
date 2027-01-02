@@ -2,6 +2,16 @@
   "sourceLanguage": "en",
   "strings": {
     "": {},
+    "%@ for you, the band plays %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ voor jou, de band speelt %2$@"
+          }
+        }
+      }
+    },
     "%@ was removed, so this can't be saved. Choose another song.": {
       "localizations": {
         "nl": {
@@ -12,12 +22,64 @@
         }
       }
     },
+    "%@ · band tempo": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · bandtempo"
+          }
+        }
+      }
+    },
+    "Added on your chart. The rest of the band does not see it.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toegevoegd aan jouw blad. De rest van de band ziet het niet."
+          }
+        }
+      }
+    },
     "Another group is open now, so this can't be saved to %@.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
             "value": "Er is nu een andere groep open, dus dit kan niet worden opgeslagen in %@."
+          }
+        }
+      }
+    },
+    "Back to the band's chord": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terug naar het akkoord van de band"
+          }
+        }
+      }
+    },
+    "Band tempo": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bandtempo"
+          }
+        }
+      }
+    },
+    "Band tempo %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bandtempo %lld"
           }
         }
       }
@@ -38,6 +100,117 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aangepast"
+          }
+        }
+      }
+    },
+    "For the band": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voor de band"
+          }
+        }
+      }
+    },
+    "Hidden on your chart. The rest of the band still sees %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verborgen op jouw blad. De rest van de band ziet nog steeds %@."
+          }
+        }
+      }
+    },
+    "In the band's chart, in place of %@. Saves for everyone.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In het blad van de band, in plaats van %@. Wordt voor iedereen bewaard."
+          }
+        }
+      }
+    },
+    "Just for you. The band still plays in %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alleen voor jou. De band speelt nog steeds in %@."
+          }
+        }
+      }
+    },
+    "On your chart, in place of %@. The rest of the band does not see it.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Op jouw blad, in plaats van %@. De rest van de band ziet het niet."
+          }
+        }
+      }
+    },
+    "On your chart, in the band's %@. The rest of the band still sees %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Op jouw blad, in plaats van het akkoord %1$@ van de band. De rest van de band ziet nog steeds %2$@."
+          }
+        }
+      }
+    },
+    "Only your chart changes. The rest of the band still sees %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alleen jouw blad verandert. De rest van de band ziet nog steeds %@."
+          }
+        }
+      }
+    },
+    "Over “%@”, in place of the band's chord. Only your chart changes.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boven “%@”, in plaats van het akkoord van de band. Alleen jouw blad verandert."
+          }
+        }
+      }
+    },
+    "Practising at %lld, band tempo %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oefenen op %lld, bandtempo %lld"
+          }
+        }
+      }
+    },
+    "Restore puts a version in the editor. Nothing changes for the band until you save.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herstellen zet een versie in de editor. Voor de band verandert niets totdat je opslaat."
+          }
+        }
+      }
+    },
+    "Save %lld for band": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewaar %lld voor de band"
           }
         }
       }
@@ -103,6 +276,26 @@
         }
       },
       "extractionState": "manual"
+    },
+    "Struck through on your chart. The rest of the band still sees %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doorgehaald op jouw blad. De rest van de band ziet nog steeds %@."
+          }
+        }
+      }
+    },
+    "The band's song changed while you were editing. Saving for everyone asks which one to keep.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het nummer van de band is veranderd terwijl je bewerkte. Voor iedereen opslaan vraagt welke je houdt."
+          }
+        }
+      }
     },
     "Waltz": {
       "localizations": {
@@ -7442,6 +7635,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hieronder kies je welke soorten"
+          }
+        }
+      }
+    },
+    "You play %@ here. The rest of the band still sees %@.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jij speelt hier %1$@. De rest van de band ziet nog steeds %2$@."
           }
         }
       }

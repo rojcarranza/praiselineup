@@ -473,7 +473,7 @@ struct StageView: View {
         return PLChordChart(
             sections: sections(song), display: display(song), lyricsOnly: part != .chords, showNotes: true,
             size: layout.size, columns: max(page.count, 1), columnsContent: page, plan: layout.plan, credits: [], beatsPerBar: song.beatsPerBar,
-            reportsInkFrames: true
+            reportsInkFrames: true, isBand: store.words(ofSong: song.id).isBand
         )
         // Drawings show here but cannot be drawn: touches and pedals turn the page.
         .inkLayer(
@@ -636,7 +636,8 @@ struct StageView: View {
             TimelineView(.animation(minimumInterval: 1 / 30, paused: !clicking)) { ctx in
                 let position = metronome.beatPosition(at: ctx.date)
                 PLTempoPanel(
-                    feel: song.feel, bpm: bpm, teamBpm: song.bpm, time: song.time, subdivision: song.subdivision, countIn: song.countInBars,
+                    feel: song.feel, bpm: bpm, teamBpm: song.bpm, isBand: store.words(ofSong: song.id).isBand, time: song.time, subdivision: song.subdivision,
+                    countIn: song.countInBars,
                     playing: clicking, beat: position?.beatInBar ?? -1, large: wide, locked: !adjust,
                     nextLabel: next.map { "\($0.title) · \($0.bpm) · \($0.time)" } ?? String(localized: "Last song"),
                     onToggle: { toggleClick(song) }, onTap: { if let tapped = metronome.tap() { setTempo(tapped, song: song) } },

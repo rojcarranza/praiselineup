@@ -19,7 +19,9 @@ struct ChartBehindBanner: View {
                 tone: .info, icon: "info",
                 message: removed
                     ? String(localized: "This song was removed while you were editing. Saving for everyone asks whether to bring it back.")
-                    : String(localized: "The team's song changed while you were editing. Saving for everyone asks which one to keep.")
+                    : store.words(ofSong: id).isBand
+                        ? String(localized: "The band's song changed while you were editing. Saving for everyone asks which one to keep.")
+                        : String(localized: "The team's song changed while you were editing. Saving for everyone asks which one to keep.")
             )
             .accessibilityIdentifier("edit-behind")
         }

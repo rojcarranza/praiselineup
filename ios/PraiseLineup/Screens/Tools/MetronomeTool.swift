@@ -83,7 +83,8 @@ struct MetronomeTool: View {
                     PLTempoPanel(
                         title: song.title, feel: song.feel,
                         bpm: Binding(get: { prefs.practiceBpm ?? song.bpm }, set: { setPractice($0, song: song) }),
-                        teamBpm: song.bpm, time: song.time, subdivision: song.subdivision, countIn: song.countInBars,
+                        teamBpm: song.bpm, isBand: store.words(ofSong: song.id).isBand, time: song.time, subdivision: song.subdivision,
+                        countIn: song.countInBars,
                         playing: clicking, beat: beat,
                         onToggle: { toggle() }, onTap: { if let tapped = metronome.tap() { setPractice(tapped, song: song) } },
                         onPrev: (position ?? 0) > 0 ? { move(.previous) } : nil, onNext: (position ?? lineup.count) + 1 < lineup.count ? { move(.next) } : nil,

@@ -60,7 +60,8 @@ struct SongMetronomeBar: View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: !click.clicking)) { ctx in
             let position = metronome.beatPosition(at: ctx.date)
             PLMetronomeBar(
-                bpm: bpm, teamBpm: song.bpm, time: song.time, playing: click.clicking, beat: position?.beatInBar ?? -1,
+                bpm: bpm, teamBpm: song.bpm, isBand: click.store.words(ofSong: song.id).isBand, time: song.time, playing: click.clicking,
+                beat: position?.beatInBar ?? -1,
                 countIn: position?.isCountIn == true, autoScroll: click.model.follow.pillShows(click.lightOn(prefs)),
                 onToggle: { click.toggleClick(song, prefs) }, onTap: { if let tapped = metronome.tap() { click.setPractice(tapped, song: song) } },
                 onAutoScroll: {
@@ -99,7 +100,8 @@ struct SongDrumPanel: View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: !click.clicking)) { ctx in
             let position = metronome.beatPosition(at: ctx.date)
             PLTempoPanel(
-                feel: song.feel, bpm: bpm, teamBpm: song.bpm, time: song.time, subdivision: song.subdivision, countIn: song.countInBars,
+                feel: song.feel, bpm: bpm, teamBpm: song.bpm, isBand: store.words(ofSong: song.id).isBand, time: song.time, subdivision: song.subdivision,
+                countIn: song.countInBars,
                 playing: click.clicking, beat: position?.beatInBar ?? -1,
                 nextLabel: next.map { "\($0.title) · \($0.bpm) · \($0.time)" },
                 onToggle: { click.toggleClick(song, prefs) }, onTap: { if let tapped = metronome.tap() { click.setPractice(tapped, song: song) } },

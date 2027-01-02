@@ -417,6 +417,8 @@ struct PLBeatLights: View {
 struct PLMetronomeBar: View {
     @Binding var bpm: Int
     var teamBpm: Int?
+    /// A band holds the song, so the tempo to go back to is the band's.
+    var isBand = false
     var time = "4/4"
     var playing = false
     var beat = -1
@@ -457,7 +459,7 @@ struct PLMetronomeBar: View {
                         pill("Auto-scroll", icon: "arrow-down-to-line", on: autoScroll == true, action: onAutoScroll)
                     }
                     if let onSound { pill("Sound", icon: "audio-lines", action: onSound) }
-                    if personal, let teamBpm { pill("Team tempo", warn: true) { bpm = teamBpm } }
+                    if personal, let teamBpm { pill(isBand ? "Band tempo" : "Team tempo", warn: true) { bpm = teamBpm } }
                 }
             }
         }
@@ -483,7 +485,12 @@ struct PLMetronomeBar: View {
 
     private var caption: String {
         if countIn { return String(localized: "Count-in…") }
-        return personal ? String(localized: "Practising at \(bpm), team tempo \(teamBpm ?? bpm)") : String(localized: "\(time) · team tempo")
+        if personal {
+            return isBand
+                ? String(localized: "Practising at \(bpm), band tempo \(teamBpm ?? bpm)")
+                : String(localized: "Practising at \(bpm), team tempo \(teamBpm ?? bpm)")
+        }
+        return isBand ? String(localized: "\(time) · band tempo") : String(localized: "\(time) · team tempo")
     }
 
     private func small(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
@@ -528,6 +535,7 @@ struct PLTempoPanel: View {
     var feel: String?
     @Binding var bpm: Int
     var teamBpm: Int?
+    var isBand = false
     var time = "4/4"
     var subdivision: String?
     var countIn: Int?
@@ -583,12 +591,15 @@ struct PLTempoPanel: View {
                 chip(time)
                 if let subdivision { chip(subdivision) }
                 if let countIn, countIn > 0 { chip(String(localized: "\(countIn)-bar count-in")) }
-                if personal, let teamBpm { chip(String(localized: "Team tempo \(teamBpm)"), warn: true) }
+                if personal, let teamBpm { chip(isBand ? String(localized: "Band tempo \(teamBpm)") : String(localized: "Team tempo \(teamBpm)"), warn: true) }
             }
             if personal && !locked, let teamBpm {
                 teamRow {
                     wide(String(localized: "Back to \(teamBpm)"), tint: false) { bpm = teamBpm }
-                    if let onSaveTeam { wide(String(localized: "Save \(bpm) for team"), tint: true, action: onSaveTeam) }
+                    if let onSaveTeam {
+                        wide(
+                            isBand ? String(localized: "Save \(bpm) for band") : String(localized: "Save \(bpm) for team"), tint: true, action: onSaveTeam)
+                    }
                 }
             }
             transport
