@@ -23,9 +23,10 @@ extension SyncLiveTests {
         await first.syncSongs()
         await second.syncSongs()
 
+        // The server keeps the newest save to the second, so each save here gets a second of its own.
+        try await nextSecond()
         for (a, b) in pairs { try edit(phone.store, "mine-\(a)-\(b)") { Self.edits[a].apply(&$0, 1) } }
         await first.syncSongs()
-        // The server keeps the newest save to the second.
         try await nextSecond()
         for (a, b) in pairs { try edit(ipad.store, "mine-\(a)-\(b)") { Self.edits[b].apply(&$0, 2) } }
         await second.syncSongs()
@@ -65,11 +66,12 @@ extension SyncLiveTests {
         XCTAssertTrue(phone.store.add(song))
         await sync.syncSongs()
 
+        // Typed again in a later second than the save the server holds, which it keeps to the second.
+        try await nextSecond()
         phone.store.removeSong(song.id)
         song.chordPro = "[C]Lo"
         XCTAssertTrue(phone.store.add(song))
         try edit(phone.store, song.id) { $0.bpm = 120 }
-        try await nextSecond()
         await sync.syncSongs()
 
         let other = plus(ipad)
