@@ -29,6 +29,9 @@ struct AwayDatesSheet: View {
     @Environment(\.draft) private var kept
     @Drafted("first") private var first = AwayDatesSheet.today
     @Drafted("last") private var last = AwayDatesSheet.today
+    /// Who sees these days, in the words of the group on the server the sheet opened in: it goes on saying so once another group is open, or
+    /// none. nil in the sample church.
+    @State private var reason: String?
 
     /// Noon today, so a date picker's day never slips across midnight.
     private static var today: Date { AwayRange.date(AwayRange.day(PLClock.now)) ?? PLClock.now }
@@ -41,7 +44,7 @@ struct AwayDatesSheet: View {
         PLSheetContent(title: "Away dates", onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 Text(
-                    verbatim: store.isSynced ? store.words.awayReason : String(localized: "This is a sample church, so no leader sees them.")
+                    verbatim: reason ?? (store.isSynced ? store.words.awayReason : String(localized: "This is a sample church, so no leader sees them."))
                 )
                 .plText(.subhead, color: PLColor.textSecondary)
                 if ranges.isEmpty {
@@ -75,6 +78,7 @@ struct AwayDatesSheet: View {
                 .disabled(full || lock != nil).accessibilityIdentifier("away-add")
             }
         }
+        .onAppear { if store.isSynced, reason == nil { reason = store.words.awayReason } }
     }
 }
 
@@ -82,9 +86,10 @@ struct AwayDatesSheet: View {
 struct AwayLine: View {
     let date: Date
     @Environment(Store.self) private var store
+    @Environment(\.formPeople) private var formPeople
 
     var body: some View {
-        let names = store.isLeader ? store.awayPeople(on: date).map(\.name) : []
+        let names = store.isLeader ? store.awayPeople(on: date, among: formPeople?.people).map(\.name) : []
         if !names.isEmpty {
             let firsts = names.map { String($0.split(separator: " ").first ?? Substring($0)) }.formatted(.list(type: .and))
             HStack(alignment: .firstTextBaseline, spacing: PLSpace.s3) {

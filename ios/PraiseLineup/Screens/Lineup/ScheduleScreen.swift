@@ -398,11 +398,15 @@ struct RoleRow: View {
     private var away: Bool { standing.markedAway }
     var onTap: (() -> Void)?
     @Environment(Store.self) private var store
+    @Environment(\.formPeople) private var formPeople
+
+    private func name(of person: PersonKey) -> String? { formPeople?.name(of: person) ?? store.name(of: person) }
 
     var body: some View {
-        let mine = self.person != nil && self.person == store.me.key
-        let person = self.person.flatMap { store.name(of: $0, on: date) }
-        let isFormer = person != nil && self.person.flatMap(store.name(of:)) == nil
+        let mine = self.person != nil && self.person == (formPeople?.me ?? store.me.key)
+        let known = self.person.flatMap(name(of:))
+        let person = known ?? self.person.flatMap { store.name(of: $0, on: date) }
+        let isFormer = person != nil && known == nil
         // The words for somebody who left are no name, so they are not cut to a first name.
         let first = isFormer ? person ?? "" : person.map { String($0.split(separator: " ").first ?? Substring($0)) } ?? ""
         let row = HStack(spacing: 12) {
@@ -500,7 +504,7 @@ struct AssignSheet: View {
                 PartsPicker(assignments: $assignments, date: service.date, cantMake: store.isLeader ? store.unavailable(service) : [])
                 AddRoleRow(group: group)
                 if onRemove != nil {
-                    PLButton(title: store.words.removeThis(service.kind), variant: .destructive, icon: "trash", full: true) { confirmingRemove = service }
+                    PLButton(title: group.words.removeThis(service.kind), variant: .destructive, icon: "trash", full: true) { confirmingRemove = service }
                         .accessibilityIdentifier("remove-service")
                         .removeServiceDialog(service: $confirmingRemove) { _ in group.save(in: store) { onRemove?() } }
                         .padding(.top, PLSpace.s4)
@@ -509,7 +513,7 @@ struct AssignSheet: View {
             }
         } footer: {
             VStack(spacing: PLSpace.s4) {
-                PLButton(title: store.words.isBand ? String(localized: "Save and notify the band") : String(localized: "Save and notify team"), full: true) {
+                PLButton(title: group.words.isBand ? String(localized: "Save and notify the band") : String(localized: "Save and notify team"), full: true) {
                     group.save(in: store) { onSave(assignments) }
                 }
                 if !captionScrolls { caption }
@@ -527,11 +531,12 @@ struct AssignSheet: View {
 struct AddRoleRow: View {
     let group: FormGroup
     @Environment(Store.self) private var store
+    @Environment(\.formPeople) private var formPeople
     @State private var open = false
     @Drafted("name") private var name = ""
     @FocusState private var focused: Bool
 
-    private var full: Bool { store.parts.count >= Store.maxRoles }
+    private var full: Bool { (formPeople?.parts ?? store.parts).count >= Store.maxRoles }
 
     var body: some View {
         VStack(alignment: .leading, spacing: PLSpace.s3) {
@@ -549,7 +554,7 @@ struct AddRoleRow: View {
             .accessibilityIdentifier("add-role")
             if open {
                 PLBesideOrUnder(spacing: PLSpace.s4, underSpacing: PLSpace.s3) {
-                    PLTextField(placeholder: store.words.isBand ? "Such as Sax" : "Such as Devotion", text: $name).focused($focused)
+                    PLTextField(placeholder: group.words.isBand ? "Such as Sax" : "Such as Devotion", text: $name).focused($focused)
                     PLButton(title: "Add", variant: .tinted, size: .sm, icon: "plus") {
                         if group.save(in: store, { store.addRole(name) }) == true {
                             name = ""
@@ -575,19 +580,22 @@ struct PartsPicker: View {
     /// The people who told the leader they can't make this date: they show on their row and chip too, so a part is not given to them unseen.
     var cantMake: [PersonKey] = []
     @Environment(Store.self) private var store
+    @Environment(\.formPeople) private var formPeople
     @State private var open: String?
+
+    private var people: [Member] { formPeople?.people ?? store.assignablePeople }
 
     var body: some View {
         let rota = rota
         VStack(spacing: 2) {
-            ForEach(store.parts, id: \.self) { role in
+            ForEach(formPeople?.parts ?? store.parts, id: \.self) { role in
                 RoleRow(role: role, date: date, person: assignments[role], expanded: open == role, standing: rota.standing(ofPart: role)) {
                     withAnimation(PLMotion.easeOutFast) { open = open == role ? nil : role }
                 }
                 .accessibilityIdentifier("assign-\(role)")
                 if open == role {
                     PLFlowLayout(alignment: .center, spacing: 6) {
-                        ForEach(store.assignablePeople) { person in chip(person, role: role, standing: rota.standing(of: person.key)) }
+                        ForEach(people) { person in chip(person, role: role, standing: rota.standing(of: person.key)) }
                         chip(nil, role: role, standing: .free)
                     }
                     .padding(.leading, 52).padding(.trailing, 12).padding(.top, 6).padding(.bottom, 12)
@@ -598,8 +606,8 @@ struct PartsPicker: View {
     }
 
     private var rota: Rota {
-        let people = Set(store.assignablePeople.map(\.key)).union(assignments.values)
-        let away = Array(people.filter { store.isAway($0, on: date) })
+        let asked = Set(people.map(\.key)).union(assignments.values)
+        let away = Array(asked.filter { store.isAway($0, on: date) })
         return Rota(assignments: assignments, cantMake: cantMake, away: away)
     }
 

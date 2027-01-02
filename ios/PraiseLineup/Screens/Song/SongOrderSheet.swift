@@ -6,8 +6,9 @@ import SwiftUI
 /// the team's chart drags the rows, adds a section again, takes out an extra time of one or goes back to the written order, and saves it as
 /// the chart's play order for everyone; anyone else reads it, with a line saying why they cannot change it.
 struct SongOrderSheet: View {
-    /// Whose order it is when the team set one: "The team's order" or "The band's order".
-    let teamOrder: String
+    /// Whose order it is when the team set one: "The team's order" or "The band's order". Kept from when the sheet opened: once the song's
+    /// group is gone, the page reads the words of the group that is open.
+    @State private var teamOrder: String
     /// Why this person cannot change the order here; nil when they can.
     let readOnly: String?
     /// Saves the order, given the chart the sheet opened on; false when the chart changed under the sheet, so the order no longer fits it or
@@ -36,7 +37,7 @@ struct SongOrderSheet: View {
         chart: ChordProSong, timed: ChordProSong, teamOrder: String, readOnly: String?, onSave: @escaping ([String], ChordProSong) -> Bool,
         onClose: @escaping () -> Void
     ) {
-        self.teamOrder = teamOrder
+        _teamOrder = State(initialValue: teamOrder)
         let opening = SongOrder.opening(saved: chart, timed: timed)
         fromRecording = opening.fromRecording
         self.readOnly = readOnly

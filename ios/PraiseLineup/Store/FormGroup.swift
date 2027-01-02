@@ -4,6 +4,8 @@ import Foundation
 /// The group a form was opened for, kept from that moment: what the form calls its group, and the one group it may save to.
 /// `Store` and `AccountModel` write to whichever group is open when they are called. That group can change under a form that is up: the
 /// person is removed, leaves on another device, or taps a notification about another group. So a form saves only through `save` or `ask`.
+/// What `Store` says about its group is then about another group, or about the sample church when none is open. So a form also says only
+/// what is here, and never `store.churchName`, `store.words` or the open group's people.
 struct FormGroup: Equatable {
     /// nil when no group was open: the sample church.
     let id: UUID?
@@ -24,6 +26,12 @@ struct FormGroup: Equatable {
 
     /// Whether the person leads this group: as the store has it while the group is open, since an admin can change that under the form.
     @MainActor func isLeader(in store: Store) -> Bool { isOpen(in: store) ? store.isLeader : ledAtOpen }
+
+    /// Who is in this group. Nobody once another group is open, or none: the store then no longer holds this one's list.
+    @MainActor func members(in store: Store) -> [MemberDTO] { isOpen(in: store) ? store.account?.members ?? [] : [] }
+
+    /// The members without the person who uses this phone.
+    @MainActor func others(in store: Store) -> [MemberDTO] { members(in: store).filter { $0.userID != store.account?.user.id } }
 
     /// Runs `write` while this group is the open one, and otherwise runs nothing and answers nil. There is no await between the check and
     /// the write, so no answer from the server can open another group in between.
@@ -46,6 +54,9 @@ struct FormGroup: Equatable {
         String(localized: "You are signed out, so this can't be saved. What you wrote is kept for when you sign in again.")
     }
 
+    /// Why no form can save to a group this person is not in any more.
+    static func lost(_ name: String) -> String { String(localized: "You are no longer in \(name), so this can't be saved.") }
+
     /// Whether the form cannot save now and can later: the person is still in its group.
     @MainActor func waits(in store: Store) -> Bool {
         guard !isOpen(in: store) else { return false }
@@ -60,7 +71,7 @@ struct FormGroup: Equatable {
         if case .ended = store.session { return Self.signedOut }
         return store.groups.contains { $0.church.id == id }
             ? String(localized: "Another group is open now, so this can't be saved to \(name).")
-            : String(localized: "You are no longer in \(name), so this can't be saved.")
+            : Self.lost(name)
     }
 }
 

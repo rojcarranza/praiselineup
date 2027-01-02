@@ -114,18 +114,22 @@ final class WholeApp {
     /// What VoiceOver reads on screen, in order.
     var elements: [NSObject] { nodes.filter(\.isAccessibilityElement) }
     /// The same with the containers between them, which can carry actions of their own.
-    private var nodes: [NSObject] {
+    private var nodes: [NSObject] { nodes(in: window) }
+    private func nodes(in place: UIView) -> [NSObject] {
         func walk(_ item: NSObject, into found: inout [NSObject], depth: Int) {
             guard depth < 60 else { return }
             found.append(item)
             for child in (item.accessibilityElements as? [NSObject]) ?? (item as? UIView)?.subviews ?? [] { walk(child, into: &found, depth: depth + 1) }
         }
         var found: [NSObject] = []
-        walk(window, into: &found, depth: 0)
+        walk(place, into: &found, depth: 0)
         return found
     }
 
-    var labels: [String] { elements.map { [$0.accessibilityLabel, $0.accessibilityValue].compactMap(\.self).joined(separator: ", ") } }
+    var labels: [String] { elements.map(reading) }
+    /// What the panel in front reads; nil when none is up.
+    var panelLabels: [String]? { (panelsUp.last?.view).map { nodes(in: $0).filter(\.isAccessibilityElement).map(reading) } }
+    private func reading(_ element: NSObject) -> String { [element.accessibilityLabel, element.accessibilityValue].compactMap(\.self).joined(separator: ", ") }
 
     func shows(_ words: String) -> Bool { labels.contains { $0.contains(words) } || inputs.contains { text(of: $0).contains(words) } }
 

@@ -67,11 +67,11 @@ private struct AddPersonSheet: View {
         PLSheetContent(title: "Add a person", onClose: done) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
                 PLTextField(
-                    label: "Name", placeholder: store.words.isBand ? "Such as Maya on keys" : "Such as Maya Jansen", text: $name,
+                    label: "Name", placeholder: group.words.isBand ? "Such as Maya on keys" : "Such as Maya Jansen", text: $name,
                     helper: "For someone who plays or sings but does not use the app. You can put them on any role, and they are not told in the app."
                 )
                 .autocorrectionDisabled().submitLabel(.done).accessibilityIdentifier("person-name")
-                if !trimmed.isEmpty, !store.canAddPerson(trimmed) {
+                if !trimmed.isEmpty, group.isOpen(in: store), !store.canAddPerson(trimmed) {
                     Text("Someone here already has that name.").plText(.subhead, color: PLColor.danger)
                 }
                 if let failure = account.failure { Text(failure).plText(.subhead, color: PLColor.danger) }
@@ -97,15 +97,16 @@ private struct EditPersonSheet: View {
 
     private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     /// Members nobody is linked to yet; the server allows one person per member.
-    private var members: [MemberDTO] {
+    private func unlinked(in group: FormGroup) -> [MemberDTO] {
         let linked = store.linkedPersonAccounts
-        return (store.account?.members ?? []).filter { !linked.contains($0.userID) }
+        return group.members(in: store).filter { !linked.contains($0.userID) }
     }
 
     var body: some View { GroupForm(store) { form($0) } }
 
     private func form(_ group: FormGroup) -> some View {
-        PLSheetContent(title: person.displayName, onClose: done) {
+        let members = unlinked(in: group)
+        return PLSheetContent(title: person.displayName, onClose: done) {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 VStack(alignment: .leading, spacing: PLSpace.s4) {
                     PLTextField(label: "Name", placeholder: person.displayName, text: $name).autocorrectionDisabled().submitLabel(.done)

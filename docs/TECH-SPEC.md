@@ -156,6 +156,8 @@ Only the account and sync code call `APIClient`.
   Opening a group moves that id and no row.
   `SavedState.services`, `team`, `sync` and the other names of the old open-group fields read and write the open group's rows (`currentRows`), and `Store.inGroup(_:_:)` points them at another group for one call (`SavedState.focus`), so no row is swapped.
   The store's own calls write to whichever group is open, so a form that does not name its group keeps the one it was opened for (`FormGroup`, held by `GroupForm` for as long as the sheet is up): once another group is open its Save is locked and says why, and `FormGroup.save(in:_:)` and `ask(in:_:)` then write and send nothing.
+  What such a form reads is its own group's too: its name and words are in `FormGroup`, and the roles and people it fills a date with are kept in `FormPeople`, since the store then tells of the group that is open, or of the sample church when none is.
+  A list of members (`FormGroup.members(in:)`) is empty from then on.
   A page that is not a form, such as a date's page, keeps its date's id instead: a date made on the phone goes by its start time and its group's id until the server gives it one (`SavedState.newServiceID(for:)`), so the id finds no date of another group, and a write for a date the open group does not hold (`Store.holdsDate`) saves nothing.
   Deleting a church event and reporting or removing a post ask the same of the event and the post.
   The setlist editor of a group's next date has no date's id to keep, so its place in the navigation names the group (`DateRoute.lineupEditor`): an iPad makes the page again each time its section is chosen.
