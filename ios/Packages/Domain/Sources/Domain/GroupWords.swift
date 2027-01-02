@@ -16,6 +16,10 @@ public struct GroupWords: Equatable, Sendable {
     public var nounTitle: String { isBand ? String(localized: "Band") : String(localized: "Church") }
     /// What the people in the group are called in a sentence: "your team" or "your band".
     public var group: String { isBand ? String(localized: "band") : String(localized: "team") }
+    /// Why a post or a new date is refused when the server has no team for the group.
+    public var noTeam: String {
+        isBand ? String(localized: "This band is not set up for posts and dates yet.") : String(localized: "This church has no team yet.")
+    }
     /// The badge on a song played in a key other than the group's.
     public var notGroupKey: String { isBand ? String(localized: "Not the band's key") : String(localized: "Not the team key") }
     /// A post is a note in a band; an announcement is an announcement in both.

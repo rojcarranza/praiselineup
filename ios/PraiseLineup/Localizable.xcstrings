@@ -7245,6 +7245,17 @@
         }
       }
     },
+    "This band is not set up for posts and dates yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze band is nog niet ingesteld voor berichten en data."
+          }
+        }
+      }
+    },
     "This church has no team yet.": {
       "extractionState": "manual",
       "localizations": {
