@@ -5,7 +5,7 @@ import SwiftUI
 /// Sign out and Delete my account each ask what stays on this device, and Start over (nobody is signed in) erases it.
 /// The words name the device the person holds, this iPad or this iPhone (PLS-612).
 /// Sign out never touches a group's songs on the server. Delete removes the person there; a group where they are the only member goes with them.
-/// A delete that failed is told over whatever page is up (`accountFailures`).
+/// A delete that failed is told over whatever page is up (`accountFailures`), as is any request whose page the end of the sign-in closed.
 enum AccountExit {
     case signOut, delete, startOver
 }
@@ -106,30 +106,50 @@ extension View {
         modifier(AccountExitQuestion(exit: exit, isPresented: isPresented))
     }
 
-    /// Says that the account was not deleted, or a sign-in not linked to it, on the root view: a request refused because the sign-in ended
-    /// (a 401) signs the person out, which closes Settings or the first-run page that asked, and an alert of its own with it. `waits` holds
-    /// both back, as during a set, and the second waits for the first.
+    /// Says that the account was not deleted, a sign-in not linked to it, or what another request did not do, on the root view: a request
+    /// refused because the sign-in ended (a 401) signs the person out, which closes the page that asked, and an alert of its own with it.
+    /// `waits` holds them back, as during a set, and each waits for the ones before it.
     func accountFailures(_ account: AccountModel, waits: @escaping () -> Bool) -> some View {
-        failureAlert("Could not delete your account", account, \.deleteFailure, waits: waits)
-            .failureAlert("Could not link the sign-in", account, \.linkFailure, waits: { waits() || account.deleteFailure != nil })
+        failureAlert("Could not delete your account", account, \.deleteFailure, message: { $0 }, waits: waits)
+            .failureAlert(
+                "Could not link the sign-in", account, \.linkFailure, message: { $0 }, waits: { waits() || account.deleteFailure != nil }
+            )
+            .failureAlert(
+                account.endedRequest?.title ?? "", account, \.endedRequest, message: { _ in String(localized: "Your sign-in has ended. Sign in again.") },
+                waits: { waits() || account.deleteFailure != nil || account.linkFailure != nil })
     }
 
-    private func failureAlert(
-        _ title: LocalizedStringKey, _ account: AccountModel, _ reason: ReferenceWritableKeyPath<AccountModel, String?>, waits: @escaping () -> Bool
+    private func failureAlert<Failure>(
+        _ title: LocalizedStringKey, _ account: AccountModel, _ failure: ReferenceWritableKeyPath<AccountModel, Failure?>,
+        message: @escaping (Failure) -> String, waits: @escaping () -> Bool
     ) -> some View {
         alert(
             title,
             isPresented: Binding(
-                get: { account[keyPath: reason] != nil && !waits() },
+                get: { account[keyPath: failure] != nil && !waits() },
                 set: {
                     guard !$0, !waits() else { return }
-                    account[keyPath: reason] = nil
+                    account[keyPath: failure] = nil
                     account.failure = nil
                 })
         ) {
             Button("OK") {}
         } message: {
-            Text(account[keyPath: reason] ?? "")
+            Text(account[keyPath: failure].map(message) ?? "")
+        }
+    }
+}
+
+extension AccountModel.EndedRequest {
+    fileprivate var title: LocalizedStringKey {
+        switch self {
+        case .saveName: "Could not save your name"
+        case .removePhoto: "Could not remove your photo"
+        case .leave: "Could not leave the group"
+        case .calendarLink: "Could not change the calendar link"
+        case .join: "Could not join the group"
+        case .create: "Could not create the group"
+        case .openGroup: "Could not open your group"
         }
     }
 }

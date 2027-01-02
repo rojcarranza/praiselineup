@@ -254,6 +254,82 @@ final class LateAnswerSignInTests: XCTestCase {
         }
     }
 
+    /// "A request refused because the sign-in has ended shows that refusal instead of nothing": each request asked from a page or a sheet
+    /// that closes with the sign-in names itself for the root view.
+    func testARequestRefusedAsTheSignInEndedIsTold() async {
+        let church = "churches/\(newLife)"
+        let requests: [(route: String, told: AccountModel.EndedRequest, ask: @MainActor (AccountModel) async -> Void)] = [
+            ("PATCH me", .saveName, { await $0.rename(to: "Anna Visser") }),
+            ("DELETE me/photo", .removePhoto, { await $0.removePhoto() }),
+            ("POST \(church)/leave", .leave, { await $0.leaveChurch() }),
+            ("POST \(church)/calendar-link", .calendarLink, { _ = await $0.makeCalendarLink() }),
+            ("DELETE \(church)/calendar-link", .calendarLink, { _ = await $0.turnOffCalendarLink() }),
+            ("POST invites/RT4MWL/accept", .join, { await $0.join(code: "RT4MWL") }),
+            ("POST churches", .create, { await $0.createGroup(name: "Praise", country: "NL", ccli: "", team: "Band") }),
+            ("POST churches", .create, { await $0.createBand(name: "Praise", part: "Keys") }),
+        ]
+        for request in requests {
+            let (account, _, _) = phone()
+            await signInAnna(account)
+            StubServer.routes[request.route] = refused
+            await request.ask(account)
+            XCTAssertFalse(account.isSignedIn, request.route)
+            XCTAssertEqual(account.endedRequest, request.told, request.route)
+        }
+    }
+
+    /// Both of first run's Try again buttons: after a sign-in that could not read the groups, and after a made group that did not load.
+    func testATryAgainRefusedAsTheSignInEndedIsTold() async {
+        let (account, _, _) = phone()
+        answers(for: anna, name: "Anna", groups: [])
+        StubServer.routes["GET churches"] = (500, "")
+        await account.signInForTest(id: "anna", name: "Anna")
+        StubServer.routes["GET churches"] = refused
+        await account.loadGroups()
+        XCTAssertEqual(account.endedRequest, .openGroup)
+
+        StubServer.reset()
+        let (second, _, _) = phone()
+        answers(for: anna, name: "Anna", groups: [])
+        await second.signInForTest(id: "anna", name: "Anna")
+        StubServer.routes["POST churches"] = (200, group(praise, "Praise", role: "church_admin"))
+        StubServer.routes["GET churches/\(praise)/members"] = (500, "")
+        StubServer.routes["GET churches/\(praise)/teams"] = (500, "")
+        await second.createBand(name: "Praise", part: "Keys")
+        XCTAssertNotNil(second.madeGroup, "the group is made and did not load")
+        StubServer.routes["GET churches/\(praise)/members"] = refused
+        StubServer.routes["GET churches/\(praise)/teams"] = refused
+        await second.loadMadeGroup()
+        XCTAssertEqual(second.endedRequest, .openGroup)
+    }
+
+    func testARequestRefusedAfterASyncEndedTheSignInIsStillTold() async {
+        let (account, _, engine) = phone()
+        await signInAnna(account)
+        StubServer.routes["PATCH me"] = refused
+        let rename = await holding("PATCH me") { await account.rename(to: "Anna Visser") }
+
+        StubServer.routes[changes] = refused
+        await engine.syncNow()
+        XCTAssertFalse(account.isSignedIn)
+        StubServer.release("PATCH me")
+        await rename.value
+        XCTAssertEqual(account.endedRequest, .saveName)
+    }
+
+    func testARequestRefusedAfterTheNextPersonSignedInIsNotToldThem() async {
+        let (account, store, _) = phone()
+        await signInAnna(account)
+        let rename = await holding("PATCH me") { await account.rename(to: "Anna Visser") }
+
+        await handOverToBen(account, store)
+        StubServer.routes["PATCH me"] = refused
+        StubServer.release("PATCH me")
+        await rename.value
+        XCTAssertNil(account.endedRequest, "it was Anna who asked")
+        XCTAssertTrue(account.isSignedIn, "and Ben's own sign-in was never refused")
+    }
+
     /// The same rule for Plus: the last person's own songs are not merged into the phone, and the next person is told of no failure.
     func testOwnSongsAnsweredForTheLastPersonAreNotMergedOrReported() async {
         let payments = Payments.enabled
