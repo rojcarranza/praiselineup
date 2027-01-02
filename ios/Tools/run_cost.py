@@ -4,6 +4,8 @@
     run_cost.py [--match <path>] [--out <samples.jsonl>] -- <program> [arguments]   measure while the program runs
     run_cost.py [--match <path>] [--out <samples.jsonl>]                            measure until Ctrl-C or SIGTERM
 
+Ctrl-C, SIGTERM and SIGHUP are passed on to the program; one that comes before it has started ends the measurement without it.
+
 It reads every 2 seconds, ps for processor time and top for memory, and prints one line per group when it ends:
 
     sim:<udid>   everything under that simulator's launchd_sim
@@ -26,10 +28,10 @@ import re
 import signal
 import subprocess
 import sys
-import threading
 import time
 
 INTERVAL = 2.0
+STOPS = (signal.SIGHUP, signal.SIGINT, signal.SIGTERM)
 BUILD = {
     "AssetCatalogSimulatorAgent", "SWBBuildService", "XCBBuildService", "actool", "clang", "codesign", "dsymutil",
     "ibtool", "ld", "libtool", "stoke", "swift-build", "swift-driver", "swift-frontend", "swift-package",
@@ -165,7 +167,9 @@ class Totals:
 
 def read_processes():
     def output(*command):
-        return subprocess.run(command, capture_output=True, text=True, errors="replace", check=True).stdout
+        # In a session of its own: Ctrl-C and a closed terminal reach the whole group, and would end this reading with an error.
+        return subprocess.run(
+            command, capture_output=True, text=True, errors="replace", check=True, start_new_session=True).stdout
     processes = parse(output("ps", "-axww", "-o", "pid=,ppid=,time=,args="), output("ps", "-axww", "-o", "pid=,comm="))
     return processes, parse_memory(output("top", "-l", "1", "-stats", "pid,mem"))
 
@@ -178,15 +182,16 @@ def main(argv):
     options = parser.parse_args(argv)
     program = options.program[1:] if options.program[:1] == ["--"] else options.program
 
-    stop = threading.Event()
+    stop = None
     child = None
 
     def stopped(signum, _frame):
-        stop.set()
+        nonlocal stop
+        stop = signum
         if child:
             child.send_signal(signum)
 
-    for signum in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
+    for signum in STOPS:
         signal.signal(signum, stopped)
 
     totals = Totals(options.match)
@@ -202,13 +207,19 @@ def main(argv):
 
     read()
     if program:
-        child = subprocess.Popen(program)
+        # Held back while the program starts, when there is no child yet to pass a stop on to.
+        mask = signal.pthread_sigmask(signal.SIG_BLOCK, STOPS)
+        if stop:
+            print("stopped before the program started", file=sys.stderr)
+            return 128 + stop
+        child = subprocess.Popen(program, preexec_fn=lambda: signal.pthread_sigmask(signal.SIG_SETMASK, mask))
+        signal.pthread_sigmask(signal.SIG_SETMASK, mask)
     while True:
         deadline = time.time() + INTERVAL
-        while time.time() < deadline and not (child and child.poll() is not None) and not (stop.is_set() and not child):
+        while time.time() < deadline and not (child and child.poll() is not None) and not (stop and not child):
             time.sleep(0.1)
         read()
-        if (child and child.poll() is not None) or (not child and stop.is_set()):
+        if (child and child.poll() is not None) or (not child and stop):
             break
     if out:
         out.close()
