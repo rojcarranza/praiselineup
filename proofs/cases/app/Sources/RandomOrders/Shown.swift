@@ -59,8 +59,8 @@ extension Phone {
         }
     }
 
-    /// `emptied` is how a leader reads a published setlist with every song taken out, while the team still reads the earlier one.
-    func held(_ kind: Kind, in g: Int, emptied: String = "editWaiting", besidesKeysOf corrected: Set<String> = []) -> [String] {
+    /// A published setlist a leader changed reads as an edit waiting, with every song taken out too (docs/PRD.md, Setlist editor).
+    func held(_ kind: Kind, in g: Int, besidesKeysOf corrected: Set<String> = []) -> [String] {
         let server = Server.now
         let group = server.groups[g]
         func word(_ row: Row, _ name: String) -> String { row.words[name]?.base as? String ?? "" }
@@ -83,7 +83,7 @@ extension Phone {
                     }
                     let phase =
                         row.seen && (row.copy == nil || !group.leads(person))
-                        ? "published" : row.seen ? (setlist.songs.isEmpty ? emptied : "editWaiting") : setlist.songs.isEmpty ? "none" : "draft"
+                        ? "published" : row.seen ? "editWaiting" : setlist.songs.isEmpty ? "none" : "draft"
                     return line(
                         word(row, "place"), word(row, "serviceAt"),
                         row.roles.map { "\($0.part) \(server.groups[g].guest($0.person)?.name ?? $0.person)" }.sorted().joined(separator: ", "),

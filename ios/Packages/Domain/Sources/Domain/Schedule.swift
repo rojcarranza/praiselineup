@@ -43,7 +43,7 @@ public enum DateRole: String, CaseIterable, Codable, Identifiable, Sendable {
 /// How far a date's setlist is. One value, one function (`after`) for every move, so the editor, the Schedule and the team read the same phase.
 /// The raw values are the ones saved before `publishing` and `editWaiting` existed, so a saved file reads as it was.
 public enum SetlistPhase: String, Codable, Sendable {
-    /// No songs.
+    /// No songs, and the team sees none.
     case none
     /// Songs saved on this device (and on the server), never shown to the team.
     case draft
@@ -75,7 +75,8 @@ public enum SetlistPhase: String, Codable, Sendable {
     }
 
     /// The phase after an event. An edit to a published setlist leaves an edit waiting, which the team does not see until the leader publishes
-    /// again; an edit that leaves songs while a publish waits leaves it waiting, since the edit goes to the team with a publish too.
+    /// again; an edit made while a publish waits leaves it waiting, since the edit goes to the team with a publish too. Taking out the last
+    /// song is an edit like any other then: only a setlist the team never saw is none once it holds no song.
     public func after(_ event: Event) -> SetlistPhase {
         switch (self, event) {
         case (_, .edited(let count, let keptForTeam)): edited(count: count, keptForTeam: keptForTeam)
@@ -93,10 +94,10 @@ public enum SetlistPhase: String, Codable, Sendable {
                 .published
             } else if self == .publishing || self == .publishingEdit {
                 self
-            } else if count == 0 {
-                .none
             } else if firstPublishedAt != nil {
                 .editWaiting
+            } else if count == 0 {
+                .none
             } else {
                 .draft
             }
@@ -104,12 +105,10 @@ public enum SetlistPhase: String, Codable, Sendable {
     }
 
     private func edited(count: Int, keptForTeam: Bool) -> SetlistPhase {
-        if count == 0 { return .none }
         switch self {
-        case .publishing, .publishingEdit: return self
-        case .published: return keptForTeam ? .editWaiting : .draft
-        case .editWaiting: return .editWaiting
-        case .none, .draft: return .draft
+        case .publishing, .publishingEdit, .editWaiting: self
+        case .published where keptForTeam: .editWaiting
+        case .none, .draft, .published: count == 0 ? .none : .draft
         }
     }
 

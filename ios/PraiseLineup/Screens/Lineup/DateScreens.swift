@@ -258,6 +258,8 @@ struct DatePageScreen: View {
         // A setlist with no named sets says its count and length in the section's own label, as This Sunday's "Setlist · 5 songs" does,
         // and its songs sit under it as the parts card sits under "Who plays what". A set header there would say "Setlist" a second time (issue #950).
         let plain = service.sets.isEmpty && !lineup.entries.isEmpty
+        let emptied = isPast ? nil : store.emptiedSetlistText(on: service)
+        let builds = lineup.entries.isEmpty && emptied == nil
         let heading =
             plain
             ? [String(localized: "Setlist"), PLSetHeader.detail(count: sets[0].count, planned: nil, estimate: NextDateScreen.minutes(of: sets[0]))].joined(
@@ -275,7 +277,7 @@ struct DatePageScreen: View {
                     } label: {
                         HStack(spacing: 4) {
                             PLIcon(name: "pencil", size: 14, color: PLColor.accent)
-                            Text(lineup.entries.isEmpty ? "Build setlist" : "Edit setlist").font(PLFont.sans(600, 14, relativeTo: .subheadline))
+                            Text(builds ? "Build setlist" : "Edit setlist").font(PLFont.sans(600, 14, relativeTo: .subheadline))
                                 .foregroundStyle(PLColor.accent)
                         }
                         .frame(minHeight: PLLayout.hitMin).contentShape(Rectangle())
@@ -284,7 +286,7 @@ struct DatePageScreen: View {
                 }
             }
             if lineup.entries.isEmpty {
-                PLCard { Text("No setlist yet.").plText(.subhead, color: PLColor.textSecondary) }
+                PLCard { Text(emptied ?? String(localized: "No setlist yet.")).plText(.subhead, color: PLColor.textSecondary) }
             }
             ForEach(sets.indices, id: \.self) { set in
                 let songs = sets[set]

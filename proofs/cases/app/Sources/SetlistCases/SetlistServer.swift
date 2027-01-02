@@ -147,7 +147,7 @@ final class SetlistServer {
     /// How far the setlist is, for this person.
     func phase(for person: String) -> SetlistPhase {
         if seen, copy == nil || Self.people[person]!.role == "member" { return .published }
-        return setlist.rows.isEmpty ? .none : seen ? .editWaiting : .draft
+        return seen ? .editWaiting : setlist.rows.isEmpty ? .none : .draft
     }
 
     private static func iso(_ second: Int) -> String { APIClient.iso(Date(timeIntervalSince1970: 1_793_357_760 + Double(second))) }

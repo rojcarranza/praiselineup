@@ -226,7 +226,15 @@ struct NextDateScreen: View {
                 }
             }
             .padding(.horizontal, PLSpace.s6)
-            if songs.isEmpty {
+            if let emptied = store.emptiedSetlistText(on: service) {
+                PLCard {
+                    VStack(alignment: .leading, spacing: PLSpace.s4) {
+                        Text("No songs in this setlist").plText(.headline)
+                        Text(emptied).plText(.subhead, color: PLColor.textSecondary)
+                        PLButton(title: "Edit setlist", variant: .tinted, icon: "pencil") { onOpen(.lineupEditor(FormGroup(store))) }
+                    }
+                }
+            } else if songs.isEmpty {
                 PLCard {
                     VStack(alignment: .leading, spacing: PLSpace.s4) {
                         Text("No setlist yet").plText(.headline)

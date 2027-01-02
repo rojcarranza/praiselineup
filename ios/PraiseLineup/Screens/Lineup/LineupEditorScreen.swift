@@ -431,14 +431,16 @@ struct LineupEditorScreen: View {
     }
 
     @ViewBuilder private var publishBlock: some View {
+        let emptied = lineup.entries.isEmpty ? store.emptiedSetlistText(service.lineup) : nil
         if service.lineup.isPublishing {
             PLCard(variant: .tint, padding: PLSpace.s5) {
                 HStack(alignment: .top, spacing: 12) {
                     PLIcon(name: "megaphone", size: 20, color: PLColor.accent)
                     Text(
-                        store.words.isBand
-                            ? String(localized: "Publishing. Your band sees these songs once your band has them.")
-                            : String(localized: "Publishing. Your team sees these songs once your church has them.")
+                        emptied
+                            ?? (store.words.isBand
+                                ? String(localized: "Publishing. Your band sees these songs once your band has them.")
+                                : String(localized: "Publishing. Your team sees these songs once your church has them."))
                     )
                     .plText(.subhead, color: PLColor.accentSoftText)
                 }
@@ -448,7 +450,7 @@ struct LineupEditorScreen: View {
             PLCard(variant: .tint, padding: PLSpace.s5) {
                 HStack(alignment: .top, spacing: 12) {
                     PLIcon(name: "check", size: 20, color: PLColor.accent)
-                    Text(publishedText)
+                    Text(emptied ?? publishedText)
                         .plText(.subhead, color: PLColor.accentSoftText)
                 }
             }
@@ -458,9 +460,10 @@ struct LineupEditorScreen: View {
             VStack(spacing: PLSpace.s3) {
                 PLButton(title: "Publish changes", size: .lg, icon: "megaphone", full: true, action: publishChanges)
                 Text(
-                    store.words.isBand
-                        ? String(localized: "Edited. Your band still sees the earlier setlist until you publish. Publishing sends no new notice.")
-                        : String(localized: "Edited. Your team still sees the earlier setlist until you publish. Publishing sends no new notice.")
+                    emptied
+                        ?? (store.words.isBand
+                            ? String(localized: "Edited. Your band still sees the earlier setlist until you publish. Publishing sends no new notice.")
+                            : String(localized: "Edited. Your team still sees the earlier setlist until you publish. Publishing sends no new notice."))
                 )
                 .plText(.caption, color: PLColor.textSecondary)
                 .multilineTextAlignment(.center).frame(maxWidth: .infinity)

@@ -70,3 +70,13 @@ catalog; anna key A; anna loses /key; anna syncs; owner keyname D; ben refreshes
 anna add Grace; anna publish; anna syncs; ben syncs; anna add Worthy; anna loses /songs; anna syncs; ben syncs; ben remove Holy; ben key B; ben syncs; anna tempo 100; anna syncs; ben syncs; ben publish; ben syncs => Grace/B/90/set1 Worthy/G/90/set1 sets 1, published
 anna add Grace; anna publish; anna loses /publish; anna syncs; anna out; anna syncs; ben syncs; ben add Worthy; ben syncs; anna back; anna syncs; ben syncs; anna syncs => Holy/G/90/set1 Grace/G/90/set1 sets 1, edit waits
 anna add Grace; anna sets 2; anna loses /sundays/14F4D73A-BD66-42E5-A0E4-0F10380D4F0E; anna syncs; anna out; anna syncs; ben syncs; ben sets 3; ben syncs; anna back; anna syncs; ben syncs; ben publish; ben syncs => Holy/G/90/set1 Grace/G/90/set1 sets 3, published
+anna remove Holy; anna says Edited; anna syncs; anna says Edited; ben syncs; ben says Edited => Holy/G/90/set1 sets 1, edit waits
+anna remove Holy; anna syncs; anna publish; anna says Publishing; anna syncs; anna says Published; ben syncs; ben says Published => no songs sets 1, published
+anna remove Holy; anna syncs; ben syncs; ben publish; ben syncs; anna syncs; anna says Published => no songs sets 1, published
+anna remove Holy; anna syncs; anna add Grace; anna says Edited; anna syncs; anna publish; anna syncs => Grace/G/90/set1 sets 1, published
+anna add Grace; anna publish; anna remove Holy; anna remove Grace; anna says Publishing; anna syncs; anna says Published => no songs sets 1, published
+anna offline; anna remove Holy; anna publish; anna syncs; anna says Publishing; anna note soft; anna says Publishing; anna online; anna syncs => no songs note soft sets 1, published
+anna add Grace; anna publish; anna during /publish remove Holy + remove Grace; anna syncs; anna says Published => no songs sets 1, published
+draft; anna publish; anna remove Holy; anna says Publishing; anna syncs; anna says Published => no songs sets 1, published
+draft; anna remove Holy; anna says Empty; anna syncs; anna says Empty; ben syncs; ben says Empty => nothing, edit waits
+anna refused; anna remove Holy; anna syncs; anna says Published => Holy/G/90/set1 sets 1, published

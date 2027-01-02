@@ -19,7 +19,7 @@ final class SetlistPhaseTests: SyncTestCase {
         XCTAssertEqual(SetlistPhase.published.after(.edited(songCount: 0, keptForTeam: false)), .none)
         XCTAssertEqual(SetlistPhase.publishing.after(edit), .publishing, "the waiting publish sends the setlist as it then stands")
         XCTAssertEqual(
-            SetlistPhase.publishing.after(.edited(songCount: 0, keptForTeam: false)), .none, "a setlist emptied while its publish waits is no setlist")
+            SetlistPhase.publishing.after(.edited(songCount: 0, keptForTeam: true)), .publishing, "so does one emptied while it waits")
         XCTAssertEqual(SetlistPhase.draft.after(.publishTapped), .publishing)
         XCTAssertEqual(SetlistPhase.none.after(.publishTapped), .none, "there is nothing to publish")
         XCTAssertEqual(SetlistPhase.publishing.after(.serverPublished), .published)
@@ -48,7 +48,8 @@ final class SetlistPhaseTests: SyncTestCase {
         XCTAssertEqual(SetlistPhase.editWaiting.after(edit), .editWaiting)
         XCTAssertEqual(SetlistPhase.draft.after(edit), .draft, "a setlist the team never saw stays a draft")
         XCTAssertEqual(SetlistPhase.published.after(.edited(songCount: 2, keptForTeam: false)), .draft, "with no team to keep it for, an edit makes a draft")
-        XCTAssertEqual(SetlistPhase.editWaiting.after(.edited(songCount: 0, keptForTeam: true)), .none)
+        XCTAssertEqual(
+            SetlistPhase.editWaiting.after(.edited(songCount: 0, keptForTeam: true)), .editWaiting, "the team still reads the songs taken out")
         XCTAssertEqual(SetlistPhase.editWaiting.after(.publishTapped), .publishingEdit)
         XCTAssertEqual(SetlistPhase.publishingEdit.after(.publishRefused), .editWaiting, "the team still reads the earlier setlist")
         XCTAssertEqual(SetlistPhase.publishingEdit.after(.serverPublished), .published)
@@ -184,20 +185,38 @@ final class SetlistPhaseTests: SyncTestCase {
         return try XCTUnwrap(try JSONSerialization.jsonObject(with: call.body) as? [String: Any])
     }
 
-    func testAnEmptiedSetlistReadsNoSetlistBeforeAndAfterTheServerAnswers() async {
+    /// Intent (PRD, Setlist editor states): a leader who takes every song out of a setlist the team has seen reads it as edited, since the team
+    /// still has the earlier one, and Publish changes brings the team up to date.
+    func testAnEmptiedPublishedSetlistReadsAsEditedUntilItIsPublishedAgain() async {
         let (store, _, engine) = await signedIn()
         await engine.syncNow()
-        let empty = sundayJSON(published: false).replacingOccurrences(of: #""songs":[{"#, with: #""songs":[],"x":[{"#)
-        SyncStub.routes["PATCH churches/\(church)/sundays/\(sunday)"] = { _ in (200, empty) }
-        SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/songs"] = { _ in (200, empty) }
+        func emptied(_ json: String) -> String { json.replacingOccurrences(of: #""songs":[{"#, with: #""songs":[],"x":[{"#) }
+        let waiting = emptied(editWaitingJSON)
+        SyncStub.routes["PATCH churches/\(church)/sundays/\(sunday)"] = { _ in (200, waiting) }
+        SyncStub.routes["PUT churches/\(church)/sundays/\(sunday)/songs"] = { _ in (200, waiting) }
         SyncStub.routes["GET churches/\(church)/changes"] = { _ in
-            (200, #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(empty)],"readyMarks":[],"songs":[\#(self.songJSON)]}"#)
+            (200, #"{"notes":[],"serverTime":"2026-10-30T10:55:54Z","prefs":[],"sundays":[\#(waiting)],"readyMarks":[],"songs":[\#(self.songJSON)]}"#)
         }
         store.saveLineup(Lineup(entries: []), for: sunday)
-        XCTAssertEqual(store.nextDate.lineup, SetlistPhase.none)
+        XCTAssertEqual(store.nextDate.lineup, .editWaiting)
         await engine.syncNow()
         XCTAssertEqual(store.outbox, [])
-        XCTAssertEqual(store.nextDate.lineup, SetlistPhase.none, "the badge does not flip after the sync")
+        XCTAssertEqual(store.nextDate.lineup, .editWaiting, "the badge does not flip after the sync")
+
+        store.saveLineup(Lineup(entries: []), for: sunday, publish: true)
+        XCTAssertEqual(store.nextDate.lineup, .publishingEdit, "the team still has the earlier setlist until the server answers")
+        let published = emptied(sundayJSON(published: true))
+        for route in ["PATCH churches/\(church)/sundays/\(sunday)", "PUT churches/\(church)/sundays/\(sunday)/songs"] {
+            SyncStub.routes[route] = { _ in (200, waiting) }
+        }
+        SyncStub.routes["POST churches/\(church)/sundays/\(sunday)/publish"] = { _ in (200, published) }
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
+            (200, #"{"notes":[],"serverTime":"2026-10-30T10:55:55Z","prefs":[],"sundays":[\#(published)],"readyMarks":[],"songs":[\#(self.songJSON)]}"#)
+        }
+        let sent = await requests { await engine.syncNow() }
+        XCTAssertTrue(sent.contains("POST churches/\(church)/sundays/\(sunday)/publish"), "the empty setlist goes to the team")
+        XCTAssertEqual(store.nextDate.lineup, .published)
+        XCTAssertTrue(store.lineup(for: sunday).entries.isEmpty)
     }
 
     func testAnOfflinePublishReadsPublishingUntilTheServerAnswers() async {
