@@ -280,7 +280,9 @@ class GatePackages(GateFixture):
     def test_the_settings_a_package_test_saves_stay_out_of_the_persons_own(self):
         """Issue #1686: each run left a file of every suite its tests made in the person's ~/Library/Preferences. What the script that starts
         Swift keeps in memory is test_proof_cases_sandbox.py's."""
-        if subprocess.run(["sandbox-exec", "-p", "(version 1)(allow default)", "/usr/bin/true"], capture_output=True).returncode:
+        # It names a file of its own, since macOS does start a sandbox inside another that is the same.
+        trial = '(version 1)(allow default)(deny file-read* (literal "/a-trial-of-this-test"))'
+        if subprocess.run(["sandbox-exec", "-p", trial, "/usr/bin/true"], capture_output=True).returncode:
             self.skipTest("this session is in a sandbox itself, and macOS starts none inside another")
         done = self.run_script(["python3", "ios/Tools/package_tests.py", "-only-testing:DomainTests"])
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)

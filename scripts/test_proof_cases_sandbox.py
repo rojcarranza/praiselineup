@@ -5,6 +5,8 @@ Why these tests exist: in such a session, R24's replay said only that the app's 
 another and Swift starts its own for each build. The proof check has to build and run the cases there, or say plainly what the sandbox refuses.
 And the programs left some 80,000 settings files in the person's own ~/Library/Preferences, until no app on that Mac could save a setting
 (issue #1686). A program that build.sh makes has to leave none there, in such a session too.
+A session whose sandbox allows everything is one too, though a trial sandbox that allows everything starts in it: each program and package
+test run was refused there.
 And macOS itself reaches for the person's Contacts some two seconds into a `swift test` run that holds the app's code, so none may open them.
 Swift, macOS, its settings agent and the sandbox are the real ones; the package is a small one, so that a build takes seconds.
 Run with: python3 scripts/test_proof_cases_sandbox.py
@@ -68,7 +70,9 @@ def macos_temporary_folder():
 @unittest.skipUnless(shutil.which("sandbox-exec"), "only a Mac has this sandbox")
 class SmallPackage(unittest.TestCase):
     def setUp(self):
-        if subprocess.run(["sandbox-exec", "-p", "(version 1)(allow default)", "/usr/bin/true"], capture_output=True).returncode:
+        # It names a file of its own, since macOS does start a sandbox inside another that is the same.
+        trial = '(version 1)(allow default)(deny file-read* (literal "/a-trial-of-these-tests"))'
+        if subprocess.run(["sandbox-exec", "-p", trial, "/usr/bin/true"], capture_output=True).returncode:
             self.skipTest("this session is in a sandbox itself, and macOS starts none inside another")
         # Not the usual place, which is the folder these tests have the sandbox refuse.
         self.scratch = os.path.realpath(tempfile.mkdtemp(prefix="proof-cases-", dir="/tmp"))
@@ -82,7 +86,10 @@ class SmallPackage(unittest.TestCase):
         agent = '(global-name "com.apple.cfprefsd.agent") (global-name "com.apple.cfprefsd.daemon")'
         profile = f"(version 1)(allow default)(deny mach-lookup {agent})(deny file-write*)(allow file-write* {folders})"
         # A folder the sandbox refuses stands for a computer that has built nothing yet.
-        env = {**os.environ, "TMPDIR": self.temporary, "CLANG_MODULE_CACHE_PATH": "/private/var/tmp/refused-module-cache"}
+        return self.sandboxed_by(profile, *command, CLANG_MODULE_CACHE_PATH="/private/var/tmp/refused-module-cache")
+
+    def sandboxed_by(self, profile, *command, **extra):
+        env = {**os.environ, "TMPDIR": self.temporary, **extra}
         return subprocess.run(
             ["sandbox-exec", "-p", profile, *command], input="", env=env, cwd=REPO, capture_output=True, text=True, timeout=600)
 
@@ -114,7 +121,15 @@ class InASandbox(SmallPackage):
         built = self.sandboxed("sh", os.path.join(package, "build.sh"), "Saves", writable=writable)
         self.assertEqual(built.returncode, 0, built.stderr[-2000:])
         ran = self.sandboxed(built.stdout.strip(), os.path.join(self.scratch, "file"), writable=writable)
+        self.assertEqual((ran.stdout, ran.stderr), ("saved\n", ""))
+
+    def test_a_program_builds_and_starts_in_a_sandbox_that_allows_everything(self):
+        built = self.sandboxed_by("(version 1)(allow default)", "sh", os.path.join(self.small_package(), "build.sh"), "Saves")
+        self.assertEqual(built.returncode, 0, built.stderr[-2000:])
+        ran = self.sandboxed_by("(version 1)(allow default)", built.stdout.strip(), os.path.join(self.scratch, "file"))
         self.assertEqual(ran.stdout, "saved\n", ran.stderr[-2000:])
+        # Nothing there keeps its settings in memory, which it has to say.
+        self.assertIn("may leave files in ~/Library/Preferences", ran.stderr)
 
     def test_a_package_folder_the_sandbox_refuses_is_named_too(self):
         package = self.small_package()

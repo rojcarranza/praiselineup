@@ -13,8 +13,9 @@ here=$(cd "$(dirname "$0")" && pwd)
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 
 # macOS starts no sandbox inside another, so in Claude Code's, Swift has to build without its own. The outer one still holds the build.
+# The trial names a file of its own, since one that is the same as the outer one does start.
 nested=""
-if ! sandbox-exec -p '(version 1)(allow default)' /usr/bin/true 2>/dev/null; then
+if ! sandbox-exec -p '(version 1)(allow default)(deny file-read* (literal "/a-trial-of-build.sh"))' /usr/bin/true 2>/dev/null; then
   nested=--disable-sandbox
   # The usual place is a folder such a sandbox refuses, which stops the first build on a computer.
   export CLANG_MODULE_CACHE_PATH="$here/.build/module-cache"

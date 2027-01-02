@@ -367,6 +367,7 @@ The command it prints starts the program through `proofs/cases/app/settings-in-m
 That sandbox also has to let commands write to the temporary folder macOS gives each person, which Swift's build and the app's saves use there; until it does, the check says so and names the folder ([SETUP-FROM-ZERO.md](SETUP-FROM-ZERO.md), section 5).
 `settings-in-memory.sh` also keeps the person's Contacts out of reach, since macOS itself reaches for them some two seconds into a `swift test` run that holds the app's code, whatever the test does.
 So a `swift test` run by hand goes through it too: `sh proofs/cases/app/settings-in-memory.sh swift test --disable-sandbox`.
+In a session that is in a sandbox already, macOS refuses this one, so the program starts without it: whether its settings and Contacts are held back is then up to the session's sandbox, and `settings-in-memory.sh` says so when that one lets settings through.
 `ios/Tools/no_simulator_tests.sh` needs no such block: its hidden apps did not reach for Contacts in a run of every unit test (1 January 2027).
 The push check judges each commit in a new checkout, so `proofs/cases/app/build.sh` copies the sources by content into a folder kept on the computer and builds there, and Swift rebuilds only what changed.
 One build makes every program, and while the copy holds what was built, a later script takes its program without asking Swift, which would make it wait its turn.
