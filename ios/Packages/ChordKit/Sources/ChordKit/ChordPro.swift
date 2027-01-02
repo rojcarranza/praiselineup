@@ -121,7 +121,7 @@ public struct ChartLineModel: Hashable, Sendable {
         return ChartLineModel(lyrics: lyrics, chords: places.map { ($0.offset, $0.chord) }, note: note)
     }
 
-    /// The chord at `from` moved to `to`, in place of any chord already there.
+    /// The chord at `from` moved to `to`, in place of any chord already there; one moved to the place it is at stays, and so do those beside it.
     /// Two chords at one place ("[G][C]word") are told apart by the segment the tapped one is written on.
     public func movingChord(from: Int, segment: Int? = nil, to: Int) -> ChartLineModel {
         var places: [(offset: Int, chord: String, segment: Int)] = []
@@ -130,7 +130,7 @@ public struct ChartLineModel: Hashable, Sendable {
             if let placed = piece.chord { places.append((currentOffset, placed, index)) }
             currentOffset += piece.text.count
         }
-        guard let hit = places.firstIndex(where: { $0.offset == from && (segment == nil || $0.segment == segment) }) else { return self }
+        guard to != from, let hit = places.firstIndex(where: { $0.offset == from && (segment == nil || $0.segment == segment) }) else { return self }
         let chord = places[hit].chord
         return settingChord(at: from, segment: segment, to: nil).settingChord(at: to, to: chord)
     }

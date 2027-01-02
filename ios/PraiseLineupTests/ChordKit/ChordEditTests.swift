@@ -379,7 +379,18 @@ final class ChordEditTests: XCTestCase {
                 {end_of_verse}
                 """)
         var session = ChartEditSession(song: song, marks: [], scope: .all)
-        session.removeChord(ChartChordTarget(anchor: anchor(0, 0, 0), chord: "G", mark: nil, offset: 0))
+        // Move to another word, then a tap on the word the chord is over, or on a chord there: nothing changes and the move ends.
+        let (g, c) = (ChartChordTarget(anchor: anchor(0, 0, 0), chord: "G", offset: 0), ChartChordTarget(anchor: anchor(0, 0, 1), chord: "C", offset: 0))
+        for chord in [g, c] {
+            for tap in [.tapWord(ChartWordTarget(anchor: anchor(0, 0, 1), offset: 0, text: "Lord ")), .tapChord(g), .tapChord(c)] as [ChartEditSession.Send] {
+                session.send(.startMove(chord))
+                session.send(tap)
+                XCTAssertEqual(session.song.chordPro, song.chordPro, "\(chord.chord) moved by \(tap)")
+                XCTAssertFalse(session.hasChanges)
+                XCTAssertNil(session.moving)
+            }
+        }
+        session.removeChord(g)
         XCTAssertEqual(session.song.chart.sections[0].lines[0].chordPro, "[C]Lord of all")
     }
 
