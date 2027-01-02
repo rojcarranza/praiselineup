@@ -538,6 +538,13 @@ final class AccountModel {
         store.reconcileGroups(churches)
     }
 
+    /// Whether the server still has this person in the group, by its list read now; a group it does not list leaves the phone.
+    private func isStillIn(_ id: UUID) async throws -> Bool {
+        guard let churches = try await listGroups() else { return try await isStillIn(id) }
+        store.reconcileGroups(churches)
+        return churches.contains { $0.id == id }
+    }
+
     /// The server's list of this person's groups, which says their role in each and what each is called, and for the groups that are not open
     /// the cheap part of a refresh: each one's members, songs, events and dates, which Home, Groups, Library and Calendar show before it is
     /// opened.
@@ -789,16 +796,20 @@ final class AccountModel {
 
     /// Saves this person's icon and colour for a group (PLS-89). The server keeps the pick on this person's own membership, so their other devices follow
     /// and other members keep their own. A server without the route yet leaves the pick on this phone; any other failure leaves the old look and says why.
+    /// False with no failure when the person is out of the group: it has left the phone, and the sheet says so.
     @discardableResult
     func setLook(_ look: GroupLook, for id: UUID) async -> Bool {
         failure = nil
         do {
             // Not signed in (a test or screenshot run): there is no membership on a server to keep it, so it stays on this phone.
             if isSignedIn {
-                try await client.run(.put, "churches/\(id.uuidString)/look", body: GroupLookBody(icon: look.icon.rawValue, color: look.color.key))
+                do {
+                    try await client.run(.put, "churches/\(id.uuidString)/look", body: GroupLookBody(icon: look.icon.rawValue, color: look.color.key))
+                } catch let error as APIError where error.isNotFound {
+                    // An older server answers this to everybody, and every server to a person who is out of the group.
+                    guard try await isStillIn(id) else { return false }
+                }
             }
-        } catch let error as APIError where error.isNotFound {
-            // An older server: the pick stays on this phone.
         } catch let error as APIError {
             if error.isUnauthorized, snapshot != nil { signOut() }
             failure = error.message
