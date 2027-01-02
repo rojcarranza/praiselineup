@@ -195,7 +195,8 @@ GroupEventsUITests/testAMemberHasNoCalendarLink	8	9
 GroupEventsUITests/testAMemberReadsEventsAndHasNoEditControls	7	8
 GroupEventsUITests/testPhotographTheEventScreens	-	-	photographs for review, only with PL_SHOTS_DIR
 GroupEventsUITests/testTheCalendarLinksQuestionsOpenFromTheirRows	14	16
-GroupsUITests/testABandsScreensNameTheBand	56	33
+GroupsUITests/testABandsAwayDatesSpeakOfPlaying	10	10
+GroupsUITests/testABandsScreensNameTheBand	63	56	seven launches, as a band reads its words on that many pages
 GroupsUITests/testACombinedSongGoesWhereAddToStoodWhenCombineOpenedEvenAfterThePlusButtonChangedIt	-	19
 GroupsUITests/testADatePageWithAPlainSetlistShowsItsSetlistHeadingOnce	18	17
 GroupsUITests/testALeaderRemovesAPassedDateFromEarlier	17	18

@@ -42,6 +42,22 @@ public struct GroupWords: Equatable, Sendable {
         isBand ? (kind == .rehearsal ? String(localized: "Remove rehearsal") : String(localized: "Remove gig")) : String(localized: "Remove service")
     }
     public var editMenuItem: String { isBand ? String(localized: "Edit parts") : String(localized: "Edit who plays") }
+    /// What a date's card says to a person who has no part in it.
+    public var noPart: String { isBand ? String(localized: "Not playing this time") : String(localized: "Not serving this time") }
+    /// A person's parts on a date and when it starts: "Drums, gig 20:30."
+    public func parts(_ parts: String, on kind: DateKind, at time: String) -> String {
+        guard isBand else { return String(localized: "\(parts), service \(time).") }
+        return kind == .rehearsal ? String(localized: "\(parts), rehearsal \(time).") : String(localized: "\(parts), gig \(time).")
+    }
+    /// The Settings switch that writes the dates a person plays on to their calendar.
+    public var calendarSwitch: String { isBand ? String(localized: "Add my gigs to Calendar") : String(localized: "Add my services to Calendar") }
+    /// The Schedule's Away dates row before any day is marked, and the line at the top of its sheet.
+    public var awayPrompt: String { isBand ? String(localized: "Mark the days you can't play") : String(localized: "Mark the days you can't serve") }
+    public var awayReason: String {
+        isBand
+            ? String(localized: "Your leaders see these days when they fill the parts, in every group you're in. No one else sees them.")
+            : String(localized: "Your leaders see these days when they fill the rota, in every group you're in. No one else sees them.")
+    }
     /// The Library chip that holds the group's songs.
     public var libraryChip: String { isBand ? String(localized: "Band") : String(localized: "Church") }
 

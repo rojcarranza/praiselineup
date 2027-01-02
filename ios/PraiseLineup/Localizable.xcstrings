@@ -20278,6 +20278,116 @@
           }
         }
       }
+    },
+    "A bandmate shares a post": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een bandlid deelt een bericht"
+          }
+        }
+      }
+    },
+    "%lld of %lld bandmates ready": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld van %lld bandleden klaar"
+          }
+        }
+      }
+    },
+    "bandmates": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bandleden"
+          }
+        }
+      }
+    },
+    "Schedule changes": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roosterwijzigingen"
+          }
+        }
+      }
+    },
+    "Not playing this time": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speelt deze keer niet mee"
+          }
+        }
+      }
+    },
+    "%@, gig %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, optreden %2$@."
+          }
+        }
+      }
+    },
+    "%@, rehearsal %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, repetitie %2$@."
+          }
+        }
+      }
+    },
+    "Add my gigs to Calendar": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mijn optredens aan Agenda toevoegen"
+          }
+        }
+      }
+    },
+    "Mark the days you can't play": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geef aan op welke dagen je niet kunt"
+          }
+        }
+      }
+    },
+    "Your leaders see these days when they fill the parts, in every group you're in. No one else sees them.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je leiders zien deze dagen als ze de partijen invullen, in elke groep waar je in zit. Niemand anders ziet ze."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

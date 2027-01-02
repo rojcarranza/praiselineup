@@ -230,7 +230,7 @@ struct SettingsScreen: View {
                     .buttonStyle(PLRowPressStyle())
                     .accessibilityIdentifier("stage-focus-setup")
                     PLListRow(
-                        icon: "calendar", tile: .dawn, title: "Add my services to Calendar",
+                        icon: "calendar", tile: .dawn, title: store.words.calendarSwitch,
                         subtitle: calendar.problem
                             ?? (store.isSynced && store.groups.contains { $0.church.kind == .church } ? String(localized: "Church events are added too.") : nil)
                     ) {
@@ -239,7 +239,7 @@ struct SettingsScreen: View {
                                 get: { calendar.isOn },
                                 set: { on in
                                     if on { Task { await calendar.turnOn() } } else { calendar.turnOff() }
-                                }), label: "Add my services to Calendar")
+                                }), label: store.words.calendarSwitch)
                     }
                     NavigationLink(value: PageRoute.settings(.notifications)) {
                         PLListRow(icon: "bell", tile: .red, title: "Notifications", detail: push.access == .allowed ? nil : "Off", accessory: .chevron)
@@ -447,8 +447,8 @@ private struct HandOverSheet: View {
                     PLListGroup(inset: false) {
                         ForEach(others, id: \.userID) { member in
                             PLListRow(
-                                title: member.displayName, subtitle: plRoleText(member.role.detail), accessory: picked == member ? .check : .none,
-                                action: { picked = member })
+                                title: member.displayName, subtitle: plRoleText(member.role.detail(in: store.kind, part: member.part)),
+                                accessory: picked == member ? .check : .none, action: { picked = member })
                         }
                     }
                 }
