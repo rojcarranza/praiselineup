@@ -21,7 +21,7 @@ were not on it.
 Start over deletes the store's file and saves nothing, because a phone with no room refuses a new file and takes a delete. The lists the app writes for its widget and its share panel are the same: it writes them again from the emptied store,
 which a phone with no room refuses, so the erase deletes them too.
 
-Not in it: an app stopped in the middle of Start over, a pasted PDF whose import never ended, the pictures of a group's members, and what
+Not in it: an app stopped in the middle of Start over, a pasted PDF that never finished importing, the pictures of a group's members, and what
 earlier builds let web pages keep, with the mark that it was cleared
 (`proofs/cases/app/Sources/NothingLeftReplay` plays those on the real code), whether a full phone refuses to write its settings, the song names kept for the practice reminder (a phone in Just me keeps none), when
 iOS draws the widget again, what a view redraws after Start over, two songs timed at once (`proofs/tla/ChordTimingStays.tla` has the timer's

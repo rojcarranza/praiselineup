@@ -1,4 +1,9 @@
 import Rules.R17
 import Rules.SongCases
 
-def main : IO Unit := Songs.answerAll
+def main : IO Unit := do
+  let input ← IO.getStdin
+  repeat
+    let line ← input.getLine
+    if line.isEmpty then break
+    IO.println (Songs.answer line.trimAscii.toString)

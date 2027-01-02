@@ -1,8 +1,9 @@
 import Rules.Songs
 
 /-!
-Reads the cases of R17 and R33 and answers each from the definitions in Rules/Songs.lean.
+Answers each case of R17 and R33 from the definitions in Rules/Songs.lean.
 proofs/cases/app/Sources/SongCases/main.swift answers the same lines with the app's own store.
+The programs that read the lines are proofs/cases/R17.lean and R33.lean: the check never reuses a proof that reads a program.
 
 A case is a person, then what they do in order, such as
 `church:leader,band:member combine zion kindle church; change zion`.
@@ -92,12 +93,5 @@ def answer (line : String) : String :=
       return step p phone (← readAction phone ((action.splitOn " ").filter (· ≠ "")))
     return " ".intercalate (phone.songs.map (Song.row p phone))
   result.getD "unreadable case"
-
-def answerAll : IO Unit := do
-  let input ← IO.getStdin
-  repeat
-    let line ← input.getLine
-    if line.isEmpty then break
-    IO.println (answer line.trimAscii.toString)
 
 end Songs

@@ -274,7 +274,7 @@ structure Song where
   songbook : Bool := false
 deriving DecidableEq, Repr
 
-/-- `Song.init`: every import, typed song, Songbook song and song read from the server or the phone's file is made here. -/
+/-- `Song.init`: every imported, typed or Songbook song and every song read from the server or the phone's file is made here. -/
 def Song.made (title artist : Text) (lines : List Text) (chart : Chart) (songbook : Bool := false) : Song :=
   let credits := Credits.settled lines chart songbook
   ⟨title, artist, credits.printed, credits.chart, songbook⟩
@@ -418,7 +418,7 @@ def Song.sheet (title : Text) (writers copyright : List Text) (number licence : 
     ((if writers = [] then [] else [joined " | ".toList writers]) ++ copyright ++ (number.map numberLine).toList ++ licence.toList)
     (Chart.read chart.written)
 
-/-- The songs a library can hold: made from any printed lines and any chart, as every import, typed song and Songbook song is, and whatever the
+/-- The songs a library can hold: made from any printed lines and any chart, as every imported, typed and Songbook song is, and whatever the
 steps and combining make of them. -/
 inductive InLibrary : Song → Prop where
   | made (title artist : Text) (lines directives : List Text) (songbook : Bool) :

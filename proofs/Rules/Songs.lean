@@ -63,7 +63,7 @@ def mayChange (p : Person) (phone : Phone) (library : Library) : Bool :=
 
 inductive Action where
   | openGroup (g : Nat)
-  /-- Type or import a song. -/
+  /-- Type a song or bring one in. -/
   | write (target : Option Nat)
   /-- Save in Combine songs. -/
   | combine (first second : Nat) (target : Option Nat)

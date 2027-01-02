@@ -1,4 +1,5 @@
-import Rules.SongCases -- the check builds this file alone, and its cases need that one too
+-- The check builds this file alone, and its cases need Rules/SongCases.lean too.
+import Rules.SongCases
 
 /-!
 R17: A song in a group's library stays in that group: it is never copied to a person's own songs,
