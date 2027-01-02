@@ -32,6 +32,26 @@
         }
       }
     },
+    "A playlist or recording for the band.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een afspeellijst of opname voor de band."
+          }
+        }
+      }
+    },
+    "A playlist or recording for the team.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een afspeellijst of opname voor het team."
+          }
+        }
+      }
+    },
     "Added on your chart. The rest of the band does not see it.": {
       "localizations": {
         "nl": {
@@ -100,6 +120,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aangepast"
+          }
+        }
+      }
+    },
+    "For someone who plays or sings but does not use the app. You can put them on any role, and they are not told in the app.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voor iemand die speelt of zingt maar de app niet gebruikt. Je kunt diegene op elke rol zetten, en die krijgt geen bericht in de app."
           }
         }
       }
@@ -271,6 +301,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aangepast. Je team ziet nog de eerdere setlist, en geen nummers zodra je publiceert. Publiceren stuurt geen nieuwe melding."
+          }
+        }
+      }
+    },
+    "Shown on Next gig and in stage mode.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staat onder Volgend optreden en in de podiummodus."
+          }
+        }
+      }
+    },
+    "Shown on This Sunday and in stage mode.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staat onder Deze zondag en in de podiummodus."
           }
         }
       }
