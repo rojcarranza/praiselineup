@@ -76,8 +76,10 @@ extension Server {
             guard let g = groups.firstIndex(where: { !$0.isBlocked && $0.invites.contains { $0.code == path[1] } }) else {
                 return .refused(404, "Invite not found or expired")
             }
+            // The answer brings the joined group alone, so the phone knows the whole list only if it did before.
+            let wasRead = isGroupListRead(on: phone, of: person)
             takeIn(person, g, by: path[1])
-            readOwn[phone, default: [:]]["groups"] = changes
+            if wasRead { readOwn[phone, default: [:]]["groups"] = changes }
             return Answer(body: church(groups[g], for: person, on: phone))
         }
         if let own = answerOwn(method, path, person, on: phone, body) { return own }
