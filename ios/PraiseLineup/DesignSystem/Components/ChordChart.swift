@@ -266,7 +266,8 @@ struct PLChordChart: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(
                     BarRow.cells(of: bar).map { $0.map { String(localized: "chord \(display.shown(for: $0))") } ?? String(localized: "held") }.joined(
-                        separator: ", "))
+                        separator: ", ")
+                )
                 .inkWords(anchor, from: barIndex, bar: true, reports: reportsInkFrames)
             }
             if let extra = row.extra {
