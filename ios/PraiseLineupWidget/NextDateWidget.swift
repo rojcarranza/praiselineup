@@ -71,7 +71,7 @@ struct NextDateView: View {
     @ViewBuilder private var header: some View {
         if let snapshot, !past {
             VStack(alignment: .leading, spacing: 2) {
-                Text(snapshot.isPractice ? "Practice" : "This Sunday").font(.caption.weight(.semibold)).foregroundStyle(.tint)
+                Text(snapshot.heading).font(.caption.weight(.semibold)).foregroundStyle(.tint)
                 if let date = snapshot.date {
                     Text(date, format: .dateTime.weekday(.wide).day().month(.wide)).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
                 } else {
@@ -79,7 +79,7 @@ struct NextDateView: View {
                 }
             }
         } else {
-            Text("This Sunday").font(.headline)
+            Text(snapshot?.heading ?? String(localized: "This Sunday")).font(.headline)
         }
     }
 }

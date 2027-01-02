@@ -61,7 +61,8 @@ struct ListenSheet: View {
             VStack(alignment: .leading, spacing: 16) {
                 let linked = ReferenceLink.links(church.lineup(for: church.nextDate.id).entries.first { $0.songID == song.id }?.links)
                 if !linked.isEmpty {
-                    Text("Reference links for this Sunday").plText(.footnote, color: PLColor.textSecondary)
+                    Text(church.words.isBand ? "Reference links for this gig" : "Reference links for this Sunday").plText(
+                        .footnote, color: PLColor.textSecondary)
                     ReferenceLinkRow(links: linked)
                 }
                 if canPlayHere {

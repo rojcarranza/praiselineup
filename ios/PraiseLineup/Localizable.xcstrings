@@ -20190,6 +20190,94 @@
           }
         }
       }
+    },
+    "A gig you play on has its songs": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een optreden waarop je speelt heeft nummers gekregen"
+          }
+        }
+      }
+    },
+    "Your part in a gig changes": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je partij bij een optreden verandert"
+          }
+        }
+      }
+    },
+    "Set the key, tempo, time and note for this gig": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stel de toonsoort, het tempo, de maat en de notitie voor dit optreden in"
+          }
+        }
+      }
+    },
+    "Key this gig": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toonsoort dit optreden"
+          }
+        }
+      }
+    },
+    "Tempo this gig": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempo dit optreden"
+          }
+        }
+      }
+    },
+    "Note for this gig": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notitie voor dit optreden"
+          }
+        }
+      }
+    },
+    "Save for this gig": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bewaar voor dit optreden"
+          }
+        }
+      }
+    },
+    "Reference links for this gig": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Referentielinks voor dit optreden"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

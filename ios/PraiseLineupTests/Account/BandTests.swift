@@ -88,6 +88,8 @@ final class BandTests: XCTestCase {
         for word in ["Sunday", "church", "Church", "team", "Team", "devotion", "prayer", "CCLI", "SongSelect", "Pray"] {
             XCTAssertFalse(bandWords.contains { $0.contains(word) }, "a band reads \(word)")
         }
+        XCTAssertFalse(
+            NotificationKind.allCases.contains { $0.detail(isBand: true).contains("Sunday") }, "a band reads Sunday in a notification row")
         XCTAssertEqual(band.title(of: .post), "Note")
         XCTAssertEqual(band.notGroupKey, "Not the band's key")
         XCTAssertEqual([church.homeTitle, church.notGroupKey, church.title(of: .post)], ["This Sunday", "Not the team key", "Post"])

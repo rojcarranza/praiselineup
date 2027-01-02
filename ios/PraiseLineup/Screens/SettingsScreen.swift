@@ -223,7 +223,7 @@ struct SettingsScreen: View {
                     .buttonStyle(PLRowPressStyle())
                     .accessibilityIdentifier("library-looks-row")
                 }
-                PLListGroup(header: "Sunday") {
+                PLListGroup(header: store.words.isBand ? "Gig" : "Sunday") {
                     NavigationLink(value: PageRoute.settings(.stageFocus)) {
                         PLListRow(icon: "moon-star", tile: .sky, title: "Stage Focus setup", accessory: .chevron)
                     }

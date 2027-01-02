@@ -110,6 +110,17 @@
           }
         }
       }
+    },
+    "Next gig": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volgend optreden"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

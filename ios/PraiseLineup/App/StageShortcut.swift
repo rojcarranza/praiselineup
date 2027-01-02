@@ -58,7 +58,7 @@ enum WidgetSnapshot {
         let visible = store.isLeader || sunday.lineup.teamSees
         return NextDateSnapshot(
             groupName: store.teamName, isPractice: false, date: sunday.date, place: sunday.place,
-            songs: visible ? store.lineup.map { .init(title: $0.title, key: $0.key) } : [])
+            songs: visible ? store.lineup.map { .init(title: $0.title, key: $0.key) } : [], isBand: store.words.isBand)
     }
 
     static func publish(_ snapshot: NextDateSnapshot) {

@@ -44,24 +44,39 @@ final class GroupsUITests: UITestCase {
     /// Intent (issue #1739 named the band on its songs): a band's own screens say band where a church's say team.
     func testABandsScreensNameTheBand() {
         var app = launch("lineup-editor", state: "band=1")
-        func expect(_ label: String, _ name: String) {
+        func expect(_ label: String, _ name: String, inSheet: Bool = false) {
             let text = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
             XCTAssertTrue(text.appears(within: 8), "\(name): \(label)")
-            if text.exists && !isPad { app.reveal(text) }
+            if text.exists && !isPad && !inSheet { app.reveal(text) }
             shoot(name)
         }
         expect("A playlist or recording for the band.", "band-editor-link")
         expect("Publish and notify the band", "band-editor-publish")
+        app = launch("lineup-editor", state: "band=1")
+        let song = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "lineup-")).firstMatch
+        XCTAssertTrue(song.appears(within: 8), "a song of the setlist")
+        song.tap()
+        expect("Key this gig", "band-song-sheet-key", inSheet: true)
+        expect("Note for this gig", "band-song-sheet-note", inSheet: true)
+        expect("Save for this gig", "band-song-sheet-save", inSheet: true)
         app = launch("sunday", state: "band=1")
         expect("Edit parts", "band-next-gig")
         app = launch("notifications", state: "band=1")
         expect("A notification names your band", "band-notifications")
+        expect("A gig you play on has its songs", "band-notification-setlist")
+        expect("Your part in a gig changes", "band-notification-rota")
         expect("A leader posts to the band or adds an event", "band-notification-announcements")
         expect("Band posts", "band-notification-posts")
         app = launch("date-not-sent", state: "band=1,notSent=1")
         expect("The band has not seen this date.", "band-date-not-sent")
         app = launch("team-feed", state: "band=1,notSent=1")
         expect("The band has not seen this post.", "band-post-not-sent")
+        app = launch("settings", state: "band=1")
+        let stageFocus = app.buttons["stage-focus-setup"]
+        XCTAssertTrue(stageFocus.appears(within: 8), "band-settings: Stage Focus setup")
+        app.reveal(stageFocus)
+        shoot("band-settings")
+        XCTAssertTrue(app.staticTexts["Gig"].exists, "band-settings: Gig")
     }
 
     func testLineupListsBothGroupsDatesSoonestFirstWithTheirKinds() {
