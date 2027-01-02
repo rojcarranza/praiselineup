@@ -68,7 +68,7 @@ struct LineupScreen: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(next.group.church.name).plText(.headline)
                         Text(
-                            next.date.myPart.map { String(localized: "You're on \(plRoleText($0).lowercased())") } ?? String(localized: "Not serving this time")
+                            next.date.myPart.map { String(localized: "You're on \(plRoleText($0).lowercased())") } ?? next.group.words.noPart
                         ).plText(.subhead, color: PLColor.textSecondary)
                         if next.refused { Text("Not sent").plText(.footnote, color: PLColor.danger).accessibilityIdentifier("lineup-not-sent") }
                     }

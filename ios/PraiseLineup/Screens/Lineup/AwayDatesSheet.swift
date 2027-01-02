@@ -15,7 +15,7 @@ struct AwayDatesRow: View {
     }
 
     private func summary(_ ranges: [AwayRange]) -> String {
-        guard let first = ranges.first else { return String(localized: "Mark the days you can't serve") }
+        guard let first = ranges.first else { return store.words.awayPrompt }
         return ranges.count == 1 ? first.label() : String(localized: "\(first.label()) and \(ranges.count - 1) more")
     }
 }
@@ -41,9 +41,7 @@ struct AwayDatesSheet: View {
         PLSheetContent(title: "Away dates", onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 Text(
-                    store.isSynced
-                        ? "Your leaders see these days when they fill the rota, in every group you're in. No one else sees them."
-                        : "This is a sample church, so no leader sees them."
+                    verbatim: store.isSynced ? store.words.awayReason : String(localized: "This is a sample church, so no leader sees them.")
                 )
                 .plText(.subhead, color: PLColor.textSecondary)
                 if ranges.isEmpty {

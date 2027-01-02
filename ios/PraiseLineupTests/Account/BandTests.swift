@@ -84,14 +84,21 @@ final class BandTests: XCTestCase {
         let bandWords = [
             band.homeTitle, band.thisDate, band.group, band.notGroupKey, band.title(of: .post), band.title(of: .announcement),
             band.postPrompt, band.emptyFeed, band.libraryChip, band.noun, band.nounTitle,
+            band.noPart, band.parts("Drums", on: .gig, at: "20:30"), band.parts("Drums", on: .rehearsal, at: "19:30"), band.calendarSwitch, band.awayPrompt,
+            band.awayReason,
         ]
-        for word in ["Sunday", "church", "Church", "team", "Team", "devotion", "prayer", "CCLI", "SongSelect", "Pray"] {
+        let notificationRows = NotificationKind.allCases.flatMap { [$0.title(isBand: true), $0.detail(isBand: true)] }
+        for word in [
+            "Sunday", "church", "Church", "team", "Team", "devotion", "prayer", "CCLI", "SongSelect", "Pray", "rota", "Rota", "service", "serve", "serving",
+        ] {
             XCTAssertFalse(bandWords.contains { $0.contains(word) }, "a band reads \(word)")
+            XCTAssertFalse(notificationRows.contains { $0.contains(word) }, "a band reads \(word) in a notification row")
         }
-        XCTAssertFalse(
-            NotificationKind.allCases.contains { $0.detail(isBand: true).contains("Sunday") }, "a band reads Sunday in a notification row")
         XCTAssertEqual(band.title(of: .post), "Note")
         XCTAssertEqual(band.notGroupKey, "Not the band's key")
+        XCTAssertEqual(
+            [band.parts("Drums", on: .gig, at: "20:30"), band.parts("Drums", on: .rehearsal, at: "19:30"), church.parts("Drums", on: .service, at: "10:00")],
+            ["Drums, gig 20:30.", "Drums, rehearsal 19:30.", "Drums, service 10:00."])
         XCTAssertEqual([church.homeTitle, church.notGroupKey, church.title(of: .post)], ["This Sunday", "Not the team key", "Post"])
     }
 }

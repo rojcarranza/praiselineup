@@ -1082,7 +1082,7 @@ The server sending them as `loc-key` and `loc-args` is the backend's second piec
   A new event's way to the church is one value on the event (`EventDelivery`, moved only by `GroupEvent.move(_:)`: queued, sending, sent, refused): an event the server turns down for good stays on its person's Schedule, Home and its own page marked Not sent, with Edit (which sends it again) and Delete (which only drops the phone's copy; if an earlier send did reach the server, the pull after the refusal lists that copy beside it).
   Somebody who no longer leads the church has no Edit, and still deletes an event of theirs that the server never took, since only their phone holds it (`Store.canDeleteEvent`).
   The event form holds back a title, place or note with a filtered word (`WordFilter.eventMessage`) before it is saved.
-- **Calendar (EventKit):** when a member turns on "Add my services to Calendar", the app asks for calendar access and writes one event per service they are scheduled for, with the lineup name and their role.
+- **Calendar (EventKit):** when a member turns on "Add my services to Calendar" ("Add my gigs to Calendar" in a band), the app asks for calendar access and writes one event per service they are scheduled for, with the lineup name and their role.
   It updates or removes those events after a rota change.
   Updating needs full access; write-only access (iOS 17) may not read events back (Inference, check in R1).
 - **As built (piece 7, `ios/PraiseLineup/Notifications`):**

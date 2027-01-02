@@ -60,7 +60,8 @@ extension XCUIApplication {
         let bar = tabBars.firstMatch
         let bottom = { bar.exists && bar.frame.minY > self.frame.midY ? bar.frame.minY : self.frame.maxY }
         let clear = { row.isHittable && row.frame.maxY <= bottom() - 8 }
-        for _ in 0..<12 where !clear() {
+        for _ in 0..<12 {
+            if clear() { return }
             // A drag shorter than this may not move the page at all, and a press that does not move is a tap.
             let distance = min(row.frame.maxY - (bottom() - 40), frame.height * 0.4)
             guard distance > 20 else { break }

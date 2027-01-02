@@ -61,12 +61,15 @@ final class GroupsUITests: UITestCase {
         expect("Save for this gig", "band-song-sheet-save", inSheet: true)
         app = launch("sunday", state: "band=1")
         expect("Edit parts", "band-next-gig")
+        expect("bandmates ready", "band-next-gig-ready")
         app = launch("notifications", state: "band=1")
         expect("A notification names your band", "band-notifications")
         expect("A gig you play on has its songs", "band-notification-setlist")
         expect("Your part in a gig changes", "band-notification-rota")
         expect("A leader posts to the band or adds an event", "band-notification-announcements")
         expect("Band posts", "band-notification-posts")
+        expect("A bandmate shares a post", "band-notification-post")
+        XCTAssertTrue(app.switches["Schedule changes"].exists, "band-notification-post: Schedule changes")
         app = launch("date-not-sent", state: "band=1,notSent=1")
         expect("The band has not seen this date.", "band-date-not-sent")
         app = launch("team-feed", state: "band=1,notSent=1")
@@ -77,6 +80,27 @@ final class GroupsUITests: UITestCase {
         app.reveal(stageFocus)
         shoot("band-settings")
         XCTAssertTrue(app.staticTexts["Gig"].exists, "band-settings: Gig")
+        XCTAssertTrue(app.switches["Add my gigs to Calendar"].exists, "band-settings: Add my gigs to Calendar")
+    }
+
+    /// Intent (issue #1773, the church's words a band still read): a band's Schedule asks for the days a person can't play, and says that the
+    /// leaders see them as they fill the parts, for bands have no rota.
+    func testABandsAwayDatesSpeakOfPlaying() {
+        let app = launch("team")
+        let band = app.buttons["group-A1B2C3D4-4019-42AF-B2B2-5CA463ED2D9A"]
+        XCTAssertTrue(band.appears(within: 8), "Groups lists the band")
+        band.tap()
+        let schedule = app.buttons["Schedule"]
+        XCTAssertTrue(schedule.appears(within: 5), "the band's page has its Schedule")
+        schedule.tap()
+        let away = app.buttons["away-dates"]
+        XCTAssertTrue(away.appears(within: 5), "the Schedule offers Away dates")
+        shoot("band-away-row")
+        XCTAssertTrue(away.label.contains("Mark the days you can't play"), away.label)
+        away.tap()
+        XCTAssertTrue(app.buttons["away-add"].appears(within: 5), "the Away dates sheet opens")
+        shoot("band-away-sheet")
+        XCTAssertTrue(app.words("Your leaders see these days when they fill the parts").firstMatch.exists)
     }
 
     func testLineupListsBothGroupsDatesSoonestFirstWithTheirKinds() {

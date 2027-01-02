@@ -105,7 +105,7 @@ struct NextDateScreen: View {
             let roleList = ListFormatter.localizedString(byJoining: roles.map(plLocalizedString))
             let message =
                 store.isSynced
-                ? String(localized: "\(roleList), service \(store.nextDate.time).")
+                ? store.words.parts(roleList, on: store.nextDate.kind, at: store.nextDate.time)
                 : String(localized: "\(roleList) · run-through \(SampleGroup.runThrough), service \(store.nextDate.time).")
             PLBanner(
                 tone: .scheduled,
@@ -190,7 +190,7 @@ struct NextDateScreen: View {
                         avatars(team)
                         // The hidden word holds the count's narrowest width: its longest word, which the line never breaks.
                         ZStack(alignment: .topLeading) {
-                            Text("teammates").plText(.footnote).fixedSize().hidden()
+                            Text(store.words.isBand ? "bandmates" : "teammates").plText(.footnote).fixedSize().hidden()
                             teamCount(teamReady, of: team.count)
                         }
                         if store.isLeader { editTeam }
@@ -328,7 +328,8 @@ struct NextDateScreen: View {
     }
 
     private func teamCount(_ ready: Int, of total: Int) -> some View {
-        Text("\(ready) of \(total) teammates ready").plText(.footnote, color: PLColor.textSecondary)
+        Text(store.words.isBand ? "\(ready) of \(total) bandmates ready" : "\(ready) of \(total) teammates ready")
+            .plText(.footnote, color: PLColor.textSecondary)
     }
 
     private var editTeam: some View {
