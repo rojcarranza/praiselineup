@@ -16,9 +16,10 @@ extension Store {
         return InkState(groups: layer.groups, shared: view.staysShared(in: layers), lineupSongID: layer.lineupSongID)
     }
 
-    /// The steps for this view, or nil when there are none or the drawing changed from elsewhere since (another device, a chord edit).
+    /// The steps for this view, or nil when there are none or the drawing changed from elsewhere since (another device).
     private func currentInkSteps(_ songID: String, key: String, capo: Int, lyricsOnly: Bool) -> InkSteps? {
-        guard let steps = inkSteps[inkPlace(songID, key, capo, lyricsOnly)],
+        let kept = inkSteps[inkPlace(songID, key, capo, lyricsOnly)]
+        guard let steps = song(songID).flatMap({ kept?.named(on: $0) }) ?? kept,
             steps.standing == inkState(songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
         else { return nil }
         return steps
@@ -66,7 +67,7 @@ extension Store {
         // Steps that no longer match what is stored (another device changed the drawing) start again from what is stored.
         var steps =
             currentInkSteps(songID, key: key, capo: capo, lyricsOnly: lyricsOnly)
-            ?? InkSteps(place: inkPlace(songID, key, capo, lyricsOnly), standing: standing)
+            ?? InkSteps(place: inkPlace(songID, key, capo, lyricsOnly), standing: standing, on: song(songID))
         steps.carry(standing)
         apply()
         steps.record(inkState(songID, key: key, capo: capo, lyricsOnly: lyricsOnly))

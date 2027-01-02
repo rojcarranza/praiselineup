@@ -153,9 +153,8 @@ extension SavedState {
         if let settings = mine.prefs { prefs[new] = settings }
         if let old = mine.song { correctKeyName(from: old, to: song) }
         let drawn = mine.ink.compactMap(\.onNewSong).map { layer -> InkLayer in
-            var layer = layer
-            layer.chart = layer.chart ?? mine.song.map(KeyedChart.init)
-            return layer
+            guard layer.chart?.chordPro == nil, let old = mine.song else { return layer }
+            return layer.kept(on: old)
         }
         if !drawn.isEmpty { ink[new] = drawn }
         let noted = mine.lineNotes.compactMap(\.onNewSong)

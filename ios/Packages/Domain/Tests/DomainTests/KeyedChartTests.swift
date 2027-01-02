@@ -1,6 +1,7 @@
 // what a key saved on a song is called after the name of the song's key was corrected, checked on Songbook hymns in every key: the same
 // chords where only the name changed, the same name where the chords moved with it; a chart with a few chords changed in the same save; and
-// the chart a drawing's note carries, read back and left out when it cannot be read
+// the chart a drawing's note carries, its text too, read back and left out when it cannot be read or is licensed; a drawing on a bar after the
+// row changed
 
 import Foundation
 import StarterSongs
@@ -80,7 +81,30 @@ struct KeyedChartTests {
         let sent = try #require(drawn.kept(on: hymn).noteBody)
         let note = try #require(InkLayer.note(in: sent))
         #expect(note.chart == KeyedChart(hymn))
+        #expect(note.chart?.chordPro == hymn.chordPro)
         #expect(note.groups == drawn.groups)
+    }
+
+    /// Intent (PRD 6.6 rule 30): "Nobody in a group can change, delete or copy a licensed catalog song." A drawing's note is kept on phones and on
+    /// the server by itself, so it holds none of such a song's words.
+    @Test func aDrawingOnALicensedSongCarriesNoneOfItsText() throws {
+        var licensed = holy("[G]Early in the [D]morning", key: "G")
+        licensed.licence = SongLicence(licensor: "PraiseCharts")
+        let layer = InkLayer(key: "G", capo: 0, lyricsOnly: false, groups: [InkGroup(anchor: InkAnchor(section: 0, line: 0, segment: 1), drawing: Data([1]))])
+        let sent = try #require(layer.kept(on: licensed).noteBody)
+        #expect(!sent.contains("morning"))
+        #expect(InkLayer.note(in: sent)?.chart?.roots == KeyedChart(licensed).roots)
+        #expect(layer.kept(on: licensed).named(on: licensed).groups == layer.groups)
+    }
+
+    /// A drawing on a bar follows its bar. Where words are written over the bars it goes by the line alone, since a bar is measured by its box.
+    @Test func aDrawingOnABarFollowsItOnTheSongAsItIsNow() {
+        func waltz(_ row: String) -> Song { Song(id: "holy", title: "Holy", artist: "", key: "D", time: "3/4", bpm: 80, chordPro: row) }
+        let row = InkAnchor(section: 0, line: 0, segment: 0)
+        let onG = InkGroup(anchor: row, drawing: Data([1]), word: InkWord(index: 1, x: 1, y: 1, letters: 2))
+        let layer = InkLayer(key: "D", capo: 0, lyricsOnly: false, groups: [onG]).kept(on: waltz("[D] / / [G] / /"))
+        #expect(layer.named(on: waltz("[A] / / [D] / / [G] / /")).groups.map(\.word?.index) == [2])
+        #expect(layer.named(on: waltz("[D]Holy [G]holy")).groups == [InkGroup(anchor: row, drawing: Data([1]))])
     }
 
     /// A note comes from any phone and any version of the app. One without a chart, or with one this app cannot read, is still a drawing.
@@ -94,6 +118,15 @@ struct KeyedChartTests {
         let note = try #require(InkLayer.note(in: "{\(body)}"))
         #expect(note.key == "G")
         #expect(note.chart == nil)
+    }
+
+    /// A note of an app from before the text was kept, or with a text this app cannot read, still says its key and chords.
+    @Test(arguments: [#"{"key":"G","roots":[0,0,0,0,0,0,0,3,0,0,0,0]}"#, #"{"key":"G","roots":[0,0,0,0,0,0,0,3,0,0,0,0],"chordPro":5}"#])
+    func aTextThatCannotBeReadIsNotKnown(_ chart: String) throws {
+        let note = try #require(InkLayer.note(in: #"{"ink":{"key":"G","capo":0,"lyricsOnly":false,"groups":[],"chart":\#(chart)}}"#))
+        #expect(note.chart?.roots[7] == 3)
+        #expect(note.chart?.chordPro == nil)
+        #expect(note.chart?.words(on: holy("[G]Holy", key: "G")) == nil)
     }
 
     @Test(arguments: ["[]", "[1,2]", "[0,0,-1,0,0,0,0,0,0,0,0,0]", "[9223372036854775807,9223372036854775807,0,0,0,0,0,0,0,0,0,0]", #""many""#])

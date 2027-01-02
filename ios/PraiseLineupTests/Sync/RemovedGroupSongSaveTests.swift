@@ -100,6 +100,24 @@ final class RemovedGroupSongSaveTests: SyncTestCase {
         XCTAssertEqual(wrong.count, 0, "\(wrong.count) of \(tried) went wrong:\n" + wrong.joined(separator: "\n"))
     }
 
+    /// A drawing from an older app says nothing of its chart. It was on the chart the page opened with, so it stays by its word on the new song.
+    func testADrawingFromAnOlderAppStaysByItsWordOnTheSongSavedAgain() async throws {
+        let (store, _) = await phone(.inTheChurchOnly)
+        XCTAssertTrue(store.add(typed(), to: .group(churchID)))
+        let opened = try XCTUnwrap(store.song("typed-evening"))
+        let underWords = InkWord(index: 1, x: 0, y: 0, letters: 1)
+        let drawing = InkGroup(anchor: InkAnchor(section: 0, line: 0, segment: 0), drawing: Data([1]), word: underWords)
+        store.mutate { $0.ink[opened.id] = [InkLayer(key: "D", capo: 0, lyricsOnly: false, groups: [drawing])] }
+        let page = SongPageModel()
+        var session = ChartEditSession(song: opened, marks: [], scope: .all, base: store.songVersion(opened.id))
+        XCTAssertTrue(session.addChord("G", at: ChartWordTarget(anchor: drawing.anchor, offset: 8, text: "words")))
+        page.beginEdit(session, in: churchID)
+        store.removeSong(opened.id)
+        XCTAssertTrue(page.saveAsNew(in: store))
+        let new = try XCTUnwrap(store.state.customSongs.first { $0.chordPro.contains("[G]words") && $0.archived != true })
+        XCTAssertEqual(store.inkLayers(new.id).flatMap(\.groups).map(\.anchor.segment), [1])
+    }
+
     /// Opens a page on the song with one chord changed; the answer is its Save as a new song, true when the page says it saved. Once the server
     /// ended the sign-in the song editor is gone, so its Save is the one of the question asked about what it held.
     private func open(_ page: Page, on opened: Song, _ store: Store) -> (_ signInEnded: Bool) -> Bool {

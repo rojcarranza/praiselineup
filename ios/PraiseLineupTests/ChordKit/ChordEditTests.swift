@@ -295,21 +295,21 @@ final class ChordEditTests: XCTestCase {
         XCTAssertEqual(removed.chordPro, "[D]Abide with me")
         XCTAssertEqual(removed.segmentMap(from: old), [0: 0, 1: 0])
 
-        // The ink on "me" is addressed by its segment; it follows the word on the editing device.
+        // Ink with no word is addressed by its segment; it follows the segment's words, and ink on another line stays.
         let (store, _) = makeStore()
-        let onMe = InkGroup(anchor: anchor(0, 0, 1), drawing: Data([1]))
-        let elsewhere = InkGroup(anchor: anchor(0, 1, 1), drawing: Data([2]))
-        store.setInk([onMe, elsewhere], for: "hymn", key: "D", capo: 0, lyricsOnly: false)
-        store.remapInk("hymn", section: 0, line: 0, by: added.segmentMap(from: old))
-        XCTAssertEqual(store.ink("hymn", key: "D", capo: 0, lyricsOnly: false)?.groups.map(\.anchor), [anchor(0, 0, 2), anchor(0, 1, 1)])
+        store.add(hymn)
+        let drawn = [anchor(0, 0, 0), anchor(0, 0, 1), anchor(0, 0, 2), anchor(0, 0, 3), anchor(0, 1, 1)]
+        store.setInk(drawn.map { InkGroup(anchor: $0, drawing: Data([1])) }, for: "hymn", key: "D", capo: 0, lyricsOnly: false)
 
-        // The session says which lines' segments moved since the save, and its marks have already followed.
+        // The session's marks follow at once, the ink when the chart is saved.
         let struck = ChordMark(anchor: anchor(0, 0, 1), chord: "D/F#", word: "me, fast", kind: .strike)
         var session = ChartEditSession(song: hymn, marks: [struck], scope: .all)
         session.addChord("A", at: ChartWordTarget(anchor: anchor(0, 0, 0), offset: 6, text: "with "))
-        XCTAssertEqual(session.segmentMaps.map { [$0.section, $0.line] }, [[0, 0]])
-        XCTAssertEqual(session.segmentMaps.first?.map, [0: 0, 1: 2, 2: 3, 3: 4])
         XCTAssertEqual(session.marks.map(\.anchor), [anchor(0, 0, 2)])
+        _ = store.saveChart(&session)
+        XCTAssertEqual(
+            store.ink("hymn", key: "D", capo: 0, lyricsOnly: false)?.groups.map(\.anchor),
+            [anchor(0, 0, 0), anchor(0, 0, 2), anchor(0, 0, 3), anchor(0, 0, 4), anchor(0, 1, 1)])
         // A leader who changes the marked chord itself loses the mark at once, with no notice: the change was theirs.
         session.changeChord(ChartChordTarget(anchor: anchor(0, 0, 2), chord: "D/F#", mark: .strike, offset: 11), to: "D")
         XCTAssertTrue(session.marks.isEmpty)
@@ -317,15 +317,22 @@ final class ChordEditTests: XCTestCase {
     }
 
     /// A drawing on a bar names it by the bar's number, which a restored version with other chords in the row must not read as a word's.
-    func testADrawingOnABarKeepsItsBarThroughARestoredVersion() {
+    func testADrawingOnABarKeepsItsBarThroughARestoredVersion() throws {
         var song = hymn
         song.chordPro = "{start_of_verse: Verse 1}\n[D] / / / | [G] / / / |\n{end_of_verse}"
         var version = song
         version.chordPro = "{start_of_verse: Verse 1}\n[A] / / / | [D] / / / | [G] / / / |\n{end_of_verse}"
-        var session = ChartEditSession(song: song, marks: [], scope: .all)
+        let (store, _) = makeStore()
+        store.add(song)
+        let drawn = (0...1).map { InkGroup(anchor: anchor(0, 0, 0), drawing: Data([1]), word: InkWord(index: $0, x: 1, y: 1, letters: 2)) }
+        store.setInk(drawn, for: song.id, key: "D", capo: 0, lyricsOnly: false)
+        var session = ChartEditSession(song: try XCTUnwrap(store.song(song.id)), marks: [], scope: .all)
         session.restore(version)
         XCTAssertEqual(session.song.chordPro, version.chordPro)
-        XCTAssertTrue(session.segmentMaps.isEmpty)
+        _ = store.saveChart(&session)
+        let now = try XCTUnwrap(store.ink(song.id, key: "D", capo: 0, lyricsOnly: false)).groups
+        XCTAssertEqual(now.map(\.anchor), [anchor(0, 0, 0), anchor(0, 0, 0)], "a row of bars is one piece")
+        XCTAssertEqual(now.map(\.word?.index), [1, 2], "D and G are the second and third bar now")
     }
 
     /// A drawing kept by a word names it by its number in its chord's segment, which changes when a chord is taken away, added or

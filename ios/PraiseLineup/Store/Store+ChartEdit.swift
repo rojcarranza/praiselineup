@@ -44,9 +44,6 @@ extension Store {
                 setAddedChords(session.added, for: id)
             }
         }
-        if effect == .saveSong || effect == .conflict {
-            for m in session.segmentMaps { remapInk(id, section: m.section, line: m.line, by: m.map, words: m.words, sends: !removed) }
-        }
         var outcome = ChartSaveOutcome.savedMarks
         switch effect {
         case .saveSong:
@@ -85,7 +82,8 @@ extension Store {
         settings.marks = session.marks.isEmpty ? nil : session.marks
         settings.addedChords = session.added.isEmpty ? nil : session.added
         mine.prefs = settings
-        for m in session.segmentMaps { mine.ink = mine.ink.following(m.map, words: m.words, section: m.section, line: m.line) }
+        // A drawing that says no chart was on the one the page opened with.
+        mine.song = mine.song ?? session.saved.song
         session.follow(id: state.freeSongID(id))
         saveEdited(session.song)
         mutate { $0.takeMyPart(mine, to: session.song.id) }
