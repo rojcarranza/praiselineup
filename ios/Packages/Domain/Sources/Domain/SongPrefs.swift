@@ -24,10 +24,17 @@ public struct SongPrefs: Codable, Hashable, Sendable {
     /// The person's own choice for the chord light and the follow that goes with it (PLS-706 part 5); nil until they press the pill, so a song with
     /// timed chords is lit by default and a choice they made stays. `autoScroll` is kept so a pill pressed on before is still read as on.
     public var light: Bool?
-    /// This person's own marks on the team's chart (PLS-112): chords hidden, struck through or played as another; nil is none.
-    public var marks: [ChordMark]?
-    /// Chords this person added over words of the team's chart (PLS-171); nil is none.
-    public var addedChords: [AddedChord]?
+    /// This person's own marks on the team's chart (PLS-112): chords hidden, struck through or played as another; nil is none. They are set
+    /// through `chords`, with the chart they are on.
+    public internal(set) var marks: [ChordMark]?
+    /// Chords this person added over words of the team's chart (PLS-171); nil is none. Set through `chords`, like the marks.
+    public internal(set) var addedChords: [AddedChord]?
+    /// The texts of the charts the marks and the added chords are on (`MyChords`), kept on this device only.
+    var marksChart: String?
+    var addedChart: String?
+    /// The marks and added chords as they were before a changed chart last moved them (`match`): the server, or another device of the person,
+    /// can still have them so.
+    var chordsBefore: MyChords?
     /// The backing band on this song's click (PLS-489); `BandPrefs.on` false is off.
     public var band = BandPrefs()
     /// One line about marks the team's change took away, shown once on the song page and kept on this device only.
@@ -84,6 +91,9 @@ extension SongPrefs {
         light = try c.decodeIfPresent(Bool.self, forKey: .light)
         marks = try c.decodeIfPresent([ChordMark].self, forKey: .marks)
         addedChords = try c.decodeIfPresent([AddedChord].self, forKey: .addedChords)
+        marksChart = try c.decodeIfPresent(String.self, forKey: .marksChart)
+        addedChart = try c.decodeIfPresent(String.self, forKey: .addedChart)
+        chordsBefore = try c.decodeIfPresent(MyChords.self, forKey: .chordsBefore)
         band = try c.decode(.band, default: BandPrefs())
         markNotice = try c.decodeIfPresent(String.self, forKey: .markNotice)
         progress = try c.decodeIfPresent(SongProgress.self, forKey: .progress)
@@ -93,8 +103,9 @@ extension SongPrefs {
 }
 
 /// How often the person changed each setting since the server last answered it; one that is missing has nothing to send. A count and not a
-/// switch, so a change made while an earlier one is on its way still goes. A count of 0 is a setting that was already here when the app was
-/// updated and nobody knows whether the server has: the first read of the server settles it.
+/// switch, so a change made while an earlier one is on its way still goes. A count of 0 is a value the person did not choose here since, and
+/// what the server has goes before it: a setting that was already here when the app was updated, which nobody knows whether the server has, or
+/// chords that a changed chart moved (`SongPrefs.match`). It is sent only after the server was read.
 public struct UnsentSettings: Codable, Hashable, Sendable {
     /// By name, so a store saved by a newer version of the app, with a setting this one does not have, still opens.
     private var counts: [String: Int] = [:]
@@ -152,6 +163,14 @@ extension SongPrefs {
         unsent = now
     }
 
+    /// A changed chart moved the person's chords on this device, which is no choice of theirs.
+    mutating func moved(_ setting: KeptSetting) {
+        guard unsent?[setting] ?? 0 == 0 else { return changed(setting) }
+        var now = unsent ?? UnsentSettings()
+        now[setting] = 0
+        unsent = now
+    }
+
     /// Marks as changed what differs from `before`.
     public mutating func noteChanges(since before: SongPrefs) {
         for setting in KeptSetting.allCases where !holds(setting, as: before) { changed(setting) }
@@ -165,7 +184,10 @@ extension SongPrefs {
 
     /// The server took or refused `sent`, these settings as they were when the save began. A setting changed since then stays unsent.
     public mutating func settled(_ sent: SongPrefs) {
-        for setting in KeptSetting.allCases where sent.isUnsent(setting) && sent.unsent?[setting] == unsent?[setting] { replaced(setting) }
+        for setting in KeptSetting.allCases where sent.isUnsent(setting) && sent.unsent?[setting] == unsent?[setting] {
+            // Moving chords counts nothing, so their places tell whether the chart moved them again meanwhile.
+            if unsent?[setting] == 0, !holds(setting, as: sent) { remember(setting, of: sent.chords) } else { replaced(setting) }
+        }
     }
 
     /// The song has a new id, under which the server may hold none of these settings yet: every one goes with the next save.
@@ -174,9 +196,9 @@ extension SongPrefs {
         for setting in KeptSetting.allCases where !isUnsent(setting) && !holds(setting, as: untouched) { changed(setting) }
     }
 
-    // MARK: Settings found at an update
+    // MARK: Settings the server's own go before
 
-    /// Whether some setting waits for the first read of the server to say if it has one of its own.
+    /// Whether some setting waits for a read of the server to say if it has one of its own.
     public var holdsFound: Bool { unsent?.holdsFound == true }
 
     /// Whether the person changed a setting on this device that the server has not answered.
@@ -217,8 +239,8 @@ extension SongPrefs {
         case .showDiagrams: showDiagrams = other.showDiagrams
         case .practiceBpm: practiceBpm = other.practiceBpm
         case .progress: progress = other.progress
-        case .marks: marks = other.marks
-        case .addedChords: addedChords = other.addedChords
+        case .marks: (marks, marksChart) = (other.marks, other.marksChart)
+        case .addedChords: (addedChords, addedChart) = (other.addedChords, other.addedChart)
         }
     }
 }

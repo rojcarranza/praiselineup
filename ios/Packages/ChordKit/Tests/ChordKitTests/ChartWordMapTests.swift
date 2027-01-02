@@ -240,6 +240,38 @@ struct ChartWordMapTests {
         #expect(places.map { $0?.word } == [0, 1, 0])
     }
 
+    /// A line or word written over, until it reads like the one beside it, is not taken for that one.
+    @Test func whatIsWrittenLikeItsNeighbourLeavesTheNeighbourInPlace() throws {
+        #expect(try follow("God", line: 1, "[G]Holy Lord\n[D]Holy God", "[G]Holy God\n[D]Holy God") == "0.1 God")
+        let (old, now) = (chart("[G]Lord and [D]holy"), chart("[G]holy and [D]holy"))
+        let to = ChartWordMap(from: old, to: now, beatsPerBar: 4).place(of: InkAnchor(section: 0, line: 0, segment: 1), word: 0)
+        #expect(to?.anchor.segment == 1)
+    }
+
+    /// A chord is followed on the song's own sections, also where the chart folds its section away and ink goes to the one it repeats.
+    @Test func aChordOfASectionFoldedAwayStaysInItsOwnSection() {
+        let again = Self.hymn + "\n{start_of_chorus: Chorus}\n[C]Hallelujah\n[D]Hallelujah\n[G]Praise the Lord\n{end_of_chorus}"
+        let map = ChartWordMap(from: chart(again), to: chart(again.replacingOccurrences(of: "Almighty", with: "Almighty King")), beatsPerBar: 4)
+        let praise = InkAnchor(section: 2, line: 2, segment: 0)
+        #expect(map.place(of: praise, word: 0)?.anchor.section == 1)
+        #expect(map.piece(of: praise)?.anchor == praise)
+        #expect(map.word(at: 7, of: praise) == ChartWordMap.Word(line: praise, offset: 7, isSame: true))
+    }
+
+    /// Words written over keep their order among those written instead, and with none written instead they are nowhere.
+    @Test func theWordsWrittenInsteadAreFoundInTheirOrder() {
+        let old = chart("[G]Abide with me fast falls")
+        func now(_ offset: Int, _ new: String) -> [Int]? {
+            ChartWordMap(from: old, to: chart(new), beatsPerBar: 4).word(at: offset, of: InkAnchor(section: 0, line: 0, segment: 0))
+                .map { [$0.offset, $0.isSame ? 1 : 0] }
+        }
+        #expect(now(11, "[G]Abide with us as falls") == [11, 0], "me, now us")
+        #expect(now(14, "[G]Abide with us as falls") == [14, 0], "fast, now as")
+        #expect(now(14, "[G]Abide with us falls") == [11, 0], "two words made one")
+        #expect(now(14, "[G]Abide with falls") == nil, "taken away")
+        #expect(now(19, "[G]Abide with falls") == [11, 1])
+    }
+
     /// Capitals, commas and a typographer's apostrophe are not another word.
     @Test func anotherWayToWriteAWordIsTheSameWord() throws {
         #expect(try follow("You're", "[G]You're my Lord, O God", "[G]now\n[C]you’re my [D]lord o God") == "0.1 you’re")

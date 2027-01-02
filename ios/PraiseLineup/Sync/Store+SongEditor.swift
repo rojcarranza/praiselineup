@@ -29,7 +29,7 @@ struct SongEditorOpening {
 extension Store {
     func editorOpening(_ song: Song) -> SongEditorOpening {
         SongEditorOpening(
-            song: song, version: songVersion(song.id), chords: prefs(song.id).chords, group: song.own == true ? nil : contentState.account?.church?.id)
+            song: song, version: songVersion(song.id), chords: chords(song.id), group: song.own == true ? nil : contentState.account?.church?.id)
     }
 
     /// Where a song that left the library under its editor is saved again: the library it was in, whatever the plus last picked. Nil for a
@@ -166,7 +166,7 @@ extension SavedState {
         guard let song = customSong(id) else { return }
         let before = prefs[id] ?? SongPrefs()
         var now = before
-        now.takeBack(mine, on: song.chart.sections)
+        now.takeBack(mine, on: song)
         if now != before { prefs[id] = now }
     }
 }

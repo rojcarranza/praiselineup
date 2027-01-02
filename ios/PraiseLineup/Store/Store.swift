@@ -707,12 +707,16 @@ final class Store {
         let before = p
         change(&p)
         p.noteChanges(since: before)
-        state.prefs[id] = p
-        let changed = p.unsent != before.unsent
-        let starter = changed && state.isBundledStarter(id)
+        keep(p, of: id, sends: p.unsent != before.unsent)
+    }
+
+    /// Keeps this person's settings on a song; `sends` is whether they hold something new for the server.
+    func keep(_ prefs: SongPrefs, of id: String, sends: Bool) {
+        state.prefs[id] = prefs
+        let starter = sends && state.isBundledStarter(id)
         if starter { state.markStarterPrefsUnsent(id) }
         save()
-        if changed, SavedState.isServerID(id) { enqueue(.prefs(id), forSong: id) }
+        if sends, SavedState.isServerID(id) { enqueue(.prefs(id), forSong: id) }
         if starter, state.isSynced { onOutboxChange?() }
     }
 

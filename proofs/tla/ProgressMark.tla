@@ -43,8 +43,11 @@
 (* Left out: another person signing in on the phone, which the random      *)
 (* orders of proofs/cases/app/random-orders.sh play; a song that gets its  *)
 (* server id at its first save; a request that reaches the server after    *)
-(* its phone already sent the next one; and settings left waiting by a     *)
-(* version of the app from before these rules.                             *)
+(* its phone already sent the next one; settings left waiting by a version *)
+(* of the app from before these rules; and the chord marks and added       *)
+(* chords that a changed chart moved (SongPrefs.match), which no person    *)
+(* picked, so what another phone saved goes before them: the orders of     *)
+(* ios/PraiseLineupTests/Sync/ChordsFollowTheChartTests.swift play those.  *)
 (***************************************************************************)
 EXTENDS Integers, FiniteSets, TLC
 

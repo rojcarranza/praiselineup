@@ -27,10 +27,12 @@ final class UseMineMarksTests: SyncTestCase {
 
     private var teammates: [Theirs] {
         let (gFirst, dSecond, gThird) = (moved(onG, to: 0), moved(onD, to: 1), moved(onG, to: 2))
+        var addedSecond = added
+        addedSecond.lineIndex = 1
         return [
             Theirs(name: "the marked chord changed", chart: #"[A]Holy holy\n[G]Lord God"#, left: MyChords(marks: [onG], added: [added])),
             Theirs(name: "another key", chart: #"[E]Holy holy\n[A]Lord God"#, key: "E", left: MyChords(added: [added])),
-            Theirs(name: "a line put in front", chart: #"[G]Sing\n[D]Holy holy\n[G]Lord God"#, left: MyChords(marks: [dSecond, gThird])),
+            Theirs(name: "a line put in front", chart: #"[G]Sing\n[D]Holy holy\n[G]Lord God"#, left: MyChords(marks: [dSecond, gThird], added: [addedSecond])),
             Theirs(name: "the first line taken out", chart: "[G]Lord God", left: MyChords(marks: [gFirst])),
         ]
     }

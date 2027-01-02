@@ -350,8 +350,8 @@ extension SavedState {
         // waits for the person's pick: sent now, it would only send theirs back as a new version.
         let mine = customSong(sent.id) ?? sent
         sync?.move(.discard { $0 == .song(sent.id) })
-        let conflict = SongConflict(
-            mine: mine, theirs: song(from: theirs, keeping: mine), theirsVersion: theirs.version, myChords: prefs[mine.id]?.chords ?? MyChords())
+        let mineOnIt = prefs[mine.id]?.chords.found(on: mine).chords ?? MyChords()
+        let conflict = SongConflict(mine: mine, theirs: song(from: theirs, keeping: mine), theirsVersion: theirs.version, myChords: mineOnIt)
         ask(conflict)
         let move = readKeyName(of: conflict.theirs, over: mine)
         if let i = customSongs.firstIndex(where: { $0.id == mine.id }) { customSongs[i] = conflict.theirs }
@@ -444,14 +444,9 @@ extension SavedState {
         p.showNotes = dto.showNotes
         p.practiceBpm = dto.practiceTempo
         for setting in [SongPrefs.KeptSetting.key, .capo, .lyricsOnly, .textSize, .columns, .showNotes, .practiceBpm] { p.replaced(setting) }
-        if let marks = dto.chordMarks {
-            p.marks = marks.isEmpty ? nil : marks
-            p.replaced(.marks)
-        }
-        if let added = dto.addedChords {
-            p.addedChords = added.isEmpty ? nil : added
-            p.replaced(.addedChords)
-        }
+        p.takeChords(marks: dto.chordMarks, added: dto.addedChords)
+        if dto.chordMarks != nil { p.replaced(.marks) }
+        if dto.addedChords != nil { p.replaced(.addedChords) }
         if let shown = dto.showDiagrams {
             p.showDiagrams = shown
             p.replaced(.showDiagrams)
@@ -736,7 +731,7 @@ extension SavedState {
                 if dto.archived, !playedByDatesInAnswer.contains(dto.id) { archived.append(id) }
             }
         }
-        for dto in c.prefs where !hasPendingPrefs(dto.songID.uuidString) { applyPref(dto) }
+        for dto in c.prefs { takePref(dto, to: dto.songID.uuidString, waits: hasPendingPrefs(dto.songID.uuidString)) }
         applyStarterPrefs(c.starterPrefs ?? [])
         let leftOutDate = takeDates(c.sundays)
         // After the dates: one of them can have let the song go in this same answer.

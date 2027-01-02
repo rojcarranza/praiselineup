@@ -167,8 +167,8 @@ final class NewerSettingsStayTests: SyncTestCase {
             XCTAssertEqual(server.row?["capo"] as? Int, 2, "\(server.song): the iPad's own change went")
             for (name, store) in [("phone", phone.0), ("iPad", ipad.0)] {
                 XCTAssertEqual(store.prefs(server.song).progress, .byHeart, "\(server.song): the \(name)'s mark")
-                XCTAssertEqual(store.marks(server.song), [mark], "\(server.song): the \(name)'s chord marks")
-                XCTAssertEqual(store.addedChords(server.song), [added], "\(server.song): the \(name)'s added chords")
+                XCTAssertEqual(store.prefs(server.song).marks, [mark], "\(server.song): the \(name)'s chord marks")
+                XCTAssertEqual(store.prefs(server.song).addedChords, [added], "\(server.song): the \(name)'s added chords")
             }
         }
     }

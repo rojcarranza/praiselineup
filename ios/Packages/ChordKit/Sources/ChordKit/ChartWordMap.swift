@@ -1,12 +1,13 @@
 import Foundation
 
-/// Where each word of a song's chart is after somebody changed the chart. Ink is kept by the place of its word on the chart it was drawn on,
-/// and its place on the chart as it is now is read from the two texts alone, so every phone finds the same one in whatever order it hears
-/// of the chart and of the ink.
+/// Where each word of a song's chart is after somebody changed the chart. Ink and a person's own chords are kept by the place of their word on
+/// the chart they were put on, and the place on the chart as it is now is read from the two texts alone, so every phone finds the same one in
+/// whatever order it hears of the chart and of what was put on it.
 ///
 /// Lines find each other by all their words in order first; next by the words they share, wherever they stand, so a line that was moved,
 /// changed, cut in two or joined to another is followed word by word; last, a line written over whole keeps its place. In a row of bars each
-/// bar counts as a word, as it does for its ink. A section the chart folds away as a repeat shows its ink on the section it repeats.
+/// bar counts as a word, as it does for its ink. A section the chart folds away as a repeat shows its ink on the section it repeats; a
+/// person's own chords are put on the song's sections before any is folded away.
 public struct ChartWordMap: Sendable {
     private struct Place: Sendable {
         var anchor: InkAnchor
@@ -17,10 +18,24 @@ public struct ChartWordMap: Sendable {
     private struct Line: Sendable {
         var words: [InkSegmentWord: Place] = [:]
         var segments: [Int: InkAnchor] = [:]
+        /// The pieces that still start with the word they did.
+        var ownPieces: Set<Int> = []
+        /// By the character each word of the line starts at; none for a row of bars.
+        var written: [Int: Word] = [:]
+    }
+
+    /// A word of the chart as it is now, by the first piece of its line and the character it starts at.
+    public struct Word: Hashable, Sendable {
+        public var line: InkAnchor
+        public var offset: Int
+        /// Whether it is the word asked about, whatever its capitals and punctuation, and not the one written instead of it.
+        public var isSame: Bool
     }
 
     /// The old chart's lines that are somewhere in the new one, by their first piece.
     private var lines: [InkAnchor: Line] = [:]
+    /// The section of the new chart that each of its sections is shown as.
+    private var shown: [Int] = []
     /// The first piece of the section each old section is now, and whether it is a row of bars.
     private var starts: [Int: (anchor: InkAnchor, isBars: Bool)] = [:]
     /// The old chart's rows of bars, by their first piece.
@@ -29,9 +44,22 @@ public struct ChartWordMap: Sendable {
     /// Where a piece, or a word or bar of it, is now; nil when its line is gone. A word gone from a line that stayed is where the line now has others.
     public func place(of anchor: InkAnchor, word: Int?) -> (anchor: InkAnchor, word: Int?)? {
         guard let line = lines[anchor.segment(0)] else { return nil }
-        if let word, let to = line.words[InkSegmentWord(segment: anchor.segment, word: word)] { return (to.anchor, to.word) }
-        return (line.segments[anchor.segment] ?? line.segments[0]).map { ($0, word) }
+        func folded(_ place: InkAnchor) -> InkAnchor { InkAnchor(section: shown[place.section], line: place.line, segment: place.segment) }
+        if let word, let to = line.words[InkSegmentWord(segment: anchor.segment, word: word)] { return (folded(to.anchor), to.word) }
+        return (line.segments[anchor.segment] ?? line.segments[0]).map { (folded($0), word) }
     }
+
+    /// Where the piece a chord is written on is now among the song's own sections, none of them folded away; nil when its line is gone. A chord
+    /// taken away is where its words now are, so two can be at one piece: `isOwn` is whether that one still starts with the word this one did.
+    /// A row of bars is followed whole, so a chord in it keeps its number there.
+    public func piece(of anchor: InkAnchor) -> (anchor: InkAnchor, isOwn: Bool)? {
+        guard let line = lines[anchor.segment(0)], let to = line.segments[anchor.segment] ?? line.segments[0]?.segment(anchor.segment) else { return nil }
+        return (to, line.ownPieces.contains(anchor.segment))
+    }
+
+    /// The word of a line that starts at `offset` in its words, among the song's own sections, none of them folded away; nil when the word is
+    /// gone and no other was written instead of it. Words written over keep their order among those written between the same two words.
+    public func word(at offset: Int, of line: InkAnchor) -> Word? { lines[line.segment(0)]?.written[offset] }
 
     /// Where the section a piece is in starts now, for ink whose line is gone; nil when the section is gone too.
     public func start(of anchor: InkAnchor, word: Int?) -> (anchor: InkAnchor, word: Int?)? {
@@ -41,10 +69,11 @@ public struct ChartWordMap: Sendable {
     /// `beatsPerBar` cuts a row of bars that has no bar lines, as it does where the chart is drawn.
     public init(from old: [ChartSectionModel], to new: [ChartSectionModel], beatsPerBar: Int) {
         let (before, after) = (Self.rows(old, beatsPerBar), Self.rows(new, beatsPerBar))
-        let folded = zip(new, new.collapsingRepeats).map { section, shown in section.repeatOf == nil && shown.repeatOf != nil }
-        func shown(_ section: Int) -> Int {
-            folded[section] ? new.firstIndex { $0.label == new[section].label && $0.repeatOf == nil && !$0.lines.isEmpty } ?? section : section
+        let shown = zip(new, new.collapsingRepeats).enumerated().map { index, section in
+            guard section.0.repeatOf == nil, section.1.repeatOf != nil else { return index }
+            return new.firstIndex { $0.label == section.0.label && $0.repeatOf == nil && !$0.lines.isEmpty } ?? index
         }
+        self.shown = shown
         var pairs = RowPairs(before, after)
         pairs.findWholeLines()
         pairs.findSharedWords()
@@ -53,12 +82,11 @@ public struct ChartWordMap: Sendable {
 
         bars = Set(before.filter(\.isBars).map(\.start))
         starts = sections.compactMapValues { now in
-            after.first { $0.start == InkAnchor(section: shown(now), line: 0, segment: 0) }.map { ($0.start, $0.isBars) }
+            after.first { $0.start == InkAnchor(section: shown[now], line: 0, segment: 0) }.map { ($0.start, $0.isBars) }
         }
+        let taken = pairs.taken
         for (row, moves) in zip(before, pairs.moves) where !moves.isEmpty {
-            let found = moves.map {
-                Found(row: after[$0.row], at: InkAnchor(section: shown(after[$0.row].section), line: after[$0.row].line, segment: 0), shared: $0.shared)
-            }
+            let found = moves.map { Found(row: after[$0.row], shared: $0.shared, taken: taken[$0.row] ?? []) }
             lines[row.start] = row.isBars || found[0].row.isBars ? Self.bars(of: row, in: found) : Self.words(of: row, in: found)
         }
     }
@@ -66,8 +94,10 @@ public struct ChartWordMap: Sendable {
     /// A line an old one is in now, with the words they share; nil where all of both is compared.
     private struct Found {
         var row: ChartRow
-        var at: InkAnchor
         var shared: [(old: Int, new: Int)]?
+        /// Which of the line's words and spaces some old line has.
+        var taken: Set<Int>
+        var at: InkAnchor { row.start }
 
         func has(_ token: Int?) -> Bool { shared?.contains { $0.old == token } ?? true }
     }
@@ -76,15 +106,57 @@ public struct ChartWordMap: Sendable {
         let maps = found.map { to in
             (words: to.row.model.wordMap(from: row.model, sharing: to.shared), segments: to.row.model.segmentMap(from: row.model, sharing: to.shared))
         }
-        var line = Line()
+        var line = Line(written: written(row, in: found))
         for piece in row.model.placedWords {
-            let letter = piece.start + piece.text.prefix { $0.isWhitespace }.count
-            let token = row.tokens.firstIndex { $0.range.contains(letter) }
+            let token = row.token(of: piece)
             let i = found.firstIndex { $0.has(token) } ?? 0
-            if piece.place.word == 0 { line.segments[piece.place.segment] = found[i].at.segment(maps[i].segments[piece.place.segment] ?? 0) }
+            if piece.place.word == 0 {
+                let to = InkSegmentWord(segment: maps[i].segments[piece.place.segment] ?? 0, word: 0)
+                line.segments[piece.place.segment] = found[i].at.segment(to.segment)
+                if let word = token.flatMap({ line.written[row.tokens[$0].range.lowerBound] }), word.isSame, word.line == found[i].at,
+                    let first = found[i].row.model.placedWords.first(where: { $0.place == to }).flatMap(found[i].row.token),
+                    found[i].row.tokens[first].range.lowerBound == word.offset
+                {
+                    line.ownPieces.insert(piece.place.segment)
+                }
+            }
             if let word = maps[i].words[piece.place] { line.words[piece.place] = Place(anchor: found[i].at.segment(word.segment), word: word.word) }
         }
         return line
+    }
+
+    /// Each word of a line by the character it starts at: first where it is itself, also out of its order, and else the word written instead of it.
+    private static func written(_ row: ChartRow, in found: [Found]) -> [Int: Word] {
+        let words = row.tokens.indices.filter { row.tokens[$0].word != nil }
+        // By each line found, its words that the old line has, and those that no old line has.
+        let shared = found.map { to in
+            (to.shared ?? wordsInOrder(row.tokens.map(\.word), to.row.tokens.map(\.word))).filter { row.tokens[$0.old].word != nil }
+        }
+        var free = zip(found, shared).map { to, shared in
+            to.row.tokens.indices.filter { new in to.row.tokens[new].word != nil && !to.taken.contains(new) && !shared.contains { $0.new == new } }
+        }
+        var now: [Int: (line: Int, word: Int, isSame: Bool)] = [:]
+        for (line, pairs) in shared.enumerated() { for pair in pairs { now[pair.old] = (line, pair.new, true) } }
+        for word in words where now[word] == nil {
+            for line in found.indices where now[word] == nil {
+                guard let same = free[line].firstIndex(where: { found[line].row.tokens[$0].word == row.tokens[word].word }) else { continue }
+                now[word] = (line, free[line].remove(at: same), true)
+            }
+        }
+        let gone = words.filter { now[$0] == nil }
+        for word in gone {
+            for (line, pairs) in shared.enumerated() where now[word] == nil {
+                let (before, after) = (pairs.last { $0.old < word }, pairs.first { $0.old > word })
+                let instead = free[line].filter { $0 > before?.new ?? -1 && $0 < after?.new ?? .max }
+                let place = gone.count { $0 > before?.old ?? -1 && $0 < word }
+                if !instead.isEmpty { now[word] = (line, instead[min(place, instead.count - 1)], false) }
+            }
+        }
+        return Dictionary(
+            uniqueKeysWithValues: now.map { old, new in
+                let to = found[new.line]
+                return (row.tokens[old].range.lowerBound, Word(line: to.at, offset: to.row.tokens[new.word].range.lowerBound, isSame: new.isSame))
+            })
     }
 
     /// A row of bars is one piece, and its ink says which bar.
@@ -145,6 +217,12 @@ private struct ChartRow {
     /// What the whole line is known by: its words, or the chords of a line that has none.
     var text: [String] { words.isEmpty ? model.segments.compactMap(\.chord) : words }
     var start: InkAnchor { InkAnchor(section: section, line: line, segment: 0) }
+
+    /// The word a piece of the line starts with; nil past the line's last letter.
+    func token(of piece: (place: InkSegmentWord, start: Int, text: String)) -> Int? {
+        let letter = piece.start + piece.text.prefix { $0.isWhitespace }.count
+        return tokens.firstIndex { $0.range.contains(letter) }
+    }
 }
 
 /// The lines of the old chart with the lines of the new one that have their words.
@@ -165,6 +243,11 @@ private struct RowPairs {
         (self.before, self.after) = (before, after)
         moves = before.map { _ in [] }
         (left, free) = (Array(before.indices), Array(after.indices))
+    }
+
+    /// The words and spaces of each line of the new chart that some old line has, where the two were not compared whole.
+    var taken: [Int: Set<Int>] {
+        moves.joined().reduce(into: [:]) { taken, move in taken[move.row, default: []].formUnion((move.shared ?? []).map(\.new)) }
     }
 
     /// A line that has all its words, in its own section before any other, so each of several equal lines finds its own.
@@ -316,6 +399,15 @@ func writtenOver<Part: Hashable>(_ old: ArraySlice<Part>, by new: ArraySlice<Par
 /// What two lists have in the same order, by the places in each: the parts that weigh most together, and of equal ones the first. Nothing
 /// for lists no chart of a song comes near, which would take long to compare: a note from another phone can hold any text.
 private func inOrder<Part: Hashable>(_ old: [Part], _ new: [Part], weighing weight: (Part) -> Int = { _ in 1 }) -> [(old: Int, new: Int)] {
+    // What both start with and end with stayed where it is. So a line or word written over is not taken for an equal one beside it.
+    let head = zip(old, new).prefix { $0 == $1 }.count
+    let tail = zip(old.dropFirst(head).reversed(), new.dropFirst(head).reversed()).prefix { $0 == $1 }.count
+    let between = inOrder(Array(old[head..<old.count - tail]), between: Array(new[head..<new.count - tail]), weighing: weight)
+    return (0..<head).map { ($0, $0) } + between.map { ($0.old + head, $0.new + head) }
+        + (0..<tail).map { (old.count - tail + $0, new.count - tail + $0) }
+}
+
+private func inOrder<Part: Hashable>(_ old: [Part], between new: [Part], weighing weight: (Part) -> Int) -> [(old: Int, new: Int)] {
     guard old.count * new.count <= 1_000_000 else { return [] }
     // What is left to find from each place on, a row for each of `old` and one past the end.
     let width = new.count + 1

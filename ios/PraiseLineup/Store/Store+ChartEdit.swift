@@ -36,23 +36,25 @@ extension Store {
         if stored == nil, effect == .conflict, state.sync == nil || (group ?? open) != open { return .nothing }
         // What was marked on a song the group no longer has is held here for Bring mine back, and never sent for the removed song.
         let removed = stored == nil && effect == .conflict
-        if session.marksChanged {
-            if removed {
-                holdMarks(session.marks, added: session.added, ofRemoved: id)
-            } else {
-                setMarks(session.marks, for: id)
-                setAddedChords(session.added, for: id)
-            }
+        if session.choseMarks {
+            if removed { holdChords(session.opening.chords, ofRemoved: id) } else { setChords(session.opening.chords, for: id) }
+        }
+        func save() -> ChartSaveOutcome {
+            let told = prefs(id).markNotice
+            let version = saveUnasked(session.song, openedOn: session.opening)
+            // The person saw what their own change did to their marks: no line says the team took one away.
+            if let now = prefs(id).markNotice, now != told { clearMarkNotice(id) }
+            return .saved(version: version)
         }
         var outcome = ChartSaveOutcome.savedMarks
         switch effect {
         case .saveSong:
-            outcome = .saved(version: saveUnasked(session.song, openedOn: session.opening))
+            outcome = save()
         case .conflict:
             // With no server copy to ask against, the edit is saved as usual rather than dropped.
             var asked = false
             mutate { asked = $0.askWhoseChart(mine: session.song, openedOn: session.opening) }
-            outcome = asked ? .asked : .saved(version: saveUnasked(session.song, openedOn: session.opening))
+            outcome = asked ? .asked : save()
         case .saveMarks, .askAsNew, .nothing:
             // The page's marks sit on the chart the session opened on; the library's may be newer.
             reconcileMarks(id)
@@ -79,8 +81,7 @@ extension Store {
         addTarget = place
         guard canAddNewSong else { return false }
         var settings = mine.prefs ?? SongPrefs()
-        settings.marks = session.marks.isEmpty ? nil : session.marks
-        settings.addedChords = session.added.isEmpty ? nil : session.added
+        settings.chords = session.opening.chords
         mine.prefs = settings
         // A drawing that says no chart was on the one the page opened with.
         mine.song = mine.song ?? session.saved.song
