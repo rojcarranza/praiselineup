@@ -64,6 +64,8 @@ struct SavedState: Codable {
     fileprivate(set) var focus: UUID?
     /// This person's away dates (PLS-327), one list for every group they are in.
     var myAway = MyAway()
+    /// This person's changes that wait (away days, own songs), and what each is counted from. A group's own are in its `SyncState`.
+    var unsent = UnsentChanges()
     /// The starter songs the app carries whose settings this person changed here and the server has not taken yet, so its older copy does not
     /// overwrite them (`Store+StarterPrefs`). nil is none; the value has no empty form, since it names the person who changed them.
     var starterPrefsUnsent: UnsentStarterPrefs?
@@ -91,7 +93,7 @@ extension SavedState {
         case customSongs, deletedOwnSongs, prefs, ready, readyByDate, teamBpm, services, memberName, dismissedAnnouncement, team, lineups, revisions
         case account, sessionState, sync, justMe, plus, setlist, showStarterSongs, songbookPicks, libraryName, libraryNameHintSeen, guide, groupGuide
         case starterSongsUnsent, parked, myAway, starterPrefsUnsent, localParts, ink, sharedInk, lineNotes, sharedLineNotes, membersByAccount
-        case heldSettingsCounted, libraryLooks, starterSongsOwner, marks
+        case heldSettingsCounted, libraryLooks, starterSongsOwner, marks, unsent
     }
 
     /// Every key keeps its name. A key a file from an earlier build lacks reads as its default; the keys the app has always written stay required,
@@ -127,6 +129,12 @@ extension SavedState {
         starterSongsUnsent = try c.decodeIfPresent(Bool.self, forKey: .starterSongsUnsent)
         starterSongsOwner = try c.decodeIfPresent(UUID.self, forKey: .starterSongsOwner)
         myAway = try c.decode(.myAway, default: MyAway())
+        unsent = try c.decode(.unsent, default: UnsentChanges())
+        // An older version kept on the list itself that a change of it waits, and what it is counted from (nothing: it only adds days).
+        let legacy = try c.decodeIfPresent(LegacyMyAway.self, forKey: .myAway)
+        if let legacy, legacy.unsent == true || (myAway.unread == true && legacy.heard != nil) {
+            unsent.handle(.awayCounted(from: legacy.heard ?? []))
+        }
         starterPrefsUnsent = try c.decodeIfPresent(UnsentStarterPrefs.self, forKey: .starterPrefsUnsent)
         localParts = try c.decodeIfPresent([String].self, forKey: .localParts)
         ink = try c.decode(.ink, default: [:])
@@ -193,6 +201,7 @@ extension SavedState {
         try c.encodeIfPresent(starterSongsOwner, forKey: .starterSongsOwner)
         try c.encode(groups.filter { $0.key != openGroupID?.uuidString }, forKey: .parked)
         try c.encode(myAway, forKey: .myAway)
+        try c.encode(unsent, forKey: .unsent)
         try c.encodeIfPresent(starterPrefsUnsent, forKey: .starterPrefsUnsent)
         try c.encodeIfPresent(localParts, forKey: .localParts)
         try c.encode(ink, forKey: .ink)
@@ -466,11 +475,14 @@ final class Store {
         onLeft?(held.heldThings)
     }
 
-    /// Changes the state and saves it; the extensions in other files write through here.
-    func mutate(_ change: (inout SavedState) -> Void) {
+    /// Changes the state and saves it; the extensions in other files write through here. An own song the change leaves different is
+    /// recorded as one that waits, unless the copy written is the server's (`isServersCopy`).
+    func mutate(isServersCopy: Bool = false, _ change: (inout SavedState) -> Void) {
         // While `inGroup` runs on another group nothing observes the write: it tells the screens once, afterwards.
         let person = held.session.person
+        let ownSongs = held.ownSongs
         change(&held)
+        if !isServersCopy { held.recordOwnSongChanges(from: ownSongs) }
         wrote = true
         settleGuides()
         save()
@@ -871,4 +883,10 @@ extension SavedState {
 
     /// The one move of the group `inGroup` points reads and writes at; nil puts them back on the open group.
     mutating func focus(on id: UUID?) { focus = id }
+}
+
+/// What an older version kept in `myAway` of a change that waited.
+private struct LegacyMyAway: Decodable {
+    var unsent: Bool?
+    var heard: [AwayRange]?
 }

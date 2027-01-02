@@ -297,6 +297,7 @@ extension SavedState {
         parked = [:]
         groupGuide = [:]
         myAway = MyAway()
+        unsent.handle(.awayDropped)
         account = nil
         memberName = nil
         clearRows(team: TeamState(posts: SampleTeam.posts(now: PLClock.now)))

@@ -231,7 +231,7 @@ final class Facts {
                 let covered =
                     mine.contains { covers(changes[$0], word) || changes[$0].what == .removed && word == "archived" } || isOfCorrectedSong(word)
                 if !covered, isListSentAgain(save, word) {
-                    known = "PL-534"
+                    known = "PL-514"
                 } else if !covered {
                     let (was, now) = (save.before![word]?.base ?? "nothing", after[word]?.base ?? "nothing")
                     return Broken(.undone, "\(save.person)'s phone changed the \(Self.plain(word)) of \(row) from \(was) to \(now), which they did not ask now")

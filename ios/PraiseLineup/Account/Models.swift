@@ -149,7 +149,10 @@ enum GroupBlock {
         }
     }
 }
-struct PartsBody: Encodable { var parts: [String] }
+struct PartsBody: Encodable {
+    var parts: [String]
+    var from: [String]?
+}
 struct TeamDTO: Codable, Hashable {
     var id: UUID
     var name: String

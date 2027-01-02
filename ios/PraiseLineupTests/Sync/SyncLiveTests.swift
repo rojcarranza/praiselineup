@@ -55,11 +55,11 @@ final class SyncLiveTests: XCTestCase {
 
     /// Each phone's clock stands still, so it syncs only when a test says so. On the real clock the round an edit asks for 1.5 seconds later
     /// can come while another phone saves on a busy Mac, and the phone has then read a change the test says it has not.
-    func person(_ tag: String, session: URLSession = .shared) -> Person {
+    func person(_ tag: String, session: URLSession = .shared, server: URL? = nil) -> Person {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pl-live-\(UUID().uuidString)", isDirectory: true)
         dirs.append(dir)
         let store = Store(directory: dir)
-        let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: Self.server, session: session)
+        let account = AccountModel(store: store, storage: MemorySessionStorage(token: nil), baseURL: server ?? Self.server, session: session)
         return Person(store: store, account: account, engine: SyncEngine(store: store, account: account, clock: ManualClock()))
     }
 

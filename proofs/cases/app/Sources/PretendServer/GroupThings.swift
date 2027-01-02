@@ -1,3 +1,4 @@
+import Domain
 import Foundation
 
 /// What a group shares beside its songs and dates: the parts list, people without the app, who cannot make a date, reports, blocks, away days
@@ -84,11 +85,17 @@ extension Server {
             awayAnswers.append((phone, person, mine[person]?.away ?? []))
             return Answer(body: awayJSON(of: person))
         case ("PUT", "me", 2) where path[1] == "away":
-            let days = (body["dates"] as! [[String: String]]).map { range -> String in
-                precondition(range["startsOn"] == range["endsOn"], "the pretend server knows away days, not ranges")
-                return range["startsOn"]!
+            func days(_ name: String) -> Set<String>? {
+                (body[name] as? [[String: String]]).map { ranges in
+                    Set(ranges.map { range -> String in
+                        precondition(range["startsOn"] == range["endsOn"], "the pretend server knows away days, not ranges")
+                        return range["startsOn"]!
+                    })
+                }
             }
-            changeOwn(of: person) { $0.away = Set(days) }
+            let sent = days("dates")!
+            // With `from`, only what differs from it is added or taken off, as the server does (its TECH-SPEC, "Part saves").
+            changeOwn(of: person) { own in own.away = days("from").map { own.away.subtracting($0.subtracting(sent)).union(sent.subtracting($0)) } ?? sent }
             readOwn[phone]?["away"] = nil
             return Answer(body: awayJSON(of: person))
         default: return nil
@@ -182,11 +189,13 @@ extension Server {
 
     func saveParts(_ g: Int, _ person: String, on phone: String, _ body: [String: Any]) -> Answer {
         guard groups[g].leads(person) else { return .notALeader }
-        let parts = body["parts"] as! [String]
+        let i = groups[g].rows.firstIndex { $0.kind == .parts }!
+        var parts = body["parts"] as! [String]
+        // The server joins by the rule the app's `joinedNames` follows.
+        if let from = body["from"] as? [String] { parts = parts.joinedNames(with: groups[g].rows[i].parts, from: from) }
         guard (1...20).contains(parts.count), parts.allSatisfy({ (1...40).contains($0.count) }), Set(parts.map { $0.lowercased() }).count == parts.count else {
             return .refused(400, "A group has 1 to 20 different parts of 1 to 40 characters")
         }
-        let i = groups[g].rows.firstIndex { $0.kind == .parts }!
         isSkipped = isTakenBefore
         if !isTakenBefore { change(i, in: g, by: person) { $0.list(parts) } }
         return Answer(body: church(groups[g], for: person, on: phone))

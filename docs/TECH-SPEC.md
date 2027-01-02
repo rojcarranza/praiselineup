@@ -189,6 +189,13 @@ Only the account and sync code call `APIClient`.
   Library's model is kept while the songs, groups and practice slices stand (`libraryRevision`) and built again after a write to one of them.
 - **Failure logs:** with `os.Logger` through `PLLog` (`Domain/PLLog.swift`), subsystem `com.rojcarranza.praiselineup`, one category per area: `store` (`church.json` read, encode, write), `sync` (a request not sent, refused or not decoded, with an invite code or push token in its path hidden; an own song or drawing not encoded or decoded; the other groups' changes not sent), `practice`, `account`, `notifications`, `listen` and `share`.
   Key names, ids and error kinds are logged public; a song's words, a person's name and post text never are.
+- **Part saves:** one record, `UnsentChanges` (`Packages/Domain`), holds what changed here of the away days, the parts list and the person's own songs and the server has not taken, and what each is counted from; what it changed to is the value the phone holds.
+  The person's own changes are in `SavedState.unsent` and a group's parts list in its `SyncState.unsent`.
+  `PUT me/away` and `PUT churches/{id}/parts` send `from` beside the list, and `PUT plus/songs` a `from` body beside each own song that waits; the server then writes only what differs between the two, and one that does not know `from` replaces the value whole.
+  Of an own song the server keeps each field that only one phone changed, takes the chart, its key and its credits as one, and gives a field both changed to the later save.
+  An own song edited while its save was on its way, or whose request did not get through, keeps this phone's words until its next send, counted from what the server last took.
+  A save sent again after its answer was lost is applied again, so a value another phone changed back meanwhile is changed once more.
+  The other waiting changes (song settings, and the words of dates, events and songs) keep records of their own.
 - **Conflicts:**
   - Small fields (ready marks, tempos, notes): last write wins.
     A ready mark belongs to a date's song: `ReadyMarks` (`Domain/ReadyMarks.swift`) keeps the person's marks by date id and song id, and a pull reads them for every held date from the server's per-lineup-song marks; the marks of a date that has passed or left the schedule end.
@@ -201,10 +208,10 @@ Only the account and sync code call `APIClient`.
     `Rota` (`Domain/Rota.swift`) gives each person on a date one standing (a can't make it notice before away), the badges count only people with a part, as the rows mark them, and the assign sheet and a band's date page show the same marks; a leader reads the list for a date whose edit waits too.
     The server's push to the leaders names the kind of date and the group, never the person.
   - Away dates (PLS-327): a person marks the days they can't serve from the Schedule's Away dates row, once for every group they are in.
-    The list is the person's, not a group's, so it lives outside the outbox in `SavedState.myAway`, tagged with the signed-in person's id; a change marks it unsent and the next round, light or full, sends the whole list with `PUT me/away`, which the server keeps as sent.
+    The list is the person's, not a group's, so it lives outside the outbox in `SavedState.myAway`, tagged with the signed-in person's id; a change records it as one that waits (`SavedState.unsent`, "Part saves" below) and the next round, light or full, sends the whole list with `PUT me/away`, saying in `from` what it is counted from.
     Right before that it reads `GET me/away` and joins the two lists (`ListMerge`): a day marked or taken off on another phone since this one last read them stays so, and a day goes only when the person took it off on one of their phones.
-    Each change is counted from `MyAway.heard`: the server's list it was made on, with a day taken off here in it and one added here not (`counting(from:to:)`), so what was done last here with a day holds, also when it was marked and taken off again.
-    Two cases are left to the server, which keeps the list as sent: a change on another phone in the moment between that read and the send, and a day taken off there after the answer to a send was lost.
+    Each change is counted from the recorded list: the server's list it was made on, with a day taken off here in it and one added here not (`counting(from:to:)`), so what was done last here with a day holds, also when it was marked and taken off again.
+    One case is left: after the answer to a send was lost, the server does not know that the change sent again is the same one, so a day the person changed back on another phone meanwhile is changed again.
     A change made while signed in with no group open (they are in none, or the list of their groups is not read yet) waits the same way and goes in the first round once a group is open (issue #1588, `docs/state-machines/AwayDates.tla`).
     A full refresh reads `GET me/away` unless a change is still unsent, so a change made on another phone shows here.
     Both go on while the owner blocks the open group, since the list is in no group (issue #1691).
@@ -1578,7 +1585,7 @@ The backend repository's own `docs/TECH-SPEC.md` still describes one church per 
     `Plus.storekit` is the local configuration file, attached to the scheme and used by `PlusTests`.
     `PlusTests` buy with the test session's `buyProduct`: on a new simulator, `Product.purchase()` in the launch that first loads `Plus.storekit` asks to sign in to a sandbox Apple Account and waits.
     A launch argument `-plStore ok|empty|offline` swaps in a fake store for pictures and UI tests.
-    **Own songs (issue #78):** every round sends all of a person's own songs, split into requests of at most 512 KB and 500 songs, half of what the server takes (1 MB, 500 songs), and merges the last answer, which holds every song the server has.
+    **Own songs (issue #78):** every round sends all of a person's own songs, each with a waiting change saying in `from` what it was before ("Part saves", section 6), split into requests of at most 512 KB and 500 songs, half of what the server takes (1 MB, 500 songs), and merges the last answer, which holds every song the server has.
     A refusal (402, 413 or any other answer that is not a success) shows under Plus bought in Settings as "Your songs did not sync." and why, and the other requests still go; no network says nothing; the next round that goes through clears it.
 - **Unchanged.**
   Church features, the song chart, stage mode's look, Tools, ChordKit's transposing and the sync rules in section 6.
@@ -1588,7 +1595,7 @@ The backend repository's own `docs/TECH-SPEC.md` still describes one church per 
 Built in task PLS-4 piece 9 (gigs, rehearsals and sets, M): a date has a kind (service, gig or rehearsal), a place and sets, each with a name and a length the leader types; the app shows the songs' total beside it, estimated at four minutes a song since songs carry no length.
 A lineup song names its set.
 The server keeps these on the Sunday row (migration M012) and the group's list of parts on the church (`PUT /churches/{id}/parts`); every new field is optional, so an older store or server still reads.
-The parts list is saved whole, so the phone reads the group's record right before it sends one and joins the two (`GroupScope.sendParts`, `ListMerge`), as it does for away dates: a part another leader added or took off meanwhile stays so, and one that both added in different capitals goes once, as the server has it.
+The phone reads the group's record right before it sends the parts list and joins the two (`GroupScope.sendParts`, `ListMerge`), as it does for away dates, and the send says in `from` what the list is counted from ("Part saves", section 6): a part another leader added or took off meanwhile stays so, and one that both added in different capitals goes once, as the server has it.
 A list whose answer was lost is joined too and goes again under the key it had, so a server that took it changes nothing (`UnansweredSave`, `joined`).
 The Date page, New date sheet and setlist editor are built from the wireframe and design-system components.
 Stage mode keeps one flat song list and shows "Set 1 · Song 1 of 5" per song, with "After the break" before a set's first song.

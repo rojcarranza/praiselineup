@@ -555,7 +555,7 @@ final class SyncEngine {
                 return
             }
             let ranges = store.myAway
-            let kept: [AwayRange] = try await api.value(.put, "me/away", body: AwayBody(dates: ranges))
+            let kept: [AwayRange] = try await api.value(.put, "me/away", body: AwayBody(dates: ranges, from: store.state.ownAwayCountedFrom))
             awayMissing = false
             store.awaySent(ranges, kept: kept, by: me)
         } catch let error as APIError where error.status == 404 {

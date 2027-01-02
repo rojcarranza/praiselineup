@@ -415,7 +415,10 @@ struct UnavailableDTO: Codable, Hashable {
 }
 
 /// `PUT me/away`: this person's whole list of away ranges, which replaces the one the server keeps (PLS-327).
-struct AwayBody: Encodable { var dates: [AwayRange] }
+struct AwayBody: Encodable {
+    var dates: [AwayRange]
+    var from: [AwayRange]?
+}
 
 /// One away range of a member of the group: `GET churches/{id}/away`, which only leaders and church admins may read.
 struct MemberAwayDTO: Codable, Hashable {
@@ -735,8 +738,8 @@ struct SyncState: Codable, Equatable {
     var people: [PersonDTO] = []
     /// For a leader: the open reports on the group's posts, as the server last said, less the ones decided here.
     var reports: [ReportDTO] = []
-    /// While a change of the parts list waits: the list it is counted from (`counting(from:to:)`). Nil on one an older version left waiting, which goes as it is.
-    var partsHeard: [String]?
+    /// The group's changes that wait, and what each is counted from (the parts list).
+    var unsent = UnsentChanges()
     /// The church's events, as the server last said, with the ones added or changed here that are still waiting to be sent.
     var events: [GroupEvent] = []
     /// Local event ids the server has replaced, old to new, so a page opened before an event's first save was answered finds it.
@@ -758,7 +761,7 @@ struct SyncState: Codable, Equatable {
         case unanswered
         case renamedSongs, renamedServices, renamedPosts, removedServices, dateList, eventsRead, removedSongsRead, firstSaves, people, reports, events,
             renamedEvents, removedEvents
-        case plannedValuesRead, keyNameShifts, keysSentUnread, partsHeard
+        case plannedValuesRead, keyNameShifts, keysSentUnread, unsent
         case legacySongClientIDs = "songClientIDs"
         case legacySundayClientIDs = "sundayClientIDs"
         case legacyEventsTried = "eventsTried"
@@ -766,6 +769,9 @@ struct SyncState: Codable, Equatable {
         case legacySundaysLeaving = "sundaysLeaving"
     }
 }
+
+/// What an older version kept of a change of the parts list that waited.
+private struct LegacySyncState: Decodable { var partsHeard: [String]? }
 
 extension SyncState {
     /// A field added to `SyncState` must be read here too: a field left out still compiles, then is lost at the next launch and save.
@@ -804,7 +810,9 @@ extension SyncState {
         firstSaves = try c.decode(.firstSaves, default: [:])
         people = try c.decode(.people, default: [])
         reports = try c.decode(.reports, default: [])
-        partsHeard = try c.decodeIfPresent([String].self, forKey: .partsHeard)
+        unsent = try c.decode(.unsent, default: UnsentChanges())
+        // The parts list an older version kept as what its waiting change is counted from.
+        if let heard = try LegacySyncState(from: decoder).partsHeard { unsent.handle(.partsCounted(from: heard)) }
         events = try c.decode(.events, default: [])
         renamedEvents = try c.decode(.renamedEvents, default: [:])
         removedEvents = try c.decode(.removedEvents, default: [])

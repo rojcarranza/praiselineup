@@ -32,7 +32,7 @@ import Testing
         #expect(state.songbookPicks == ["hymn-1"])
         #expect(state.guide.finished == true && state.guide.hidden == true)
         #expect(state.groupGuide["sample"]?.finished == true)
-        #expect(state.myAway.ranges.count == 1 && state.myAway.unsent == true)
+        #expect(state.myAway.ranges.count == 1 && state.unsent.awayDays != nil)
         #expect(state.parked.keys.sorted() == ["11111111-1111-1111-1111-111111111111"])
         #expect(state.ink["mine-1"]?.first?.capo == 2)
         #expect(state.sync?.dateList == .due, "saved before `dateList` was, so the whole date list is read again")
@@ -97,10 +97,12 @@ import Testing
     }
 
     /// The same file read and written again keeps every key and value it had (the encoder may add keys the file lacked, never lose one).
-    /// The one key it does not keep is `pastDatesRead`, which `dateList` took the place of.
+    /// The keys it does not keep are `pastDatesRead`, which `dateList` took the place of, and `myAway.unsent`, which `unsent.awayDays` did.
     @Test func theFileReadAndWrittenAgainKeepsEveryKeyAndValueItHad() throws {
-        let seeded = try #require(Self.removing(["sync", "pastDatesRead"], from: Self.keys()) as? [String: Any])
-        let again = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Self.decode(seeded)))
+        let old = try #require(Self.removing(["sync", "pastDatesRead"], from: Self.keys()) as? [String: Any])
+        let seeded = try #require(Self.removing(["myAway", "unsent"], from: old) as? [String: Any])
+        let again = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Self.decode(old)))
+        #expect(Self.value(at: ["unsent", "awayDays"], in: again) != nil, "the days that waited still wait")
         func missing(_ want: Any, _ got: Any?, _ path: String) -> [String] {
             if let want = want as? [String: Any] {
                 guard let got = got as? [String: Any] else { return [path] }

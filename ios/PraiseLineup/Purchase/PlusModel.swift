@@ -130,11 +130,13 @@ final class PlusModel {
     func syncSongs() async {
         guard reportsToServer, store.hasPlus || !Payments.enabled, account.isSignedIn else { return }
         var remote: [OwnSongDTO]?
+        var sent: [OwnSongDTO] = []
         var refusal: String?
         var offline = false
         for part in OwnSongDTO.requests(store.ownSongsForSync(), maxBytes: Self.requestBytes, maxSongs: Self.requestSongs) {
             do {
                 remote = try await account.api.value(.put, "plus/songs", body: part)
+                sent += part
             } catch let error as APIError where error.isOffline {
                 offline = true
                 break
@@ -145,7 +147,7 @@ final class PlusModel {
                 refusal = refusal ?? Self.refusal(error)
             }
         }
-        if let remote { store.mergeOwnSongs(remote) }
+        if let remote { store.mergeOwnSongs(remote, answering: sent) }
         if refusal != nil || !offline { syncProblem = refusal }
     }
 
@@ -176,6 +178,8 @@ struct OwnSongDTO: Codable, Equatable {
     var body: String
     var updatedAt: Date
     var deleted: Bool
+    /// The body this one is counted from, while a change of the song waits; the server then writes only the fields that differ.
+    var from: String?
 
     /// The songs split into requests of at most `maxBytes` of JSON and `maxSongs` songs, in order. A song bigger than `maxBytes`
     /// goes alone, for the server to take or refuse. No songs is one empty request, which still brings the server's songs.

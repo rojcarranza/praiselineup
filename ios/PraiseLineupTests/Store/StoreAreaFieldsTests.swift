@@ -81,7 +81,8 @@ final class StoreAreaFieldsTests: XCTestCase {
                 let open = s.openGroupID
                 s.openGroup(s.groups.keys.compactMap { UUID(uuidString: $0) }.first { $0 != open })
             },
-            "SavedState.myAway": { $0.myAway.unsent = !($0.myAway.unsent ?? false) },
+            "SavedState.myAway": { $0.myAway.unread = !($0.myAway.unread ?? false) },
+            "SavedState.unsent": { $0.unsent.handle(.awayCounted(from: [])) },
             "SavedState.starterPrefsUnsent": { $0.starterPrefsUnsent = UnsentStarterPrefs(userID: someone, songs: ["f"]) },
             "SavedState.localParts": { $0.localParts = ["F"] },
             "SavedState.ink": { $0.ink["f"] = [layer] },
@@ -150,7 +151,7 @@ final class StoreAreaFieldsTests: XCTestCase {
             "SyncState.plannedValuesRead": { $0.sync?.plannedValuesRead.toggle() },
             "SyncState.keyNameShifts": { $0.sync?.keyNameShifts["f"] = 7 },
             "SyncState.keysSentUnread": { $0.sync?.keysSentUnread.insert("f") },
-            "SyncState.partsHeard": { $0.sync?.partsHeard = ["f"] },
+            "SyncState.unsent": { $0.sync?.unsent.handle(.partsCounted(from: ["f"])) },
             "SyncState.firstSaves": { _ = $0.sync?.firstSave(.start(.song, key: "k"), for: "f") },
             "SyncState.people": { $0.sync?.people.append(PersonDTO(id: someone, displayName: "f")) },
             "SyncState.reports": {

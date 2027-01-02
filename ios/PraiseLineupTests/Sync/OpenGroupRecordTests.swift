@@ -309,7 +309,8 @@ final class OpenGroupRecordTests: SyncTestCase {
         SyncStub.log.removeAll()
         await engine.syncNow()
         let sent = try XCTUnwrap(SyncStub.log.first { $0.key == "PUT churches/\(church)/parts" }, "the parts are still sent")
-        XCTAssertEqual(try JSONSerialization.jsonObject(with: sent.body) as? [String: [String]], ["parts": parts])
+        let body = try JSONSerialization.jsonObject(with: sent.body) as? [String: [String]]
+        XCTAssertEqual(body, ["parts": parts, "from": ["Vocals", "Keys"]], "with the list the change started from")
     }
 
     // MARK: Every order

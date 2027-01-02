@@ -74,24 +74,17 @@ public struct AwayRange: Codable, Hashable, Identifiable, Comparable, Sendable {
 }
 
 /// This person's own away dates on this device, kept with the person who marked them, so a phone another person signs in on never
-/// shows or sends them. Before there is a group on the server (the sample church) `userID` is nil and they stay on this phone.
+/// shows or sends them. Before there is a group on the server (the sample church) `userID` is nil and they stay on this phone. What of
+/// them still goes to the server is in `UnsentChanges.awayDays`.
 public struct MyAway: Codable, Equatable, Sendable {
     public var userID: UUID?
     public var ranges: [AwayRange] = []
-    /// Changed here and not yet taken by the server, so the server's copy must not overwrite it.
-    public var unsent: Bool?
-    /// Holds only days added here before the server's list was ever read. The server takes a list whole, so these are never sent alone:
-    /// they join its days at the first read. Never set together with `unsent`.
+    /// Holds only days added here before the server's list was ever read. These are never sent alone: they join its days at the first read.
     public var unread: Bool?
-    /// While a change waits: the list the changes are counted from (`counting(from:to:)`), so what they added and took off is known when they
-    /// go. Nil on a list an older version left unsent, which then only adds days.
-    public var heard: [AwayRange]?
 
-    public init(userID: UUID? = nil, ranges: [AwayRange] = [], unsent: Bool? = nil, unread: Bool? = nil, heard: [AwayRange]? = nil) {
+    public init(userID: UUID? = nil, ranges: [AwayRange] = [], unread: Bool? = nil) {
         self.userID = userID
         self.ranges = ranges
-        self.unsent = unsent
         self.unread = unread
-        self.heard = heard
     }
 }

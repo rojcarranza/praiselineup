@@ -92,6 +92,8 @@ struct LineupsArea: Equatable {
     var open: UUID?
     var setlist: PersonalSetlist?
     var myAway: MyAway = MyAway()
+    var unsent = UnsentChanges()
+    var groupUnsent: [String: UnsentChanges] = [:]
     var services: [String: [GroupDate]?] = [:]
     var lineups: [String: [String: Lineup]?] = [:]
     var dates: [String: [GroupDateSummary]] = [:]
@@ -116,6 +118,8 @@ struct LineupsArea: Equatable {
         open = s.openGroupID
         setlist = s.setlist
         myAway = s.myAway
+        unsent = s.unsent
+        groupUnsent = rowsByGroup(s) { $0.sync?.unsent ?? UnsentChanges() }
         services = rowsByGroup(s) { $0.services }
         lineups = rowsByGroup(s) { $0.lineups }
         dates = s.groups.mapValues(\.dates)

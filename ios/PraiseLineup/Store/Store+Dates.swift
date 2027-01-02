@@ -143,8 +143,8 @@ extension Store {
     func setParts(_ parts: [String]) {
         let shown = state.account?.church?.parts ?? []
         mutate {
-            let heard = $0.sync?.outbox.contains(.parts) == true ? $0.sync?.partsHeard : shown
-            $0.sync?.partsHeard = heard?.counting(from: shown, to: parts)
+            let isWaiting = $0.sync?.outbox.contains(.parts) == true
+            $0.sync?.unsent.handle(.partsChanged(from: shown, to: parts, isWaiting: isWaiting))
             if $0.account?.church != nil { $0.account?.church?.parts = parts } else { $0.localParts = parts }
         }
         if isSynced { enqueue(.parts) }

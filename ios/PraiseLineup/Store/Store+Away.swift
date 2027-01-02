@@ -18,13 +18,10 @@ extension Store {
         let unread = awayNeverRead
         let shown = myAway
         mutate {
-            let own = $0.ownAway
-            let waits = own.unsent == true || own.unread == true
-            let heard = waits ? own.heard ?? [] : unread ? [] : shown
-            let isSignedIn = $0.account != nil
-            $0.myAway = MyAway(
-                userID: $0.account?.user.id, ranges: kept, unsent: isSignedIn && !unread ? true : nil, unread: unread ? true : nil,
-                heard: isSignedIn ? heard.counting(from: shown, to: kept) : nil)
+            // A list kept for somebody else says nothing of this person's change.
+            if $0.myAway.userID != $0.account?.user.id { $0.unsent.handle(.awayDropped) }
+            $0.myAway = MyAway(userID: $0.account?.user.id, ranges: kept, unread: unread ? true : nil)
+            if $0.account != nil { $0.unsent.handle(.awayChanged(from: shown, to: kept, heard: unread ? [] : shown)) }
         }
         if isSynced { onOutboxChange?() }
     }
@@ -33,7 +30,10 @@ extension Store {
     func removeAway(_ range: AwayRange) { setMyAway(myAway.filter { $0 != range }) }
 
     /// Whether this person changed their list here and the server has not taken it yet.
-    var awayUnsent: Bool { contentState.myAway.unsent == true && contentState.myAway.userID != nil && contentState.myAway.userID == myUserID }
+    var awayUnsent: Bool {
+        let state = contentState
+        return state.unsent.awayDays != nil && state.myAway.unread != true && state.myAway.userID != nil && state.myAway.userID == myUserID
+    }
 
     /// Whether a person is signed in whose list this phone has not read from the server.
     private var awayNeverRead: Bool {
@@ -50,22 +50,24 @@ extension Store {
     func joinMyAway(_ theirs: [AwayRange], for userID: UUID) {
         guard myUserID == userID, awayUnsent || awayNeverRead else { return }
         let theirs = theirs.sorted()
-        let joined = myAway.joined(with: theirs, from: state.ownAway.heard ?? []).filter { !$0.hasEnded() }.sorted()
+        let joined = myAway.joined(with: theirs, from: state.ownAwayCountedFrom ?? []).filter { !$0.hasEnded() }.sorted()
         let isSent = joined == theirs.filter { !$0.hasEnded() }
-        mutate { $0.myAway = MyAway(userID: userID, ranges: isSent ? theirs : joined, unsent: isSent ? nil : true, heard: isSent ? nil : theirs) }
+        mutate {
+            $0.myAway = MyAway(userID: userID, ranges: isSent ? theirs : joined)
+            $0.unsent.handle(isSent ? .awayDropped : .awayCounted(from: theirs))
+        }
     }
 
     /// The server took `sent` and keeps `kept`. A change made while it was on its way stays unsent, to go next.
     func awaySent(_ sent: [AwayRange], kept: [AwayRange], by userID: UUID) {
         guard myUserID == userID, awayUnsent else { return }
         guard state.myAway.ranges == sent else {
-            mutate { $0.myAway.heard = sent }
+            mutate { $0.unsent.handle(.awayCounted(from: sent)) }
             return
         }
         mutate {
             $0.myAway.ranges = kept.sorted()
-            $0.myAway.unsent = nil
-            $0.myAway.heard = nil
+            $0.unsent.handle(.awayDropped)
         }
     }
 
@@ -73,8 +75,7 @@ extension Store {
     func awayRefused(because message: String, by userID: UUID) {
         guard myUserID == userID, awayUnsent else { return }
         mutate {
-            $0.myAway.unsent = nil
-            $0.myAway.heard = nil
+            $0.unsent.handle(.awayDropped)
             $0.sync?.lastRefusal = message
         }
     }
@@ -87,7 +88,10 @@ extension Store {
             joinMyAway(ranges, for: userID)
             if awayUnsent { onOutboxChange?() }
         } else if ranges.sorted() != myAway {
-            mutate { $0.myAway = MyAway(userID: userID, ranges: ranges.sorted()) }
+            mutate {
+                $0.myAway = MyAway(userID: userID, ranges: ranges.sorted())
+                $0.unsent.handle(.awayDropped)
+            }
         }
     }
 
@@ -113,6 +117,8 @@ extension SavedState {
     /// days of the next person.
     var ownAway: MyAway { myAway.userID == account?.user.id ? myAway : MyAway(userID: account?.user.id) }
     var myAwayRanges: [AwayRange] { ownAway.ranges }
+    /// What a change of `ownAway` is counted from.
+    var ownAwayCountedFrom: [AwayRange]? { myAway.userID == account?.user.id ? unsent.awayDays : nil }
 
     func awayRanges(of person: PersonKey, me: PersonKey, sample: [String: [AwayRange]] = [:]) -> [AwayRange] {
         if person == me { return myAwayRanges }

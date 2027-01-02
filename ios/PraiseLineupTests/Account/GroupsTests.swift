@@ -682,7 +682,10 @@ final class GroupsTests: XCTestCase {
         let (_, store) = try await twoGroups()
         XCTAssertEqual(store.waitingChangeCount, 0)
         let me = try XCTUnwrap(store.myUserID)
-        store.mutate { $0.myAway = MyAway(userID: me, ranges: [], unsent: true) }
+        store.mutate {
+            $0.myAway = MyAway(userID: me, ranges: [])
+            $0.unsent.handle(.awayCounted(from: []))
+        }
         XCTAssertEqual(store.waitingChangeCount, 1, "away dates changed here and not taken yet")
         let song = Song(id: "s", title: "Mine", artist: "", key: "D", time: "4/4", bpm: 72, chordPro: "[D]Line")
         store.mutate { $0.sync?.record(SongConflict(mine: song, theirs: song, theirsVersion: 2)) }
