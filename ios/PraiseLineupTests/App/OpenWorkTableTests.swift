@@ -48,6 +48,8 @@ final class OpenWorkTableTests: XCTestCase {
         let signInEnds: Outcome
         /// What the page is about, which someone else removes, and what becomes of the work then.
         let subjectIsRemoved: [Subject: Outcome]
+        /// The page offers something else once somebody is signed in, or is not, and it is about no group yet.
+        var followsSignIn = false
         /// Opens the page and does some work on it.
         let open: @MainActor (WholeApp) async throws -> Void
         /// Whether that work is on screen.
@@ -101,11 +103,17 @@ final class OpenWorkTableTests: XCTestCase {
     private func check(_ row: Row, _ expected: Outcome, removed: String = "", _ change: @MainActor (WholeApp) -> Void) async {
         do {
             let app = try WholeApp(launch: row.launch, firstRun: row.firstRun)
+            // A name of its own: the test church is called as the sample church is, so a page that fell back to that one would go unseen.
+            app.store.mutate {
+                $0.account?.church?.name = "Riverside Church"
+                $0.account?.teamName = "Riverside band"
+            }
             do {
                 try await row.open(app)
                 try await app.wait("the work on \(row.name)") { row.work(app) }
                 // Not while a panel or the keyboard is still on its way, or the cell would tell of that moment and not of the page.
                 try await app.rest()
+                let before = app.panelLabels
                 change(app)
                 try? await app.wait("\(expected)") { Self.outcome(of: row, in: app) == expected }
                 try await app.rest()
@@ -113,10 +121,19 @@ final class OpenWorkTableTests: XCTestCase {
                 // Intent: "Once signed out, the Remove someone and Hand over forms do not say 'Nobody else is in the church yet', since the member
                 // list is only gone with the sign-in." The list goes with a lost group too. Every row opens its page in a group with others in it.
                 XCTAssertFalse(app.shows("Nobody else is in"), "\(row.name)\(removed). On screen: \(app.labels)")
+                // Intent: "Once signed out, the Hand over form does not title itself with the sample church New Life Church, and when another
+                // group opens it does not show that other group's title and people." No other sheet does either: all it says anew is why it
+                // cannot be saved.
+                if let before, let after = app.panelLabels, !row.followsSignIn {
+                    let new = after.filter { line in !before.contains(line) && !Self.reasons.contains(where: line.contains) }
+                    XCTAssertEqual(new, [], "\(row.name)\(removed) says this of another group, or of none")
+                }
             } catch { XCTFail("\(row.name): \(error)") }
             try await app.close()
         } catch { XCTFail("\(row.name): \(error)") }
     }
+
+    private static let reasons = ["can't be saved", "Open its group to", "leader can change the order", "idle rounds"]
 
     private static func outcome(of row: Row, in app: WholeApp) -> Outcome {
         if case .left = app.gate.saveQuestion.state { return .asks }
@@ -313,6 +330,7 @@ extension OpenWorkTableTests {
             open: { app in
                 app.nav.send(.opened(.schedule))
                 try await app.open(panel: "AssignSheet")
+                try await app.press("Drums, ")
                 try await app.press("Add a role")
                 try await app.type(typed)
             }),
@@ -377,6 +395,25 @@ extension OpenWorkTableTests {
                 try await app.open(panel: "LookSheet")
                 try await app.press("Heart")
             }, work: { app in app.isPicked("Heart") }),
+        Row(
+            pages: ["LookSheet"], with: "a group's", otherGroupOpens: .stays, groupIsLost: .stays, lastGroupIsLost: .stays, signInEnds: .locks,
+            subjectIsRemoved: [:],
+            open: { app in
+                app.nav.send(.tab(.team))
+                app.nav.send(.groupPage(false))
+                try await app.open(panel: "LookSheet")
+                try await app.press("Heart")
+            }, work: { app in app.isPicked("Heart") }),
+        Row(
+            pages: ["SongbookPickerSheet"], with: "for a group", otherGroupOpens: .stays, groupIsLost: .locks, lastGroupIsLost: .locks, signInEnds: .kept,
+            subjectIsRemoved: [:],
+            open: { app in
+                app.store.addTarget = .group(WholeApp.church)
+                library(app)
+                try await app.open(panel: "AddSongSheet")
+                try await app.arrive { try await app.press("Pick from the Songbook") }
+                try await app.press("Abide with Me, ")
+            }, work: { app in app.shows("Abide with Me, Henry F. Lyte, key E♭, Picked") }),
         Row(
             pages: ["SongbookPickerSheet"], otherGroupOpens: .stays, groupIsLost: .stays, lastGroupIsLost: .stays, signInEnds: .locks, subjectIsRemoved: [:],
             open: { app in
@@ -474,6 +511,7 @@ extension OpenWorkTableTests {
     private static let firstRun = [
         Row(
             pages: ["CreateGroupStep"], otherGroupOpens: .stays, groupIsLost: .stays, lastGroupIsLost: .stays, signInEnds: .stays, subjectIsRemoved: [:],
+            followsSignIn: true,
             open: { app in
                 team(app)
                 try await app.open(panel: "StartGroupSheet")
@@ -482,6 +520,7 @@ extension OpenWorkTableTests {
             }),
         Row(
             pages: ["StartBandStep"], otherGroupOpens: .stays, groupIsLost: .stays, lastGroupIsLost: .stays, signInEnds: .stays, subjectIsRemoved: [:],
+            followsSignIn: true,
             open: { app in
                 team(app)
                 try await app.open(panel: "StartGroupSheet")

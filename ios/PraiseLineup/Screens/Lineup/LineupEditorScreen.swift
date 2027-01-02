@@ -621,12 +621,12 @@ private struct LineupSongSheet: View {
         PLSheetContent(title: saveInTitleRow ? "" : song.title, onClose: onClose, footerInTitleRow: saveInTitleRow) {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 VStack(alignment: .leading, spacing: PLSpace.s3) {
-                    Text(store.words.isBand ? "Key this gig" : "Key this Sunday").plText(.footnote, color: PLColor.textSecondary)
+                    Text(group.words.isBand ? "Key this gig" : "Key this Sunday").plText(.footnote, color: PLColor.textSecondary)
                     PLKeyPicker(value: $key, original: song.key, recording: song.originalKey)
                 }
                 singerKeys
                 VStack(alignment: .leading, spacing: PLSpace.s3) {
-                    Text(store.words.isBand ? "Tempo this gig" : "Tempo this Sunday").plText(.footnote, color: PLColor.textSecondary)
+                    Text(group.words.isBand ? "Tempo this gig" : "Tempo this Sunday").plText(.footnote, color: PLColor.textSecondary)
                     let tempoRow = songsOwnCanMove ? AnyLayout(PLBesideOrUnder(spacing: PLSpace.s4, underSpacing: PLSpace.s3)) : AnyLayout(HStackLayout())
                     tempoRow {
                         PLStepper(
@@ -647,7 +647,7 @@ private struct LineupSongSheet: View {
                     PLSegmentedControl(timeOptions, selection: $time)
                 }
                 PLTextField(
-                    label: store.words.isBand ? "Note for this gig" : "Note for this Sunday", placeholder: "Start soft, build on verse 3.", text: $note,
+                    label: group.words.isBand ? "Note for this gig" : "Note for this Sunday", placeholder: "Start soft, build on verse 3.", text: $note,
                     multiline: true, rows: noteRows)
                 referenceLinks
                 if captionScrolls && !saveInTitleRow { caption }
@@ -724,7 +724,7 @@ private struct LineupSongSheet: View {
     }
 
     private func saveButton(_ group: FormGroup, size: PLButtonSize, full: Bool) -> some View {
-        PLButton(title: store.words.isBand ? "Save for this gig" : "Save for this Sunday", size: size, full: full) {
+        PLButton(title: group.words.isBand ? "Save for this gig" : "Save for this Sunday", size: size, full: full) {
             var lineup = store.lineup(for: date)
             guard let place = place(in: lineup) else { return }
             var saved = lineup.entries[place]

@@ -103,8 +103,8 @@ extension Store {
     /// Whether the person marked the day of `date` away.
     func isAway(_ person: PersonKey, on date: Date) -> Bool { awayRanges(of: person).contains { $0.contains(date) } }
 
-    /// Everyone the leader can put on the date who marked its day away, in the order the rota lists them.
-    func awayPeople(on date: Date) -> [Member] { assignablePeople.filter { isAway($0.key, on: date) } }
+    /// Everyone the leader can put on the date who marked its day away, in the order the rota lists them. A form gives the people it keeps.
+    func awayPeople(on date: Date, among people: [Member]? = nil) -> [Member] { (people ?? assignablePeople).filter { isAway($0.key, on: date) } }
 }
 
 extension SavedState {

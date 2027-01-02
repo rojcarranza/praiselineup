@@ -459,7 +459,7 @@ PraiseLineup reaches an Apple silicon Mac as the unmodified iPad app ("Designed 
 `PraiseLineup/App/MacSmoke.swift`, in Debug builds only, then opens every panel the screens on show present with `plSheet` and `plFullScreenCover`, and the panels inside those.
 The check fails on a fatal error, on a launch that does not finish, and on a `plSheet` or `plFullScreenCover` in the code that no launch opened.
 So a new panel needs a page in `PAGES` that shows it; a panel bound to an item also needs `smokeItems`, the items to open it with; a panel no launch can open goes in `NOT_OPENED` with why.
-`PraiseLineupTests/App/OpenWorkTableTests.swift` opens the panels the same way, to meet each page that holds unsaved work with every group and sign-in change; a new page needs a row in its table, or a reason it holds nothing.
+`PraiseLineupTests/App/OpenWorkTableTests.swift` opens the panels the same way, to meet each page that holds unsaved work with every group and sign-in change, after which a sheet may say nothing new but why it cannot be saved; a new page needs a row in its table, or a reason it holds nothing.
 
 The full run does it before an upload; run it by hand only when changing the check itself or chasing a failed Mac row of the full run.
 It signs with this Mac's Apple Development certificate and a wildcard development profile that lists this Mac, so it reads the login keychain (an agent asks the owner first), and the app's windows show on the screen for some minutes.

@@ -79,14 +79,13 @@ struct LeaveGroupSheet: View {
     @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
 
-    private var name: String { store.churchName }
     private var mustHandOver: Bool { LeaveRule.of(store.account) == .handOverFirst }
     private var isLast: Bool { LeaveRule.of(store.account) == .deletesGroup }
 
     var body: some View { GroupForm(store, onLost: onClose) { form($0) } }
 
     private func form(_ group: FormGroup) -> some View {
-        PLSheetContent(title: String(localized: "Leave \(name)?"), onClose: onClose) {
+        PLSheetContent(title: String(localized: "Leave \(group.name)?"), onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
                 PLListGroup(inset: false) {
                     PLListRow(icon: "music-2", title: "Your own songs stay yours")
@@ -95,7 +94,7 @@ struct LeaveGroupSheet: View {
                     } else {
                         PLListRow(
                             icon: "users",
-                            title: store.words.isBand
+                            title: group.words.isBand
                                 ? String(localized: "Songs you added stay with the band") : String(localized: "Songs you added stay with the church"),
                             subtitle: "They remain its copies.")
                         PLListRow(icon: "calendar", tile: .dawn, title: String(localized: "Its songs, dates and feed leave this \(plDeviceWord)"))
@@ -103,13 +102,13 @@ struct LeaveGroupSheet: View {
                 }
                 if isLast {
                     Text(
-                        store.words.isBand
+                        group.words.isBand
                             ? String(localized: "You are the last person in this band. Leaving deletes it for good.")
                             : String(localized: "You are the last person in this church. Leaving deletes it for good.")
                     ).plText(.subhead, color: PLColor.textSecondary)
                 } else if mustHandOver {
                     Text(
-                        store.words.isBand
+                        group.words.isBand
                             ? String(localized: "You are the band's only admin. Hand it to another member first, from Settings, then leave.")
                             : String(localized: "You are the church's only admin. Hand it to another member first, from Settings, then leave.")
                     ).plText(.subhead, color: PLColor.textSecondary)

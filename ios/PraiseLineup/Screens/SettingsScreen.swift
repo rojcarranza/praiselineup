@@ -422,32 +422,31 @@ private struct HandOverSheet: View {
     let done: () -> Void
     @Drafted("picked") private var picked: MemberDTO? = nil
 
-    private var others: [MemberDTO] { (store.account?.members ?? []).filter { $0.userID != store.account?.user.id } }
-
     var body: some View { GroupForm(store) { form($0) } }
 
     private func form(_ group: FormGroup) -> some View {
-        PLSheetContent(title: String(localized: "Hand over \(store.churchName)"), onClose: done) {
+        let others = group.others(in: store)
+        return PLSheetContent(title: String(localized: "Hand over \(group.name)"), onClose: done) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
                 if others.isEmpty {
                     // The member list goes with the group, as when the sign-in ends: an empty one then says nothing about who is in it.
                     if group.isOpen(in: store) {
                         Text(
-                            verbatim: store.words.isBand
+                            verbatim: group.words.isBand
                                 ? String(localized: "Nobody else is in the band yet. Invite someone from Groups, then hand it over.")
                                 : String(localized: "Nobody else is in the church yet. Invite someone from Groups, then hand it over.")
                         ).plText(.callout, color: PLColor.textSecondary)
                     }
                 } else {
                     Text(
-                        verbatim: store.words.isBand
+                        verbatim: group.words.isBand
                             ? String(localized: "They become the band's leader. You stay a leader.")
                             : String(localized: "They become the church admin. You stay a leader.")
                     ).plText(.callout, color: PLColor.textSecondary)
                     PLListGroup(inset: false) {
                         ForEach(others, id: \.userID) { member in
                             PLListRow(
-                                title: member.displayName, subtitle: plRoleText(member.role.detail(in: store.kind, part: member.part)),
+                                title: member.displayName, subtitle: plRoleText(member.role.detail(in: group.words.kind, part: member.part)),
                                 accessory: picked == member ? .check : .none, action: { picked = member })
                         }
                     }
@@ -465,7 +464,7 @@ private struct HandOverSheet: View {
     }
 }
 
-/// Rename the open group (PLS-47), for its church admin: the name is filled in, and everyone in the group reads the new one.
+/// Rename a group (PLS-47), for its church admin: the name is filled in, and everyone in the group reads the new one.
 private struct RenameGroupSheet: View {
     @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
@@ -477,11 +476,11 @@ private struct RenameGroupSheet: View {
     var body: some View { GroupForm(store) { form($0) } }
 
     private func form(_ group: FormGroup) -> some View {
-        PLSheetContent(title: store.words.isBand ? String(localized: "Rename the band") : String(localized: "Rename the church"), onClose: done) {
+        PLSheetContent(title: group.words.isBand ? String(localized: "Rename the band") : String(localized: "Rename the church"), onClose: done) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
                 PLTextField(
-                    label: store.words.isBand ? String(localized: "Band name") : String(localized: "Church name"), placeholder: store.churchName, text: $name,
-                    helper: store.words.isBand
+                    label: group.words.isBand ? String(localized: "Band name") : String(localized: "Church name"), placeholder: group.name, text: $name,
+                    helper: group.words.isBand
                         ? String(localized: "Everyone in the band sees the new name.") : String(localized: "Everyone in the church sees the new name.")
                 )
                 .autocorrectionDisabled().submitLabel(.done).accessibilityIdentifier("group-name")
@@ -491,45 +490,44 @@ private struct RenameGroupSheet: View {
             PLButton(title: "Save name", size: .lg, full: true) {
                 Task { if await group.ask(in: store, { await account.renameGroup(to: trimmed) }) { done() } }
             }
-            .disabled(trimmed.isEmpty || trimmed == store.churchName || account.busy)
+            .disabled(trimmed.isEmpty || trimmed == group.name || account.busy)
             .accessibilityIdentifier("save-group-name")
         }
         .onAppear {
-            _name.open(store.churchName)
+            _name.open(group.name)
             account.failure = nil
         }
     }
 }
 
-/// Remove someone from the open group (PLS-47), for its church admin: pick a person, then remove them.
+/// Remove someone from a group (PLS-47), for its church admin: pick a person, then remove them.
 private struct RemoveMemberSheet: View {
     @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
     let done: () -> Void
     @Drafted("picked") private var picked: MemberDTO? = nil
 
-    private var others: [MemberDTO] { (store.account?.members ?? []).filter { $0.userID != store.account?.user.id } }
-
     var body: some View { GroupForm(store) { form($0) } }
 
     private func form(_ group: FormGroup) -> some View {
-        PLSheetContent(title: "Remove someone", onClose: done) {
+        let others = group.others(in: store)
+        return PLSheetContent(title: "Remove someone", onClose: done) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
                 if others.isEmpty {
                     // As in `HandOverSheet`: only the open group's list says who is in it.
                     if group.isOpen(in: store) {
                         Text(
-                            verbatim: store.words.isBand
+                            verbatim: group.words.isBand
                                 ? String(localized: "Nobody else is in the band yet.") : String(localized: "Nobody else is in the church yet.")
                         ).plText(.callout, color: PLColor.textSecondary)
                     }
                 } else {
-                    Text("They leave \(store.churchName), and its songs, dates and feed leave their phone. They can join again with a new code.")
+                    Text("They leave \(group.name), and its songs, dates and feed leave their phone. They can join again with a new code.")
                         .plText(.callout, color: PLColor.textSecondary)
                     PLListGroup(inset: false) {
                         ForEach(others, id: \.userID) { member in
                             PLListRow(
-                                title: member.displayName, subtitle: plRoleText(member.role.detail(in: store.kind, part: member.part)),
+                                title: member.displayName, subtitle: plRoleText(member.role.detail(in: group.words.kind, part: member.part)),
                                 accessory: picked == member ? .check : .none, action: { picked = member })
                         }
                     }

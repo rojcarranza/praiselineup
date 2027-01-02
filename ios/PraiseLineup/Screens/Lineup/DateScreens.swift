@@ -58,10 +58,9 @@ struct DateFormSheet: View {
     }
 
     /// The form's kind as the group's dates take it: a church's date is always a service.
-    private var shownKind: DateKind { kind.resolved(in: store.kind) }
-    private var kinds: [DateKind] { DateKind.allowed(in: store.kind) }
+    private func shownKind(in group: FormGroup) -> DateKind { kind.resolved(in: group.words.kind) }
 
-    private var title: String {
+    private func title(_ shownKind: DateKind) -> String {
         if editing == nil { return String(localized: "New date") }
         return switch shownKind {
         case .service: String(localized: "Edit service")
@@ -69,7 +68,7 @@ struct DateFormSheet: View {
         case .rehearsal: String(localized: "Edit rehearsal")
         }
     }
-    private var sets: [GigSet] {
+    private func sets(_ shownKind: DateKind) -> [GigSet] {
         !shownKind.takesSets || (shownKind == .rehearsal && minutes.isEmpty)
             ? []
             : minutes.enumerated().map { i, m in
@@ -80,7 +79,9 @@ struct DateFormSheet: View {
     var body: some View { GroupForm(store, removed: editing.flatMap { store.dateLock($0.id) }) { form($0) } }
 
     private func form(_ group: FormGroup) -> some View {
-        PLSheetContent(title: title, onClose: onClose) {
+        let kinds = DateKind.allowed(in: group.words.kind)
+        let shownKind = shownKind(in: group)
+        return PLSheetContent(title: title(shownKind), onClose: onClose) {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 if kinds.count > 1 {
                     PLSegmentedControl(
@@ -142,13 +143,15 @@ struct DateFormSheet: View {
 
     private func save(to group: FormGroup) {
         let at = start
+        let kind = shownKind(in: group)
+        let sets = sets(kind)
         if let editing {
             group.save(in: store) {
-                store.updateDate(editing.id, kind: shownKind, date: at, place: place, sets: sets)
+                store.updateDate(editing.id, kind: kind, date: at, place: place, sets: sets)
                 if assignments != editing.assignments { store.assign(assignments, to: editing.id) }
                 onClose()
             }
-        } else if let service = group.save(in: store, { store.planDate(kind: shownKind, date: at, place: place, sets: sets, assignments: assignments) }) {
+        } else if let service = group.save(in: store, { store.planDate(kind: kind, date: at, place: place, sets: sets, assignments: assignments) }) {
             onClose()
             onPlanned?(service)
         }
@@ -410,7 +413,7 @@ struct PartsListSheet: View {
                 }
                 if !readOnly {
                     PLBesideOrUnder(spacing: PLSpace.s4, underSpacing: PLSpace.s3) {
-                        PLTextField(placeholder: store.words.isBand ? "Add a role, such as Sax" : "Add a role, such as Devotion", text: $newPart)
+                        PLTextField(placeholder: group.words.isBand ? "Add a role, such as Sax" : "Add a role, such as Devotion", text: $newPart)
                         PLButton(title: "Add", variant: .tinted, size: .sm, icon: "plus", action: add).disabled(!canAdd)
                     }
                 }

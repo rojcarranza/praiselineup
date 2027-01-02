@@ -293,7 +293,7 @@ They are in memory only, so they do not outlive the app's process.
 - Inside either, `@Drafted` keeps a value in the draft and says it is unsaved while it differs from what the page opened with.
 - `Drafts.follow` ties them to the store and the account, and asks about the songs' drafts once the server ends the sign-in (`SaveQuestion`).
 
-`OpenWorkTableTests` meets every page that holds unsaved work with every group and sign-in change.
+`OpenWorkTableTests` meets every page that holds unsaved work with every group and sign-in change, and checks that no sheet then names or lists another group's people.
 
 ## The song page's views
 

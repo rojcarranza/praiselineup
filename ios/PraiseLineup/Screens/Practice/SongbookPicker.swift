@@ -40,21 +40,34 @@ struct NoSongsCard: View {
 /// ticks are their picks: songs picked earlier open ticked, and unticking one takes it out of their lists. For a group a leader adds to,
 /// each ticked song becomes the group's own song, and a song the library already holds reads In the library.
 struct SongbookPickerSheet: View {
-    var group: UUID?
+    /// Kept from when the sheet opened: Add song's own choice of group moves to another one once a group is lost.
+    @State private var group: UUID?
     var onClose: () -> Void
     /// Called instead of `onClose` once the ticks are saved, for a picker opened over another sheet that closes with it.
     var onSaved: (() -> Void)?
     @Environment(Store.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.plSheetLock) private var outerLock
     @State private var query = ""
     @Drafted("ticked") private var ticked: Set<String> = []
     @State private var opened = false
+    /// What the group was called when the sheet opened, for when this person is not in it any more.
+    @State private var nameAtOpen: String?
     /// The Songbook A to Z, read once when the sheet opens: it does not change while the sheet is open, and sorting it on each redraw
     /// would cost every letter typed.
     @State private var songbook: [Song] = []
 
+    init(group: UUID? = nil, onClose: @escaping () -> Void, onSaved: (() -> Void)? = nil) {
+        _group = State(initialValue: group)
+        self.onClose = onClose
+        self.onSaved = onSaved
+    }
+
     private var groupInfo: GroupInfo? { group.flatMap { id in store.groups.first { $0.church.id == id } } }
-    private var groupName: String { groupInfo?.church.name ?? store.churchName }
+    private var groupName: String { groupInfo?.church.name ?? nameAtOpen ?? store.churchName }
+
+    /// The songs go to this group, open or not, so they cannot once the person is not in it.
+    private var lock: String? { outerLock ?? (group != nil && groupInfo == nil ? FormGroup.lost(groupName) : nil) }
 
     private var earlier: Set<String> { group == nil ? Set(store.songbookPicks) : [] }
     private var added: Int { ticked.subtracting(earlier).count }
@@ -89,9 +102,11 @@ struct SongbookPickerSheet: View {
                 .disabled(added == 0 && removed == 0)
                 .accessibilityIdentifier("songbook-picker-add")
         }
+        .environment(\.plSheetLock, lock)
         .onAppear {
             guard !opened else { return }
             opened = true
+            nameAtOpen = groupName
             songbook = store.songbookSongs
             _ticked.open(earlier)
         }

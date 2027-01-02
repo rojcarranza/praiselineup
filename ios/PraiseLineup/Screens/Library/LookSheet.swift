@@ -35,6 +35,14 @@ extension Store {
         }
     }
 
+    /// What the group or library is called; nil once this person is not in the group.
+    func name(of target: LookTarget) -> String? {
+        switch target {
+        case .group(let id): groups.first { $0.id == id }?.church.name
+        case .library: libraryEntries.first { $0.lookTarget == target }?.name
+        }
+    }
+
     /// The names of the other libraries that wear this colour, in the order Library lists them.
     func names(wearing color: LookColor, besides target: LookTarget) -> [String] {
         libraryEntries.filter { $0.lookTarget != target && sheetLook(of: $0.lookTarget).color == color }.map(\.name)
@@ -68,11 +76,14 @@ struct LookSheet: View {
     @Environment(AccountModel.self) private var account
     @Drafted private var draft: GroupLook
     @State private var pickingColor = false
+    /// What the group or library was called when the sheet opened, for when it is gone from the store.
+    @State private var nameAtOpen: String
 
     init(target: LookTarget, store: Store, onClose: @escaping () -> Void) {
         self.target = target
         self.onClose = onClose
         _draft = Drafted(wrappedValue: store.sheetLook(of: target), "look")
+        _nameAtOpen = State(initialValue: store.name(of: target) ?? "")
     }
 
     private let columns = [GridItem(.adaptive(minimum: 48), spacing: PLSpace.s4)]
@@ -81,12 +92,7 @@ struct LookSheet: View {
     /// The draft is the library's original look, which is kept as no look at all.
     private var isOriginal: Bool { library.map { draft == $0.originalLook } ?? false }
 
-    private var name: String {
-        switch target {
-        case .group(let id): store.groups.first { $0.id == id }?.church.name ?? store.churchName
-        case .library: store.libraryEntries.first { $0.lookTarget == target }?.name ?? ""
-        }
-    }
+    private var name: String { store.name(of: target) ?? nameAtOpen }
 
     var body: some View {
         PLSheetContent(title: "Icon and color", onClose: onClose) {
