@@ -881,6 +881,7 @@ Only the account and sync code call `APIClient`.
     `ChartPlanPageHeightTests` draws every page the fit plans, on 2x and 3x screens at all 12 text sizes, and finds it as tall as the plan says; a Debug build logs a column drawn at another height (category `chart-plan`).
 7. **Text size:** A− and A+ step the size and turn Fit off for that song; both are stored in the member's song preferences.
 8. **Appearance:** Automatic, Light or Dark through `preferredColorScheme`, stored on the device, with a separate choice for stage mode (`PLStageAppearance`: Same as app, the default, Dark or Light; key `stageLook`, so an earlier saved Dark or Light is not carried over).
+   Welcome is dark whatever the choice, so a message that comes over it is drawn dark: the app's root turns the window dark first and holds the message until then (`MessageLook`), since iOS gives a message the window's look as it opens.
    Same as app on Automatic sets no scheme of its own, so stage mode follows iOS live; it uses the chosen light theme.
    Light mode also takes one of the light themes (`DesignTokens.lightThemes`, picked in Settings; `design-system/README.md` "Light themes").
    The theme also sets the app icon (`--theme-icon` in `themes.css`, `PLLightThemeToken.appIcon`): `AppIcon` is the main icon, the others are alternate icons set through `setAlternateIconName` when a theme is picked.

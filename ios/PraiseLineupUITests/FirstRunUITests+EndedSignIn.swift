@@ -23,10 +23,16 @@ extension FirstRunUITests {
     }
 
     func testTypedTextIsAskedAboutWhenTheServerEndsTheSignIn() throws {
+        looksLight()
         let (app, leader, church) = try openLeadersSong()
         typeInTheText("Zz", app)
 
         try endTheAppsSignIn(app)
+        XCTAssertTrue(app.buttons["I already have an account"].appears(within: 40), "the app goes back to Welcome")
+        XCTAssertTrue(question(app).appears(within: 40), "the app asks about the change")
+        try expectButtonsRead(["Save"], on: question(app), in: app)
+        // iOS's own red, which an app cannot change, reads at 3.4:1 in the dark look and at 2.8:1 on a light page. 3:1 is what WCAG asks of a control.
+        try expectButtonsRead(["Discard changes"], at: 3, on: question(app), in: app)
         saveOverWelcomeAndSignInAgain(app, shot: "ended-text")
         XCTAssertTrue(chart(of: church, leader).contains("Zz"), "the server has the typed words")
         XCTAssertEqual(api("DELETE", "me", token: leader.token).0, 204)
@@ -121,9 +127,10 @@ extension FirstRunUITests {
 
     /// The same on first run, whose Delete this account asks from a page that the refusal replaces with Welcome.
     func testADeletionRefusedOnFirstRunAsTheSignInEndedSaysTheAccountIsStillThere() throws {
+        looksLight()
         let id = "ui-stuck-\(UUID().uuidString.prefix(8))"
         let person = signInThroughAPI(id, name: "Gerrit Stuck")
-        let app = launch(id, name: "Gerrit Stuck")
+        let app = launch(id, name: "Gerrit Stuck", extra: ["-appearance", "Light"])
         app.buttons["welcome-sign-in"].tap()
         app.chooseSignIn()
         let delete = app.buttons["first-run-delete"]
@@ -136,8 +143,16 @@ extension FirstRunUITests {
         let refusal = app.alerts["Could not delete your account"]
         XCTAssertTrue(refusal.appears(within: 20), "the app says that the account was not deleted")
         shoot(app, "ended-delete-refused-first-run")
+        try expectButtonsRead(["OK"], on: refusal, in: app)
         refusal.buttons["OK"].tap()
         XCTAssertTrue(app.buttons["welcome-sign-in"].appears(within: 10), "Welcome offers the sign-in again")
+        app.buttons["welcome-sign-in"].tap()
+        let apple = app.buttons["sign-in-apple"]
+        XCTAssertTrue(apple.appears(within: 5), "the sign-in sheet opens")
+        shoot(app, "ended-delete-refused-first-run-sheet")
+        let fill = try ScreenColors(XCUIScreen.main.screenshot(), of: app)
+            .color(at: CGPoint(x: apple.frame.minX + apple.frame.width / 8, y: apple.frame.midY))
+        XCTAssertLessThan(fill.max() ?? 255, 30, "the sheet has the Light look again: its Sign in with Apple is black, not \(fill)")
         XCTAssertEqual(api("DELETE", "me", token: person.token).0, 204, "the account was still on the server")
     }
 
@@ -161,9 +176,53 @@ extension FirstRunUITests {
         XCTAssertEqual(api("DELETE", "me", token: person.token).0, 204)
     }
 
+    /// The same for someone who began by signing in, whose Settings gives way to Welcome.
+    func testALinkRefusedAsTheSignInEndedReadsOverWelcome() throws {
+        looksLight()
+        let id = "ui-link-\(UUID().uuidString.prefix(8))"
+        let leader = signInThroughAPI(id, name: "Anna Visser")
+        _ = makeChurch(for: leader)
+        let app = launch(id, name: "Anna Visser", extra: ["-plRoute", "settings", "-appearance", "Light"])
+        app.buttons["welcome-sign-in"].tap()
+        app.chooseSignIn()
+        XCTAssertTrue(app.buttons["rename-group"].appears(within: 20), "signed in, Settings shows the leader's church")
+        let link = app.buttons["link-google"]
+        app.reveal(link)
+        try endTheAppsSession()
+        link.tap()
+        let refusal = app.alerts["Could not link the sign-in"]
+        XCTAssertTrue(refusal.appears(within: 20), "the app says that the sign-in was not linked")
+        shoot(app, "ended-link-refused-over-welcome")
+        try expectButtonsRead(["OK"], on: refusal, in: app)
+        refusal.buttons["OK"].tap()
+        XCTAssertTrue(app.buttons["welcome-sign-in"].appears(within: 10), "Welcome offers the sign-in again")
+        XCTAssertEqual(api("DELETE", "me", token: leader.token).0, 204)
+    }
+
     private var makesANewSong: String { "The song you opened is no longer in the library. Saving makes a new song." }
 
     // MARK: Steps
+
+    /// Puts the device in light appearance for this test, which is what the app follows with Appearance on Automatic.
+    private func looksLight() {
+        let device = XCUIDevice.shared
+        let before = device.appearance
+        addTeardownBlock { device.appearance = before }
+        device.appearance = .light
+    }
+
+    /// Intent: "In the Light look, the buttons of every iOS message over the dark Welcome page are readable." Readable is 4.5:1, which WCAG asks
+    /// of body text. Looks again for up to three seconds, since a message fades in.
+    private func expectButtonsRead(_ names: [String], at least: Double = 4.5, on message: XCUIElement, in app: XCUIApplication) throws {
+        for name in names {
+            let frame = message.buttons[name].frame
+            let deadline = Date().addingTimeInterval(3)
+            var ratio = 0.0
+            repeat { ratio = try ScreenColors(XCUIScreen.main.screenshot(), of: app).wordContrast(in: frame) } while ratio < least && Date() < deadline
+            print("contrast of \(name): \(ratio)")
+            XCTAssertGreaterThanOrEqual(ratio, least, "\(name) reads at \(String(format: "%.2f", ratio)):1 on its button")
+        }
+    }
 
     private func question(_ app: XCUIApplication) -> XCUIElement { app.alerts["Save your changes?"] }
 

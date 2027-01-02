@@ -62,6 +62,8 @@ struct RootView: View {
     @State private var launchedStage = false
     /// Set when a request for stage mode found nothing to play; the alert tells the person why nothing opened.
     @State private var nothingToPlay = false
+    /// The look of the messages that outlive their page, which can come over Welcome.
+    @State private var messageLook = MessageLook()
     /// First run: which page is up and the way out of it. A Just me player who starts or joins a group opens it again from inside the app.
     @State private var firstRun: FirstRunFlow
     /// What the screens below call to start stage mode, open first run or show a tab. They are the same values on every redraw of this view:
@@ -85,6 +87,9 @@ struct RootView: View {
         _carry = State(initialValue: PLPresentationCarry.Layer { AnyView($0.environment(imports).environment(\.formHost, nil)) })
     }
 
+    private var showsFirstRun: Bool { store.identity == nil || firstRun.isOpen }
+    /// A set plays or a form is up, which a message never comes over.
+    private var isCovered: Bool { run.isPlaying || forms.form != nil }
     private var layout: Shell { sizeClass == .compact ? .phone : .pad }
     private var section: AppSection { nav.section(on: layout) }
     private func show(_ section: AppSection) { nav.send(layout == .phone ? .tab(section) : .section(section)) }
@@ -105,7 +110,7 @@ struct RootView: View {
     private var shell: some View {
         let startStage = { self.startStage(on: nil) }
         return Group {
-            if store.identity == nil || firstRun.isOpen {
+            if showsFirstRun {
                 // First run: Welcome, then Just me, or sign in to join or create a church.
                 WelcomeScreen(page: firstRun.page, send: send)
             } else if layout == .phone {
@@ -178,9 +183,14 @@ struct RootView: View {
             // Never over a running set or a form that is up: it waits until that closes.
             .saveQuestionAlerts(
                 leaveGate.saveQuestion,
-                waits: { run.isPlaying || forms.form != nil || account.deleteFailure != nil || account.linkFailure != nil }
+                waits: { isCovered || account.hasFailure || (leaveGate.saveQuestion.leftMessage != nil && !messageLook.isReady) }
             )
-            .accountFailures(account, waits: { run.isPlaying || forms.form != nil })
+            .accountFailures(account, waits: { isCovered || !messageLook.isReady })
+            .modifier(
+                AppLook(
+                    look: messageLook, isAsked: { !isCovered && (account.hasFailure || leaveGate.saveQuestion.leftMessage != nil) },
+                    onWelcome: { showsFirstRun && (firstRun.page == .welcome || firstRun.page == .closed) })
+            )
             .plForms(from: forms)
             .environment(\.startStage, actions.startStage)
             .environment(\.openFirstRun, actions.openFirstRun)

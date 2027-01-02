@@ -27,6 +27,18 @@ struct ScreenColors {
         return [Int(pixels[i]), Int(pixels[i + 1]), Int(pixels[i + 2])]
     }
 
+    /// The contrast of a button's words on its fill. Read in the middle half of `button`, clear of its rounded ends and its rim: the fill is the
+    /// colour most of it shows, and the words are the pixel there that differs most from it.
+    func wordContrast(in button: CGRect) -> Double {
+        let middle = button.insetBy(dx: button.width / 4, dy: button.height / 4)
+        var counts: [[Int]: Int] = [:]
+        for y in stride(from: middle.minY, to: middle.maxY, by: 1 / scale) {
+            for x in stride(from: middle.minX, to: middle.maxX, by: 1 / scale) { counts[color(at: CGPoint(x: x, y: y)), default: 0] += 1 }
+        }
+        guard let fill = counts.max(by: { $0.value < $1.value })?.key else { return 1 }
+        return counts.keys.map { RowTileReading.contrast($0, fill) }.max() ?? 1
+    }
+
     /// Within 4 of each other on every channel. The tint and the card's white differ by 35 on blue, the tint and the page by 16.
     static func alike(_ a: [Int], _ b: [Int]) -> Bool { zip(a, b).allSatisfy { abs($0 - $1) <= 4 } }
 
