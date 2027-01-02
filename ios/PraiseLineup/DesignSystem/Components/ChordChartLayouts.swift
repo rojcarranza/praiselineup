@@ -427,6 +427,10 @@ struct ChartLinePlan: Equatable {
         var chordWraps = false
         /// Where the hyphen standing in the gap before this piece, or after its syllable, goes.
         var hyphen: CGRect?
+        /// Where each word of the piece starts across its frame, for the ink drawn by the word. None for a piece with nothing to draw.
+        var wordStarts: [CGFloat] = [0]
+        /// How wide the piece's chord is, with the gap after it: it can reach over more words than its own. 0 without one.
+        var chordWidth: CGFloat = 0
     }
 
     var kind: Kind

@@ -53,7 +53,7 @@ public struct ChartLineModel: Hashable, Sendable {
         for (index, segment) in segments.enumerated() {
             var chord = showingChords ? segment.chord : nil
             var mark = showingChords ? segment.mark : nil
-            for word in Self.words(of: segment.text) {
+            for (number, word) in Self.words(of: segment.text).enumerated() {
                 if chord == nil, showingChords, let own = added[offset] {
                     chord = own
                     mark = .added
@@ -62,7 +62,8 @@ public struct ChartLineModel: Hashable, Sendable {
                     let afterSpace = pieces.last.map { $0.text.last?.isWhitespace == true } ?? true
                     pieces.append(
                         ChartLinePiece(
-                            chord: chord, text: word, startsWord: afterSpace || word.first?.isWhitespace == true, segment: index, offset: offset, mark: mark))
+                            chord: chord, text: word, startsWord: afterSpace || word.first?.isWhitespace == true, segment: index, word: number,
+                            offset: offset, mark: mark))
                 }
                 chord = nil
                 mark = nil
@@ -190,16 +191,19 @@ public struct ChartLinePiece: Hashable, Sendable {
     public var startsWord: Bool
     /// The segment of the line this piece is cut from, which ink on the chart attaches to.
     public var segment = 0
+    /// Which word of that segment it is, counted from 0.
+    public var word = 0
     /// Where the piece starts in the line's words, counted in characters.
     public var offset = 0
     /// This person's mark on the piece's chord, if any.
     public var mark: ChordMarkKind?
 
-    public init(chord: String?, text: String, startsWord: Bool, segment: Int = 0, offset: Int = 0, mark: ChordMarkKind? = nil) {
+    public init(chord: String?, text: String, startsWord: Bool, segment: Int = 0, word: Int = 0, offset: Int = 0, mark: ChordMarkKind? = nil) {
         self.chord = chord
         self.text = text
         self.startsWord = startsWord
         self.segment = segment
+        self.word = word
         self.offset = offset
         self.mark = mark
     }

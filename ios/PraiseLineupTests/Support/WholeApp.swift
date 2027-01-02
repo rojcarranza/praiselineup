@@ -237,7 +237,17 @@ final class WholeApp {
         // A sheet that a press swaps for another while it is still sliding in takes the other with it.
         try await rest()
         let pressed = elements.reversed().contains { $0.accessibilityLabel?.hasPrefix(label) == true && $0.accessibilityActivate() }
-        XCTAssertTrue(pressed, "\(label) cannot be pressed")
+        XCTAssertTrue(pressed || tapInAlert(label), "\(label) cannot be pressed")
+    }
+    /// An alert's buttons take no press through accessibility on iOS 27.0, where VoiceOver taps them instead, which a test inside the app
+    /// cannot do. So the alert in front is told that its button was tapped, by UIKit's own name for that.
+    private func tapInAlert(_ label: String) -> Bool {
+        let tapped = Selector(("_dismissWithAction:"))
+        guard let alert = panelsUp.last as? UIAlertController, alert.responds(to: tapped),
+            let action = alert.actions.first(where: { $0.title?.hasPrefix(label) == true })
+        else { return false }
+        alert.perform(tapped, with: action)
+        return true
     }
 
     /// Does what VoiceOver offers for the element beside its press, such as Move down on a row.

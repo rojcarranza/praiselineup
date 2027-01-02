@@ -3,8 +3,8 @@ import Foundation
 import os
 
 // Ink drawn on a song's chart (PLS-107 piece 1). The chart is not a fixed page: it is fitted again whenever the key, capo, text size,
-// columns or screen change. So a stroke is not kept where it was drawn, but at the chord-and-syllable piece nearest to it, with its
-// offset from that piece in text sizes. Each re-fit puts the ink back beside the same word.
+// columns or screen change. So a stroke is not kept where it was drawn, but at the word it was drawn by, with its offset from the
+// chord-and-syllable piece that holds the word, in text sizes. Each re-fit puts the ink back beside the same word.
 // Piece 2 (PLS-110): on a group's song the ink goes to the server as a song note, one note a layer, so it follows the person to their
 // other devices; a leader can share a layer with the team on a lineup song, and teammates see it under their own ink, read-only.
 
@@ -12,10 +12,33 @@ import os
 public struct InkGroup: Codable, Hashable, Sendable {
     public var anchor: InkAnchor
     public var drawing: Data
+    /// The word of the piece the strokes were drawn by. nil for ink on a piece with no words, and for ink an app from before this drew;
+    /// such an app shows every drawing by its piece alone.
+    public var word: InkWord?
 
-    public init(anchor: InkAnchor, drawing: Data) {
+    public init(anchor: InkAnchor, drawing: Data, word: InkWord? = nil) {
         self.anchor = anchor
         self.drawing = drawing
+        self.word = word
+    }
+}
+
+/// The word a group of strokes follows, and how it stood when they were drawn. A piece holds every word up to the next chord, and another
+/// layout can put those words on another row than their chord, so the piece alone does not say where its words are.
+public struct InkWord: Codable, Hashable, Sendable {
+    /// Which word of the anchor's piece it is, counted from 0 (`ChartLinePiece.word`).
+    public var index: Int
+    /// Where the word's bottom left corner was, measured as the drawing is: in text sizes from the anchor's top left corner.
+    public var x: Double
+    public var y: Double
+    /// How large the word's letters were, in text sizes: 1 unless the iPhone's own text size makes every text larger or smaller.
+    public var letters: Double
+
+    public init(index: Int, x: Double, y: Double, letters: Double) {
+        self.index = index
+        self.x = x
+        self.y = y
+        self.letters = letters
     }
 }
 
@@ -138,6 +161,44 @@ extension InkLayer.InkNote {
 
 public typealias InkFrames = [InkAnchor: CGRect]
 
+/// What a stroke belongs to: a word of a piece, or with no word the piece itself.
+public struct InkPlace: Hashable, Sendable {
+    public var anchor: InkAnchor
+    public var word: Int?
+
+    public init(anchor: InkAnchor, word: Int? = nil) {
+        self.anchor = anchor
+        self.word = word
+    }
+
+    /// The order the places of a chart stand in.
+    public var order: (Int, Int, Int, Int) { (anchor.section, anchor.line, anchor.segment, word ?? 0) }
+}
+
+/// Every word on the page.
+public struct InkWords: Hashable, Sendable {
+    public struct Frame: Hashable, Sendable {
+        /// The word and the chord row over it, if its row has one. The words of a row stand on one line, the bottom edge of this.
+        public var room: CGRect
+        /// How wide the chord over the word is, which may reach over the words after it; 0 without one.
+        public var chordWidth: CGFloat
+
+        public init(room: CGRect, chordWidth: CGFloat = 0) {
+            self.room = room
+            self.chordWidth = chordWidth
+        }
+    }
+
+    public var frames: [InkPlace: Frame]
+    /// The size the words' letters are drawn at, in points.
+    public var letters: CGFloat
+
+    public init(frames: [InkPlace: Frame] = [:], letters: CGFloat = 0) {
+        self.frames = frames
+        self.letters = letters
+    }
+}
+
 public enum InkMath: Sendable {
     /// The anchor whose piece is nearest to `point`; a piece the point is inside counts as no distance, and the nearest centre breaks a tie.
     public static func nearest(to point: CGPoint, in frames: InkFrames) -> InkAnchor? {
@@ -152,7 +213,39 @@ public enum InkMath: Sendable {
         }?.key
     }
 
-    private static func distance(_ p: CGPoint, _ r: CGRect) -> CGFloat {
+    /// What each stroke of a drawing belongs to, from the box round each, in the order they were drawn.
+    ///
+    /// A stroke whose middle is on a word, on a chord or in the gap under a word goes to that word, whatever else is near, so a line drawn
+    /// under a word stays under it. Any other stroke near one drawn before it follows that one, so a chord or a note written by hand over the
+    /// words or in the margin stays in one piece. A line of the chart with no words takes its strokes whole, by its piece.
+    public static func places(of strokes: [CGRect], frames: InkFrames, words: InkWords) -> [InkPlace?] {
+        let middles = strokes.map { CGPoint(x: $0.midX, y: $0.midY) }
+        guard !words.frames.isEmpty else { return middles.map { nearest(to: $0, in: frames).map { InkPlace(anchor: $0) } } }
+        let lines = Set(words.frames.keys.map { $0.anchor.segment(0) })
+        let spots =
+            words.frames.map { InkSpot(place: $0.key, word: $0.value, letters: words.letters) }
+            + frames.filter { !lines.contains($0.key.segment(0)) }.map { InkSpot(place: InkPlace(anchor: $0.key), piece: $0.value, letters: words.letters) }
+        let found = middles.map { middle in spots.min { $0.isNearer(to: middle, than: $1) } }
+        var places = found.map { $0?.place }
+        let reach = -0.4 * words.letters
+        for (i, spot) in found.enumerated() where spot?.isBeside(middles[i]) == true {
+            let near = strokes[i].insetBy(dx: reach, dy: reach)
+            if let before = (0..<i).last(where: { near.intersects(strokes[$0]) && found[$0]?.isOnWord(middles[$0]) == false }) { places[i] = places[before] }
+        }
+        return places
+    }
+
+    /// Where a group's drawing goes on this page, its top left corner and the points a text size of it takes; nil when it is on another page.
+    public static func placement(of group: InkGroup, frames: InkFrames, words: InkWords, unit: CGFloat) -> (origin: CGPoint, unit: CGFloat)? {
+        guard let piece = frame(of: group.anchor, in: frames) else { return nil }
+        guard let word = group.word, word.letters > 0, let now = words.frames[InkPlace(anchor: group.anchor, word: word.index)] else {
+            return (piece.origin, unit)
+        }
+        let unit = words.letters / word.letters
+        return (CGPoint(x: now.room.minX - word.x * unit, y: now.room.maxY - word.y * unit), unit)
+    }
+
+    fileprivate static func distance(_ p: CGPoint, _ r: CGRect) -> CGFloat {
         hypot(max(r.minX - p.x, 0, p.x - r.maxX), max(r.minY - p.y, 0, p.y - r.maxY))
     }
 
@@ -173,6 +266,53 @@ public enum InkMath: Sendable {
     public static func merge(_ old: [InkGroup], drawn: [InkGroup], frames: InkFrames) -> [InkGroup] {
         old.filter { frame(of: $0.anchor, in: frames) == nil } + drawn
     }
+}
+
+/// What a stroke can belong to on this page, and the room round it that is its own.
+private struct InkSpot {
+    /// The chart's letters stand in lines 1.2 times their size tall, with a quarter of it free over the capitals and under the baseline. A word's
+    /// room is so read a quarter lower than its line: from its own capitals down to those of the row below, as a line under a word is its own.
+    private static let line: CGFloat = 1.2
+    private static let free: CGFloat = 0.25
+
+    let place: InkPlace
+    /// The word with the chord row over it, or a whole piece with no words.
+    private let room: CGRect
+    /// The chord over the word, and the word with the gap under it. A piece with no words has neither.
+    private let chord: CGRect?
+    private let word: CGRect?
+
+    init(place: InkPlace, word: InkWords.Frame, letters: CGFloat) {
+        self.place = place
+        let free = Self.free * letters
+        let capitals = word.room.maxY - Self.line * letters + free
+        room = word.room.offsetBy(dx: 0, dy: free)
+        chord = word.chordWidth > 0 ? CGRect(x: room.minX, y: room.minY, width: word.chordWidth, height: max(capitals - room.minY, 0)) : nil
+        self.word = CGRect(x: room.minX, y: capitals, width: room.width, height: word.room.maxY + 2 * free - capitals)
+    }
+
+    init(place: InkPlace, piece: CGRect, letters: CGFloat) {
+        self.place = place
+        let free = min(Self.free * letters, piece.height)
+        room = CGRect(x: piece.minX, y: piece.minY + free, width: piece.width, height: piece.height - free)
+        chord = nil
+        word = nil
+    }
+
+    /// Nearest first. A chord reaches over the words after its own, so a point on it is the chord's before theirs.
+    func isNearer(to p: CGPoint, than other: InkSpot) -> Bool {
+        let (mine, theirs) = (rank(p), other.rank(p))
+        return mine != theirs ? mine < theirs : place.order < other.place.order
+    }
+
+    private func rank(_ p: CGPoint) -> (away: CGFloat, offChord: Int, offCentre: CGFloat) {
+        let away = min(InkMath.distance(p, room), chord.map { InkMath.distance(p, $0) } ?? .infinity)
+        return (away, chord?.contains(p) == true ? 0 : 1, hypot(p.x - room.midX, p.y - room.midY))
+    }
+
+    func isOnWord(_ p: CGPoint) -> Bool { word?.contains(p) ?? true }
+    /// Over the words, in the margin or under the line: on neither a word nor a chord.
+    func isBeside(_ p: CGPoint) -> Bool { !isOnWord(p) && chord?.contains(p) != true }
 }
 
 extension Array where Element == ChartSectionModel {

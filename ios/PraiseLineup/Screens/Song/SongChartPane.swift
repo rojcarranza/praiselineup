@@ -420,7 +420,7 @@ struct SongChartPane: View {
                 shown: inkShown(prefs), fingerPassesAbove: 4 + headerHeight, paletteFloats: { model.paletteFloats = $0 }
             )
             .overlayPreferenceValue(InkFramesKey.self) { frames in
-                ChordFollower(frames: frames, target: lit) { followChord(at: $0) }
+                ChordFollower(frames: frames.pieces, target: lit) { followChord(at: $0) }
             }
         }
         .scrollPosition($scroll)

@@ -69,6 +69,16 @@ enum PLFont {
         font(family: .sans, weight: weight, size: size, relativeTo: relativeTo)
     }
 
+    /// The size in points a face of `size` is drawn at for this Dynamic Type size: SwiftUI draws it at the whole point nearest UIFontMetrics'
+    /// size, which UIFontMetrics itself gives for a scale of 1.
+    static func drawnSize(_ size: CGFloat, relativeTo: Font.TextStyle, typeSize: DynamicTypeSize) -> CGFloat {
+        let traits = UITraitCollection {
+            $0.preferredContentSizeCategory = typeSize.uiCategory
+            $0.displayScale = 1
+        }
+        return UIFontMetrics(forTextStyle: uiTextStyle(relativeTo)).scaledValue(for: size, compatibleWith: traits)
+    }
+
     static func display(_ size: CGFloat, italic: Bool = false, relativeTo: Font.TextStyle = .title) -> Font {
         font(family: .display, weight: 500, size: size, italic: italic, relativeTo: relativeTo)
     }
