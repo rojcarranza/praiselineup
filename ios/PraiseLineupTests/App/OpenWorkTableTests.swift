@@ -396,7 +396,7 @@ extension OpenWorkTableTests {
                 try await app.press("Heart")
             }, work: { app in app.isPicked("Heart") }),
         Row(
-            pages: ["LookSheet"], with: "a group's", otherGroupOpens: .stays, groupIsLost: .stays, lastGroupIsLost: .stays, signInEnds: .locks,
+            pages: ["LookSheet"], with: "a group's", otherGroupOpens: .stays, groupIsLost: .locks, lastGroupIsLost: .locks, signInEnds: .locks,
             subjectIsRemoved: [:],
             open: { app in
                 app.nav.send(.tab(.team))

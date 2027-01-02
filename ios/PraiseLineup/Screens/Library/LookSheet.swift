@@ -74,6 +74,7 @@ struct LookSheet: View {
 
     @Environment(Store.self) private var store
     @Environment(AccountModel.self) private var account
+    @Environment(\.plSheetLock) private var outerLock
     @Drafted private var draft: GroupLook
     @State private var pickingColor = false
     /// What the group or library was called when the sheet opened, for when it is gone from the store.
@@ -93,6 +94,10 @@ struct LookSheet: View {
     private var isOriginal: Bool { library.map { draft == $0.originalLook } ?? false }
 
     private var name: String { store.name(of: target) ?? nameAtOpen }
+
+    /// A group's look is kept on this person's place in it, so it cannot be saved once they are not in the group. The group need not be the
+    /// open one.
+    private var lock: String? { outerLock ?? (library == nil && store.name(of: target) == nil ? FormGroup.lost(name) : nil) }
 
     var body: some View {
         PLSheetContent(title: "Icon and color", onClose: onClose) {
@@ -154,6 +159,7 @@ struct LookSheet: View {
                 }
             }
         }
+        .environment(\.plSheetLock, lock)
         .onAppear { account.failure = nil }
         .background { SystemColorPicker(isPresented: $pickingColor, color: draft.color.solid) { draft.color = .custom($0) } }
     }
