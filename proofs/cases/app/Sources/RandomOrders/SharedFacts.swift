@@ -97,9 +97,10 @@ extension Facts {
     func brokenShared() -> Broken? {
         let server = Server.now
         for group in server.groups {
-            let there = group.guests.filter { !$0.gone && $0.member == nil }.map(\.name)
+            // No two adds take one name, and a name stays with its add, so somebody renamed or linked since is found as well.
+            let there = group.guests.filter { !$0.gone }.map(\.added)
             if let name = there.first(where: { name in there.count { $0 == name } > 1 }) {
-                return Broken(.undone, "the server holds \(name), who serves without the app, more than once")
+                return Broken(.undone, "the server holds \(name), who was added once without the app, more than once")
             }
         }
         return readEnds()

@@ -135,8 +135,12 @@ extension Server {
     func saveGuest(_ method: String, _ path: [String], _ g: Int, _ person: String, _ body: [String: Any]) -> Answer {
         guard groups[g].leads(person) else { return .notALeader }
         if method == "POST" {
+            let key = body["clientID"] as? String
+            let name = body["displayName"] as! String
+            // An add sent again answers the person it made, as they are by now.
+            if key != nil, let made = groups[g].guests.first(where: { $0.key == key && !$0.gone }) { return Answer(body: json(made)) }
             changes += 1
-            groups[g].guests.append(Guest(id: nextID(), name: body["displayName"] as! String, changed: changes))
+            groups[g].guests.append(Guest(id: nextID(), key: key, added: name, name: name, changed: changes))
             return Answer(body: json(groups[g].guests.last!))
         }
         guard let i = groups[g].guests.firstIndex(where: { $0.id == path[1] && !$0.gone }) else { return .refused(404) }

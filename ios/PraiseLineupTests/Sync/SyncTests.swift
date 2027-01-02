@@ -134,6 +134,42 @@ final class SyncTests: SyncTestCase {
         }
     }
 
+    /// Intent: "a repeated add of a person without the app is known by a key the phone sends, not by the name, so the server makes them once
+    /// also when another leader renamed them or linked them to a member before the add was sent again". The server here keeps one person for
+    /// each key, as the real one does (its `PeopleTests`).
+    func testAPersonAnotherLeaderRenamedOrLinkedBeforeTheAddWasSentAgainIsMadeOnce() async throws {
+        for change in [#""displayName":"Noor de Vries""#, #""displayName":"Noor Bakker","userID":"\#(other)""#] {
+            stubChurch(changes: changesWithPeople())
+            let (_, account, engine) = await device(at: dir.appendingPathComponent(UUID().uuidString, isDirectory: true))
+            await engine.syncNow()
+            nonisolated(unsafe) var made: [(key: String?, words: String)] = []
+            nonisolated(unsafe) var isAnswered = false
+            func json(_ n: Int) -> String {
+                #"{"id":"5E1B7A3C-0000-4000-8000-0000000000B\#(n)",\#(made[n].words),"updatedAt":"2026-10-30T10:58:56Z"}"#
+            }
+            SyncStub.routes["GET churches/\(church)/people"] = { _ in (200, "[\(made.indices.map(json).joined(separator: ","))]") }
+            SyncStub.routes["POST churches/\(church)/people"] = { body in
+                let sent = try! JSONSerialization.jsonObject(with: body) as! [String: Any]
+                let key = sent["clientID"] as? String
+                let there = made.firstIndex { key != nil && $0.key == key }
+                if there == nil { made.append((key, #""displayName":"\#(sent["displayName"]!)""#)) }
+                return isAnswered ? (200, json(there ?? made.count - 1)) : (503, #"{"error":true,"reason":"No answer"}"#)
+            }
+            let first = await account.addPerson(named: "Noor Bakker")
+            XCTAssertFalse(first)
+            made[0].words = change
+            isAnswered = true
+            let again = await account.addPerson(named: "Noor Bakker")
+            XCTAssertTrue(again, "the sheet closes")
+            XCTAssertEqual(made.count, 1, change)
+
+            // The add is over, so the next one of that name is for somebody else.
+            let another = await account.addPerson(named: "Noor Bakker")
+            XCTAssertTrue(another)
+            XCTAssertEqual(made.count, 2, change)
+        }
+    }
+
     // Intent (PLS-165, issue #156): the server frees a removed person's dates only until they start (`serviceAt >= now`), and a date
     // that has started keeps the name like a past one. The leader's phone draws the same line, so a removal after this morning's
     // service started leaves the name on it, as every other phone shows it.

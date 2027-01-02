@@ -205,10 +205,11 @@ struct Generator {
                 "\(me) \(one(["adds part", "adds part Cello", "removes part 3"]))", "\(other) light", "\(me) \(read)",
                 "\(other) full",
             ]
-        // Somebody without the app is added again after the answer was lost, and is given a part.
+        // Somebody without the app is added again after the answer was lost, also once another leader changed them, and is given a part.
         case 11:
             return [
-                "\(me) loses the answer", "\(me) adds person", "\(other) full", "\(me) \(one(["light", "offline"]))", "\(me) online", "\(me) adds person again",
+                "\(me) loses the answer", "\(me) adds person", "\(other) full", "\(me) \(one(["light", "offline"]))", "\(me) online",
+                "\(other) \(one(["light", "renames person 1", "links person 1 dana"]))", "\(me) adds person again",
                 "\(other) \(one(["assigns date 1 person 1", "links person 1 cas", "removes person 1"]))", "\(me) assigns date 1 person 1", "\(other) light",
                 "\(me) \(read)",
             ]

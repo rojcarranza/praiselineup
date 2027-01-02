@@ -45,6 +45,12 @@ final class AccountModel {
     /// Names the create request for the server, so it can tell a repeat from a second group (an older server ignores it). It lives as long as the
     /// request does: the same kind and name again sends the same one, a different request gets its own.
     private var madeClientID = UUID()
+    /// The adds of a person without the app that the server has not answered yet, by group and name. Each sent again carries the key it had.
+    @ObservationIgnored private var unansweredAdds: [PersonAdd: UUID] = [:]
+    private struct PersonAdd: Hashable {
+        let group: UUID
+        let name: String
+    }
     /// Which read each thing on this phone came from, so an older answer that comes late never replaces a newer one. Sync tells it what a round
     /// read of a group.
     @ObservationIgnored var reads = ReadOrder()
@@ -217,6 +223,7 @@ final class AccountModel {
     private func start(_ session: SessionDTO, with provider: SignInProvider) async throws {
         storage.token = session.token
         forgetMade()
+        unansweredAdds = [:]
         practice?.handOver(to: session.user.id)
         store.startSession(AccountSnapshot(user: session.user, signedInWith: provider))
         // Before the first wait: an app closed during a wait must already know whose a pick made signed out is.
@@ -351,6 +358,7 @@ final class AccountModel {
         leave()
         storage.token = nil
         forgetMade()
+        unansweredAdds = [:]
         photos.eraseAll()
         return (old, pushEnded)
     }
@@ -822,16 +830,22 @@ final class AccountModel {
     // The server's answer goes to the group it was asked for, never to whichever group is open when it lands.
 
     /// Adds someone who serves without the app. They show in the assign chips at once; nobody is told, since they have no app.
-    /// The server makes a person for every add it gets, and an add whose answer was lost goes again from the sheet, so its list is read first:
-    /// whoever is on it under that name is the one.
+    /// An add whose answer was lost goes again from the sheet with the same key, so the server answers the person it made, whatever another
+    /// leader called them or whoever they were linked to since. The list is read first all the same: another phone may have added the same
+    /// name, and an older server knows no key.
     @discardableResult
     func addPerson(named name: String) async -> Bool {
         guard let church = snapshot?.church else { return false }
+        let add = PersonAdd(group: church.id, name: name.lowercased())
+        let key = unansweredAdds[add] ?? UUID()
+        unansweredAdds[add] = key
         return await perform {
             let path = "churches/\(church.id.uuidString)/people"
             let listed: [PersonDTO] = try await self.client.value(.get, path)
             let there = listed.first { $0.userID == nil && $0.deletedAt == nil && $0.displayName.localizedCaseInsensitiveCompare(name) == .orderedSame }
-            let dto: PersonDTO = if let there { there } else { try await self.client.value(.post, path, body: PersonBody(displayName: name)) }
+            let body = PersonBody(displayName: name, clientID: key)
+            let dto: PersonDTO = if let there { there } else { try await self.client.value(.post, path, body: body) }
+            self.unansweredAdds[add] = nil
             self.reads.changed(.people(church.id))
             self.store.inGroup(church.id) { $0.applyPerson(dto) }
         }
