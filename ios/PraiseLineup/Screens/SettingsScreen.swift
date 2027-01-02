@@ -430,11 +430,14 @@ private struct HandOverSheet: View {
         PLSheetContent(title: String(localized: "Hand over \(store.churchName)"), onClose: done) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
                 if others.isEmpty {
-                    Text(
-                        verbatim: store.words.isBand
-                            ? String(localized: "Nobody else is in the band yet. Invite someone from Groups, then hand it over.")
-                            : String(localized: "Nobody else is in the church yet. Invite someone from Groups, then hand it over.")
-                    ).plText(.callout, color: PLColor.textSecondary)
+                    // The member list goes with the group, as when the sign-in ends: an empty one then says nothing about who is in it.
+                    if group.isOpen(in: store) {
+                        Text(
+                            verbatim: store.words.isBand
+                                ? String(localized: "Nobody else is in the band yet. Invite someone from Groups, then hand it over.")
+                                : String(localized: "Nobody else is in the church yet. Invite someone from Groups, then hand it over.")
+                        ).plText(.callout, color: PLColor.textSecondary)
+                    }
                 } else {
                     Text(
                         verbatim: store.words.isBand
@@ -513,10 +516,13 @@ private struct RemoveMemberSheet: View {
         PLSheetContent(title: "Remove someone", onClose: done) {
             VStack(alignment: .leading, spacing: PLSpace.s5) {
                 if others.isEmpty {
-                    Text(
-                        verbatim: store.words.isBand
-                            ? String(localized: "Nobody else is in the band yet.") : String(localized: "Nobody else is in the church yet.")
-                    ).plText(.callout, color: PLColor.textSecondary)
+                    // As in `HandOverSheet`: only the open group's list says who is in it.
+                    if group.isOpen(in: store) {
+                        Text(
+                            verbatim: store.words.isBand
+                                ? String(localized: "Nobody else is in the band yet.") : String(localized: "Nobody else is in the church yet.")
+                        ).plText(.callout, color: PLColor.textSecondary)
+                    }
                 } else {
                     Text("They leave \(store.churchName), and its songs, dates and feed leave their phone. They can join again with a new code.")
                         .plText(.callout, color: PLColor.textSecondary)
