@@ -342,7 +342,7 @@ struct ChartEditSession: Equatable {
         return true
     }
 
-    /// The chord goes to the start of `word`, on its own line or another; a chord already there gives way.
+    /// The chord goes to the start of `word`, on its own line or another; a chord already there gives way, unless this one is there too.
     @discardableResult
     mutating func moveChord(_ target: ChartChordTarget, to word: ChartWordTarget) -> Bool {
         guard allows(.moveChord, word: word) else { return false }

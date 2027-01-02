@@ -1,6 +1,6 @@
 // ink follows its word through chart edits (`InkWordMapTests`: after any mix of chords added, moved and taken away and words rewritten on a
 // line, `wordMap` names the word each old word's first letter is in; after any one edit, each of up to three chords at one place keeps its own
-// drawings and marks)
+// drawings and marks, and a chord moved to the place it is at takes none of the others away)
 
 import Foundation
 import Testing
@@ -128,9 +128,8 @@ struct InkWordMapTests {
 
     private static func edits(of line: ChartLineModel, _ chords: [Stood]) -> [Edit] {
         var edits = places.map { Edit.add(at: $0) }
-        for (index, chord) in chords.enumerated() {
-            // A chord moved to the place it is at takes its neighbour's there, which the line does not tell from the neighbour renamed.
-            edits += [.rename(index), .take(index)] + places.filter { $0 != chord.offset }.map { .move(index, to: $0) }
+        for index in chords.indices {
+            edits += [.rename(index), .take(index)] + places.map { .move(index, to: $0) }
         }
         for piece in line.pieces(showingChords: false) {
             let word = piece.text.trimmingCharacters(in: .whitespaces)
@@ -150,6 +149,8 @@ struct InkWordMapTests {
             chords.remove(at: index)
         case .move(let index, let to):
             line = line.movingChord(from: chords[index].offset, segment: segment(of: index, in: chords), to: to)
+            // A chord moved to the place it is at stays, and so does every chord beside it.
+            guard to != chords[index].offset else { return }
             var moved = chords.remove(at: index)
             moved.offset = to
             // It takes the place of the first chord there.
@@ -193,7 +194,7 @@ struct InkWordMapTests {
                 let segments = line.segmentMap(from: old)
                 for chord in wordless {
                     // The drawings on a chord that moved away stay where it was.
-                    if case .move(chord, _) = edit { continue }
+                    if case .move(chord, let to) = edit, to != before[chord].offset { continue }
                     guard let now = after.firstIndex(where: { $0.id == chord }) else { continue }
                     // Of two alike at one place, the line does not say which one was taken away.
                     let alike = after.indices.filter { after[$0].offset == after[now].offset && after[$0].name == after[now].name }
