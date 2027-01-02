@@ -42,14 +42,31 @@ public struct InkSteps: Equatable, Sendable {
     }
 
     public let place: Place
+    /// The chart the drawings of every step are placed on.
+    private var chart: KeyedChart?
     public private(set) var past: [InkState] = []
     public private(set) var future: [InkState] = []
     /// The drawing as the steps last left it; when the store holds something else, the drawing changed from elsewhere and the steps are void.
     public private(set) var standing: InkState
 
-    public init(place: Place, standing: InkState) {
+    public init(place: Place, standing: InkState, on song: Song? = nil) {
         self.place = place
         self.standing = standing
+        chart = song.map(KeyedChart.init)
+    }
+
+    /// The steps on the song as it is now: after a leader changed the chart, Undo puts each drawing back by its word.
+    public func named(on song: Song) -> InkSteps {
+        guard let words = chart?.words(on: song) else { return self }
+        func moved(_ state: InkState) -> InkState {
+            var state = state
+            state.groups = state.groups.map { $0.moved(by: words) }
+            return state
+        }
+        var steps = self
+        (steps.past, steps.future, steps.standing) = (past.map(moved), future.map(moved), moved(standing))
+        steps.chart = KeyedChart(song)
+        return steps
     }
 
     public var canUndo: Bool { !past.isEmpty }

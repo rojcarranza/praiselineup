@@ -1,17 +1,23 @@
 import ChordKit
 import Foundation
+import Synchronization
 
-/// A song's chart as something was saved against it: what its key was called then, and which chords it had. A key saved on a song, such as
-/// the one a drawing was made in, counts its half steps from the name of the song's key. When a leader corrects only that name, the chart
-/// shows the same chords under another key name, and `key(_:on:)` answers which.
+/// A song's chart as something was saved against it: what its key was called then, which chords it had, and its text. A key saved on a song,
+/// such as the one a drawing was made in, counts its half steps from the name of the song's key. When a leader corrects only that name, the
+/// chart shows the same chords under another key name, and `key(_:on:)` answers which. A drawing's place counts the chart's lines and
+/// words, which a leader can add to, take away and move; `words(on:)` answers where each of them went.
 public struct KeyedChart: Hashable, Sendable {
     /// The song's key as it was called then.
     public var key: String
     /// How many of the chart's chords stand on each of the 12 notes, from C.
     public var roots: [Int]
+    /// The chart's text. nil in what an app from before it was kept saved or sent, and for a song of the licensed catalog, which nobody in a
+    /// group may copy and no leader can change.
+    public var chordPro: String?
 
     public init(_ song: Song) {
         key = song.key
+        chordPro = song.isCatalog ? nil : song.chordPro
         roots = Array(repeating: 0, count: 12)
         for chord in song.chart.sections.flatMap(\.lines).flatMap(\.segments).compactMap(\.chord) {
             guard let root = Chord.parse(chord.trimmingCharacters(in: CharacterSet(charactersIn: "()")))?.root else { continue }
@@ -27,6 +33,14 @@ public struct KeyedChart: Hashable, Sendable {
         let corrected = KeyNames.index(of: now.key) - KeyNames.index(of: key) - moved(to: now)
         return KeyNames.shifted(saved, by: corrected)
     }
+
+    /// Where each word of this chart is on the song as it is now; nil when the chart is the same, or its text is not known.
+    public func words(on song: Song) -> ChartWordMap? {
+        guard let chordPro, chordPro != song.chordPro else { return nil }
+        return Self.maps.map(from: chordPro, to: song)
+    }
+
+    private static let maps = ChartWordMaps()
 
     /// How many half steps the chart's own chords moved: the move that brings the most chords onto the ones there now, since a leader can
     /// change some chords in the same save. Where several do so equally well, chords that stayed come first, then chords that moved with the key.
@@ -46,13 +60,39 @@ public struct KeyedChart: Hashable, Sendable {
 }
 
 extension KeyedChart: Codable {
-    private enum CodingKeys: String, CodingKey { case key, roots }
+    private enum CodingKeys: String, CodingKey { case key, roots, chordPro }
 
-    /// Another phone's note brings this, so counts that cannot be read as 12 numbers of chords are none rather than a crash later.
+    /// Another phone's note brings this, so counts that cannot be read as 12 numbers of chords are none rather than a crash later, and a text
+    /// that cannot be read is not known.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         key = try c.decode(String.self, forKey: .key)
         let counts = (try? c.decode([Int].self, forKey: .roots)) ?? []
         roots = counts.count == 12 && counts.allSatisfy { (0...100_000).contains($0) } ? counts : Array(repeating: 0, count: 12)
+        chordPro = try? c.decodeIfPresent(String.self, forKey: .chordPro)
+    }
+}
+
+/// The maps between two charts that were asked for lately. Every screen that shows a drawing asks each time it is drawn, and a map takes longer
+/// to make than a page has.
+private final class ChartWordMaps: Sendable {
+    private struct Charts: Hashable {
+        var old: String
+        var new: String
+        var beatsPerBar: Int
+    }
+
+    private static let limit = 64
+    private let made = Mutex<[Charts: ChartWordMap]>([:])
+
+    func map(from old: String, to song: Song) -> ChartWordMap {
+        let charts = Charts(old: old, new: song.chordPro, beatsPerBar: song.beatsPerBar)
+        if let map = made.withLock({ $0[charts] }) { return map }
+        let map = ChartWordMap(from: ChordPro.parse(old).sections, to: song.chart.sections, beatsPerBar: song.beatsPerBar)
+        made.withLock { made in
+            if made.count >= Self.limit { made = [:] }
+            made[charts] = map
+        }
+        return map
     }
 }

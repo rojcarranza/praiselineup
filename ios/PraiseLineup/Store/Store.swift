@@ -692,6 +692,7 @@ final class Store {
         }
         if song.own != true { enqueue(.song(song.id)) }
         followKeyNames(from: named)
+        sendMovedInk(song.id)
         return true
     }
 

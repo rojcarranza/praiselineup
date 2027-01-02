@@ -9,18 +9,6 @@ import Testing
 
 /// Intent: a drawing kept by a word stays with that word when Edit chart changes the line.
 struct InkWordMapTests {
-    /// A seeded generator (SplitMix64), so a failing case comes back.
-    private struct Seeded: RandomNumberGenerator {
-        var state: UInt64
-        mutating func next() -> UInt64 {
-            state &+= 0x9E37_79B9_7F4A_7C15
-            var z = state
-            z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
-            z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
-            return z ^ (z >> 31)
-        }
-    }
-
     private static let vocabulary = ["Abide", "with", "me,", "fast", "falls", "the", "eventide", "a", "holy,", "Lord", "O", "deepens,"]
     private static let chords = ["G", "D/F#", "Am7", "C"]
 
@@ -30,7 +18,7 @@ struct InkWordMapTests {
 
     @Test(arguments: 0..<20_000)
     func everyWordIsFoundAfterTheEdits(seed: Int) {
-        var random = Seeded(state: UInt64(seed))
+        var random = SeededRandom(state: UInt64(seed))
         var words = (0..<Int.random(in: 1...8, using: &random)).map { _ in Self.vocabulary.randomElement(using: &random)! }
         let length = words.joined(separator: " ").count
         let placed = (0..<Int.random(in: 0...5, using: &random)).map { _ in

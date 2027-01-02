@@ -15,28 +15,6 @@ extension InkLayer {
     }
 }
 
-extension [InkLayer] {
-    /// The ink on one edited line, moved to where its words are now: a drawing kept by a word goes by `words` (ChartLineModel.wordMap), any
-    /// other by `map` (ChartLineModel.segmentMap).
-    func following(_ map: [Int: Int], words: [InkSegmentWord: InkSegmentWord] = [:], section: Int, line: Int) -> [InkLayer] {
-        self.map { layer in
-            var moved = layer
-            moved.groups = layer.groups.map { group in
-                guard group.anchor.section == section, group.anchor.line == line else { return group }
-                var g = group
-                if let word = group.word, let to = words[InkSegmentWord(segment: group.anchor.segment, word: word.index)] {
-                    g.anchor.segment = to.segment
-                    g.word?.index = to.word
-                } else if let to = map[group.anchor.segment] {
-                    g.anchor.segment = to
-                }
-                return g
-            }
-            return moved
-        }
-    }
-}
-
 extension Store {
     /// This person's drawing in this view (`InkView.shown`).
     func ink(_ songID: String, key: String, capo: Int, lyricsOnly: Bool) -> InkLayer? {
@@ -49,12 +27,17 @@ extension Store {
             .filter { $0.shows(key: key, capo: capo, lyricsOnly: lyricsOnly) && !$0.groups.isEmpty }
     }
 
-    /// Ink on one edited line follows its words (`following`), in every key and view it was drawn in, so a chord added or taken away
-    /// in the line leaves each stroke by its word (PLS-112); the moved layers go to the server like any change.
-    func remapInk(_ songID: String, section: Int, line: Int, by map: [Int: Int], words: [InkSegmentWord: InkSegmentWord] = [:], sends: Bool = true) {
-        guard let layers = state.ink[songID], !map.isEmpty else { return }
-        mutate { $0.ink[songID] = layers.following(map, words: words, section: section, line: line).markingChanges(since: layers) }
-        if sends { queueInk(songID) }
+    /// After this person changed the chart: their drawings go to the server where they are now, for a phone whose app is from before a drawing
+    /// said its chart's text and so cannot find its word again. One on a line that is gone stays as it was drawn, and is back when the line is.
+    func sendMovedInk(_ songID: String) {
+        guard let song = song(songID), let kept = state.ink[songID] else { return }
+        let moved = kept.map { layer in
+            let now = layer.named(on: song)
+            return now.groups == layer.groups || !layer.findsEveryLine(on: song) ? layer : now
+        }
+        guard moved != kept else { return }
+        mutate { $0.ink[songID] = moved.markingChanges(since: kept) }
+        queueInk(songID)
     }
 
     /// The layers drawn in some other key, capo or view, for the badge that takes you back to them: this person's own first, then a teammate's.
@@ -73,7 +56,7 @@ extension Store {
         return layers.map { $0.kept(on: song) }
     }
 
-    /// Every reader's way to kept layers: a leader may have corrected the name of the song's key since they were kept.
+    /// Every reader's way to kept layers: a leader may have changed the chart since they were kept, or corrected the name of the song's key.
     func named(_ layers: [InkLayer]?, on songID: String) -> [InkLayer] {
         guard let layers, layers.contains(where: { $0.chart != nil }), let song = song(songID) else { return layers ?? [] }
         return layers.map { $0.named(on: song) }
@@ -130,7 +113,10 @@ extension Store {
     }
 
     private func updateInk(_ songID: String, settled: Bool = false, _ change: ([InkLayer]) -> [InkLayer]) {
-        var layers = change(inkLayers(songID))
+        let before = inkLayers(songID)
+        var layers = change(before)
+        // A layer nothing changed stays as it was drawn: a line of the chart that is gone now can come back.
+        for (i, kept) in (state.ink[songID] ?? []).enumerated() where layers[i] == before[i] { layers[i] = kept }
         mutate { state in
             // On a song the server has, an erased layer without a note id stays until a send has looked for its note: its first post may be in
             // flight, and the note it makes must be deleted, not left for the next pull to bring back (PLS-422).

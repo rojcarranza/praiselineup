@@ -65,8 +65,8 @@ public struct InkLayer: Codable, Hashable, Sendable {
     public var unsent: Bool?
     /// On a teammate's shared layer, who drew it. This person's own layers have none.
     public var author: String?
-    /// The song's chart when `key` was last named, so the drawing stays with its chords when a leader corrects the name of the song's key
-    /// (`named(on:)`). A layer kept or sent by an app from before this has none.
+    /// The song's chart that `key` and the places of `groups` are counted on, so the drawing stays with its chords and words whatever a leader
+    /// changes (`named(on:)`). A layer kept or sent by an app from before this has none, or one without its text.
     public var chart: KeyedChart?
 
     public func matches(key: String, capo: Int, lyricsOnly: Bool) -> Bool { self.key == key && self.capo == capo && self.lyricsOnly == lyricsOnly }
@@ -131,12 +131,16 @@ public struct InkLayer: Codable, Hashable, Sendable {
 }
 
 extension InkLayer {
-    /// The layer under the name its key goes by on the song as it is now: the one that shows the chords it was drawn on.
+    /// The layer on the song as it is now: under the name its key goes by, which shows the chords it was drawn on, and each drawing by the
+    /// word it was drawn by. A drawing whose line is gone stands at the start of its section; one whose section is gone is kept, not shown.
     public func named(on song: Song) -> InkLayer {
-        guard let chart, KeyNames.index(of: chart.key) != KeyNames.index(of: song.key) else { return self }
+        guard let chart else { return self }
+        let words = chart.words(on: song)
+        guard words != nil || KeyNames.index(of: chart.key) != KeyNames.index(of: song.key) else { return self }
         let now = KeyedChart(song)
         var layer = self
         layer.key = chart.key(key, on: now)
+        if let words { layer.groups = groups.map { $0.moved(by: words) } }
         layer.chart = now
         return layer
     }
@@ -146,6 +150,35 @@ extension InkLayer {
         var layer = named(on: song)
         layer.chart = KeyedChart(song)
         return layer
+    }
+
+    /// This layer, sent by an app from before a drawing said its chart's text, on the song as it is now. Such an app sends every drawing again
+    /// where it was first made, whatever a leader did to the chart since; `held`, this phone's own copy, knows where those are now. What is new
+    /// was drawn on the chart as it is.
+    public func placed(by held: InkLayer, on song: Song) -> InkLayer {
+        let now = held.named(on: song)
+        var layer = named(on: song)
+        // An app from before drawings named their chart sends the key the note was first made in, whatever a leader calls it since.
+        if chart == nil { layer.key = now.key }
+        layer.groups = groups.map { group in held.groups.firstIndex(of: group).map { now.groups[$0] } ?? group }
+        layer.chart = KeyedChart(song)
+        return layer
+    }
+
+    /// Whether the song's chart has every line this layer's drawings stand on.
+    public func findsEveryLine(on song: Song) -> Bool {
+        guard let words = chart?.words(on: song) else { return true }
+        return groups.allSatisfy { words.place(of: $0.anchor, word: nil) != nil }
+    }
+}
+
+extension InkGroup {
+    func moved(by words: ChartWordMap) -> InkGroup {
+        var group = self
+        let now = words.place(of: anchor, word: word?.index) ?? words.start(of: anchor, word: word?.index)
+        group.anchor = now?.anchor ?? .gone
+        if let index = now?.word { group.word?.index = index } else { group.word = nil }
+        return group
     }
 }
 

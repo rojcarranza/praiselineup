@@ -272,8 +272,8 @@
       "states": ["none", "stepping", "void"],
       "moves": [
         { "from": "none", "to": "stepping", "why": "the person draws, erases or clears in that key, capo and view", "by": "Song page" },
-        { "from": "stepping", "to": "stepping", "why": "a tool, Clear, Undo or Redo takes one step; a key, capo or Lyrics change keeps the steps where they are", "by": "Song page" },
-        { "from": "stepping", "to": "void", "why": "the drawing changed from elsewhere (another device, a chord edit), so the steps no longer describe it", "by": "Sync" },
+        { "from": "stepping", "to": "stepping", "why": "a tool, Clear, Undo or Redo takes one step; a key, capo or Lyrics change keeps the steps where they are, and a changed chart moves them with their words", "by": "Song page" },
+        { "from": "stepping", "to": "void", "why": "the drawing changed from elsewhere (another device), so the steps no longer describe it", "by": "Sync" },
         { "from": "void", "to": "stepping", "why": "the next change starts steps again from what is stored", "by": "Song page" },
         { "from": "stepping", "to": "none", "why": "the song page closes", "by": "Song page" },
         { "from": "void", "to": "none", "why": "the song page closes", "by": "Song page" }

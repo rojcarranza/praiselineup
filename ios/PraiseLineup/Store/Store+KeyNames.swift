@@ -3,7 +3,7 @@ import Domain
 import Foundation
 
 /// A song as it was before something that may put another copy of it in the library, with the drawings on it, this person's and the
-/// ones teammates share, which go by the name of a key.
+/// ones teammates share, which go by the name of a key and by places on the chart.
 struct SongNamedByKey {
     var song: Song
     var ink: [InkLayer]
@@ -22,42 +22,44 @@ extension Store {
         }
     }
 
-    /// After songs were replaced, by whoever changed them: where the song's key has another name now, the drawings take the name that
-    /// plays the chords they were made on. What came along with the change is left as it came.
+    /// After songs were replaced, by whoever changed them: a drawing finds its chords' key name and its words by the chart it carries
+    /// (`InkLayer.named(on:)`), and one from an app that gave it no chart, or none with its text, gets the chart it was on here, while this
+    /// phone still knows it. What came along with the change is left as it came.
     func followKeyNames(from before: [SongNamedByKey]) {
         guard !before.isEmpty else { return }
         let ids = Set(before.flatMap { [$0.song.id, currentSongID($0.song.id)] })
         let now = reading(.songs, .groups) { $0.renamableSongs(among: ids) }
         let songs = Dictionary(now.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         for old in before {
-            guard let song = songs[old.song.id] ?? songs[currentSongID(old.song.id)], KeyNames.index(of: song.key) != KeyNames.index(of: old.song.key)
+            guard let song = songs[old.song.id] ?? songs[currentSongID(old.song.id)],
+                song.chordPro != old.song.chordPro || KeyNames.index(of: song.key) != KeyNames.index(of: old.song.key)
             else { continue }
             let id = song.id
-            if let layers = followed(state.sharedInk[id] ?? [], held: old.sharedInk, from: old.song, to: song) { setSharedInk(layers, for: id) }
-            if let layers = followed(state.ink[id] ?? [], held: old.ink, from: old.song, to: song) {
+            if let layers = followed(state.sharedInk[id] ?? [], held: old.sharedInk, from: old.song, to: song, mine: false) { setSharedInk(layers, for: id) }
+            if let layers = followed(state.ink[id] ?? [], held: old.ink, from: old.song, to: song, mine: true) {
                 mutate { $0.ink[id] = layers.markingChanges(since: $0.ink[id] ?? []) }
                 queueInk(id)
             }
         }
     }
 
-    /// The layers a change of the song left as they were, under the name they go by now, or nil when each already reads right. One that
-    /// reads right still says the chart its copy on the server says, which is how a copy that a phone without the old chart would read
-    /// wrong is found: that layer is renamed here, and the person's own go to the server again.
-    private func followed(_ layers: [InkLayer], held: [InkLayer], from old: Song, to song: Song) -> [InkLayer]? {
-        var renamed = false
-        // An older app's change to a drawing can come along with the song: its note still goes by the name it was held under.
-        func wasHeld(_ layer: InkLayer) -> Bool {
-            held.contains { $0 == layer || (layer.chart == nil && layer.noteID != nil && $0.noteID == layer.noteID && $0.key == layer.key) }
-        }
+    /// The layers a change of the song left without the chart's text, with it, or nil when each already reads right. The person's own take the
+    /// name and the places they have now and go to the server again, where a phone without the old chart finds them; a teammate's keep those
+    /// of its note, which is how the same note is known when it comes again.
+    private func followed(_ layers: [InkLayer], held: [InkLayer], from old: Song, to song: Song, mine: Bool) -> [InkLayer]? {
+        let renamed = KeyNames.index(of: song.key) != KeyNames.index(of: old.key)
+        var changed = false
         let now = layers.map { layer -> InkLayer in
-            guard wasHeld(layer) else { return layer }
-            let right = layer.kept(on: old).named(on: song)
-            if layer.chart != nil, layer.named(on: song).key == right.key { return layer }
-            renamed = true
-            return right
+            // An older app's change to a drawing can come along with the song: its note still goes by the name it was held under.
+            func isCopy(_ held: InkLayer) -> Bool { layer.noteID != nil && held.noteID == layer.noteID && (layer.chart != nil || held.key == layer.key) }
+            guard layer.chart?.chordPro == nil, let copy = held.first(where: { $0 == layer }) ?? held.first(where: isCopy) else { return layer }
+            let right = layer.placed(by: copy.kept(on: old), on: song)
+            // One that reads right still says the chart its note on the server says, and is not sent again.
+            if layer.chart != nil || !renamed, layer.named(on: song).says(right) { return layer }
+            changed = true
+            return mine || copy != layer ? right : layer.kept(on: old)
         }
-        return renamed ? now : nil
+        return changed ? now : nil
     }
 }
 

@@ -770,8 +770,10 @@ extension SavedState {
         let held = (mine + theirs).first { $0.noteID == noteID }
         func received(author: String?) -> InkLayer? {
             guard var layer = InkLayer(note: n, author: author) else { return nil }
+            guard layer.chart?.chordPro == nil, let held, held.chart != nil else { return layer }
+            if held.chart?.chordPro != nil, let song { return layer.placed(by: held, on: song) }
             // An app from before drawings named their chart sends the key the note was first made in, whatever a leader calls it since.
-            if layer.chart == nil, let held, held.chart != nil {
+            if layer.chart == nil {
                 layer.key = held.key
                 layer.chart = held.chart
             }

@@ -15,6 +15,9 @@ public struct InkAnchor: Hashable, Codable, Sendable {
         self.segment = segment
     }
 
+    /// Where ink waits whose section the chart no longer has: no page shows it.
+    public static let gone = InkAnchor(section: -1, line: 0, segment: 0)
+
     /// The same line's segment at `index`.
     public func segment(_ index: Int) -> InkAnchor { InkAnchor(section: section, line: line, segment: index) }
 }

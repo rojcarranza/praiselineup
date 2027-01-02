@@ -352,23 +352,24 @@ final class NewerChartTests: SyncTestCase {
         XCTAssertEqual(store.marks(song).map(\.anchor), [InkAnchor(section: 0, line: 0, segment: 0)], "the swap found its chord on the teammate's chart")
     }
 
-    func testDrawingsFollowTheirWordsWhenSaveForEveryoneAsks() async {
-        let (store, _, engine) = await signedIn()
+    /// A drawing stands by its word on the chart the page shows: the teammate's while the person decides, and the person's own after Use mine.
+    func testDrawingsFollowTheirWordsWhenSaveForEveryoneAsks() async throws {
+        let opened = songJSON.replacingOccurrences(of: "[D]Holy", with: "Oh my [D]Holy")
+        let (store, _, engine) = await signedIn(changes: onlySong(opened))
         await engine.syncNow()
-        let opened = Song(id: song, title: "Holy", artist: "", key: "D", time: "4/4", bpm: 92, chordPro: "{title: Holy}\nOh my [D]Holy")
-        var session = ChartEditSession(song: opened, marks: [], scope: .all, base: 1)
+        var session = ChartEditSession(song: store.song(song)!, marks: [], scope: .all, base: 1)
         store.setInk([InkGroup(anchor: InkAnchor(section: 0, line: 0, segment: 1), drawing: Data([1]))], for: song, key: "D", capo: 0, lyricsOnly: false)
         session.addChord("A", at: ChartWordTarget(anchor: InkAnchor(section: 0, line: 0, segment: 0), offset: 3, text: "my "))
-        let theirs = songJSON.replacingOccurrences(of: #""version":1"#, with: #""version":2"#).replacingOccurrences(of: "[D]Holy", with: "[D]Holy theirs")
-        SyncStub.routes["GET churches/\(church)/changes"] = { _ in
-            (200, #"{"notes":[],"serverTime":"2026-10-30T10:56:54Z","prefs":[],"sundays":[],"readyMarks":[],"songs":[\#(theirs)]}"#)
-        }
+        let theirs = opened.replacingOccurrences(of: #""version":1"#, with: #""version":2"#)
+            .replacingOccurrences(of: "Oh my [D]Holy", with: "[G]Oh [D]my [C]dear [D]Holy")
+        SyncStub.routes["GET churches/\(church)/changes"] = { _ in (200, self.onlySong(theirs)) }
         await engine.syncNow()
 
         XCTAssertEqual(store.saveChart(&session), .asked)
-        XCTAssertEqual(
-            store.ink(song, key: "D", capo: 0, lyricsOnly: false)?.groups.map(\.anchor), [InkAnchor(section: 0, line: 0, segment: 2)],
-            "the drawing on \"Holy\" moved with it when \"my\" took a chord, ready for Use mine")
+        func drawnAt() -> [InkAnchor]? { store.ink(song, key: "D", capo: 0, lyricsOnly: false)?.groups.map(\.anchor) }
+        XCTAssertEqual(drawnAt(), [InkAnchor(section: 0, line: 0, segment: 3)], "by \"Holy\" on the teammate's chart")
+        store.resolve(try XCTUnwrap(store.conflicts.first), choosing: .mine)
+        XCTAssertEqual(drawnAt(), [InkAnchor(section: 0, line: 0, segment: 2)], "by \"Holy\" on the person's chart, where \"my\" took a chord")
     }
 
     func testASaveAfterTheSessionsOwnSaveWasAnsweredIsNotAClash() async {

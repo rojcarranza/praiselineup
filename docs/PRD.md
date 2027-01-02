@@ -345,6 +345,8 @@ Stage mode keeps only what is needed while playing.
     On an iPad, Apple's tool arrows run the same Undo and Redo.
   - Ink sticks to the chord or word it was drawn over, so it follows its word when the text size, columns, Fit or screen change the layout.
     Ink takes no room in the fit.
+    When a leader changes the team's chart, every drawing on it stays by its word on every device, the person's own and the ones shared with the team, whoever changed it and whichever device hears of it first.
+    A drawing whose line is taken away stands at the start of its section, one whose section is taken away does not show, and either is back by its word when the leader puts the line back, unless the person drew on that drawing since.
   - A drawing belongs to the key, capo and view (chords or lyrics only) it was drawn in.
     In another key the chart shows a "Drawn in G · back to G" badge that returns in one tap.
     When a leader corrects only the name of the song's key and no chord moves, the drawing stays on the chart.
