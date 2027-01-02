@@ -85,10 +85,12 @@ extension SavedState {
         return keyNameShift(of: id) != 0 || KeyCorrection.steps(from: mine, to: song(from: theirs)) ?? 0 != 0
     }
 
-    /// Whether the next change to go is a song whose corrected name the server does not have.
-    var sendsCorrectedNameNext: Bool {
+    /// Whether the next change to go counts from what the server holds by then: a song whose corrected name it does not have, or a person's
+    /// chords that only a changed chart moved, which go after those another device of theirs saved since.
+    var readsBeforeNext: Bool {
         switch sync?.outbox.waiting.first {
         case .song(let id), .removeSong(let id): keyNameShift(of: id) != 0
+        case .prefs(let id): prefs[id]?.holdsFound == true
         default: false
         }
     }

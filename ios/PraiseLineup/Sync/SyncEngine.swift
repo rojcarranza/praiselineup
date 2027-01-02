@@ -226,8 +226,8 @@ final class SyncEngine {
         var readCatalog = false
         while attempts < 500 {
             // The dates' keys follow a corrected name out, so they are read right before it goes: a key a teammate saved meanwhile is corrected,
-            // not taken back (KeyNameCorrection.tla, TeammatesKeyStays).
-            if g.on({ $0.state.sendsCorrectedNameNext }) == true, try await !canRead(g) { return }
+            // not taken back (KeyNameCorrection.tla, TeammatesKeyStays). So are a person's chords (`readsBeforeNext`).
+            if g.on({ $0.state.readsBeforeNext }) == true, try await !canRead(g) { return }
             // A key on a catalog song may count from a name the owner corrected since, so the name is read before the first one goes. The
             // server puts right a key that a later correction crosses (`songVersion`).
             if !readCatalog, g.on({ $0.state.sendsCatalogKeyNext }) == true {

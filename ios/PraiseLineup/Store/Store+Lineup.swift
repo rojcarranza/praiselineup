@@ -102,9 +102,9 @@ extension Store {
             all[song.id] = Array(mine.suffix(10))
             state.revisions = all
         }
-        let charts = chartsWithMarks()
+        let charts = chartsNow()
         add(song)
-        matchMarks(to: charts)
+        matchMarks(since: charts)
         return number
     }
 

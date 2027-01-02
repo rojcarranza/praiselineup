@@ -17,6 +17,14 @@ struct ChartEditSession: Equatable {
         var marks: [ChordMark]
         /// Chords this person added over words of their own chart (PLS-171).
         var added: [AddedChord] = []
+
+        var chords: MyChords { MyChords(marks: marks, added: added, chart: song.keptChart) }
+
+        /// The marks and added chords as they were before a change of the chart go along to the chart as it is now.
+        mutating func take(_ before: MyChords) {
+            let now = before.found(on: song).chords
+            (marks, added) = (now.marks, now.added)
+        }
     }
 
     /// What a tap on the chart does, and which edit sheet shows: the chord whose menu is open, the picker, the word editor, the saved versions,
@@ -86,6 +94,8 @@ struct ChartEditSession: Equatable {
     var changeCount: Int { past.count }
     var songChanged: Bool { draft.song != saved.song }
     var marksChanged: Bool { draft.marks != saved.marks || draft.added != saved.added }
+    /// Whether the person changed their own chords themselves. What a change of the chart does to them the store finds too, once it is saved.
+    var choseMarks: Bool { marksChanged && !draft.chords.isSame(as: saved.chords.found(on: draft.song).chords) }
 
     // MARK: The rule
 
@@ -228,7 +238,7 @@ struct ChartEditSession: Equatable {
     func isGone(stored: Song?) -> Bool { stored == nil && mayChangeTeam && !isBehind(stored: nil, version: nil) }
 
     /// Its chords are the draft's, which sit on the chart Save would send.
-    var opening: SongEditorOpening { SongEditorOpening(song: saved.song, version: base, chords: MyChords(marks: marks, added: added)) }
+    var opening: SongEditorOpening { SongEditorOpening(song: saved.song, version: base, chords: draft.chords) }
 
     /// The one rule for Save: a song edited on an old copy is never sent over a teammate's newer one unasked, and a deleted one never comes
     /// back unasked.
@@ -300,6 +310,7 @@ struct ChartEditSession: Equatable {
             let old = sections[anchor.section].lines[anchor.line]
             let new = edit(old)
             guard new != old else { return }
+            let before = snap.chords
             snap.song.chordPro = ChordPro.replacingLine(in: snap.song.chordPro, section: anchor.section, line: anchor.line, with: new)
             // A line's beats are one per chord, in order. When the chords change in number or order the beats were written for other
             // chords, and the parser would attach them again whenever the count matched, so they go in the same edit. A chord renamed
@@ -307,9 +318,7 @@ struct ChartEditSession: Equatable {
             if Self.beatsNoLongerFit(old: old, new: new) {
                 snap.song.chordPro = ChordPro.settingBeats(in: snap.song.chordPro, section: anchor.section, line: anchor.line, to: nil)
             }
-            let moved = ChordMarks.remapped(snap.marks, section: anchor.section, line: anchor.line, by: new.segmentMap(from: old))
-            snap.marks = ChordMarks.settle(moved, with: snap.song.chart.sections)
-            snap.added = AddedChords.reconcile(snap.added, with: snap.song.chart.sections)
+            snap.take(before)
         }
     }
 
@@ -378,9 +387,9 @@ struct ChartEditSession: Equatable {
         change { snap in
             var song = version
             song.id = snap.song.id
+            let before = snap.chords
             snap.song = song
-            snap.marks = ChordMarks.settle(snap.marks, with: song.chart.sections)
-            snap.added = AddedChords.reconcile(snap.added, with: song.chart.sections)
+            snap.take(before)
         }
         return true
     }

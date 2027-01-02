@@ -2,9 +2,9 @@ import ChordKit
 import Foundation
 
 // A person's own marks on the team's chart (PLS-112): a chord hidden, struck through or played as another chord, for them alone. A
-// mark is addressed like ink, by section, line and segment, and keeps the chord and the word it was made on, so the chart can find it
-// again when the team changes a line, and drop it, with a word to the person, when its chord is gone. Chords are kept as the team
-// writes them, in the song's key, and move with the key and the capo as the chart does. Marks travel with the song's prefs.
+// mark is addressed like ink, by section, line and segment, and keeps the chord and the word it was made on. When the team changes the
+// chart, the mark goes where its chord now is, and is dropped, with a word to the person, when its chord is gone (`MyChords.found`). Chords
+// are kept as the team writes them, in the song's key, and move with the key and the capo as the chart does. Marks travel with the song's prefs.
 
 public struct ChordMark: Hashable, Codable, Sendable {
     public var anchor: InkAnchor
@@ -122,75 +122,104 @@ public enum ChordMarks: Sendable {
         }
     }
 
-    /// Finds each mark's chord in the chart again after the chart changed. A mark stays where its chord still is, whatever happened to the words
-    /// under it. A chord that moved along its line, or to another line of its section, with the same words under it, takes its mark along.
+    /// Whether a mark's chord is at its place, over the words it was marked on.
+    static func stands(_ mark: ChordMark, on sections: [ChartSectionModel]) -> Bool {
+        guard let segment = segment(at: mark.anchor, in: sections) else { return false }
+        return segment.chord.map { sameChord($0, mark.chord) } == true && word(of: segment) == GodRule.text(mark.word)
+    }
+
+    /// Finds each mark's chord in the chart again after the chart changed. `change` is the change since the chart the marks are on: a mark goes
+    /// where its chord now is, whatever happened to the words under it and wherever its line and section went. A chord that left its place and
+    /// stands over the same words somewhere else takes its mark along.
+    /// With no `change` to read, or for a mark that is not on that chart, its chord, its words and its old place are all there is: the same chord
+    /// over the same words, the nearest first, and else the chord at its old place.
     /// Anything else drops the mark, and `dropped` says what stands in its place now. No two kept marks share a chord.
-    public static func reconcile(_ marks: [ChordMark], with sections: [ChartSectionModel]) -> (kept: [ChordMark], dropped: [Dropped]) {
+    public static func reconcile(_ marks: [ChordMark], with sections: [ChartSectionModel], since change: ChartChange? = nil) -> (
+        kept: [ChordMark], dropped: [Dropped]
+    ) {
         var kept: [ChordMark?] = Array(repeating: nil, count: marks.count)
         var taken = Set<InkAnchor>()
-        // Marks still at their place come first, so a mark looking for a new place never takes theirs.
-        for (i, mark) in marks.enumerated() {
-            guard let seg = segment(at: mark.anchor, in: sections), let chord = seg.chord, sameChord(chord, mark.chord), !taken.contains(mark.anchor) else {
-                continue
-            }
-            var m = mark
-            m.word = word(of: seg)
-            kept[i] = m
-            taken.insert(mark.anchor)
+        func keep(_ i: Int, at anchor: InkAnchor?) {
+            guard kept[i] == nil, let anchor, let segment = segment(at: anchor, in: sections), !taken.contains(anchor) else { return }
+            guard let chord = segment.chord, sameChord(chord, marks[i].chord) else { return }
+            kept[i] = marks[i]
+            kept[i]?.anchor = anchor
+            kept[i]?.word = word(of: segment)
+            taken.insert(anchor)
         }
+        let moved = change.map { chords(of: $0, in: sections) } ?? [:]
+        let known = marks.map { mark in change.map { stands(mark, on: $0.sections) } ?? false }
+        // Marks whose chord is found come first, so a mark looking for a new place never takes theirs.
+        for (i, mark) in marks.enumerated() where known[i] || stands(mark, on: sections) { keep(i, at: known[i] ? moved[mark.anchor] : mark.anchor) }
+        // Nor does it take a chord that was there before, which another mark could be on.
+        let others = Set(moved.values)
         var dropped: [Dropped] = []
         for (i, mark) in marks.enumerated() where kept[i] == nil {
-            if let anchor = place(for: mark, in: sections, avoiding: taken) {
-                var m = mark
-                m.anchor = anchor
-                kept[i] = m
-                taken.insert(anchor)
-            } else {
-                dropped.append(Dropped(mark: mark, now: chordNow(for: mark, in: sections)))
-            }
+            let near = known[i] ? change?.words.piece(of: mark.anchor)?.anchor : mark.anchor
+            keep(i, at: place(for: mark, near: near, in: sections, avoiding: taken.union(others)))
+            if !known[i] { keep(i, at: mark.anchor) }
+            if kept[i] == nil { dropped.append(Dropped(mark: mark, now: near.flatMap { chordNow(for: mark, near: $0, in: sections) })) }
         }
         return (kept.compactMap { $0 }, dropped)
     }
 
-    /// Where a mark's chord went: the same chord over the same words, nearest on its own line, else the one place in its section.
-    private static func place(for mark: ChordMark, in sections: [ChartSectionModel], avoiding taken: Set<InkAnchor>) -> InkAnchor? {
-        let a = mark.anchor
-        guard sections.indices.contains(a.section) else { return nil }
-        let section = sections[a.section]
-        func candidates(line: Int) -> [InkAnchor] {
-            guard section.lines.indices.contains(line) else { return [] }
-            return section.lines[line].segments.enumerated().compactMap { index, seg in
-                guard let chord = seg.chord, sameChord(chord, mark.chord), word(of: seg) == GodRule.text(mark.word) else { return nil }
-                let anchor = InkAnchor(section: a.section, line: line, segment: index)
-                return taken.contains(anchor) ? nil : anchor
+    /// Each chord of the chart before a change that is still there, by its place, with the place it has now. Where chords were taken away, words
+    /// of two can stand under one that is like both: it is the one whose own word it still starts on, else the first of them.
+    private static func chords(of change: ChartChange, in sections: [ChartSectionModel]) -> [InkAnchor: InkAnchor] {
+        var found: [(old: InkAnchor, new: InkAnchor, isOwn: Bool)] = []
+        for (s, section) in change.sections.enumerated() {
+            for (l, line) in section.lines.enumerated() {
+                for (index, segment) in line.segments.enumerated() {
+                    let anchor = InkAnchor(section: s, line: l, segment: index)
+                    guard let old = segment.chord, let to = change.words.piece(of: anchor) else { continue }
+                    guard let chord = Self.segment(at: to.anchor, in: sections)?.chord, sameChord(chord, old) else { continue }
+                    found.append((anchor, to.anchor, to.isOwn))
+                }
             }
         }
-        if let near = candidates(line: a.line).min(by: { abs($0.segment - a.segment) < abs($1.segment - a.segment) }) { return near }
-        let elsewhere = section.lines.indices.filter { $0 != a.line }.flatMap(candidates)
-        return elsewhere.count == 1 ? elsewhere[0] : nil
+        var moved: [InkAnchor: InkAnchor] = [:]
+        var taken = Set<InkAnchor>()
+        for chord in found.filter(\.isOwn) + found.filter({ !$0.isOwn }) where taken.insert(chord.new).inserted { moved[chord.old] = chord.new }
+        return moved
+    }
+
+    /// The same chord over the same words: nearest on its own line, else the one place in its section, else the nearest in the song, unless its
+    /// words are still on its line under another chord, which is then the one the team changed it to. `near` is nil where its line is gone.
+    private static func place(for mark: ChordMark, near: InkAnchor?, in sections: [ChartSectionModel], avoiding taken: Set<InkAnchor>) -> InkAnchor? {
+        let words = GodRule.text(mark.word)
+        var places: [InkAnchor] = []
+        for (s, section) in sections.enumerated() {
+            for (l, line) in section.lines.enumerated() {
+                for (index, segment) in line.segments.enumerated() {
+                    let anchor = InkAnchor(section: s, line: l, segment: index)
+                    guard let chord = segment.chord, sameChord(chord, mark.chord), word(of: segment) == words, !taken.contains(anchor) else { continue }
+                    places.append(anchor)
+                }
+            }
+        }
+        func nearest(_ places: [InkAnchor], to a: InkAnchor) -> InkAnchor? {
+            places.min {
+                (abs($0.section - a.section), abs($0.line - a.line), abs($0.segment - a.segment))
+                    < (abs($1.section - a.section), abs($1.line - a.line), abs($1.segment - a.segment))
+            }
+        }
+        if let near {
+            let onLine = places.filter { $0.segment(0) == near.segment(0) }
+            if !onLine.isEmpty { return nearest(onLine, to: near) }
+            let inSection = places.filter { $0.section == near.section }
+            if inSection.count == 1 { return inSection[0] }
+            if chordNow(for: mark, near: near, in: sections) != nil { return nil }
+        }
+        return nearest(places, to: near ?? mark.anchor)
     }
 
     /// The chord that stands over a dropped mark's words now, if they are still under one on their line: the chord the team changed it to.
     /// Words no chord starts with any more mean the chord was taken out.
-    private static func chordNow(for mark: ChordMark, in sections: [ChartSectionModel]) -> String? {
-        let a = mark.anchor
+    private static func chordNow(for mark: ChordMark, near a: InkAnchor, in sections: [ChartSectionModel]) -> String? {
         guard sections.indices.contains(a.section), sections[a.section].lines.indices.contains(a.line) else { return nil }
         let segments = sections[a.section].lines[a.line].segments
         let same = segments.indices.filter { segments[$0].chord != nil && word(of: segments[$0]) == GodRule.text(mark.word) }
         return same.min(by: { abs($0 - a.segment) < abs($1 - a.segment) }).flatMap { segments[$0].chord }
-    }
-
-    /// The marks that still have their chord, one per chord: `reconcile` without the account of what was dropped.
-    public static func settle(_ marks: [ChordMark], with sections: [ChartSectionModel]) -> [ChordMark] { reconcile(marks, with: sections).kept }
-
-    /// Marks on one edited line follow their segments through `map` (ChartLineModel.segmentMap), as ink does.
-    public static func remapped(_ marks: [ChordMark], section: Int, line: Int, by map: [Int: Int]) -> [ChordMark] {
-        marks.map { mark in
-            guard mark.anchor.section == section, mark.anchor.line == line, let to = map[mark.anchor.segment] else { return mark }
-            var m = mark
-            m.anchor.segment = to
-            return m
-        }
     }
 
     /// The one line the person reads once about marks the team's change took away. `name` spells a chord the way their chart does.

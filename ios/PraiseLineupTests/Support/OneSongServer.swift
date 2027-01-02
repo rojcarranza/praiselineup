@@ -109,8 +109,12 @@ final class OneSongServer {
             return (200, text(song))
         }
         SyncStub.routes["PUT \(path)/prefs"] = { [self] body in
-            var row: [String: Any] = ["capo": 0, "lyricsOnly": false, "fitOn": true, "columns": "auto", "showNotes": true, "songID": test.song]
-            row.merge(read(body)) { $1 }
+            // A save writes the settings it names and leaves the rest (`SettingsServer`).
+            let sent = read(body)
+            var row =
+                prefs[reader]?.row
+                ?? ["capo": 0, "lyricsOnly": false, "fitOn": true, "columns": "auto", "showNotes": true, "songID": test.song]
+            for name in sent["changed"] as! [String] { row[name] = sent[name] }
             prefs[reader] = (row, tick())
             return (200, text(row))
         }

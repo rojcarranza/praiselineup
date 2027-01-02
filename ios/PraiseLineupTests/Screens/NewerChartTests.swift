@@ -346,7 +346,8 @@ final class NewerChartTests: SyncTestCase {
         let onMine = InkAnchor(section: 0, line: 0, segment: 1)
         session.setMark(.play("G"), on: ChartChordTarget(anchor: onMine, chord: "D", mark: nil, offset: 3))
         XCTAssertEqual(store.saveChart(&session), .asked)
-        XCTAssertEqual(store.marks(song).map(\.anchor), [onMine], "the swap sits on my chart while the person decides")
+        XCTAssertEqual(store.prefs(song).marks?.map(\.anchor), [onMine], "the swap sits on my chart while the person decides")
+        XCTAssertEqual(store.marks(song).map(\.anchor), [InkAnchor(section: 0, line: 0, segment: 0)], "the page shows the teammate's chart meanwhile")
 
         store.resolve(store.conflicts[0], choosing: .theirs)
         XCTAssertEqual(store.marks(song).map(\.anchor), [InkAnchor(section: 0, line: 0, segment: 0)], "the swap found its chord on the teammate's chart")

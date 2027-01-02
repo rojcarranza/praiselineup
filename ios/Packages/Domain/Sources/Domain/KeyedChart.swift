@@ -17,7 +17,7 @@ public struct KeyedChart: Hashable, Sendable {
 
     public init(_ song: Song) {
         key = song.key
-        chordPro = song.isCatalog ? nil : song.chordPro
+        chordPro = song.keptChart
         roots = Array(repeating: 0, count: 12)
         for chord in song.chart.sections.flatMap(\.lines).flatMap(\.segments).compactMap(\.chord) {
             guard let root = Chord.parse(chord.trimmingCharacters(in: CharacterSet(charactersIn: "()")))?.root else { continue }
@@ -36,11 +36,8 @@ public struct KeyedChart: Hashable, Sendable {
 
     /// Where each word of this chart is on the song as it is now; nil when the chart is the same, or its text is not known.
     public func words(on song: Song) -> ChartWordMap? {
-        guard let chordPro, chordPro != song.chordPro else { return nil }
-        return Self.maps.map(from: chordPro, to: song)
+        chordPro.flatMap(song.change(since:))?.words
     }
-
-    private static let maps = ChartWordMaps()
 
     /// How many half steps the chart's own chords moved: the move that brings the most chords onto the ones there now, since a leader can
     /// change some chords in the same save. Where several do so equally well, chords that stayed come first, then chords that moved with the key.
@@ -73,9 +70,25 @@ extension KeyedChart: Codable {
     }
 }
 
-/// The maps between two charts that were asked for lately. Every screen that shows a drawing asks each time it is drawn, and a map takes longer
-/// to make than a page has.
-private final class ChartWordMaps: Sendable {
+/// A change of a song's chart: its sections as something was put on them, and where each of their words is on the chart as it is now.
+public struct ChartChange: Sendable {
+    let sections: [ChartSectionModel]
+    let words: ChartWordMap
+}
+
+extension Song {
+    /// The chart's text as something put on it keeps it; nil for a song of the licensed catalog, which nobody in a group may copy.
+    public var keptChart: String? { isCatalog ? nil : chordPro }
+
+    /// How the chart changed since it read `chart`; nil when it is the same.
+    func change(since chart: String) -> ChartChange? { chart == chordPro ? nil : ChartChanges.lately.change(from: chart, to: self) }
+}
+
+/// The changes between two charts that were asked for lately. Every screen that shows a drawing or a person's own chords asks each time it is
+/// drawn, and a map takes longer to make than a page has.
+private final class ChartChanges: Sendable {
+    static let lately = ChartChanges()
+
     private struct Charts: Hashable {
         var old: String
         var new: String
@@ -83,16 +96,17 @@ private final class ChartWordMaps: Sendable {
     }
 
     private static let limit = 64
-    private let made = Mutex<[Charts: ChartWordMap]>([:])
+    private let made = Mutex<[Charts: ChartChange]>([:])
 
-    func map(from old: String, to song: Song) -> ChartWordMap {
+    func change(from old: String, to song: Song) -> ChartChange {
         let charts = Charts(old: old, new: song.chordPro, beatsPerBar: song.beatsPerBar)
-        if let map = made.withLock({ $0[charts] }) { return map }
-        let map = ChartWordMap(from: ChordPro.parse(old).sections, to: song.chart.sections, beatsPerBar: song.beatsPerBar)
+        if let change = made.withLock({ $0[charts] }) { return change }
+        let sections = ChordPro.parse(old).sections
+        let change = ChartChange(sections: sections, words: ChartWordMap(from: sections, to: song.chart.sections, beatsPerBar: song.beatsPerBar))
         made.withLock { made in
             if made.count >= Self.limit { made = [:] }
-            made[charts] = map
+            made[charts] = change
         }
-        return map
+        return change
     }
 }

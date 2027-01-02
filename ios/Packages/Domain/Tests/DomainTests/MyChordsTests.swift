@@ -45,7 +45,7 @@ import Testing
     @Test(arguments: meanwhile) func theChordsOfMyVersionComeBackAndNewerOnesStay(_ meanwhile: Meanwhile) {
         let sections = Self.song.chart.sections
         var prefs = SongPrefs(marks: meanwhile.now.marks, addedChords: meanwhile.now.added)
-        prefs.takeBack(MyChords(marks: [Self.onD, Self.onG], added: [Self.em]), on: sections)
+        prefs.takeBack(MyChords(marks: [Self.onD, Self.onG], added: [Self.em]), on: Self.song)
         let (kept, dropped) = ChordMarks.reconcile(prefs.marks ?? [], with: sections)
         #expect(kept == meanwhile.expected.marks)
         #expect(dropped.isEmpty)
@@ -54,16 +54,16 @@ import Testing
 
     @Test func onlyWhatCameBackIsSent() {
         var prefs = SongPrefs(marks: [Self.onG], addedChords: [Self.em])
-        prefs.takeBack(MyChords(marks: [Self.onD, Self.onG], added: [Self.em]), on: Self.song.chart.sections)
+        prefs.takeBack(MyChords(marks: [Self.onD, Self.onG], added: [Self.em]), on: Self.song)
         #expect(prefs.isUnsent(.marks))
         #expect(!prefs.isUnsent(.addedChords), "the server holds it already")
     }
 
     @Test func theNoticeOfAMarkThatCameBackGoes() {
         var prefs = SongPrefs(marks: [Self.onD], markNotice: "Your mark on D was removed: the team changed it to A.")
-        prefs.takeBack(MyChords(), on: Self.song.chart.sections)
+        prefs.takeBack(MyChords(), on: Self.song)
         #expect(prefs.markNotice != nil, "no mark was on my version, so the line is about something else")
-        prefs.takeBack(MyChords(marks: [Self.onD]), on: Self.song.chart.sections)
+        prefs.takeBack(MyChords(marks: [Self.onD]), on: Self.song)
         #expect(prefs.markNotice == nil)
     }
 }

@@ -327,7 +327,7 @@ extension Store {
         let id = dto.id.uuidString
         if unedited {
             // The person's own marks sit on the chart as it was.
-            reconcileMarks(id)
+            reconcileMarks(id, since: mine.chordPro)
         } else {
             let named = songsNamedByKey()
             mutate { $0.keepEdit(mine, over: dto) }
@@ -346,11 +346,17 @@ extension Store {
             s.starter = true
             return s
         }
+        let charts = chartsNow()
         mutate { $0.sync?.starters = songs }
+        matchMarks(since: charts)
     }
 
     /// The licensed catalog songs the server sent the open church; nil when it sent none (`SavedState.applyCatalog`).
-    func applyCatalog(_ dtos: [SongDTO]?, switchOn: Bool, now: Date = Date()) { mutate { $0.applyCatalog(dtos, switchOn: switchOn, now: now) } }
+    func applyCatalog(_ dtos: [SongDTO]?, switchOn: Bool, now: Date = Date()) {
+        let charts = chartsNow()
+        mutate { $0.applyCatalog(dtos, switchOn: switchOn, now: now) }
+        matchMarks(since: charts)
+    }
 
     /// The server took the keys of a date's songs from this phone, which has not read the date since.
     func keysSent(on date: String) {
@@ -394,13 +400,13 @@ extension Store {
 
     @discardableResult
     func applyChanges(_ changes: ChangesDTO, catalog: [SongDTO]? = nil) -> Bool {
-        let charts = chartsWithMarks()
+        let charts = chartsNow()
         let named = songsNamedByKey()
         var leftOutDate = false
         let waiting = outbox.count
         mutate { leftOutDate = $0.applyChanges(changes, catalog: catalog) }
         followKeyNames(from: named)
-        matchMarks(to: charts)
+        matchMarks(since: charts)
         // A corrected key name gave this phone the dates' keys to send.
         if outbox.count > waiting { onOutboxChange?() }
         return leftOutDate

@@ -70,16 +70,19 @@ extension SavedState {
     /// only found here at an update gives way to the server's own, and where it has none, goes with the next save.
     mutating func applyStarterPrefs(_ rows: [StarterPrefDTO]) {
         for dto in rows {
-            let id = dto.songID
-            guard hasUnsentStarterPrefs(id), let held = prefs[id] else {
-                applyPref(dto, to: id)
-                continue
-            }
-            guard held.holdsFound else { continue }
-            applyPref(dto, to: id)
-            prefs[id]?.keepChanges(of: held)
+            takePref(dto, to: dto.songID, waits: hasUnsentStarterPrefs(dto.songID))
         }
-        for id in prefs.keys where prefs[id]?.holdsFound == true { prefs[id]?.serverLacksFound() }
+        // A group's song goes through its group's queue, which reads the server right before it sends one (`readsBeforeNext`).
+        for id in prefs.keys where !Self.isServerID(id) && prefs[id]?.holdsFound == true { prefs[id]?.serverLacksFound() }
+    }
+
+    /// The server's copy of a person's settings on a song. While this phone's wait to be sent (`waits`), it goes before only what the person
+    /// did not choose here: what was found at an update, and chords a changed chart moved, which another device of theirs may have saved since.
+    mutating func takePref(_ dto: some SongPrefValues, to id: String, waits: Bool) {
+        guard waits, let held = prefs[id] else { return applyPref(dto, to: id) }
+        guard held.holdsFound else { return }
+        applyPref(dto, to: id)
+        prefs[id]?.keepChanges(of: held)
     }
 }
 

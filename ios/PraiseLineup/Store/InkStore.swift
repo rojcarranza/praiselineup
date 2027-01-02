@@ -151,12 +151,27 @@ extension Store {
 // MARK: Chord marks (PLS-112)
 
 extension Store {
-    /// This person's marks on a song, in the song's own key.
-    func marks(_ songID: String) -> [ChordMark] { prefs(songID).marks ?? [] }
+    /// This person's marks and added chords on a song, in the song's own key, on its chart as it is now. What is kept can still be on an earlier
+    /// one: of a song of their own that their other device changed, or of a group that is not open.
+    func chords(_ songID: String) -> MyChords {
+        let held = prefs(songID).chords
+        guard !held.isEmpty, let song = song(songID) else { return held }
+        return held.found(on: song).chords
+    }
 
-    /// Saves the marks; they go with the song's prefs to this person's other devices.
-    func setMarks(_ marks: [ChordMark], for songID: String) {
-        update(songID) { $0.marks = marks.isEmpty ? nil : marks }
+    func marks(_ songID: String) -> [ChordMark] { chords(songID).marks }
+
+    func addedChords(_ songID: String) -> [AddedChord] { chords(songID).added }
+
+    /// Saves the marks and added chords; they go with the song's prefs to this person's other devices.
+    func setChords(_ chords: MyChords, for songID: String) { update(songID) { $0.chords = chords } }
+
+    /// Marks and added chords made on a song a teammate has removed, held here for Bring mine back. Not queued: the server has no song to take
+    /// them for, and the person may still let it go.
+    func holdChords(_ chords: MyChords, ofRemoved songID: String) {
+        var held = prefs(songID)
+        held.chords = chords
+        mutate { $0.prefs[songID] = held }
     }
 
     /// The marks for a chart of the song as `song` shows it: a Sunday's lineup key moves them as it moved the chart.
@@ -166,22 +181,6 @@ extension Store {
         return ChordMarks.transposed(marks, from: master.key, to: song.key)
     }
 
-    /// This person's added chords on a song, in the song's own key.
-    func addedChords(_ songID: String) -> [AddedChord] { prefs(songID).addedChords ?? [] }
-
-    func setAddedChords(_ added: [AddedChord], for songID: String) {
-        update(songID) { $0.addedChords = added.isEmpty ? nil : added }
-    }
-
-    /// Marks and added chords made on a song a teammate has removed, held here for Bring mine back. Not queued: the server has no song to take
-    /// them for, and the person may still let it go.
-    func holdMarks(_ marks: [ChordMark], added: [AddedChord], ofRemoved songID: String) {
-        var held = prefs(songID)
-        held.marks = marks.isEmpty ? nil : marks
-        held.addedChords = added.isEmpty ? nil : added
-        mutate { $0.prefs[songID] = held }
-    }
-
     /// The added chords for a chart of the song as `song` shows it: a Sunday's lineup key moves them as it moved the chart.
     func shownAddedChords(for song: Song) -> [AddedChord] {
         let added = addedChords(song.id)
@@ -189,40 +188,33 @@ extension Store {
         return AddedChords.transposed(added, from: master.key, to: song.key)
     }
 
-    /// Finds the marks' chords again after the team changed the chart, and keeps one line about any the change took away. `name` spells a
-    /// chord as this person's chart does.
-    func reconcileMarks(_ songID: String, name: ((String) -> String)? = nil) {
+    /// Finds the marks' chords and the added chords' words again after the team changed the chart, and keeps one line about any mark the change
+    /// took away. `before` is the chart before the change, for chords that came without theirs. `name` spells a chord as this person's chart does.
+    func reconcileMarks(_ songID: String, since before: String? = nil, name: ((String) -> String)? = nil) {
         guard let song = song(songID) else { return }
         let prefs = prefs(songID)
+        let held = prefs.chords
+        let found = held.found(on: song, since: [before].compactMap(\.self) + prefs.earlierCharts)
+        guard found.kept != held else { return }
         let name = name ?? ChordDisplay(writtenKey: song.key, key: song.chartKey(prefs), capo: prefs.capo, nashville: false).name(for:)
-        let added = addedChords(songID)
-        let keptAdded = AddedChords.reconcile(added, with: song.chart.sections)
-        let marks = marks(songID)
-        var kept: [ChordMark] = []
-        var dropped: [ChordMarks.Dropped] = []
-        if !marks.isEmpty { (kept, dropped) = ChordMarks.reconcile(marks, with: song.chart.sections) }
-        guard kept != marks || !dropped.isEmpty || keptAdded != added else { return }
-        let notice = ChordMarks.notice(for: dropped, isBand: words(ofSong: songID).isBand, name: name)
-        update(songID) { p in
-            p.marks = kept.isEmpty ? nil : kept
-            p.addedChords = keptAdded.isEmpty ? nil : keptAdded
-            if let notice { p.markNotice = notice }
-        }
+        var now = prefs
+        now.match(found.kept)
+        if let notice = ChordMarks.notice(for: found.dropped, isBand: words(ofSong: songID).isBand, name: name) { now.markNotice = notice }
+        // Which chart they are on stays on this device.
+        keep(now, of: songID, sends: !found.kept.isSame(as: held))
     }
 
-    /// The chart of every song that carries this person's marks or added chords, before something that may change a chart (PLS-529).
-    func chartsWithMarks() -> [String: String] {
-        var charts: [String: String] = [:]
-        for (id, p) in state.prefs where p.marks?.isEmpty == false || p.addedChords?.isEmpty == false {
-            if let song = song(id) { charts[id] = song.chordPro }
-        }
-        return charts
+    /// The chart of every song, before something that may change one (PLS-529): of each, since the same answer can bring the chords this person
+    /// put on the old chart with another device.
+    func chartsNow() -> [String: String] {
+        let served = state.sync.map { $0.starters + $0.catalog } ?? []
+        return (served + state.customSongs).reduce(into: [:]) { $0[$1.id] = $1.chordPro }
     }
 
-    /// Marks and added chords find their chords again in each chart that changed since `charts`, whoever changed it and whether or not the
+    /// Marks and added chords find their chords and words again in each chart they are not on, whoever changed it and whether or not the
     /// song's page is open: stage mode and every other screen then draw the person's chords on the team's new chart at once.
-    func matchMarks(to charts: [String: String]) {
-        for (id, chart) in charts where song(id)?.chordPro != chart { reconcileMarks(id) }
+    func matchMarks(since charts: [String: String]) {
+        for (id, prefs) in state.prefs where !prefs.chords.isEmpty { reconcileMarks(id, since: charts[id]) }
     }
 
     /// The notice was read.
