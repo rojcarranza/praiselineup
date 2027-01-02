@@ -316,6 +316,18 @@ final class ChordEditTests: XCTestCase {
         XCTAssertTrue(session.marksChanged)
     }
 
+    /// A drawing on a bar names it by the bar's number, which a restored version with other chords in the row must not read as a word's.
+    func testADrawingOnABarKeepsItsBarThroughARestoredVersion() {
+        var song = hymn
+        song.chordPro = "{start_of_verse: Verse 1}\n[D] / / / | [G] / / / |\n{end_of_verse}"
+        var version = song
+        version.chordPro = "{start_of_verse: Verse 1}\n[A] / / / | [D] / / / | [G] / / / |\n{end_of_verse}"
+        var session = ChartEditSession(song: song, marks: [], scope: .all)
+        session.restore(version)
+        XCTAssertEqual(session.song.chordPro, version.chordPro)
+        XCTAssertTrue(session.segmentMaps.isEmpty)
+    }
+
     /// A drawing kept by a word names it by its number in its chord's segment, which changes when a chord is taken away, added or
     /// moved: a line under "falls" went to "me" with only its segment followed.
     func testADrawingByAWordStaysWithItThroughTheSavedChartEdit() throws {

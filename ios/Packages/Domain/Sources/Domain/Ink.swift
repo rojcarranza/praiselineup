@@ -12,8 +12,8 @@ import os
 public struct InkGroup: Codable, Hashable, Sendable {
     public var anchor: InkAnchor
     public var drawing: Data
-    /// The word of the piece the strokes were drawn by. nil for ink on a piece with no words, and for ink an app from before this drew;
-    /// such an app shows every drawing by its piece alone.
+    /// The word of the piece the strokes were drawn by, or the bar of a row of bars. nil for ink on a piece with neither, and for ink an app
+    /// from before this drew; such an app shows every drawing by its piece alone.
     public var word: InkWord?
 
     public init(anchor: InkAnchor, drawing: Data, word: InkWord? = nil) {
@@ -24,14 +24,16 @@ public struct InkGroup: Codable, Hashable, Sendable {
 }
 
 /// The word a group of strokes follows, and how it stood when they were drawn. A piece holds every word up to the next chord, and another
-/// layout can put those words on another row than their chord, so the piece alone does not say where its words are.
+/// layout can put those words on another row than their chord, so the piece alone does not say where its words are. A row of bars is one
+/// piece, and each of its bars stands here as a word does, since a narrower layout wraps the row between bars.
 public struct InkWord: Codable, Hashable, Sendable {
     /// Which word of the anchor's piece it is, counted from 0 (`ChartLinePiece.word`).
     public var index: Int
-    /// Where the word's bottom left corner was, measured as the drawing is: in text sizes from the anchor's top left corner.
+    /// Where the word's bottom left corner was (a bar's middle), measured as the drawing is: in text sizes from the anchor's top left corner.
     public var x: Double
     public var y: Double
-    /// How large the word's letters were, in text sizes: 1 unless the iPhone's own text size makes every text larger or smaller.
+    /// How large the word's letters were, in text sizes: 1 unless the iPhone's own text size makes every text larger or smaller. For a bar,
+    /// how tall its box was.
     public var letters: Double
 
     public init(index: Int, x: Double, y: Double, letters: Double) {
@@ -161,7 +163,7 @@ extension InkLayer.InkNote {
 
 public typealias InkFrames = [InkAnchor: CGRect]
 
-/// What a stroke belongs to: a word of a piece, or with no word the piece itself.
+/// What a stroke belongs to: a word of a piece (a bar of a row of bars), or with no word the piece itself.
 public struct InkPlace: Hashable, Sendable {
     public var anchor: InkAnchor
     public var word: Int?
@@ -175,7 +177,7 @@ public struct InkPlace: Hashable, Sendable {
     public var order: (Int, Int, Int, Int) { (anchor.section, anchor.line, anchor.segment, word ?? 0) }
 }
 
-/// Every word on the page.
+/// Every word and bar on the page.
 public struct InkWords: Hashable, Sendable {
     public struct Frame: Hashable, Sendable {
         /// The word and the chord row over it, if its row has one. The words of a row stand on one line, the bottom edge of this.
@@ -183,10 +185,21 @@ public struct InkWords: Hashable, Sendable {
         /// How wide the chord over the word is, which may reach over the words after it; 0 without one.
         public var chordWidth: CGFloat
 
-        public init(room: CGRect, chordWidth: CGFloat = 0) {
+        /// A bar's box, or what is printed beside a row of bars: `room` is the box itself, with no line of letters in it.
+        public var isBar: Bool
+
+        public init(room: CGRect, chordWidth: CGFloat = 0, isBar: Bool = false) {
             self.room = room
             self.chordWidth = chordWidth
+            self.isBar = isBar
         }
+
+        /// The point ink is kept from. A bar's is its middle: the iPhone's own text size grows its chords but not the room round them, so
+        /// its box changes shape.
+        public var hold: CGPoint { isBar ? CGPoint(x: room.midX, y: room.midY) : CGPoint(x: room.minX, y: room.maxY) }
+
+        /// What ink on it grows and shrinks with, in points: the words' `letters`, or for a bar its box's height.
+        public func measure(letters: CGFloat) -> CGFloat { isBar ? room.height : letters }
     }
 
     public var frames: [InkPlace: Frame]
@@ -216,8 +229,9 @@ public enum InkMath: Sendable {
     /// What each stroke of a drawing belongs to, from the box round each, in the order they were drawn.
     ///
     /// A stroke whose middle is on a word, on a chord or in the gap under a word goes to that word, whatever else is near, so a line drawn
-    /// under a word stays under it. Any other stroke near one drawn before it follows that one, so a chord or a note written by hand over the
-    /// words or in the margin stays in one piece. A line of the chart with no words takes its strokes whole, by its piece.
+    /// under a word stays under it; one on a bar or just under it goes to that bar. Any other stroke near one drawn before it follows that one, so
+    /// a chord or a note written by hand over the words or in the margin stays in one piece. A line of the chart with neither words nor bars takes
+    /// its strokes whole, by its piece.
     public static func places(of strokes: [CGRect], frames: InkFrames, words: InkWords) -> [InkPlace?] {
         let middles = strokes.map { CGPoint(x: $0.midX, y: $0.midY) }
         guard !words.frames.isEmpty else { return middles.map { nearest(to: $0, in: frames).map { InkPlace(anchor: $0) } } }
@@ -241,8 +255,8 @@ public enum InkMath: Sendable {
         guard let word = group.word, word.letters > 0, let now = words.frames[InkPlace(anchor: group.anchor, word: word.index)] else {
             return (piece.origin, unit)
         }
-        let unit = words.letters / word.letters
-        return (CGPoint(x: now.room.minX - word.x * unit, y: now.room.maxY - word.y * unit), unit)
+        let unit = now.measure(letters: words.letters) / word.letters
+        return (CGPoint(x: now.hold.x - word.x * unit, y: now.hold.y - word.y * unit), unit)
     }
 
     fileprivate static func distance(_ p: CGPoint, _ r: CGRect) -> CGFloat {
@@ -285,6 +299,13 @@ private struct InkSpot {
     init(place: InkPlace, word: InkWords.Frame, letters: CGFloat) {
         self.place = place
         let free = Self.free * letters
+        // A bar is drawn as a box, its own all over, and with the gap under it.
+        guard !word.isBar else {
+            room = word.room.offsetBy(dx: 0, dy: free)
+            chord = nil
+            self.word = room
+            return
+        }
         let capitals = word.room.maxY - Self.line * letters + free
         room = word.room.offsetBy(dx: 0, dy: free)
         chord = word.chordWidth > 0 ? CGRect(x: room.minX, y: room.minY, width: word.chordWidth, height: max(capitals - room.minY, 0)) : nil

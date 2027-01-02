@@ -1,6 +1,6 @@
 // ink drawn on the real chart (`InkFollowsWordTests`: a line drawn just under any word stays under that word in every other layout of the chart
 // - text size, columns, width, lyrics only, edit mode and the iPhone's own text size; a mark on a chord and a chord written by hand over a word
-// stay with theirs; the chart reports each word where its letters are drawn)
+// stay with theirs; a mark on a bar stays with its bar where the row of bars wraps; the chart reports each word where its letters are drawn)
 
 import PencilKit
 import SwiftUI
@@ -25,7 +25,7 @@ final class InkFollowsWordTests: XCTestCase {
                 ChartLineModel("[D]Holy, holy, [Bm]ho[A]ly! [G]Lord God Al[D]mighty!", note: "softly here"),
                 ChartLineModel("Early in the [A]morning our [D]song shall rise to [A]Thee;"),
                 ChartLineModel("[Ebmaj7/G]O a [F#m7b5]to be [G][C]near, Lord, to [A]Thee [D]"),
-                ChartLineModel("[D] / / / | [G] / / / | [A] / / / | [D] / / / |"),
+                ChartLineModel("[D] / / / | [G] / / / | [A] / / / | [D] / / / | x2"),
                 ChartLineModel("Casting down their golden crowns around the glassy sea"),
             ]),
         ChartSectionModel(
@@ -266,6 +266,46 @@ final class InkFollowsWordTests: XCTestCase {
                 XCTAssertEqual(chord.renderBounds.midY, room.maxY - 1.55 * shown.words.letters, accuracy: 0.1 * shown.words.letters, "\(from) to \(to)")
             }
         }
+    }
+
+    /// A narrower layout wraps a row of bars between bars: a line under a chord, one under a bar's box and one beside the row stay with their bar.
+    func testAMarkOnABarStaysWithItsBarWhereTheRowWraps() throws {
+        let row = InkAnchor(section: 0, line: 3, segment: 0)
+        // Four bars and the "x2" beside them.
+        let bars = (0...4).map { InkPlace(anchor: row, word: $0) }
+        /// How far down a bar's box each line goes, in box heights; the last is in the gap under it.
+        let barDepths: [CGFloat] = [0.5, 0.9, 1.05]
+        func boxes(_ page: Page) throws -> [CGRect] {
+            try bars.map { try XCTUnwrap(page.words.frames[$0]?.room, "no place for bar \(($0.word ?? 0) + 1)") }
+        }
+        var rows: Set<Int> = []
+        for from in Self.layouts where !from.editing {
+            let drawn = page(from)
+            let under = try boxes(drawn)
+            rows.insert(Set(under.prefix(4).map(\.minY)).count)
+            let marks = under.indices.flatMap { bar in barDepths.indices.map { (bar: bar, depth: $0) } }
+            let strokes = marks.enumerated().map { i, mark in
+                let box = under[mark.bar]
+                let y = box.minY + barDepths[mark.depth] * box.height
+                return line(i, from: CGPoint(x: box.minX + 3, y: y), to: CGPoint(x: box.maxX - 3, y: y))
+            }
+            let groups = InkMath.groups(of: PKDrawing(strokes: strokes), frames: drawn.frames, words: drawn.words, unit: drawn.size)
+            for to in Self.layouts {
+                let shown = page(to)
+                let now = InkMath.compose(groups, frames: shown.frames, words: shown.words, unit: shown.size).strokes
+                XCTAssertEqual(now.count, strokes.count, "\(from) to \(to) lost lines")
+                let boxes = try boxes(shown)
+                for stroke in now {
+                    let mark = marks[number(stroke)]
+                    let box = boxes[mark.bar]
+                    let across = (stroke.renderBounds.midX - box.minX) / box.width
+                    let down = (stroke.renderBounds.midY - box.minY) / box.height
+                    XCTAssertEqual(across, 0.5, accuracy: 0.15, "\(from) to \(to): the line left bar \(mark.bar + 1)")
+                    XCTAssertEqual(down, barDepths[mark.depth], accuracy: 0.15, "\(from) to \(to): the line left bar \(mark.bar + 1)")
+                }
+            }
+        }
+        XCTAssertTrue(rows.contains(1) && rows.count > 1, "the layouts drawn in have to hold the row whole and wrapped, not \(rows) rows")
     }
 
     /// A picture's pixels: which columns have anything drawn in them.
