@@ -12,11 +12,20 @@
 set -eu
 case ${0##*/} in settings-in-memory.sh) ;; *) set -- "${0%.sh}" "$@" ;; esac
 
-# macOS starts no sandbox inside another. Claude Code's, where that happens, already refuses a command the settings; Contacts are then up to it.
-sandbox-exec -p '(version 1)(allow default)' /usr/bin/true 2>/dev/null || exec "$@"
-exec sandbox-exec -p '(version 1)
+in_memory='(version 1)
 (allow default)
 (deny mach-lookup (global-name "com.apple.cfprefsd.agent") (global-name "com.apple.cfprefsd.daemon"))
 (deny file-write* (with no-log) (regex #"/Library/Preferences/"))
 (deny mach-lookup (global-name-regex #"^com\.apple\.(contacts|contactsd|AddressBook)\."))
-(deny file-read* file-write* (regex #"/Library/Application Support/AddressBook(/|$)"))' "$@"
+(deny file-read* file-write* (regex #"/Library/Application Support/AddressBook(/|$)"))'
+
+# macOS starts no sandbox inside another, unless the two are the same. So the trial is this very one: a plain one that allows everything
+# starts inside another such, where this one is then refused.
+if sandbox-exec -p "$in_memory" /usr/bin/true 2>/dev/null; then
+  exec sandbox-exec -p "$in_memory" "$@"
+fi
+# Claude Code's, where that happens, already refuses a command the settings; Contacts are then up to it. One that lets them through is named.
+if [ -w "${HOME:-}/Library/Preferences" ]; then
+  echo "settings-in-memory.sh: the sandbox this session is in lets programs save settings, and macOS starts no other inside it, so this run may leave files in ~/Library/Preferences. Run it outside that sandbox" >&2
+fi
+exec "$@"
