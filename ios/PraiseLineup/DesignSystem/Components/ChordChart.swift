@@ -43,6 +43,8 @@ struct PLChordChart: View {
     /// recording there. A section it does not sing keeps its note tap.
     var partSections: Set<Int> = []
     var onPartTap: ((Int) -> Void)?
+    /// A band holds the song, so VoiceOver names the band where this person plays another chord.
+    var isBand = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
     /// The plan, while it is the plan of what this chart draws. The song page and stage mode change Lyrics only, Notes or the part shown a
@@ -529,7 +531,11 @@ struct PLChordChart: View {
             switch mark {
             case .strike: chordPart = String(localized: "\(part), struck through for you")
             case .hide: chordPart = String(localized: "\(part), hidden for you")
-            case .play(let team): chordPart = String(localized: "\(part) for you, the team plays \(display.shown(for: team))")
+            case .play(let team):
+                chordPart =
+                    isBand
+                    ? String(localized: "\(part) for you, the band plays \(display.shown(for: team))")
+                    : String(localized: "\(part) for you, the team plays \(display.shown(for: team))")
             case .added: chordPart = String(localized: "\(part), added by you")
             case nil: break
             }

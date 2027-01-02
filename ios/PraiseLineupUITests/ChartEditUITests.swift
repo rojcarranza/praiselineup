@@ -2,7 +2,7 @@
 // through for me, Play another chord and Back to the team's chord, Undo, Redo and Revert, Done asking about unsaved
 // changes, and the marks on the song page and in stage mode across a relaunch; a leader's For everyone removing,
 // adding and changing the team's chords on an imported hymn, Save as a version listed under Versions, Discard
-// changes, and Edit as text opening the song editor)
+// changes, and Edit as text opening the song editor; a band's Key sheet, Edit chart and tempo panel saying band)
 
 import XCTest
 
@@ -14,9 +14,9 @@ import XCTest
 final class ChartEditUITests: UITestCase {
     override func setUp() { continueAfterFailure = false }
 
-    private func launch(route: String, state: String = "", reset: Bool, extra: [String] = []) -> XCUIApplication {
+    private func launch(route: String, state: String = "", part: String = "Chords", reset: Bool, extra: [String] = []) -> XCUIApplication {
         var arguments: [String] =
-            ["-plRoute", route, "-myPart", "Chords", "-smallestTextSize", "14", "-appearance", "Light"] + extra
+            ["-plRoute", route, "-myPart", part, "-smallestTextSize", "14", "-appearance", "Light"] + extra
         if !state.isEmpty { arguments += ["-plState", state] }
         let app = launch(LaunchScenario(arguments: arguments, freshRoot: reset))
         return app
@@ -199,6 +199,105 @@ final class ChartEditUITests: UITestCase {
         [D]The darkness [Bm]deepens, [A]Lord with me a[D]bide
         {end_of_verse}
         """
+
+    /// Intent (PRD 7.7, a band reads band): what the Key sheet, Edit chart and the tempo say of the people who play the song names the group that
+    /// holds it. A member reads a band's song while a church is open; the leader of a band changes a key, a tempo and everyone's chart.
+    func testABandsKeyTempoAndEditChartSayBand() throws {
+        // A band's song opened while a church is open: a member's marks.
+        var app = launch(route: "song-BA0D0000-0000-4000-8000-000000000000", state: "groups=2,large=40", reset: true)
+        let key = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Key, '")).firstMatch
+        XCTAssertTrue(key.appears(within: 20), "the band's song did not open")
+        let songKey = String(key.label.dropFirst("Key, ".count))
+        key.tap()
+        says("Just for you. The band still plays in \(songKey).", app, "key-sheet")
+        app.buttons["Close"].tap()
+        app.buttons["song-edit"].tap()
+        XCTAssertTrue(app.buttons["edit-done"].appears(within: 5), "Edit chart did not open")
+        let chord = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'chord '")).firstMatch
+        XCTAssertTrue(chord.appears(within: 5), "the chart shows no chord")
+        let name = String(chord.label.split(separator: " ")[1])
+        chord.tap()
+        XCTAssertTrue(app.buttons["Play another chord"].appears(within: 5), "the chord's menu did not open")
+        says("Only your chart changes. The rest of the band still sees \(name).", app, "menu")
+        app.buttons["Play another chord"].tap()
+        let field = app.textFields["Any chord, like Dsus4"]
+        XCTAssertTrue(field.appears(within: 5), "the chord picker did not open")
+        says("On your chart, in the band's \(name). The rest of the band still sees \(name).", app, "picker")
+        type("Bbdim", into: field, in: app)
+        app.buttons["Use"].tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5), "the chord picker did not close")
+        let swapped = piece(app, startingWith: "chord B♭dim for you, ")
+        XCTAssertTrue(swapped.appears(within: 5), "the chord was not swapped")
+        XCTAssertTrue(swapped.label.contains("the band plays \(name)"), "VoiceOver reads \(swapped.label)")
+        shot(app, "band-swapped")
+        // The chord stands at the piece's top left; its middle is on the words.
+        swapped.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.2)).tap()
+        let back = row(app, startingWith: "Back to the ")
+        XCTAssertTrue(back.appears(within: 5), "a swapped chord has no way back")
+        XCTAssertEqual(back.label, "Back to the band's chord, \(name)")
+        says("You play B♭dim here. The rest of the band still sees \(name).", app, "menu-swapped")
+        app.terminate()
+
+        // The band's leader, on a gig's song: the key for the date and the tempo.
+        app = launch(route: "sunday", state: "band=1,announce=0", reset: true)
+        let song = app.descendants(matching: .any).matching(identifier: "song-holy").firstMatch
+        XCTAssertTrue(song.appears(within: 15), "the gig's setlist did not open")
+        for _ in 0..<4 where !song.isHittable { app.swipeUp() }
+        song.tap()
+        XCTAssertTrue(key.appears(within: 10), "the gig's song did not open")
+        key.tap()
+        XCTAssertTrue(app.buttons["For the band"].appears(within: 5), "the leader is not offered the band's key")
+        shot(app, "band-key-sheet-leader")
+        app.buttons["Close"].tap()
+        app.buttons["Click"].tap()
+        XCTAssertTrue(app.buttons["Faster"].appears(within: 5), "Click did not show the tempo bar")
+        app.buttons["Faster"].tap()
+        XCTAssertTrue(app.buttons["Band tempo"].appears(within: 5), "no way back to the band's tempo")
+        let practising = piece(app, startingWith: "Practising at ")
+        XCTAssertTrue(practising.appears(within: 5) && practising.label.contains(", band tempo "), "the bar reads \(practising.label)")
+        shot(app, "band-tempo-bar")
+        app.terminate()
+
+        // A drummer's tempo panel on the same song.
+        app = launch(route: "lineup-song-holy", state: "band=1,announce=0", part: "Drums", reset: true)
+        XCTAssertTrue(app.buttons["Faster"].appears(within: 15), "the drummer's tempo panel did not show")
+        app.buttons["Faster"].tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Back to '")).firstMatch.appears(within: 5), "no way back")
+        let chip = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "(Band|Team) tempo [0-9]+")).firstMatch
+        let save = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "Save [0-9]+ for (band|team)")).firstMatch
+        XCTAssertTrue(chip.appears(within: 5) && save.appears(within: 5), "the panel offers no tempo to go back to or save")
+        shot(app, "band-tempo-panel")
+        XCTAssertTrue(chip.label.hasPrefix("Band tempo "), "the chip reads \(chip.label)")
+        XCTAssertTrue(save.label.hasSuffix(" for band"), "the button reads \(save.label)")
+        app.terminate()
+
+        // The same leader changes everyone's chart of the band's own hymn.
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")
+        try Self.hymn.write(to: file, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: file) }
+        app = launch(route: "song-cho-eveninghymn", state: "band=1,announce=0", reset: true, extra: ["-plImport", file.path, "-plImportSave"])
+        XCTAssertTrue(app.buttons["song-edit"].appears(within: 15), "the imported hymn's chart did not open")
+        app.buttons["song-edit"].tap()
+        XCTAssertTrue(app.buttons["For everyone"].appears(within: 5), "the leader was not offered the band's chart")
+        app.buttons["For everyone"].tap()
+        app.staticTexts["chord D/F♯"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Change chord"].appears(within: 5), "the chord's menu did not open")
+        app.buttons["Change chord"].tap()
+        says("In the band's chart, in place of D/F♯. Saves for everyone.", app, "change")
+        XCTAssertTrue(app.standsAboveKeys(app.buttons["Chord D"], within: 5), "the picker did not come to rest above the keyboard")
+        app.buttons["Chord D"].tap()
+        app.buttons["Save"].firstMatch.tap()
+        app.buttons["Versions"].tap()
+        XCTAssertTrue(app.buttons["Restore version 1"].appears(within: 5), "Versions does not list the save")
+        says("Restore puts a version in the editor. Nothing changes for the band until you save.", app, "versions")
+        app.terminate()
+    }
+
+    private func says(_ text: String, _ app: XCUIApplication, _ picture: String) {
+        let found = app.staticTexts.matching(NSPredicate(format: "label == %@", text)).firstMatch.appears(within: 5)
+        shot(app, "band-\(picture)")
+        XCTAssertTrue(found, "not on screen: \(text)")
+    }
 
     func testALeaderChangesTheTeamsChartByTappingAndSavesAVersion() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).cho")

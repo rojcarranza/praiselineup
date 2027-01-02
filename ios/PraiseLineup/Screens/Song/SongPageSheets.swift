@@ -20,6 +20,7 @@ struct SongPageSheets: ViewModifier {
     private var context: SongContext { click.context }
     private var store: Store { click.store }
     private var edit: ChartEditSession? { model.edit }
+    private var isBand: Bool { store.words(ofSong: song.id).isBand }
 
     /// At the accessibility text sizes the chord sheet's drawing, key of fingers and instrument switch stack taller than an automatic sheet, so it opens full height and nothing is cut off.
     private var chordSheetNeedsRoom: Bool { if case .chord = openSheet, typeSize.isAccessibilitySize { true } else { false } }
@@ -90,7 +91,8 @@ struct SongPageSheets: ViewModifier {
         switch item {
         case .key:
             KeySheet(
-                song: song, key: Binding(get: { song.chartKey(store.prefs(song.id)) }, set: { k in store.update(song.id) { $0.choose(k, on: song) } }),
+                song: song, isBand: isBand,
+                key: Binding(get: { song.chartKey(store.prefs(song.id)) }, set: { k in store.update(song.id) { $0.choose(k, on: song) } }),
                 onTeamKey: store.isLeader ? context.teamKeyDate.map { date in { k in store.setLineupKey(k, for: song.id, on: date) } } : nil,
                 libraryKey: store.song(song.id)?.key,
                 onClose: close)
@@ -132,7 +134,8 @@ struct SongPageSheets: ViewModifier {
         case .chordMenu(let target):
             let spell = context.display(song, prefs)
             ChordMenuSheet(
-                target: target, shown: spell.name(for: target.chord), teamShown: spell.name(for: target.teamChord), word: wordUnder(target, song),
+                target: target, isBand: isBand, shown: spell.name(for: target.chord), teamShown: spell.name(for: target.teamChord),
+                word: wordUnder(target, song),
                 scope: model.edit?.scope ?? .me,
                 onHide: {
                     model.withEdit { $0.setMark(.hide, on: target) }
@@ -168,7 +171,7 @@ struct SongPageSheets: ViewModifier {
                 if case .add(let word) = pick, !(model.edit?.allows(.addChord, word: word) ?? false) { .me } else { model.edit?.scope ?? .me }
             onDraft(.inChart(song: song.id, place: pick.id), inEdit: true, close: close) { close in
                 ChordPickerSheet(
-                    pick: pick, shown: shown,
+                    pick: pick, isBand: isBand, shown: shown,
                     suggestions: ChartEditSession.suggestions(for: shown, songChords: (model.edit?.song ?? song).chart.chords.map(spell.name(for:))),
                     scope: pickScope,
                     onPick: {
@@ -199,7 +202,7 @@ struct SongPageSheets: ViewModifier {
             }
         case .versions:
             VersionsSheet(
-                deviceVersions: store.revisions(of: song.id), loadServer: { await sync.serverRevisions(of: song.id) },
+                isBand: isBand, deviceVersions: store.revisions(of: song.id), loadServer: { await sync.serverRevisions(of: song.id) },
                 onRestore: { version in
                     model.withEdit { $0.restore(version.song) }
                     close()

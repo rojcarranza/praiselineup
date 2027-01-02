@@ -365,7 +365,8 @@ struct SongChartPane: View {
             // The chord sounding lights only while the light is on: by default for a song whose chords all have timing, never for one the app only guesses.
             lit: edit == nil && click.lightOn(prefs) ? lit : nil,
             onSectionTap: click.sectionTap(song, prefs), sectionTapLabel: click.sectionTapLabeler(prefs),
-            partSections: Set(model.parts.map(\.section)), onPartTap: edit == nil ? { _ = jumpToPart(of: $0) } : nil
+            partSections: Set(model.parts.map(\.section)), onPartTap: edit == nil ? { _ = jumpToPart(of: $0) } : nil,
+            isBand: store.words(ofSong: song.id).isBand
         )
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }

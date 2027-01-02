@@ -9,6 +9,7 @@ struct KeySheet: View {
     enum Scope: String { case me, team }
 
     let song: Song
+    let isBand: Bool
     @Binding var key: String
     /// Set for a leader on a setlist song: sets the team's key for this date.
     var onTeamKey: ((String) -> Void)?
@@ -22,7 +23,7 @@ struct KeySheet: View {
         PLSheetContent(title: "Key", onClose: onClose) {
             if onTeamKey != nil {
                 PLSegmentedControl(
-                    options: [PLOption(value: Scope.team, label: "For the team"), PLOption(value: Scope.me, label: "Just for me")],
+                    options: [PLOption(value: Scope.team, label: isBand ? "For the band" : "For the team"), PLOption(value: Scope.me, label: "Just for me")],
                     selection: $scope
                 )
                 .padding(.bottom, 14).accessibilityIdentifier("key-scope")
@@ -44,7 +45,8 @@ struct KeySheet: View {
 
     private var scopeNote: String {
         if scope == .team { return String(localized: "Everyone playing this date gets this key.") }
-        return String(localized: "Just for you. The team still plays in \(song.key).")
+        return isBand
+            ? String(localized: "Just for you. The band still plays in \(song.key).") : String(localized: "Just for you. The team still plays in \(song.key).")
     }
 }
 

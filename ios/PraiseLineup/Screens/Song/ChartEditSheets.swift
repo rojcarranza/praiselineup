@@ -48,6 +48,7 @@ extension InkAnchor {
 /// it is marked. For everyone: Change chord, Move to another word and Remove chord.
 struct ChordMenuSheet: View {
     let target: ChartChordTarget
+    let isBand: Bool
     /// The chord as the chart spells it, and the team's chord where this person plays another.
     let shown: String
     let teamShown: String
@@ -81,7 +82,9 @@ struct ChordMenuSheet: View {
                             if target.mark != .strike { PLListRow(icon: "strikethrough", title: "Strike through for me", action: onStrike) }
                             PLListRow(icon: "swap", title: "Play another chord", action: onPlayAnother)
                             if target.mark != nil {
-                                PLListRow(icon: "undo-2", tile: .secondary, title: "Back to the team's chord", detail: teamShown, action: onBack)
+                                PLListRow(
+                                    icon: "undo-2", tile: .secondary, title: isBand ? "Back to the band's chord" : "Back to the team's chord",
+                                    detail: teamShown, action: onBack)
                             }
                         case .all:
                             PLListRow(icon: "swap", title: "Change chord", action: onChange)
@@ -96,15 +99,31 @@ struct ChordMenuSheet: View {
     }
 
     private var hint: String {
-        if target.mark == .added { return String(localized: "Added on your chart. The rest of the team does not see it.") }
+        if target.mark == .added {
+            return isBand
+                ? String(localized: "Added on your chart. The rest of the band does not see it.")
+                : String(localized: "Added on your chart. The rest of the team does not see it.")
+        }
         switch scope {
         case .me:
             switch target.mark {
-            case .hide: return String(localized: "Hidden on your chart. The rest of the team still sees \(teamShown).")
-            case .strike: return String(localized: "Struck through on your chart. The rest of the team still sees \(teamShown).")
+            case .hide:
+                return isBand
+                    ? String(localized: "Hidden on your chart. The rest of the band still sees \(teamShown).")
+                    : String(localized: "Hidden on your chart. The rest of the team still sees \(teamShown).")
+            case .strike:
+                return isBand
+                    ? String(localized: "Struck through on your chart. The rest of the band still sees \(teamShown).")
+                    : String(localized: "Struck through on your chart. The rest of the team still sees \(teamShown).")
             case .added: return ""
-            case .play: return String(localized: "You play \(shown) here. The rest of the team still sees \(teamShown).")
-            case nil: return String(localized: "Only your chart changes. The rest of the team still sees \(shown).")
+            case .play:
+                return isBand
+                    ? String(localized: "You play \(shown) here. The rest of the band still sees \(teamShown).")
+                    : String(localized: "You play \(shown) here. The rest of the team still sees \(teamShown).")
+            case nil:
+                return isBand
+                    ? String(localized: "Only your chart changes. The rest of the band still sees \(shown).")
+                    : String(localized: "Only your chart changes. The rest of the team still sees \(shown).")
             }
         case .all: return String(localized: "Changes everyone's chart when you save.")
         }
@@ -115,6 +134,7 @@ struct ChordMenuSheet: View {
 /// Chords are spelled as this person's chart shows them; the caller writes the pick back in the song's key.
 struct ChordPickerSheet: View {
     let pick: ChartChordPick
+    let isBand: Bool
     /// The chord the pick stands in for, as the chart spells it.
     let shown: String?
     let suggestions: [String]
@@ -185,15 +205,26 @@ struct ChordPickerSheet: View {
         case .me:
             return word.chord == nil || word.mark == .added
                 ? String(localized: "Over “\(over)”. Only your chart changes.")
-                : String(localized: "Over “\(over)”, in place of the team's chord. Only your chart changes.")
+                : isBand
+                    ? String(localized: "Over “\(over)”, in place of the band's chord. Only your chart changes.")
+                    : String(localized: "Over “\(over)”, in place of the team's chord. Only your chart changes.")
         }
     }
 
     private func hint(for shown: String) -> String {
         switch pick {
-        case .playAnother: String(localized: "On your chart, in the team's \(shown). The rest of the team still sees \(shown).")
-        case .change: String(localized: "In the team's chart, in place of \(shown). Saves for everyone.")
-        case .changeAdded: String(localized: "On your chart, in place of \(shown). The rest of the team does not see it.")
+        case .playAnother:
+            isBand
+                ? String(localized: "On your chart, in the band's \(shown). The rest of the band still sees \(shown).")
+                : String(localized: "On your chart, in the team's \(shown). The rest of the team still sees \(shown).")
+        case .change:
+            isBand
+                ? String(localized: "In the band's chart, in place of \(shown). Saves for everyone.")
+                : String(localized: "In the team's chart, in place of \(shown). Saves for everyone.")
+        case .changeAdded:
+            isBand
+                ? String(localized: "On your chart, in place of \(shown). The rest of the band does not see it.")
+                : String(localized: "On your chart, in place of \(shown). The rest of the team does not see it.")
         case .add: ""
         }
     }
@@ -241,6 +272,7 @@ struct WordEditSheet: View {
 /// server lists the versions saved on this device. Nothing is listed until the first answer. When the server cannot be reached, the sheet
 /// says so and offers Try again, and still lists the versions this device kept for a sync conflict.
 struct VersionsSheet: View {
+    let isBand: Bool
     let deviceVersions: [SongRevision]
     var loadServer: () async -> ServerVersions = { .notOnServer }
     var onRestore: (SongRevision) -> Void
@@ -281,8 +313,11 @@ struct VersionsSheet: View {
 
     private func list(_ versions: [SongRevision]) -> some View {
         VStack(alignment: .leading, spacing: PLSpace.s4) {
-            Text("Restore puts a version in the editor. Nothing changes for the team until you save.").plText(.subhead, color: PLColor.textSecondary).padding(
-                .horizontal, 4)
+            Text(
+                isBand
+                    ? "Restore puts a version in the editor. Nothing changes for the band until you save."
+                    : "Restore puts a version in the editor. Nothing changes for the team until you save."
+            ).plText(.subhead, color: PLColor.textSecondary).padding(.horizontal, 4)
             PLListGroup(inset: false) {
                 ForEach(versions) { version in
                     PLListRow(
