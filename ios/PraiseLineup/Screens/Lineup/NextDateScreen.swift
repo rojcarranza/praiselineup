@@ -158,12 +158,14 @@ struct NextDateScreen: View {
         return PLCard(padding: 18) {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 ringAndWords {
-                    PLProgressRing(value: mine, total: songs.count, size: 56, label: songsReadyText(mine, of: songs.count))
+                    if !songs.isEmpty { PLProgressRing(value: mine, total: songs.count, size: 56, label: songsReadyText(mine, of: songs.count)) }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(
-                            left == 0
-                                ? (store.words.isBand ? String(localized: "You're ready for the gig") : String(localized: "You're ready for Sunday"))
-                                : String(localized: "\(left) songs left to practise")
+                            songs.isEmpty
+                                ? String(localized: "No songs to practise")
+                                : left == 0
+                                    ? (store.words.isBand ? String(localized: "You're ready for the gig") : String(localized: "You're ready for Sunday"))
+                                    : String(localized: "\(left) songs left to practise")
                         ).plText(.headline)
                         Text(
                             roles.isEmpty

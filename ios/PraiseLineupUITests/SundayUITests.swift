@@ -43,6 +43,32 @@ final class SundayUITests: UITestCase {
         app.terminate()
     }
 
+    /// Intent: with no songs in the setlist, This Sunday calls nobody ready for it. The card said You're ready for Sunday beside a ring
+    /// reading 0/0, and counted the sample teammates ready too.
+    func testAnEmptySetlistIsNotCalledReady() {
+        let app = launch(route: "sunday", state: "announce=0")
+        let editSetlist = app.buttons["Edit setlist"]
+        XCTAssertTrue(editSetlist.appears(within: 15), "This Sunday did not open")
+        editSetlist.tap()
+        let remove = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remove '")).firstMatch
+        for song in 1...5 {
+            XCTAssertTrue(remove.appears(within: 10), "the editor did not offer to remove song \(song) of 5")
+            remove.tap()
+        }
+        XCTAssertTrue(remove.waitForNonExistence(timeout: 10), "a song is still in the setlist")
+        app.buttons["BackButton"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Build setlist"].appears(within: 10), "This Sunday does not show the empty setlist")
+        if let folder = ProcessInfo.processInfo.environment["PL_SHOTS_DIR"], !folder.isEmpty {
+            let picture = URL(fileURLWithPath: folder).appendingPathComponent("empty-\(UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone").png")
+            try? XCUIScreen.main.screenshot().pngRepresentation.write(to: picture)
+        }
+        XCTAssertFalse(app.staticTexts["You're ready for Sunday"].exists, "an empty setlist is called ready")
+        XCTAssertFalse(element(app, "0 of 0 songs ready").exists, "a ring counts an empty setlist")
+        XCTAssertTrue(app.staticTexts["No songs to practise"].exists, "the card does not say there is nothing to practise")
+        let team = app.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'teammates ready'")).firstMatch
+        XCTAssertTrue(team.label.hasPrefix("0 of "), "teammates are counted ready for an empty setlist: \(team.label)")
+    }
+
     /// Intent (PREB-14, the two-simulator check): the member marks the lineup ready song after song. On the iPad the second
     /// tap on the lineup left the first song's chart in place, so the member could never mark the second song.
     func testOpeningAnotherLineupSongShowsItsChart() {

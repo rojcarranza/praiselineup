@@ -777,6 +777,8 @@ final class Store {
 
     /// Whether a band member has marked the whole lineup ready: this person's own marks, the sample answer for the others.
     func isTeammateReady(_ member: Member) -> Bool {
+        // With no songs there is nothing to be ready for, whatever the server or the sample answers.
+        if lineup.isEmpty { return false }
         if member.key == me.key { return readyForSunday }
         return isSynced ? contentState.serverSaysReady(member.key) : SampleGroup.teammatesReady[member.name] ?? false
     }

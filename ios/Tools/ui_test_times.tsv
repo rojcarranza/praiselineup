@@ -481,6 +481,7 @@ SundayStageScreenshots/testDarkLargest	185	-	compares every steady state of its 
 SundayStageScreenshots/testDriveStageModeForTheDemo	-	-	drives the demo recording, only with PL_DEMO=1
 SundayStageScreenshots/testLightDefault	181	-	compares every steady state of its screens with the approved pictures, in one look
 SundayStageScreenshots/testLightLargest	185	-	compares every steady state of its screens with the approved pictures, in one look
+SundayUITests/testAnEmptySetlistIsNotCalledReady	11	13
 SundayUITests/testLeaderFillsAnOpenRoleFromTheSchedule	12	14
 SundayUITests/testLeaderGroupGuideShowsFiveStepsHidesAndComesBackFromSettings	12	15
 SundayUITests/testLeaderRemovesAServiceFromTheEditSheetAndFromTheLongPressMenu	25	29
