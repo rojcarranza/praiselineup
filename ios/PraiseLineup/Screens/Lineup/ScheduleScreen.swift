@@ -308,6 +308,8 @@ private struct ServiceCard: View {
                             PLBadge(text: service.time, icon: "clock")
                             if service.sets.count > 0 { PLBadge(text: String(localized: "\(service.sets.count) sets"), icon: "list-music") }
                             switch service.lineup {
+                            // A leader published it with every song taken out.
+                            case .published where store.lineup(for: service.id).entries.isEmpty: PLBadge(text: "No setlist yet")
                             case .published: PLBadge(text: "Setlist published", tone: .accent, icon: "list-music")
                             case .editWaiting: PLBadge(text: "Setlist edited", tone: .warning, icon: "pencil")
                             case .publishing, .publishingEdit: PLBadge(text: "Setlist publishing", tone: .warning, icon: "megaphone")

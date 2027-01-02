@@ -913,6 +913,7 @@ The wireframe draws the screens marked with a dagger (†).
    For a band: add sets, name them, give each a length and move songs between them.
    Publish notifies the people on that date.
    States: draft, publishing (in a group on the server, until the server has taken the publish), published and edited; an edit to a published setlist in a group on the server leaves it edited until the leader publishes again (the leader sees an Edited badge, and the team still sees the earlier setlist; publishing the edit sends no new notice, and Publish changes takes the leader back to the page they opened the editor from, while the first publish keeps the editor open with its Published note), and with no server it returns to draft, while a key or tempo change for one song keeps it published.
+   Taking out the last song is such an edit too: the leader's editor, This Sunday and the date's page say the team still sees the earlier setlist, and Publish changes leaves the team with no songs for that date, which the editor says before the tap.
    Each song, in the editor and in Add from library, shows "Last used" with the date it was last in an earlier setlist of the group (services and gigs, passed or coming, published or draft; not rehearsals or removed dates), in amber when that was one of the 2 dates just before the one being planned and grey otherwise; a song with no earlier use shows none.
    VoiceOver reads it with the row.
    Members see no change, and the server's dates carry `firstPublishedAt` so every leader's phone reads the same state.

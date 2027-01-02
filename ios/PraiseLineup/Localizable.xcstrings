@@ -245,12 +245,32 @@
         }
       }
     },
+    "Edited. Your band still sees the earlier setlist, and no songs once you publish. Publishing sends no new notice.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aangepast. Je band ziet nog de eerdere setlist, en geen nummers zodra je publiceert. Publiceren stuurt geen nieuwe melding."
+          }
+        }
+      }
+    },
     "Edited. Your team still sees the earlier setlist until you publish. Publishing sends no new notice.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
             "value": "Aangepast. Je team ziet nog de eerdere setlist tot je publiceert. Publiceren stuurt geen nieuwe melding."
+          }
+        }
+      }
+    },
+    "Edited. Your team still sees the earlier setlist, and no songs once you publish. Publishing sends no new notice.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aangepast. Je team ziet nog de eerdere setlist, en geen nummers zodra je publiceert. Publiceren stuurt geen nieuwe melding."
           }
         }
       }
@@ -4175,6 +4195,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nog geen setlist"
+          }
+        }
+      }
+    },
+    "No songs in this setlist": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen nummers in deze setlist"
           }
         }
       }
@@ -9331,6 +9361,16 @@
         }
       }
     },
+    "Publishing. Your band sees no songs once your band has this change.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wordt gepubliceerd. Je band ziet geen nummers zodra de band deze wijziging heeft."
+          }
+        }
+      }
+    },
     "Publishing. Your team sees these songs once your church has them.": {
       "localizations": {
         "nl": {
@@ -9341,12 +9381,32 @@
         }
       }
     },
+    "Publishing. Your team sees no songs once your church has this change.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wordt gepubliceerd. Je team ziet geen nummers zodra je kerk deze wijziging heeft."
+          }
+        }
+      }
+    },
     "Published to your band. Your band sees these songs on Next gig.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
             "value": "Gepubliceerd voor je band. Je band ziet deze nummers onder Volgend optreden."
+          }
+        }
+      }
+    },
+    "Published to your band. Your band sees no songs on Next gig.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gepubliceerd voor je band. Je band ziet geen nummers onder Volgend optreden."
           }
         }
       }
@@ -9367,6 +9427,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gepubliceerd voor je kerk. Je team ziet deze nummers onder Deze zondag."
+          }
+        }
+      }
+    },
+    "Published to your church. Your team sees no songs on This Sunday.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gepubliceerd voor je kerk. Je team ziet geen nummers onder Deze zondag."
           }
         }
       }

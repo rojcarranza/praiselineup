@@ -437,8 +437,8 @@ final class Order {
             // The leader's own key makes way for the team's.
             if store.prefs(song.songID).key != nil { facts.own.changed(.setting("viewKey"), of: song.songID, to: nil, in: g, on: phone) }
             store.setLineupKey(next, for: song.songID, on: date.id)
-        case "publishes":  // LineupEditorScreen, Publish
-            guard !lineup.entries.isEmpty, date.lineup != .published else { return false }
+        case "publishes":  // LineupEditorScreen, Publish, or Publish changes, which an edit that took every song out has too
+            guard !lineup.entries.isEmpty || date.lineup == .editWaiting, date.lineup != .published else { return false }
             facts.changed(.date, date.id, whole, to: ["published": true], by: person, in: g)
             store.saveLineup(lineup, for: date.id, publish: true)
         default: return false

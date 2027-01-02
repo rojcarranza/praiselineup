@@ -371,11 +371,6 @@ final class Facts {
                 if kind == .post, !server.isFeedRead(in: g, on: phone.name, of: person) { continue }
                 guard let shown = phone.shown(kind, in: g, besidesKeysOf: own.corrected)?.sorted() else { continue }
                 let held = phone.held(kind, in: g, besidesKeysOf: own.corrected).sorted()
-                // docs/PRD.md, Setlist editor: an edit to a published setlist reads as edited until it is published again.
-                if shown != held, kind == .date, shown == phone.held(kind, in: g, emptied: "none", besidesKeysOf: own.corrected).sorted() {
-                    known = "PL-512"
-                    continue
-                }
                 if shown != held {
                     return Broken(
                         .shown,

@@ -569,6 +569,7 @@ Two more do the same to a new Sunday's first save: the repeat leaves one Sunday 
 Three more cover a screen open when a first save's answer renames the song: a typed song's chart, which also runs on the iPad in landscape, the song editor, and a starter hymn's chart opened from This Sunday.
 One more holds the sync a pull to refresh runs for 4 seconds, past the pull's bounce: the Library comes back to its top when the refresh ends, with no empty band over its title (PLS-862).
 Two more edit a published setlist and tap Publish changes, one opening the editor from This Sunday and one from the date's page a tapped push opens: the editor closes, the page it was opened from shows the edited setlist, and the server has it published (issue #1195).
+One more takes every song out of a published setlist: the editor and This Sunday say the team still sees the earlier setlist, and Publish changes leaves the server with an empty one, published (`LineupServerGroupUITests+EmptiedSetlist.swift`).
 Start `python3 ios/Tools/slow_proxy.py <proxy port> <server port> <rules file>` and pass `PL_LINEUP_SERVER=http://127.0.0.1:<proxy port>/` and `PL_SLOW_RULES=<rules file>`; without the server every test skips, and with a server but no rules file the nine slow ones fail.
 `with_local_server.sh` starts the proxy and passes both, so a run through it needs neither step.
 Each test writes the hold it needs into the rules file and deletes its test account.

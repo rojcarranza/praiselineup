@@ -11,7 +11,7 @@ import XCTest
 /// The three under "An open screen when the first save's answer renames the song" own task PREB-35's goal: "A song a leader has just
 /// typed in a church on the server keeps showing its chart after the server answers its first save, instead of Song not found." The one
 /// under "A refresh slower than the pull" owns task PLS-862's goal, quoted on it, the two under "Publish changes" issue #1195's, and the
-/// three under "A question during a set" issue #1591's, the last of them with issue #1689's.
+/// three under "A question during a set" issue #1591's, the last of them with issue #1689's. `+EmptiedSetlist` takes out every song.
 final class LineupServerGroupUITests: UITestCase {
     private var server: URL!
     private let env = ProcessInfo.processInfo.environment
@@ -29,9 +29,9 @@ final class LineupServerGroupUITests: UITestCase {
 
     private func token(_ id: String, name: String) throws -> String { try requests.signIn(id, name: name) }
 
-    private func remote(_ token: String) throws -> LineupServer.Holdings { try requests.holdings(token) }
+    func remote(_ token: String) throws -> LineupServer.Holdings { try requests.holdings(token) }
 
-    private func waitForServer(
+    func waitForServer(
         _ token: String, _ what: String, timeout: TimeInterval = 60, until: (LineupServer.Holdings) throws -> Bool
     ) throws {
         try requests.wait(token, what, timeout: timeout, until: until)
@@ -39,13 +39,13 @@ final class LineupServerGroupUITests: UITestCase {
 
     // MARK: The phone
 
-    private func shoot(_ name: String) {
+    func shoot(_ name: String) {
         guard let dir = env["PL_SHOTS_DIR"] else { return }
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
     }
 
-    private func launch(_ id: String, reset: Bool, route: String? = nil, push: String? = nil) -> XCUIApplication {
+    func launch(_ id: String, reset: Bool, route: String? = nil, push: String? = nil) -> XCUIApplication {
         let app = launch(
             LaunchScenario(
                 server: server,
@@ -56,7 +56,7 @@ final class LineupServerGroupUITests: UITestCase {
         return app
     }
 
-    private func wait(_ element: XCUIElement, _ timeout: TimeInterval, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
+    func wait(_ element: XCUIElement, _ timeout: TimeInterval, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.appears(within: timeout), message, file: file, line: line)
     }
 
@@ -451,7 +451,7 @@ final class LineupServerGroupUITests: UITestCase {
 
     /// A leader of a new church on the server, still on the editor after publishing a setlist of two hymns, and their session. The first
     /// publish keeps the editor open, with its note.
-    private func leaderAfterTheFirstPublish(_ id: String) throws -> (XCUIApplication, String) {
+    func leaderAfterTheFirstPublish(_ id: String) throws -> (XCUIApplication, String) {
         deleteAccount(id)
         let app = leaderOnTheEditor(id)
         let session = try token(id, name: "Anna Visser")
@@ -468,7 +468,7 @@ final class LineupServerGroupUITests: UITestCase {
         return (app, session)
     }
 
-    private func publishedNote(_ app: XCUIApplication) -> XCUIElement {
+    func publishedNote(_ app: XCUIApplication) -> XCUIElement {
         app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Published to your church'")).firstMatch
     }
 
@@ -582,7 +582,7 @@ final class LineupServerGroupUITests: UITestCase {
     private static let sundayPastTheTimeout = "POST /churches/[^/]+/sundays$ 22"
 
     /// From This Sunday to the Schedule.
-    private func openSchedule(_ app: XCUIApplication) {
+    func openSchedule(_ app: XCUIApplication) {
         wait(app.buttons["See schedule"], 15, "This Sunday offers the schedule")
         app.buttons["See schedule"].tap()
         wait(app.navigationBars["Schedule"], 15, "the Schedule opens")

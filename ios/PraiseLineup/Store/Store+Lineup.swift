@@ -43,9 +43,8 @@ extension Store {
         // A gig's songs are kept set by set, so the order here is the order the server answers in.
         var lineup = lineup
         lineup.entries = lineup.ordered(bySets: all[i].setCount).map { entry in song(entry.songID).map(entry.planned) ?? entry }
-        let count = lineup.entries.count
-        var phase = all[i].lineup.after(.edited(songCount: count, keptForTeam: isSynced))
-        if publishes && !lineup.entries.isEmpty {
+        var phase = all[i].lineup.after(.edited(songCount: lineup.entries.count, keptForTeam: isSynced))
+        if publishes && phase != .none {
             phase = phase.after(.publishTapped)
             if !isSynced { phase = phase.after(.serverPublished) }
         }
