@@ -9,7 +9,8 @@ Issue #1262 ("Let logic tests run without the app on a simulator"): the local pa
 GatePackages tests run the script with a stand-in `swift` too: an -only-testing argument naming a package's test target goes to swift
 test and copies no simulator, a full run tests every package and the app, and a package test that hangs is stopped at the 60 seconds the
 script allows a test, as xcodebuild stops an app test. package_tests.py --changed runs the package of every changed file whole. The
-stand-in prints lines XCTest and Swift Testing printed in a real `swift test` run of the Domain package.
+stand-in prints lines XCTest and Swift Testing printed in a real `swift test` run of the Domain package. Its test program has a process
+group of its own, as the real one has (xctest and swiftpm-testing-helper, seen with Xcode 27.3), and no stop of a run may leave it running.
 
 Run with: python3 ios/Tools/test_gate_unit_tests.py
 """
@@ -17,6 +18,7 @@ Run with: python3 ios/Tools/test_gate_unit_tests.py
 import itertools
 import os
 import shutil
+import signal
 import stat
 import subprocess
 import tempfile
@@ -75,16 +77,23 @@ XCODEBUILD = ('#!/bin/sh\necho "xcodebuild $*" >> "$FAKE/log"\necho "${TEST_RUNN
 CAFFEINATE = "#!/bin/sh\nexit 0\n"
 # A stand-in afplay: the silent clip audio_output_probe.py plays ends at once, or fails with $FAKE_AFPLAY_STATUS.
 AFPLAY = '#!/bin/sh\nexit ${FAKE_AFPLAY_STATUS:-0}\n'
-# A stand-in swift that logs its arguments and prints $FAKE/swift-output, where a line "SLEEP <seconds>" waits instead. As the real
+# A stand-in swift that logs its arguments and prints $FAKE/swift-output, where a line "SLEEP <seconds>" waits instead and a line "PROGRAM"
+# starts a test program in a process group of its own and writes both process ids to $FAKE/processes. As the real
 # `swift test` does when it writes to a pipe, it holds every line until it ends unless NSUnbufferedIO is YES. It saves settings as well,
 # where a program that does not reach macOS's settings agent writes them.
-SWIFT = """#!/bin/sh
+SWIFT = """#!/bin/bash
 echo "swift $*" >> "$FAKE/log"
 echo "${PL_MAC_OUTPUT_STALLED:-unset}" >> "$FAKE/stalled"
 { echo settings > "$FAKE/Library/Preferences/suite.plist"; } 2> /dev/null
 say() {
   while IFS= read -r line; do
-    case $line in "SLEEP "*) sleep "${line#SLEEP }" ;; *) printf '%s\\n' "$line" ;; esac
+    case $line in
+      "SLEEP "*) sleep "${line#SLEEP }" ;;
+      PROGRAM)
+        set -m; sleep 60 & set +m  # job control gives the background job its own group
+        echo "$$ $!" > "$FAKE/processes" ;;
+      *) printf '%s\\n' "$line" ;;
+    esac
   done < "$FAKE/swift-output"
 }
 if [ -f "$FAKE/swift-output" ]; then
@@ -108,7 +117,7 @@ class GateFixture(unittest.TestCase):
         self.repo = os.path.join(self.scratch, "repo")
         os.makedirs(os.path.join(self.repo, "ios", "Tools"))
         for name in ("gate_unit_tests.sh", "make_gate_simulator.sh", "build_in_checkout.sh", "ios_project.sh", "package_tests.py", "audio_output_probe.py",
-                     "tsan_unit_tests.sh", "slow_tests.py"):
+                     "end_session.py", "tsan_unit_tests.sh", "slow_tests.py"):
             shutil.copy(os.path.join(TOOLS, name), os.path.join(self.repo, "ios", "Tools", name))
         in_memory = os.path.join("proofs", "cases", "app", "settings-in-memory.sh")
         os.makedirs(os.path.dirname(os.path.join(self.repo, in_memory)))
@@ -361,6 +370,44 @@ class GatePackages(GateFixture):
         done = self.run_script(["sh", "ios/Tools/gate_unit_tests.sh", "-only-testing:DomainTests/PadTests"], PL_TEST_TIME_ALLOWANCE="1")
         self.assertEqual(done.returncode, 1)
         self.assertIn("error: theLoopPlaysOnWithoutAClick() ran longer than 1 seconds", done.stdout)
+
+    HANGS = ("PROGRAM", "Test Case '-[DomainTests.PadTests testPadHoldsTheKey]' started.", "SLEEP 30")
+
+    def still_running(self):
+        """Which of swift and its test program still run; each is stopped, so that a failing test leaves none."""
+        with open(os.path.join(self.fake, "processes")) as f:
+            processes = dict(zip(("swift", "the test program"), map(int, f.read().split())))
+        os.remove(os.path.join(self.fake, "processes"))
+        running = []
+        for name, pid in processes.items():
+            try:
+                os.getsid(pid)  # refused for a process that has ended, also before its parent collects it
+                os.kill(pid, signal.SIGKILL)
+                running.append(name)
+            except ProcessLookupError:
+                pass
+        return running
+
+    def test_no_process_of_a_run_stopped_at_the_limit_is_left(self):
+        """A test program that outlived its stopped run kept a processor busy until someone noticed it."""
+        self.output(*self.HANGS)
+        done = self.run_script(["python3", "ios/Tools/package_tests.py", "--limit", "1", "-only-testing:DomainTests"])
+        self.assertIn("so the Domain run was stopped", done.stdout, done.stderr)
+        self.assertEqual(done.returncode, 1)
+        self.assertEqual(self.still_running(), [])
+
+    def test_no_process_of_an_interrupted_run_is_left(self):
+        self.output(*self.HANGS)
+        interrupts = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+        for sent in interrupts:
+            with self.subTest(sent.name), subprocess.Popen(
+                    ["python3", "ios/Tools/package_tests.py", "-only-testing:DomainTests"], cwd=self.repo, env=self.env(), text=True,
+                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                    preexec_fn=lambda: [signal.signal(each, signal.SIG_DFL) for each in interrupts]) as run:
+                self.assertTrue(any(line.endswith("started.\n") for line in run.stdout), "the test never started")
+                run.send_signal(sent)
+                self.assertNotEqual(run.wait(timeout=60), 0)
+                self.assertEqual(self.still_running(), [])
 
 
 class GateSimulatorRuntime(unittest.TestCase):

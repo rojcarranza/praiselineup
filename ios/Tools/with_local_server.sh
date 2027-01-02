@@ -119,25 +119,24 @@ docker exec praiselineup-test-pg createdb -U pl "$db" || exit 1
 scratch="${PL_SERVER_SCRATCH:-$HOME/Library/Caches/PraiseLineup/server-build}"
 mkdir -p "$scratch" || { echo "Cannot make the server's build folder $scratch." >&2; exit 1; }
 build_limit="${PL_SERVER_BUILD_SECONDS:-1200}"
-# python3 runs the build in a group of its own, so the time limit and a stop of this script end swift-build and every compiler under it.
+# python3 runs the build in a session of its own, so the time limit and a stop of this script end swift-build and every compiler under it.
+# exec makes it the background process itself, which the trap below signals.
 bound_build() {
-  python3 -I -c '
-import os, signal, subprocess, sys
-limit, cwd, argv = int(sys.argv[1]), sys.argv[2], sys.argv[3:]
+  exec python3 -I -c '
+import subprocess, sys
+sys.path.append(sys.argv[1])
+from end_session import end_session, exit_when_stopped
+limit, cwd, argv = int(sys.argv[2]), sys.argv[3], sys.argv[4:]
+exit_when_stopped()
 child = subprocess.Popen(argv, cwd=cwd, start_new_session=True)
-def stop(*_):
-    try:
-        os.killpg(child.pid, signal.SIGKILL)
-    except ProcessLookupError:
-        pass
-    sys.exit(124)
-signal.signal(signal.SIGTERM, stop)
 try:
     sys.exit(child.wait(timeout=limit))
 except subprocess.TimeoutExpired:
     print("swift build stopped after %d seconds" % limit, file=sys.stderr)
-    stop()
-' "$build_limit" "$backend" "$@"
+    sys.exit(124)
+finally:
+    end_session(child)
+' "$here" "$build_limit" "$backend" "$@"
 }
 bpid=""
 trap '[ -z "$bpid" ] || kill "$bpid" 2> /dev/null; exit 130' HUP INT TERM

@@ -173,8 +173,11 @@ class Stage:
             os.makedirs(path)
         self.write("repo/ios/Packages/Domain/Package.swift", "// swift-tools-version: 6.2\n")
         for name in ("tsan_unit_tests.sh", "gate_unit_tests.sh", "make_gate_simulator.sh", "build_in_checkout.sh", "ios_project.sh", "package_tests.py",
-                     "audio_output_probe.py", "sanitizer_crash.py", "nightly_summary.py"):
+                     "audio_output_probe.py", "end_session.py", "sanitizer_crash.py", "nightly_summary.py"):
             shutil.copy(os.path.join(TOOLS, name), tools)
+        in_memory = "proofs/cases/app/settings-in-memory.sh"  # package_tests.py starts Swift through it
+        os.makedirs(os.path.dirname(os.path.join(self.folder, "repo", in_memory)))
+        shutil.copy(os.path.join(TOOLS, "..", "..", in_memory), os.path.join(self.folder, "repo", in_memory))
         for name, text in (("xcodebuild", XCODEBUILD), ("xcrun", XCRUN_WITH_BUNDLES), ("xcrun-devices", XCRUN), ("caffeinate", CAFFEINATE),
                            ("afplay", "#!/bin/sh\n"), ("swift", SWIFT)):
             os.chmod(self.write(f"bin/{name}", text), 0o755)
