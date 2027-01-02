@@ -166,6 +166,8 @@ extension SavedState {
         }
         looseRows = rows
         claimLooseSongs()
+        // A file without the record is an older version's, which kept nothing of what the server holds of the own songs.
+        if !c.contains(.unsent) { markOwnSongsUnheard() }
     }
 
     func encode(to encoder: Encoder) throws {

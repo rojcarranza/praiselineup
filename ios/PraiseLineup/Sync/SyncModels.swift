@@ -414,7 +414,7 @@ struct UnavailableDTO: Codable, Hashable {
     var createdAt: Date?
 }
 
-/// `PUT me/away`: this person's whole list of away ranges, which replaces the one the server keeps (PLS-327).
+/// `PUT me/away`: this person's whole list of away ranges (PLS-327), of which the server writes what differs from `from`, or all without it.
 struct AwayBody: Encodable {
     var dates: [AwayRange]
     var from: [AwayRange]?

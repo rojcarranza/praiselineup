@@ -61,6 +61,7 @@ extension Store {
             case .ended(let before) where before != account.user.id:
                 state.forgetMarks(exceptOn: ownIDs.contains)
                 state.starterPrefsUnsent = nil
+                state.markOwnSongsUnheard()
             case .signedOut:
                 // Signing out in 0.7 and earlier left the settings and saved versions of a group's songs on the phone.
                 state.forgetMarks { !SavedState.isServerID($0) || ownIDs.contains($0) }
@@ -298,6 +299,8 @@ extension SavedState {
         groupGuide = [:]
         myAway = MyAway()
         unsent.handle(.awayDropped)
+        // Whoever signs in next may be somebody else, and what stays then holds no earlier words either.
+        markOwnSongsUnheard()
         account = nil
         memberName = nil
         clearRows(team: TeamState(posts: SampleTeam.posts(now: PLClock.now)))

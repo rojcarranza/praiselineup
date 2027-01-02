@@ -162,7 +162,7 @@ Only the account and sync code call `APIClient`.
   The rows while no group is open (the sample church, Just me) are `looseRows`; the first group to open takes them, unless the server's list named it before it opened.
   A song that version 0.7.0 or earlier left there, shared to Mine while the Welcome pages showed, becomes the person's own when the file is read (`SavedState.claimLooseSongs`).
   The file keeps the shape every release has written, so a file from the current release reads and an older build can still read what this one saves.
-  The top-level keys of `church.json` are the person's own: `customSongs` (this person's own songs, `own` true, then the open group's), `deletedOwnSongs`, `prefs`, `ready`, `memberName`, `revisions`, `sessionState`, `justMe`, `plus`, `setlist`, `showStarterSongs`, `songbookPicks`, `libraryName`, `libraryNameHintSeen`, `libraryLooks`, `guide`, `groupGuide`, `starterSongsUnsent`, `starterSongsOwner`, `myAway`, `starterPrefsUnsent`, `localParts`, `ink`, `lineNotes`, `membersByAccount`, `heldSettingsCounted` and `marks`.
+  The top-level keys of `church.json` are the person's own: `customSongs` (this person's own songs, `own` true, then the open group's), `deletedOwnSongs`, `prefs`, `ready`, `memberName`, `revisions`, `sessionState`, `justMe`, `plus`, `setlist`, `showStarterSongs`, `songbookPicks`, `libraryName`, `libraryNameHintSeen`, `libraryLooks`, `guide`, `groupGuide`, `unsent`, `starterSongsUnsent`, `starterSongsOwner`, `myAway`, `starterPrefsUnsent`, `localParts`, `ink`, `lineNotes`, `membersByAccount`, `heldSettingsCounted` and `marks`.
   The open group's rows are saved beside them under their old keys (`services`, `lineups`, `readyByDate`, `teamBpm`, `dismissedAnnouncement`, `team`, `sync`, `sharedInk`, `sharedLineNotes`), and its who-is-in-it fields inside `account` with the person (`church`, `teamID`, `teamName`, `members`, `inviteCode`).
   Every other group is saved under `parked`, by church id, as a `ParkedGroup` (`church`, `teamID`, `teamName`, `members`, `inviteCode`, `rows`, `dates`, `owner`, and `ready` from before marks were kept per date).
   A file saved before `rows` held a group's rows each beside the others still reads once.
@@ -193,7 +193,8 @@ Only the account and sync code call `APIClient`.
   The person's own changes are in `SavedState.unsent` and a group's parts list in its `SyncState.unsent`.
   `PUT me/away` and `PUT churches/{id}/parts` send `from` beside the list, and `PUT plus/songs` a `from` body beside each own song that waits; the server then writes only what differs between the two, and one that does not know `from` replaces the value whole.
   Of an own song the server keeps each field that only one phone changed, takes the chart, its key and its credits as one, and gives a field both changed to the later save.
-  An own song edited while its save was on its way, or whose request did not get through, keeps this phone's words until its next send, counted from what the server last took.
+  An own song the server never held as it reads here goes without `from` until a send of it is answered: a new one, one typed again after it was deleted, every one in a store an older version saved, and every one kept after a sign-out or for another person's sign-in.
+  An own song edited while its save was on its way, or whose request did not get through, keeps this phone's words until its next send, counted from what the server last took; a newer deletion takes it all the same.
   A save sent again after its answer was lost is applied again, so a value another phone changed back meanwhile is changed once more.
   The other waiting changes (song settings, and the words of dates, events and songs) keep records of their own.
 - **Conflicts:**
@@ -208,7 +209,7 @@ Only the account and sync code call `APIClient`.
     `Rota` (`Domain/Rota.swift`) gives each person on a date one standing (a can't make it notice before away), the badges count only people with a part, as the rows mark them, and the assign sheet and a band's date page show the same marks; a leader reads the list for a date whose edit waits too.
     The server's push to the leaders names the kind of date and the group, never the person.
   - Away dates (PLS-327): a person marks the days they can't serve from the Schedule's Away dates row, once for every group they are in.
-    The list is the person's, not a group's, so it lives outside the outbox in `SavedState.myAway`, tagged with the signed-in person's id; a change records it as one that waits (`SavedState.unsent`, "Part saves" below) and the next round, light or full, sends the whole list with `PUT me/away`, saying in `from` what it is counted from.
+    The list is the person's, not a group's, so it lives outside the outbox in `SavedState.myAway`, tagged with the signed-in person's id; a change records it as one that waits (`SavedState.unsent`, "Part saves" above) and the next round, light or full, sends the whole list with `PUT me/away`, saying in `from` what it is counted from.
     Right before that it reads `GET me/away` and joins the two lists (`ListMerge`): a day marked or taken off on another phone since this one last read them stays so, and a day goes only when the person took it off on one of their phones.
     Each change is counted from the recorded list: the server's list it was made on, with a day taken off here in it and one added here not (`counting(from:to:)`), so what was done last here with a day holds, also when it was marked and taken off again.
     One case is left: after the answer to a send was lost, the server does not know that the change sent again is the same one, so a day the person changed back on another phone meanwhile is changed again.
@@ -1581,7 +1582,7 @@ The backend repository's own `docs/TECH-SPEC.md` still describes one church per 
     Buy Plus signs in first (not signed in: nothing is bought).
     The receipt goes to `POST /plus/purchase`; the server's table is `plus_purchases`, not `entitlements`.
     A refund reaches the server when the app next sends its transaction (no App Store Server Notifications yet).
-    A song carries `changedAt`; the newest copy wins.
+    A song carries `changedAt`; what two devices both changed goes to the later save, and what only one changed stays ("Part saves", section 6).
     `Plus.storekit` is the local configuration file, attached to the scheme and used by `PlusTests`.
     `PlusTests` buy with the test session's `buyProduct`: on a new simulator, `Product.purchase()` in the launch that first loads `Plus.storekit` asks to sign in to a sandbox Apple Account and waits.
     A launch argument `-plStore ok|empty|offline` swaps in a fake store for pictures and UI tests.

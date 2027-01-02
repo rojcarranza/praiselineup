@@ -50,6 +50,30 @@ extension SyncLiveTests {
         XCTAssertEqual(broken.count, 0, broken.prefix(5).joined(separator: "\n"))
     }
 
+    /// Intent (docs/TECH-SPEC.md, "Part saves"): a song deleted and typed again under its title, then changed before the next sync, reaches
+    /// the server as it was typed, not as the deleted one.
+    func testASongTypedAgainAfterDeletingItReachesTheServerAsTyped() async throws {
+        try await requireLocalServer()
+        let phone = person("phone")
+        await phone.account.signInForTest(id: "typed-again-\(UUID().uuidString.prefix(8))", name: "Sam")
+        addTeardownBlock { _ = await phone.account.deleteAccount() }
+        let sync = plus(phone)
+        var song = Song(id: "mine", title: "Mine", artist: "Me", key: "G", time: "4/4", bpm: 90, chordPro: "[G]La")
+        XCTAssertTrue(phone.store.add(song))
+        await sync.syncSongs()
+
+        phone.store.removeSong(song.id)
+        song.chordPro = "[C]Lo"
+        XCTAssertTrue(phone.store.add(song))
+        try edit(phone.store, song.id) { $0.bpm = 120 }
+        try await nextSecond()
+        await sync.syncSongs()
+
+        XCTAssertNil(sync.syncProblem)
+        XCTAssertEqual(phone.store.song(song.id)?.chordPro, "[C]Lo")
+        XCTAssertEqual(phone.store.song(song.id)?.bpm, 120)
+    }
+
     private struct Edit {
         var group: String
         var apply: (inout Song, Int) -> Void

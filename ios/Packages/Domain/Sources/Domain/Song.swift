@@ -46,7 +46,7 @@ public struct Song: Identifiable, Hashable, Codable, Sendable {
     public var countInBars = 1
     /// Added by a Just me player for themselves: it counts toward the 30 free songs and never goes to a group on its own.
     public var own: Bool?
-    /// When a Just me player last saved this own song, to the second; Plus sync keeps the newest copy across devices.
+    /// When a Just me player last saved this own song, to the second; Plus sync gives what two devices both changed to the later save.
     public var changedAt: Date?
     /// On an own song: the copy each group got of it, the copy's song id by the group's id. A group date's setlist plays that copy
     /// whenever the song is picked again, instead of a new copy each time (PLS-517). It travels with the own song to the person's other devices.

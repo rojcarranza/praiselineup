@@ -65,7 +65,7 @@ extension Store {
                 PLLog.sync.error("Own song \(song.id, privacy: .public) not encoded, so not sent: \(PLLog.describe(error), privacy: .public)")
                 return nil
             }
-            let from = state.unsent.ownSongs[song.id].flatMap { try? JSONEncoder().encode($0) }
+            let from = (state.unsent.ownSongs[song.id] ?? nil).flatMap { try? JSONEncoder().encode($0) }
             return OwnSongDTO(
                 id: song.id, body: String(decoding: body, as: UTF8.self), updatedAt: song.changedAt ?? Date(timeIntervalSince1970: 1), deleted: false,
                 from: from.map { String(decoding: $0, as: UTF8.self) })
@@ -139,19 +139,21 @@ extension Store {
     static func now() -> Date { Date(timeIntervalSince1970: Date().timeIntervalSince1970.rounded(.down)) }
 
     /// Takes the server's songs that are newer than ours, or that this device has never seen. Plus has no limit, so none is refused.
-    /// `sent` is what the server just took. A song whose change still waits, one edited while it was on its way or one whose request did
-    /// not get through, keeps its words here: they go next, and the server joins them with its own.
+    /// `sent` is what the server just took. A song counted from words the server held and still waiting, one edited while it was on its way
+    /// or one whose request did not get through, keeps its words here: they go next, and the server joins them with its own. A deletion
+    /// newer than them takes the song all the same.
     func mergeOwnSongs(_ remote: [OwnSongDTO], answering sent: [OwnSongDTO] = []) {
         let named = songsNamedByKey()
         defer { followKeyNames(from: named) }
         mutate(isServersCopy: true) { state in
             state.settleOwnSongs(sent)
-            for item in remote where state.unsent.ownSongs[item.id] == nil {
+            for item in remote where item.deleted || (state.unsent.ownSongs[item.id] ?? nil) == nil {
                 let local = state.customSongs.firstIndex { $0.id == item.id && $0.own == true }
                 let deletedHere = state.deletedOwnSongs[item.id]
                 let localTime = local.flatMap { state.customSongs[$0].changedAt } ?? deletedHere ?? Date(timeIntervalSince1970: local == nil ? 0 : 1)
                 guard item.updatedAt > localTime else { continue }
                 if item.deleted {
+                    state.unsent.handle(.songDropped(item.id))
                     if local != nil { deletedMarkup[item.id] = state.forgetSong(item.id) }
                     continue
                 }
@@ -161,6 +163,7 @@ extension Store {
                     PLLog.sync.error("Own song \(item.id, privacy: .public) from the server not decoded: \(PLLog.describe(error), privacy: .public)")
                     continue
                 }
+                state.unsent.handle(.songDropped(item.id))
                 song.own = true
                 song.changedAt = item.updatedAt
                 if let local {
@@ -208,13 +211,20 @@ extension SavedState {
             song.own = true
             song.changedAt = song.addedAt.map { Date(timeIntervalSince1970: $0.timeIntervalSince1970.rounded(.down)) }
             ownSongs.append(song)
+            unsent.handle(.songUnheard(song.id))
         }
         looseRows.songs = []
     }
 }
 
 extension SavedState {
-    /// Records each own song that reads differently than in `before`, and forgets the record of one that is gone.
+    /// The server holds none of the own songs as they read here: a file from an older version says nothing of what it holds, and another
+    /// person's sign-in has another account.
+    mutating func markOwnSongsUnheard() {
+        for song in ownSongs { unsent.handle(.songUnheard(song.id)) }
+    }
+
+    /// Records each own song that is new or reads differently than in `before`, and forgets the record of one that is gone.
     mutating func recordOwnSongChanges(from before: [Song]) {
         guard ownSongs != before else { return }
         let old = Dictionary(before.map { ($0.id, $0) }) { first, _ in first }
@@ -226,12 +236,13 @@ extension SavedState {
             }
             if song != was { unsent.handle(.songChanged(was: was)) }
         }
+        for id in now.keys where old[id] == nil { unsent.handle(.songUnheard(id)) }
     }
 
     /// The server took these. A song that still reads as it was sent waits no more; one edited since is counted from what was sent.
     fileprivate mutating func settleOwnSongs(_ sent: [OwnSongDTO]) {
         for item in sent {
-            guard unsent.ownSongs[item.id] != nil, let was = try? JSONDecoder().decode(Song.self, from: Data(item.body.utf8)) else { continue }
+            guard unsent.ownSongs.keys.contains(item.id), let was = try? JSONDecoder().decode(Song.self, from: Data(item.body.utf8)) else { continue }
             let song = ownSongs.first { $0.id == item.id }
             unsent.handle(song == nil || song == was ? .songDropped(item.id) : .songCounted(from: was))
         }

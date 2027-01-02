@@ -92,7 +92,7 @@ let package = Package(
             ]),
         .executableTarget(name: "R30Replay", dependencies: ["PraiseLineup", .product(name: "Domain", package: "Domain")]),
         .executableTarget(name: "FollowReplay", dependencies: ["PraiseLineup"]),
-        // The pretend server of two groups that the random orders play against, with nothing of the app in it.
+        // The pretend server of two groups that the random orders play against, with nothing of the app in it but the list joins of `Domain`.
         .target(name: "PretendServer", dependencies: [.product(name: "Domain", package: "Domain")]),
         .executableTarget(
             name: "RandomOrders",

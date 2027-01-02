@@ -542,7 +542,7 @@ final class SyncEngine {
         g.on { $0.applyReports(reports) }
     }
 
-    /// Sends this person's away dates when they changed here (PLS-327): the whole list, which the server keeps as sent, joined first with the
+    /// Sends this person's away dates when they changed here (PLS-327): the whole list and what it is counted from (`from`), joined first with the
     /// one it holds now, so a change made on another phone since stays. A server without away dates (404) keeps the list unsent until a full round finds them; any other refusal
     /// brings the server's copy back, so this phone shows what the leaders see.
     private func sendAway(full: Bool) async throws {

@@ -10,8 +10,9 @@ public struct UnsentChanges: Codable, Equatable, Sendable {
     public private(set) var awayDays: [AwayRange]?
     /// The group's parts list, likewise. Nil also for a change an older version left waiting, which goes as it is.
     public private(set) var parts: [String]?
-    /// Each of the person's own songs that changed here, by id, as it was before.
-    public private(set) var ownSongs: [String: Song] = [:]
+    /// Each of the person's own songs that waits, by id: as the server last held it, or nil when it never held it as it reads here (a new
+    /// song, say), which then goes whole.
+    public private(set) var ownSongs: [String: Song?] = [:]
 
     public init() {}
 
@@ -19,7 +20,7 @@ public struct UnsentChanges: Codable, Equatable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         awayDays = try c.decodeIfPresent([AwayRange].self, forKey: .awayDays)
         parts = try c.decodeIfPresent([String].self, forKey: .parts)
-        ownSongs = try c.decodeIfPresent([String: Song].self, forKey: .ownSongs) ?? [:]
+        ownSongs = try c.decodeIfPresent([String: Song?].self, forKey: .ownSongs) ?? [:]
     }
 
     public enum Event: Sendable {
@@ -32,11 +33,13 @@ public struct UnsentChanges: Codable, Equatable, Sendable {
         /// The parts list went from one to another. `isWaiting` is whether an earlier change of it still waits.
         case partsChanged(from: [String], to: [String], isWaiting: Bool)
         case partsCounted(from: [String])
-        /// An own song changed here; what it was before counts unless a change of it waits already.
+        /// The server does not hold this own song as it reads here: it is new, or what was last sent went to somebody else's account.
+        case songUnheard(String)
+        /// An own song changed here; what it was before counts unless it waits already.
         case songChanged(was: Song)
         /// The server took this copy of the song, which was changed again meanwhile: the rest is counted from it.
         case songCounted(from: Song)
-        /// The song goes no more: the server has it as it is here, its copy took its place, or it is gone from this phone.
+        /// The song waits no more: the server has it as it is here, its copy took its place, or it is gone from this phone.
         case songDropped(String)
     }
 
@@ -47,9 +50,10 @@ public struct UnsentChanges: Codable, Equatable, Sendable {
         case .awayDropped: awayDays = nil
         case .partsChanged(let old, let new, let isWaiting): parts = (isWaiting ? parts : old)?.counting(from: old, to: new)
         case .partsCounted(let list): parts = list
-        case .songChanged(let was): if ownSongs[was.id] == nil { ownSongs[was.id] = was }
+        case .songUnheard(let id): ownSongs.updateValue(nil, forKey: id)
+        case .songChanged(let was): if !ownSongs.keys.contains(was.id) { ownSongs[was.id] = was }
         case .songCounted(let sent): ownSongs[sent.id] = sent
-        case .songDropped(let id): ownSongs[id] = nil
+        case .songDropped(let id): ownSongs.removeValue(forKey: id)
         }
     }
 }
