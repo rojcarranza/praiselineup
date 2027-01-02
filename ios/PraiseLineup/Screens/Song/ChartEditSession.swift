@@ -385,15 +385,16 @@ struct ChartEditSession: Equatable {
         return true
     }
 
-    /// For each line whose segments changed since the last save, where each old segment's words are now: ink addressed by segment follows them.
-    var segmentMaps: [(section: Int, line: Int, map: [Int: Int])] {
+    /// For each line whose segments changed since the last save, where each old segment and each old word is now: ink follows them.
+    var segmentMaps: [(section: Int, line: Int, map: [Int: Int], words: [InkSegmentWord: InkSegmentWord])] {
         guard songChanged else { return [] }
         let old = saved.song.chart.sections
         let new = draft.song.chart.sections
-        var maps: [(Int, Int, [Int: Int])] = []
+        var maps: [(Int, Int, [Int: Int], [InkSegmentWord: InkSegmentWord])] = []
         for s in old.indices where new.indices.contains(s) {
             for l in old[s].lines.indices where new[s].lines.indices.contains(l) && new[s].lines[l].segments != old[s].lines[l].segments {
-                maps.append((s, l, new[s].lines[l].segmentMap(from: old[s].lines[l])))
+                let (before, after) = (old[s].lines[l], new[s].lines[l])
+                maps.append((s, l, after.segmentMap(from: before), after.wordMap(from: before)))
             }
         }
         return maps

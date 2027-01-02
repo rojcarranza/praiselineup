@@ -145,25 +145,91 @@ public struct ChartLineModel: Hashable, Sendable {
         return ChartLineModel(lyrics: new, chords: places, note: note)
     }
 
-    /// Where each segment of `old` is in this line: the segment whose words start at the same place, else the one those words now fall in.
+    /// Where each segment of `old` is in this line: the segment its words now start in.
     /// Ink and marks addressed by segment follow their words through a chord added, moved or taken away (PLS-112).
     public func segmentMap(from old: ChartLineModel) -> [Int: Int] {
-        func starts(_ line: ChartLineModel) -> [Int] {
-            var starts: [Int] = []
-            var offset = 0
-            for segment in line.segments {
-                starts.append(offset)
-                offset += segment.text.count
-            }
-            return starts
-        }
-        let mine = starts(self)
-        let theirs = starts(old)
+        let moved = offsets(movedFrom: old)
+        let mine = segmentStarts
         var map: [Int: Int] = [:]
-        for (index, start) in theirs.enumerated() {
-            map[index] = mine.lastIndex { $0 <= start } ?? 0
+        for (index, start) in old.segmentStarts.enumerated() {
+            map[index] = mine.lastIndex { $0 <= moved[start] } ?? 0
         }
         return map
+    }
+
+    /// Where each word of `old` is in this line: the word its first letter is now in. A chord taken away or added changes which segment a
+    /// word is in and how many words come before it there, so ink drawn by a word is found by both.
+    public func wordMap(from old: ChartLineModel) -> [InkSegmentWord: InkSegmentWord] {
+        let moved = offsets(movedFrom: old)
+        let segments = segmentMap(from: old)
+        let mine = placedWords
+        var map: [InkSegmentWord: InkSegmentWord] = [:]
+        for word in old.placedWords {
+            if let letter = word.text.firstIndex(where: { !$0.isWhitespace }) {
+                let at = moved[word.start + word.text.distance(from: word.text.startIndex, to: letter)]
+                map[word.place] = mine.last { $0.start <= at }?.place
+            } else {
+                // A chord with no words under it goes where its segment goes.
+                map[word.place] = InkSegmentWord(segment: segments[word.place.segment] ?? 0, word: 0)
+            }
+        }
+        return map
+    }
+
+    /// Where each segment starts in the line's words, counted in characters.
+    private var segmentStarts: [Int] {
+        var starts: [Int] = []
+        var offset = 0
+        for segment in segments {
+            starts.append(offset)
+            offset += segment.text.count
+        }
+        return starts
+    }
+
+    private var placedWords: [(place: InkSegmentWord, start: Int, text: String)] {
+        var out: [(InkSegmentWord, Int, String)] = []
+        var offset = 0
+        for (index, segment) in segments.enumerated() {
+            for (number, word) in Self.words(of: segment.text).enumerated() {
+                out.append((InkSegmentWord(segment: index, word: number), offset, word))
+                offset += word.count
+            }
+        }
+        return out
+    }
+
+    /// Where each character of `old`'s words is in this line's words, and last where their end is. A character that was written over keeps
+    /// its place among those written instead of it.
+    private func offsets(movedFrom old: ChartLineModel) -> [Int] {
+        let before = Array(old.lyrics)
+        let after = Array(lyrics)
+        var removed = Set<Int>()
+        var inserted = Set<Int>()
+        for change in after.difference(from: before) {
+            switch change {
+            case .remove(let offset, _, _): removed.insert(offset)
+            case .insert(let offset, _, _): inserted.insert(offset)
+            }
+        }
+        let kept = after.indices.filter { !inserted.contains($0) }
+        var moved = [Int](repeating: after.count, count: before.count + 1)
+        var next = 0
+        var from = 0
+        var run = 0
+        for index in before.indices {
+            if removed.contains(index) {
+                let end = next < kept.count ? kept[next] : after.count
+                moved[index] = min(from + run, max(from, end - 1))
+                run += 1
+            } else {
+                moved[index] = kept[next]
+                from = kept[next] + 1
+                next += 1
+                run = 0
+            }
+        }
+        return moved
     }
 
     /// "Lord God Al" as "Lord ", "God " and "Al": spaces stay with the word before them. An empty text is one empty word, for a chord to sit over.

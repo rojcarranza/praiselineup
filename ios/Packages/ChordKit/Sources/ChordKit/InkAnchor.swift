@@ -18,3 +18,14 @@ public struct InkAnchor: Hashable, Codable, Sendable {
     /// The same line's segment at `index`.
     public func segment(_ index: Int) -> InkAnchor { InkAnchor(section: section, line: line, segment: index) }
 }
+
+/// A word of a line, by the segment it is in and its place there: what ink drawn by a word is kept at (`ChartLinePiece.word`).
+public struct InkSegmentWord: Hashable, Sendable {
+    public var segment: Int
+    public var word: Int
+
+    public init(segment: Int, word: Int) {
+        self.segment = segment
+        self.word = word
+    }
+}

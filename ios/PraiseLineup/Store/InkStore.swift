@@ -16,14 +16,20 @@ extension InkLayer {
 }
 
 extension [InkLayer] {
-    /// The ink on one edited line, moved to where `map` (ChartLineModel.segmentMap) says each segment's words are now.
-    func following(_ map: [Int: Int], section: Int, line: Int) -> [InkLayer] {
+    /// The ink on one edited line, moved to where its words are now: a drawing kept by a word goes by `words` (ChartLineModel.wordMap), any
+    /// other by `map` (ChartLineModel.segmentMap).
+    func following(_ map: [Int: Int], words: [InkSegmentWord: InkSegmentWord] = [:], section: Int, line: Int) -> [InkLayer] {
         self.map { layer in
             var moved = layer
             moved.groups = layer.groups.map { group in
-                guard group.anchor.section == section, group.anchor.line == line, let to = map[group.anchor.segment] else { return group }
+                guard group.anchor.section == section, group.anchor.line == line else { return group }
                 var g = group
-                g.anchor.segment = to
+                if let word = group.word, let to = words[InkSegmentWord(segment: group.anchor.segment, word: word.index)] {
+                    g.anchor.segment = to.segment
+                    g.word?.index = to.word
+                } else if let to = map[group.anchor.segment] {
+                    g.anchor.segment = to
+                }
                 return g
             }
             return moved
@@ -43,11 +49,11 @@ extension Store {
             .filter { $0.shows(key: key, capo: capo, lyricsOnly: lyricsOnly) && !$0.groups.isEmpty }
     }
 
-    /// Ink on one edited line follows its segments through `map` (ChartLineModel.segmentMap), in every key and view it was drawn in, so a chord
-    /// added or taken away earlier in the line leaves each stroke by its word (PLS-112); the moved layers go to the server like any change.
-    func remapInk(_ songID: String, section: Int, line: Int, by map: [Int: Int], sends: Bool = true) {
+    /// Ink on one edited line follows its words (`following`), in every key and view it was drawn in, so a chord added or taken away
+    /// in the line leaves each stroke by its word (PLS-112); the moved layers go to the server like any change.
+    func remapInk(_ songID: String, section: Int, line: Int, by map: [Int: Int], words: [InkSegmentWord: InkSegmentWord] = [:], sends: Bool = true) {
         guard let layers = state.ink[songID], !map.isEmpty else { return }
-        mutate { $0.ink[songID] = layers.following(map, section: section, line: line).markingChanges(since: layers) }
+        mutate { $0.ink[songID] = layers.following(map, words: words, section: section, line: line).markingChanges(since: layers) }
         if sends { queueInk(songID) }
     }
 

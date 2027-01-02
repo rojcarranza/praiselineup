@@ -316,6 +316,39 @@ final class ChordEditTests: XCTestCase {
         XCTAssertTrue(session.marksChanged)
     }
 
+    /// A drawing kept by a word names it by its number in its chord's segment, which changes when a chord is taken away, added or
+    /// moved: a line under "falls" went to "me" with only its segment followed.
+    func testADrawingByAWordStaysWithItThroughTheSavedChartEdit() throws {
+        let (store, _) = makeStore()
+        store.add(hymn)
+        func drawn(_ segment: Int, _ word: Int) -> InkGroup {
+            InkGroup(anchor: anchor(0, 0, segment), drawing: Data([1]), word: InkWord(index: word, x: 0, y: 0, letters: 1))
+        }
+        func words() throws -> [String] {
+            let line = try XCTUnwrap(store.song("hymn")).chart.sections[0].lines[0]
+            return try XCTUnwrap(store.ink("hymn", key: "D", capo: 0, lyricsOnly: false)).groups.map { group in
+                line.pieces(showingChords: true).first { $0.segment == group.anchor.segment && $0.word == group.word?.index }?.text ?? "gone"
+            }
+        }
+        // "with" under D, "me," under D/F# and "falls" under G.
+        store.setInk([drawn(0, 1), drawn(1, 0), drawn(2, 0)], for: "hymn", key: "D", capo: 0, lyricsOnly: false)
+        XCTAssertEqual(try words(), ["with ", "me, ", "falls "])
+
+        var session = ChartEditSession(song: try XCTUnwrap(store.song("hymn")), marks: [], scope: .all)
+        session.removeChord(ChartChordTarget(anchor: anchor(0, 0, 2), chord: "G", offset: 20))
+        _ = store.saveChart(&session)
+        XCTAssertEqual(try words(), ["with ", "me, ", "falls "], "G taken away")
+
+        session.addChord("Bm", at: ChartWordTarget(anchor: anchor(0, 0, 0), offset: 6, text: "with "))
+        _ = store.saveChart(&session)
+        XCTAssertEqual(try words(), ["with ", "me, ", "falls "], "Bm added over with")
+
+        // A longer first word moves every later segment's start.
+        session.editWord(ChartWordTarget(anchor: anchor(0, 0, 0), offset: 0, text: "Abide "), to: "Remaining")
+        _ = store.saveChart(&session)
+        XCTAssertEqual(try words(), ["with ", "me, ", "falls "], "a word before them made longer")
+    }
+
     /// Intent (the gate's review of PLS-112's chord editor): editing one of two chords written at one place ("[G][C]word"), which the
     /// parser allows, keeps the other where it is.
     func testEditingOneOfTwoChordsAtOnePlaceKeepsTheOther() {
