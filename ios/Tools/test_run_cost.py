@@ -3,11 +3,18 @@
 count the Mac's build tools and what they start, count only the processor time used between readings, and add up
 footprints rather than resident sizes (PL-56's ask for a sampler the next iOS app can size its runs with).
 
+The rule a bounded check holds it to: a stop sent to it before its program has started, or as it starts, ends the measurement, and
+the program never starts or is ended with it (issue #1778). Before, one that came in the first reading was passed on to nobody.
+
 The readings are lines of ps and top taken on a Mac with a booted simulator while two builds ran, with the user's folder
 renamed to /Users/dev and long command lines cut.
 Run with: python3 ios/Tools/test_run_cost.py"""
+import concurrent.futures
 import os
+import signal
+import subprocess
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -56,6 +63,43 @@ TOP = """PID    MEM
 76164  17M
 76132  118M
 1      34M
+"""
+
+# Runs run_cost.py's own command and sends one stop: right before the step with this number, or once it waits for its program when it
+# has fewer steps. A step is a line of run_cost.py's start and of Python's own Popen for the program, the first time it comes to it.
+# It writes how many steps it took to the file in RUN_COST_STEPS.
+STOPPED_AT = """
+import os, subprocess, sys, time
+tools, step, number, group = sys.argv[1], *map(int, sys.argv[2:5])
+sys.path.insert(0, tools)
+import run_cost
+seen, sleep, starts = set(), time.sleep, subprocess.Popen._execute_child.__code__
+
+def stop():
+    sys.settrace(None)
+    time.sleep = sleep
+    with open(os.environ["RUN_COST_STEPS"], "w") as f:
+        f.write(str(len(seen)))
+    os.kill(0 if group else os.getpid(), number)
+
+def waits(seconds):
+    stop()
+    sleep(seconds)
+
+def follow(frame, event, _):
+    code = frame.f_code
+    ours = code.co_filename == run_cost.__file__ and code.co_name in ("main", "read", "read_processes", "output")
+    if ours or code is starts and frame.f_back.f_back.f_code is run_cost.main.__code__:
+        line = (code.co_name, frame.f_lineno)
+        if event == "line" and line not in seen:
+            if len(seen) == step:
+                return stop()
+            seen.add(line)
+        return follow
+
+time.sleep = waits
+sys.settrace(follow)
+sys.exit(run_cost.main(sys.argv[5:]))
 """
 
 
@@ -109,6 +153,63 @@ class RunCostTests(unittest.TestCase):
     def test_processor_times_with_days_and_hours(self):
         self.assertAlmostEqual(run_cost.cpu_seconds("13:46.75"), 826.75)
         self.assertAlmostEqual(run_cost.cpu_seconds("1-02:00:01.50"), 93601.5)
+
+
+class StopTests(unittest.TestCase):
+    """kill reaches run_cost.py alone; a closed terminal and Ctrl-C reach every program of its group."""
+    KINDS = ((signal.SIGTERM, False), (signal.SIGHUP, True), (signal.SIGINT, True))
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = tmp.name
+        for name in ("ps", "top"):
+            os.symlink("/usr/bin/true", os.path.join(self.tmp, name))
+
+    def measured(self, python, program, **env):
+        """The exit status of a run_cost.py in a process group of its own, what it printed, and whether it left a program going."""
+        # Ctrl-C is ignored in what a shell starts in the background, this file included.
+        run = subprocess.Popen([sys.executable, *python, "--", *program], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                               env={**os.environ, "PATH": self.tmp + os.pathsep + os.environ["PATH"], **env}, start_new_session=True,
+                               preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
+        status = run.wait()
+        try:
+            os.killpg(run.pid, signal.SIGKILL)
+            left = True
+        except ProcessLookupError:
+            left = False
+        return status, run.communicate()[0], left
+
+    def test_a_stop_during_the_first_reading_ends_it_and_the_program_never_starts(self):
+        os.remove(os.path.join(self.tmp, "top"))
+        with open(os.path.join(self.tmp, "top"), "w") as f:
+            f.write('#!/bin/sh\nkill -s "$STOP" -- "$WHOM$PPID"\n')
+        os.chmod(f.name, 0o755)
+        for number, group in self.KINDS:
+            with self.subTest(stop=number.name):
+                status, printed, left = self.measured([run_cost.__file__], ["echo", "program started"],
+                                                      STOP=number.name.removeprefix("SIG"), WHOM="-" if group else "")
+                self.assertEqual((status, printed, left), (128 + number, "stopped before the program started\n", False))
+
+    def test_a_stop_at_any_step_of_the_start_leaves_no_program_going(self):
+        def stopped(step, number, group):
+            """The steps it took, and what did not go by the rule. A program no stop reaches ends by itself, with status 0."""
+            steps = os.path.join(self.tmp, f"steps-{step}-{number}")
+            status, printed, left = self.measured(
+                ["-c", STOPPED_AT, os.path.dirname(run_cost.__file__), str(step), str(int(number)), str(int(group))], ["sleep", "10"],
+                RUN_COST_STEPS=steps)
+            with open(steps) as f:
+                return int(f.read()), None if status in (-number, 128 + number) and not left else (step, status, left, printed[-300:])
+
+        with concurrent.futures.ThreadPoolExecutor(4) as pool:
+            for number, group in self.KINDS:
+                with self.subTest(stop=number.name):
+                    steps, wrong = stopped(sys.maxsize, number, group)
+                    self.assertIsNone(wrong)
+                    # The steps that start the program are among them, not only those before it.
+                    self.assertGreater(steps, 60)
+                    results = pool.map(lambda step: stopped(step, number, group), range(steps))
+                    self.assertEqual([wrong for _, wrong in results if wrong], [])
 
 
 if __name__ == "__main__":
