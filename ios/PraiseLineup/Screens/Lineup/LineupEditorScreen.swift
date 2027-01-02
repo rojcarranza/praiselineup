@@ -329,7 +329,9 @@ struct LineupEditorScreen: View {
                     + (offer.map { Text(", \(offerName) sings it in \($0.key)") } ?? Text(verbatim: ""))
                     + (used[song.id].map { Text(", \(LastUsedText.spoken($0))") } ?? Text(verbatim: ""))
             )
-            .accessibilityHint("Set the key, tempo, time and note for this Sunday")
+            .accessibilityHint(
+                store.words.isBand ? "Set the key, tempo, time and note for this gig" : "Set the key, tempo, time and note for this Sunday"
+            )
             .accessibilityIdentifier("lineup-\(song.id)")
             .accessibilityAction(named: "Move up") { move(entry, to: .up) }
             .accessibilityAction(named: "Move down") { move(entry, to: .down) }
@@ -619,12 +621,12 @@ private struct LineupSongSheet: View {
         PLSheetContent(title: saveInTitleRow ? "" : song.title, onClose: onClose, footerInTitleRow: saveInTitleRow) {
             VStack(alignment: .leading, spacing: PLSpace.s6) {
                 VStack(alignment: .leading, spacing: PLSpace.s3) {
-                    Text("Key this Sunday").plText(.footnote, color: PLColor.textSecondary)
+                    Text(store.words.isBand ? "Key this gig" : "Key this Sunday").plText(.footnote, color: PLColor.textSecondary)
                     PLKeyPicker(value: $key, original: song.key, recording: song.originalKey)
                 }
                 singerKeys
                 VStack(alignment: .leading, spacing: PLSpace.s3) {
-                    Text("Tempo this Sunday").plText(.footnote, color: PLColor.textSecondary)
+                    Text(store.words.isBand ? "Tempo this gig" : "Tempo this Sunday").plText(.footnote, color: PLColor.textSecondary)
                     let tempoRow = songsOwnCanMove ? AnyLayout(PLBesideOrUnder(spacing: PLSpace.s4, underSpacing: PLSpace.s3)) : AnyLayout(HStackLayout())
                     tempoRow {
                         PLStepper(
@@ -644,7 +646,9 @@ private struct LineupSongSheet: View {
                     Text("Time").plText(.footnote, color: PLColor.textSecondary)
                     PLSegmentedControl(timeOptions, selection: $time)
                 }
-                PLTextField(label: "Note for this Sunday", placeholder: "Start soft, build on verse 3.", text: $note, multiline: true, rows: noteRows)
+                PLTextField(
+                    label: store.words.isBand ? "Note for this gig" : "Note for this Sunday", placeholder: "Start soft, build on verse 3.", text: $note,
+                    multiline: true, rows: noteRows)
                 referenceLinks
                 if captionScrolls && !saveInTitleRow { caption }
             }
@@ -720,7 +724,7 @@ private struct LineupSongSheet: View {
     }
 
     private func saveButton(_ group: FormGroup, size: PLButtonSize, full: Bool) -> some View {
-        PLButton(title: "Save for this Sunday", size: size, full: full) {
+        PLButton(title: store.words.isBand ? "Save for this gig" : "Save for this Sunday", size: size, full: full) {
             var lineup = store.lineup(for: date)
             guard let place = place(in: lineup) else { return }
             var saved = lineup.entries[place]

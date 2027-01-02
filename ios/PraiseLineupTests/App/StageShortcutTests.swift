@@ -56,6 +56,16 @@ final class StageShortcutTests: XCTestCase {
         XCTAssertEqual(snapshot.songs.map(\.title), store.setlistSongs.map(\.title))
     }
 
+    func testTheWidgetNamesTheDateInTheGroupsWords() throws {
+        var snapshot = NextDateSnapshot(groupName: "The Wanderers", isPractice: false, date: nil, place: "", songs: [], isBand: true)
+        XCTAssertEqual(snapshot.heading, "Next gig")
+        snapshot.isBand = false
+        XCTAssertEqual(snapshot.heading, "This Sunday")
+        // A file an older version wrote has no kind.
+        let saved = Data(#"{"groupName":"Sunday band","isPractice":false,"place":"","songs":[]}"#.utf8)
+        XCTAssertEqual(try JSONDecoder().decode(NextDateSnapshot.self, from: saved).heading, "This Sunday")
+    }
+
     func testAServiceThatIsOverNoLongerCountsAsThisSunday() {
         let service = Date(timeIntervalSince1970: 1_800_000_000)
         let snapshot = NextDateSnapshot(groupName: "Band", isPractice: false, date: service, place: "", songs: [])

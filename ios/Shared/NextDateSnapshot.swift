@@ -16,6 +16,14 @@ struct NextDateSnapshot: Codable, Equatable {
     var date: Date?
     var place: String
     var songs: [Song]
+    /// Nil in a file an older version wrote, which reads as a church's.
+    var isBand: Bool?
+
+    /// What the widget calls the date or the setlist, in the group's words.
+    var heading: String {
+        if isPractice { return String(localized: "Practice") }
+        return isBand == true ? String(localized: "Next gig") : String(localized: "This Sunday")
+    }
 
     static let groupID = "group.com.rojcarranza.praiselineup"
     static let fileName = "this-sunday.json"
