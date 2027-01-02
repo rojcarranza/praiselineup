@@ -241,6 +241,7 @@ extension SongImport {
         guard let title = reading.title, let writtenKey = reading.writtenKey ?? (reading.hasChart ? reading.firstChordKey : nil) else { return nil }
         var chart = ChordProSong(meta: reading.namedHeaders, sections: reading.sections)
         chart.meta["title"] = title
+        chart.meta["subtitle"] = reading.subtitle
         if !reading.writers.isEmpty { chart.meta["artist"] = reading.writers.joined(separator: ", ") }
         chart.meta["key"] = writtenKey
         if let tempo = reading.writtenTempo { chart.meta["tempo"] = tempo }
