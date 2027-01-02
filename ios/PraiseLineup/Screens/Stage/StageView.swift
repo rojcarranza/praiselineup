@@ -363,7 +363,7 @@ struct StageView: View {
     /// has answered, so a phone with no network or no leader looks as it always did.
     @ViewBuilder private func followPill(_ follow: LeaderFollow) -> some View {
         if follow.isLeadingLive {
-            Text("Leading the team").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.accent)
+            Text(store.words.isBand ? "Leading the band" : "Leading the team").font(PLFont.sans(600, 13, relativeTo: .footnote)).foregroundStyle(PLColor.accent)
                 .frame(minHeight: PLLayout.hitMin).accessibilityIdentifier("stage-leading")
         } else {
             if follow.following {
@@ -373,7 +373,9 @@ struct StageView: View {
                 followButton("Rejoin the leader", id: "stage-rejoin") { follow.rejoin() }
             }
             if follow.canTakeLead {
-                followButton("Lead the team", id: "stage-lead") { follow.takeLead(session: session, songIDs: songs.map(\.id)) }
+                followButton(store.words.isBand ? "Lead the band" : "Lead the team", id: "stage-lead") {
+                    follow.takeLead(session: session, songIDs: songs.map(\.id))
+                }
             }
         }
     }

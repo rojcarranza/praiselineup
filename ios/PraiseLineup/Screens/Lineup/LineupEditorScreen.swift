@@ -108,7 +108,7 @@ struct LineupEditorScreen: View {
                 PLTextField(
                     label: "Reference link", placeholder: "https://",
                     text: Binding(get: { lineup.link ?? "" }, set: { new in change { $0.link = new.isEmpty ? nil : new } }),
-                    helper: "A playlist or recording for the team.")
+                    helper: store.words.isBand ? "A playlist or recording for the band." : "A playlist or recording for the team.")
                 publishBlock
             }
             .padding(.horizontal, PLLayout.screenMargin).padding(.bottom, PLSpace.s9)
@@ -470,7 +470,10 @@ struct LineupEditorScreen: View {
             }
         } else {
             VStack(spacing: PLSpace.s3) {
-                PLButton(title: "Publish and notify the team", size: .lg, icon: "megaphone", full: true, action: publish).disabled(lineup.entries.isEmpty)
+                PLButton(
+                    title: store.words.isBand ? String(localized: "Publish and notify the band") : String(localized: "Publish and notify the team"),
+                    size: .lg, icon: "megaphone", full: true, action: publish
+                ).disabled(lineup.entries.isEmpty)
                 Text("Saved on this \(plDeviceName) as a draft until you publish.").plText(.caption, color: PLColor.textSecondary)
                     .multilineTextAlignment(.center).frame(maxWidth: .infinity)
             }

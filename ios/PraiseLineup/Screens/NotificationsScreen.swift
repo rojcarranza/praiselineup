@@ -72,13 +72,18 @@ struct NotificationsScreen: View {
         @Bindable var settings = push.settings
         ScrollView {
             VStack(spacing: 22) {
-                PLListGroup(footer: "A notification names your team and the kind of update, never what was posted.") {
+                PLListGroup(
+                    footer: store.words.isBand
+                        ? "A notification names your band and the kind of update, never what was posted."
+                        : "A notification names your team and the kind of update, never what was posted."
+                ) {
                     accessRow.accessibilityIdentifier("notifications-access")
                 }
                 PLListGroup(header: "Tell me when", footer: "A muted kind still shows in the app. Only the notification is skipped.") {
                     ForEach(NotificationKind.allCases) { kind in
-                        PLListRow(icon: kind.icon, tile: .sky, title: kind.title, subtitle: kind.detail, wholeWords: true) {
-                            PLSwitch(isOn: Binding(get: { !settings.isMuted(kind) }, set: { settings.setMuted(kind, !$0) }), label: kind.title)
+                        let title = kind.title(isBand: store.words.isBand)
+                        PLListRow(icon: kind.icon, tile: .sky, title: title, subtitle: kind.detail(isBand: store.words.isBand), wholeWords: true) {
+                            PLSwitch(isOn: Binding(get: { !settings.isMuted(kind) }, set: { settings.setMuted(kind, !$0) }), label: title)
                         }
                     }
                 }

@@ -11,7 +11,8 @@ struct NotSentDate: View {
         if let why = store.refusal(ofDate: dateID) {
             VStack(alignment: .leading, spacing: PLSpace.s4) {
                 VStack(alignment: .leading, spacing: PLSpace.s2) {
-                    Text("Not sent. The team has not seen this date.").plText(.footnote, color: PLColor.danger)
+                    Text(store.words.isBand ? "Not sent. The band has not seen this date." : "Not sent. The team has not seen this date.").plText(
+                        .footnote, color: PLColor.danger)
                     if !why.isEmpty { Text(why).plText(.footnote, color: PLColor.textSecondary) }
                 }
                 .accessibilityElement(children: .combine)

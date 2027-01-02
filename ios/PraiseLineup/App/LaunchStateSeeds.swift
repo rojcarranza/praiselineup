@@ -33,8 +33,8 @@ extension LaunchState {
             if let song = self["played"] { practice.send(.played(song: song, seconds: PracticeLog.practisedSeconds, day: today)) }
         }
 
-        /// `-plState notSent=1`, after `groups=2` or `events=...`: the server refused a new date of every group and a new song of the open one, as
-        /// it does when this person planned them offline and no longer leads. The group that is not open has the soonest.
+        /// `-plState notSent=1`, after `groups=2`, `events=...` or `band=1`: the server refused a new date of every group and a new song and post of
+        /// the open one, as it does when this person planned them offline and no longer leads. The group that is not open has the soonest.
         @MainActor func seedNotSent(in store: Store) {
             let why = "Your role cannot do this"
             for group in store.groups {
@@ -43,6 +43,8 @@ extension LaunchState {
                 let date = GroupDate(id: "not-sent", date: day, kind: kind, place: group.isOpen ? "Chapel" : "The Old Mill")
                 store.inGroup(group.id) { store in
                     store.mutate { state in
+                        // `band=1` seeds no sync state, which is where a refused date is marked.
+                        state.sync = state.sync ?? SyncState(churchID: group.id)
                         state.services = ((state.services ?? []) + [date]).sorted { $0.date < $1.date }
                         state.sync?.firstSave(.start(.sunday, key: UUID().uuidString), for: date.id)
                         state.sync?.firstSave(.refused(why), for: date.id)
@@ -54,7 +56,14 @@ extension LaunchState {
             let song = Song(
                 id: "not-sent-song", title: "Abide with Me", artist: "Henry Francis Lyte", key: "Eb", time: "4/4", bpm: 70,
                 chordPro: "{start_of_verse: Verse 1}\n[Eb]Abide with [Bb]me, fast [Cm]falls the [Ab]eventide\n{end_of_verse}")
+            var post = Post(
+                id: "not-sent-post", kind: .post, author: store.me.name, authorKey: store.me.key, body: song.title, createdAt: PLClock.now)
+            post.move(.sendStarted)
+            post.move(.refused(why))
             store.mutate { state in
+                var team = state.team ?? TeamState()
+                team.posts.append(post)
+                state.team = team
                 state.customSongs.append(song)
                 state.sync?.firstSave(.start(.song, key: UUID().uuidString), for: song.id)
                 state.sync?.firstSave(.refused(why), for: song.id)

@@ -41,6 +41,29 @@ final class GroupsUITests: UITestCase {
         return tab.appears(within: 2) ? tab : app.collectionViews["Sidebar"].staticTexts[name]
     }
 
+    /// Intent (issue #1739 named the band on its songs): a band's own screens say band where a church's say team.
+    func testABandsScreensNameTheBand() {
+        var app = launch("lineup-editor", state: "band=1")
+        func expect(_ label: String, _ name: String) {
+            let text = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
+            XCTAssertTrue(text.appears(within: 8), "\(name): \(label)")
+            if text.exists && !isPad { app.reveal(text) }
+            shoot(name)
+        }
+        expect("A playlist or recording for the band.", "band-editor-link")
+        expect("Publish and notify the band", "band-editor-publish")
+        app = launch("sunday", state: "band=1")
+        expect("Edit parts", "band-next-gig")
+        app = launch("notifications", state: "band=1")
+        expect("A notification names your band", "band-notifications")
+        expect("A leader posts to the band or adds an event", "band-notification-announcements")
+        expect("Band posts", "band-notification-posts")
+        app = launch("date-not-sent", state: "band=1,notSent=1")
+        expect("The band has not seen this date.", "band-date-not-sent")
+        app = launch("team-feed", state: "band=1,notSent=1")
+        expect("The band has not seen this post.", "band-post-not-sent")
+    }
+
     func testLineupListsBothGroupsDatesSoonestFirstWithTheirKinds() {
         let app = launch()
         XCTAssertTrue(section("Home", in: app).appears(within: 8), "the first tab is Home")

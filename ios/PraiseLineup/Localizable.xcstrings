@@ -1217,6 +1217,17 @@
         }
       }
     },
+    "A notification names your band and the kind of update, never what was posted.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een melding noemt je band en de soort update, nooit wat er is geplaatst."
+          }
+        }
+      }
+    },
     "A notification names your team and the kind of update, never what was posted.": {
       "extractionState": "manual",
       "localizations": {
@@ -5405,6 +5416,17 @@
         }
       }
     },
+    "Publish and notify the band": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Publiceren en de band op de hoogte brengen"
+          }
+        }
+      }
+    },
     "Publish and notify the team": {
       "extractionState": "manual",
       "localizations": {
@@ -8327,12 +8349,32 @@
         }
       }
     },
+    "Not sent. The band has not seen this date.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niet verzonden. De band heeft deze datum niet gezien."
+          }
+        }
+      }
+    },
     "Not sent. The team has not seen this date.": {
       "localizations": {
         "nl": {
           "stringUnit": {
             "state": "translated",
             "value": "Niet verzonden. Het team heeft deze datum niet gezien."
+          }
+        }
+      }
+    },
+    "Not sent. The band has not seen this post.": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niet verzonden. De band heeft dit bericht niet gezien."
           }
         }
       }
@@ -11701,6 +11743,16 @@
         }
       }
     },
+    "Band posts": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bandberichten"
+          }
+        }
+      }
+    },
     "Team posts": {
       "localizations": {
         "nl": {
@@ -11737,6 +11789,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "De nummers die je niet als Klaar hebt gemarkeerd"
+          }
+        }
+      }
+    },
+    "A leader posts to the band or adds an event": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een leider plaatst iets voor de band of voegt een evenement toe"
           }
         }
       }
@@ -13982,6 +14044,17 @@
         }
       }
     },
+    "Your mark on %@ was removed: the band changed it to %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je markering op %1$@ is verwijderd: de band heeft die gewijzigd in %2$@."
+          }
+        }
+      }
+    },
     "Your mark on %@ was removed: the team changed it to %@.": {
       "extractionState": "manual",
       "localizations": {
@@ -13993,6 +14066,17 @@
         }
       }
     },
+    "Your mark on %@ was removed: the band took that chord out.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je markering op %@ is verwijderd: de band heeft dat akkoord eruit gehaald."
+          }
+        }
+      }
+    },
     "Your mark on %@ was removed: the team took that chord out.": {
       "extractionState": "manual",
       "localizations": {
@@ -14000,6 +14084,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Je markering op %@ is verwijderd: het team heeft dat akkoord eruit gehaald."
+          }
+        }
+      }
+    },
+    "Your marks on %@ and %@ were removed: the band changed those chords.": {
+      "extractionState": "manual",
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je markeringen op %1$@ en %2$@ zijn verwijderd: de band heeft die akkoorden gewijzigd."
           }
         }
       }
@@ -15561,6 +15656,16 @@
         }
       }
     },
+    "Leading the band": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je leidt de band"
+          }
+        }
+      }
+    },
     "Leading the team": {
       "localizations": {
         "nl": {
@@ -16653,6 +16758,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Een leider heeft dit nummer verwijderd terwijl je het bewerkte. Zet je versie terug als nieuw nummer, of laat het gaan."
+          }
+        }
+      }
+    },
+    "Lead the band": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leid de band"
           }
         }
       }
